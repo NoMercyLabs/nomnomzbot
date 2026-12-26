@@ -65,10 +65,8 @@ internal sealed class ReturningPerson
     )
     {
         List<string> accountIds = [.. holders.Keys];
-        List<UserIdentity> marks = await db
-            .UserIdentities.IgnoreQueryFilters()
-            .Where(PersonAccountRows.IsMark)
-            .Where(mark => mark.Provider == provider && accountIds.Contains(mark.ProviderUserId))
+        List<UserIdentity> marks = await PersonAccountRows
+            .MarksOf(db, provider, accountIds)
             .ToListAsync(cancellationToken);
         // All marks of one account go together: two old users can hold a row in the same channel.
         foreach (

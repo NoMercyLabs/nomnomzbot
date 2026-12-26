@@ -87,6 +87,11 @@ internal sealed class ChannelPurgeService(
                     string? twitchId = await TwitchIdOfAsync(channel.Id, token);
                     ChannelPurgeRows rows = new(db, steps, channel.Id, twitchId);
                     Dictionary<string, int> removed = [];
+                    List<Guid> erased = await KeptPlatformIds.WaitingForAsync(
+                        db,
+                        channel.Id,
+                        token
+                    );
                     foreach (ChannelPurgeStep step in steps)
                     {
                         table = step.Table.Table;
@@ -94,6 +99,8 @@ internal sealed class ChannelPurgeService(
                         if (count > 0)
                             removed[table] = count;
                     }
+                    table = "UserIdentities";
+                    await KeptPlatformIds.ReleaseAsync(db, erased, Now, token);
                     await WriteAuditAsync(channel, ChannelPurgeAudit.Completed, removed, token);
                     return ChannelPurgeAudit.Completed;
                 },

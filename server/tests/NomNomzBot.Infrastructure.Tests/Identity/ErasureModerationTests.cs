@@ -123,13 +123,15 @@ public sealed class ErasureModerationTests
         string account,
         string action,
         Guid? moderator,
-        string? moderatorAccount
+        string? moderatorAccount,
+        string platform = AuthEnums.Platform.Twitch
     ) =>
         new()
         {
             BroadcasterId = Channel,
             SubjectUserId = subject,
             SubjectTwitchUserId = account,
+            Provider = platform,
             ActionType = action,
             ModeratorUserId = moderator,
             ModeratorTwitchUserId = moderatorAccount,
@@ -262,7 +264,14 @@ public sealed class ErasureModerationTests
         );
         unban.CreatedAt = Struck.AddHours(1);
         people.Db.AddRange(
-            History(viewer, Viewer, ModerationHistoryEntryKinds.Ban, null, null),
+            History(
+                viewer,
+                Viewer,
+                ModerationHistoryEntryKinds.Ban,
+                moderator: null,
+                moderatorAccount: null,
+                AuthEnums.Platform.Kick
+            ),
             unban
         );
         (await LastStrikeAsync(people, Viewer, AuthEnums.Platform.Kick)).Should().BeNull();

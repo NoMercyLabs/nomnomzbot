@@ -38,7 +38,13 @@ internal sealed class KeptRulings(
             .Where(entry =>
                 userIds.Contains(entry.SubjectUserId)
                 && entry.SubjectTwitchUserId == accountId
-                && !_elsewhere.Any(channel => channel.Id == entry.BroadcasterId)
+                && (
+                    entry.Provider == provider
+                    || (
+                        entry.Provider == null
+                        && !_elsewhere.Any(channel => channel.Id == entry.BroadcasterId)
+                    )
+                )
             );
 
     public IQueryable<UserModerationHistory> Totals =>

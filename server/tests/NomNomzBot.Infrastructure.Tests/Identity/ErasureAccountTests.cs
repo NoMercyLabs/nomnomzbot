@@ -28,10 +28,11 @@ public sealed class ErasureAccountTests
 {
     private static readonly DateTime Now = DateTime.UtcNow.AddDays(1);
 
-    private static ModerationHistoryEntry Ban(Guid person) =>
+    private static ModerationHistoryEntry Ban(Guid person, string platform) =>
         new()
         {
             BroadcasterId = SharedPlatformIdFixture.Channel,
+            Provider = platform,
             SubjectUserId = person,
             SubjectTwitchUserId = SharedPlatformIdFixture.SharedId,
             ActionType = ModerationHistoryEntryKinds.Ban,
@@ -75,7 +76,7 @@ public sealed class ErasureAccountTests
     {
         using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
         Guid banned = await people.SeedKickPersonAsync();
-        people.Db.Add(Ban(banned));
+        people.Db.Add(Ban(banned, AuthEnums.Platform.Kick));
 
         List<UserIdentity> left = await EraseAsync(people, banned);
 
@@ -100,7 +101,7 @@ public sealed class ErasureAccountTests
         await people
             .Db.UserIdentities.Where(row => row.UserId == people.TwitchPerson)
             .ExecuteDeleteAsync();
-        people.Db.Add(Ban(people.TwitchPerson));
+        people.Db.Add(Ban(people.TwitchPerson, AuthEnums.Platform.Twitch));
 
         List<UserIdentity> left = await EraseAsync(people, people.TwitchPerson);
 

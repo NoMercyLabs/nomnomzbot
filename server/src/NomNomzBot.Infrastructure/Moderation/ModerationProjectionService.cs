@@ -24,6 +24,7 @@ using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Trust;
 using NomNomzBot.Domain.Trust.Entities;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -79,7 +80,7 @@ public sealed class ModerationProjectionService(
         if (string.IsNullOrEmpty(subjectTwitchUserId))
             return Result.Success(); // anonymous/unattributed action — nothing to project
 
-        Guid? subjectUserId = await ResolveUserIdAsync(provider, subjectTwitchUserId, ct);
+        Guid? subjectUserId = await ResolveSubjectAsync(provider, subjectTwitchUserId, ct);
         if (subjectUserId is null)
         {
             logger.LogDebug(
@@ -259,7 +260,11 @@ public sealed class ModerationProjectionService(
             )
                 continue;
 
-            Guid? subjectUserId = await ResolveUserIdAsync(actionProvider, action.TargetUserId, ct);
+            Guid? subjectUserId = await ResolveSubjectAsync(
+                actionProvider,
+                action.TargetUserId,
+                ct
+            );
             if (subjectUserId is null)
                 continue;
             providerBySubject[subjectUserId.Value] = actionProvider;
@@ -312,6 +317,19 @@ public sealed class ModerationProjectionService(
     /// <summary>The stored provider, or Twitch when the row carries none.</summary>
     private static string ProviderOrDefault(string? provider) =>
         string.IsNullOrEmpty(provider) ? AuthEnums.Platform.Twitch : provider;
+
+    // A person who erased their data is found by the mark that stayed, so this counts when they come back.
+    private async Task<Guid?> ResolveSubjectAsync(
+        string provider,
+        string accountId,
+        CancellationToken ct
+    ) =>
+        await ResolveUserIdAsync(provider, accountId, ct)
+        ?? await PersonAccountRows
+            .MarksOf(db, provider, [accountId])
+            .OrderByDescending(mark => mark.DeletedAt)
+            .Select(mark => (Guid?)mark.UserId)
+            .FirstOrDefaultAsync(ct);
 
     private async Task<Guid?> ResolveUserIdAsync(
         string provider,

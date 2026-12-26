@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -136,6 +137,10 @@ internal static class UpheldStrikes
                 )
                 .Select(identity => identity.UserId),
         };
+        // Who erased their data is judged by their strikes from the first line back.
+        IQueryable<Guid> gone = PersonAccountRows
+            .MarksOf(db, provider, platformUserIds)
+            .Select(mark => mark.UserId);
         string[] kinds =
         [
             ModerationHistoryEntryKinds.Ban,
@@ -149,7 +154,7 @@ internal static class UpheldStrikes
             .Where(entry =>
                 entry.BroadcasterId == broadcasterId
                 && entry.Provider == provider
-                && people.Contains(entry.SubjectUserId)
+                && (people.Contains(entry.SubjectUserId) || gone.Contains(entry.SubjectUserId))
                 && platformUserIds.Contains(entry.SubjectTwitchUserId)
                 && kinds.Contains(entry.ActionType)
             )
