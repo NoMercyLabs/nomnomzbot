@@ -60,7 +60,11 @@ public class ViewerProfileController : BaseController
     public record PublicMessageDto(string Id, string Message, DateTime SentAt);
 
     public record PublicProfileDto(
-        string TwitchUserId,
+        // The account this profile is about: the platform and the person's id there.
+        string Platform,
+        string PlatformUserId,
+        // Null for a person the bot does not know on Twitch.
+        string? TwitchUserId,
         Guid InternalUserId,
         string Username,
         string DisplayName,
@@ -82,25 +86,26 @@ public class ViewerProfileController : BaseController
     public async Task<IActionResult> GetProfile(
         string channelId,
         string userId,
-        CancellationToken ct = default
+        CancellationToken ct = default,
+        [FromQuery] string platform = AuthEnums.Platform.Twitch
     )
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        User? user = await FindUserAsync(userId, ct);
-        if (user?.TwitchUserId is null)
+        PersonOnPlatform? person = await _db.FindPersonInRouteAsync(userId, platform, ct);
+        if (person is null)
             return NotFoundResponse("User not found.");
 
-        string twitchId = user.TwitchUserId;
+        User user = person.User;
 
         List<ChatMessage> lines = await _db
             .ChatMessages.AsNoTracking()
             .WrittenByPeople()
             .Where(m =>
                 m.BroadcasterId == broadcasterId
-                && m.Provider == AuthEnums.Platform.Twitch
-                && m.UserId == twitchId
+                && m.Provider == person.Platform
+                && m.UserId == person.Id
                 && m.DeletedAt == null
                 && !m.IsCommand
             )
@@ -119,7 +124,9 @@ public class ViewerProfileController : BaseController
             .FirstOrDefaultAsync(ct);
 
         PublicProfileDto profile = new(
-            twitchId,
+            person.Platform,
+            person.Id,
+            user.TwitchUserId,
             user.Id,
             user.Username,
             user.DisplayName,
@@ -128,25 +135,13 @@ public class ViewerProfileController : BaseController
             await PronounTextAsync(user.PronounId, ct),
             [.. (newest?.Badges ?? []).Select(b => new PublicBadgeDto(b.SetId, b.Id, b.Info))],
             user.AccountCreatedAt,
-            await FollowedAtAsync(broadcasterId, twitchId, ct),
+            await FollowedAtAsync(broadcasterId, person, ct),
             subTier,
             await EmotesAsync(user.Id, ct),
             [.. lines.Select(m => new PublicMessageDto(m.Id, m.Message, m.CreatedAt))]
         );
 
         return Ok(new StatusResponseDto<PublicProfileDto> { Data = profile });
-    }
-
-    // A chat line carries the Twitch id; a link may carry the internal User.Id. A Twitch id never parses as a Guid.
-    private Task<User?> FindUserAsync(string userId, CancellationToken ct)
-    {
-        IQueryable<User> users = _db.Users.AsNoTracking();
-
-        return GuidUlidCodec.TryDecode(userId, out Guid internalId) switch
-        {
-            true => users.FirstOrDefaultAsync(u => u.Id == internalId, ct),
-            false => users.FirstOrDefaultAsync(u => u.TwitchUserId == userId, ct),
-        };
     }
 
     private async Task<string?> PronounTextAsync(int? pronounId, CancellationToken ct)
@@ -164,13 +159,16 @@ public class ViewerProfileController : BaseController
     // Null when the person does not follow or Twitch could not answer: the card then shows no follow date.
     private async Task<DateTimeOffset?> FollowedAtAsync(
         Guid broadcasterId,
-        string twitchId,
+        PersonOnPlatform person,
         CancellationToken ct
     )
     {
+        if (person.Platform != AuthEnums.Platform.Twitch)
+            return null;
+
         Result<TwitchChannelFollower?> follower = await _channels.GetChannelFollowerAsync(
             broadcasterId,
-            twitchId,
+            person.Id,
             ct
         );
 

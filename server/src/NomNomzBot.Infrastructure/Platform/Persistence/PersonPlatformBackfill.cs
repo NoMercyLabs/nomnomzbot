@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore.Migrations;
+using NomNomzBot.Application.Community;
 
 namespace NomNomzBot.Infrastructure.Platform.Persistence;
 
@@ -73,7 +74,35 @@ public static class PersonPlatformBackfill
         );
         NameSubject(migrationBuilder, "moderation_action", "TargetUserId", "Provider");
         NameSubject(migrationBuilder, "user_note", "SubjectTwitchUserId", "SubjectPlatform");
+
+        string idInTrustKey =
+            $"substr(\"Configurations\".\"Key\", {PersonConfigKeys.TrustPrefix.Length + 1})";
+        NamePlatformInKey(
+            migrationBuilder,
+            PersonConfigKeys.TrustPrefix,
+            OnlyPlatformOf(idInTrustKey, samePerson: "")
+        );
+        // A ban lands on the channel's own platform, so the channel itself is the proof.
+        NamePlatformInKey(
+            migrationBuilder,
+            PersonConfigKeys.BanPrefix,
+            """SELECT c."Provider" FROM "Channels" c WHERE c."Id" = "Configurations"."BroadcasterId" """
+        );
     }
+
+    /// <summary>The settings of a person outside Twitch get their platform in the key; every other key stays.</summary>
+    private static void NamePlatformInKey(
+        MigrationBuilder migrationBuilder,
+        string prefix,
+        string platform
+    ) =>
+        migrationBuilder.Sql(
+            $"""
+            UPDATE "Configurations"
+            SET "Key" = '{prefix}' || ({platform}) || ':' || substr("Key", {prefix.Length + 1})
+            WHERE "Key" LIKE '{prefix}%' AND ({platform}) <> 'twitch';
+            """
+        );
 
     private static string ProvenPlatform(
         string table,

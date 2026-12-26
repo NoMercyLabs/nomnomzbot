@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Community;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Identity.Entities;
@@ -103,18 +104,19 @@ public sealed class StreamBanFilter(IApplicationDbContext db)
 
         List<string> listed = await db
             .Configurations.AsNoTracking()
-            .Where(c => c.BroadcasterId == channelId && c.Key.StartsWith("ban:"))
-            .Select(c => c.Key.Substring(4))
+            .Where(c =>
+                c.BroadcasterId == channelId && c.Key.StartsWith(PersonConfigKeys.BanPrefix)
+            )
+            .Select(c => c.Key)
             .ToListAsync(ct);
 
         HashSet<(string Platform, string Id)> accounts = newestIsBan
             .Where(p => p.Value)
             .Select(p => p.Key)
             .ToHashSet();
-        // The channel's ban list is read from Twitch, so its ids are Twitch ids.
         accounts.UnionWith(
             listed
-                .Select(id => (AuthEnums.Platform.Twitch, id))
+                .Select(PersonConfigKeys.AccountOf)
                 .Where(account => !newestIsBan.ContainsKey(account))
         );
 

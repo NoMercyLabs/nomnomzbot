@@ -130,6 +130,85 @@ public sealed class AddPlatformToHistoryAndScheduledRunsMigrationTests : IDispos
         platforms[TwitchOnly.ToString()].Should().BeNull("that person never had this number");
     }
 
+    private static async Task SeedSettingAsync(AppDbContext db, Guid channel, string key) =>
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO "Configurations" ("BroadcasterId", "Key", "Value", "CreatedAt", "UpdatedAt")
+            VALUES ({channel}, {key}, {key}, {Stamp}, {Stamp})
+            """
+        );
+
+    private static async Task SeedChannelAsync(AppDbContext db, Guid id, string platform) =>
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO "Channels"
+                ("Id", "OwnerUserId", "Name", "NameNormalized", "OverlayToken", "AnnounceOnConnect",
+                 "BillingTierKey", "ContentLabels", "DeploymentMode", "ExternalChannelId",
+                 "IsBrandedContent", "IsLive", "IsOnboarded", "Provider", "Status", "StreamDelay",
+                 "Tags", "KeepActiveWhileOffline", "ViewerCasualFrom", "ViewerRegularFrom", "ViewerVeteranFrom",
+                 "CreatedAt", "UpdatedAt")
+            VALUES
+                ({id}, {id}, {platform}, {platform}, {platform}, 1,
+                 'free', '[]', 'saas', {platform},
+                 0, 0, 1, {platform}, 'active', 0,
+                 '[]', 0, 1, 2, 3,
+                 {Stamp}, {Stamp})
+            """
+        );
+
+    [Fact]
+    public async Task An_old_trust_key_moves_only_when_one_platform_outside_twitch_knows_the_number()
+    {
+        await _store.MigrateWithOldRowsAsync(
+            PreviousMigrationId,
+            async old =>
+            {
+                foreach (string number in new[] { OnlyOnKick, OnBoth, Unknown, OnlyOnTwitch })
+                    await SeedSettingAsync(old, Broadcaster, $"trust:{number}");
+                await SeedSettingAsync(old, Broadcaster, "trustworthy");
+            }
+        );
+
+        Dictionary<string, string?> keys = await _store.ReadAsync(
+            "SELECT \"Value\", \"Key\" FROM \"Configurations\""
+        );
+
+        keys.Should()
+            .Contain(
+                new Dictionary<string, string?>
+                {
+                    ["trust:111"] = "trust:kick:111",
+                    ["trust:222"] = "trust:222",
+                    ["trust:333"] = "trust:333",
+                    ["trust:444"] = "trust:444",
+                    ["trustworthy"] = "trustworthy",
+                }
+            );
+    }
+
+    [Fact]
+    public async Task An_old_ban_key_gets_the_platform_of_its_channel_whoever_else_has_the_number()
+    {
+        Guid kickChannel = Guid.Parse("0192a000-0000-7000-8000-0000000000d7");
+        await _store.MigrateWithOldRowsAsync(
+            PreviousMigrationId,
+            async old =>
+            {
+                await SeedChannelAsync(old, Broadcaster, AuthEnums.Platform.Twitch);
+                await SeedChannelAsync(old, kickChannel, AuthEnums.Platform.Kick);
+                await SeedSettingAsync(old, Broadcaster, $"ban:{OnlyOnKick}");
+                await SeedSettingAsync(old, kickChannel, $"ban:{Unknown}");
+            }
+        );
+
+        Dictionary<string, string?> keys = await _store.ReadAsync(
+            "SELECT \"Value\", \"Key\" FROM \"Configurations\""
+        );
+
+        keys["ban:111"].Should().Be("ban:111", "Twitch banned somebody the bot does not know");
+        keys["ban:333"].Should().Be("ban:kick:333");
+    }
+
     [Fact]
     public async Task The_words_of_an_old_note_and_the_facts_of_an_old_action_stay_as_they_were()
     {

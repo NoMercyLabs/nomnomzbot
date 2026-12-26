@@ -15,7 +15,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Community;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -110,7 +112,8 @@ public sealed class BannedUserImportOnOnboardingHandler(
             [
                 .. await db
                     .Configurations.Where(c =>
-                        c.BroadcasterId == @event.BroadcasterId && c.Key.StartsWith("ban:")
+                        c.BroadcasterId == @event.BroadcasterId
+                        && c.Key.StartsWith(PersonConfigKeys.BanPrefix)
                     )
                     .Select(c => c.Key)
                     .ToListAsync(ct),
@@ -119,7 +122,7 @@ public sealed class BannedUserImportOnOnboardingHandler(
             int imported = 0;
             foreach (TwitchBannedUser ban in bannedUsers)
             {
-                string key = $"ban:{ban.UserId}";
+                string key = PersonConfigKeys.Ban(AuthEnums.Platform.Twitch, ban.UserId);
                 if (existingKeys.Contains(key))
                     continue;
 

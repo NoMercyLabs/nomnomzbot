@@ -131,6 +131,22 @@ internal sealed class CommunityControllerTestDbContext : DbContext, IApplication
             e.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId);
         });
 
+        b.Entity<UserIdentity>(e =>
+        {
+            e.HasKey(identity => identity.Id);
+            e.Ignore(identity => identity.User);
+            e.Ignore(identity => identity.Connection);
+        });
+
+        b.Entity<Channel>(e =>
+        {
+            e.HasKey(channel => channel.Id);
+            e.Ignore(channel => channel.User);
+            e.Ignore(channel => channel.Moderators);
+            e.Ignore(channel => channel.Streams);
+            e.Ignore(channel => channel.Events);
+        });
+
         b.Entity<NomNomzBot.Domain.Platform.Entities.Configuration>(e =>
         {
             e.HasKey(c => c.Id);
@@ -152,6 +168,8 @@ internal sealed class CommunityControllerTestDbContext : DbContext, IApplication
         typeof(ViewerProfile),
         typeof(NomNomzBot.Domain.Stream.Entities.Stream),
         typeof(ChannelModerator),
+        typeof(UserIdentity),
+        typeof(Channel),
         typeof(NomNomzBot.Domain.Platform.Entities.Configuration),
     ];
 
@@ -168,7 +186,7 @@ internal sealed class CommunityControllerTestDbContext : DbContext, IApplication
     ];
 
     // ── Unused IApplicationDbContext surface — never reached by these tests ──
-    public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
+    public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
     public DbSet<ChannelModerator> ChannelModerators => Set<ChannelModerator>();
@@ -271,7 +289,7 @@ internal sealed class CommunityControllerTestDbContext : DbContext, IApplication
         Set<NomNomzBot.Domain.Stream.Entities.Stream>();
     public DbSet<NomNomzBot.Domain.Stream.Entities.StreamRecap> StreamRecaps =>
         throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();

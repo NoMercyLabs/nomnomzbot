@@ -34,7 +34,7 @@ public sealed class ViewerProfileTests
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-000000000f11");
     private static readonly Guid Person = Guid.Parse("0192a000-0000-7000-8000-000000000f12");
 
-    private static ViewerProfileController Build(
+    internal static ViewerProfileController Build(
         CommunityControllerTestDbContext db,
         ITwitchChannelsApi? channels = null
     )

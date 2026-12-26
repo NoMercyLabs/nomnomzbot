@@ -43,7 +43,7 @@ public sealed class CommunityControllerTests
 {
     private static readonly Guid Broadcaster = Guid.CreateVersion7();
 
-    private static CommunityController Build(
+    internal static CommunityController Build(
         CommunityControllerTestDbContext db,
         ITwitchChannelsApi channels,
         ITwitchUsersApi? users = null,
@@ -341,7 +341,7 @@ public sealed class CommunityControllerTests
             new()
             {
                 BroadcasterId = Broadcaster,
-                ViewerUserId = Guid.CreateVersion7(),
+                ViewerUserId = db.Users.Local.Single().Id,
                 ViewerTwitchUserId = "twitch-777",
                 TotalWatchSeconds = 7500,
                 TotalCommandsUsed = 5,
@@ -1027,21 +1027,17 @@ public sealed class CommunityControllerTests
         string? name = null
     )
     {
-        db.Users.Add(
-            new()
-            {
-                Id = Guid.CreateVersion7(),
-                TwitchUserId = twitchId,
-                Username = (name ?? twitchId).ToLowerInvariant(),
-                UsernameNormalized = (name ?? twitchId).ToLowerInvariant(),
-                DisplayName = name ?? twitchId,
-            }
+        Guid person = AddUser(
+            db,
+            twitchId,
+            (name ?? twitchId).ToLowerInvariant(),
+            name ?? twitchId
         );
         db.ViewerProfiles.Add(
             new()
             {
                 BroadcasterId = Broadcaster,
-                ViewerUserId = Guid.CreateVersion7(),
+                ViewerUserId = person,
                 ViewerTwitchUserId = twitchId,
                 TotalMessages = messages,
                 FirstSeenAt = firstSeen,
@@ -2055,7 +2051,7 @@ public sealed class CommunityControllerTests
             new()
             {
                 BroadcasterId = Broadcaster,
-                ViewerUserId = Guid.CreateVersion7(),
+                ViewerUserId = db.Users.Local.Single(user => user.TwitchUserId == twitchId).Id,
                 ViewerTwitchUserId = twitchId,
                 LastSeenAt = lastSeenAt,
             }

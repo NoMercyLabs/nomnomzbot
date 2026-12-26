@@ -47,19 +47,45 @@ public static class PlatformUserQueries
         CancellationToken ct = default
     )
     {
-        string? twitchId = await db
-            .Users.Where(user => user.Id == personId)
-            .Select(user => user.TwitchUserId)
-            .FirstOrDefaultAsync(ct);
-        if (twitchId is not null)
-            return (AuthEnums.Platform.Twitch, twitchId);
+        ILookup<Guid, (string Platform, string Id)> accounts = await db.AccountsOfAsync(
+            db.Users.Where(user => user.Id == personId).Select(user => user.Id),
+            ct
+        );
+        return accounts.Contains(personId) ? accounts[personId].First() : null;
+    }
 
-        UserIdentity? account = await db
-            .UserIdentities.Where(identity => identity.UserId == personId)
+    /// <summary>
+    /// Every account of many people, the main one first (see <see cref="MainAccountOfAsync"/>). A person
+    /// without an account is absent.
+    /// </summary>
+    public static async Task<ILookup<Guid, (string Platform, string Id)>> AccountsOfAsync(
+        this IApplicationDbContext db,
+        IQueryable<Guid> people,
+        CancellationToken ct = default
+    )
+    {
+        var onTwitch = await db
+            .Users.Where(user => people.Contains(user.Id) && user.TwitchUserId != null)
+            .Select(user => new { user.Id, user.TwitchUserId })
+            .ToListAsync(ct);
+        List<UserIdentity> identities = await db
+            .UserIdentities.AsNoTracking()
+            .Where(identity => people.Contains(identity.UserId))
             .OrderByDescending(identity => identity.IsPrimary)
             .ThenBy(identity => identity.LinkedAt)
-            .FirstOrDefaultAsync(ct);
-        return account is null ? null : (account.Provider, account.ProviderUserId);
+            .ToListAsync(ct);
+
+        return onTwitch
+            .Select(user =>
+                (Person: user.Id, Platform: AuthEnums.Platform.Twitch, Id: user.TwitchUserId!)
+            )
+            .Concat(
+                identities.Select(row =>
+                    (Person: row.UserId, Platform: row.Provider, Id: row.ProviderUserId)
+                )
+            )
+            .Distinct()
+            .ToLookup(row => row.Person, row => (row.Platform, row.Id));
     }
 
     /// <summary>The display names of many people in one read. A person without a user row is absent.</summary>

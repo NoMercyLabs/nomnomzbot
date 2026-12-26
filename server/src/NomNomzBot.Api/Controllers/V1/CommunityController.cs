@@ -23,6 +23,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Community;
 using NomNomzBot.Application.Community.Dtos;
 using NomNomzBot.Application.Community.Services;
 using NomNomzBot.Application.Contracts.Authorization;
@@ -36,6 +37,7 @@ using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 using ConfigEntity = NomNomzBot.Domain.Platform.Entities.Configuration;
 
 namespace NomNomzBot.Api.Controllers.V1;
@@ -164,28 +166,154 @@ public partial class CommunityController : BaseController
         );
     }
 
-    // ── Viewer analytics lookup ───────────────────────────────────────────────
+    // ── The people of this channel ────────────────────────────────────────────
 
-    /// <summary>
-    /// Loads the per-viewer-per-channel <see cref="ViewerProfile"/> aggregates (watch seconds, commands used)
-    /// for a page of Twitch user ids, keyed by <see cref="ViewerProfile.ViewerTwitchUserId"/>. A viewer with no
-    /// profile row simply has no entry — the caller keeps 0/0 (truthful: no analytics folded yet).
-    /// </summary>
-    private async Task<Dictionary<string, ViewerProfile>> LoadViewerProfilesAsync(
+    private sealed record ChatStats(int MessageCount, DateTime FirstSeen, DateTime LastSeen);
+
+    /// <summary>What the bot knows of a set of accounts. An account is always a platform and its id.</summary>
+    private sealed record PeopleHere(
+        Dictionary<(string Platform, string Id), User> Users,
+        Dictionary<(string Platform, string Id), ChatStats> Chat,
+        Dictionary<Guid, ViewerProfile> Profiles
+    )
+    {
+        public User? UserOf((string Platform, string Id) account) =>
+            Users.GetValueOrDefault(account);
+
+        /// <summary>The person's counters here; null when nothing was counted yet.</summary>
+        public ViewerProfile? ProfileOf((string Platform, string Id) account) =>
+            UserOf(account) is { } user ? Profiles.GetValueOrDefault(user.Id) : null;
+
+        public DateTime? LastSeen((string Platform, string Id) account) =>
+            NewestSeen(Chat.GetValueOrDefault(account)?.LastSeen, ProfileOf(account));
+
+        public CommunityUserDto Row(
+            (string Platform, string Id) account,
+            string trustLevel,
+            bool isBanned = false,
+            string platformLogin = "",
+            string platformName = ""
+        )
+        {
+            User? user = UserOf(account);
+            ChatStats? stats = Chat.GetValueOrDefault(account);
+            ViewerProfile? profile = ProfileOf(account);
+            return new(
+                account.Id,
+                account.Platform,
+                user?.Id,
+                user?.Username ?? platformLogin,
+                user?.DisplayName ?? platformName,
+                user?.ProfileImageUrl,
+                stats?.MessageCount ?? 0,
+                profile is null ? 0 : profile.TotalWatchSeconds / 3600.0,
+                profile is null ? 0 : (int)profile.TotalCommandsUsed,
+                trustLevel,
+                isBanned,
+                EarliestSeen(stats?.FirstSeen, profile),
+                NewestSeen(stats?.LastSeen, profile),
+                user?.Color
+            );
+        }
+    }
+
+    private async Task<PeopleHere> LoadPeopleAsync(
         Guid broadcasterId,
-        IReadOnlyCollection<string> twitchUserIds,
+        IReadOnlyCollection<(string Platform, string Id)> accounts,
         CancellationToken ct
     )
     {
-        if (twitchUserIds.Count == 0)
-            return [];
+        if (accounts.Count == 0)
+            return new([], [], []);
 
-        return await _db
+        Dictionary<(string Platform, string Id), User> users = await _db.HoldersOfAccountsAsync(
+            _db.Users.AsNoTracking(),
+            accounts,
+            ct
+        );
+
+        List<string> ids = [.. accounts.Select(account => account.Id).Distinct()];
+        Dictionary<(string Platform, string Id), ChatStats> chat = (
+            await _db
+                .ChatMessages.WrittenByPeople()
+                .Where(m => m.BroadcasterId == broadcasterId && ids.Contains(m.UserId))
+                .GroupBy(m => new { m.Provider, m.UserId })
+                .Select(g => new
+                {
+                    g.Key.Provider,
+                    g.Key.UserId,
+                    MessageCount = g.Count(),
+                    FirstSeen = g.Min(m => m.CreatedAt),
+                    LastSeen = g.Max(m => m.CreatedAt),
+                })
+                .ToListAsync(ct)
+        ).ToDictionary(
+            row => (row.Provider, row.UserId),
+            row => new ChatStats(row.MessageCount, row.FirstSeen, row.LastSeen)
+        );
+
+        List<Guid> userIds = [.. users.Values.Select(user => user.Id).Distinct()];
+        List<ViewerProfile> found = await _db
             .ViewerProfiles.AsNoTracking()
-            .Where(p =>
-                p.BroadcasterId == broadcasterId && twitchUserIds.Contains(p.ViewerTwitchUserId)
-            )
-            .ToDictionaryAsync(p => p.ViewerTwitchUserId, ct);
+            .Where(p => p.BroadcasterId == broadcasterId && userIds.Contains(p.ViewerUserId))
+            .ToListAsync(ct);
+        Dictionary<Guid, ViewerProfile> profiles = [];
+        foreach (ViewerProfile profile in found)
+            profiles[profile.ViewerUserId] = profile;
+
+        return new(users, chat, profiles);
+    }
+
+    /// <summary>The same for a page Twitch sent, which holds Twitch ids only.</summary>
+    private Task<PeopleHere> LoadTwitchPeopleAsync(
+        Guid broadcasterId,
+        IEnumerable<string> twitchUserIds,
+        CancellationToken ct
+    ) => LoadPeopleAsync(broadcasterId, [.. twitchUserIds.Select(OnTwitch)], ct);
+
+    private static (string Platform, string Id) OnTwitch(string id) =>
+        (AuthEnums.Platform.Twitch, id);
+
+    /// <summary>The account each profile was made for. A profile whose person holds no account is left out.</summary>
+    private async Task<List<(string Platform, string Id)>> AccountsOfProfilesAsync(
+        IQueryable<ViewerProfile> profiles,
+        CancellationToken ct
+    )
+    {
+        ILookup<Guid, (string Platform, string Id)> accounts = await _db.AccountsOfAsync(
+            profiles.Select(p => p.ViewerUserId),
+            ct
+        );
+        var numbers = await profiles
+            .Select(p => new { p.ViewerUserId, p.ViewerTwitchUserId })
+            .ToListAsync(ct);
+
+        return
+        [
+            .. numbers
+                .Where(row => accounts.Contains(row.ViewerUserId))
+                .Select(row =>
+                    accounts[row.ViewerUserId]
+                        .Where(account => account.Id == row.ViewerTwitchUserId)
+                        .DefaultIfEmpty(accounts[row.ViewerUserId].First())
+                        .First()
+                ),
+        ];
+    }
+
+    private IQueryable<Guid> ModeratorsOf(Guid broadcasterId) =>
+        _db.ChannelModerators.Where(cm => cm.ChannelId == broadcasterId).Select(cm => cm.UserId);
+
+    private async Task<List<(string Platform, string Id)>> ModeratorAccountsAsync(
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        ILookup<Guid, (string Platform, string Id)> accounts = await _db.AccountsOfAsync(
+            ModeratorsOf(broadcasterId),
+            ct
+        );
+        return [.. accounts.Select(held => held.First())];
     }
 
     /// <summary>
@@ -207,8 +335,8 @@ public partial class CommunityController : BaseController
     /// stamp on the profile only counts when it is older than the stream; null when there is no earlier sighting.
     /// </summary>
     private async Task<DateTime?> LastSeenBeforeLiveStreamAsync(
+        IQueryable<ChatMessage> linesOfPerson,
         Guid broadcasterId,
-        string twitchUserId,
         ViewerProfile? profile,
         CancellationToken ct
     )
@@ -222,9 +350,7 @@ public partial class CommunityController : BaseController
             .ToListAsync(ct);
         DateTimeOffset? liveStart = liveStarts.Max();
 
-        DateTime? lastChat = await _db
-            .ChatMessages.WrittenByPeople()
-            .Where(m => m.BroadcasterId == broadcasterId && m.UserId == twitchUserId)
+        DateTime? lastChat = await linesOfPerson
             .Where(m => liveStart == null || m.CreatedAt < liveStart.Value.UtcDateTime)
             .MaxAsync(m => (DateTime?)m.CreatedAt, ct);
 
@@ -257,8 +383,10 @@ public partial class CommunityController : BaseController
     // ── DTOs ──────────────────────────────────────────────────────────────────
 
     public record CommunityUserDto(
-        // The Twitch user id (the moderation / trust / VIP / TTS-voice inputs all consume this).
+        // The person's id on Platform (the moderation / trust / VIP / TTS-voice inputs all consume this).
         string Id,
+        // twitch, kick or youtube. Two platforms can hand out the same id, so a client sends both.
+        string Platform,
         // The internal User.Id (Guid), or null when the viewer has no local User row yet. This is the id the
         // analytics viewer endpoint (GET .../analytics/viewers/{viewerUserId:guid}) is keyed on, so the client
         // can fetch a foreign viewer's engagement stats for the community detail panel.
@@ -282,8 +410,9 @@ public partial class CommunityController : BaseController
     );
 
     public record UserDetailDto(
-        // The Twitch user id (as the list DTOs expose it).
+        // The person's id on Platform (as the list DTOs expose it).
         string Id,
+        string Platform,
         // The internal User.Id (Guid) — the analytics viewer endpoint's key (see CommunityUserDto.InternalUserId).
         Guid? InternalUserId,
         string Username,
@@ -299,14 +428,14 @@ public partial class CommunityController : BaseController
         List<ActivityDto> RecentActivity,
         List<BanRecordDto> BanHistory,
         // Asked of Twitch for this one user: true/false when Twitch answered, null when it could not
-        // (missing token or scope, or an error) — never a guess.
+        // (missing token or scope, or an error) or the person is on another platform — never a guess.
         bool? IsVip,
         bool? IsModerator,
         // Twitch has no artist list, so this reads the badges on the person's newest chat message here: true or
         // false from that message, null when the person has no message — never a guess.
         bool? IsArtist,
         // Asked of Twitch for this one user: subscribed or not, whether the sub was gifted and by whom; null when
-        // Twitch could not answer (missing token or scope) — never a guess.
+        // Twitch could not answer (missing token or scope) or the person is on another platform — never a guess.
         bool? IsSubscriber = null,
         bool? Gifted = null,
         string? Gifter = null
@@ -579,54 +708,25 @@ public partial class CommunityController : BaseController
                 false => [],
             };
             string? subNextCursor = subPage.IsSuccess ? subPage.Value.NextCursor : null;
-            List<string> subIds = [.. subs.Select(s => s.UserId)];
-
-            Dictionary<string, User> subUsers = await _db
-                .Users.Where(u => subIds.Contains(u.TwitchUserId!))
-                .ToDictionaryAsync(u => u.TwitchUserId!, ct);
-            Dictionary<string, ViewerProfile> subProfiles = await LoadViewerProfilesAsync(
+            PeopleHere subscribers = await LoadTwitchPeopleAsync(
                 broadcasterId,
-                subIds,
+                subs.Select(s => s.UserId),
                 ct
             );
-            var subChatStats = await _db
-                .ChatMessages.WrittenByPeople()
-                .Where(m => m.BroadcasterId == broadcasterId && subIds.Contains(m.UserId))
-                .GroupBy(m => m.UserId)
-                .Select(g => new
-                {
-                    UserId = g.Key,
-                    MessageCount = g.Count(),
-                    FirstSeen = g.Min(m => m.CreatedAt),
-                    LastSeen = g.Max(m => m.CreatedAt),
-                })
-                .ToDictionaryAsync(c => c.UserId, ct);
-
             List<CommunityUserDto> subItems =
             [
                 .. subs.Select(s =>
-                {
-                    subUsers.TryGetValue(s.UserId, out User? user);
-                    subChatStats.TryGetValue(s.UserId, out var stats);
-                    subProfiles.TryGetValue(s.UserId, out ViewerProfile? profile);
-                    return new CommunityUserDto(
-                        s.UserId,
-                        user?.Id,
-                        user?.Username ?? s.UserLogin,
-                        user?.DisplayName ?? s.UserName,
-                        user?.ProfileImageUrl,
-                        stats?.MessageCount ?? 0,
-                        profile is null ? 0 : profile.TotalWatchSeconds / 3600.0,
-                        profile is null ? 0 : (int)profile.TotalCommandsUsed,
+                    subscribers.Row(
+                        OnTwitch(s.UserId),
                         "subscriber",
-                        false,
-                        EarliestSeen(stats?.FirstSeen, profile),
-                        NewestSeen(stats?.LastSeen, profile),
-                        user?.Color,
-                        s.IsGift,
-                        s.IsGift ? s.GifterName : null
-                    );
-                }),
+                        platformLogin: s.UserLogin,
+                        platformName: s.UserName
+                    ) with
+                    {
+                        Gifted = s.IsGift,
+                        Gifter = s.IsGift ? s.GifterName : null,
+                    }
+                ),
             ];
 
             return Ok(
@@ -659,56 +759,21 @@ public partial class CommunityController : BaseController
             string? nextCursor = followerPage.IsSuccess ? followerPage.Value.NextCursor : null;
             int total = followerPage.IsSuccess ? followerPage.Value.Total : 0;
 
-            // Follower ids are Twitch user string ids — join on User.TwitchUserId.
-            List<string> followerIds = [.. followers.Select(f => f.UserId)];
-
-            Dictionary<string, User> users = await _db
-                .Users.Where(u => followerIds.Contains(u.TwitchUserId!))
-                .ToDictionaryAsync(u => u.TwitchUserId!, ct);
-
-            var chatStats = await _db
-                .ChatMessages.WrittenByPeople()
-                .Where(m => m.BroadcasterId == broadcasterId && followerIds.Contains(m.UserId))
-                .GroupBy(m => m.UserId)
-                .Select(g => new
-                {
-                    UserId = g.Key,
-                    MessageCount = g.Count(),
-                    FirstSeen = g.Min(m => m.CreatedAt),
-                    LastSeen = g.Max(m => m.CreatedAt),
-                })
-                .ToDictionaryAsync(c => c.UserId, ct);
-
-            Dictionary<string, ViewerProfile> followerProfiles = await LoadViewerProfilesAsync(
+            PeopleHere followingPeople = await LoadTwitchPeopleAsync(
                 broadcasterId,
-                followerIds,
+                followers.Select(f => f.UserId),
                 ct
             );
-
             List<CommunityUserDto> followerItems =
             [
                 .. followers.Select(f =>
-                {
-                    users.TryGetValue(f.UserId, out User? user);
-                    chatStats.TryGetValue(f.UserId, out var stats);
-                    followerProfiles.TryGetValue(f.UserId, out ViewerProfile? profile);
-
-                    return new CommunityUserDto(
-                        f.UserId,
-                        user?.Id,
-                        user?.Username ?? f.UserLogin,
-                        user?.DisplayName ?? f.UserName,
-                        user?.ProfileImageUrl,
-                        stats?.MessageCount ?? 0,
-                        profile is null ? 0 : profile.TotalWatchSeconds / 3600.0,
-                        profile is null ? 0 : (int)profile.TotalCommandsUsed,
+                    followingPeople.Row(
+                        OnTwitch(f.UserId),
                         "viewer",
-                        false,
-                        EarliestSeen(stats?.FirstSeen, profile),
-                        NewestSeen(stats?.LastSeen, profile),
-                        user?.Color
-                    );
-                }),
+                        platformLogin: f.UserLogin,
+                        platformName: f.UserName
+                    )
+                ),
             ];
 
             return Ok(
@@ -748,55 +813,21 @@ public partial class CommunityController : BaseController
             string? vipNextCursor = vipPage.IsSuccess ? vipPage.Value.NextCursor : null;
             int vipTotal = await CountVipsAsync(broadcasterId, ct);
 
-            // VIP ids are Twitch user string ids — join on User.TwitchUserId.
-            List<string> vipIds = [.. pagedVips.Select(v => v.UserId)];
-
-            Dictionary<string, User> vipUsers = await _db
-                .Users.Where(u => vipIds.Contains(u.TwitchUserId!))
-                .ToDictionaryAsync(u => u.TwitchUserId!, ct);
-
-            var vipChatStats = await _db
-                .ChatMessages.WrittenByPeople()
-                .Where(m => m.BroadcasterId == broadcasterId && vipIds.Contains(m.UserId))
-                .GroupBy(m => m.UserId)
-                .Select(g => new
-                {
-                    UserId = g.Key,
-                    MessageCount = g.Count(),
-                    FirstSeen = g.Min(m => m.CreatedAt),
-                    LastSeen = g.Max(m => m.CreatedAt),
-                })
-                .ToDictionaryAsync(c => c.UserId, ct);
-
-            Dictionary<string, ViewerProfile> vipProfiles = await LoadViewerProfilesAsync(
+            PeopleHere vips = await LoadTwitchPeopleAsync(
                 broadcasterId,
-                vipIds,
+                pagedVips.Select(v => v.UserId),
                 ct
             );
-
             List<CommunityUserDto> vipItems =
             [
                 .. pagedVips.Select(v =>
-                {
-                    vipUsers.TryGetValue(v.UserId, out User? user);
-                    vipChatStats.TryGetValue(v.UserId, out var stats);
-                    vipProfiles.TryGetValue(v.UserId, out ViewerProfile? profile);
-                    return new CommunityUserDto(
-                        v.UserId,
-                        user?.Id,
-                        user?.Username ?? v.UserLogin,
-                        user?.DisplayName ?? v.UserName,
-                        user?.ProfileImageUrl,
-                        stats?.MessageCount ?? 0,
-                        profile is null ? 0 : profile.TotalWatchSeconds / 3600.0,
-                        profile is null ? 0 : (int)profile.TotalCommandsUsed,
+                    vips.Row(
+                        OnTwitch(v.UserId),
                         "vip",
-                        false,
-                        EarliestSeen(stats?.FirstSeen, profile),
-                        NewestSeen(stats?.LastSeen, profile),
-                        user?.Color
-                    );
-                }),
+                        platformLogin: v.UserLogin,
+                        platformName: v.UserName
+                    )
+                ),
             ];
 
             return Ok(
@@ -811,16 +842,11 @@ public partial class CommunityController : BaseController
             );
         }
 
-        // Candidate ids live in Twitch-user-id space (ChatMessage.UserId is the Twitch id; moderator
-        // ids are projected from the moderator's User.TwitchUserId).
-        List<string> candidateUserIds;
+        List<(string Platform, string Id)> candidates;
 
         if (string.Equals(role, "moderator", StringComparison.OrdinalIgnoreCase))
         {
-            candidateUserIds = await _db
-                .ChannelModerators.Where(cm => cm.ChannelId == broadcasterId)
-                .Select(cm => cm.User.TwitchUserId!)
-                .ToListAsync(ct);
+            candidates = await ModeratorAccountsAsync(broadcasterId, ct);
         }
         else if (string.Equals(role, "regular", StringComparison.OrdinalIgnoreCase))
         {
@@ -829,158 +855,115 @@ public partial class CommunityController : BaseController
             DateTime firstSeenBefore = _timeProvider
                 .GetUtcNow()
                 .UtcDateTime.AddDays(-RegularMinDays);
-            candidateUserIds = await _db
-                .ViewerProfiles.Where(p =>
+            candidates = await AccountsOfProfilesAsync(
+                _db.ViewerProfiles.Where(p =>
                     p.BroadcasterId == broadcasterId
                     && p.TotalMessages >= RegularMinMessages
                     && p.FirstSeenAt != null
                     && p.FirstSeenAt <= firstSeenBefore
-                )
-                .Select(p => p.ViewerTwitchUserId)
-                .ToListAsync(ct);
+                ),
+                ct
+            );
         }
         else
         {
             // No role filter (all users): chatters + mods
-            List<string> chattedIds = await _db
+            var chatted = await _db
                 .ChatMessages.WrittenByPeople()
                 .Where(m => m.BroadcasterId == broadcasterId)
-                .Select(m => m.UserId)
+                .Select(m => new { m.Provider, m.UserId })
                 .Distinct()
                 .ToListAsync(ct);
 
-            List<string> modIds = await _db
-                .ChannelModerators.Where(cm => cm.ChannelId == broadcasterId)
-                .Select(cm => cm.User.TwitchUserId!)
-                .ToListAsync(ct);
-
             // A viewer seen only by presence (in chat, never spoke) holds a stamped ViewerProfile.LastSeenAt.
-            List<string> presentIds = await _db
-                .ViewerProfiles.Where(p => p.BroadcasterId == broadcasterId && p.LastSeenAt != null)
-                .Select(p => p.ViewerTwitchUserId)
-                .ToListAsync(ct);
+            List<(string Platform, string Id)> present = await AccountsOfProfilesAsync(
+                _db.ViewerProfiles.Where(p =>
+                    p.BroadcasterId == broadcasterId && p.LastSeenAt != null
+                ),
+                ct
+            );
 
-            candidateUserIds = [.. chattedIds.Union(modIds).Union(presentIds).Distinct()];
+            candidates =
+            [
+                .. chatted
+                    .Select(row => (row.Provider, row.UserId))
+                    .Union(await ModeratorAccountsAsync(broadcasterId, ct))
+                    .Union(present),
+            ];
         }
 
-        int totalCount = candidateUserIds.Count;
+        int totalCount = candidates.Count;
         bool isRegularList = string.Equals(role, "regular", StringComparison.OrdinalIgnoreCase);
-
-        // Chat stats for message counts / first/last seen
-        var chatStats2 = await _db
-            .ChatMessages.WrittenByPeople()
-            .Where(m => m.BroadcasterId == broadcasterId && candidateUserIds.Contains(m.UserId))
-            .GroupBy(m => m.UserId)
-            .Select(g => new
-            {
-                UserId = g.Key,
-                MessageCount = g.Count(),
-                FirstSeen = g.Min(m => m.CreatedAt),
-                LastSeen = g.Max(m => m.CreatedAt),
-            })
-            .ToDictionaryAsync(c => c.UserId, ct);
-
-        Dictionary<string, ViewerProfile> viewerProfiles = await LoadViewerProfilesAsync(
-            broadcasterId,
-            candidateUserIds,
-            ct
-        );
+        PeopleHere people = await LoadPeopleAsync(broadcasterId, candidates, ct);
 
         // Default: the most recently seen first. sort=name: A to Z by display name. The never seen and the
         // nameless come last in both directions, and both sorts end in a stable id order.
         bool descending = PaginationParams.IsDescending(request.Order, natural: !sortByName);
-        Dictionary<string, string> sortNames = sortByName switch
+        string? NameOf((string Platform, string Id) account)
         {
-            true => await _db
-                .Users.Where(u => candidateUserIds.Contains(u.TwitchUserId!))
-                .ToDictionaryAsync(
-                    u => u.TwitchUserId!,
-                    u => string.IsNullOrEmpty(u.DisplayName) ? u.Username : u.DisplayName,
-                    ct
-                ),
-            false => [],
-        };
-        DateTime? SeenAt(string id) =>
-            NewestSeen(
-                chatStats2.TryGetValue(id, out var stats) ? stats.LastSeen : null,
-                viewerProfiles.GetValueOrDefault(id)
-            );
-        string? NameOf(string id) => sortNames.GetValueOrDefault(id);
+            User? user = people.UserOf(account);
+            return string.IsNullOrEmpty(user?.DisplayName) ? user?.Username : user.DisplayName;
+        }
 
-        IOrderedEnumerable<string> known = candidateUserIds.OrderBy(id =>
-            sortByName ? NameOf(id) is null : SeenAt(id) is null
+        IOrderedEnumerable<(string Platform, string Id)> known = candidates.OrderBy(account =>
+            sortByName ? NameOf(account) is null : people.LastSeen(account) is null
         );
-        IOrderedEnumerable<string> ordered = (sortByName, descending) switch
+        IOrderedEnumerable<(string Platform, string Id)> ordered = (sortByName, descending) switch
         {
             (true, false) => known.ThenBy(NameOf, StringComparer.OrdinalIgnoreCase),
             (true, true) => known.ThenByDescending(NameOf, StringComparer.OrdinalIgnoreCase),
-            (false, false) => known.ThenBy(SeenAt),
-            (false, true) => known.ThenByDescending(SeenAt),
+            (false, false) => known.ThenBy(people.LastSeen),
+            (false, true) => known.ThenByDescending(people.LastSeen),
         };
-        List<string> pagedIds =
+        List<(string Platform, string Id)> page =
         [
-            .. ordered.ThenBy(id => id, StringComparer.Ordinal).Skip(skip).Take(request.Take + 1),
+            .. ordered
+                .ThenBy(account => account.Id, StringComparer.Ordinal)
+                .ThenBy(account => account.Platform, StringComparer.Ordinal)
+                .Skip(skip)
+                .Take(request.Take + 1),
         ];
 
-        Dictionary<string, User> users2 = await _db
-            .Users.Where(u => pagedIds.Contains(u.TwitchUserId!))
-            .ToDictionaryAsync(u => u.TwitchUserId!, ct);
-
-        HashSet<string> moderatorIds = await _db
-            .ChannelModerators.Where(cm =>
-                cm.ChannelId == broadcasterId && pagedIds.Contains(cm.User.TwitchUserId!)
-            )
-            .Select(cm => cm.User.TwitchUserId!)
-            .ToHashSetAsync(ct);
+        HashSet<Guid> moderators = await ModeratorsOf(broadcasterId).ToHashSetAsync(ct);
 
         Dictionary<string, string> trustConfigs = await _db
             .Configurations.Where(c =>
-                c.BroadcasterId == broadcasterId && c.Key.StartsWith("trust:")
+                c.BroadcasterId == broadcasterId && c.Key.StartsWith(PersonConfigKeys.TrustPrefix)
             )
             .ToDictionaryAsync(c => c.Key, c => c.Value ?? "viewer", ct);
 
-        HashSet<string> bannedIds = await _db
-            .Configurations.Where(c => c.BroadcasterId == broadcasterId && c.Key.StartsWith("ban:"))
-            .Select(c => c.Key.Substring(4))
+        HashSet<string> banKeys = await _db
+            .Configurations.Where(c =>
+                c.BroadcasterId == broadcasterId && c.Key.StartsWith(PersonConfigKeys.BanPrefix)
+            )
+            .Select(c => c.Key)
             .ToHashSetAsync(ct);
 
         List<CommunityUserDto> items =
         [
-            .. pagedIds
-                .Take(request.Take)
-                .Select(userId =>
+            .. page.Take(request.Take)
+                .Select(account =>
                 {
-                    users2.TryGetValue(userId, out User? user);
-                    chatStats2.TryGetValue(userId, out var stats);
-                    viewerProfiles.TryGetValue(userId, out ViewerProfile? profile);
+                    string trustKey = PersonConfigKeys.Trust(account.Platform, account.Id);
+                    bool isModerator =
+                        people.UserOf(account) is { } user && moderators.Contains(user.Id);
+                    string standing = (isModerator, isRegularList) switch
+                    {
+                        (true, _) => "moderator",
+                        (false, true) => "regular",
+                        _ => "viewer",
+                    };
+                    string trustLevel = trustConfigs.GetValueOrDefault(trustKey, standing);
 
-                    string trustLevel =
-                        trustConfigs.TryGetValue($"trust:{userId}", out string? t) ? t
-                        : moderatorIds.Contains(userId) ? "moderator"
-                        : isRegularList ? "regular"
-                        : "viewer";
-
-                    bool isBanned = bannedIds.Contains(userId);
-
-                    return new CommunityUserDto(
-                        userId,
-                        user?.Id,
-                        user?.Username ?? "",
-                        user?.DisplayName ?? "",
-                        user?.ProfileImageUrl,
-                        stats?.MessageCount ?? 0,
-                        profile is null ? 0 : profile.TotalWatchSeconds / 3600.0,
-                        profile is null ? 0 : (int)profile.TotalCommandsUsed,
+                    return people.Row(
+                        account,
                         trustLevel,
-                        isBanned,
-                        EarliestSeen(stats?.FirstSeen, profile),
-                        NewestSeen(stats?.LastSeen, profile),
-                        user?.Color
+                        banKeys.Contains(PersonConfigKeys.Ban(account.Platform, account.Id))
                     );
                 }),
         ];
 
-        bool hasMore = pagedIds.Count > request.Take;
+        bool hasMore = page.Count > request.Take;
 
         return Ok(
             new PaginatedResponse<CommunityUserDto>
@@ -1110,7 +1093,9 @@ public partial class CommunityController : BaseController
         Guid? broadcasterId = Guid.TryParse(channelId, out Guid g) ? g : null;
 
         List<ConfigEntity> banConfigs = await _db
-            .Configurations.Where(c => c.BroadcasterId == broadcasterId && c.Key.StartsWith("ban:"))
+            .Configurations.Where(c =>
+                c.BroadcasterId == broadcasterId && c.Key.StartsWith(PersonConfigKeys.BanPrefix)
+            )
             .OrderByDescending(c => c.CreatedAt)
             .Skip(skip)
             .Take(request.Take + 1)
@@ -1163,7 +1148,7 @@ public partial class CommunityController : BaseController
 
                     ConfigEntity cfg = banConfigs[idx];
                     return new CommunityBannedUserDto(
-                        entry?.UserId ?? cfg.Key.Substring(4),
+                        entry?.UserId ?? PersonConfigKeys.AccountOf(cfg.Key).Id,
                         entry?.Username ?? "",
                         entry?.DisplayName ?? "",
                         entry?.ProfileImageUrl,
@@ -1196,26 +1181,40 @@ public partial class CommunityController : BaseController
     public async Task<IActionResult> GetUserDetail(
         string channelId,
         string userId,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string platform = AuthEnums.Platform.Twitch
     )
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        // userId is the Twitch user id (the list DTOs) or the internal User.Id (the activity feed). A Twitch id is
-        // numeric, so it never parses as a Guid.
-        User? user = GuidUlidCodec.TryDecode(userId, out Guid internalId) switch
+        // userId is the id on the platform (the list DTOs) or the internal User.Id (the activity feed).
+        PersonOnPlatform? person = await _db.FindPersonInRouteAsync(userId, platform, ct);
+        return person switch
         {
-            true => await _db.Users.FirstOrDefaultAsync(u => u.Id == internalId, ct),
-            false => await _db.Users.FirstOrDefaultAsync(u => u.TwitchUserId == userId, ct),
+            null => NotFoundResponse("User not found."),
+            _ => await DetailOfAsync(broadcasterId, person, ct),
         };
-        if (user?.TwitchUserId is null)
-            return NotFoundResponse("User not found.");
-        userId = user.TwitchUserId;
+    }
 
-        var messageStats = await _db
-            .ChatMessages.WrittenByPeople()
-            .Where(m => m.BroadcasterId == broadcasterId && m.UserId == userId)
+    private async Task<IActionResult> DetailOfAsync(
+        Guid broadcasterId,
+        PersonOnPlatform person,
+        CancellationToken ct
+    )
+    {
+        User user = person.User;
+        string userId = person.Id;
+        IQueryable<ChatMessage> lines = _db
+            .ChatMessages.AsNoTracking()
+            .WrittenByPeople()
+            .Where(m =>
+                m.BroadcasterId == broadcasterId
+                && m.Provider == person.Platform
+                && m.UserId == person.Id
+            );
+
+        var messageStats = await lines
             .GroupBy(m => 1)
             .Select(g => new
             {
@@ -1225,9 +1224,7 @@ public partial class CommunityController : BaseController
             })
             .FirstOrDefaultAsync(ct);
 
-        List<ActivityDto> recentMessages = await _db
-            .ChatMessages.WrittenByPeople()
-            .Where(m => m.BroadcasterId == broadcasterId && m.UserId == userId)
+        List<ActivityDto> recentMessages = await lines
             .OrderByDescending(m => m.CreatedAt)
             .Take(10)
             .Select(m => new ActivityDto(
@@ -1237,20 +1234,19 @@ public partial class CommunityController : BaseController
             ))
             .ToListAsync(ct);
 
-        bool isModerator = await _db.ChannelModerators.AnyAsync(
-            cm => cm.ChannelId == broadcasterId && cm.User.TwitchUserId == userId,
-            ct
-        );
+        bool isModerator = await ModeratorsOf(broadcasterId).ContainsAsync(user.Id, ct);
 
+        string trustKey = PersonConfigKeys.Trust(person.Platform, person.Id);
         ConfigEntity? trustConfig = await _db.Configurations.FirstOrDefaultAsync(
-            c => c.BroadcasterId == broadcasterId && c.Key == $"trust:{userId}",
+            c => c.BroadcasterId == broadcasterId && c.Key == trustKey,
             ct
         );
 
         string trustLevel = trustConfig?.Value ?? (isModerator ? "moderator" : "viewer");
 
+        string banKey = PersonConfigKeys.Ban(person.Platform, person.Id);
         ConfigEntity? banConfig = await _db.Configurations.FirstOrDefaultAsync(
-            c => c.BroadcasterId == broadcasterId && c.Key == $"ban:{userId}",
+            c => c.BroadcasterId == broadcasterId && c.Key == banKey,
             ct
         );
 
@@ -1259,7 +1255,7 @@ public partial class CommunityController : BaseController
         ViewerProfile? profile = await _db
             .ViewerProfiles.AsNoTracking()
             .FirstOrDefaultAsync(
-                p => p.BroadcasterId == broadcasterId && p.ViewerTwitchUserId == userId,
+                p => p.BroadcasterId == broadcasterId && p.ViewerUserId == user.Id,
                 ct
             );
 
@@ -1269,25 +1265,19 @@ public partial class CommunityController : BaseController
             BanEntry? entry = JsonSerializer.Deserialize<BanEntry>(banConfig.Value, JsonOptions);
             if (entry is not null)
             {
-                banHistory.Add(
-                    new($"ban:{userId}", entry.BannedBy, entry.Reason, entry.BannedAt, null)
-                );
+                banHistory.Add(new(banKey, entry.BannedBy, entry.Reason, entry.BannedAt, null));
             }
         }
 
-        TwitchBroadcasterSubscription? subscription = null;
-        Result<TwitchPage<TwitchBroadcasterSubscription>> subscriptionPage =
-            await _subscriptions.GetBroadcasterSubscriptionsAsync(
-                broadcasterId,
-                [userId],
-                new(PageSize: 1),
-                ct
-            );
-        if (subscriptionPage.IsSuccess)
-            subscription = subscriptionPage.Value.Items.FirstOrDefault(s => s.UserId == userId);
+        TwitchRoles roles = (person.Platform == AuthEnums.Platform.Twitch) switch
+        {
+            true => await AskTwitchForRolesAsync(broadcasterId, userId, ct),
+            false => new(null, null, null, null, null),
+        };
 
         UserDetailDto detail = new(
-            user.TwitchUserId!,
+            userId,
+            person.Platform,
             user.Id,
             user.Username,
             user.DisplayName,
@@ -1298,35 +1288,66 @@ public partial class CommunityController : BaseController
             trustLevel,
             isBanned,
             EarliestSeen(messageStats?.FirstSeen, profile),
-            await LastSeenBeforeLiveStreamAsync(broadcasterId, userId, profile, ct),
+            await LastSeenBeforeLiveStreamAsync(lines, broadcasterId, profile, ct),
             recentMessages,
             banHistory,
-            await AskTwitchIsVipAsync(broadcasterId, userId, ct),
-            await AskTwitchIsModeratorAsync(broadcasterId, userId, ct),
-            await NewestMessageSaysArtistAsync(broadcasterId, userId, ct),
-            subscriptionPage.IsSuccess ? subscription is not null : null,
-            subscriptionPage.IsSuccess ? subscription?.IsGift ?? false : null,
-            subscription is { IsGift: true } ? subscription.GifterName : null
+            roles.IsVip,
+            roles.IsModerator,
+            await NewestMessageSaysArtistAsync(lines, ct),
+            roles.IsSubscriber,
+            roles.Gifted,
+            roles.Gifter
         );
 
         return Ok(new StatusResponseDto<UserDetailDto> { Data = detail });
     }
 
-    /// <summary>Whether the badges on the user's newest chat message here include Twitch's artist badge; null when they have no message.</summary>
-    private async Task<bool?> NewestMessageSaysArtistAsync(
+    /// <summary>Whether the badges on the person's newest chat message here include the artist badge; null when they have no message.</summary>
+    private static async Task<bool?> NewestMessageSaysArtistAsync(
+        IQueryable<ChatMessage> linesOfPerson,
+        CancellationToken ct
+    )
+    {
+        List<ChatBadge>? badges = await linesOfPerson
+            .OrderByDescending(m => m.CreatedAt)
+            .Select(m => m.Badges)
+            .FirstOrDefaultAsync(ct);
+        return badges?.Any(b => b.IsArtist);
+    }
+
+    /// <summary>What Twitch says of one person in the channel; null for each part it could not answer.</summary>
+    private sealed record TwitchRoles(
+        bool? IsVip,
+        bool? IsModerator,
+        bool? IsSubscriber,
+        bool? Gifted,
+        string? Gifter
+    );
+
+    private async Task<TwitchRoles> AskTwitchForRolesAsync(
         Guid broadcasterId,
         string twitchUserId,
         CancellationToken ct
     )
     {
-        List<ChatBadge>? badges = await _db
-            .ChatMessages.AsNoTracking()
-            .WrittenByPeople()
-            .Where(m => m.BroadcasterId == broadcasterId && m.UserId == twitchUserId)
-            .OrderByDescending(m => m.CreatedAt)
-            .Select(m => m.Badges)
-            .FirstOrDefaultAsync(ct);
-        return badges?.Any(b => b.IsArtist);
+        TwitchBroadcasterSubscription? subscription = null;
+        Result<TwitchPage<TwitchBroadcasterSubscription>> page =
+            await _subscriptions.GetBroadcasterSubscriptionsAsync(
+                broadcasterId,
+                [twitchUserId],
+                new(PageSize: 1),
+                ct
+            );
+        if (page.IsSuccess)
+            subscription = page.Value.Items.FirstOrDefault(s => s.UserId == twitchUserId);
+
+        return new(
+            await AskTwitchIsVipAsync(broadcasterId, twitchUserId, ct),
+            await AskTwitchIsModeratorAsync(broadcasterId, twitchUserId, ct),
+            page.IsSuccess ? subscription is not null : null,
+            page.IsSuccess ? subscription?.IsGift ?? false : null,
+            subscription is { IsGift: true } ? subscription.GifterName : null
+        );
     }
 
     /// <summary>Whether Twitch lists the user as a VIP of the channel; null when Twitch could not answer.</summary>
@@ -1370,13 +1391,20 @@ public partial class CommunityController : BaseController
         string channelId,
         string userId,
         [FromBody] SetTrustLevelRequest request,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string platform = AuthEnums.Platform.Twitch
     )
     {
-        Guid? broadcasterId = Guid.TryParse(channelId, out Guid g) ? g : null;
+        if (!Guid.TryParse(channelId, out Guid broadcasterId))
+            return BadRequestResponse("Invalid channel id.");
 
+        PersonOnPlatform? person = await _db.FindPersonInRouteAsync(userId, platform, ct);
+        if (person is null)
+            return NotFoundResponse("User not found.");
+
+        string trustKey = PersonConfigKeys.Trust(person.Platform, person.Id);
         ConfigEntity? config = await _db.Configurations.FirstOrDefaultAsync(
-            c => c.BroadcasterId == broadcasterId && c.Key == $"trust:{userId}",
+            c => c.BroadcasterId == broadcasterId && c.Key == trustKey,
             ct
         );
 
@@ -1386,7 +1414,7 @@ public partial class CommunityController : BaseController
                 new()
                 {
                     BroadcasterId = broadcasterId,
-                    Key = $"trust:{userId}",
+                    Key = trustKey,
                     Value = request.Level,
                 }
             );
@@ -1398,7 +1426,7 @@ public partial class CommunityController : BaseController
 
         await _db.SaveChangesAsync(ct);
 
-        return await GetUserDetail(channelId, userId, ct);
+        return await DetailOfAsync(broadcasterId, person, ct);
     }
 
     // ── Ban user ──────────────────────────────────────────────────────────────
@@ -1430,8 +1458,8 @@ public partial class CommunityController : BaseController
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
             return UnauthenticatedResponse();
 
-        // userId is the Twitch user string id (as exposed by the list DTOs). The same service path as the
-        // moderation page: it refuses the streamer and the bot, bans, and writes the mod log.
+        // userId is an id on the channel's own platform, because that is where the ban lands. The same service
+        // path as the moderation page: it refuses the streamer and the bot, bans, and writes the mod log.
         Result<ModerationActionResult> banResult = await _moderationService.BanAsync(
             channelId,
             operatorUserId,
@@ -1444,7 +1472,8 @@ public partial class CommunityController : BaseController
         if (banResult.IsFailure)
             return ResultResponse(banResult);
 
-        User? user = await _db.Users.FirstOrDefaultAsync(u => u.TwitchUserId == userId, ct);
+        string platform = await PlatformOfChannelAsync(broadcasterId, ct);
+        User? user = await _db.UsersOnPlatform(platform, userId).FirstOrDefaultAsync(ct);
 
         BanEntry entry = new(
             userId,
@@ -1456,8 +1485,9 @@ public partial class CommunityController : BaseController
             _timeProvider.GetUtcNow().UtcDateTime
         );
 
+        string banKey = PersonConfigKeys.Ban(platform, userId);
         ConfigEntity? existing = await _db.Configurations.FirstOrDefaultAsync(
-            c => c.BroadcasterId == broadcasterId && c.Key == $"ban:{userId}",
+            c => c.BroadcasterId == broadcasterId && c.Key == banKey,
             ct
         );
 
@@ -1469,7 +1499,7 @@ public partial class CommunityController : BaseController
                 new()
                 {
                     BroadcasterId = broadcasterId,
-                    Key = $"ban:{userId}",
+                    Key = banKey,
                     Value = json,
                 }
             );
@@ -1517,8 +1547,10 @@ public partial class CommunityController : BaseController
         if (unbanResult.IsFailure)
             return ResultResponse(unbanResult);
 
+        string platform = await PlatformOfChannelAsync(broadcasterId, ct);
+        string banKey = PersonConfigKeys.Ban(platform, userId);
         ConfigEntity? config = await _db.Configurations.FirstOrDefaultAsync(
-            c => c.BroadcasterId == broadcasterId && c.Key == $"ban:{userId}",
+            c => c.BroadcasterId == broadcasterId && c.Key == banKey,
             ct
         );
 
@@ -1530,6 +1562,13 @@ public partial class CommunityController : BaseController
 
         return NoContent();
     }
+
+    private async Task<string> PlatformOfChannelAsync(Guid broadcasterId, CancellationToken ct) =>
+        await _db
+            .Channels.Where(channel => channel.Id == broadcasterId)
+            .Select(channel => channel.Provider)
+            .FirstOrDefaultAsync(ct)
+        ?? AuthEnums.Platform.Twitch;
 
     // ── Add VIP ───────────────────────────────────────────────────────────────
 
