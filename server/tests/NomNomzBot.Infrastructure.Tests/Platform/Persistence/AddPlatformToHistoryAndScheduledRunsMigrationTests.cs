@@ -210,6 +210,40 @@ public sealed class AddPlatformToHistoryAndScheduledRunsMigrationTests : IDispos
     }
 
     [Fact]
+    public async Task A_key_that_names_its_platform_stays_as_it_is_and_wins_from_the_old_key()
+    {
+        Guid kickChannel = Guid.Parse("0192a000-0000-7000-8000-0000000000d7");
+        await _store.MigrateWithOldRowsAsync(
+            PreviousMigrationId,
+            async old =>
+            {
+                await SeedChannelAsync(old, Broadcaster, AuthEnums.Platform.Twitch);
+                await SeedChannelAsync(old, kickChannel, AuthEnums.Platform.Kick);
+                foreach (string prefix in new[] { "trust:", "ban:" })
+                {
+                    await SeedSettingAsync(old, kickChannel, $"{prefix}{OnlyOnKick}");
+                    await SeedSettingAsync(old, kickChannel, $"{prefix}kick:{OnlyOnKick}");
+                }
+                // Another channel has only the old key, so its setting moves and is not lost.
+                await SeedSettingAsync(old, Broadcaster, $"trust:{OnlyOnKick}");
+            }
+        );
+
+        Dictionary<string, string?> settings = await _store.ReadAsync(
+            "SELECT \"Id\" || '', \"BroadcasterId\" || ' ' || \"Key\" || ' was ' || \"Value\" FROM \"Configurations\" WHERE \"Key\" LIKE 'trust:%' OR \"Key\" LIKE 'ban:%'"
+        );
+
+        settings
+            .Values.Select(setting => setting?.ToLowerInvariant())
+            .Should()
+            .BeEquivalentTo(
+                $"{kickChannel} trust:kick:111 was trust:kick:111",
+                $"{kickChannel} ban:kick:111 was ban:kick:111",
+                $"{Broadcaster} trust:kick:111 was trust:111"
+            );
+    }
+
+    [Fact]
     public async Task The_words_of_an_old_note_and_the_facts_of_an_old_action_stay_as_they_were()
     {
         await MigrateWithOldRowsAsync();

@@ -90,19 +90,35 @@ public static class PersonPlatformBackfill
         );
     }
 
-    /// <summary>The settings of a person outside Twitch get their platform in the key; every other key stays.</summary>
+    /// <summary>
+    /// The settings of a person outside Twitch get their platform in the key; every other key stays. A channel
+    /// that already has the new key keeps that one, and its old row goes.
+    /// </summary>
     private static void NamePlatformInKey(
         MigrationBuilder migrationBuilder,
         string prefix,
         string platform
-    ) =>
+    )
+    {
+        string newKey =
+            $"'{prefix}' || ({platform}) || ':' || substr(\"Configurations\".\"Key\", {prefix.Length + 1})";
+        string isOldKeyOutsideTwitch =
+            $"\"Key\" LIKE '{prefix}%' AND \"Key\" NOT LIKE '{prefix}%:%' AND ({platform}) <> 'twitch'";
         migrationBuilder.Sql(
             $"""
-            UPDATE "Configurations"
-            SET "Key" = '{prefix}' || ({platform}) || ':' || substr("Key", {prefix.Length + 1})
-            WHERE "Key" LIKE '{prefix}%' AND ({platform}) <> 'twitch';
+            DELETE FROM "Configurations"
+            WHERE {isOldKeyOutsideTwitch} AND EXISTS (
+                SELECT 1 FROM "Configurations" newer
+                WHERE newer."BroadcasterId" = "Configurations"."BroadcasterId" AND newer."Key" = {newKey});
             """
         );
+        migrationBuilder.Sql(
+            $"""
+            UPDATE "Configurations" SET "Key" = {newKey}
+            WHERE {isOldKeyOutsideTwitch};
+            """
+        );
+    }
 
     private static string ProvenPlatform(
         string table,
