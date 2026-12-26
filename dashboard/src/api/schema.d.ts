@@ -27761,7 +27761,9 @@ export interface paths {
         /** Get a single community member's profile, trust level, ban status, and recent chat activity. */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    platform?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -27856,7 +27858,9 @@ export interface paths {
         /** Set a community member's trust level for a channel. */
         put: {
             parameters: {
-                query?: never;
+                query?: {
+                    platform?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -55722,7 +55726,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    platform?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -55817,6 +55823,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    platform?: string;
                     /** @description Page size, 1 to 1000. */
                     take?: number;
                     /** @description Page number, starting at 1. */
@@ -55901,7 +55908,9 @@ export interface paths {
         /** Add a moderator note about a viewer, attributed to the acting moderator. */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    platform?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -90312,7 +90321,9 @@ export interface paths {
         /** One person's public profile in this channel: what any viewer of the channel can see. */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    platform?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -99287,6 +99298,7 @@ export interface components {
         };
         CommunityUser: {
             id: string;
+            platform: string;
             /**
              * Format: ulid
              * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
@@ -102617,6 +102629,7 @@ export interface components {
             durationSeconds?: null | number | string;
             /** Format: date-time */
             timestamp: string;
+            platform?: null | string;
         };
         ModerationActionResult: {
             success: boolean;
@@ -102661,6 +102674,7 @@ export interface components {
             occurredAt: string;
             /** Format: date-time */
             acknowledgedAt?: null | string;
+            platform?: null | string;
         };
         /** @description One item in the moderation review queue (moderation.md J.1) — a held AutoMod message for this slice. */
         ModerationQueueItem: {
@@ -105595,7 +105609,9 @@ export interface components {
             sentAt: string;
         };
         PublicProfile: {
-            twitchUserId: string;
+            platform: string;
+            platformUserId: string;
+            twitchUserId?: null | string;
             /**
              * Format: ulid
              * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
@@ -115404,6 +115420,7 @@ export interface components {
         };
         UserDetail: {
             id: string;
+            platform: string;
             /**
              * Format: ulid
              * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
@@ -115507,6 +115524,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            platform?: null | string;
         };
         /** @description User profile information for display. */
         UserProfile: {

@@ -32957,6 +32957,14 @@
             }
           },
           {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "twitch"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -33060,6 +33068,14 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "twitch"
             }
           },
           {
@@ -67085,6 +67101,14 @@
             }
           },
           {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "twitch"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -67188,6 +67212,14 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "twitch"
             }
           },
           {
@@ -67310,6 +67342,14 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "twitch"
             }
           },
           {
@@ -108362,6 +108402,14 @@
             }
           },
           {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "twitch"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -124037,6 +124085,7 @@
       "CommunityUser": {
         "required": [
           "id",
+          "platform",
           "username",
           "displayName",
           "messageCount",
@@ -124048,6 +124097,9 @@
         "type": "object",
         "properties": {
           "id": {
+            "type": "string"
+          },
+          "platform": {
             "type": "string"
           },
           "internalUserId": {
@@ -133512,6 +133564,12 @@
           "timestamp": {
             "type": "string",
             "format": "date-time"
+          },
+          "platform": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -133646,6 +133704,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "platform": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "description": "One row of the queryable `ModerationHistoryEntry` log."
@@ -143001,7 +143065,8 @@
       },
       "PublicProfile": {
         "required": [
-          "twitchUserId",
+          "platform",
+          "platformUserId",
           "internalUserId",
           "username",
           "displayName",
@@ -143011,8 +143076,17 @@
         ],
         "type": "object",
         "properties": {
-          "twitchUserId": {
+          "platform": {
             "type": "string"
+          },
+          "platformUserId": {
+            "type": "string"
+          },
+          "twitchUserId": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "internalUserId": {
             "type": "string",
@@ -171763,6 +171837,7 @@
       "UserDetail": {
         "required": [
           "id",
+          "platform",
           "username",
           "displayName",
           "messageCount",
@@ -171776,6 +171851,9 @@
         "type": "object",
         "properties": {
           "id": {
+            "type": "string"
+          },
+          "platform": {
             "type": "string"
           },
           "internalUserId": {
@@ -172164,6 +172242,12 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "platform": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "description": "One moderator note pinned to a viewer — free-text context the mod team shares about them."
