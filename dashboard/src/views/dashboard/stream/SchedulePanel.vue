@@ -199,7 +199,7 @@ function toggleCanceled(segment: ScheduleSegment): void {
                 }}
               </span>
             </span>
-            <div data-segment-actions class="flex items-center gap-3 max-md:basis-full max-md:gap-2">
+            <div data-segment-actions class="flex items-center gap-3 max-md:basis-full max-md:flex-wrap max-md:gap-2">
               <StatusBadge v-if="segment.isRecurring" tone="off" :label="t('dashboard.stream.schedule.weekly')" />
               <StatusBadge v-if="isCanceled(segment)" tone="off" :label="t('dashboard.stream.schedule.isCanceled')" />
               <Button

@@ -113,7 +113,7 @@
         "segmentHint": "Een segment is een geplande stream.",
         "saveSegment": "Segment opslaan",
         "startTime": "Starttijd",
-        "weeklyStartFixed": "Twitch kan een wekelijks onderdeel niet verplaatsen. Verwijder het en voeg een nieuw onderdeel toe om de tijd te wijzigen.",
+        "weeklyStartFixed": "Twitch kan een wekelijks segment niet verplaatsen. Verwijder het en voeg een nieuw segment toe om de tijd te wijzigen.",
         "duration": "Lengte in minuten",
         "durationRange": "Kies een lengte van {min} tot {max} minuten.",
         "segmentTitle": "Titel",
