@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 
 import { rungNames } from '@/api/permissions';
 import { fetchSoundClipBlastRadius, useSaveSoundClip, type SoundClip } from '@/api/soundClips';
+import DurationInput from '@/components/layout/DurationInput.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import RenameControl from '@/components/layout/RenameControl.vue';
 import ResourceEditor from '@/components/layout/ResourceEditor.vue';
@@ -148,12 +149,10 @@ async function countConsequences(): Promise<string[]> {
           <FieldLabel for="sound-edit-cooldown">{{ $t("dashboard.sounds.dialog.cooldown") }}</FieldLabel>
           <FieldInfo>{{ $t("dashboard.sounds.dialog.cooldownHelp") }}</FieldInfo>
         </div>
-        <Input id="sound-edit-cooldown"
-               v-model.number="form.cooldownSeconds"
-               data-sound-cooldown
-               type="number"
-               min="0"
-               step="1"
+        <DurationInput id="sound-edit-cooldown"
+                       v-model="form.cooldownSeconds"
+                       bare="seconds"
+                       data-sound-cooldown
         />
       </Field>
       <Field>

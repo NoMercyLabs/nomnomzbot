@@ -80,10 +80,12 @@ const props = withDefaults(
 );
 
 const FULL = 'full';
+const ALL_KINDS = ['command', 'pipeline', 'action'] as const satisfies readonly TargetKind[];
+const PIPELINE_KINDS = ['pipeline'] as const satisfies readonly TargetKind[];
 const kinds = computed(() =>
-  (props.pipelineOnly
-    ? ['pipeline']
-    : ['command', 'pipeline', 'action']) as const satisfies readonly TargetKind[]);
+  props.pipelineOnly
+    ? PIPELINE_KINDS
+    : ALL_KINDS);
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
