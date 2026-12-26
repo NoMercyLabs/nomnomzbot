@@ -98207,6 +98207,7 @@ export interface components {
              * @description The instant the soft-deleted tenant becomes unrecoverable, computed from the server clock at preview time.
              */
             permanentAfterUtc: string;
+            paidPlan?: null | components["schemas"]["PaidPlanEnd"];
         };
         /**
          * @description The health of one connection a channel has: a platform link, an integration, a Discord server, OBS, VTube
@@ -98494,9 +98495,13 @@ export interface components {
              */
             blastRadius: components["schemas"]["BlastRadius"];
         };
-        /** @description A channel that is back: its settings and overlays work, these accounts must be connected again. */
+        /**
+         * @description A channel that is back: its settings and overlays work, these accounts must be connected again. A restore
+         *     never starts the paid plan again; `PaidPlan` says what happens to the plan the channel was deleted with.
+         */
         ChannelRestored: {
             accountsToReconnect: string[];
+            paidPlan?: null | components["schemas"]["PaidPlanEnd"];
         };
         /** @description One channel that matched a broadcaster-name search (for autocomplete — raid / invite / trust targets). */
         ChannelSearch: {
@@ -98523,6 +98528,8 @@ export interface components {
          *     (design-system §2). `DeletedAt` and `PermanentAfter` are set only on a soft-deleted channel listed
          *     inside its restore window: when it was deleted and the instant after which it can no longer be restored.
          *     `TwitchChannelId` matches the channel with Twitch's own lists: unlike the login, it survives a rename.
+         *     `PaidPlan` is set only on a deleted channel whose plan was not over at the delete; its state "running"
+         *     means that Stripe did not confirm the end yet.
          */
         ChannelSummary: {
             id: string;
@@ -98541,6 +98548,7 @@ export interface components {
             /** Format: date-time */
             permanentAfter?: null | string;
             twitchChannelId?: null | string;
+            paidPlan?: null | components["schemas"]["PaidPlanEnd"];
         };
         /**
          * @description Why a channel is suspended (`Status` is suspended or platform_banned), since when, and the page its
@@ -104624,6 +104632,16 @@ export interface components {
             nextCursor?: null | string;
             /** Format: int32 */
             total?: null | number | string;
+        };
+        /**
+         * @description The paid plan of a channel that is deleted, or is about to be. `State` is one of
+         *     PaidPlanEndStates; `EndsAt` is empty when Stripe never told us the paid period.
+         */
+        PaidPlanEnd: {
+            name: string;
+            state: string;
+            /** Format: date-time */
+            endsAt?: null | string;
         };
         /** @description A short-lived single-use pairing code the operator types (or scans) into the device. */
         PairingCode: {
