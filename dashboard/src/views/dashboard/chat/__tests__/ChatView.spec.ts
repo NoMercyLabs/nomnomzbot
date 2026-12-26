@@ -1662,6 +1662,21 @@ describe('ChatView display drawer', () => {
     expect(rowOf('m1').querySelector('img[data-avatar]')).toBeNull();
   });
 
+  it('Reset puts the event lines back to their default too', async () => {
+    await open();
+    await showPanel();
+    await flip('events');
+    expect(JSON.parse(localStorage.getItem('nnz.chat.events') ?? '{}')).toMatchObject({ show: false });
+    panel()!.querySelector<HTMLElement>('[data-display-reset]')!.click();
+    await settle();
+
+    expect(JSON.parse(localStorage.getItem('nnz.chat.events') ?? '{}')).toEqual({
+      show: true,
+      hidden: [],
+    });
+    expect(option('events').querySelector('[role="switch"]')!.getAttribute('aria-checked')).toBe('true');
+  });
+
   it('keeps the choices after the page is opened again', async () => {
     await open();
     await showPanel();
@@ -3388,6 +3403,24 @@ describe('ChatView emote picker', () => {
         ]);
 
         expect(writes()).toEqual([]);
+      });
+
+      // A tablet is as wide as a desktop and has no hover: a tap still has to reach Reply and Delete.
+      it('opens on a tap on a wide touch screen', async () => {
+        window.matchMedia = ((query: string): MediaQueryList => ({
+          matches: true,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+          onchange: null,
+        }) as Partial<MediaQueryList> as MediaQueryList) as typeof window.matchMedia;
+
+        await open();
+        await press('m2');
+
+        expect(menuItems()).toContain(`reply: ${en.dashboard.chat.reply.tip}`);
+        expect(menuItems()).toContain(`delete: ${en.dashboard.chat.delete.label}`);
       });
 
       it('opens when a finger holds the message, and the end of the hold presses nothing', async () => {
