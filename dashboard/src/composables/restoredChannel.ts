@@ -11,5 +11,9 @@
 
 import { ref } from 'vue';
 
-// What a restored channel lost with its delete. The frame names these accounts until the person has read it.
-export const accountsToReconnect = ref<readonly string[]>([]);
+import type { components } from '@/api/schema';
+
+export type RestoredChannel = components['schemas']['ChannelRestored'];
+
+// What a restore did not bring back: accounts and the paid plan. The frame says so until the person has read it.
+export const restoredChannel = ref<RestoredChannel | null>(null);

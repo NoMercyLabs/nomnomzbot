@@ -1188,6 +1188,7 @@
       "hosted": "Facturatie bestaat alleen op de gehoste bot. Deze bot draait op je eigen server, dus er is geen facturatiepagina.",
       "viewerChat": "De kijkerschat is voor mensen zonder de volledige chat. Jij hebt de volledige chat, dus die opende in plaats daarvan.",
       "reconnect": "Je kanaal is terug. Koppel deze accounts opnieuw: {names}.",
+      "restored": "Je kanaal is terug.",
       "ownBot": "je eigen botaccount",
       "dismiss": "Begrepen"
     },
@@ -1222,6 +1223,27 @@
         "offerTitle": "Je kanaal is verwijderd",
         "offerDescription": "De instellingen en overlays zijn er nog. Je koppelt je accounts opnieuw nadat je het hebt teruggezet.",
         "signOut": "Uitloggen"
+      },
+      "paidPlan": {
+        "deleting": {
+          "running": "Het abonnement {name} stopt als de betaalde periode voorbij is. Daarna wordt er niets meer afgeschreven.",
+          "runningOn": "Het abonnement {name} stopt op {when}. Daarna wordt er niets meer afgeschreven.",
+          "ending": "Het abonnement {name} zou al stoppen als de betaalde periode voorbij is.",
+          "endingOn": "Het abonnement {name} zou al stoppen op {when}."
+        },
+        "deleted": {
+          "running": "De bot kon het abonnement {name} bij Stripe nog niet stoppen, dus er kan opnieuw geld worden afgeschreven. De bot probeert het elke dag opnieuw.",
+          "ending": "Het abonnement {name} stopt als de betaalde periode voorbij is. Daarna wordt er niets meer afgeschreven.",
+          "endingOn": "Het abonnement {name} stopt op {when}. Daarna wordt er niets meer afgeschreven.",
+          "ended": "Het abonnement {name} is voorbij. Er wordt niets meer afgeschreven."
+        },
+        "restored": {
+          "running": "Het abonnement {name} loopt nog en wordt verlengd als de betaalde periode voorbij is.",
+          "runningOn": "Het abonnement {name} loopt nog en wordt verlengd op {when}.",
+          "ending": "Het abonnement {name} stopt als de betaalde periode voorbij is. Wil je het houden? Open Facturatie voor dat kanaal en kies Abonnement behouden.",
+          "endingOn": "Het abonnement {name} stopt op {when}. Wil je het houden? Open Facturatie voor dat kanaal en kies Abonnement behouden.",
+          "ended": "Het abonnement {name} is voorbij. Kies een nieuw abonnement in Facturatie."
+        }
       },
       "nothingLeft": {
         "title": "Je hebt hier geen kanaal",
@@ -1479,7 +1501,7 @@
         "attention_channel_purge_failed_title": "Een verwijderd kanaal is niet helemaal weg",
         "attention_channel_purge_failed_message": "De tijd om het terug te zetten is voorbij, maar de bot kon niet alle data verwijderen. Hij probeert het elke dag opnieuw. In het serverlog staat wat er misging.",
         "attention_channel_purge_paid_plan_title": "Een verwijderd kanaal heeft nog een betaald abonnement",
-        "attention_channel_purge_paid_plan_message": "De tijd om het terug te zetten is voorbij, maar de bot bewaart het kanaal omdat het abonnement nog loopt. Zeg het abonnement {plan} op in Stripe. De bot probeert het elke dag opnieuw.",
+        "attention_channel_purge_paid_plan_message": "Stripe heeft niet bevestigd dat het abonnement {plan} van een verwijderd kanaal is gestopt, dus het kan opnieuw geld afschrijven. Zeg het op in Stripe. De bot probeert het elke dag opnieuw.",
         "attention_root_key_on_data_volume_title": "De sleutel van je opgeslagen tokens staat bij je data",
         "attention_root_key_on_data_volume_message": "Er is geen ENCRYPTION_KEY ingesteld, dus de sleutel die je opgeslagen tokens opent is een bestand in de map keys van je datavolume. Een kopie van dat volume opent elk token. Houd die map buiten back-ups die je deelt. Zet bij een nieuwe installatie ENCRYPTION_KEY in de hostomgeving voor de eerste start.",
         "attention_audio_source_missing_title": "Geluiden hebben geen Audio-widget",

@@ -13,12 +13,13 @@ import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
-import { accountsToReconnect } from '@/composables/accountsToReconnect';
+import { restoredChannel } from '@/composables/restoredChannel';
 import { i18n } from '@/i18n';
 import { closedReason } from '@/router/closedAddress';
 
 import FrameNotice from '../FrameNotice.vue';
 
+const endsAt = '2027-01-15T12:00:00Z';
 const lostPin = ref(false);
 const dismissLostPin = vi.fn<() => void>(() => {
   lostPin.value = false;
@@ -35,7 +36,7 @@ function mountNotice() {
 beforeEach(() => {
   lostPin.value = false;
   closedReason.value = null;
-  accountsToReconnect.value = [];
+  restoredChannel.value = null;
 });
 
 describe('the notice of the frame', () => {
@@ -67,7 +68,7 @@ describe('the notice of the frame', () => {
   });
 
   it('names the accounts to connect again after a restore, until Dismiss', async () => {
-    accountsToReconnect.value = ['twitch', 'own_bot', 'streamelements'];
+    restoredChannel.value = { accountsToReconnect: ['twitch', 'own_bot', 'streamelements'] };
     const notice = mountNotice();
 
     await vi.waitFor(() => {
@@ -76,11 +77,86 @@ describe('the notice of the frame', () => {
 
     expect(notice.text()).toContain('Twitch');
     expect(notice.text()).toContain('your own bot account');
+    expect(notice.find('[data-paid-plan]').exists()).toBe(false);
 
     await notice.get('[data-slot="frame-notice-dismiss"]').trigger('click');
 
-    expect(accountsToReconnect.value).toEqual([]);
+    expect(restoredChannel.value).toBeNull();
     expect(notice.find('[data-slot="frame-notice"]').exists()).toBe(false);
+  });
+
+  it.each([
+    [
+      'ends on a known day',
+      {
+        name: 'Pro',
+        state: 'ending',
+        endsAt,
+      },
+      'The Pro plan ends on Jan 15, 2027. ' +
+      'To keep it, open Billing for that channel and choose Keep my plan.',
+    ],
+    [
+      'ends on a day that is not known',
+      { name: 'Pro', state: 'ending' },
+      'The Pro plan ends when the paid period is over. ' +
+      'To keep it, open Billing for that channel and choose Keep my plan.',
+    ],
+    [
+      'is over',
+      {
+        name: 'Pro',
+        state: 'ended',
+        endsAt,
+      },
+      'The Pro plan is over. To have a plan again, choose one in Billing.',
+    ],
+    [
+      'still runs until a known day',
+      {
+        name: 'Pro',
+        state: 'running',
+        endsAt,
+      },
+      'The Pro plan still runs and renews on Jan 15, 2027.',
+    ],
+    [
+      'still runs until a day that is not known',
+      { name: 'Pro', state: 'running' },
+      'The Pro plan still runs and renews when the paid period is over.',
+    ],
+  ])('says after a restore that the paid plan %s, until Dismiss', async (_, paidPlan, words) => {
+    restoredChannel.value = { accountsToReconnect: [], paidPlan };
+    const notice = mountNotice();
+
+    expect(notice.text()).toContain('Your channel is back.');
+    expect(notice.get('[data-paid-plan]').text()).toBe(words);
+
+    await notice.get('[data-slot="frame-notice-dismiss"]').trigger('click');
+
+    expect(restoredChannel.value).toBeNull();
+    expect(notice.find('[data-slot="frame-notice"]').exists()).toBe(false);
+  });
+
+  it('names the accounts and the plan in one notice', async () => {
+    restoredChannel.value = {
+      accountsToReconnect: ['twitch'],
+      paidPlan: { name: 'Pro', state: 'ended' },
+    };
+
+    const notice = mountNotice();
+
+    await vi.waitFor(() => {
+      expect(notice.text()).toContain('Connect these accounts again: Twitch.');
+    }, { timeout: 4000 });
+
+    expect(notice.text()).toContain('The Pro plan is over.');
+  });
+
+  it('shows nothing after a restore that lost nothing', () => {
+    restoredChannel.value = { accountsToReconnect: [] };
+
+    expect(mountNotice().find('[data-slot="frame-notice"]').exists()).toBe(false);
   });
 
   it('explains why the viewer chat opened the full chat', () => {

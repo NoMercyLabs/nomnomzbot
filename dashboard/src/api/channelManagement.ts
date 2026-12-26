@@ -20,7 +20,7 @@ import {
 } from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
-import { accountsToReconnect } from '@/composables/accountsToReconnect';
+import { restoredChannel, type RestoredChannel } from '@/composables/restoredChannel';
 import type { KeyParts } from '@/lib/array';
 
 import { myChannelsQuery, type ChannelSummary } from './channels';
@@ -223,12 +223,17 @@ export function useDeleteChannel(
   });
 }
 
-// The channel comes back with its settings, but not with its accounts: the answer names those to connect again.
-export function useRestoreChannel(): UseMutationReturnType<string[], Error, string, undefined> {
+// The channel comes back with its settings, but not with its accounts or its paid plan: the answer names those.
+export function useRestoreChannel(): UseMutationReturnType<
+  RestoredChannel,
+  Error,
+  string,
+  undefined
+> {
   const queries = useQueryClient();
 
-  return useMutation<string[], Error, string, undefined>({
-    mutationFn: async (channelId): Promise<string[]> => {
+  return useMutation<RestoredChannel, Error, string, undefined>({
+    mutationFn: async (channelId): Promise<RestoredChannel> => {
       const { data, error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/restore',
         { params: { path: { version, channelId } } },
@@ -237,12 +242,16 @@ export function useRestoreChannel(): UseMutationReturnType<string[], Error, stri
       if (error !== undefined)
         throw refusal('restore channel', error, response.status);
 
-      return data?.data?.accountsToReconnect ?? [];
+      return data?.data ?? { accountsToReconnect: [] };
     },
-    onSuccess: (accounts) => {
-      accountsToReconnect.value = accounts;
+    onSuccess: async (restored, channelId) => {
+      restoredChannel.value = restored;
 
-      return refreshChannelLists(queries);
+      // What was read before the delete is old: Billing would still show the plan as if nothing happened.
+      await Promise.all([
+        refreshChannelLists(queries),
+        queries.invalidateQueries({ queryKey: ['channels', channelId] }),
+      ]);
     },
   });
 }

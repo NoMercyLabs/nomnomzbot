@@ -22,7 +22,7 @@ defineProps<{ items: readonly string[] }>();
   >
     <b class="font-medium">{{ $t('common.confirm.whatHappens') }}</b>
     <ul class="grid list-disc gap-0.5 pl-4.5">
-      <li v-for="item in items" :key="item">{{ item }}</li>
+      <li v-for="item in items" :key="item" class="text-balance">{{ item }}</li>
     </ul>
   </div>
 </template>

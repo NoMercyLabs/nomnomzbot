@@ -37,6 +37,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePaidPlanText } from '@/composables/usePaidPlanText';
 import { usePanelState } from '@/composables/usePanelState';
 import { merge } from '@/lib/array';
 import { errorText } from '@/lib/errors';
@@ -48,6 +49,7 @@ import BotPresenceRow from './components/BotPresenceRow.vue';
 const { t, te } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
+const paidPlanText = usePaidPlanText();
 const info = useChannelInfo(channelId);
 const join = useJoinChannel(channelId);
 const leave = useLeaveChannel(channelId);
@@ -119,7 +121,11 @@ const consequences = computed(() => {
       what: label('external', effect.consequenceKey),
     }));
 
-  return merge(inside, minimum, outside);
+  const paidPlan = preview.value.paidPlan
+    ? [paidPlanText('deleting', preview.value.paidPlan)]
+    : [];
+
+  return merge(paidPlan, inside, minimum, outside);
 });
 
 async function askDelete(): Promise<void> {
@@ -236,6 +242,7 @@ async function restoreListed(id: string): Promise<void> {
           :key="gone.id"
           :name="gone.id === channelId ? undefined : gone.displayName"
           :permanent-after="gone.permanentAfter ?? ''"
+          :paid-plan="gone.paidPlan"
           :busy="busy"
           @restore="restoreListed(gone.id)"
         />

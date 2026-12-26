@@ -36,6 +36,7 @@ defineProps<{ offer: RestoreOffer; primary?: boolean }>();
         :key="row.id"
         :name="row.displayName"
         :permanent-after="row.permanentAfter ?? ''"
+        :paid-plan="row.paidPlan"
         :busy="offer.isBusy.value"
         :primary="primary && offer.rows.value.length === 1"
         @restore="offer.restore(row.id)"

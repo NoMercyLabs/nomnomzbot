@@ -10,20 +10,22 @@
 -->
 <script setup lang="ts">
 // The one line that says why the frame is not showing what was asked for: the saved channel is gone, an address
-// was closed, or a restored channel waits for its accounts. It stays until the person has read it.
+// was closed, or a restored channel waits for its accounts or its plan. It stays until the person has read it.
 import { computed, ref, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
-import { accountsToReconnect } from '@/composables/accountsToReconnect';
+import { restoredChannel } from '@/composables/restoredChannel';
 import { loadAccountNames, useAccountName } from '@/composables/useAccountName';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePaidPlanText } from '@/composables/usePaidPlanText';
 import { closedReason } from '@/router/closedAddress';
 
 const { t, locale } = useI18n();
 const { lostPin, dismissLostPin } = useCurrentChannel();
 const accountName = useAccountName();
+const paidPlanText = usePaidPlanText();
 
 // The own bot has a title for a name, with a capital; inside a sentence it reads as a phrase.
 function nameInSentence(id: string): string {
@@ -32,14 +34,15 @@ function nameInSentence(id: string): string {
     : accountName(id);
 }
 
+const accounts = computed(() => restoredChannel.value?.accountsToReconnect ?? []);
 const names = computed(() =>
-  new Intl.ListFormat(locale.value).format(accountsToReconnect.value.map(nameInSentence)));
+  new Intl.ListFormat(locale.value).format(accounts.value.map(nameInSentence)));
 
 // The notice waits for the names, so it never shows an id first. When they do not load, it still shows.
 const areNamesSettled = ref(false);
 
 watchEffect(() => {
-  if (accountsToReconnect.value.length > 0) {
+  if (accounts.value.length > 0) {
     void loadAccountNames()
       .catch(() => undefined)
       .finally(() => {
@@ -50,10 +53,13 @@ watchEffect(() => {
 
 // A restore comes first: the channel it brought back is the one the lost pin was about.
 const reason = computed(() => {
-  if (accountsToReconnect.value.length > 0)
+  if (accounts.value.length > 0)
     return areNamesSettled.value
       ? 'reconnect'
       : null;
+
+  if (restoredChannel.value?.paidPlan)
+    return 'restored';
 
   return lostPin.value
     ? 'lostPin'
@@ -63,7 +69,7 @@ const reason = computed(() => {
 function dismiss(): void {
   dismissLostPin();
   closedReason.value = null;
-  accountsToReconnect.value = [];
+  restoredChannel.value = null;
 }
 </script>
 
@@ -76,6 +82,9 @@ function dismiss(): void {
     class="m-3"
   >
     <p class="m-0 text-balance">{{ t(`frame.notice.${reason}`, { names }) }}</p>
+    <p v-if="restoredChannel?.paidPlan" data-paid-plan class="m-0 text-balance">
+      {{ paidPlanText('restored', restoredChannel.paidPlan) }}
+    </p>
     <template #action>
       <Button variant="outline" size="sm" data-slot="frame-notice-dismiss" @click="dismiss">
         {{ t('frame.notice.dismiss') }}

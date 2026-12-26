@@ -14,7 +14,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, defineComponent, h, ref } from 'vue';
 
-import { accountsToReconnect } from '@/composables/accountsToReconnect';
+import { restoredChannel } from '@/composables/restoredChannel';
+import type { PaidPlanEnd } from '@/composables/usePaidPlanText';
 import { useRestoreOffer } from '@/composables/useRestoreOffer';
 import { i18n } from '@/i18n';
 
@@ -35,6 +36,7 @@ type Row = {
   id: string;
   displayName: string;
   permanentAfter: string;
+  paidPlan?: PaidPlanEnd;
 };
 
 const mine = {
@@ -42,6 +44,11 @@ const mine = {
   displayName: 'Stoney_Eagle',
   permanentAfter: '2026-12-30T10:00:00Z',
 } as const satisfies Row;
+const endingPlan = {
+  name: 'Pro',
+  state: 'ending',
+  endsAt: '2027-01-15T12:00:00Z',
+} as const satisfies PaidPlanEnd;
 const bot = {
   rows: [] as Row[],
   listFails: false,
@@ -70,11 +77,13 @@ vi.mock('@/api/client', () => ({
 
       const { channelId } = options.params.path;
 
+      const paidPlan = bot.rows.find((row) => row.id === channelId)?.paidPlan;
+
       bot.restored.push(channelId);
       bot.rows = bot.rows.filter((row) => row.id !== channelId);
 
       return {
-        data: { data: { accountsToReconnect: ['twitch', 'spotify'] } },
+        data: { data: { accountsToReconnect: ['twitch', 'spotify'], paidPlan } },
         response: { status: 200, ok: true },
       };
     },
@@ -120,7 +129,7 @@ beforeEach(() => {
   lists.channels.value = [];
   lists.isLoaded.value = true;
   lists.isAboveAPage = false;
-  accountsToReconnect.value = [];
+  restoredChannel.value = null;
 });
 
 afterEach(() => {
@@ -155,7 +164,19 @@ describe('the restore offer after a sign-in', () => {
 
     expect(bot.restored).toEqual(['c1']);
     expect(frame.text()).toBe('the page');
-    expect(accountsToReconnect.value).toEqual(['twitch', 'spotify']);
+    expect(restoredChannel.value?.accountsToReconnect).toEqual(['twitch', 'spotify']);
+  });
+
+  it('says what happens to the paid plan, and keeps it for the notice after the restore', async () => {
+    bot.rows = [{ ...mine, paidPlan: endingPlan }];
+    await open();
+
+    expect(frame.get('[data-paid-plan]').text()).toContain('The Pro plan ends on Jan 15, 2027.');
+
+    await frame.get('[data-restore]').trigger('click');
+    await flushPromises();
+
+    expect(restoredChannel.value?.paidPlan).toEqual(endingPlan);
   });
 
   it('shows a refused restore as an error and keeps the offer', async () => {
@@ -166,7 +187,7 @@ describe('the restore offer after a sign-in', () => {
 
     expect(frame.get('[role="alert"]').text()).not.toBe('');
     expect(frame.find('[data-slot="deleted-channel"]').exists()).toBe(true);
-    expect(accountsToReconnect.value).toEqual([]);
+    expect(restoredChannel.value).toBeNull();
   });
 
   it('says in plain words that the time to restore is over', async () => {

@@ -1187,6 +1187,7 @@
       "hosted": "Billing exists only on the hosted bot. This bot runs on your own server, so there is no billing page.",
       "viewerChat": "Viewer chat is for people without the full chat. You have the full chat, so it opened instead.",
       "reconnect": "Your channel is back. Connect these accounts again: {names}.",
+      "restored": "Your channel is back.",
       "ownBot": "your own bot account",
       "dismiss": "Got it"
     },
@@ -1221,6 +1222,27 @@
         "offerTitle": "You deleted your channel",
         "offerDescription": "Its settings and overlays are still here. You connect your accounts again after you bring it back.",
         "signOut": "Sign out"
+      },
+      "paidPlan": {
+        "deleting": {
+          "running": "The {name} plan stops when the paid period is over. Nothing is charged after that.",
+          "runningOn": "The {name} plan stops on {when}. Nothing is charged after that.",
+          "ending": "The {name} plan was already set to stop when the paid period is over.",
+          "endingOn": "The {name} plan was already set to stop on {when}."
+        },
+        "deleted": {
+          "running": "The bot could not stop the {name} plan at Stripe yet, so it can charge you again. The bot tries again every day.",
+          "ending": "The {name} plan ends when the paid period is over. Nothing is charged after that.",
+          "endingOn": "The {name} plan ends on {when}. Nothing is charged after that.",
+          "ended": "The {name} plan is over. Nothing more is charged."
+        },
+        "restored": {
+          "running": "The {name} plan still runs and renews when the paid period is over.",
+          "runningOn": "The {name} plan still runs and renews on {when}.",
+          "ending": "The {name} plan ends when the paid period is over. To keep it, open Billing for that channel and choose Keep my plan.",
+          "endingOn": "The {name} plan ends on {when}. To keep it, open Billing for that channel and choose Keep my plan.",
+          "ended": "The {name} plan is over. To have a plan again, choose one in Billing."
+        }
       },
       "nothingLeft": {
         "title": "You have no channel here",
@@ -1478,7 +1500,7 @@
         "attention_channel_purge_failed_title": "A deleted channel is not fully removed",
         "attention_channel_purge_failed_message": "The time to restore it is over, but the bot could not remove all of its data. It tries again every day. The server log says what failed.",
         "attention_channel_purge_paid_plan_title": "A deleted channel still has a paid plan",
-        "attention_channel_purge_paid_plan_message": "The time to restore it is over, but the bot keeps the channel because its plan still runs. Cancel the plan {plan} in Stripe. The bot tries again every day.",
+        "attention_channel_purge_paid_plan_message": "Stripe did not confirm that the plan {plan} of a deleted channel stopped, so it can charge again. Cancel it in Stripe. The bot tries again every day.",
         "attention_root_key_on_data_volume_title": "The key to your saved tokens is stored with your data",
         "attention_root_key_on_data_volume_message": "No ENCRYPTION_KEY is set, so the key that unlocks your saved tokens is a file in the keys folder of your data volume. A copy of that volume can open every token. Keep that folder out of backups you share. For new installs, set ENCRYPTION_KEY in the host environment before the first start.",
         "attention_audio_source_missing_title": "Sounds have no Audio widget",

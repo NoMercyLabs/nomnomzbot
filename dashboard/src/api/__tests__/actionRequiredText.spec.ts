@@ -111,6 +111,19 @@ describe('attentionWords', () => {
     expect(words.message).toContain('This is a fault in the bot, not something you did.');
   });
 
+  it('says which plan of a deleted channel Stripe did not stop, on the first day too', () => {
+    const plan = item({
+      titleKey: 'attention_channel_purge_paid_plan_title',
+      messageKey: 'attention_channel_purge_paid_plan_message',
+      parameters: { plan: 'sub_1' },
+    });
+
+    expect(attentionWords(plan, translator('en')).message).toBe(
+      'Stripe did not confirm that the plan sub_1 of a deleted channel stopped, so it can charge ' +
+      'again. Cancel it in Stripe. The bot tries again every day.',
+    );
+  });
+
   it('counts the repeats it folded', () => {
     const words = attentionWords({ ...widgetFailure, count: 3 }, translator('en'));
 

@@ -14,6 +14,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
+import { subscriptionKey } from '@/api/billing';
+import type { PaidPlanEnd } from '@/composables/usePaidPlanText';
 import { i18n } from '@/i18n';
 
 import { settingsChannelManagementRoute } from '../route';
@@ -35,7 +37,11 @@ type Answer = {
 };
 
 const calls: Call[] = [];
-const bot = { joinedAt: null as string | null, previewFails: false };
+const bot = {
+  joinedAt: null as string | null,
+  previewFails: false,
+  paidPlan: undefined as PaidPlanEnd | undefined,
+};
 const sideChannel = {
   id: 'c2',
   login: 'side_quest',
@@ -50,9 +56,10 @@ const thisChannel = {
   deletedAt: '2026-10-18T10:00:00Z',
   permanentAfter: '2026-11-17T10:00:00Z',
 };
+const endsAt = '2027-01-15T12:00:00Z';
 // What the bot holds as deleted. The page may only show this, never what it remembers itself.
 const gone = {
-  rows: [] as { id: string }[],
+  rows: [] as { id: string; paidPlan?: PaidPlanEnd }[],
   listFails: false,
   refusesRestore: false,
 };
@@ -133,7 +140,7 @@ vi.mock('@/api/client', () => ({
               error: { detail: 'Preview failed.' },
               response: { status: 500, ok: false },
             }
-          : ok(preview);
+          : ok({ ...preview, paidPlan: bot.paidPlan });
       }
 
       return ok({ id: 'c1', botJoinedAt: bot.joinedAt });
@@ -190,6 +197,7 @@ beforeEach(() => {
   calls.length = 0;
   bot.joinedAt = null;
   bot.previewFails = false;
+  bot.paidPlan = undefined;
   gone.rows = [];
   gone.listFails = false;
   gone.refusesRestore = false;
@@ -208,12 +216,14 @@ async function settle(): Promise<void> {
   await flushPromises();
 }
 
+let openQueries: QueryClient;
+
 async function open(): Promise<void> {
-  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  openQueries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   mounted = mount(ChannelManagementView, {
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient: queries }]] },
+    global: { plugins: [i18n, [VueQueryPlugin, { queryClient: openQueries }]] },
   });
 
   await settle();
@@ -302,6 +312,72 @@ describe('Channel management', () => {
     await click(q('[data-confirm-action]'));
 
     expect(countOf('DELETE', '/channels/{channelId}')).toBe(1);
+  });
+
+  it.each([
+    [
+      'stops on a known day',
+      {
+        name: 'Pro',
+        state: 'running',
+        endsAt,
+      },
+      'The Pro plan stops on Jan 15, 2027. Nothing is charged after that.',
+    ],
+    [
+      'stops on a day that is not known',
+      { name: 'Pro', state: 'running' },
+      'The Pro plan stops when the paid period is over. Nothing is charged after that.',
+    ],
+    [
+      'was set to stop before',
+      {
+        name: 'Pro',
+        state: 'ending',
+        endsAt,
+      },
+      'The Pro plan was already set to stop on Jan 15, 2027.',
+    ],
+    [
+      'was set to stop before, on a day that is not known',
+      { name: 'Pro', state: 'ending' },
+      'The Pro plan was already set to stop when the paid period is over.',
+    ],
+  ])('says first in the delete dialog that the paid plan %s', async (_, paidPlan, words) => {
+    bot.paidPlan = paidPlan;
+    await open();
+
+    await click(q('[data-delete]'));
+
+    expect(q('[data-slot="blast-list"] li').textContent).toBe(words);
+  });
+
+  it('says nothing about a plan in the delete dialog of a channel without one', async () => {
+    await open();
+
+    await click(q('[data-delete]'));
+
+    expect(q('[data-slot="blast-list"]').textContent).not.toContain('plan');
+  });
+
+  it('says what happens to the plan of a deleted channel in its row', async () => {
+    gone.rows = [
+      { ...sideChannel, paidPlan: { name: 'Pro', state: 'running' } },
+    ];
+
+    await open();
+
+    expect(q('[data-slot="deleted-channel"]').textContent).toContain('could not stop the Pro plan');
+  });
+
+  it('reads the plan of the channel again after a restore', async () => {
+    gone.rows = [thisChannel];
+    await open();
+    openQueries.setQueryData(subscriptionKey('c1'), { status: 'active' });
+
+    await click(q('[data-restore]'));
+
+    expect(openQueries.getQueryState(subscriptionKey('c1'))?.isInvalidated).toBe(true);
   });
 
   it('after the delete offers the way back until the removal date, and the restore sends the call', async () => {
