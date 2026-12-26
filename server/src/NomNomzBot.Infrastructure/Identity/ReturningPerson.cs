@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Infrastructure.Moderation;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -253,7 +254,7 @@ internal sealed class ReturningPerson
         foreach (NetworkBlock block in kept)
         {
             bool isStillNeeded = reachable.Contains(block.TargetUserId);
-            if (own.Any(mine => IsSameRuling(mine, block)))
+            if (own.Any(mine => NetworkBlockRuling.Of(mine) == NetworkBlockRuling.Of(block)))
             {
                 if (!isStillNeeded)
                     _db.NetworkBlocks.Remove(block);
@@ -272,11 +273,6 @@ internal sealed class ReturningPerson
             own.Add(block);
         }
     }
-
-    private static bool IsSameRuling(NetworkBlock left, NetworkBlock right) =>
-        left.AppliedAt == right.AppliedAt
-        && left.AppliedByPrincipalId == right.AppliedByPrincipalId
-        && left.TargetTwitchUserId == right.TargetTwitchUserId;
 
     private NetworkBlock CopyOf(NetworkBlock block) =>
         new()
