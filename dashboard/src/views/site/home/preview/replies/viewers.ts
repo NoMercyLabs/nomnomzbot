@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import type { CommunityRow } from '@/api/community';
+
 import { avatarOf } from '../sampleViewers';
 import { sampleColor } from '../sampleChannel';
 import { minutesAgo } from './shape';
@@ -112,6 +114,7 @@ export const memberRole = (viewer: SampleViewer, role: string): boolean =>
 // A person as a row of the People list.
 export function communityRow(viewer: SampleViewer) {
   return {
+    platform: 'twitch',
     id: twitchIdOf(viewer.login),
     internalUserId: internalIdOf(viewer.login),
     username: viewer.login,
@@ -128,5 +131,5 @@ export function communityRow(viewer: SampleViewer) {
     lastSeen: minutesAgo(viewer.lastSeenMinutes),
     color: sampleColor(viewer.login),
     gifted: false,
-  } as const satisfies object;
+  } as const satisfies CommunityRow;
 }
