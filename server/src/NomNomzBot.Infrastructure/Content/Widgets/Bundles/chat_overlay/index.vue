@@ -338,7 +338,7 @@ function mergeSettings(s: NnzWidgetSettings): void {
 }
 
 // A moderator or AutoMod deleted ONE message: drop the line(s) drawn from that raw message id.
-function onMessageDeleted(d: NnzMessageDeletedDto): void {
+function onMessageDeleted(d: Pick<NnzMessageDeletedDto, 'messageId'>): void {
   const id: string = d && d.messageId ? String(d.messageId) : ''
   if (!id) return
   bury(goneMessages, id, TOMBSTONE_MESSAGE_MS)
@@ -352,11 +352,24 @@ function onChatCleared(): void {
 
 // A per-chatter purge: every line from that one person goes.
 function onUserMessagesCleared(d: NnzUserMessagesClearedDto): void {
-  const uid: string = d && d.targetUserId ? String(d.targetUserId) : ''
-  if (!uid) return
-  const gone: string = personKey(d.targetPlatform, uid)
+  clearPerson(d?.targetPlatform, d?.targetUserId)
+}
+
+function clearPerson(platform: string | null | undefined, userId: string | null | undefined): void {
+  if (!userId) return
+  const gone: string = personKey(platform, userId)
   bury(goneUsers, gone, TOMBSTONE_USER_MS)
   lines.value = lines.value.filter((l: ChatLine) => l.person !== gone)
+}
+
+// Moderation removed one message (its id) or a viewer (the author only). Only Twitch also sends the clear events
+// above, so for Kick and YouTube this is the one notice of a ban or timeout.
+function onRetract(d: NnzWidgetEventMap['retract']): void {
+  if (d?.sourceMessageId) {
+    onMessageDeleted({ messageId: d.sourceMessageId })
+    return
+  }
+  clearPerson(d?.authorPlatform, d?.authorUserId)
 }
 
 onMounted(() => {
@@ -367,6 +380,7 @@ onMounted(() => {
     .on('MessageDeleted', onMessageDeleted)
     .on('ChatCleared', onChatCleared)
     .on('UserMessagesCleared', onUserMessagesCleared)
+    .on('retract', onRetract)
 })
 
 onUnmounted(() => {
@@ -377,6 +391,7 @@ onUnmounted(() => {
     .off('MessageDeleted', onMessageDeleted)
     .off('ChatCleared', onChatCleared)
     .off('UserMessagesCleared', onUserMessagesCleared)
+    .off('retract', onRetract)
 })
 </script>
 

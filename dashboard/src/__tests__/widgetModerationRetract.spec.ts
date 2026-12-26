@@ -16,9 +16,10 @@ import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
 
 import Alerts from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/alerts.vue';
 import ChatBox from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/chat_box.vue';
+import ChatOverlay from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Bundles/chat_overlay/index.vue';
 
 // Moderation removes a viewer (ban, timeout, nuke) or one message. The bot pushes a "retract" widget event
-// with the platform author id and, for one message, its id. The chat box and the alerts widget must drop what
+// with the platform author id and, for one message, its id. Both chat widgets and the alerts widget must drop what
 // they hold from that source. The widgets are overlay SFCs served by the bot; this stub is the host SDK.
 type Handler = (data: unknown, type: string) => void;
 
@@ -81,9 +82,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('the chat box drops what a moderation retract names', () => {
+describe.each([
+  {
+    name: 'the chat box',
+    widget: ChatBox,
+    row: '.line',
+  },
+  {
+    name: 'the chat overlay',
+    widget: ChatOverlay,
+    row: '.message-container',
+  },
+])('$name drops what a moderation retract names', ({ widget, row }) => {
   it('removes every line of a banned viewer and keeps the others', async () => {
-    const wrapper = mount(ChatBox);
+    const wrapper = mount(widget);
 
     wrappers.push(wrapper);
     handlers.ChatMessage!(chatLine('m1', 'bad', 'bad one'), 'ChatMessage');
@@ -91,18 +103,18 @@ describe('the chat box drops what a moderation retract names', () => {
     handlers.ChatMessage!(chatLine('m3', 'bad', 'bad two'), 'ChatMessage');
     await settle();
 
-    expect(wrapper.findAll('.line')).toHaveLength(3);
+    expect(wrapper.findAll(row)).toHaveLength(3);
 
     handlers.retract!({ authorUserId: 'bad', reason: 'ban' }, 'retract');
     await settle();
 
-    expect(wrapper.findAll('.line')).toHaveLength(1);
+    expect(wrapper.findAll(row)).toHaveLength(1);
     expect(wrapper.text()).toContain('good one');
     expect(wrapper.text()).not.toContain('bad one');
   });
 
   it('removes one retracted message by its id and keeps the same viewer\'s other line', async () => {
-    const wrapper = mount(ChatBox);
+    const wrapper = mount(widget);
 
     wrappers.push(wrapper);
     handlers.ChatMessage!(chatLine('m1', 'bad', 'first'), 'ChatMessage');
@@ -117,19 +129,19 @@ describe('the chat box drops what a moderation retract names', () => {
 
     await settle();
 
-    expect(wrapper.findAll('.line')).toHaveLength(1);
+    expect(wrapper.findAll(row)).toHaveLength(1);
     expect(wrapper.text()).toContain('second');
   });
 
   it('drops a late line of the retracted viewer on arrival', async () => {
-    const wrapper = mount(ChatBox);
+    const wrapper = mount(widget);
 
     wrappers.push(wrapper);
     handlers.retract!({ authorUserId: 'bad', reason: 'ban' }, 'retract');
     handlers.ChatMessage!(chatLine('m9', 'bad', 'late'), 'ChatMessage');
     await settle();
 
-    expect(wrapper.findAll('.line')).toHaveLength(0);
+    expect(wrapper.findAll(row)).toHaveLength(0);
   });
 
   it.each([
@@ -140,7 +152,7 @@ describe('the chat box drops what a moderation retract names', () => {
     }],
     ['UserMessagesCleared', { targetUserId: '222', targetPlatform: 'kick' }],
   ])('%s of a Kick viewer keeps the Twitch viewer with the same id', async (event, payload) => {
-    const wrapper = mount(ChatBox);
+    const wrapper = mount(widget);
 
     wrappers.push(wrapper);
     handlers.ChatMessage!(chatLine('m1', '222', 'from twitch'), 'ChatMessage');
