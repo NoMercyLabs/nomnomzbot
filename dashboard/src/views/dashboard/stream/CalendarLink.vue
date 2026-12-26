@@ -25,7 +25,9 @@ const query = useOverlayKey(channelId);
 
 const url = computed<string | null>(() => {
   const key = query.data.value;
-  if (!key) return null;
+
+  if (!key)
+    return null;
 
   const origin = servedOrigin.replace(/^https?:/, 'webcal:');
   const feed = `${origin}/api/v1/channels/${channelId.value}/live-ops/schedule/icalendar/subscribe`;

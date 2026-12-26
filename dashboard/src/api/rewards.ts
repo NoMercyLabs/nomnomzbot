@@ -100,7 +100,9 @@ export function useRewardAvailability(
 }
 
 // True only once Twitch answered that the channel is neither Affiliate nor Partner.
-export function useIsNotAffiliate(channelId: MaybeRefOrGetter<string | null>): ComputedRef<boolean> {
+export function useIsNotAffiliate(
+  channelId: MaybeRefOrGetter<string | null>,
+): ComputedRef<boolean> {
   const availability = useRewardAvailability(channelId);
 
   return computed(() => availability.data.value?.channelPointsAvailable === false);

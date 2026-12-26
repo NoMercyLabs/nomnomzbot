@@ -37,7 +37,11 @@ type Call = {
 const calls: Call[] = [];
 const refusal = { body: null as object | null };
 const heldVacation = { window: null as { startTime: string; endTime: string } | null };
-const twitch = { isLive: true, broadcasterType: 'affiliate', isRecurring: true };
+const twitch = {
+  isLive: true,
+  broadcasterType: 'affiliate',
+  isRecurring: true,
+};
 let queries: QueryClient;
 
 const segment = {
