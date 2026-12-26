@@ -26,6 +26,7 @@ import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTime } from '@/composables/useTime';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { errorText } from '@/lib/errors';
 
 import StickerSelect from './StickerSelect.vue';
@@ -69,15 +70,20 @@ function setCooldown(value: string | number): void {
   draft.value.cooldownSeconds = Number(value);
 }
 
-async function save(): Promise<void> {
-  if (dirtyCount.value === 0) return;
+// True when nothing is left to lose.
+async function save(): Promise<boolean> {
+  if (dirtyCount.value === 0) return true;
 
   failure.value = null;
 
   try {
     await update.mutateAsync({ triggerId: props.row.id, change: changeOf(draft.value, props.row) });
+
+    return true;
   } catch (error) {
     failure.value = errorText(error, t);
+
+    return false;
   }
 }
 
@@ -106,8 +112,17 @@ function discard(): void {
   draft.value = draftOf(props.row);
 }
 
+// Typed work makes another row, Escape, Back or another route ask: save, discard or stay.
+useUnsavedGuard({
+  dirty: () => dirtyCount.value > 0,
+  save,
+  discard,
+});
+
+// The delete was confirmed, so the typed work goes with the row and nothing asks about it.
 function remove(): void {
   confirmOpen.value = false;
+  discard();
   emit('remove', props.row);
 }
 </script>

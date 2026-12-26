@@ -9,7 +9,7 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Adds a picture or video to the channel's files from the step that needs it, and picks it right away.
+// Adds a picture or video to the channel's files from the field that needs it, and picks it right away.
 import Upload from '~icons/nnz/upload';
 import { ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -25,6 +25,9 @@ import { assetTitle, uniqueAssetName } from '@/views/dashboard/overlays/componen
 import { pipelineWords } from './stepWords';
 
 void ensureWords(pipelineWords);
+
+// `accept` narrows the files for a field that takes pictures only.
+withDefaults(defineProps<{ accept?: string }>(), { accept: 'image/*,video/mp4,video/webm' });
 
 const emit = defineEmits<{ uploaded: [id: string] }>();
 
@@ -78,7 +81,7 @@ async function uploadFile(event: Event): Promise<void> {
       type="file"
       class="hidden"
       tabindex="-1"
-      accept="image/*,video/mp4,video/webm"
+      :accept="accept"
       :aria-label="$t('dashboard.pipelines.workbench.picker.upload')"
       @change="uploadFile"
     >
