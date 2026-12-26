@@ -655,6 +655,37 @@ public sealed class ErasureModerationTests
             .BeEquivalentTo([(Erased, "Other Moderator"), ("Other Moderator", Erased)]);
     }
 
+    [Theory]
+    [InlineData(AuthEnums.Platform.Kick, AuthEnums.Platform.Twitch, true)]
+    [InlineData(AuthEnums.Platform.Twitch, AuthEnums.Platform.Kick, false)]
+    [InlineData(AuthEnums.Platform.Twitch, null, true)]
+    [InlineData(AuthEnums.Platform.Kick, null, false)]
+    public async Task An_action_known_only_by_account_names_the_person_of_its_own_platform(
+        string channelPlatform,
+        string? platform,
+        bool isTheirs
+    )
+    {
+        using SharedPlatformIdFixture people = await PeopleAsync(channelPlatform);
+        Guid viewer = await KnowAsync(people, Viewer);
+        ModerationHistoryEntry entry = History(viewer, Viewer, "ban", null, Person);
+        entry.Provider = platform;
+        people.Db.Add(entry);
+
+        await EraseAsync(people);
+
+        ModerationHistoryEntry kept = await people.Db.ModerationHistoryEntries.SingleAsync();
+        (kept.ModeratorDisplayName, kept.ModeratorTwitchUserId)
+            .Should()
+            .Be(
+                isTheirs switch
+                {
+                    true => (Erased, Erased),
+                    false => (PersonName, Person),
+                }
+            );
+    }
+
     private static MassBanBatch Batch(Guid by, string operatorName, string decidedBy) =>
         new()
         {

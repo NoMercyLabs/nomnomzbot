@@ -18,7 +18,6 @@ using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
-using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Moderation;
 using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
@@ -36,19 +35,6 @@ internal sealed class PersonModerationRows(
     PersonTableEraser eraser
 )
 {
-    private const string NoteRecordType = "user_note";
-
-    // The actor of these records is a moderator, and what they did to others stays.
-    private static readonly string[] StaffRecordTypes =
-    [
-        ChatAuditActionData.RecordType,
-        ModerationActionRecord.RecordType,
-        "moderation_rule",
-        "moderation_rule_action",
-        "command_action",
-        NoteRecordType,
-    ];
-
     /// <summary>How many rows of each table <see cref="EraseAsync"/> would delete or empty.</summary>
     public Task<IReadOnlyDictionary<string, int>> CountAsync(CancellationToken cancellationToken) =>
         RunAsync(step => step.CountAsync, cancellationToken);
@@ -77,14 +63,7 @@ internal sealed class PersonModerationRows(
 
     private IEnumerable<Step> SpentAndKept() =>
         [
-            // The rows that UpheldStrikes counts.
-            .. Split<SpamDetection>(detection =>
-                !detection.WasDryRun
-                && detection.Outcome >= SpamOutcome.DeleteAndQueue
-                && detection.OverturnedAt == null
-                && detection.DeletedAt == null
-                && !detection.Signals.Contains(nameof(ContentSignal.AccountAgeGate))
-            ),
+            .. Split(UpheldStrikes.IsSpamStrike),
             .. Split<FollowBotBlock>(block => block.RestoredAt == null && !block.WasDryRun),
             .. Split<NetworkBlock>(block =>
                 block.Status != NetworkBlockStatus.Lifted || block.LiftFailedChannelIds != ""
@@ -149,13 +128,15 @@ internal sealed class PersonModerationRows(
         string actor = userId.ToString();
         IQueryable<int> own = eraser
             .RowsOf<Record>()
-            .Where(record => !StaffRecordTypes.Contains(record.RecordType))
+            .Where(record => !StaffRecordTypes.All.Contains(record.RecordType))
             .Select(record => record.Id);
         IQueryable<int> asStaff = eraser.RowsOf<Record>().Select(record => record.Id);
         IReadOnlyList<Record> about = await RecordsAboutAsync(cancellationToken);
         List<int> notes =
         [
-            .. about.Where(record => record.RecordType == NoteRecordType).Select(note => note.Id),
+            .. about
+                .Where(record => record.RecordType == StaffRecordTypes.Note)
+                .Select(note => note.Id),
         ];
         Dictionary<int, string> nameless = about
             .Where(record => record.RecordType == ModerationActionRecord.RecordType)
@@ -172,7 +153,7 @@ internal sealed class PersonModerationRows(
                 (
                     All<Record>()
                         .Where(record =>
-                            StaffRecordTypes.Contains(record.RecordType)
+                            StaffRecordTypes.All.Contains(record.RecordType)
                             && !notes.Contains(record.Id)
                             && (record.UserId == actor || asStaff.Contains(record.Id))
                         ),
@@ -207,7 +188,7 @@ internal sealed class PersonModerationRows(
                 .Where(record =>
                     (
                         record.RecordType == ModerationActionRecord.RecordType
-                        || record.RecordType == NoteRecordType
+                        || record.RecordType == StaffRecordTypes.Note
                     ) && record.Data.Contains(id)
                 )
                 .Select(record => new
@@ -235,7 +216,7 @@ internal sealed class PersonModerationRows(
             return false;
         (string? subject, string? platform) = record.RecordType switch
         {
-            NoteRecordType => (
+            StaffRecordTypes.Note => (
                 (string?)data["SubjectTwitchUserId"],
                 (string?)data["SubjectPlatform"] ?? channelPlatform
             ),
@@ -331,10 +312,11 @@ internal sealed class PersonModerationRows(
                 entry.Id,
                 Account = entry.ModeratorTwitchUserId!,
                 entry.OccurredAt,
-                Platform = All<Channel>()
-                    .Where(channel => channel.Id == entry.BroadcasterId)
-                    .Select(channel => channel.Provider)
-                    .FirstOrDefault(),
+                Platform = entry.Provider
+                    ?? All<Channel>()
+                        .Where(channel => channel.Id == entry.BroadcasterId)
+                        .Select(channel => channel.Provider)
+                        .FirstOrDefault(),
             })
             .ToListAsync(cancellationToken);
         List<Guid> theirs =
