@@ -110,8 +110,7 @@ public sealed class ErasureKeptIdsTests
                         new(false, []),
                         new(false, 0),
                         new(false, []),
-                        new(false, 0),
-                        80
+                        new(false, 0)
                     )
                 )
             );
