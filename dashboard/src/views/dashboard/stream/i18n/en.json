@@ -57,7 +57,7 @@
       },
       "platforms": {
         "title": "Where it goes",
-        "description": "Your stream info goes to every platform you connect.",
+        "description": "Your stream info goes only to the platform of this channel.",
         "error": "The connections could not load.",
         "connected": "Connected",
         "notConnected": "Not connected",

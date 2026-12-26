@@ -706,6 +706,12 @@ describe('what the person may change', () => {
 });
 
 describe('where it goes', () => {
+  it('promises the stream info only to the platform of this channel', async () => {
+    await open();
+
+    expect(text()).toContain('Your stream info goes only to the platform of this channel.');
+  });
+
   it('lists Twitch as connected, Kick as not connected and X Live as not available', async () => {
     await open();
 

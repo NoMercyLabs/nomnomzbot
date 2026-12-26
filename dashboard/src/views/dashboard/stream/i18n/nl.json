@@ -57,7 +57,7 @@
       },
       "platforms": {
         "title": "Waar het heen gaat",
-        "description": "Je stream-info gaat naar elk platform dat je koppelt.",
+        "description": "Je stream-info gaat alleen naar het platform van dit kanaal.",
         "error": "De koppelingen konden niet laden.",
         "connected": "Gekoppeld",
         "notConnected": "Niet gekoppeld",
