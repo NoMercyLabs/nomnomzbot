@@ -250,6 +250,63 @@ describe('chat moderation events', () => {
     expect(lines(queries, 'B')?.[0]?.removed).toBeUndefined();
   });
 
+  // One number can belong to a person on Twitch and to someone else on Kick.
+  it.each([
+    ['kick', ['purged', undefined]],
+    ['twitch', [undefined, 'purged']],
+    [undefined, [undefined, 'purged']],
+  ])(
+    'a purge of the %s person leaves the person with the same number on the other platform alone',
+    async (targetPlatform: string | undefined, removed: (string | undefined)[]) => {
+      const [, queries, connection] = await started();
+
+      queries.setQueryData<ChatLine[]>(chatKey('A'), [
+        { ...line('m1', 'A', '55'), provider: 'kick' },
+        line('m2', 'A', '55'),
+      ]);
+
+      connection.receive(
+        'ChannelEvent',
+        channelEvent('user_messages_cleared', 'A', {
+          targetUserId: '55',
+          targetUserDisplayName: 'Same number',
+          targetUserLogin: 'same_number',
+          targetPlatform,
+        }),
+      );
+
+      expect(lines(queries, 'A')?.map((l) => l.removed)).toEqual(removed);
+    },
+  );
+
+  it.each([
+    ['kick', ['banned', undefined]],
+    ['twitch', [undefined, 'banned']],
+    [undefined, [undefined, 'banned']],
+  ])(
+    'a ban of the %s person leaves the person with the same number on the other platform alone',
+    async (targetPlatform: string | undefined, removed: (string | undefined)[]) => {
+      const [, queries, connection] = await started();
+
+      queries.setQueryData<ChatLine[]>(chatKey('A'), [
+        { ...line('m1', 'A', '55'), provider: 'kick' },
+        line('m2', 'A', '55'),
+      ]);
+
+      connection.receive('ModAction', {
+        action: 'ban',
+        moderatorId: 'mod',
+        targetUserId: '55',
+        targetPlatform,
+        reason: null,
+        durationSeconds: null,
+        broadcasterId: 'A',
+      });
+
+      expect(lines(queries, 'A')?.map((l) => l.removed)).toEqual(removed);
+    },
+  );
+
   it('purges a history message whose removal field is null', async () => {
     const [, queries, connection] = await started();
 

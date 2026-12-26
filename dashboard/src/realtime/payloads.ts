@@ -41,6 +41,8 @@ export type ModActionPayload = {
   reason: string | null;
   durationSeconds: number | null;
   broadcasterId: string;
+  // The platform targetUserId belongs to; left out means Twitch.
+  targetPlatform?: string | null;
 };
 
 // HubResponseDtos.cs: ConfigChangedDto
@@ -213,6 +215,8 @@ export type UserMessagesClearedPayload = {
   targetUserId: string;
   targetUserDisplayName: string | null;
   targetUserLogin: string | null;
+  // The platform targetUserId belongs to; left out means Twitch.
+  targetPlatform?: string | null;
 };
 
 // Result of JoinChannel and Subscribe (HubResponseDtos.cs: JoinChannelResponse).

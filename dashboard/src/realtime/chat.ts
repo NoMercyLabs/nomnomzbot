@@ -21,6 +21,7 @@ import {
 import { confirmSent } from '@/api/chatSent';
 import { storedLine } from '@/api/chatStored';
 import type { KeyParts } from '@/lib/array';
+import { isSamePerson, personOn } from '@/lib/person';
 
 import { channelEventLine, isRepeatStep } from './channelEventLines';
 import { hasChatTwin, withoutEventTwin } from './eventTwins';
@@ -52,6 +53,17 @@ function markLines(
           ? { ...line, ...mark }
           : line));
   }
+}
+
+// Matches the lines of the person a push names, on the platform it names.
+function writtenBy(target: Pick<ModActionPayload, 'targetUserId' | 'targetPlatform'>) {
+  const person = personOn(target.targetPlatform, target.targetUserId);
+
+  return (line: ChatLine): boolean => {
+    const author = personOn(line.provider, line.userId);
+
+    return isSamePerson(author, person);
+  };
 }
 
 // One channel has two feeds: the operator chat and the viewer chat. A push updates whichever is loaded.
@@ -185,11 +197,11 @@ export const chatHandlers: [
       }
 
       if (event.type === 'user_messages_cleared') {
-        const { targetUserId } = event.data as UserMessagesClearedPayload;
-        const isUnmarkedLineOf = (line: ChatLine): boolean =>
-          (!line.kind || line.kind === 'message') && line.userId === targetUserId && line.removed == null;
+        const isTheirs = writtenBy(event.data as UserMessagesClearedPayload);
+        const isUnmarkedMessage = (line: ChatLine): boolean =>
+          (!line.kind || line.kind === 'message') && isTheirs(line) && line.removed == null;
 
-        markLines(queries, event.broadcasterId, { removed: 'purged' }, isUnmarkedLineOf);
+        markLines(queries, event.broadcasterId, { removed: 'purged' }, isUnmarkedMessage);
       }
     },
   },
@@ -200,8 +212,7 @@ export const chatHandlers: [
 
       if (!mark) return;
 
-      markLines(queries, action.broadcasterId, mark, (line) =>
-        line.userId === action.targetUserId);
+      markLines(queries, action.broadcasterId, mark, writtenBy(action));
     },
   },
 ];
