@@ -103,7 +103,7 @@ export const permissionAllowlist = [
       'pipelines/components/PlacementField.vue': 1,
       'pipelines/components/StepField.vue': 5,
       'pipelines/components/StepInspector.vue': 6,
-      'stream/CategoryPicker.vue': 3,
+      'stream/CategoryPicker.vue': 4,
       'pipelines/components/TtsSegmentsField.vue': 5,
       'settings/custom-event-feeds/components/FieldMapEditor.vue': 2,
       'settings/webhooks/components/OutboundFields.vue': 2,
