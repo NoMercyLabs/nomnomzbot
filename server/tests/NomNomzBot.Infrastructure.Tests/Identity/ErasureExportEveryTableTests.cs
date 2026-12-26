@@ -268,6 +268,53 @@ public sealed class ErasureExportEveryTableTests : IDisposable
         };
 
     [Fact]
+    public async Task Export_gives_away_neither_the_reporter_nor_how_the_spam_filter_works()
+    {
+        await SeedAsync([]);
+        await using AppDbContext db = NewDbContext();
+        db.AddRange(
+            new ViewerReport
+            {
+                ReportedUserId = SubjectUser,
+                ReportedTwitchUserId = PlatformIdOf(SubjectUser),
+                ReporterUserId = OtherUser,
+                Reason = "reporter's words",
+                Status = "open",
+            },
+            new SpamDetection
+            {
+                SubjectPlatformUserId = PlatformIdOf(SubjectUser),
+                Provider = AuthEnums.Platform.Twitch,
+                MessageText = "own spam line",
+                Skeleton = "matched-form",
+                Signals = "fired-signal",
+                Reason = "reason for the viewer",
+            }
+        );
+        await db.SaveChangesAsync();
+
+        Result<DataExportDto> export = await Service(db)
+            .RequestExportAsync(new(SubjectUser, null, "self_service"));
+
+        JObject document = JObject.Parse(export.Value.Document);
+        JToken report = document["ViewerReports"].Should().ContainSingle().Subject;
+        report["Status"]?.ToString().Should().Be("open");
+        JToken detection = document["SpamDetections"].Should().ContainSingle().Subject;
+        detection["MessageText"]?.ToString().Should().Be("own spam line");
+        detection["Reason"]?.ToString().Should().Be("reason for the viewer");
+        detection["Outcome"].Should().NotBeNull();
+        export
+            .Value.Document.Should()
+            .NotContainAny(
+                "reporter's words",
+                OtherUser.ToString(),
+                PlatformIdOf(OtherUser),
+                "matched-form",
+                "fired-signal"
+            );
+    }
+
+    [Fact]
     public async Task Export_names_nobody_else_and_no_secret_in_the_moderation_and_pipeline_rows()
     {
         const string stranger = "stranger-name";

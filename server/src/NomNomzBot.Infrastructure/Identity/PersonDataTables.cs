@@ -442,7 +442,8 @@ internal static class PersonDataTables
             Platform = ProviderColumn,
             Names = ["SubjectDisplayName"],
             Texts = ["MessageText", "Skeleton"],
-            Withheld = ["ConfirmedByUserId", "OverturnedByUserId"],
+            // The matched form and the signals show how the filter caught the message.
+            Withheld = ["Skeleton", "Signals", "ConfirmedByUserId", "OverturnedByUserId"],
         },
         NotErased("UnbanAppeals", ModerationRecord, Broadcaster, "RequesterTwitchId") with
         {
@@ -472,7 +473,8 @@ internal static class PersonDataTables
         {
             Names = ["ReportedTwitchUserId"],
             Texts = ["Reason"],
-            Withheld = ["ResolvedByUserId"],
+            // The reporter's words can give the reporter away.
+            Withheld = ["Reason", "ResolvedByUserId"],
         },
         NotErased("WatchSessions", CountsOnly, Broadcaster, ViewerKey),
         NotErased("WidgetGalleryItems", StillNamesThem, channel: null, "SubmitterUserId") with
@@ -627,13 +629,10 @@ internal static class PersonDataTables
 
     /// <summary>The entry of a table. A table that is not on the list cannot be read for a person at all.</summary>
     public static PersonTable Of(IReadOnlyEntityType entityType) =>
-        ByName.TryGetValue(entityType.GetTableName() ?? "", out PersonTable? entry) switch
-        {
-            true => entry!,
-            false => throw new InvalidOperationException(
-                $"{entityType.GetTableName()} is not on the list of tables with data of a person."
-            ),
-        };
+        ByName.GetValueOrDefault(entityType.GetTableName() ?? "")
+        ?? throw new InvalidOperationException(
+            $"{entityType.GetTableName()} is not on the list of tables with data of a person."
+        );
 
     /// <summary>The tables whose export section is the plain rows, one entity type per table, by table name.</summary>
     public static IReadOnlyList<IEntityType> PlainSections(IModel model) =>
