@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Content;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Content.Identity;
 
@@ -52,6 +53,12 @@ public sealed class TwitchIdentityBackfillSeeder : ISeeder
         if (missing.Count == 0)
             return;
 
+        await ReturningPerson.TakeRulingsAsync(
+            _db,
+            AuthEnums.Platform.Twitch,
+            missing.ToDictionary(user => user.TwitchUserId!, user => user.Id),
+            ct
+        );
         DateTime now = _clock.GetUtcNow().UtcDateTime;
         foreach (User user in missing)
         {

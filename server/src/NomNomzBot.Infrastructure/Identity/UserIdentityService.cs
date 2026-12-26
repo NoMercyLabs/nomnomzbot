@@ -204,6 +204,13 @@ public sealed class UserIdentityService : IUserIdentityService
         if (!userExists)
             return Result.Failure<UserIdentityDto>("User not found.", "NOT_FOUND");
 
+        await ReturningPerson.TakeRulingsAsync(
+            _db,
+            userId,
+            normalizedProvider,
+            proof.ProviderUserId,
+            cancellationToken
+        );
         // A linked identity is never primary on creation — the user already has a primary from their login.
         UserIdentity identity = new()
         {
