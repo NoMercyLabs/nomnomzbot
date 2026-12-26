@@ -64,6 +64,14 @@ internal sealed class PersonTableEraser(
     public IQueryable<TRow> RowsOf<TRow>()
         where TRow : class => PersonRows.Of(db.Set<TRow>(), userId, _accounts);
 
+    /// <summary>How many of these rows <see cref="ClearAsync"/> would empty.</summary>
+    public Task<int> CountFilledAsync<TRow>(
+        IQueryable<TRow> rows,
+        CancellationToken cancellationToken
+    )
+        where TRow : class =>
+        StillFilled(rows, ColumnsOf(db.Set<TRow>().EntityType)).CountAsync(cancellationToken);
+
     /// <summary>Empties the named columns of these rows and returns how many still held something.</summary>
     public Task<int> ClearAsync<TRow>(IQueryable<TRow> rows, CancellationToken cancellationToken)
         where TRow : class
@@ -121,15 +129,12 @@ internal sealed class PersonTableEraser(
         };
 
     private Task<int> CountRowsAsync<TRow>(CancellationToken cancellationToken)
-        where TRow : class
-    {
-        IEntityType table = db.Set<TRow>().EntityType;
-        return PersonDataTables.Of(table).Outcome switch
+        where TRow : class =>
+        PersonDataTables.Of(db.Set<TRow>().EntityType).Outcome switch
         {
             ErasureOutcome.Deleted => RowsOf<TRow>().CountAsync(cancellationToken),
-            _ => StillFilled(RowsOf<TRow>(), ColumnsOf(table)).CountAsync(cancellationToken),
+            _ => CountFilledAsync(RowsOf<TRow>(), cancellationToken),
         };
-    }
 
     private Task<int> EraseRowsAsync<TRow>(CancellationToken cancellationToken)
         where TRow : class =>

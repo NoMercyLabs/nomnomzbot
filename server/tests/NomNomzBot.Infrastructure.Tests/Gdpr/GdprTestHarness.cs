@@ -16,9 +16,12 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Entities;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.Platform.Persistence.Converters;
 using NomNomzBot.Infrastructure.Platform.Persistence.Interceptors;
 // Disambiguate the domain Record entity from xunit's Record helper (the test project globally imports Xunit).
 using Record = NomNomzBot.Domain.Platform.Entities.Record;
@@ -66,7 +69,18 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         typeof(NomNomzBot.Domain.Tts.Entities.TtsUsageRecord),
         typeof(NomNomzBot.Domain.Tts.Entities.TtsApprovalQueueEntry),
         typeof(NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest),
-        typeof(NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem),
+        typeof(ModerationQueueItem),
+        typeof(ModerationHistoryEntry),
+        typeof(SpamDetection),
+        typeof(FollowBotBlock),
+        typeof(NetworkBlock),
+        typeof(NetworkNukeBatch),
+        typeof(MassBanBatch),
+        typeof(MassBanBatchTarget),
+        typeof(RaidWave),
+        typeof(RaidWaveMember),
+        typeof(ViewerReport),
+        typeof(YouTubeLiveChatBan),
         typeof(Channel),
         typeof(NomNomzBot.Domain.Commands.Entities.VoiceTranscriptSegment),
         typeof(NomNomzBot.Domain.Commands.Entities.CommandUsage),
@@ -149,7 +163,24 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         b.Entity<UserIdentity>().HasKey(e => e.Id);
 
         b.Entity<ChatMessage>().HasKey(e => e.Id);
-        b.Entity<ChatMessage>().Ignore(e => e.Fragments).Ignore(e => e.Badges);
+        b.Entity<ChatMessage>()
+            .Property(e => e.Fragments)
+            .HasConversion(
+                JsonValueConverter.Converter<List<ChatMessageFragment>>(),
+                JsonValueConverter.Comparer<List<ChatMessageFragment>>()
+            );
+        b.Entity<ChatMessage>()
+            .Property(e => e.Badges)
+            .HasConversion(
+                JsonValueConverter.Converter<List<ChatBadge>>(),
+                JsonValueConverter.Comparer<List<ChatBadge>>()
+            );
+        b.Entity<ChatMessage>()
+            .Property(nameof(ChatMessage.SourceBadges))
+            .HasConversion(
+                JsonValueConverter.Converter<List<ChatBadge>>(),
+                JsonValueConverter.Comparer<List<ChatBadge>>()
+            );
 
         b.Entity<ChannelEvent>().HasKey(e => e.Id);
         b.Entity<ChannelEvent>().Ignore(e => e.Channel).Ignore(e => e.User);
@@ -185,7 +216,18 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         b.Entity<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest>()
             .Ignore(e => e.Channel)
             .Ignore(e => e.Requester);
-        b.Entity<NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem>().HasKey(e => e.Id);
+        b.Entity<ModerationQueueItem>().HasKey(e => e.Id);
+        b.Entity<ModerationHistoryEntry>().HasKey(e => e.Id);
+        b.Entity<SpamDetection>().HasKey(e => e.Id);
+        b.Entity<FollowBotBlock>().HasKey(e => e.Id);
+        b.Entity<NetworkBlock>().HasKey(e => e.Id);
+        b.Entity<NetworkNukeBatch>().HasKey(e => e.Id);
+        b.Entity<MassBanBatch>().HasKey(e => e.Id);
+        b.Entity<MassBanBatchTarget>().HasKey(e => e.Id);
+        b.Entity<RaidWave>().HasKey(e => e.Id);
+        b.Entity<RaidWaveMember>().ToTable("RaidWaveMembers").HasKey(e => e.Id);
+        b.Entity<ViewerReport>().HasKey(e => e.Id);
+        b.Entity<YouTubeLiveChatBan>().HasKey(e => e.Id);
     }
 
     // ── Unmapped IApplicationDbContext surface — never reached by these tests ──

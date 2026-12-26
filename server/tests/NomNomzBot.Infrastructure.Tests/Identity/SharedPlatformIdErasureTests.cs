@@ -11,12 +11,9 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
-using NomNomzBot.Application.Identity.Services;
-using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.MediaShare.Entities;
 using NomNomzBot.Domain.Moderation.Entities;
@@ -24,7 +21,6 @@ using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Persistence;
-using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -40,26 +36,8 @@ public sealed class SharedPlatformIdErasureTests
 
     private static readonly DateTime Now = new(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
 
-    private static ErasureService Service(SharedPlatformIdFixture people)
-    {
-        AuthTestBuilder.RealTokenProtector(people.Db, out ISubjectKeyService keys);
-        return new(
-            people.Db,
-            new UnitOfWork(people.Db),
-            Substitute.For<IIntegrationTokenVault>(),
-            keys,
-            new ConsentService(
-                people.Db,
-                people.Bus,
-                TimeProvider.System,
-                NullLogger<ConsentService>.Instance
-            ),
-            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ISessionRevocationService>(),
-            people.Bus,
-            TimeProvider.System,
-            NullLogger<ErasureService>.Instance
-        );
-    }
+    private static ErasureService Service(SharedPlatformIdFixture people) =>
+        people.Erasure(TimeProvider.System);
 
     private static async Task SeedRowsAsync(
         SharedPlatformIdFixture people,

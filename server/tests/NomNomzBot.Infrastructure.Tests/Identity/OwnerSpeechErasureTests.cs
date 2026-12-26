@@ -11,20 +11,16 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
-using NomNomzBot.Application.Identity.Services;
-using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Commands.Events;
 using NomNomzBot.Domain.EventStore.Entities;
 using NomNomzBot.Domain.Webhooks.Enums;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Persistence;
-using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -45,22 +41,8 @@ public sealed class OwnerSpeechErasureTests
     private static readonly Guid OtherChannel = Guid.Parse("0192a000-0000-7000-8000-0000000000a2");
     private static readonly DateTime Now = new(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
 
-    private static ErasureService Service(SharedPlatformIdFixture people)
-    {
-        FakeTimeProvider clock = new(new DateTimeOffset(Now));
-        AuthTestBuilder.RealTokenProtector(people.Db, out ISubjectKeyService keys);
-        return new(
-            people.Db,
-            new UnitOfWork(people.Db),
-            Substitute.For<IIntegrationTokenVault>(),
-            keys,
-            new ConsentService(people.Db, people.Bus, clock, NullLogger<ConsentService>.Instance),
-            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ISessionRevocationService>(),
-            people.Bus,
-            clock,
-            NullLogger<ErasureService>.Instance
-        );
-    }
+    private static ErasureService Service(SharedPlatformIdFixture people) =>
+        people.Erasure(new FakeTimeProvider(new DateTimeOffset(Now)));
 
     private static RequestErasureRequest Erasure(Guid person) =>
         new(person, null, "self_service", "deployment");

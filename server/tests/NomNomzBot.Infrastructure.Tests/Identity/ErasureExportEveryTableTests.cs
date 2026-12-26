@@ -20,14 +20,18 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Services;
+using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Supporters.Entities;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NSubstitute;
+using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -123,9 +127,30 @@ public sealed class ErasureExportEveryTableTests : IDisposable
                     Trigger = RaidWaveTriggers.Burst,
                 };
                 break;
+            // Only a row that still protects a channel stays, so these three must.
+            case ChatMessage line:
+                line.Id = Guid.CreateVersion7().ToString();
+                line.DeletedAt = DateTime.UtcNow;
+                break;
+            case SpamDetection detection:
+                detection.Outcome = SpamOutcome.DeleteAndQueue;
+                break;
+            case ViewerReport report:
+                report.Status = "open";
+                break;
         }
         return row;
     }
+
+    /// <summary>What makes a removed chat line a strike: the record that a moderator removed it.</summary>
+    private static Record RemovalOf(ChatMessage line) =>
+        new()
+        {
+            BroadcasterId = line.BroadcasterId,
+            RecordType = ChatAuditActionData.RecordType,
+            UserId = "moderator",
+            Data = ChatAuditActionData.Deletion(line.Id),
+        };
 
     private static List<IEntityType> KeyedTables(AppDbContext db, Func<PersonTable, bool> wanted) =>
         [
@@ -166,7 +191,7 @@ public sealed class ErasureExportEveryTableTests : IDisposable
             vault,
             keys,
             consents,
-            NSubstitute.Substitute.For<ISessionRevocationService>(),
+            Substitute.For<ISessionRevocationService>(),
             new RecordingEventBus(),
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
@@ -203,7 +228,7 @@ public sealed class ErasureExportEveryTableTests : IDisposable
                     .Where(table =>
                         PersonDataTables.Of(table)
                             is { Outcome: ErasureOutcome.Deleted }
-                                or { ErasedBy: not null }
+                                or { ErasedBy: nameof(ErasureService) }
                         || PersonTableEraser.ColumnsOf(table).Count > 0
                     )
                     .Select(table => table.GetTableName()!)
@@ -262,7 +287,10 @@ public sealed class ErasureExportEveryTableTests : IDisposable
         foreach (IEntityType table in tables)
         foreach (Guid person in new[] { SubjectUser, OtherUser })
         {
-            db.Add(NewRow(table, person));
+            object row = NewRow(table, person);
+            db.Add(row);
+            if (row is ChatMessage line)
+                db.Add(RemovalOf(line));
             try
             {
                 await db.SaveChangesAsync();

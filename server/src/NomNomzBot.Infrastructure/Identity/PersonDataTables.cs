@@ -79,12 +79,25 @@ internal static class PersonDataTables
             Section = "ChannelEvents",
             Reader = nameof(ChannelEventPerson),
         },
-        new("ChatMessages", Deleted)
+        // Only a line that a moderator removed stays, because it is a strike; every other line goes.
+        new("ChatMessages", Kept)
         {
+            KeptBecause = ChannelProtection,
+            ErasedBy = nameof(PersonModerationRows),
             Keys = [UserKey],
             Platform = ProviderColumn,
             Names = ["Username", "DisplayName"],
             Texts = ["Message"],
+            AlsoCleared =
+            [
+                "SystemText",
+                "ColorHex",
+                "CommandOutcomeJson",
+                "ReplyParentUserName",
+                "ReplyParentMessageBody",
+                "RecipientUserId",
+                "RecipientDisplayName",
+            ],
             Withheld =
             [
                 "RecipientUserId",
@@ -167,6 +180,7 @@ internal static class PersonDataTables
         },
         new("Records", Deleted)
         {
+            ErasedBy = nameof(PersonModerationRows),
             Keys = [UserKey],
             Platform = ProviderColumn,
             Texts = ["Data"],
@@ -349,6 +363,7 @@ internal static class PersonDataTables
         Exported("FavoriteEmotes", Deleted, channel: null, UserKey),
         Exported("FollowBotBlocks", Kept, Broadcaster, "SubjectPlatformUserId") with
         {
+            ErasedBy = nameof(PersonModerationRows),
             Names = ["SubjectUsername"],
         },
         Exported("GamePlays", Deleted, Broadcaster, "PlayerUserId"),
@@ -375,6 +390,7 @@ internal static class PersonDataTables
         },
         Exported("MassBanBatchTarget", Kept, channel: null, "TwitchUserId") with
         {
+            ErasedBy = nameof(PersonModerationRows),
             WrittenAt = null,
             Texts = ["Reason"],
         },
@@ -386,6 +402,7 @@ internal static class PersonDataTables
         },
         Exported("ModerationHistoryEntries", Kept, Broadcaster, SubjectKey) with
         {
+            ErasedBy = nameof(PersonModerationRows),
             Names = ["SubjectTwitchUserId"],
             LeftByErasure = ["SubjectTwitchUserId"],
             Texts = ["Reason"],
@@ -393,6 +410,7 @@ internal static class PersonDataTables
         },
         Exported("NetworkBlocks", Kept, channel: null, "TargetUserId") with
         {
+            ErasedBy = nameof(PersonModerationRows),
             KeptBecause = PlatformProtection,
             Names = ["TargetTwitchUserId", "TargetDisplayName"],
             LeftByErasure = ["TargetTwitchUserId"],
@@ -407,6 +425,7 @@ internal static class PersonDataTables
             "TargetTwitchUserId"
         ) with
         {
+            ErasedBy = nameof(PersonModerationRows),
             KeptBecause = PlatformProtection,
             Names = ["TargetDisplayName"],
             Texts = ["Reason"],
@@ -444,6 +463,7 @@ internal static class PersonDataTables
         },
         Exported("RaidWaveMembers", Kept, channel: null, "PlatformUserId") with
         {
+            ErasedBy = nameof(PersonModerationRows),
             Platform = ProviderColumn,
             PlatformParent = "Wave",
             Names = ["Login"],
@@ -461,6 +481,7 @@ internal static class PersonDataTables
         },
         Exported("SpamDetections", Kept, Broadcaster, "SubjectPlatformUserId") with
         {
+            ErasedBy = nameof(PersonModerationRows),
             Platform = ProviderColumn,
             Names = ["SubjectDisplayName"],
             Texts = ["MessageText", "Skeleton"],
@@ -490,6 +511,7 @@ internal static class PersonDataTables
         },
         Exported("ViewerReports", Kept, Broadcaster, "ReportedUserId", "ReporterUserId") with
         {
+            ErasedBy = nameof(PersonModerationRows),
             Names = ["ReportedTwitchUserId"],
             LeftByErasure = ["ReportedTwitchUserId"],
             Texts = ["Reason"],
@@ -506,6 +528,7 @@ internal static class PersonDataTables
         },
         Exported("YouTubeLiveChatBans", Kept, Broadcaster, "BannedChannelId") with
         {
+            ErasedBy = nameof(PersonModerationRows),
             OnlyPlatform = AuthEnums.Platform.YouTube,
         },
         // ── Neither exported nor erased ────────────────────────────────────────
@@ -579,7 +602,10 @@ internal static class PersonDataTables
             "DecidedByDisplayName",
             "ChannelTwitchId",
             "ChannelLogin"
-        ),
+        ) with
+        {
+            ErasedBy = nameof(PersonModerationRows),
+        },
         Neither(
             "ModeratorMassBanOptIns",
             StaffAction,
@@ -608,7 +634,10 @@ internal static class PersonDataTables
             "PublishedByPrincipalId"
         ),
         Neither("PlatformEventResponseDefaults", StaffAction, channel: null, "UpdatedByUserId"),
-        Neither("RaidWaves", StaffAction, Broadcaster, "DecidedBy"),
+        Neither("RaidWaves", StaffAction, Broadcaster, "DecidedBy") with
+        {
+            ErasedBy = nameof(PersonModerationRows),
+        },
         Neither("RedemptionTimers", NameOnly, Broadcaster, "RedeemedByDisplayName"),
         Neither("RenderedAlertCaptures", ManyPeople, Broadcaster, "Payload"),
         Neither(
