@@ -20,6 +20,7 @@ const selfExplainingCodes = new Set<string>(['PLAN_REQUIRED', 'QUOTA_EXCEEDED'])
 // Codes the dashboard has its own words for, in every language: they replace the server text.
 const translatedCodes = new Map<string, string>([
   ['CHANNEL_RESTORE_WINDOW_EXPIRED', 'frame.channel.deleted.windowOver'],
+  ['NOTICE_ALREADY_READ', 'errors.noticeAlreadyClosed'],
 ]);
 
 // Errors a screen has put into words. The default failure toast skips them, so one failure says one thing.

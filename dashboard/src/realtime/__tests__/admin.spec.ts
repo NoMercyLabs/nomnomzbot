@@ -240,6 +240,12 @@ describe('admin pages that reload on a hub event', () => {
       stale: ['admin', 'tenant-usage', { page: 1 }],
       fresh: ['admin', 'platform-defaults', 'tts-voice'],
     },
+    {
+      event: 'ReceiveOperatorNoticesChanged',
+      payload: { change: 'read', broadcasterId: 't1' },
+      stale: ['admin', 'tenant', 't1', 'notices', { page: 1, take: 25 }],
+      fresh: ['admin', 'tenant', 't2', 'notices', { page: 1, take: 25 }],
+    },
   ];
 
   it.each(cases)('$event reloads its own queries and no others', ({ event, payload, stale, fresh }) => {

@@ -4713,6 +4713,280 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/admin/channels/{broadcasterId}/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The notices sent to this channel, newest first, each with the moment it was read. */
+        get: {
+            parameters: {
+                query?: {
+                    Page?: number | string;
+                    /**
+                     * @description Rows per page. Bound from EITHER `Take` (the historical name) OR `pageSize` — the REST-
+                     *     convention name every frontend caller actually sends. Before this alias, `?pageSize=100` bound to
+                     *     nothing and silently fell back to 25, so every dashboard list was capped at 25 rows and the rest of the
+                     *     data was invisible. Both query keys now populate the same value.
+                     */
+                    Take?: number | string;
+                    PageSize?: number | string;
+                    Sort?: string;
+                    Order?: string;
+                    Search?: string;
+                };
+                header?: never;
+                path: {
+                    broadcasterId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaginatedResponseOfOperatorNotice"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Sends a plain text notice (at most 500 characters) to the dashboard of this channel. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    broadcasterId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SendOperatorNoticeRequest"];
+                    "text/json": components["schemas"]["SendOperatorNoticeRequest"];
+                    "application/*+json": components["schemas"]["SendOperatorNoticeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfOperatorNotice"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/admin/channels/{broadcasterId}/notices/{noticeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Takes back a notice that nobody read yet. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    broadcasterId: string;
+                    noticeId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/admin/spam-defense/defaults": {
         parameters: {
             query?: never;
@@ -103470,6 +103744,23 @@ export interface components {
             announce?: boolean;
         };
         /**
+         * @description One notice an operator sent. `SentBy` is empty when the operator is no longer known. `ReadAt` is
+         *     the moment somebody on the channel closed it, and null while nobody did.
+         */
+        OperatorNotice: {
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            id: string;
+            text: string;
+            sentBy: string;
+            /** Format: date-time */
+            sentAt: string;
+            /** Format: date-time */
+            readAt?: null | string;
+        };
+        /**
          * @description One row of an outbound endpoint's delivery log (webhooks.md §5.1) — the visibility that makes a webhook
          *     integration debuggable: which event, which attempt, the resulting status/HTTP code, and the next retry time.
          *     The rendered request body is intentionally omitted (it can carry sensitive payload); use the receiver's own logs.
@@ -104043,6 +104334,15 @@ export interface components {
         };
         PaginatedResponseOfNetworkNukeBatch: {
             data?: components["schemas"]["NetworkNukeBatch"][];
+            /** Format: int32 */
+            nextPage?: null | number | string;
+            hasMore?: boolean;
+            nextCursor?: null | string;
+            /** Format: int32 */
+            total?: null | number | string;
+        };
+        PaginatedResponseOfOperatorNotice: {
+            data?: components["schemas"]["OperatorNotice"][];
             /** Format: int32 */
             nextPage?: null | number | string;
             hasMore?: boolean;
@@ -106094,6 +106394,10 @@ export interface components {
             /** @default you */
             senderIdentity: string;
             replyToMessageId?: null | string;
+        };
+        /** @description The text a platform operator sends to the dashboard of one channel. */
+        SendOperatorNoticeRequest: {
+            text: string;
         };
         SendWhisperRequest: {
             toTwitchUserId: string;
@@ -110754,6 +111058,19 @@ export interface components {
         StatusResponseOfObsVirtualCamStatus: {
             status?: string;
             data?: null | components["schemas"]["ObsVirtualCamStatus"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfOperatorNotice: {
+            status?: string;
+            data?: null | components["schemas"]["OperatorNotice"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on

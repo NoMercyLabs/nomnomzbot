@@ -140,6 +140,35 @@ const dismissIn = (row: HTMLElement): HTMLElement =>
     (button) => button.textContent?.trim() === 'Dismiss',
   ) as HTMLElement;
 
+describe('a notice from the operator in the inbox', () => {
+  it('shows the text with its line breaks, and closing it is the only button', async () => {
+    held = [{
+      ...item('operator-notice:1', 'nobody'),
+      kind: 'operator_notice',
+      titleKey: 'attention_operator_notice_title',
+      messageKey: 'attention_operator_notice_message',
+      parameters: { text: 'Unban @the_bot | in chat.\nThen reload {this}.' },
+      deepLinkRoute: '',
+    }];
+
+    await openInbox();
+
+    const row = rows()[0]!;
+    const message = row.querySelectorAll('span')[1]!;
+
+    expect(row.textContent).toContain('A message from the NomNomzBot team');
+    expect(message.textContent).toBe('Unban @the_bot | in chat.\nThen reload {this}.');
+    expect(message.className).toContain('whitespace-pre-line');
+    expect(row.querySelectorAll('a, button')).toHaveLength(1);
+
+    dismissIn(row).click();
+    await settle();
+
+    expect(posted.map((call) => call.body)).toEqual([{ ids: ['operator-notice:1'] }]);
+    expect(rows()).toHaveLength(0);
+  });
+});
+
 // Stoney 2026-10-14: "it does not tell me what and where so this is kinda useless".
 describe('a failed save in the inbox', () => {
   it('names the change, the page it was made on, and leads back there', async () => {

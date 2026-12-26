@@ -66,6 +66,7 @@ On your own server, the audit log records these changes:
 - a change to a platform default
 - a new version of system content that you publish
 - a plan you gift to a channel, or a gift you end
+- a notice you send to a channel or take back, with its text
 
 Other work in the console leaves no entry there.
 That includes suspending a channel, opening a support session, changing someone's access and looking a person up on **Support**, even where the dashboard says the audit log keeps your reason.
@@ -108,11 +109,30 @@ The console names the channel at the top, with its live state, its status and it
 | **Dispatch** | The last 50 Discord notifications, each **Sent**, **Failed** or **Skipped, already sent**, with the error of a failed one. |
 | **Billing** | The channel's gifted plans, and its invoices on the hosted bot. You can gift a plan here, set the channel's own tier or give it the founders badge. See [Billing](#billing). |
 | **People** | The channel's members, each as **Owner**, **Moderator**, **Member** or **Viewer**. |
+| **Notices** | The [notices you sent](#send-a-notice-to-one-channel) to this channel, and whether each one is closed. |
 | **Limits** | The limits you set for this channel alone. |
 | **Audit** | The [audit log](#what-the-audit-log-records) entries about this channel. |
 | **Data** | Suspend, export, erase and the other [actions on the whole channel](#act-on-the-whole-channel). |
 
 A failed run names what went wrong: **Limit**, **Timeout**, **Host call error**, **Script error**, **Permission**, **Platform API error** or **Canceled**.
+
+### Send a notice to one channel
+
+Use a notice to tell a streamer something about their bot, for example that its account is banned in their chat.
+It shows in their dashboard only, never in chat.
+
+1. Choose **Send a notice** at the top of the channel console.
+2. Write the **Notice**, at most 500 characters. Line breaks stay, and a link shows as plain text.
+3. Choose **Send notice**.
+
+The channel sees it at once as "A message from the NomNomzBot team", under **Needs attention** on **Home** and in [Action required](/reference/getting-started/dashboard-tour#action-required).
+It stays there until someone closes it.
+Moderators can see and close it too, and closing it once removes it for the whole channel.
+
+The **Notices** tab lists what was sent, newest first.
+**Not closed yet** means it still shows on the channel, and **Closed in the dashboard** gives the date someone closed it.
+That can be a moderator, so it does not prove that the streamer read it.
+While a notice is not closed, **Take back** removes it from their dashboard and from the list.
 
 ### Limit one channel
 

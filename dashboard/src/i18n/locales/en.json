@@ -62,6 +62,7 @@
   "errors": {
     "failed": "Something went wrong. Try again.",
     "refused": "The bot refused this.",
+    "noticeAlreadyClosed": "Somebody on the channel already closed this notice, so it cannot be taken back.",
     "obsUnavailable": "OBS did not answer. Check the connection.",
     "notFound": "That could not be found.",
     "forbidden": "You do not have the right for this.",
@@ -1490,6 +1491,8 @@
         "attention_source_unavailable_message": "This check failed, so some items may be missing here. To fix it, reconnect Twitch on the Integrations page.",
         "attention_source_name_unban_requests": "unban requests",
         "attention_source_name_unknown": "one of your checks",
+        "attention_operator_notice_title": "A message from the NomNomzBot team",
+        "attention_operator_notice_message": "{text}",
         "attention_unknown_title": "Something needs your attention"
       }
     }

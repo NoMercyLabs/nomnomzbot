@@ -121,6 +121,27 @@ describe('NeedsAttentionPanel empty', () => {
   });
 });
 
+describe('NeedsAttentionPanel operator notice', () => {
+  it('shows who it is from and the text with its line breaks', async () => {
+    held = [{
+      ...item('operator-notice:1', 'nobody'),
+      titleKey: 'attention_operator_notice_title',
+      messageKey: 'attention_operator_notice_message',
+      parameters: { text: 'First line.\nSecond line.' },
+      deepLinkRoute: '',
+    }];
+
+    await openPanel();
+
+    const message = [...document.body.querySelectorAll<HTMLElement>('span')]
+      .find((line) => line.textContent === 'First line.\nSecond line.' && line.children.length === 0);
+
+    expect(document.body.textContent).toContain('A message from the NomNomzBot team');
+    expect(message?.className).toContain('whitespace-pre-line');
+    expect(dismissButtons()).toHaveLength(1);
+  });
+});
+
 describe('NeedsAttentionPanel dismiss', () => {
   it('posts the id of the dismissed item and drops only that item from the list', async () => {
     await openPanel();

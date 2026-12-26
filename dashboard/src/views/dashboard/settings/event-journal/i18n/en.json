@@ -207,6 +207,7 @@
           "ObsInputMuteStateChangedEvent": "OBS audio muted or unmuted",
           "ObsRecordingStateChangedEvent": "OBS recording started or stopped",
           "ObsStreamingStateChangedEvent": "OBS streaming state changed",
+          "OperatorNoticesChangedEvent": "Notice from the bot team changed",
           "OutboundWebhookAttemptedEvent": "Webhook sent",
           "OutboundWebhookAutoDisabledEvent": "Webhook turned off after failures",
           "OutboundWebhookEnqueuedEvent": "Webhook waiting to send",

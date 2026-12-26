@@ -183,6 +183,13 @@ export type AdminScheduledJobsPayload = {
   newTaskId: string;
 };
 
+// Hubs/Clients/IAdminClient.cs: ReceiveOperatorNoticesChanged (AdminOperatorNoticesBroadcastHandler). A notice to one
+// channel was sent, closed on that channel, or taken back.
+export type AdminOperatorNoticesPayload = {
+  change: 'sent' | 'read' | 'taken_back';
+  broadcasterId: string;
+};
+
 // Hubs/Clients/IDashboardClient.cs: ChatMessage carries DashboardChatMessageDto, the same record the history call returns.
 export type ChatMessagePayload = components['schemas']['DashboardChatMessage'];
 

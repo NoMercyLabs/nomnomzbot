@@ -25,6 +25,7 @@ import { contentPrefix } from '@/api/adminContent';
 import { dataRequestsPrefix } from '@/api/adminDataRequests';
 import { eventReplayPrefix } from '@/api/adminEventReplay';
 import { adminScheduledJobsPrefix } from '@/api/adminActivity';
+import { operatorNoticesPrefix } from '@/api/adminNotices';
 import { platformBotPrefix } from '@/api/adminPlatformBot';
 import { adminPlatformDefaultsKey } from '@/api/adminPlatformDefaults';
 import { adminTenantUsagePrefix } from '@/api/adminUsage';
@@ -40,6 +41,7 @@ import type {
   AdminDataRequestsPayload,
   AdminEventReplayPayload,
   AdminErrorBudgetPayload,
+  AdminOperatorNoticesPayload,
   AdminPlatformBotPayload,
   AdminPlatformDefaultsPayload,
   AdminScheduledJobsPayload,
@@ -127,6 +129,7 @@ export const adminHandlers: [
   HubEventHandler<AdminAuditPayload>,
   HubEventHandler<AdminPlatformDefaultsPayload>,
   HubEventHandler<AdminScheduledJobsPayload>,
+  HubEventHandler<AdminOperatorNoticesPayload>,
 ] = [
   {
     event: 'ReceiveSystemStatus',
@@ -218,6 +221,13 @@ export const adminHandlers: [
     event: 'ReceiveAuditChanged',
     handle: ({ queries }) => {
       void queries.invalidateQueries({ queryKey: adminAuditPrefix });
+    },
+  },
+  {
+    // A notice to one channel was sent, closed or taken back: the list of that channel reloads.
+    event: 'ReceiveOperatorNoticesChanged',
+    handle: ({ queries }, { broadcasterId }) => {
+      void queries.invalidateQueries({ queryKey: operatorNoticesPrefix(broadcasterId) });
     },
   },
 ];

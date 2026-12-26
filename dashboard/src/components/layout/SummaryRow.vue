@@ -85,11 +85,11 @@ const titleClass = computed<string>(() =>
   props.truncate
     ? 'truncate'
     : `wrap-break-word text-balance ${clampClass.value}`);
-// Balanced lines: a wrapped sentence never ends with one or two words alone on a line.
+// Balanced lines: a wrapped sentence never ends with one or two words alone on a line. Typed line breaks stay.
 const detailClass = computed<string>(() =>
   props.truncate
     ? 'truncate'
-    : `min-w-0 wrap-break-word text-balance ${clampClass.value}`);
+    : `min-w-0 wrap-break-word whitespace-pre-line text-balance ${clampClass.value}`);
 // Under 640px a stacked row puts its controls close under the text.
 const stackBodyClass = computed<string>(() =>
   props.stack

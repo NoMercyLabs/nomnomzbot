@@ -207,6 +207,7 @@
           "ObsInputMuteStateChangedEvent": "OBS-geluid gedempt of aan",
           "ObsRecordingStateChangedEvent": "OBS-opname gestart of gestopt",
           "ObsStreamingStateChangedEvent": "OBS-streamstatus gewijzigd",
+          "OperatorNoticesChangedEvent": "Bericht van het botteam gewijzigd",
           "OutboundWebhookAttemptedEvent": "Webhook verstuurd",
           "OutboundWebhookAutoDisabledEvent": "Webhook uitgezet na fouten",
           "OutboundWebhookEnqueuedEvent": "Webhook wacht op versturen",

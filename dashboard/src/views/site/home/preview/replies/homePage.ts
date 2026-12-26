@@ -237,6 +237,22 @@ const attention = [
     count: 1,
     queueItemIds: [],
   },
+  {
+    id: 'operator-notice:sample',
+    kind: 'operator_notice',
+    severity: 'info',
+    titleKey: 'attention_operator_notice_title',
+    messageKey: 'attention_operator_notice_message',
+    parameters: {
+      text: 'Your bot account is banned in your own chat.\nUnban it on Twitch, then it can talk again.',
+    },
+    detectedAt: minutesAgo(50),
+    deepLinkRoute: '',
+    sourceUserId: null,
+    sourceUserName: null,
+    count: 1,
+    queueItemIds: [],
+  },
 ];
 
 // Channels that raided or that the sample streamer knows well, to shout out while they are in chat.

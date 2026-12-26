@@ -35,6 +35,7 @@
           "dispatch": "Verzending",
           "billing": "Facturatie",
           "people": "Mensen",
+          "notices": "Berichten",
           "limits": "Limieten",
           "audit": "Auditlog",
           "data": "Data"
@@ -244,6 +245,26 @@
         "save": "Adres opslaan",
         "saved": "Het supportcontact is opgeslagen.",
         "loadFailed": "Het supportcontact kon niet worden geladen."
+      },
+      "notices": {
+        "send": "Bericht sturen",
+        "dialogTitle": "Stuur een bericht naar {channel}",
+        "dialogDescription": "Het staat in het dashboard van dit kanaal tot iemand daar het sluit. Het komt nooit in de chat.",
+        "text": "Bericht",
+        "textNeeded": "Schrijf eerst het bericht.",
+        "action": "Bericht versturen",
+        "sent": "Het bericht aan {channel} is verstuurd.",
+        "title": "Berichten",
+        "description": "Wat beheerders naar het dashboard van dit kanaal stuurden, nieuwste eerst. Een moderator kan een bericht sluiten voordat de streamer het ziet.",
+        "empty": "Er is geen bericht naar dit kanaal gestuurd.",
+        "error": "De berichten konden niet laden.",
+        "sentAt": "Verstuurd {when}",
+        "sentBy": "Verstuurd {when} door {name}",
+        "closed": "Gesloten in het dashboard {when}",
+        "open": "Nog niet gesloten",
+        "takeBack": "Terugnemen",
+        "takeBackTitle": "Dit bericht terugnemen?",
+        "takeBackDescription": "Het verdwijnt uit het dashboard van dit kanaal en uit deze lijst. Het auditlog bewaart het."
       },
       "actAs": {
         "open": "Handel als",
@@ -1447,6 +1468,7 @@
           "content_author": "Concepten van de systeeminhoud schrijven en bewerken.",
           "content_publish": "Systeeminhoud naar kanalen publiceren.",
           "content_publish_force": "Publiceren over de kopieën die kanalen zelf hebben aangepast.",
+          "tenant_notice": "Een bericht naar het dashboard van één kanaal sturen.",
           "tenant_quota_manage": "Eén kanaal een hogere of lagere limiet geven.",
           "tenant_remigrate": "De openstaande database-updates van een kanaal opnieuw uitvoeren.",
           "tenant_erase": "Eén kanaal en al zijn gegevens definitief wissen.",

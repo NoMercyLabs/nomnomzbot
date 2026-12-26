@@ -10,8 +10,8 @@
 -->
 <script setup lang="ts">
 // The top of a channel console: the header card with who the channel is (the page header above names the
-// channel and leads back to the list), its live and status badges and its tier. Act as is the one filled button; Copy link is outline
-// and always names the open tab. Acting as someone opens a support session first, so it takes both keys.
+// channel and leads back to the list), its live and status badges and its tier. Act as is the one filled button;
+// Copy link always names the open tab. Acting as someone opens a support session first, so it takes both keys.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -26,6 +26,7 @@ import { usePlatformCan } from '@/composables/usePlatformCan';
 
 import ActAsDialog, { type ActAsChannel } from './ActAsDialog.vue';
 import { initialsOf, statusTone } from './channelDisplay';
+import SendNoticeDialog from './SendNoticeDialog.vue';
 
 const props = defineProps<{
   channel: AdminTenantDetail;
@@ -41,6 +42,7 @@ const router = useRouter();
 
 const canActAs = computed<boolean>(() => can('tenant:access') && can('user:impersonate'));
 const actingOn = ref<ActAsChannel | null>(null);
+const writingNotice = ref(false);
 
 const link = computed<string>(() => {
   const location = router.resolve({
@@ -77,6 +79,14 @@ function actAs(): void {
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <CopyLinkButton :url="link" :label="t('dashboard.admin.console.copyLink')" />
+          <Button
+            v-if="can('tenant:notice')"
+            variant="outline"
+            data-send-notice
+            @click="writingNotice = true"
+          >
+            {{ t('dashboard.admin.notices.send') }}
+          </Button>
           <Button v-if="canActAs" data-act-as @click="actAs">
             {{ t('dashboard.admin.actAs.open') }}
           </Button>
@@ -87,6 +97,11 @@ function actAs(): void {
       v-if="canActAs && actingOn !== null"
       :channel="actingOn"
       @close="actingOn = null"
+    />
+    <SendNoticeDialog
+      v-model:open="writingNotice"
+      :channel-id="channel.id"
+      :channel-name="channel.name"
     />
   </div>
 </template>

@@ -134,7 +134,7 @@ const attention = computed(() =>
           class="flex flex-col gap-1 rounded-md px-3 py-2"
         >
           <span class="text-sm font-medium text-balance">{{ item.title }}</span>
-          <span v-if="item.message" class="text-sm text-balance text-muted-foreground">{{ item.message }}</span>
+          <span v-if="item.message" class="text-sm wrap-break-word whitespace-pre-line text-balance text-muted-foreground">{{ item.message }}</span>
           <div class="mt-1 flex items-center gap-1 self-start">
             <Button v-if="item.route"
                     variant="outline"

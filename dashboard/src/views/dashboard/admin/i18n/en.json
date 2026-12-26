@@ -35,6 +35,7 @@
           "dispatch": "Dispatch",
           "billing": "Billing",
           "people": "People",
+          "notices": "Notices",
           "limits": "Limits",
           "audit": "Audit",
           "data": "Data"
@@ -244,6 +245,26 @@
         "save": "Save address",
         "saved": "The support contact is saved.",
         "loadFailed": "The support contact could not be loaded."
+      },
+      "notices": {
+        "send": "Send a notice",
+        "dialogTitle": "Send a notice to {channel}",
+        "dialogDescription": "It shows in the dashboard of this channel until somebody there closes it. It never goes to chat.",
+        "text": "Notice",
+        "textNeeded": "Write the notice first.",
+        "action": "Send notice",
+        "sent": "The notice to {channel} is sent.",
+        "title": "Notices",
+        "description": "What operators sent to the dashboard of this channel, newest first. A moderator can close a notice before the streamer sees it.",
+        "empty": "No notice was sent to this channel.",
+        "error": "The notices could not load.",
+        "sentAt": "Sent {when}",
+        "sentBy": "Sent {when} by {name}",
+        "closed": "Closed in the dashboard {when}",
+        "open": "Not closed yet",
+        "takeBack": "Take back",
+        "takeBackTitle": "Take this notice back?",
+        "takeBackDescription": "It disappears from the dashboard of this channel and from this list. The audit log keeps it."
       },
       "actAs": {
         "open": "Act as",
@@ -1447,6 +1468,7 @@
           "content_author": "Write and edit drafts of the system content.",
           "content_publish": "Publish system content to channels.",
           "content_publish_force": "Publish over the copies that channels changed themselves.",
+          "tenant_notice": "Send a notice to the dashboard of one channel.",
           "tenant_quota_manage": "Give one channel a higher or lower limit.",
           "tenant_remigrate": "Run the waiting database updates of a channel again.",
           "tenant_erase": "Erase one channel and all its data for good.",
