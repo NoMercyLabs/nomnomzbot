@@ -180,7 +180,7 @@ vi.mock('@/api/client', () => ({
 }));
 
 vi.mock('@/composables/useCurrentChannel', () => ({
-  useCurrentChannel: () => ({ channelId: ref('c1') }),
+  useCurrentChannel: () => ({ channelId: ref('c1'), current: ref({ kind: 'own' }) }),
 }));
 
 // The held action keys; null holds every key but replay (its tooltip needs the app's provider).
@@ -243,6 +243,11 @@ function makeRouter(): Router {
         name: 'dashboard-stream',
         component: blank,
       },
+      {
+        path: '/app/bot-guide',
+        name: 'dashboard-bot-guide',
+        component: blank,
+      },
     ],
   });
 }
@@ -291,6 +296,40 @@ const buttonIn = (root: HTMLElement, label: string): HTMLButtonElement =>
   ) as HTMLButtonElement;
 const resolves = (): Call[] =>
   calls.filter((call) => call.method === 'POST' && call.path.endsWith('/resolve'));
+
+const guideCard = (): HTMLElement | null =>
+  document.body.querySelector<HTMLElement>('[data-slot="bot-guide-card"]');
+const botSetup = (choice: string | null) => () =>
+  ok({ choice, ownAccount: { twitchUserId: '1', login: 'streamer' } });
+
+describe('HomeView: who speaks in chat', () => {
+  it('shows one card that opens the guide while nothing is chosen', async () => {
+    answers['/bot/setup'] = botSetup(null);
+
+    await open();
+
+    expect(guideCard()?.textContent).toContain('Pick who speaks in your chat');
+    expect(guideCard()?.querySelector('a')?.getAttribute('href')).toBe('/app/bot-guide');
+  });
+
+  it('shows no card once a choice is stored', async () => {
+    answers['/bot/setup'] = botSetup('own');
+
+    await open();
+
+    expect(calls.some((call) => call.path.endsWith('/bot/setup'))).toBe(true);
+    expect(guideCard()).toBeNull();
+  });
+
+  it('shows no card to a person who may not choose the bot', async () => {
+    access.held = ['dashboard:read', 'channelbot:read'];
+    answers['/bot/setup'] = botSetup(null);
+
+    await open();
+
+    expect(guideCard()).toBeNull();
+  });
+});
 
 describe('HomeView gating', () => {
   it('shows only the panels whose read key is held, and no allow or deny without resolve', async () => {

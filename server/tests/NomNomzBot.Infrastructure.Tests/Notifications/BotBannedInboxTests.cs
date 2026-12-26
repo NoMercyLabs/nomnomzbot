@@ -71,6 +71,18 @@ public sealed class BotBannedInboxTests
         (await ItemsAsync(db)).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task A_ban_of_the_shared_bot_is_no_news_where_the_streamer_speaks_themselves()
+    {
+        await using ActionRequiredInboxServiceTestDbContext db = await SeedAsync(
+            AuthEnums.IntegrationStatus.Connected,
+            botChoice: AuthEnums.BotChoice.Streamer
+        );
+        await RevokedBotSeed.BanAsync(db, ChannelId, BotTwitchId, T0);
+
+        (await ItemsAsync(db)).Should().BeEmpty();
+    }
+
     private static async Task<List<ActionRequiredItemDto>> ItemsAsync(
         ActionRequiredInboxServiceTestDbContext db
     ) =>
@@ -83,7 +95,8 @@ public sealed class BotBannedInboxTests
     /// <summary>A banned bot is also not a moderator any more; that alone must not add a second entry.</summary>
     private static async Task<ActionRequiredInboxServiceTestDbContext> SeedAsync(
         string status,
-        bool botIsModerator = false
+        bool botIsModerator = false,
+        string botChoice = AuthEnums.BotChoice.Shared
     )
     {
         ActionRequiredInboxServiceTestDbContext db = ActionRequiredInboxServiceTestDbContext.New();
@@ -95,6 +108,7 @@ public sealed class BotBannedInboxTests
                 NameNormalized = "streamer",
                 TwitchChannelId = "100",
                 IsOnboarded = true,
+                BotChoice = botChoice,
                 BotIsModerator = botIsModerator,
                 BotModeratorStatusBotUserId = BotTwitchId,
                 BotModeratorStatusChangedAt = T0,

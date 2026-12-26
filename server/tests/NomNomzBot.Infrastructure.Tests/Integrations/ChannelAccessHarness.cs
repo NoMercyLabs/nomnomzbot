@@ -172,6 +172,7 @@ internal sealed class ChannelAccessHarness : IAsyncDisposable
                     TwitchChannelId = owner.TwitchUserId,
                     ExternalChannelId = owner.TwitchUserId,
                     IsOnboarded = true,
+                    BotChoice = AuthEnums.BotChoice.Shared,
                 }
             );
             await database.SaveChangesAsync();

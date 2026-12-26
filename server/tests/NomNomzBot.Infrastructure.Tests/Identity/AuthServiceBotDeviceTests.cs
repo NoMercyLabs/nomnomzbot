@@ -245,6 +245,7 @@ public sealed class AuthServiceBotDeviceTests
         // A terminal status the poll loop stops on, never a failure it would tolerate until the code expires.
         result.IsSuccess.Should().BeTrue();
         result.Value.Status.Should().Be(DeviceLoginStatus.Error);
+        result.Value.ErrorCode.Should().Be("NOT_ENTITLED");
         deviceCode.ReceivedCalls().Should().BeEmpty();
     }
 

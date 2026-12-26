@@ -29,8 +29,15 @@ public sealed record DeviceCodeStartDto(
 /// <summary>One streamer device-login poll: the loop <see cref="Status"/>, plus the issued auth on "authorized".</summary>
 public sealed record DeviceLoginPollDto(string Status, AuthResultDto? Auth = null);
 
-/// <summary>One bot device-login poll: the loop <see cref="Status"/>, plus the bot connection on "authorized".</summary>
-public sealed record DeviceBotPollDto(string Status, BotStatusDto? Bot = null);
+/// <summary>
+/// One bot device-login poll: the loop <see cref="Status"/>, plus the bot connection on "authorized". On
+/// "error" <see cref="ErrorCode"/> names the refusal, so the page can say what to do next.
+/// </summary>
+public sealed record DeviceBotPollDto(
+    string Status,
+    BotStatusDto? Bot = null,
+    string? ErrorCode = null
+);
 
 /// <summary>
 /// The poll status the client loops on. <c>pending</c>/<c>slow_down</c> → keep polling (back off on slow_down);

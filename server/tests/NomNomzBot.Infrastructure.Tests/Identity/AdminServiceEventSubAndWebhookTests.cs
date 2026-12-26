@@ -94,6 +94,7 @@ public sealed class AdminServiceEventSubAndWebhookTests
             OwnerUserId = ownerId,
             Name = login,
             NameNormalized = login.ToLowerInvariant(),
+            BotChoice = "shared",
             CreatedAt = Now,
             UpdatedAt = Now,
         };

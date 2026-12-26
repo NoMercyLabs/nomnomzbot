@@ -10930,7 +10930,7 @@ export interface paths {
         /**
          * Begin a bot device login for ONE channel's own bot. The shared start above is admin-only once setup is
          *     complete, so a streamer could never begin connecting their own bot; this one is gated like the channel
-         *     poll (Gate-2 `integration:write` on this channel) and refuses a plan without its own bot.
+         *     poll (Gate-2 `channelbot:connect` on this channel) and refuses a plan without its own bot.
          */
         post: {
             parameters: {
@@ -18216,6 +18216,291 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/channels/{channelId}/bot/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who speaks in this channel, what the streamer may choose, and whether the bot is a moderator. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfChannelBotSetup"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/channels/{channelId}/bot/choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Picks the shared bot or the streamer's own account, or takes the bot out of chat. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChooseBot"];
+                    "text/json": components["schemas"]["ChooseBot"];
+                    "application/*+json": components["schemas"]["ChooseBot"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/channels/{channelId}/bot/hello": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends one friendly line in chat as the channel's own bot, so the streamer sees that it works. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -97113,6 +97398,15 @@ export interface components {
             reason?: null | string;
             blockedByUserId?: null | string;
         };
+        /** @description A bot account the way viewers see it in chat. */
+        BotAccountName: {
+            /** @description The Twitch id of the account. */
+            twitchUserId: string;
+            /** @description The Twitch login of the account. */
+            login: string;
+            /** @description The profile picture, or null when it is not known. */
+            pictureUrl?: null | string;
+        };
         /** @description The Twitch authorize URL the setup wizard opens to connect the platform bot (wire name `oauthUrl`). */
         BotOAuthUrl: {
             oauthUrl: string;
@@ -97552,6 +97846,20 @@ export interface components {
              * @default 500
              */
             viewerVeteranFrom: number | string;
+        };
+        /** @description Everything the "who speaks in chat" guide shows for one channel. */
+        ChannelBotSetup: {
+            /** @description "own", "shared", "streamer" (the streamer's own account), or null while the streamer has not chosen. */
+            choice?: null | string;
+            /** @description Whether the plan of this channel includes its own bot. */
+            ownBotAllowed: boolean;
+            sharedBot: null | components["schemas"]["BotAccountName"];
+            speakingBot: null | components["schemas"]["BotAccountName"];
+            /** @description Whether the speaking bot is a moderator here; null while that is not known. */
+            isModerator?: null | boolean;
+            ownAccount: null | components["schemas"]["BotAccountName"];
+            /** @description Whether the streamer's Twitch sign-in may write in chat. */
+            ownAccountCanChat: boolean;
         };
         /**
          * @description The "when chat is busy" grid for a date range. string ChannelChatHoursDto.TimeZone is the zone the cells are bucketed
@@ -98402,6 +98710,14 @@ export interface components {
         CheckoutSession: {
             checkoutUrl: string;
             stripeSessionId: string;
+        };
+        /** @description Who speaks in chat from now on. */
+        ChooseBot: {
+            /**
+             * @description "shared" for the shared bot, "streamer" for the streamer's own account, or null to take the bot out of
+             *     chat. An own bot is chosen by signing it in.
+             */
+            choice?: null | string;
         };
         /** @description One client-visible flag and whether it is on for the channel. */
         ClientFlag: {
@@ -99630,10 +99946,14 @@ export interface components {
             alreadyCurrentCount: number | string;
             failures: components["schemas"]["DekRotationFailure"][];
         };
-        /** @description One bot device-login poll: the loop string DeviceBotPollDto.Status, plus the bot connection on "authorized". */
+        /**
+         * @description One bot device-login poll: the loop string DeviceBotPollDto.Status, plus the bot connection on "authorized". On
+         *     "error" string? DeviceBotPollDto.ErrorCode names the refusal, so the page can say what to do next.
+         */
         DeviceBotPoll: {
             status: string;
             bot?: null | components["schemas"]["BotStatus"];
+            errorCode?: null | string;
         };
         /**
          * @description A started Device Code Flow authorization (the no-secret login). The client shows string DeviceCodeStartDto.UserCode and
@@ -106853,6 +107173,19 @@ export interface components {
         StatusResponseOfChannelBasics: {
             status?: string;
             data?: null | components["schemas"]["ChannelBasics"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfChannelBotSetup: {
+            status?: string;
+            data?: null | components["schemas"]["ChannelBotSetup"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on

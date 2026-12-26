@@ -21,7 +21,8 @@ namespace NomNomzBot.Infrastructure.Platform.Eventing;
 /// <summary>
 /// The one rule for "did this channel ban or disconnect the bot?". A disconnect is the streamer's dead Twitch
 /// sign-in. A ban is what Twitch revoked the bot's chat topics for; it stays on those registry rows until the
-/// ban is over, so it needs no storage of its own. The two never imply each other.
+/// ban is over, so it needs no storage of its own. It counts only where the streamer picked the shared bot. The
+/// two never imply each other.
 /// </summary>
 public static class BotChannelAccessRules
 {
@@ -41,10 +42,7 @@ public static class BotChannelAccessRules
     {
         bool disconnected = await IsDisconnectedAsync(db, broadcasterId, cancellationToken);
         BotChannelBan? ban = await FindBanAsync(db, broadcasterId, cancellationToken);
-        bool silenced =
-            disconnected
-            || (ban is not null && await SpeaksAsync(db, broadcasterId, ban, cancellationToken));
-        return new BotChannelAccess(disconnected, ban, silenced);
+        return new BotChannelAccess(disconnected, ban);
     }
 
     /// <summary>True when the streamer signed in once and that sign-in no longer works.</summary>
@@ -118,7 +116,11 @@ public static class BotChannelAccessRules
         List<EventSubSubscription> rows = await BanRows(db, broadcasterId)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
-        if (rows.Count == 0)
+        // Where another account reads and speaks, a ban of the shared bot changes nothing.
+        if (
+            rows.Count == 0
+            || !await ChannelVoices.IsSharedBotAsync(db, broadcasterId, cancellationToken)
+        )
             return null;
 
         string? platformBotId = await PlatformBotTwitchUserIdAsync(db, cancellationToken);
@@ -145,20 +147,5 @@ public static class BotChannelAccessRules
             .Select(b => b.BotUsername)
             .FirstOrDefaultAsync(cancellationToken);
         return new BotChannelBan(bannedId, username ?? bannedId, current.Min(r => r.UpdatedAt));
-    }
-
-    private static async Task<bool> SpeaksAsync(
-        IApplicationDbContext db,
-        Guid broadcasterId,
-        BotChannelBan ban,
-        CancellationToken cancellationToken
-    )
-    {
-        ChannelTwitchBot? speaker = await new ChannelTwitchBotResolver(db).ResolveAsync(
-            broadcasterId,
-            cancellationToken
-        );
-        return speaker is null
-            || string.Equals(speaker.TwitchUserId, ban.BotTwitchUserId, StringComparison.Ordinal);
     }
 }

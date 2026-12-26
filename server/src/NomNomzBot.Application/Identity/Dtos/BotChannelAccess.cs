@@ -13,6 +13,9 @@ namespace NomNomzBot.Application.Identity.Dtos;
 
 /// <summary>What stops the bot in one channel. Both states can be true, and each has its own way back.</summary>
 /// <param name="IsDisconnected">The streamer's Twitch sign-in is dead: they must sign in again.</param>
-/// <param name="Ban">The ban of the bot, or null when it is not banned.</param>
-/// <param name="IsBotSilenced">The bot that speaks here can deliver no line right now.</param>
-public sealed record BotChannelAccess(bool IsDisconnected, BotChannelBan? Ban, bool IsBotSilenced);
+/// <param name="Ban">The ban of the shared bot, or null when it is not banned or not the one that speaks.</param>
+public sealed record BotChannelAccess(bool IsDisconnected, BotChannelBan? Ban)
+{
+    /// <summary>The bot that speaks here can deliver no line right now.</summary>
+    public bool IsBotSilenced => IsDisconnected || Ban is not null;
+}

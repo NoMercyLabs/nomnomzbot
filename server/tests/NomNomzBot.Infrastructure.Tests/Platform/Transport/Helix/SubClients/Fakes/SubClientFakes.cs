@@ -150,6 +150,9 @@ public sealed class StubScopeTokenResolver(params string[] grantedScopes) : ITwi
     /// <summary>The bot grant's scopes when it differs from the broadcaster's; null means the same set.</summary>
     public string[]? BotScopes { get; init; }
 
+    public Task<bool> SharedBotSpeaksAsync(Guid channelId, CancellationToken ct = default) =>
+        Task.FromResult(true);
+
     public Task<bool> HasScopeAsync(
         Guid broadcasterId,
         string scope,

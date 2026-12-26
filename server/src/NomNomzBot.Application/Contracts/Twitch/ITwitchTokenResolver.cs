@@ -108,4 +108,10 @@ public interface ITwitchTokenResolver
     /// the channel the bot call serves.
     /// </summary>
     Task<bool> HasBotScopeAsync(Guid channelId, string scope, CancellationToken ct = default);
+
+    /// <summary>
+    /// True if the streamer picked the shared bot for this channel. Everywhere else it signs nothing that chat
+    /// can see, also when an own bot's sign-in stopped working.
+    /// </summary>
+    Task<bool> SharedBotSpeaksAsync(Guid channelId, CancellationToken ct = default);
 }

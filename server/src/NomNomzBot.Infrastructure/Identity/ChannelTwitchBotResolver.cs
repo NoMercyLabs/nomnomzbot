@@ -18,8 +18,8 @@ using NomNomzBot.Domain.Identity.Enums;
 namespace NomNomzBot.Infrastructure.Identity;
 
 /// <summary>
-/// Resolves a channel's dedicated Twitch bot in the same order the chat send path uses (<c>BotSelfEchoGuard</c>):
-/// the channel's active custom bot authorization, else the shared platform bot once it is connected.
+/// Resolves the Twitch bot that speaks in a channel: the channel's active custom bot, else the shared bot where
+/// the streamer picked it. Null where nobody was picked or the streamer's own account speaks.
 /// </summary>
 public sealed class ChannelTwitchBotResolver(IApplicationDbContext db) : IChannelTwitchBotResolver
 {
@@ -39,6 +39,9 @@ public sealed class ChannelTwitchBotResolver(IApplicationDbContext db) : IChanne
             .FirstOrDefaultAsync(cancellationToken);
         if (custom is not null)
             return custom;
+
+        if (!await ChannelVoices.IsSharedBotAsync(db, broadcasterId, cancellationToken))
+            return null;
 
         return await db
             .BotAccounts.IgnoreQueryFilters()

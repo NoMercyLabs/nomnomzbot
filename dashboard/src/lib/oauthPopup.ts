@@ -12,6 +12,8 @@
 export interface OAuthOutcome {
   // The reason the bot names when the connect failed; null when it finished or the person closed the window.
   error: string | null;
+  // The server's own name for that reason, for a screen that explains the way out.
+  code?: string;
 }
 
 type RelayMessage = Record<string, string> & { type?: string };
@@ -42,10 +44,10 @@ export function openOAuthPopup(
 
   let timer = 0;
 
-  function finish(error: string | null): void {
+  function finish(outcome: OAuthOutcome): void {
     window.removeEventListener('message', onMessage);
     window.clearInterval(timer);
-    onSettled({ error });
+    onSettled(outcome);
   }
 
   function onMessage(event: MessageEvent<RelayMessage | undefined>): void {
@@ -55,12 +57,17 @@ export function openOAuthPopup(
       return;
     }
 
-    finish(failureOf(event.data));
+    const error = failureOf(event.data);
+    const code = event.data.error_code;
+
+    finish(code === undefined
+      ? { error }
+      : { error, code });
   }
 
   timer = window.setInterval(() => {
     if (popup.closed) {
-      finish(null);
+      finish({ error: null });
     }
   }, 500);
 

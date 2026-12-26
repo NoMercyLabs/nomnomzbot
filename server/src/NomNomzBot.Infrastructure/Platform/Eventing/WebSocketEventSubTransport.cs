@@ -198,7 +198,12 @@ public sealed class WebSocketEventSubTransport : IEventSubTransport, IViewerEven
         };
 
         // Broadcaster-scoped topics ride the broadcaster's user token; app-scoped topics ride the bot/app token.
-        bool needsUserToken = _conditionBuilder.RequiresBroadcasterToken(request.EventType);
+        // The caller names the owner: the streamer reads their own chat where the shared bot does not speak.
+        bool needsUserToken = request.UserAccessTokenOwner switch
+        {
+            null => _conditionBuilder.RequiresBroadcasterToken(request.EventType),
+            { } owner => owner == EventSubTokenOwnerKind.Broadcaster,
+        };
         TwitchHelixRequest helixRequest = new(
             HttpMethod.Post,
             "eventsub/subscriptions",

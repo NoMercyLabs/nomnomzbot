@@ -14,8 +14,8 @@
 </script>
 
 <template>
-  <div data-slot="wizard-actions" class="flex w-full items-center justify-between gap-2">
+  <div data-slot="wizard-actions" class="flex w-full flex-wrap items-center justify-between gap-2">
     <div><slot name="back" /></div>
-    <div><slot name="next" /></div>
+    <div class="ml-auto"><slot name="next" /></div>
   </div>
 </template>

@@ -1,43 +1,52 @@
 ---
-title: Bot account
-description: Which Twitch account the bot types from in your chat, how to see which one it uses, and how to mark its lines when it types as you.
+title: Pick who speaks in chat
+description: Choose your own bot, the ready-made bot or your own account in the setup guide, and make the bot a moderator.
 ---
 
-You do not need to make a bot account first.
-After you [connect Twitch](/reference/getting-started/connect-platforms), the bot can already reply in your chat.
-Until a separate bot account is connected, it types those replies from your own Twitch account, so you can test a command straight away.
+After your first sign-in, the dashboard asks who speaks in your chat.
+Until you pick, nothing is sent in your chat, and no bot joins it.
 
-## Which account the bot types from
+## The three choices
 
-Three accounts can type the bot's lines in your chat, and the bot uses the first one in this list that is connected.
-
-| Order | The bot types from | When |
+| Choice | Your viewers see | What you need |
 | --- | --- | --- |
-| 1 | Your own bot account | Your own bot account is connected on **White-label bot** and is active. |
-| 2 | The shared bot | Your own bot account is not connected, and the shared bot is connected on your NomNomzBot installation. |
-| 3 | Your own Twitch account | Neither your own bot account nor the shared bot is connected. |
+| **Your own bot** | The name and picture of a second Twitch account you made. | A plan that includes an own bot. A bot you host yourself always includes it. |
+| The ready-made bot | The name and picture of the shared bot. The guide shows its real name. | Nothing. It joins your chat when you pick it. |
+| **No bot, use your own account** | Your own name, on every line, as if you typed it. | Your own Twitch sign-in. |
 
-Your own bot account is a Twitch account you made for the bot and connected for your channel only.
-You connect it on the [White-label bot](/reference/settings/white-label-bot) settings page, in the card **Your channel's own bot**.
-Once it is connected, the bot types from it instead of from the shared bot or your own account.
+## Use the guide
 
-The shared bot is one bot account for every channel on a NomNomzBot installation, and the person who runs the installation adds it.
-When you run NomNomzBot yourself, that person is you: add it during [first-run setup](/reference/self-hosting/first-run-setup) or later on the **Platform bot** page of the admin console.
+The guide opens by itself the first time you open the dashboard of your own channel, but never while you are live.
+Choose **Later** to close it.
+A card on the dashboard home then brings you back with **Set up your bot**.
+To open the guide again after you picked, go to **Settings**, choose **Bot account** in the **Bot** group, and choose **Open the guide**.
 
-## See which account the bot uses now
+### Your own bot
 
-In the sidebar, choose **Settings** in the **Setup** group at the bottom.
-The sidebar then lists the settings pages in groups.
-Choose **White-label bot** in the **Bot** group.
-In the card **Your channel's own bot**, read the name on the first row.
+1. Pick **Your own bot** and choose **Next**.
+2. Make a second Twitch account for the bot if you have none yet. **Make a Twitch account** opens the Twitch page for it.
+3. Choose **Sign in the bot**. The guide shows a code.
+4. Open the Twitch page in a private window, sign in there as the bot, and approve the code.
+   Your normal window is probably signed in to Twitch as you, and your own account cannot be the bot.
+5. The guide goes on by itself. Choose **Make moderator**.
+6. The last step shows which account speaks and whether it is a moderator. **Say hi in chat** sends one short line as your bot, so you can see it work.
 
-| The first row's name | Who types the bot's lines |
-| --- | --- |
-| Your bot's name, with a **Connected** badge and its `@` handle under it | Your own bot account. |
-| "Your channel uses the shared bot", followed by a login name | The shared bot. |
-| "Shared bot", with no login name after it | Your own Twitch account, because no bot account is connected. |
+### The ready-made bot
 
-If you may change the bot, more rows with buttons follow, to connect, replace or disconnect your own bot account.
+1. Pick the ready-made bot and read what happens: it joins your chat and becomes a moderator.
+2. Choose **Next**. The last step shows that it speaks in your chat.
+
+Do not ban the bot on Twitch to get rid of it.
+A ban breaks your commands, timers and moderation.
+[Take the shared bot out](/reference/settings/white-label-bot#take-the-shared-bot-out) shows the right way.
+
+### Your own account
+
+1. Pick **No bot, use your own account** and choose **Next**.
+2. Read the sample lines. Every command answer, timer and alert line appears under your name.
+3. Choose **Yes, speak under my name**.
+
+If Twitch does not let your account write in chat yet, the guide first asks you to sign in to Twitch again.
 
 ## Mark the lines the bot posts as you
 
@@ -98,8 +107,8 @@ The bot sends nothing to your chat while the ban lasts.
 ::Troubleshooting
 
 **The bot's line has no marker.**
-Look at the card on **White-label bot**.
-When its first row shows your own bot account or a shared bot's login name, the marker stays off.
+Look at **Bot account** in **Settings**.
+When a bot account speaks, the marker stays off.
 A line sent with **Sender** set to **Broadcaster** never gets the marker either.
 To test again, type `!commands` as often as you like: its wait between uses does not apply to you as the broadcaster.
 
@@ -121,23 +130,18 @@ In a step, set **Sender** to **Bot** to keep the marker.
 
 ::Troubleshooting
 
-**The text under "Shared bot" says your channel uses the shared account.**
-Go by the name above it.
-With no login name after "Shared bot", your own Twitch account types the lines, even though the text says "Your channel uses the shared NomNomzBot account."
+**The bot says nothing in chat.**
+Look at the dashboard home.
+When it shows **Pick who speaks in your chat**, nobody was picked yet, so choose **Set up your bot**.
+Otherwise open **Settings** and then **Bot account**: the first row says who speaks, or that the bot is signed out.
 
 ::
 
 ::Troubleshooting
 
-**The card says "Not connected", but a bot account types the lines.**
-The **Not connected** badge is only about your own bot account, so you see it with the shared bot too.
-
-::
-
-::Troubleshooting
-
-**The moderator notice names your own bot account, not the shared bot.**
-When both are connected, the notice is about your own, because that is the account that types the lines.
+**The guide says "That was your own streamer account."**
+Your browser was still signed in to Twitch as you.
+Choose **Try again**, open the link in a private window, and sign in as the bot.
 
 ::
 
@@ -157,14 +161,6 @@ Use one emoji, or a plain character such as `*`.
 
 ::
 
-::Troubleshooting
-
-**The row says "Shared bot" right after you disconnect your own bot account.**
-The login name can be missing at that moment, even when a shared bot types the lines.
-Reload the page, then read the row again.
-
-::
-
 ## Free use and hosting
 
 Running it for yourself, your friends and your community is free. You may not earn money with it: no selling it, and no paid hosting or paid service built on it.
@@ -172,5 +168,5 @@ Running it for yourself, your friends and your community is free. You may not ea
 ## Related pages
 
 - [Connect platforms](/reference/getting-started/connect-platforms)
-- [White-label bot](/reference/settings/white-label-bot)
+- [Bot account](/reference/settings/white-label-bot)
 - [First-run setup](/reference/self-hosting/first-run-setup)

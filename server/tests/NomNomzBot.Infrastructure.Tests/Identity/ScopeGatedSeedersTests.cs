@@ -226,9 +226,7 @@ public sealed class ScopeGatedSeedersTests
 
         first.ErrorCode.Should().Be(TwitchErrorCodes.MissingScope);
         second.ErrorCode.Should().Be(TwitchErrorCodes.MissingScope);
-        await points
-            .DidNotReceiveWithAnyArgs()
-            .GetCustomRewardsAsync(default, default, default, default);
+        await points.DidNotReceiveWithAnyArgs().GetCustomRewardsAsync(default);
         (await _kit.InboxScopesAsync(_broadcaster))
             .Should()
             .Equal(TwitchScopes.ChannelReadRedemptions);
@@ -311,7 +309,7 @@ public sealed class ScopeGatedSeedersTests
 
         await subscriptions
             .DidNotReceiveWithAnyArgs()
-            .GetBroadcasterSubscriptionsAsync(default, default, default!, default);
+            .GetBroadcasterSubscriptionsAsync(default, default, default!);
         (await _kit.InboxScopesAsync(_broadcaster))
             .Should()
             .Equal(TwitchScopes.ChannelReadSubscriptions);
@@ -394,7 +392,7 @@ public sealed class ScopeGatedSeedersTests
         await sut.HandleAsync(Onboarded());
         await sut.HandleAsync(Onboarded());
 
-        await moderators.DidNotReceiveWithAnyArgs().GetVipsAsync(default, default!, default);
+        await moderators.DidNotReceiveWithAnyArgs().GetVipsAsync(default, default!);
         (await _kit.InboxScopesAsync(_broadcaster)).Should().Equal(TwitchScopes.ChannelReadVips);
         log.Entries.Should().NotContain(e => e.Level >= LogLevel.Warning);
     }
@@ -450,7 +448,7 @@ public sealed class ScopeGatedSeedersTests
         await sut.HandleAsync(Onboarded());
         await sut.HandleAsync(Onboarded());
 
-        await moderation.DidNotReceiveWithAnyArgs().GetBannedUsersAsync(default, default!, default);
+        await moderation.DidNotReceiveWithAnyArgs().GetBannedUsersAsync(default, default!);
         (await _kit.InboxScopesAsync(_broadcaster)).Should().Equal(TwitchScopes.ModerationRead);
         log.Entries.Should().NotContain(e => e.Level >= LogLevel.Warning);
     }
@@ -520,8 +518,8 @@ public sealed class ScopeGatedSeedersTests
 
         first.ErrorCode.Should().Be(TwitchErrorCodes.MissingScope);
         second.ErrorCode.Should().Be(TwitchErrorCodes.MissingScope);
-        await moderators.DidNotReceiveWithAnyArgs().GetModeratorsAsync(default, default!, default);
-        await moderators.DidNotReceiveWithAnyArgs().GetVipsAsync(default, default!, default);
+        await moderators.DidNotReceiveWithAnyArgs().GetModeratorsAsync(default, default!);
+        await moderators.DidNotReceiveWithAnyArgs().GetVipsAsync(default, default!);
         (await _kit.InboxScopesAsync(_broadcaster))
             .Should()
             .BeEquivalentTo([TwitchScopes.ModerationRead, TwitchScopes.ChannelReadVips]);
@@ -552,7 +550,7 @@ public sealed class ScopeGatedSeedersTests
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         result.Value.Should().Be(1);
-        await moderators.DidNotReceiveWithAnyArgs().GetVipsAsync(default, default!, default);
+        await moderators.DidNotReceiveWithAnyArgs().GetVipsAsync(default, default!);
         (await _db.ChannelModerators.CountAsync(m => m.ChannelId == _broadcaster)).Should().Be(1);
         (await _kit.InboxScopesAsync(_broadcaster)).Should().Equal(TwitchScopes.ChannelReadVips);
         log.Entries.Should().NotContain(e => e.Level >= LogLevel.Warning);
@@ -575,12 +573,8 @@ public sealed class ScopeGatedSeedersTests
         await sut.BackfillGapAsync(_broadcaster, start, start.AddMinutes(30));
         await sut.BackfillGapAsync(_broadcaster, start, start.AddMinutes(30));
 
-        await points
-            .DidNotReceiveWithAnyArgs()
-            .GetCustomRewardsAsync(default, default, default, default);
-        await channels
-            .DidNotReceiveWithAnyArgs()
-            .GetChannelFollowersAsync(default, default!, default);
+        await points.DidNotReceiveWithAnyArgs().GetCustomRewardsAsync(default);
+        await channels.DidNotReceiveWithAnyArgs().GetChannelFollowersAsync(default, default!);
         (await _kit.InboxScopesAsync(_broadcaster))
             .Should()
             .BeEquivalentTo([
@@ -662,6 +656,7 @@ public sealed class ScopeGatedSeedersTests
                 Name = "stoney",
                 NameNormalized = "stoney",
                 IsOnboarded = true,
+                BotChoice = AuthEnums.BotChoice.Shared,
             }
         );
         await _db.SaveChangesAsync();

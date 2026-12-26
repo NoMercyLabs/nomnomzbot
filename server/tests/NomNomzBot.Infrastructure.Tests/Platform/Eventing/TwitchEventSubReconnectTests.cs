@@ -20,6 +20,7 @@ using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -524,7 +525,9 @@ public sealed class TwitchEventSubReconnectTests
         Guid tenantA = Guid.CreateVersion7();
         Guid tenantB = Guid.CreateVersion7();
         RecordingEventSubTransport transport = new();
-        (TwitchEventSubHostedService service, _) = Build(transport);
+        (TwitchEventSubHostedService service, EventSubTestDbContext db) = Build(transport);
+        SeedPlatformBot(db, botTwitchUserId: "bot-999");
+        SeedChannel(db, tenantA, "shared");
 
         // Establish sessions for the bot AND two distinct broadcaster owners before the reconnect.
         await service.SubscribeAsync(tenantA, "channel.subscribe"); // broadcaster-owned session for tenantA
@@ -601,7 +604,9 @@ public sealed class TwitchEventSubReconnectTests
         // ensured against.
         Guid tenant = Guid.CreateVersion7();
         RecordingEventSubTransport transport = new();
-        (TwitchEventSubHostedService service, _) = Build(transport);
+        (TwitchEventSubHostedService service, EventSubTestDbContext db) = Build(transport);
+        SeedPlatformBot(db, botTwitchUserId: "bot-999");
+        SeedChannel(db, tenant, "shared");
 
         await service.SubscribeAsync(tenant, "channel.subscribe"); // broadcaster-authorized
         await service.SubscribeAsync(tenant, "channel.chat.message"); // bot-owned (chat-read)
@@ -1199,6 +1204,88 @@ public sealed class TwitchEventSubReconnectTests
             }
         );
         db.SaveChanges();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("streamer")]
+    public async Task Chat_is_read_by_the_streamer_until_the_shared_bot_is_picked(string? botChoice)
+    {
+        // A chat subscription in the shared bot's name puts that bot in the channel's viewer list.
+        Guid tenant = Guid.CreateVersion7();
+        RecordingEventSubTransport transport = new();
+        (TwitchEventSubHostedService service, EventSubTestDbContext db) = Build(transport);
+        SeedPlatformBot(db, botTwitchUserId: "bot-999");
+        SeedChannel(db, tenant, botChoice);
+
+        await service.SubscribeAsync(tenant, "channel.chat.message");
+
+        EventSubSubscriptionRequest created = transport
+            .CreatedRequests.Should()
+            .ContainSingle()
+            .Subject;
+        created.Condition["user_id"].Should().Be(TwitchChannelId);
+        created.UserAccessTokenOwner.Should().Be(EventSubTokenOwnerKind.Broadcaster);
+        transport.EnsuredOwners.Should().Equal(tenant.ToString());
+    }
+
+    [Fact]
+    public async Task The_picked_shared_bot_reads_the_chat()
+    {
+        Guid tenant = Guid.CreateVersion7();
+        RecordingEventSubTransport transport = new();
+        (TwitchEventSubHostedService service, EventSubTestDbContext db) = Build(transport);
+        SeedPlatformBot(db, botTwitchUserId: "bot-999");
+        SeedChannel(db, tenant, "shared");
+
+        await service.SubscribeAsync(tenant, "channel.chat.message");
+
+        EventSubSubscriptionRequest created = transport
+            .CreatedRequests.Should()
+            .ContainSingle()
+            .Subject;
+        created.Condition["user_id"].Should().Be("bot-999");
+        created.UserAccessTokenOwner.Should().Be(EventSubTokenOwnerKind.Bot);
+        transport.EnsuredOwners.Should().Equal(EventSubOwnerKeys.Bot);
+    }
+
+    [Fact]
+    public async Task Taking_the_shared_bot_out_ends_its_reading_and_the_streamer_reads_on()
+    {
+        Guid tenant = Guid.CreateVersion7();
+        RecordingEventSubTransport transport = new();
+        (TwitchEventSubHostedService service, EventSubTestDbContext db) = Build(transport);
+        SeedPlatformBot(db, botTwitchUserId: "bot-999");
+        Channel channel = SeedChannel(db, tenant, "shared");
+        await service.SubscribeAsync(tenant, "channel.chat.message");
+        string botSubscription = db.EventSubSubscriptions.Single().TwitchSubscriptionId!;
+
+        channel.BotChoice = "streamer";
+        await db.SaveChangesAsync();
+        await service.SubscribeAsync(tenant, "channel.chat.message");
+
+        // Deleted with the bot's own token: Twitch answers another user's token with "not found".
+        transport.Deletes.Should().Equal(botSubscription);
+        transport.DeleteOwners.Should().Equal((Guid?)null);
+        transport.CreatedRequests.Should().HaveCount(2);
+        transport.CreatedRequests[1].Condition["user_id"].Should().Be(TwitchChannelId);
+    }
+
+    internal static Channel SeedChannel(EventSubTestDbContext db, Guid tenant, string? botChoice)
+    {
+        Channel channel = new()
+        {
+            Id = tenant,
+            OwnerUserId = Guid.CreateVersion7(),
+            TwitchChannelId = $"channel-{tenant:N}",
+            Name = "streamer",
+            NameNormalized = "streamer",
+            IsOnboarded = true,
+            BotChoice = botChoice,
+        };
+        db.Channels.Add(channel);
+        db.SaveChanges();
+        return channel;
     }
 
     internal static void SeedConnection(

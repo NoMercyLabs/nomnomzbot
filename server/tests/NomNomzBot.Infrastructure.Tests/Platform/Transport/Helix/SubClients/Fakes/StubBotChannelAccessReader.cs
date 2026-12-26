@@ -20,5 +20,5 @@ public sealed class StubBotChannelAccessReader(bool silenced = false) : IBotChan
     public Task<BotChannelAccess> ReadAsync(
         Guid channelId,
         CancellationToken cancellationToken = default
-    ) => Task.FromResult(new BotChannelAccess(silenced, null, silenced));
+    ) => Task.FromResult(new BotChannelAccess(silenced, Ban: null));
 }

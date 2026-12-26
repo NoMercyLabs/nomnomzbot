@@ -121,6 +121,7 @@ public sealed class ProtectionStatusServiceTests : IDisposable
                 ExternalChannelId = "chan-ext",
                 Name = "chan",
                 NameNormalized = "chan",
+                BotChoice = AuthEnums.BotChoice.Shared,
                 BotIsModerator = botIsModerator,
                 BotModeratorStatusBotUserId = botIsModerator is null ? null : BotTwitchId,
                 BotModeratorStatusChangedAt = botIsModerator is null ? null : Now.UtcDateTime,

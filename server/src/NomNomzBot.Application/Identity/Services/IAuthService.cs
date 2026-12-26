@@ -203,6 +203,10 @@ public interface IAuthService
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>
+    /// Ends every bot of the channel's own and forgets who speaks: nobody does until the streamer chooses
+    /// again.
+    /// </summary>
     Task<Result> DisconnectChannelBotAsync(
         Guid broadcasterId,
         CancellationToken cancellationToken = default

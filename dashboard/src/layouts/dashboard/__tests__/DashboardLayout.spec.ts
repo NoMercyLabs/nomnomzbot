@@ -75,6 +75,8 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 // The intent prefetch has its own spec; these tests cover the frame, which has no query client here.
 vi.mock('@/composables/useIntentPrefetch', () => ({ useIntentPrefetch: () => undefined }));
 vi.mock('../useReadableRedirect', () => ({ useReadableRedirect: () => undefined }));
+// The guide that opens by itself has its own spec, and reads the bot.
+vi.mock('../useBotGuideOpener', () => ({ useBotGuideOpener: () => undefined }));
 // The invite message after a sign-in has its own spec; these tests cover the frame.
 vi.mock('@/composables/useInviteOutcome', () => ({ useInviteOutcome: () => undefined }));
 

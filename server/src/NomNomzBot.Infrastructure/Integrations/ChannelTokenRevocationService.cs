@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Automation.Entities;
 using NomNomzBot.Domain.Discord.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Integrations.ChannelAccess;
 
 namespace NomNomzBot.Infrastructure.Integrations;
@@ -237,16 +238,7 @@ public sealed class ChannelTokenRevocationService(
             ChannelAccessParts.OwnBot,
             async () =>
             {
-                hadOwnBot = await db
-                    .ChannelBotAuthorizations.IgnoreQueryFilters()
-                    .AnyAsync(
-                        authorization =>
-                            authorization.BroadcasterId == broadcasterId
-                            && authorization.DeletedAt == null
-                            && authorization.BotAccount.IdentityType
-                                == AuthEnums.BotIdentityType.Custom,
-                        ct
-                    );
+                hadOwnBot = await ChannelOwnBots.Of(db, broadcasterId).AnyAsync(ct);
                 return await auth.DisconnectChannelBotAsync(broadcasterId, ct);
             }
         );

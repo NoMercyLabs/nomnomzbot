@@ -22,6 +22,7 @@ using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
+using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Identity.EventHandlers;
 using NomNomzBot.Infrastructure.Tests.Platform.Eventing;
@@ -243,6 +244,135 @@ public sealed class BotModeratorSelfHealTests
             .AddModeratorAsync(Broadcaster, BotUserId, Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData(true, "shared", 0)]
+    [InlineData(false, "shared", 1)]
+    [InlineData(false, null, 0)]
+    [InlineData(false, "streamer", 0)]
+    public async Task Onboarding_grants_the_shared_bot_only_where_the_streamer_picked_it(
+        bool hasOwnBot,
+        string? botChoice,
+        int grants
+    )
+    {
+        await SeedAsync(botChoice: botChoice);
+        if (hasOwnBot)
+            await SeedOwnBotAsync();
+        _moderators
+            .AddModeratorAsync(Broadcaster, BotUserId, Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        BotJoinOnOnboardingHandler onboarding = new(
+            _db,
+            _moderators,
+            _kit.Gate,
+            Pinned(BotUserId),
+            TestSanction.Held(),
+            NullLogger<BotJoinOnOnboardingHandler>.Instance
+        );
+
+        await onboarding.HandleAsync(
+            new ChannelOnboardedEvent
+            {
+                BroadcasterId = Broadcaster,
+                OwnerUserId = Guid.NewGuid(),
+                TwitchChannelId = "tw-streamer-1",
+                Name = "streamer",
+            }
+        );
+
+        await _moderators
+            .Received(grants)
+            .AddModeratorAsync(Broadcaster, BotUserId, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Reconcile_never_grants_the_shared_bot_where_an_own_bot_speaks()
+    {
+        await SeedAsync();
+        await SeedOwnBotAsync();
+        BotReadsAsModerator(false);
+
+        await Service(BotUserId).ReconcileAsync(Broadcaster);
+
+        await _moderators
+            .DidNotReceive()
+            .AddModeratorAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("streamer")]
+    public async Task Reconcile_never_grants_a_shared_bot_the_streamer_did_not_pick(
+        string? botChoice
+    )
+    {
+        await SeedAsync(botChoice: botChoice);
+        BotReadsAsModerator(false);
+        _moderators
+            .AddModeratorAsync(Broadcaster, BotUserId, Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        await Service(BotUserId).ReconcileAsync(Broadcaster);
+
+        await _moderators
+            .DidNotReceive()
+            .AddModeratorAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("moderators", "added", true)]
+    [InlineData("moderators", "removed", false)]
+    [InlineData("commands", "added", null)]
+    public async Task A_role_given_or_taken_on_the_dashboard_counts_at_once(
+        string domain,
+        string action,
+        bool? expected
+    )
+    {
+        await SeedAsync();
+        BotModeratorRoleChangeHandler handler = new(
+            Service(BotUserId),
+            NullLogger<BotModeratorRoleChangeHandler>.Instance
+        );
+
+        await handler.HandleAsync(
+            new ChannelConfigChangedEvent
+            {
+                BroadcasterId = Broadcaster,
+                Domain = domain,
+                Action = action,
+                EntityId = BotUserId,
+            }
+        );
+
+        Channel stored = await _db.Channels.AsNoTracking().SingleAsync(c => c.Id == Broadcaster);
+        stored.BotIsModerator.Should().Be(expected);
+    }
+
+    private async Task SeedOwnBotAsync()
+    {
+        BotAccount own = new()
+        {
+            Id = Guid.NewGuid(),
+            IdentityType = AuthEnums.BotIdentityType.Custom,
+            Platform = AuthEnums.Platform.Twitch,
+            BotUserId = "501",
+            BotUsername = "own_bot",
+            IsActive = true,
+        };
+        _db.BotAccounts.Add(own);
+        _db.ChannelBotAuthorizations.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                BotAccountId = own.Id,
+                AuthorizedAt = DateTime.UtcNow,
+                IsActive = true,
+            }
+        );
+        await _db.SaveChangesAsync();
+    }
+
     private static IConfiguration Pinned(string pinnedBotUserId) =>
         new ConfigurationBuilder()
             .AddInMemoryCollection(
@@ -267,7 +397,7 @@ public sealed class BotModeratorSelfHealTests
                 )
             );
 
-    private async Task SeedAsync(bool grantModeratorScope = true)
+    private async Task SeedAsync(bool grantModeratorScope = true, string? botChoice = "shared")
     {
         if (grantModeratorScope)
             await _kit.GrantAsync(Broadcaster, TwitchScopes.ChannelManageModerators);
@@ -295,6 +425,7 @@ public sealed class BotModeratorSelfHealTests
                 Name = "streamer",
                 NameNormalized = "streamer",
                 IsOnboarded = true,
+                BotChoice = botChoice,
             }
         );
         await _db.SaveChangesAsync();

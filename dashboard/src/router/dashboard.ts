@@ -40,6 +40,7 @@ import {
   dashboardAdminWebhookDeliveriesRoute,
 } from '@/views/dashboard/admin/route';
 import { dashboardAnalyticsRoute } from '@/views/dashboard/analytics/route';
+import { dashboardBotGuideRoute } from '@/views/dashboard/bot-guide/route';
 import { dashboardCatalogRoute } from '@/views/dashboard/catalog/route';
 import { dashboardChannelPointsRoute } from '@/views/dashboard/channel-points/route';
 import { dashboardChatRoute, dashboardViewerChatRoute } from '@/views/dashboard/chat/route';
@@ -75,6 +76,7 @@ import { dashboardVisualEditorRoute } from '@/views/dashboard/visual-editor/rout
 // The pages that are built.
 const builtRoutes: RouteRecordRaw[] = [
   dashboardHomeRoute,
+  dashboardBotGuideRoute,
   dashboardEventsRoute,
   dashboardChatRoute,
   dashboardViewerChatRoute,

@@ -444,7 +444,7 @@ public sealed class HelixChatProvider : IChatPlatform
     ///   <item>THIS channel's own white-label bot (its active custom bot authorization) → rides that bot's
     ///   own token (<see cref="TwitchHelixAuth.ChannelBot"/>);</item>
     ///   <item>else a shared platform bot (<c>twitch_bot</c>, no broadcaster) → rides the app/bot token;</item>
-    ///   <item>else THIS channel's OWN owner (<c>twitch</c>, this broadcaster) → the main-account-is-the-bot
+    ///   <item>else, unless the streamer picked the shared bot, THIS channel's OWN owner → the main-account-is-the-bot
     ///   model (onboarding.md), riding that channel's own broadcaster token.</item>
     /// </list>
     /// Keyed by broadcaster (never a single process-wide field), so a multi-tenant deployment never sends
@@ -458,10 +458,14 @@ public sealed class HelixChatProvider : IChatPlatform
         if (_senderByBroadcaster.TryGetValue(broadcasterId, out BotSenderIdentity? cached))
             return cached;
 
-        BotSenderIdentity? sender =
-            await CustomBotSenderAsync(broadcasterId, ct)
-            ?? await SharedBotSenderAsync(broadcasterId, ct)
-            ?? await OwnerSenderAsync(broadcasterId, ct);
+        // The bot the streamer picked speaks or nobody does: a dead sign-in must not bring another voice in.
+        BotSenderIdentity? sender = await ChannelVoices.ReadAsync(_db, broadcasterId, ct) switch
+        {
+            AuthEnums.BotChoice.Own => await CustomBotSenderAsync(broadcasterId, ct),
+            AuthEnums.BotChoice.Shared => await SharedBotSenderAsync(broadcasterId, ct),
+            _ => await SharedBotSenderAsync(broadcasterId, ct)
+                ?? await OwnerSenderAsync(broadcasterId, ct),
+        };
 
         if (sender is not null)
             _senderByBroadcaster[broadcasterId] = sender;
@@ -479,16 +483,8 @@ public sealed class HelixChatProvider : IChatPlatform
         CancellationToken ct
     )
     {
-        var row = await _db
-            .ChannelBotAuthorizations.IgnoreQueryFilters()
-            .Where(a => a.BroadcasterId == broadcasterId && a.IsActive && a.DeletedAt == null)
-            .Join(_db.BotAccounts.IgnoreQueryFilters(), a => a.BotAccountId, b => b.Id, (_, b) => b)
-            .Where(b =>
-                b.IsActive
-                && b.DeletedAt == null
-                && b.Platform == AuthEnums.Platform.Twitch
-                && b.IdentityType == AuthEnums.BotIdentityType.Custom
-            )
+        var row = await ChannelOwnBots
+            .Of(_db, broadcasterId)
             .Join(
                 _db.IntegrationConnections.IgnoreQueryFilters(),
                 b => b.ConnectionId,

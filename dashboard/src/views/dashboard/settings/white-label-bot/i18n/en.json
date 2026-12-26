@@ -2,22 +2,55 @@
   "dashboard": {
     "settings": {
       "whiteLabelBot": {
-        "title": "Your channel's own bot",
-        "description": "Chat as your own bot account instead of the shared NomNomzBot. Viewers see your bot's name and picture.",
+        "title": "Who speaks in your chat",
+        "description": "Viewers see the name and picture of this account on every line NomNomz sends.",
         "loadFailed": "The bot account could not be loaded.",
         "handle": "{'@'}{login}",
         "connectedToast": "Your bot account is connected.",
-        "disconnectedToast": "Your bot account is disconnected. The shared bot speaks again.",
+        "disconnectedToast": "Your bot account is disconnected.",
         "disconnectFailed": "The bot account could not be disconnected.",
         "browserFailed": "The Twitch sign-in could not be started.",
+        "browserBlocked": "Your browser blocked the Twitch window. Allow pop-ups for this page and try again.",
+        "openGuide": "Open the guide",
         "shared": {
-          "title": "Shared bot",
           "titleNamed": "Your channel uses the shared bot {login}",
-          "description": "Your channel uses the shared NomNomzBot account."
+          "description": "It answers commands and sends your timers and alerts."
+        },
+        "sharedAway": {
+          "title": "The shared bot is away",
+          "description": "You picked the shared bot, but it is not connected right now."
+        },
+        "none": {
+          "title": "No bot account is connected",
+          "description": "Nothing is sent in your chat until you pick who speaks."
+        },
+        "self": {
+          "title": "Your own account speaks",
+          "description": "Every command answer, timer and alert line appears under your name."
+        },
+        "signedOut": {
+          "title": "Your own bot is signed out",
+          "description": "Nothing is sent in your chat until it is signed in again.",
+          "actionTitle": "Sign your bot in again",
+          "actionDescription": "Sign in on Twitch as your bot account.",
+          "action": "Sign in again"
+        },
+        "takeOut": {
+          "title": "Take the shared bot out",
+          "description": "This is the way to remove it. A ban on Twitch only breaks your commands, timers and moderation.",
+          "action": "Take the bot out of chat",
+          "confirmTitle": "Take {name} out of your chat?",
+          "consequenceSilent": "Commands, timers and alerts stay silent until you pick who speaks.",
+          "consequenceModerator": "{name} keeps its moderator role until you type /unmod {name} in your chat.",
+          "consequenceBack": "You can bring the bot back at any time.",
+          "done": "The shared bot is out of your chat.",
+          "failed": "The bot could not be taken out of your chat."
         },
         "connect": {
           "title": "Connect your own bot",
-          "description": "Sign in on Twitch as your own bot account. The shared system bot cannot be used for this.",
+          "description": "Sign in on Twitch as the account you made for your bot.",
+          "notInPlan": "Your plan does not include an own bot.",
+          "seePlans": "See the plans",
           "action": "Connect your own bot"
         },
         "replace": {
@@ -30,12 +63,12 @@
           "action": "Sign in with the browser"
         },
         "disconnect": {
-          "title": "Go back to the shared bot",
-          "description": "Your own bot account stops speaking in your channel.",
+          "title": "Stop using your own bot",
+          "description": "Your bot account stops speaking in your channel.",
           "action": "Disconnect",
           "confirmTitle": "Disconnect {name}?",
-          "confirmDescription": "Your channel goes back to the shared bot.",
-          "consequenceShared": "The shared bot answers commands and events in your channel again.",
+          "ownBot": "your own bot",
+          "consequenceSilent": "Commands, timers and alerts stay silent until you pick who speaks.",
           "consequenceAccount": "The Twitch account itself stays as it is. You can connect it again at any time."
         },
         "login": {
@@ -47,9 +80,32 @@
           "waiting": "Waiting for you to approve the code...",
           "cancel": "Cancel",
           "again": "Try again",
-          "expired": "The code ran out of time. Start again to get a new one.",
-          "denied": "The sign-in was denied on Twitch.",
-          "error": "The sign-in did not finish. Try again."
+          "expired": {
+            "cause": "The code ran out of time.",
+            "next": "Start again to get a new one."
+          },
+          "denied": {
+            "cause": "The sign-in was denied on Twitch.",
+            "next": "Start again and choose Authorize when Twitch asks."
+          },
+          "error": {
+            "cause": "The sign-in did not finish.",
+            "next": "Start again to get a new code."
+          },
+          "refused": {
+            "ownAccount": {
+              "cause": "That was your own streamer account.",
+              "next": "Open the link in a private window and sign in as the bot."
+            },
+            "sharedBot": {
+              "cause": "That was the shared bot.",
+              "next": "Sign in as the account you made for your channel."
+            },
+            "plan": {
+              "cause": "Your plan does not include an own bot.",
+              "next": "Pick the shared bot or your own account, or choose a plan that includes an own bot."
+            }
+          }
         }
       }
     }

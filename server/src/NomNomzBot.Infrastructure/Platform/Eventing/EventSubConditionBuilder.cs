@@ -161,7 +161,8 @@ public sealed class EventSubConditionBuilder : IEventSubConditionBuilder
     public bool RequiresBroadcasterToken(string eventType) => !IsBotOwnedTopic(eventType);
 
     // Topics the BOT subscribes under its own user token because it is the reading identity: the chat-read set
-    // (user:read:chat) and its own whisper inbox. Every other topic is authorized by the broadcaster.
+    // (user:read:chat) and its own whisper inbox. Every other topic is authorized by the broadcaster. Where the
+    // streamer did not pick the shared bot, the transport reads the chat on the streamer's own session instead.
     private static bool IsBotOwnedTopic(string eventType) =>
         ChatReadEvents.Contains(eventType) || eventType == "user.whisper.message";
 

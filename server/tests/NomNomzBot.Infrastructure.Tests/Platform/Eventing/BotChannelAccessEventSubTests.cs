@@ -82,6 +82,7 @@ public sealed class BotChannelAccessEventSubTests
             transport
         );
         TwitchEventSubReconnectTests.SeedConnection(db, _otherChannel, Scopes);
+        TwitchEventSubReconnectTests.SeedChannel(db, _otherChannel, AuthEnums.BotChoice.Shared);
 
         Result other = await service.EnsureSubscribedAsync(_otherChannel, Topics);
 
@@ -218,11 +219,33 @@ public sealed class BotChannelAccessEventSubTests
             bannedBotId: BotId
         );
         TwitchEventSubReconnectTests.SeedConnection(db, _otherChannel, Scopes);
+        TwitchEventSubReconnectTests.SeedChannel(db, _otherChannel, AuthEnums.BotChoice.Shared);
 
         Result other = await service.EnsureSubscribedAsync(_otherChannel, Topics);
 
         other.IsSuccess.Should().BeTrue();
         transport.CreatedTypes.Should().BeEquivalentTo(Topics);
+    }
+
+    [Fact]
+    public async Task A_banned_bot_that_was_taken_out_leaves_the_chat_to_the_streamer_at_once()
+    {
+        RecordingEventSubTransport transport = new();
+        (TwitchEventSubHostedService service, EventSubTestDbContext db) = await BannedAsync(
+            transport,
+            bannedBotId: BotId
+        );
+        (await db.Channels.SingleAsync()).BotChoice = AuthEnums.BotChoice.Streamer;
+        await db.SaveChangesAsync();
+
+        await service.EnsureSubscribedAsync(_channel, Topics);
+
+        List<EventSubSubscription> chatRows = await ChatRowsAsync(db);
+        chatRows.Should().HaveCount(8);
+        chatRows.Should().OnlyContain(r => r.Status == "enabled" && r.LastError == null);
+        transport
+            .CreatedRequests.Should()
+            .OnlyContain(r => r.UserAccessTokenOwner == EventSubTokenOwnerKind.Broadcaster);
     }
 
     private async Task<(TwitchEventSubHostedService, EventSubTestDbContext)> SignedOutAsync(
@@ -233,6 +256,7 @@ public sealed class BotChannelAccessEventSubTests
             TwitchEventSubReconnectTests.Build(transport, clock: _clock);
         TwitchEventSubReconnectTests.SeedPlatformBot(db, BotId);
         TwitchEventSubReconnectTests.SeedConnection(db, _channel, Scopes);
+        TwitchEventSubReconnectTests.SeedChannel(db, _channel, AuthEnums.BotChoice.Shared);
         await service.EnsureSubscribedAsync(_channel, Topics);
         await SetStatusAsync(db, AuthEnums.IntegrationStatus.NeedsReauth);
         transport.EnsuredOwners.Clear();
@@ -249,6 +273,7 @@ public sealed class BotChannelAccessEventSubTests
             TwitchEventSubReconnectTests.Build(transport, clock: _clock);
         TwitchEventSubReconnectTests.SeedPlatformBot(db, BotId);
         TwitchEventSubReconnectTests.SeedConnection(db, _channel, Scopes);
+        TwitchEventSubReconnectTests.SeedChannel(db, _channel, AuthEnums.BotChoice.Shared);
         await RevokedBotSeed.BanAsync(db, _channel, bannedBotId, _clock.GetUtcNow().UtcDateTime);
         return (service, db);
     }

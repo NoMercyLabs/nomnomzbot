@@ -139,6 +139,7 @@ public sealed class BotBannedAndDisconnectedInboxTests
                 NameNormalized = "streamer",
                 TwitchChannelId = "100",
                 IsOnboarded = true,
+                BotChoice = AuthEnums.BotChoice.Shared,
                 BotIsModerator = true,
                 BotModeratorStatusBotUserId = BotId,
             }

@@ -80,6 +80,19 @@ describe('the OAuth popup', () => {
     expect(settled).toHaveBeenCalledExactlyOnceWith({ error: reason });
   });
 
+  it('hands on the name the server gives the reason, so the screen can explain the way out', () => {
+    const settled = vi.fn<(outcome: OAuthOutcome) => void>();
+
+    openOAuthPopup(url, settled);
+
+    relay({ error: 'This is your own account.', error_code: 'BOT_IS_STREAMER' });
+
+    expect(settled).toHaveBeenCalledExactlyOnceWith({
+      error: 'This is your own account.',
+      code: 'BOT_IS_STREAMER',
+    });
+  });
+
   it('ignores a message from any other window', () => {
     const settled = vi.fn<(outcome: OAuthOutcome) => void>();
 

@@ -2,22 +2,55 @@
   "dashboard": {
     "settings": {
       "whiteLabelBot": {
-        "title": "De eigen bot van je kanaal",
-        "description": "Praat in de chat als je eigen botaccount in plaats van de gedeelde NomNomzBot. Kijkers zien de naam en foto van je bot.",
+        "title": "Wie praat er in je chat",
+        "description": "Kijkers zien de naam en foto van dit account bij elke regel die NomNomz stuurt.",
         "loadFailed": "Het botaccount kon niet worden geladen.",
         "handle": "{'@'}{login}",
         "connectedToast": "Je botaccount is verbonden.",
-        "disconnectedToast": "Je botaccount is losgekoppeld. De gedeelde bot praat weer.",
+        "disconnectedToast": "Je botaccount is losgekoppeld.",
         "disconnectFailed": "Het botaccount kon niet worden losgekoppeld.",
         "browserFailed": "De Twitch-aanmelding kon niet worden gestart.",
+        "browserBlocked": "Je browser hield het Twitch-venster tegen. Sta pop-ups toe voor deze pagina en probeer het opnieuw.",
+        "openGuide": "Open de uitleg",
         "shared": {
-          "title": "Gedeelde bot",
           "titleNamed": "Je kanaal gebruikt de gedeelde bot {login}",
-          "description": "Je kanaal gebruikt het gedeelde NomNomzBot-account."
+          "description": "Die beantwoordt commando's en stuurt je timers en meldingen."
+        },
+        "sharedAway": {
+          "title": "De gedeelde bot is er even niet",
+          "description": "Je koos de gedeelde bot, maar die is nu niet verbonden."
+        },
+        "none": {
+          "title": "Er is geen botaccount verbonden",
+          "description": "Er wordt niets in je chat gestuurd tot je kiest wie er praat."
+        },
+        "self": {
+          "title": "Je eigen account praat",
+          "description": "Elk antwoord op een commando, elke timer en elke melding staat onder jouw naam."
+        },
+        "signedOut": {
+          "title": "Je eigen bot is afgemeld",
+          "description": "Er wordt niets in je chat gestuurd tot de bot weer is aangemeld.",
+          "actionTitle": "Meld je bot opnieuw aan",
+          "actionDescription": "Meld je op Twitch aan als je botaccount.",
+          "action": "Opnieuw aanmelden"
+        },
+        "takeOut": {
+          "title": "Haal de gedeelde bot weg",
+          "description": "Zo verwijder je de bot. Een ban op Twitch maakt alleen je commando's, timers en moderatie stuk.",
+          "action": "Haal de bot uit de chat",
+          "confirmTitle": "{name} uit je chat halen?",
+          "consequenceSilent": "Commando's, timers en meldingen blijven stil tot je kiest wie er praat.",
+          "consequenceModerator": "{name} blijft moderator tot je /unmod {name} in je chat typt.",
+          "consequenceBack": "Je kunt de bot altijd terughalen.",
+          "done": "De gedeelde bot is uit je chat.",
+          "failed": "De bot kon niet uit je chat worden gehaald."
         },
         "connect": {
           "title": "Koppel je eigen bot",
-          "description": "Meld je op Twitch aan met je eigen botaccount. De gedeelde systeembot kan hiervoor niet gebruikt worden.",
+          "description": "Meld je op Twitch aan met het account dat je voor je bot hebt gemaakt.",
+          "notInPlan": "Je abonnement heeft geen eigen bot.",
+          "seePlans": "Bekijk de abonnementen",
           "action": "Koppel je eigen bot"
         },
         "replace": {
@@ -30,12 +63,12 @@
           "action": "Aanmelden met de browser"
         },
         "disconnect": {
-          "title": "Terug naar de gedeelde bot",
-          "description": "Je eigen botaccount stopt met praten in je kanaal.",
+          "title": "Stop met je eigen bot",
+          "description": "Je botaccount stopt met praten in je kanaal.",
           "action": "Loskoppelen",
           "confirmTitle": "{name} loskoppelen?",
-          "confirmDescription": "Je kanaal gaat terug naar de gedeelde bot.",
-          "consequenceShared": "De gedeelde bot beantwoordt commando's en events in je kanaal weer.",
+          "ownBot": "je eigen bot",
+          "consequenceSilent": "Commando's, timers en meldingen blijven stil tot je kiest wie er praat.",
           "consequenceAccount": "Het Twitch-account zelf blijft zoals het is. Je kunt het altijd opnieuw koppelen."
         },
         "login": {
@@ -47,9 +80,32 @@
           "waiting": "Wachten tot je de code goedkeurt...",
           "cancel": "Annuleren",
           "again": "Opnieuw proberen",
-          "expired": "De code is verlopen. Begin opnieuw voor een nieuwe code.",
-          "denied": "De aanmelding is geweigerd op Twitch.",
-          "error": "De aanmelding is niet afgerond. Probeer het opnieuw."
+          "expired": {
+            "cause": "De code is verlopen.",
+            "next": "Begin opnieuw voor een nieuwe code."
+          },
+          "denied": {
+            "cause": "De aanmelding is geweigerd op Twitch.",
+            "next": "Begin opnieuw en kies Autoriseren als Twitch erom vraagt."
+          },
+          "error": {
+            "cause": "De aanmelding is niet afgerond.",
+            "next": "Begin opnieuw voor een nieuwe code."
+          },
+          "refused": {
+            "ownAccount": {
+              "cause": "Dat was je eigen streameraccount.",
+              "next": "Open de link in een privévenster en meld je aan als de bot."
+            },
+            "sharedBot": {
+              "cause": "Dat was de gedeelde bot.",
+              "next": "Meld je aan met het account dat je voor je kanaal hebt gemaakt."
+            },
+            "plan": {
+              "cause": "Je abonnement heeft geen eigen bot.",
+              "next": "Kies de gedeelde bot of je eigen account, of neem een abonnement met een eigen bot."
+            }
+          }
         }
       }
     }

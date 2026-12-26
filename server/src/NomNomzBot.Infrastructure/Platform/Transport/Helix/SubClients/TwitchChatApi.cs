@@ -396,6 +396,7 @@ public sealed class TwitchChatApi(
     /// <summary>
     /// The bot signs when its grant holds <paramref name="scope"/> and a platform bot id exists. Otherwise the
     /// broadcaster signs, as before; the bot-side scope gap is reported by the token resolver's own check.
+    /// Where the streamer did not pick the platform bot it never signs, because chat sees who signed.
     /// </summary>
     private async Task<Result<ModeratorSigner>> ResolveSignerAsync(
         Guid broadcasterId,
@@ -403,7 +404,9 @@ public sealed class TwitchChatApi(
         CancellationToken ct
     )
     {
-        bool botHoldsScope = await tokens.HasBotScopeAsync(broadcasterId, scope, ct);
+        bool botHoldsScope =
+            await tokens.SharedBotSpeaksAsync(broadcasterId, ct)
+            && await tokens.HasBotScopeAsync(broadcasterId, scope, ct);
         string? botId = botHoldsScope ? await botIdentity.GetBotTwitchUserIdAsync(ct) : null;
         if (botId is not null)
             return Result.Success(new ModeratorSigner(TwitchHelixAuth.App, botId));
