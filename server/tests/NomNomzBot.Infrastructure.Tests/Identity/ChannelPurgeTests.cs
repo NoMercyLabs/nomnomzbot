@@ -10,11 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using System.Data.Common;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -31,11 +31,12 @@ using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Notifications.Sources;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Tests.Platform.Persistence;
+using Xunit.Abstractions;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
 /// <summary>The purge of a deleted channel on the schema the migrations make, with foreign keys enforced.</summary>
-public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, IDisposable
+public sealed partial class ChannelPurgeTests : IClassFixture<MigratedStore>, IDisposable
 {
     private const string Gone = "gone";
     private const string Sibling = "sibling";
@@ -43,7 +44,8 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
     private const string NoChannel = "none";
     private static readonly DateTime DeletedAt = new(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
 
-    private readonly SqliteConnection _connection;
+    private readonly ITestOutputHelper _output;
+    private readonly string _database;
     private readonly FakeTimeProvider _clock = new(new(DeletedAt));
     private readonly string _root = Path.Combine(
         Path.GetTempPath(),
@@ -51,15 +53,16 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
     );
     private readonly ChannelFiles _files;
 
-    public ChannelPurgeTests(MigratedSqlite migrated)
+    public ChannelPurgeTests(MigratedStore migrated, ITestOutputHelper output)
     {
-        _connection = migrated.OpenCopy();
+        _output = output;
+        _database = migrated.NewCopy();
         _files = new([_root]);
     }
 
     public void Dispose()
     {
-        _connection.Dispose();
+        MigratedStore.Drop(_database);
         if (Directory.Exists(_root))
             Directory.Delete(_root, recursive: true);
     }
@@ -67,13 +70,9 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
     [GeneratedRegex("Broadcaster|Channel|Tenant", RegexOptions.None, 1000)]
     private static partial Regex ChannelWords();
 
+    // Every context has its own connection.
     private AppDbContext NewDb(params IInterceptor[] interceptors) =>
-        new(
-            new DbContextOptionsBuilder<AppDbContext>()
-                .UseSqlite(_connection)
-                .AddInterceptors(interceptors)
-                .Options
-        );
+        MigratedStore.NewDb(_database, interceptors);
 
     private Task<int> PurgeAsync(AppDbContext db, int day = 31)
     {
@@ -211,23 +210,16 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
     {
         await SeedAsync(Gone);
         await DeleteChannelAsync();
-        Directory.CreateDirectory(_root);
-        string shared = $"DataSource={Path.Combine(_root, "shared.db")};Pooling=False";
-        await using (SqliteConnection file = new(shared))
-        {
-            await file.OpenAsync();
-            _connection.BackupDatabase(file);
-        }
         // Both jobs have the channel on their list before either of them deletes.
         using Barrier bothHaveTheList = new(participantCount: 2);
 
         int[] purged = await Task.WhenAll(
-            Task.Run(() => PurgeSharedAsync(shared, bothHaveTheList)),
-            Task.Run(() => PurgeSharedAsync(shared, bothHaveTheList))
+            Task.Run(() => PurgeTogetherAsync(bothHaveTheList)),
+            Task.Run(() => PurgeTogetherAsync(bothHaveTheList))
         );
 
         purged.Should().BeEquivalentTo([1, 0]);
-        await using AppDbContext db = SharedDb(shared);
+        await using AppDbContext db = NewDb();
         ComplianceAuditLog audit = await db.ComplianceAuditLogs.SingleAsync(row =>
             row.RequestType == "channel_purge"
         );
@@ -235,19 +227,109 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
         (await HasChannelAsync(db)).Should().BeFalse();
     }
 
-    private async Task<int> PurgeSharedAsync(string shared, Barrier bothHaveTheList)
+    private async Task<int> PurgeTogetherAsync(Barrier bothHaveTheList)
     {
-        await using AppDbContext db = SharedDb(shared, new MeetBeforeTransaction(bothHaveTheList));
+        await using AppDbContext db = NewDb(new MeetBeforeTransaction(bothHaveTheList));
         return await PurgeAsync(db);
     }
 
-    private static AppDbContext SharedDb(string shared, params IInterceptor[] interceptors) =>
-        new(
-            new DbContextOptionsBuilder<AppDbContext>()
-                .UseSqlite(shared)
-                .AddInterceptors(interceptors)
-                .Options
+    [Fact]
+    public async Task A_restore_that_commits_first_saves_the_channel()
+    {
+        await SeedAsync(Gone);
+        await DeleteChannelAsync();
+        Dictionary<string, List<string>> before = await DumpAsync();
+        TaskCompletionSource written = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource commit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using AppDbContext restoreDb = NewDb();
+        Task<Result<ChannelRestoredDto>> restore = restoreDb.ExecuteInTransactionAsync(async _ =>
+        {
+            Result<ChannelRestoredDto> result = await RestoreAsync(restoreDb);
+            written.SetResult();
+            await commit.Task;
+            return result;
+        });
+        await written.Task;
+        await using AppDbContext purgeDb = NewDb();
+
+        Task<int> purge = Task.Run(() => PurgeAsync(purgeDb));
+        Task first = await Task.WhenAny(purge, Task.Delay(TimeSpan.FromSeconds(1)));
+        first.Should().NotBe(purge, "the purge waits for the row that the restore holds");
+        commit.SetResult();
+
+        (await restore).IsSuccess.Should().BeTrue();
+        (await purge).Should().Be(0);
+        Dictionary<string, List<string>> after = await DumpAsync();
+        foreach (string table in before.Keys.Where(table => table != "Channels"))
+            after[table].Should().BeEquivalentTo(before[table], table);
+        (await purgeDb.Channels.AnyAsync(channel => channel.Id == ChannelIdOf(Gone)))
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
+    public async Task A_purge_that_commits_first_tells_the_restore_that_the_time_is_over()
+    {
+        await SeedAsync(Gone);
+        await DeleteChannelAsync();
+        HoldBeforeCommit hold = new();
+        await using AppDbContext purgeDb = NewDb(hold);
+        Task<int> purge = Task.Run(() => PurgeAsync(purgeDb));
+        await hold.Reached.WaitAsync(TimeSpan.FromMinutes(1));
+        await using AppDbContext restoreDb = NewDb();
+
+        Task<Result<ChannelRestoredDto>> restore = Task.Run(() => RestoreAsync(restoreDb));
+        Task first = await Task.WhenAny(restore, Task.Delay(TimeSpan.FromSeconds(1)));
+        first.Should().NotBe(restore, "the restore waits for the row that the purge holds");
+        hold.Release();
+
+        (await purge).Should().Be(1);
+        (await restore).ErrorCode.Should().Be("CHANNEL_RESTORE_WINDOW_EXPIRED");
+        (await HasChannelAsync(restoreDb)).Should().BeFalse();
+    }
+
+    // Asked on the last day of the window; the job looks a moment after its end.
+    private static Task<Result<ChannelRestoredDto>> RestoreAsync(AppDbContext db) =>
+        DeletedChannelSignInTests
+            .BuildChannelService(db, DeletedAt.AddDays(29))
+            .RestoreAsync(ChannelIdOf(Gone).ToString(), IdOf("Users", Gone));
+
+    [MigratedPostgresFact]
+    public async Task Years_of_chat_and_events_go_inside_the_statement_limit()
+    {
+        const int rows = 200_000;
+        await SeedAsync(Stranger, Gone);
+        await ExecuteAsync(
+            $$"""
+            INSERT INTO "ChatMessages" SELECT copy.*
+            FROM "ChatMessages" m, generate_series(1, {{rows}}) n,
+              jsonb_populate_record(m, jsonb_build_object('Id', m."Id" || n)) copy
+            """,
+            $$"""
+            INSERT INTO "EventJournals" SELECT copy.*
+            FROM "EventJournals" e, generate_series(1, {{rows}}) n,
+              jsonb_populate_record(e, jsonb_build_object('Id', e."Id" * 1000000 + n,
+                'EventId', gen_random_uuid(), 'StreamPosition', n)) copy
+            """,
+            "ANALYZE"
         );
+        await DeleteChannelAsync();
+        await using AppDbContext db = NewDb();
+        Stopwatch watch = Stopwatch.StartNew();
+
+        int purged = await PurgeAsync(db);
+
+        _output.WriteLine($"Purged 2 x {rows} rows in {watch.Elapsed.TotalSeconds:F1} s");
+        purged.Should().Be(1);
+        ComplianceAuditLog audit = await db.ComplianceAuditLogs.SingleAsync(row =>
+            row.RequestType == "channel_purge"
+        );
+        audit
+            .TablesAffected.Should()
+            .Contain([$"ChatMessages: {rows + 1}", $"EventJournals: {rows + 1}"]);
+        (await db.ChatMessages.IgnoreQueryFilters().CountAsync()).Should().Be(rows + 1);
+        (await db.EventJournals.IgnoreQueryFilters().CountAsync()).Should().Be(rows + 1);
+    }
 
     [Theory]
     [InlineData(SubscriptionStatus.Active)]
@@ -260,7 +342,7 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
         await SeedAsync(Sibling, Gone);
         await DeleteChannelAsync();
         await SetPlanAsync(status);
-        await ExecuteAsync("UPDATE \"Users\" SET \"IsPlatformPrincipal\" = 1");
+        await ExecuteAsync("UPDATE \"Users\" SET \"IsPlatformPrincipal\" = TRUE");
         Dictionary<string, List<string>> before = await DumpAsync();
         await using AppDbContext db = NewDb();
 
@@ -419,8 +501,8 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
         await SeedAsync(Sibling, Gone);
         await DeleteChannelAsync();
         await ExecuteAsync(
-            "UPDATE \"Users\" SET \"IsPlatformPrincipal\" = 1",
-            "CREATE TRIGGER block_purge BEFORE DELETE ON \"Pipelines\" BEGIN SELECT RAISE(ABORT, 'blocked'); END"
+            "UPDATE \"Users\" SET \"IsPlatformPrincipal\" = TRUE",
+            MigratedStore.BlockDeletes("Pipelines")
         );
         Dictionary<string, List<string>> before = await DumpAsync();
         await using AppDbContext db = NewDb();
@@ -439,7 +521,7 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
         item.TitleKey.Should().Be("attention_channel_purge_failed_title");
         item.Count.Should().Be(1);
 
-        await ExecuteAsync("DROP TRIGGER block_purge");
+        await ExecuteAsync(MigratedStore.AllowDeletes("Pipelines"));
         (await PurgeAsync(db)).Should().Be(1);
         (await OperatorItemsAsync(db)).Should().BeEmpty();
     }
@@ -520,23 +602,22 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
 
     private async Task ExecuteAsync(params string[] statements)
     {
+        await using AppDbContext db = NewDb();
+        db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
         foreach (string statement in statements)
-        {
-            await using SqliteCommand command = _connection.CreateCommand();
-            command.CommandText = statement;
-            await command.ExecuteNonQueryAsync();
-        }
+            await db.Database.ExecuteSqlRawAsync(statement);
     }
 
     private async Task<Dictionary<string, List<string>>> DumpAsync()
     {
         await using AppDbContext db = NewDb();
+        await db.Database.OpenConnectionAsync();
         Dictionary<string, List<string>> dump = [];
         foreach (string table in db.Model.GetEntityTypes().Select(type => type.GetTableName()!))
         {
-            await using SqliteCommand command = _connection.CreateCommand();
+            await using DbCommand command = db.Database.GetDbConnection().CreateCommand();
             command.CommandText = $"SELECT * FROM \"{table}\"";
-            await using SqliteDataReader reader = await command.ExecuteReaderAsync();
+            await using DbDataReader reader = await command.ExecuteReaderAsync();
             List<string> rows = [];
             while (await reader.ReadAsync())
             {
@@ -552,8 +633,9 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
     // One row per table and owner. Every link points to a row of the same owner, so the keys hold.
     private async Task SeedAsync(params string[] owners)
     {
-        await ExecuteAsync("PRAGMA foreign_keys = OFF");
         await using AppDbContext db = NewDb();
+        await db.Database.OpenConnectionAsync();
+        await db.Database.ExecuteSqlRawAsync(MigratedStore.ForeignKeys(on: false));
         IReadOnlyList<ChannelPurgeStep> steps = ChannelPurgeTables.InDeleteOrder(db.Model);
         List<IEntityType> tables =
         [
@@ -573,7 +655,7 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
         }
-        await ExecuteAsync("PRAGMA foreign_keys = ON");
+        await db.Database.ExecuteSqlRawAsync(MigratedStore.ForeignKeys(on: true));
     }
 
     private static bool CanHaveNoChannel(IEntityType table, ChannelPurgeTable? entry) =>
@@ -618,7 +700,18 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
             return AsKey(type, IdOf(table.GetTableName()!, owner));
         if (type == typeof(Guid) && !column.IsNullable)
             return IdOf($"{table.GetTableName()}.{column.Name}", owner);
-        return type == typeof(string) ? $"{owner}-{column.Name}" : null;
+        if (type == typeof(DateTime) && !column.IsNullable)
+            return DeletedAt;
+        return type == typeof(string) ? TextOf(column, owner) : null;
+    }
+
+    // Postgres checks the length of a text and the shape of JSON; SQLite does not.
+    private static string TextOf(IProperty column, string owner)
+    {
+        string text = $"{owner}-{column.Name}";
+        if (column.GetColumnType() == "jsonb")
+            return $"\"{text}\"";
+        return text[..Math.Min(text.Length, column.GetMaxLength() ?? text.Length)];
     }
 
     // The owner of the deleted channel owns the sibling too.
@@ -654,6 +747,33 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
                 restore.CommandText = statement;
                 await restore.ExecuteNonQueryAsync(cancellationToken);
             }
+            return result;
+        }
+    }
+
+    /// <summary>Holds a transaction right before its commit until the test releases it.</summary>
+    private sealed class HoldBeforeCommit : DbTransactionInterceptor
+    {
+        private readonly TaskCompletionSource _reached = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        private readonly TaskCompletionSource _released = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+
+        public Task Reached => _reached.Task;
+
+        public void Release() => _released.SetResult();
+
+        public override async ValueTask<InterceptionResult> TransactionCommittingAsync(
+            DbTransaction transaction,
+            TransactionEventData eventData,
+            InterceptionResult result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            _reached.TrySetResult();
+            await _released.Task.WaitAsync(cancellationToken);
             return result;
         }
     }
