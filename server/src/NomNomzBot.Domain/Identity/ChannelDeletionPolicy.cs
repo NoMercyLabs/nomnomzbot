@@ -28,4 +28,7 @@ public static class ChannelDeletionPolicy
     /// <summary>The instant a channel soft-deleted at <paramref name="deletedAtUtc"/> becomes permanent.</summary>
     public static DateTime PermanentAfter(DateTime deletedAtUtc) =>
         deletedAtUtc.AddDays(RestoreWindowDays);
+
+    /// <summary>A channel deleted at or before this instant is past its restore window at <paramref name="nowUtc"/>.</summary>
+    public static DateTime DeletedBefore(DateTime nowUtc) => nowUtc.AddDays(-RestoreWindowDays);
 }

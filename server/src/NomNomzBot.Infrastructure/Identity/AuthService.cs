@@ -23,6 +23,7 @@ using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Enums.Deployment;
+using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
@@ -533,9 +534,21 @@ public sealed class AuthService : IAuthService
         // creating a second one. The new user's JWT will carry the owner's broadcasterId, giving them
         // viewer-level access to the single-channel dashboard.
         // A YouTube or Kick channel of the same streamer never stands in for the Twitch one.
+        // A channel past its restore window is gone: the owner starts again as a new streamer.
+        DateTime signedInAt = _timeProvider.GetUtcNow().UtcDateTime;
+        await ExpiredChannels.ReleaseTwitchIdAsync(
+            _db,
+            twitchUser.Id,
+            signedInAt,
+            cancellationToken
+        );
+        DateTime expiredBefore = ChannelDeletionPolicy.DeletedBefore(signedInAt);
         IQueryable<Channel> twitchChannels = _db
             .Channels.IgnoreQueryFilters()
-            .Where(c => c.Provider == AuthEnums.Platform.Twitch);
+            .Where(c =>
+                c.Provider == AuthEnums.Platform.Twitch
+                && (c.DeletedAt == null || c.DeletedAt > expiredBefore)
+            );
         Channel? channel = await twitchChannels
             .Where(c => c.OwnerUserId == user.Id)
             .OrderByDescending(c => c.TwitchChannelId == twitchUser.Id)

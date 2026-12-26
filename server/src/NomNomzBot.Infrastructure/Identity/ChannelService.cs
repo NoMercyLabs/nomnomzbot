@@ -759,17 +759,19 @@ public class ChannelService : IChannelService
             return Result.Success(ToDto(existing));
         }
 
-        Channel? deleted = await _db
+        DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
+        DateTime expiredBefore = ChannelDeletionPolicy.DeletedBefore(now);
+        bool canRestore = await _db
             .Channels.IgnoreQueryFilters()
-            .Where(c =>
-                c.OwnerUserId == ownerGuid
-                && c.Provider == AuthEnums.Platform.Twitch
-                && c.DeletedAt != null
-            )
-            .OrderByDescending(c => c.DeletedAt)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (deleted is not null)
-            return RestoreWindowExpired<ChannelDto>(deleted) ?? Errors.ChannelDeleted<ChannelDto>();
+            .AnyAsync(
+                c =>
+                    c.OwnerUserId == ownerGuid
+                    && c.Provider == AuthEnums.Platform.Twitch
+                    && c.DeletedAt > expiredBefore,
+                cancellationToken
+            );
+        if (canRestore)
+            return Errors.ChannelDeleted<ChannelDto>();
 
         // Check if user exists
         User? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == ownerGuid, cancellationToken);
@@ -779,6 +781,7 @@ public class ChannelService : IChannelService
                 "NOT_FOUND"
             );
 
+        await ExpiredChannels.ReleaseTwitchIdAsync(_db, user.TwitchUserId!, now, cancellationToken);
         Channel channel = new()
         {
             OwnerUserId = user.Id,
@@ -795,7 +798,7 @@ public class ChannelService : IChannelService
             _db,
             channel,
             user.DisplayName,
-            _timeProvider.GetUtcNow().UtcDateTime,
+            now,
             cancellationToken
         );
         await _db.SaveChangesAsync(cancellationToken);
@@ -938,11 +941,20 @@ public class ChannelService : IChannelService
         if (expired is not null)
             return expired;
 
+        DateTime permanentAfter = ChannelDeletionPolicy.PermanentAfter(channel.DeletedAt.Value);
         channel.DeletedAt = null;
         channel.DeletedBy = null;
         channel.Enabled = true;
 
-        await _db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The window ended during this call, and the purge took the row first.
+            return Errors.ChannelRestoreWindowExpired<ChannelRestoredDto>(permanentAfter);
+        }
         IReadOnlyList<string> accounts = await _deletedAccess.TakeAccountsToReconnectAsync(
             channel.Id,
             cancellationToken

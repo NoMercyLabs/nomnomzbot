@@ -753,6 +753,10 @@ public static class DependencyInjection
         // The one-time payment of points from history; EarningHistoryBackfillService runs it per channel.
         services.AddScoped<Economy.EarningHistoryPayer>();
 
+        // The purge of deleted channels past their restore window: rows and files.
+        services.AddSingleton<Identity.ChannelFiles>();
+        services.AddScoped<Identity.ChannelPurgeService>();
+
         // Channel media asset library (images/audio for overlay widgets — sound-clip twin).
         services.AddScoped<
             Application.Assets.Services.IChannelAssetService,

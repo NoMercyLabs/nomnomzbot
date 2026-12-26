@@ -34,7 +34,15 @@ public sealed class ChannelDeletePreviewService : IChannelDeletePreviewService
     private readonly IReadOnlyList<ChannelBlastRadiusSource> _sources;
 
     public ChannelDeletePreviewService(IApplicationDbContext db, TimeProvider timeProvider)
-        : this(db, timeProvider, ChannelBlastRadiusSources.All) { }
+        : this(
+            db,
+            timeProvider,
+            [
+                .. ChannelBlastRadiusSources.All.Where(source =>
+                    !ChannelPurgeTables.KeptTypes.Contains(source.EntityType)
+                ),
+            ]
+        ) { }
 
     // The source map is injectable so a test can exercise the grouping, the remainder and the tenant filter
     // over a focused relational schema; production always gets the full, completeness-checked map.

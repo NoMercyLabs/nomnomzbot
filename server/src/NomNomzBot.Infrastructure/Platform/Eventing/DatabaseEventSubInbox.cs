@@ -37,7 +37,7 @@ public sealed class DatabaseEventSubInbox(IServiceScopeFactory scopeFactory) : I
     {
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
         IApplicationDbContext db = Resolve(scope);
-        DbSet<EventSubInboxMessage> inbox = Messages(db);
+        DbSet<EventSubInboxMessage> inbox = db.EventSubInbox();
 
         if (await inbox.AnyAsync(m => m.MessageId == message.MessageId, ct))
             return false;
@@ -63,7 +63,8 @@ public sealed class DatabaseEventSubInbox(IServiceScopeFactory scopeFactory) : I
     )
     {
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
-        return await Messages(Resolve(scope))
+        return await Resolve(scope)
+            .EventSubInbox()
             .AsNoTracking()
             .OrderBy(m => m.ReceivedAt)
             .ThenBy(m => m.Id)
@@ -75,7 +76,7 @@ public sealed class DatabaseEventSubInbox(IServiceScopeFactory scopeFactory) : I
     {
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
         IApplicationDbContext db = Resolve(scope);
-        DbSet<EventSubInboxMessage> inbox = Messages(db);
+        DbSet<EventSubInboxMessage> inbox = db.EventSubInbox();
         EventSubInboxMessage? row = await inbox.FirstOrDefaultAsync(m => m.Id == id, ct);
         if (row is null)
             return;
@@ -87,18 +88,11 @@ public sealed class DatabaseEventSubInbox(IServiceScopeFactory scopeFactory) : I
     {
         // A fresh scope: the failed insert leaves the first context holding the rejected entity.
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
-        return await Messages(Resolve(scope)).AnyAsync(m => m.MessageId == messageId, ct);
+        return await Resolve(scope)
+            .EventSubInbox()
+            .AnyAsync(message => message.MessageId == messageId, ct);
     }
 
     private static IApplicationDbContext Resolve(AsyncServiceScope scope) =>
         scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-
-    private static DbSet<EventSubInboxMessage> Messages(IApplicationDbContext db) =>
-        db switch
-        {
-            DbContext context => context.Set<EventSubInboxMessage>(),
-            _ => throw new InvalidOperationException(
-                "The EventSub inbox needs an EF Core DbContext behind IApplicationDbContext."
-            ),
-        };
 }

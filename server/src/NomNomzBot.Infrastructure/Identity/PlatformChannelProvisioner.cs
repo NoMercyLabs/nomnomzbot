@@ -42,6 +42,8 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
         Channel? existing = await FindAsync(provider, externalChannelId, cancellationToken);
         if (existing is not null)
             return LiveId(existing);
+        if (await WasPurgedAsync(ownerUserId, provider, externalChannelId, cancellationToken))
+            return null;
 
         // Inherit the profile of the owner's main channel, so the new platform tenant runs the same deployment
         // mode + tier.
@@ -82,6 +84,35 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
                 throw; // not a unique-race after all (no row exists) — re-surface the real failure.
             return LiveId(winner);
         }
+    }
+
+    // The workers call this by themselves, so a purged channel comes back only after its owner connects the
+    // account again.
+    private async Task<bool> WasPurgedAsync(
+        Guid ownerUserId,
+        string provider,
+        string externalChannelId,
+        CancellationToken cancellationToken
+    )
+    {
+        string channelHash = ChannelPurgeAudit.HashOf(provider, externalChannelId);
+        DateTime? purgedAt = await db.CompletedPurges()
+            .Where(purge => purge.SubjectIdHash == channelHash)
+            .MaxAsync(purge => (DateTime?)purge.CompletedAt, cancellationToken);
+        return purgedAt is not null
+            && !await db
+                .IntegrationConnections.IgnoreQueryFilters()
+                .AnyAsync(
+                    connection =>
+                        connection.Provider == provider
+                        && connection.DeletedAt == null
+                        && connection.ConnectedAt > purgedAt
+                        && db.Channels.Any(channel =>
+                            channel.Id == connection.BroadcasterId
+                            && channel.OwnerUserId == ownerUserId
+                        ),
+                    cancellationToken
+                );
     }
 
     private static Guid? LiveId(Channel channel) => channel.DeletedAt is null ? channel.Id : null;

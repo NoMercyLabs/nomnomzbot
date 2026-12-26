@@ -1220,7 +1220,7 @@
       },
       "nothingLeft": {
         "title": "Je hebt hier geen kanaal",
-        "description": "Als je je kanaal hebt verwijderd, is de tijd om het terug te zetten voorbij. De kanalen die je kijkt staan bij Mijn kanalen.",
+        "description": "Als je je kanaal hebt verwijderd, is de tijd om het terug te zetten voorbij. Log opnieuw in met Twitch om een nieuw kanaal te beginnen. De kanalen die je kijkt staan bij Mijn kanalen.",
         "open": "Naar Mijn kanalen"
       },
       "yours": "Jouw kanaal",
@@ -1471,6 +1471,10 @@
         "attention_twitch_web_browser_check_message": "De browsercontrole van Twitch blokkeert de badgekeuze, dus die is verborgen. De bot omzeilt die controle niet.",
         "attention_spotify_blocked_title":"Spotify heeft je muziek gepauzeerd tot {until}",
         "attention_spotify_blocked_message": "Spotify heeft je Spotify-app geblokkeerd na te veel verzoeken. Verzoeknummers en nu-speelt wachten tot dan. Wil je nu verder? Maak een nieuwe app in het Spotify Developer Dashboard en vul de Client ID en Client Secret in op de pagina Integraties.",
+        "attention_channel_purge_failed_title": "Een verwijderd kanaal is niet helemaal weg",
+        "attention_channel_purge_failed_message": "De tijd om het terug te zetten is voorbij, maar de bot kon niet alle data verwijderen. Hij probeert het elke dag opnieuw. In het serverlog staat wat er misging.",
+        "attention_channel_purge_paid_plan_title": "Een verwijderd kanaal heeft nog een betaald abonnement",
+        "attention_channel_purge_paid_plan_message": "De tijd om het terug te zetten is voorbij, maar de bot bewaart het kanaal omdat het abonnement nog loopt. Zeg het abonnement {plan} op in Stripe. De bot probeert het elke dag opnieuw.",
         "attention_root_key_on_data_volume_title": "De sleutel van je opgeslagen tokens staat bij je data",
         "attention_root_key_on_data_volume_message": "Er is geen ENCRYPTION_KEY ingesteld, dus de sleutel die je opgeslagen tokens opent is een bestand in de map keys van je datavolume. Een kopie van dat volume opent elk token. Houd die map buiten back-ups die je deelt. Zet bij een nieuwe installatie ENCRYPTION_KEY in de hostomgeving voor de eerste start.",
         "attention_audio_source_missing_title": "Geluiden hebben geen Audio-widget",

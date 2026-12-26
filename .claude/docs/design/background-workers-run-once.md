@@ -7,11 +7,11 @@ Marks:
 - safe: needs no guard; the reason is stated.
 - list only: a live connection worker. Stoney decides if it is once per deploy or once per instance. The code is left alone.
 
-Count: guarded 46, safe 15, list only 2, to do 0. N of M done: 63 of 63.
+Count: guarded 47, safe 15, list only 2, to do 0. N of M done: 64 of 64.
 
 The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker file is not on this list, when a section count is wrong, and when a guarded worker names neither the gate nor the lease. A new worker is added to the right section below, with its reason.
 
-## Guarded (46)
+## Guarded (47)
 
 - Infrastructure/BackgroundServices/BotLifecycleService.cs: stands down on a standby instance (`IActiveInstanceGate`)
 - Infrastructure/BackgroundServices/EarningHistoryBackfillService.cs: waits for the hand-over (`IActiveInstanceGate`), then lease `earning-history-backfill` (`IRunOnceGuard`)
@@ -34,6 +34,7 @@ The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker
 - Infrastructure/Games/LiveGameRunner.cs: lease (`IRunOnceGuard`)
 - Infrastructure/Giveaways/GiveawayAutoCloseWorker.cs: lease (`IRunOnceGuard`)
 - Infrastructure/Giveaways/GiveawayClaimSweepWorker.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Identity/Jobs/ChannelPurgeWorker.cs: lease `channel-purge` (`IRunOnceGuard`); each channel is also claimed by a guarded update inside its transaction
 - Infrastructure/Identity/Jobs/CommunityStandingReconcileService.cs: a standby tick does nothing (`IActiveInstanceGate`)
 - Infrastructure/Identity/Jobs/ManagementRoleReconcileService.cs: a standby tick does nothing (`IActiveInstanceGate`)
 - Infrastructure/Identity/Jobs/UserProfileHydrationService.cs: a standby tick does nothing (`IActiveInstanceGate`)

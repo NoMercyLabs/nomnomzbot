@@ -101,7 +101,7 @@ public sealed class DeletedChannelSignInTests
     }
 
     [Fact]
-    public async Task Onboarding_again_after_the_window_says_when_the_delete_became_permanent()
+    public async Task Onboarding_again_after_the_window_makes_a_fresh_channel()
     {
         AuthDbContext db = AuthTestBuilder.NewContext(Guid.NewGuid().ToString());
         Channel deleted = await SeedDeletedChannelAsync(db);
@@ -109,11 +109,47 @@ public sealed class DeletedChannelSignInTests
         Result<ChannelDto> onboarded = await BuildChannelService(db, WindowEnd)
             .OnboardAsync(deleted.OwnerUserId.ToString(), new() { BroadcasterId = OwnerTwitchId });
 
-        onboarded.ErrorCode.Should().Be("CHANNEL_RESTORE_WINDOW_EXPIRED");
-        // The answer is shown to the streamer: the real date, and no id.
-        onboarded.ErrorDetail.Should().Be("The time to restore it ended on 2027-01-19 12:00 UTC.");
-        Channel channel = await db.Channels.IgnoreQueryFilters().AsNoTracking().SingleAsync();
-        channel.DeletedAt.Should().Be(DeletedAt);
+        onboarded.IsSuccess.Should().BeTrue(onboarded.ErrorMessage);
+        await AssertFreshChannelAsync(db, deleted.Id);
+    }
+
+    [Fact]
+    public async Task Signing_in_after_the_window_makes_a_fresh_channel()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext(Guid.NewGuid().ToString());
+        Channel deleted = await SeedDeletedChannelAsync(db);
+        // The sign-in helper runs on the real clock.
+        deleted.DeletedAt = DateTime.UtcNow.AddDays(-31);
+        await db.SaveChangesAsync();
+
+        Result<AuthResultDto> signIn = await AuthServiceReAuthOnboardingRepublishTests
+            .Build(
+                db,
+                new RecordingEventBus(),
+                AuthServiceReAuthOnboardingRepublishTests.NewVault()
+            )
+            .HandleTwitchCallbackAsync(
+                new() { Code = "auth-code" },
+                new("web", "127.0.0.1", "test-agent")
+            );
+
+        signIn.IsSuccess.Should().BeTrue(signIn.ErrorMessage);
+        await AssertFreshChannelAsync(db, deleted.Id);
+    }
+
+    // BotChoice null is what opens the guide that asks who speaks in chat.
+    private static async Task AssertFreshChannelAsync(AuthDbContext db, Guid deletedId)
+    {
+        List<Channel> channels = await db
+            .Channels.IgnoreQueryFilters()
+            .AsNoTracking()
+            .ToListAsync();
+        Channel fresh = channels.Single(channel => channel.TwitchChannelId == OwnerTwitchId);
+        fresh.Id.Should().NotBe(deletedId);
+        fresh.DeletedAt.Should().BeNull();
+        fresh.BotChoice.Should().BeNull();
+        fresh.IsOnboarded.Should().BeTrue();
+        channels.Single(channel => channel.Id == deletedId).DeletedAt.Should().NotBeNull();
     }
 
     [Fact]

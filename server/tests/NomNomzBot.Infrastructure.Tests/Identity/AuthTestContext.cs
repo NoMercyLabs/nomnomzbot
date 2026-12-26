@@ -80,7 +80,10 @@ internal static class AuthTestBuilder
     }
 
     /// <summary>The real token vault over <paramref name="db"/>, so a test reads back the token that was stored.</summary>
-    public static IntegrationTokenVault RealVault(IApplicationDbContext db)
+    public static IntegrationTokenVault RealVault(
+        IApplicationDbContext db,
+        TimeProvider? timeProvider = null
+    )
     {
         ITokenProtector protector = RealTokenProtector(db, out ISubjectKeyService keys);
         return new(
@@ -89,7 +92,7 @@ internal static class AuthTestBuilder
             keys,
             new NoopScopeGrantService(),
             new RecordingEventBus(),
-            TimeProvider.System,
+            timeProvider ?? TimeProvider.System,
             NullLogger<IntegrationTokenVault>.Instance
         );
     }
@@ -445,6 +448,10 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
         b.Entity<RefreshToken>().Ignore(e => e.Session).Ignore(e => e.User);
 
         b.Entity<ChannelMembership>().HasKey(e => e.Id);
+
+        b.Entity<ComplianceAuditLog>().HasKey(e => e.Id);
+
+        b.Entity<NomNomzBot.Domain.Platform.Entities.EventSubInboxMessage>().HasKey(e => e.Id);
 
         b.Entity<IntegrationConnection>().HasKey(e => e.Id);
         b.Entity<IntegrationConnection>().Ignore(e => e.Channel);
@@ -857,7 +864,7 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Stream.Entities.ShoutoutOverride> ShoutoutOverrides =>
         Set<NomNomzBot.Domain.Stream.Entities.ShoutoutOverride>();
-    public DbSet<ComplianceAuditLog> ComplianceAuditLogs => throw new NotSupportedException();
+    public DbSet<ComplianceAuditLog> ComplianceAuditLogs => Set<ComplianceAuditLog>();
     public DbSet<NomNomzBot.Domain.Commands.Entities.Timer> Timers =>
         Set<NomNomzBot.Domain.Commands.Entities.Timer>();
     public DbSet<NomNomzBot.Domain.Commands.Entities.EventResponse> EventResponses =>

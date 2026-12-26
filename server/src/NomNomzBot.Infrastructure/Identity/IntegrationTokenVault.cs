@@ -138,6 +138,8 @@ public sealed class IntegrationTokenVault : IIntegrationTokenVault
             connection.IsByok = request.IsByok;
             connection.Settings = request.SettingsJson;
             connection.ConnectedByUserId = request.ConnectedByUserId;
+            // Connecting again starts a new time; StoreTokensAsync fills it, and a token refresh keeps it.
+            connection.ConnectedAt = null;
         }
 
         await _db.SaveChangesAsync(cancellationToken);

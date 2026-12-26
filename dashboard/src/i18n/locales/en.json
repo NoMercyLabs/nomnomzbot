@@ -1219,7 +1219,7 @@
       },
       "nothingLeft": {
         "title": "You have no channel here",
-        "description": "If you deleted your channel, the time to bring it back is over. The channels you watch are under My channels.",
+        "description": "If you deleted your channel, the time to bring it back is over. Sign in with Twitch again to start a new one. The channels you watch are under My channels.",
         "open": "Go to My channels"
       },
       "yours": "Your channel",
@@ -1470,6 +1470,10 @@
         "attention_twitch_web_browser_check_message": "Twitch's browser check blocks the badge choice, so it is hidden. The bot does not get around that check.",
         "attention_spotify_blocked_title": "Spotify paused your music until {until}",
         "attention_spotify_blocked_message": "Spotify blocked your Spotify app after too many requests. Song requests and now playing wait until then. To continue now, make a new app in the Spotify Developer Dashboard and enter its Client ID and Client Secret on the Integrations page.",
+        "attention_channel_purge_failed_title": "A deleted channel is not fully removed",
+        "attention_channel_purge_failed_message": "The time to restore it is over, but the bot could not remove all of its data. It tries again every day. The server log says what failed.",
+        "attention_channel_purge_paid_plan_title": "A deleted channel still has a paid plan",
+        "attention_channel_purge_paid_plan_message": "The time to restore it is over, but the bot keeps the channel because its plan still runs. Cancel the plan {plan} in Stripe. The bot tries again every day.",
         "attention_root_key_on_data_volume_title": "The key to your saved tokens is stored with your data",
         "attention_root_key_on_data_volume_message": "No ENCRYPTION_KEY is set, so the key that unlocks your saved tokens is a file in the keys folder of your data volume. A copy of that volume can open every token. Keep that folder out of backups you share. For new installs, set ENCRYPTION_KEY in the host environment before the first start.",
         "attention_audio_source_missing_title": "Sounds have no Audio widget",

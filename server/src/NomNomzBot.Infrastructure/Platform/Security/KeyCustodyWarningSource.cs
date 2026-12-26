@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
@@ -69,7 +68,8 @@ public sealed class KeyCustodyWarningSource : IActionRequiredSource
 
         string key = $"{KeyPrefix}{since.Ticks}";
         if (
-            dismissedKeys.Contains(key) || !await IsInstanceOwnerAsync(channelId, cancellationToken)
+            dismissedKeys.Contains(key)
+            || !await _db.IsOperatorChannelAsync(channelId, cancellationToken)
         )
             return Result.Success<List<ActionRequiredItemDto>>([]);
 
@@ -81,14 +81,6 @@ public sealed class KeyCustodyWarningSource : IActionRequiredSource
         string itemId,
         CancellationToken cancellationToken = default
     ) => Task.FromResult(Result.Success<List<string>>([itemId]));
-
-    private Task<bool> IsInstanceOwnerAsync(Guid channelId, CancellationToken cancellationToken) =>
-        _db
-            .Channels.IgnoreQueryFilters()
-            .AnyAsync(
-                channel => channel.Id == channelId && channel.User.IsPlatformPrincipal,
-                cancellationToken
-            );
 
     private static ActionRequiredItemDto Warning(string key, DateTime since) =>
         new(

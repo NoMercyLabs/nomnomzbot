@@ -105,15 +105,14 @@ When the channel has nothing stored, the list says "No settings are stored. A re
 ## Delete the channel
 
 A delete takes the channel out of the bot at once.
-Delete only a channel you never want to use here again.
-The dialog says "You can bring the channel back for 30 days", but that [does not work today](#bring-a-deleted-channel-back).
+You can [bring the channel back](#bring-a-deleted-channel-back) for 30 days.
+After that it is gone for good.
 
-The dialog can also say that connected accounts are disconnected.
-The delete does not do that: the bot keeps its access to your connected services.
-To take that access away, [disconnect each service on Integrations](/reference/integrations/integrations-page#disconnect-a-service) before you delete, because you cannot open that page for the channel afterwards.
+The delete also disconnects the accounts you connected to the channel.
 
-Your overlays do not stop by themselves either, although the dialog says they go blank.
-Remove their browser sources from OBS yourself.
+Your overlays go blank in OBS at once, but their browser sources stay there.
+They can show a short message that the address does not work, so hide or remove them.
+If you bring the channel back, the same overlay addresses work again.
 
 1. Choose **Delete channel** on the card **Delete this channel**.
    A dialog opens with your channel name in its title.
@@ -137,11 +136,11 @@ A line only appears when its count is above zero.
 | Line in the dialog | What it counts |
 | --- | --- |
 | channel point rewards on Twitch stop working | [Rewards](/reference/automation/rewards) that were created on Twitch. |
-| overlay sources in OBS go blank | Switched-on widgets. The line only counts them; their browser sources in [OBS](/reference/integrations/obs) keep loading until you remove them. |
-| Twitch event subscriptions are removed | Active Twitch event subscriptions; the bot removes them within about five minutes. |
+| overlay sources in OBS go blank | Switched-on widgets. Their browser sources stay in [OBS](/reference/integrations/obs) until you remove them. |
+| Twitch event subscriptions are removed | Active Twitch event subscriptions. |
 | Discord notifications stop | [Discord](/reference/integrations/discord) servers that receive your notifications. |
 | outbound webhooks stop sending | Switched-on [webhooks](/reference/integrations/webhooks-and-event-feeds). |
-| connected accounts are disconnected | The service connections saved for the channel. The line only counts them; the delete does not disconnect them. |
+| connected accounts are disconnected | The service connections saved for the channel. You connect them again after you bring the channel back. |
 
 ### Deletion limitations
 
@@ -155,13 +154,22 @@ For that, use [Your data and privacy](/reference/settings/your-data-and-privacy)
 
 ## Bring a deleted channel back
 
-You cannot bring a deleted channel back today, even though the dashboard offers it.
+You can bring a channel back for 30 days after you deleted it.
 If you own another channel, its **Delete this channel** card lists the channels you deleted in the last 30 days, each with a date and a **Bring the channel back** button.
-The bot refuses that button, and the channel stays deleted.
+If the deleted channel was your only one, the dashboard offers the same button after you sign in.
+Its settings and overlays are still there, but you connect your accounts again.
 
-If the deleted channel was your only one, you do not see that list at all.
-Signing in again does not bring the channel back either.
-After the date has passed, the channel drops off the list.
+### After the 30 days
+
+The channel drops off the list, and nobody can bring it back.
+Once a day the bot removes the channels whose 30 days are over, with their settings, chat records, viewer records and uploaded files.
+
+A few records stay: invoices, the consents people gave, privacy requests, and the platform's own access records.
+People who used the channel keep their own accounts and their other channels.
+A channel with a paid plan that still runs stays until that plan ends.
+
+Sign in with Twitch again to start a new, empty channel.
+A deleted YouTube or Kick channel starts again after you connect that account again.
 
 ## Troubleshooting
 
@@ -187,10 +195,6 @@ Lift it on [Banned people](/reference/moderation/bans-and-blocked-terms#unban-a-
 **Spotify stopped working after a reset.**
 The reset removed your Spotify app details.
 Choose **Reconnect** on the **Spotify** row of [Integrations](/reference/integrations/integrations-page) and enter both codes again.
-
-**You chose Bring the channel back, and the channel is still on the list.**
-The bot refused, and it does not always show an error.
-Trying again gives the same result.
 
 **A red line appears under the cards after you choose a button.**
 The bot refused the action, and the line says why.
