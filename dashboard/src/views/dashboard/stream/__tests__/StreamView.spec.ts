@@ -742,6 +742,7 @@ describe('where it goes', () => {
     expect(text()).toContain(
       i18n.global.t('dashboard.stream.platforms.disconnectStops.chat', { platform: 'Kick' }),
     );
+
     expect(disconnects()).toHaveLength(0);
 
     document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
@@ -755,7 +756,11 @@ describe('where it goes', () => {
     kickConnected();
 
     answers['/integrations/{provider}/disconnect'] = () => ({
-      error: { status: 'error', message: 'Connect another platform.', code: 'LAST_PLATFORM' },
+      error: {
+        status: 'error',
+        message: 'Connect another platform.',
+        code: 'LAST_PLATFORM',
+      },
       response: { status: 409, ok: false },
     });
 

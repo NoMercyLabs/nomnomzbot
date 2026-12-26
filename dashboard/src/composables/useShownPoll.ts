@@ -25,7 +25,7 @@ export function useShownPoll(
   running: MaybeRefOrGetter<Poll | null>,
   polls: MaybeRefOrGetter<readonly Poll[]>,
   open: Ref<boolean>,
-): ShownPoll {
+) {
   const shownId = ref<string | null>(null);
   const shown = computed<Poll | null>(
     () => toValue(running) ?? toValue(polls).find((poll) => poll.id === shownId.value) ?? null,
@@ -53,5 +53,5 @@ export function useShownPoll(
     shownId.value = null;
   }
 
-  return { shown, forget };
+  return { shown, forget } as const satisfies ShownPoll;
 }
