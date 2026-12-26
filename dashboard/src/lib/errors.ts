@@ -21,6 +21,7 @@ const selfExplainingCodes = new Set<string>(['PLAN_REQUIRED', 'QUOTA_EXCEEDED'])
 const translatedCodes = new Map<string, string>([
   ['CHANNEL_RESTORE_WINDOW_EXPIRED', 'frame.channel.deleted.windowOver'],
   ['NOTICE_ALREADY_READ', 'errors.noticeAlreadyClosed'],
+  ['LAST_PLATFORM', 'errors.lastPlatform'],
 ]);
 
 // Errors a screen has put into words. The default failure toast skips them, so one failure says one thing.

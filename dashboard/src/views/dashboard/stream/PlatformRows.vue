@@ -10,12 +10,14 @@
 -->
 <script setup lang="ts">
 // Where the stream info goes: Twitch is always there, Kick and YouTube connect from here, X Live is not built yet.
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useConnections, type IntegrationStatus } from '@/api/home';
+import { useDisconnectPlatform } from '@/api/integrations';
 import { useConnectIntegration } from '@/api/stream';
 import { platformScopeSets } from '@/api/vocabulary';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineFlow from '@/components/layout/InlineFlow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ProviderMark from '@/components/layout/ProviderMark.vue';
@@ -57,6 +59,24 @@ async function open(provider: string, scopeSetKey: string): Promise<void> {
 
   connectWindow(url);
 }
+
+// Kick is the platform that can be taken off here.
+const disconnect = useDisconnectPlatform(channelId);
+const disconnectAsked = ref(false);
+
+const disconnectStops = computed<string[]>(() =>
+  ['chat', 'commands', 'events', 'streamInfo'].map((part) =>
+    t(`dashboard.stream.platforms.disconnectStops.${part}`, { platform: platformName('kick') }),
+  ),
+);
+
+function disconnectKick(): void {
+  disconnect.mutate('kick', {
+    onSuccess: () => {
+      disconnectAsked.value = false;
+    },
+  });
+}
 </script>
 
 <template>
@@ -86,11 +106,24 @@ async function open(provider: string, scopeSetKey: string): Promise<void> {
             <ProviderMark :provider="target.provider" />
           </template>
           <template #trailing>
-            <StatusBadge
-              v-if="connectionOf(target.provider)?.connected"
-              tone="ok"
-              :label="t('dashboard.stream.platforms.connected')"
-            />
+            <div v-if="connectionOf(target.provider)?.connected" class="flex items-center gap-3">
+              <StatusBadge tone="ok" :label="t('dashboard.stream.platforms.connected')" />
+              <Button
+                v-if="target.provider === 'kick' && can('integration:write')"
+                type="button"
+                variant="outline"
+                size="sm"
+                data-disconnect="kick"
+                :aria-label="
+                  t('dashboard.stream.platforms.disconnectLabel', {
+                    platform: platformName(target.provider),
+                  })
+                "
+                @click="disconnectAsked = true"
+              >
+                {{ t('dashboard.stream.platforms.disconnect') }}
+              </Button>
+            </div>
             <div v-else class="flex items-center gap-3">
               <StatusBadge tone="off" :label="t('dashboard.stream.platforms.notConnected')" />
               <InlineFlow
@@ -130,5 +163,15 @@ async function open(provider: string, scopeSetKey: string): Promise<void> {
         </template>
       </SummaryRow>
     </RowGroup>
+    <ConfirmDialog
+      v-model:open="disconnectAsked"
+      :title="
+        t('dashboard.stream.platforms.disconnectTitle', { platform: platformName('kick') })
+      "
+      :consequences="disconnectStops"
+      :action="t('dashboard.stream.platforms.disconnect')"
+      :pending="disconnect.isPending.value"
+      @confirm="disconnectKick"
+    />
   </PanelCard>
 </template>

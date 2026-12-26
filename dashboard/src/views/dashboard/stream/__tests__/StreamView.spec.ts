@@ -730,7 +730,71 @@ describe('where it goes', () => {
     expect(connect?.body).toMatchObject({ scopeSetKey: 'kick.chat' });
     expect(assign).toHaveBeenCalledWith('https://id.kick.com/oauth?x=1');
   });
+
+  it('disconnects Kick only after it said what stops working', async () => {
+    kickConnected();
+    await open();
+
+    document.body.querySelector<HTMLButtonElement>('[data-disconnect="kick"]')?.click();
+    await settle();
+
+    expect(text()).toContain(en.dashboard.stream.platforms.disconnectStops.chat);
+    expect(disconnects()).toHaveLength(0);
+
+    document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
+    await settle();
+
+    expect(disconnects()).toHaveLength(1);
+    expect(disconnects()[0]?.pathParams).toMatchObject({ channelId: 'c1', provider: 'kick' });
+  });
+
+  it('says why Kick stays connected when it is the only platform', async () => {
+    kickConnected();
+
+    answers['/integrations/{provider}/disconnect'] = () => ({
+      error: { status: 'error', message: 'Connect another platform.', code: 'LAST_PLATFORM' },
+      response: { status: 409, ok: false },
+    });
+
+    await open();
+
+    document.body.querySelector<HTMLButtonElement>('[data-disconnect="kick"]')?.click();
+    await settle();
+    document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
+    await settle();
+
+    expect(document.querySelector('[data-confirm-error]')?.textContent?.trim())
+      .toBe(i18n.global.t('errors.lastPlatform'));
+  });
+
+  it('offers no disconnect without the right to change integrations', async () => {
+    kickConnected();
+    access.held = ['integration:read'];
+    await open();
+
+    expect(document.body.querySelector('[data-disconnect="kick"]')).toBeNull();
+  });
 });
+
+function kickConnected(): void {
+  answers['/integrations/status'] = () =>
+    ok([
+      {
+        provider: 'kick',
+        connected: true,
+        accountName: 'stoney_kick',
+        needsReauth: false,
+        grantedScopeSets: [],
+        capabilities: {},
+        loginOnly: false,
+      },
+    ]);
+}
+
+const disconnects = (): Call[] =>
+  calls.filter(
+    (call) => call.method === 'POST' && call.path.endsWith('/integrations/{provider}/disconnect'),
+  );
 
 describe('before you go live', () => {
   it('counts the rewards that are on and names the shield state', async () => {

@@ -65,6 +65,15 @@
         "connectAsk": "{platform} openen om te koppelen?",
         "connectLabel": "Koppel {platform}",
         "connectFailed": "De koppeling kon niet starten.",
+        "disconnect": "Ontkoppel",
+        "disconnectLabel": "Ontkoppel {platform}",
+        "disconnectTitle": "{platform} ontkoppelen?",
+        "disconnectStops": {
+          "chat": "De bot leest en schrijft niet meer in je {platform}-chat.",
+          "commands": "Je commando's werken niet meer in je {platform}-chat.",
+          "events": "Wat er op {platform} gebeurt komt niet meer bij de bot.",
+          "streamInfo": "Je stream-info gaat niet meer naar {platform}."
+        },
         "xlive": "X Live",
         "unavailable": "Nog niet beschikbaar"
       },
