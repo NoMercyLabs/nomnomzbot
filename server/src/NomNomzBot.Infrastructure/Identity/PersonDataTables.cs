@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using NomNomzBot.Domain.Identity.Enums;
+using static NomNomzBot.Infrastructure.Identity.ErasureOutcome;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -28,13 +29,13 @@ internal static class PersonDataTables
     private const string SubjectKey = "SubjectUserId";
     private const string ProviderColumn = "Provider";
 
-    // Why an erasure leaves a table alone for now.
-    private const string CountsOnly =
-        "It holds counts, choices or settings under the internal user id, no name.";
-    private const string AccessRecord =
-        "It says what the person may do on a channel, under the internal user id.";
-    private const string ModerationRecord = "A channel or the platform still uses it to moderate.";
-    private const string StillNamesThem = "It still holds an id, a name or words of the person.";
+    // Why an erasure keeps the rows, with the platform id and without names and words.
+    private const string ChannelProtection =
+        "A ban or a strike in a channel must not go away with an erasure.";
+    private const string PlatformProtection =
+        "A block on the whole platform must not go away with an erasure.";
+    private const string ConsentProof =
+        "It proves which choice was made and when it was withdrawn.";
 
     // Why an export leaves a table out.
     private const string StaffAction =
@@ -55,20 +56,22 @@ internal static class PersonDataTables
     public static readonly IReadOnlyList<PersonTable> All =
     [
         // ── Exported and erased ────────────────────────────────────────────────
-        new("AuthSessions")
+        new("AuthSessions", Nameless)
         {
             Keys = [UserKey],
             Texts = ["UserAgent"],
+            AlsoCleared = ["IpAddressCipher"],
+            ErasedBy = nameof(ErasureService),
             Channel = Broadcaster,
             Section = "AuthSessions",
         },
-        new("CatalogPurchases")
+        new("CatalogPurchases", Nameless)
         {
             Keys = ["BuyerUserId"],
             Texts = ["InputArgs"],
             Channel = Broadcaster,
         },
-        new("ChannelEvents")
+        new("ChannelEvents", Nameless)
         {
             Keys = [UserKey],
             Texts = ["Data"],
@@ -76,7 +79,7 @@ internal static class PersonDataTables
             Section = "ChannelEvents",
             Reader = nameof(ChannelEventPerson),
         },
-        new("ChatMessages")
+        new("ChatMessages", Deleted)
         {
             Keys = [UserKey],
             Platform = ProviderColumn,
@@ -92,26 +95,28 @@ internal static class PersonDataTables
             Channel = Broadcaster,
             Section = "ChatMessages",
         },
-        new("CommandUsages")
+        new("CommandUsages", Nameless)
         {
             Keys = [ViewerKey],
             Texts = ["ArgsSnapshot"],
             Channel = Broadcaster,
         },
-        new("ConsentRecords")
+        new("ConsentRecords", Kept)
         {
+            KeptBecause = ConsentProof,
+            ErasedBy = nameof(ErasureService),
             Keys = [SubjectKey],
             Channel = Broadcaster,
             Section = "Consents",
         },
-        new("CurrencyAccounts")
+        new("CurrencyAccounts", Nameless)
         {
             Keys = [ViewerKey],
             Names = ["ViewerTwitchUserId"],
             Channel = Broadcaster,
             Section = "CurrencyAccounts",
         },
-        new("CurrencyLedgerEntries")
+        new("CurrencyLedgerEntries", Nameless)
         {
             Keys = [ViewerKey],
             Names = ["ViewerTwitchUserId"],
@@ -119,22 +124,22 @@ internal static class PersonDataTables
             Channel = Broadcaster,
             Section = "CurrencyLedgerEntries",
         },
-        new("IntegrationConnections")
+        new("IntegrationConnections", Nameless)
         {
+            ErasedBy = nameof(ErasureService),
             Keys = ["ConnectedByUserId"],
             Names = ["ProviderAccountId", "ProviderAccountName"],
             Channel = Broadcaster,
             Section = "Connections",
-            LeftByErasure = ["ProviderAccountId", "ProviderAccountName"],
         },
-        new("LeaderboardOptOuts")
+        new("LeaderboardOptOuts", Nameless)
         {
             Keys = [ViewerKey],
             Names = ["ViewerTwitchUserId"],
             Channel = Broadcaster,
             Section = "LeaderboardOptOuts",
         },
-        new("LeaderboardSnapshots")
+        new("LeaderboardSnapshots", Nameless)
         {
             Keys = [SubjectKey],
             WrittenAt = "CapturedAt",
@@ -142,7 +147,7 @@ internal static class PersonDataTables
             Channel = Broadcaster,
             Section = "LeaderboardSnapshots",
         },
-        new("MediaShareRequests")
+        new("MediaShareRequests", Deleted)
         {
             Keys = ["RequesterUserId", "RequesterTwitchUserId"],
             Platform = ProviderColumn,
@@ -150,7 +155,7 @@ internal static class PersonDataTables
             Withheld = ["DecidedByUserId"],
             Channel = Broadcaster,
         },
-        new("ModerationQueueItems")
+        new("ModerationQueueItems", Deleted)
         {
             // A held line of someone the bot does not know has only the platform id.
             Keys = ["TargetUserId", "TargetTwitchUserId"],
@@ -160,7 +165,7 @@ internal static class PersonDataTables
             Withheld = ["ResolvedByUserId"],
             Channel = Broadcaster,
         },
-        new("Records")
+        new("Records", Deleted)
         {
             Keys = [UserKey],
             Platform = ProviderColumn,
@@ -168,7 +173,7 @@ internal static class PersonDataTables
             Channel = Broadcaster,
             Section = "Records",
         },
-        new("Redemptions")
+        new("Redemptions", Nameless)
         {
             Keys = [UserKey],
             WrittenAt = "RedeemedAt",
@@ -176,14 +181,14 @@ internal static class PersonDataTables
             Texts = ["UserInput"],
             Channel = Broadcaster,
         },
-        new("Services")
+        new("Services", Deleted)
         {
             Keys = [UserKey],
             Names = ["UserName"],
             Channel = Broadcaster,
             Section = "ConnectedServices",
         },
-        new("SupporterEvents")
+        new("SupporterEvents", Nameless)
         {
             Keys = ["SupporterUserId"],
             Names = ["SupporterDisplayName"],
@@ -192,7 +197,7 @@ internal static class PersonDataTables
             Withheld = ["PayloadJson"],
             Channel = Broadcaster,
         },
-        new("TtsApprovalQueueEntries")
+        new("TtsApprovalQueueEntries", Deleted)
         {
             // Provider is the speech engine here and in the usage records.
             Keys = ["RequestedByUserId", "RequestedByTwitchUserId"],
@@ -202,14 +207,14 @@ internal static class PersonDataTables
             Withheld = ["ReviewedByUserId"],
             Channel = Broadcaster,
         },
-        new("TtsUsageRecords")
+        new("TtsUsageRecords", Nameless)
         {
             Keys = [UserKey],
             Platform = "RequesterPlatform",
             Texts = ["Text"],
             Channel = Broadcaster,
         },
-        new("UserIdentities")
+        new("UserIdentities", Deleted)
         {
             Keys = [UserKey],
             OwnId = "ProviderUserId",
@@ -221,7 +226,7 @@ internal static class PersonDataTables
                 "ProviderAvatarUrl",
             ],
         },
-        new("Users")
+        new("Users", Nameless)
         {
             Reader = nameof(ErasureService),
             Names =
@@ -238,49 +243,50 @@ internal static class PersonDataTables
             Section = "Profile",
             LeftByErasure = ["TwitchUserId"],
         },
-        new("UserTtsVoices")
+        new("UserTtsVoices", Deleted)
         {
             Keys = [UserKey],
             Platform = ProviderColumn,
             WrittenAt = "UpdatedAt",
             Channel = Broadcaster,
         },
-        new("ViewerAgeConsents")
+        new("ViewerAgeConsents", Nameless)
         {
             Keys = [ViewerKey],
             Names = ["ViewerTwitchUserId"],
             Channel = Broadcaster,
             Section = "ViewerAgeConsents",
         },
-        new("ViewerData")
+        new("ViewerData", Deleted)
         {
             Keys = [ViewerKey],
             Texts = ["Value"],
             Channel = Broadcaster,
             Section = "ViewerData",
         },
-        new("ViewerProfiles")
+        new("ViewerProfiles", Nameless)
         {
+            AlsoCleared = ["IsLurking"],
             Keys = [ViewerKey],
             Names = ["ViewerTwitchUserId", "UsernameSnapshot", "DisplayNameSnapshot"],
             Channel = Broadcaster,
             Section = "ViewerProfiles",
         },
-        new("VoiceTranscriptSegments")
+        new("VoiceTranscriptSegments", Deleted)
         {
             Reader = nameof(OwnerSpeechRows),
             Texts = ["Text"],
             Channel = Broadcaster,
             Section = "SpokenPhrases",
         },
-        new("WatchStreaks")
+        new("WatchStreaks", Deleted)
         {
             Keys = [UserKey],
             Names = ["UserDisplayName"],
             Channel = Broadcaster,
         },
         // Only the phrases that the owner of a channel said out loud; the other rows wait for WP-IAM-10.
-        new("EventJournals")
+        new("EventJournals", Nameless)
         {
             Reader = nameof(OwnerSpeechRows),
             Names = ["ActorUserId", "ActorExternalUserId", "OnBehalfOfUserId"],
@@ -290,136 +296,153 @@ internal static class PersonDataTables
             LeftByErasure = ["ActorUserId", "ActorExternalUserId", "OnBehalfOfUserId"],
         },
         // ── Erased, with nothing to export ─────────────────────────────────────
-        new("CryptoKeys")
+        new("CryptoKeys", Deleted)
         {
             Reader = nameof(ErasureService),
             Channel = Broadcaster,
             NotExported = "It holds only secret keys.",
         },
-        new("OutboundWebhookDeliveries")
+        new("OutboundWebhookDeliveries", Deleted)
         {
             Reader = nameof(OwnerSpeechRows),
             Texts = ["RenderedBody"],
             Channel = Broadcaster,
             NotExported = "It holds a second copy of the phrases that are in SpokenPhrases.",
         },
-        new("RefreshTokens")
+        new("RefreshTokens", Nameless)
         {
+            ErasedBy = nameof(ErasureService),
             Keys = [UserKey],
             NotExported = "It holds only credential hashes; the session facts are in AuthSessions.",
         },
-        // ── Exported, not erased yet ───────────────────────────────────────────
-        NotErased("ChannelCommunityStandings", CountsOnly, Broadcaster, UserKey),
-        NotErased("ChannelLowTrustStatuses", ModerationRecord, Broadcaster, "TwitchUserId") with
+        // ── Exported as plain rows ─────────────────────────────────────────────
+        Exported("ChannelCommunityStandings", Deleted, Broadcaster, UserKey),
+        Exported("ChannelLowTrustStatuses", Kept, Broadcaster, "TwitchUserId") with
         {
             WrittenAt = "UpdatedAt",
         },
-        NotErased("ChannelMemberships", AccessRecord, Broadcaster, UserKey) with
+        Exported("ChannelMemberships", Deleted, Broadcaster, UserKey) with
         {
             Withheld = ["GrantedByUserId"],
         },
-        NotErased("ChannelModerationStandings", ModerationRecord, Broadcaster, UserKey) with
+        Exported("ChannelModerationStandings", Kept, Broadcaster, UserKey) with
         {
             Platform = ProviderColumn,
             WrittenAt = "UpdatedAt",
             Texts = ["Reason"],
             Withheld = ["CreatedByUserId"],
         },
-        NotErased("ChannelModerators", AccessRecord, ChannelColumn, UserKey) with
+        Exported("ChannelModerators", Deleted, ChannelColumn, UserKey) with
         {
             Withheld = ["GrantedByUserId"],
         },
-        NotErased("ChatPollVotes", StillNamesThem, Broadcaster, "VoterUserId") with
+        Exported("ChatPollVotes", Deleted, Broadcaster, "VoterUserId") with
         {
             Platform = "VoterProvider",
             WrittenAt = "VotedAt",
         },
-        NotErased("ChatterAssignedColors", StillNamesThem, Broadcaster, UserKey) with
+        Exported("ChatterAssignedColors", Deleted, Broadcaster, UserKey) with
         {
             Platform = ProviderColumn,
         },
-        NotErased("CommandCooldownStates", CountsOnly, Broadcaster, UserKey),
-        NotErased("FavoriteEmotes", CountsOnly, channel: null, UserKey),
-        NotErased("FollowBotBlocks", ModerationRecord, Broadcaster, "SubjectPlatformUserId") with
+        Exported("CommandCooldownStates", Deleted, Broadcaster, UserKey),
+        Exported("FavoriteEmotes", Deleted, channel: null, UserKey),
+        Exported("FollowBotBlocks", Kept, Broadcaster, "SubjectPlatformUserId") with
         {
             Names = ["SubjectUsername"],
         },
-        NotErased("GamePlays", CountsOnly, Broadcaster, "PlayerUserId"),
-        NotErased("GiveawayEntries", StillNamesThem, Broadcaster, ViewerKey) with
+        Exported("GamePlays", Deleted, Broadcaster, "PlayerUserId"),
+        Exported("GiveawayEntries", Deleted, Broadcaster, ViewerKey) with
         {
             Names = ["ProviderUserId", "ViewerTwitchUserId"],
         },
-        NotErased("GiveawayWinners", StillNamesThem, Broadcaster, ViewerKey) with
+        // The giveaway still shows that there was a winner.
+        Exported("GiveawayWinners", Nameless, Broadcaster, ViewerKey) with
         {
             Names = ["ProviderUserId", "ViewerTwitchUserId"],
         },
-        NotErased("IamPrincipals", AccessRecord, channel: null, UserKey) with
+        // The audit log points at it, so the row stays.
+        Exported("IamPrincipals", Nameless, channel: null, UserKey) with
         {
             Names = ["Name"],
+            AlsoCleared = [UserKey, "EmailCipher", "IsActive"],
         },
-        NotErased("JarContributions", CountsOnly, "SourceBroadcasterId", "ContributorUserId") with
+        // The amounts stay, so the balance of the jar still adds up.
+        Exported("JarContributions", Nameless, "SourceBroadcasterId", "ContributorUserId") with
         {
+            AlsoCleared = ["ContributorUserId"],
             Withheld = ["ActorUserId"],
         },
-        NotErased("MassBanBatchTarget", ModerationRecord, channel: null, "TwitchUserId") with
+        Exported("MassBanBatchTarget", Kept, channel: null, "TwitchUserId") with
         {
             WrittenAt = null,
             Texts = ["Reason"],
         },
-        NotErased("MessageActivityDailies", CountsOnly, Broadcaster, ViewerKey),
-        NotErased("ModerationEscalationStates", ModerationRecord, Broadcaster, SubjectKey) with
+        Exported("MessageActivityDailies", Deleted, Broadcaster, ViewerKey),
+        Exported("ModerationEscalationStates", Kept, Broadcaster, SubjectKey) with
         {
             Names = ["SubjectTwitchUserId"],
+            LeftByErasure = ["SubjectTwitchUserId"],
         },
-        NotErased("ModerationHistoryEntries", ModerationRecord, Broadcaster, SubjectKey) with
+        Exported("ModerationHistoryEntries", Kept, Broadcaster, SubjectKey) with
         {
             Names = ["SubjectTwitchUserId"],
+            LeftByErasure = ["SubjectTwitchUserId"],
             Texts = ["Reason"],
             Withheld = ["ModeratorUserId", "ModeratorTwitchUserId", "ModeratorDisplayName"],
         },
-        NotErased("NetworkBlocks", ModerationRecord, channel: null, "TargetUserId") with
+        Exported("NetworkBlocks", Kept, channel: null, "TargetUserId") with
         {
+            KeptBecause = PlatformProtection,
             Names = ["TargetTwitchUserId", "TargetDisplayName"],
+            LeftByErasure = ["TargetTwitchUserId"],
             Texts = ["Reason", "Justification"],
             Withheld = ["AppliedByPrincipalId", "LiftedByPrincipalId"],
         },
-        NotErased(
+        Exported(
             "NetworkNukeBatches",
-            ModerationRecord,
+            Kept,
             "OriginBroadcasterId",
             "TargetUserId",
             "TargetTwitchUserId"
         ) with
         {
+            KeptBecause = PlatformProtection,
             Names = ["TargetDisplayName"],
             Texts = ["Reason"],
             Withheld = ["InitiatedByUserId", "RevertedByUserId"],
         },
-        NotErased("PermitGrants", AccessRecord, Broadcaster, UserKey) with
+        Exported("PermitGrants", Deleted, Broadcaster, UserKey) with
         {
             Texts = ["Reason"],
             Withheld = ["GrantedByUserId"],
         },
-        NotErased("PipelineExecutions", CountsOnly, Broadcaster, "TriggeredByUserId") with
+        // The channel counts its runs. The error and the step log can repeat the person's name and words.
+        Exported("PipelineExecutions", Nameless, Broadcaster, "TriggeredByUserId") with
         {
+            AlsoCleared = ["TriggeredByUserId", "ErrorMessage", "StepLogsJson"],
             Withheld = ["ErrorMessage", "StepLogsJson"],
         },
-        NotErased("PipelineRunStates", StillNamesThem, Broadcaster, "TriggeredByUserId") with
+        Exported("PipelineRunStates", Nameless, Broadcaster, "TriggeredByUserId") with
         {
             Names = ["TriggeredByDisplayName"],
+            AlsoCleared = ["VariablesJson", "CursorJson", "DefinitionJson"],
             Withheld = ["VariablesJson", "CursorJson", "DefinitionJson"],
         },
-        NotErased("Quotes", StillNamesThem, Broadcaster, UserKey) with
+        // The words of a quote belong to the channel.
+        Exported("Quotes", Nameless, Broadcaster, UserKey) with
         {
             Names = ["QuotedDisplayName"],
             Texts = ["Text"],
+            LeftByErasure = ["Text"],
+            AlsoCleared = [UserKey],
             Withheld = ["CreatedByUserId"],
         },
-        NotErased("RaidAssessments", ModerationRecord, Broadcaster, "RaiderTwitchUserId") with
+        Exported("RaidAssessments", Deleted, Broadcaster, "RaiderTwitchUserId") with
         {
             Names = ["RaiderLogin", "RaiderDisplayName"],
         },
-        NotErased("RaidWaveMembers", ModerationRecord, channel: null, "PlatformUserId") with
+        Exported("RaidWaveMembers", Kept, channel: null, "PlatformUserId") with
         {
             Platform = ProviderColumn,
             PlatformParent = "Wave",
@@ -427,16 +450,16 @@ internal static class PersonDataTables
             Texts = ["Sample"],
             Withheld = ["ReleasedBy"],
         },
-        NotErased("SecurityNotices", AccessRecord, Broadcaster, "TargetUserId") with
+        Exported("SecurityNotices", Deleted, Broadcaster, "TargetUserId") with
         {
             Texts = ["Summary", "Reason"],
             Withheld = ["AcknowledgedByUserId", "ActorPrincipalId"],
         },
-        NotErased("SongRequestQueueItems", StillNamesThem, Broadcaster, "RequesterUserId") with
+        Exported("SongRequestQueueItems", Deleted, Broadcaster, "RequesterUserId") with
         {
             Names = ["OwnerKey"],
         },
-        NotErased("SpamDetections", ModerationRecord, Broadcaster, "SubjectPlatformUserId") with
+        Exported("SpamDetections", Kept, Broadcaster, "SubjectPlatformUserId") with
         {
             Platform = ProviderColumn,
             Names = ["SubjectDisplayName"],
@@ -444,44 +467,44 @@ internal static class PersonDataTables
             // The matched form and the signals show how the filter caught the message.
             Withheld = ["Skeleton", "Signals", "ConfirmedByUserId", "OverturnedByUserId"],
         },
-        NotErased("UnbanAppeals", ModerationRecord, Broadcaster, "RequesterTwitchId") with
+        // Twitch keeps the appeal itself; the row is only the bot's own look at it.
+        Exported("UnbanAppeals", Deleted, Broadcaster, "RequesterTwitchId") with
         {
             Names = ["RequesterLogin"],
             Texts = ["Text"],
         },
-        NotErased("UserModerationHistories", ModerationRecord, Broadcaster, SubjectKey) with
+        Exported("UserModerationHistories", Kept, Broadcaster, SubjectKey) with
         {
             Names = ["SubjectTwitchUserId"],
+            LeftByErasure = ["SubjectTwitchUserId"],
         },
-        NotErased("UserTrustScores", ModerationRecord, Broadcaster, SubjectKey) with
+        Exported("UserTrustScores", Kept, Broadcaster, SubjectKey) with
         {
             Names = ["SubjectTwitchUserId"],
+            LeftByErasure = ["SubjectTwitchUserId"],
         },
-        NotErased("ViewerEngagementDailies", CountsOnly, Broadcaster, ViewerKey),
-        NotErased("ViewerEngagementStates", StillNamesThem, Broadcaster, ViewerKey) with
+        Exported("ViewerEngagementDailies", Deleted, Broadcaster, ViewerKey),
+        Exported("ViewerEngagementStates", Deleted, Broadcaster, ViewerKey) with
         {
             Names = ["ViewerTwitchUserId"],
         },
-        NotErased(
-            "ViewerReports",
-            ModerationRecord,
-            Broadcaster,
-            "ReportedUserId",
-            "ReporterUserId"
-        ) with
+        Exported("ViewerReports", Kept, Broadcaster, "ReportedUserId", "ReporterUserId") with
         {
             Names = ["ReportedTwitchUserId"],
+            LeftByErasure = ["ReportedTwitchUserId"],
             Texts = ["Reason"],
             // The reporter's words can give the reporter away.
             Withheld = ["Reason", "ResolvedByUserId"],
         },
-        NotErased("WatchSessions", CountsOnly, Broadcaster, ViewerKey),
-        NotErased("WidgetGalleryItems", StillNamesThem, channel: null, "SubmitterUserId") with
+        Exported("WatchSessions", Deleted, Broadcaster, ViewerKey),
+        // Channels use the item, so it stays without its author.
+        Exported("WidgetGalleryItems", Nameless, channel: null, "SubmitterUserId") with
         {
+            AlsoCleared = ["SubmitterUserId"],
             Names = ["SubmitterTwitchUserId", "SubmitterDisplayNameSnapshot"],
             Withheld = ["ReviewedByUserId"],
         },
-        NotErased("YouTubeLiveChatBans", ModerationRecord, Broadcaster, "BannedChannelId") with
+        Exported("YouTubeLiveChatBans", Kept, Broadcaster, "BannedChannelId") with
         {
             OnlyPlatform = AuthEnums.Platform.YouTube,
         },
@@ -635,29 +658,40 @@ internal static class PersonDataTables
 
     /// <summary>The tables whose export section is the plain rows, one entity type per table, by table name.</summary>
     public static IReadOnlyList<IEntityType> PlainSections(IModel model) =>
+        Where(model, entry => entry is { IsExported: true, Section: null });
+
+    /// <summary>The tables that <see cref="PersonTableEraser"/> erases by their outcome alone, by table name.</summary>
+    public static IReadOnlyList<IEntityType> PlainlyErased(IModel model) =>
+        Where(model, entry => entry is { Keys.Count: > 0, Reader: null, ErasedBy: null });
+
+    private static IReadOnlyList<IEntityType> Where(IModel model, Func<PersonTable, bool> wanted) =>
         [
             .. model
                 .GetEntityTypes()
                 .Where(entityType =>
                     entityType.GetTableName() is { } table
                     && ByName.TryGetValue(table, out PersonTable? entry)
-                    && entry is { IsExported: true, Section: null }
+                    && wanted(entry)
                 )
                 .DistinctBy(entityType => entityType.GetTableName())
                 .OrderBy(entityType => entityType.GetTableName(), StringComparer.Ordinal),
         ];
 
-    private static PersonTable NotErased(
+    private static PersonTable Exported(
         string table,
-        string reason,
+        ErasureOutcome outcome,
         string? channel,
         params string[] keys
     ) =>
-        new(table)
+        new(table, outcome)
         {
             Keys = keys,
             Channel = channel,
-            NotErasedYet = reason,
+            KeptBecause = outcome switch
+            {
+                Kept => ChannelProtection,
+                _ => null,
+            },
         };
 
     private static PersonTable Neither(
@@ -666,11 +700,11 @@ internal static class PersonDataTables
         string? channel,
         params string[] columns
     ) =>
-        new(table)
+        new(table, Kept)
         {
             Withheld = columns,
             Channel = channel,
             NotExported = reason,
-            NotErasedYet = reason,
+            KeptBecause = reason,
         };
 }

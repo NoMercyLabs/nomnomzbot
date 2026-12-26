@@ -14,7 +14,7 @@ using NomNomzBot.Domain.Identity.Enums;
 namespace NomNomzBot.Infrastructure.Identity;
 
 /// <summary>One table that holds data of a person: how a row is matched to them, and what export and erasure do.</summary>
-internal sealed record PersonTable(string Table)
+internal sealed record PersonTable(string Table, ErasureOutcome Outcome)
 {
     /// <summary>
     /// The columns that say whose row it is: a Guid is the bot's own user, a string is the id on a platform. Empty
@@ -60,15 +60,23 @@ internal sealed record PersonTable(string Table)
     /// <summary>Why the export leaves the table out; null when it is exported.</summary>
     public string? NotExported { get; init; }
 
-    /// <summary>Why the erasure leaves the table alone for now; null when it is erased.</summary>
-    public string? NotErasedYet { get; init; }
+    /// <summary>Why the rows stay, for a table that keeps them.</summary>
+    public string? KeptBecause { get; init; }
 
-    /// <summary>The named columns that an erasure leaves filled for now, in a table that it does erase.</summary>
+    /// <summary>The columns of <see cref="Names"/> and <see cref="Texts"/> that an erasure leaves filled.</summary>
     public IReadOnlyList<string> LeftByErasure { get; init; } = [];
+
+    /// <summary>The columns that an erasure empties next to the names, the words and the platform ids.</summary>
+    public IReadOnlyList<string> AlsoCleared { get; init; } = [];
+
+    /// <summary>The type that erases the rows when <see cref="PersonTableEraser"/> alone does not cover them.</summary>
+    public string? ErasedBy { get; init; }
 
     public bool IsExported => NotExported is null;
 
-    public bool IsErased => NotErasedYet is null;
+    /// <summary>The columns that an erasure empties in a row that stays.</summary>
+    public IEnumerable<string> ClearedColumns =>
+        Names.Concat(Texts).Concat(AlsoCleared).Except(LeftByErasure);
 
     /// <summary>
     /// A column stays out of the export when it names another person (an actor or moderator id; the person's own id

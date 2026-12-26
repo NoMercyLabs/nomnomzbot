@@ -123,6 +123,18 @@ public sealed partial class PersonDataTablesTests : IDisposable
     }
 
     [Fact]
+    public void Every_table_that_keeps_its_rows_says_why_and_every_other_one_says_nothing()
+    {
+        PersonDataTables
+            .All.Where(entry =>
+                (entry.Outcome == ErasureOutcome.Kept) == string.IsNullOrEmpty(entry.KeptBecause)
+            )
+            .Select(entry => entry.Table)
+            .Should()
+            .BeEmpty();
+    }
+
+    [Fact]
     public void The_list_names_only_tables_and_columns_that_exist()
     {
         Dictionary<string, List<IProperty>> columns = ColumnsByTable();
@@ -136,6 +148,7 @@ public sealed partial class PersonDataTablesTests : IDisposable
                 .Concat(entry.Texts)
                 .Concat(entry.Withheld)
                 .Concat(entry.LeftByErasure)
+                .Concat(entry.AlsoCleared)
                 .Append(entry.Channel)
                 .Append(entry.OwnId)
                 .Append(entry.PlatformParent is null ? entry.Platform : null)

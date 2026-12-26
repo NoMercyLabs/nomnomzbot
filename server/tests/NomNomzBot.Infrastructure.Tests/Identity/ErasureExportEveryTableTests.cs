@@ -188,7 +188,7 @@ public sealed class ErasureExportEveryTableTests : IDisposable
     public async Task Erasure_reaches_every_table_the_list_calls_erased_and_leaves_nothing_of_the_person_there()
     {
         await using AppDbContext db = NewDbContext();
-        List<IEntityType> tables = KeyedTables(db, entry => entry.IsErased);
+        List<IEntityType> tables = KeyedTables(db, _ => true);
         await SeedAsync(tables);
 
         Result<ErasureRequestDto> erased = await Service(db)
@@ -199,11 +199,32 @@ public sealed class ErasureExportEveryTableTests : IDisposable
         audit
             .TablesAffected.Should()
             .BeEquivalentTo(
-                PersonDataTables
-                    .All.Where(entry => entry.IsErased && entry.Reader != nameof(OwnerSpeechRows))
-                    .Select(entry => entry.Table),
+                tables
+                    .Where(table =>
+                        PersonDataTables.Of(table)
+                            is { Outcome: ErasureOutcome.Deleted }
+                                or { ErasedBy: not null }
+                        || PersonTableEraser.ColumnsOf(table).Count > 0
+                    )
+                    .Select(table => table.GetTableName()!)
+                    .Concat(["Users", "CryptoKeys"]),
                 "the erasure and the list name the same tables"
             );
+        tables
+            .Where(table => PersonDataTables.Of(table).Outcome == ErasureOutcome.Deleted)
+            .Where(table => CountOf(table, SubjectUser) > 0)
+            .Select(table => table.GetTableName())
+            .Should()
+            .BeEmpty("the list says these rows go");
+        tables
+            .Where(table =>
+                PersonDataTables.Of(table)
+                    is { Outcome: ErasureOutcome.Kept, KeptBecause: not null }
+                && CountOf(table, SubjectUser) == 0
+            )
+            .Select(table => table.GetTableName())
+            .Should()
+            .BeEmpty("a ban must not go away with an erasure");
         List<string> stillHeld =
         [
             .. from table in tables
@@ -211,6 +232,7 @@ public sealed class ErasureExportEveryTableTests : IDisposable
             from column in entry.Names.Concat(entry.Texts).Concat(entry.Keys)
             where
                 !entry.LeftByErasure.Contains(column)
+                && !(entry.Outcome == ErasureOutcome.Kept && entry.Keys.Contains(column))
                 && table.GetProperty(column).ClrType == typeof(string)
                 && CountRows(entry.Table, column, SubjectMarker, PlatformIdOf(SubjectUser)) > 0
             select $"{entry.Table}.{column}",

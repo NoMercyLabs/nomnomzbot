@@ -599,8 +599,11 @@ public sealed class ErasureServiceTests
 
         NomNomzBot.Domain.Economy.Entities.CurrencyAccount subjectAccount = await h
             .Db.CurrencyAccounts.IgnoreQueryFilters()
+            .AsNoTracking()
             .SingleAsync(a => a.ViewerUserId == SubjectUser);
         subjectAccount.ViewerTwitchUserId.Should().NotBe("tw-subject");
+        // The erasure writes past the tracked seed rows, so the reads below must come from the store.
+        h.Db.ChangeTracker.Clear();
         NomNomzBot.Domain.Economy.Entities.CurrencyAccount otherAccount = await h
             .Db.CurrencyAccounts.IgnoreQueryFilters()
             .SingleAsync(a => a.ViewerUserId == OtherUser);
