@@ -123,6 +123,12 @@ public sealed partial class PlaybackDirector : IDisposable
         await _gate.WaitAsync(ct);
         try
         {
+            if (input is RequesterErased erased)
+            {
+                ForgetRequester(erased.PersonId);
+                return PlaybackInputOutcome.Applied;
+            }
+
             input = AsRequestedCopy(input);
             await RestoreVolumeAsync(input, ct);
             await ObserveHeldRecoveryAsync(input, ct);

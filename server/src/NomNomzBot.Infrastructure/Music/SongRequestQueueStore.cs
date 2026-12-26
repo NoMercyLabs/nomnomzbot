@@ -74,6 +74,9 @@ public interface ISongRequestQueueStore
     /// <summary>Records (or clears, with null) the request that is playing right now.</summary>
     void SetPlayingRequest(string broadcasterId, SongRequestEntry? entry);
 
+    /// <summary>Clears the in-flight and the playing request of this person in every channel.</summary>
+    void ForgetRequester(Guid personId);
+
     /// <summary>
     /// Marks a track the provider already holds in its own queue as retracted. Spotify has no call to delete
     /// from its queue, so the only way to honour a retraction is to skip the track when it starts. The marker
@@ -204,6 +207,22 @@ public sealed class SongRequestQueueStore : ISongRequestQueueStore
             _playingRequests.TryRemove(broadcasterId, out _);
         else
             _playingRequests[broadcasterId] = entry;
+    }
+
+    public void ForgetRequester(Guid personId)
+    {
+        ForgetIn(_inFlight, personId);
+        ForgetIn(_playingRequests, personId);
+    }
+
+    private static void ForgetIn(
+        ConcurrentDictionary<string, SongRequestEntry> requests,
+        Guid personId
+    )
+    {
+        foreach (KeyValuePair<string, SongRequestEntry> request in requests)
+            if (request.Value.RequesterUserId == personId)
+                requests.TryRemove(request);
     }
 
     public string? GetLastEngine(string broadcasterId) =>

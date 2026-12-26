@@ -75,3 +75,6 @@ public sealed record OutputDetached : PlaybackInput;
 
 /// <summary>The <see cref="PlaybackStateKind.Starting"/> deadline passed.</summary>
 public sealed record StartTimeout : PlaybackInput;
+
+/// <summary>A person was erased: their songs keep their place, without the name. Moves no state.</summary>
+public sealed record RequesterErased(Guid PersonId) : PlaybackInput;

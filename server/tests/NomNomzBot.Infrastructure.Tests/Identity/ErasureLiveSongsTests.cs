@@ -19,12 +19,14 @@ using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Music.Entities;
+using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Integrations;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Music;
 using NSubstitute;
+using static NomNomzBot.Infrastructure.Tests.Music.PlaybackDirectorTestKit;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -112,6 +114,104 @@ public sealed class ErasureLiveSongsTests
         (await RefundsAsync(people)).Should().Equal(60, 150);
     }
 
+    [Fact]
+    public async Task The_playing_song_of_the_person_plays_on_without_a_name()
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        SongRequestQueueStore store = new();
+        await SeedQueueAsync(people, store, mine: 0, myOther: 0);
+        FakeEngine spotify = await PlayAsync(store, MySong);
+        store.SetPlayingRequest(Channel, Entry(MySong, PersonName, 0, people.TwitchPerson));
+        store.SetInFlight(Channel, Entry(MySong, PersonName, 0, people.TwitchPerson));
+        int calls = spotify.Calls.Count;
+
+        await ErasureOver(people, store, failingSync: 0).RequestErasureAsync(RequestFor(people));
+
+        PlaybackState state = StateOf(store);
+        state.Kind.Should().Be(PlaybackStateKind.Playing);
+        state.Item!.Uri.Should().Be(MySong);
+        state.Item.ToString().Should().NotContain(PersonName);
+        state.Item.RequesterUserId.Should().BeNull();
+        store.GetPlayingRequest(Channel).Should().BeNull();
+        store.GetInFlight(Channel).Should().BeNull();
+        spotify.Calls.Count.Should().Be(calls);
+    }
+
+    [Fact]
+    public async Task Previous_brings_the_song_back_but_not_the_name()
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        SongRequestQueueStore store = new();
+        await SeedQueueAsync(people, store, mine: 0, myOther: 0);
+        FakeEngine spotify = await PlayAsync(store, MySong);
+        await spotify.EmitAsync(new TrackEnded(EngineKind.Spotify, MySong));
+        await spotify.EmitAsync(Playing(TheirSong));
+        await ErasureOver(people, store, failingSync: 0).RequestErasureAsync(RequestFor(people));
+
+        await DirectorRig
+            .Of(store)
+            .Registry.SendAsync(SharedPlatformIdFixture.Channel, new OwnerPrevious());
+
+        StateOf(store).Item!.Uri.Should().Be(MySong);
+        StateOf(store).Item!.ToString().Should().NotContain(PersonName);
+        store
+            .GetOrCreate(Channel)
+            .GetSnapshot()
+            .Select(row => (row.Item.TrackUri, row.Item.RequestedBy, row.OwnerKey))
+            .Should()
+            .Equal((MySong, "", ""), (TheirSong, "someone", "someone"));
+    }
+
+    [Fact]
+    public async Task A_refused_request_of_the_person_cannot_be_permitted_any_more()
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        SongRequestQueueStore store = new();
+        RefusedSongRequestStore refused = new();
+        refused.Remember(Channel, RefusedFrom(AuthEnums.Platform.Twitch, PersonName));
+        refused.Remember(Channel, RefusedFrom(AuthEnums.Platform.Kick, "Kick Person"));
+
+        await ErasureOver(people, store, failingSync: 0, refused)
+            .RequestErasureAsync(RequestFor(people));
+
+        refused.Take(Channel, PersonName).Should().BeNull();
+        refused.Take(Channel, "Kick Person")!.RequestedBy.Should().Be("Kick Person");
+    }
+
+    private static RefusedSongRequest RefusedFrom(string platform, string name) =>
+        new(
+            name,
+            SharedPlatformIdFixture.SharedId,
+            platform,
+            new()
+            {
+                TrackName = "Long song",
+                Artist = "Artist",
+                Album = "Album",
+                TrackUri = MySong,
+                Provider = "spotify",
+            },
+            "TRACK_TOO_LONG"
+        );
+
+    private static async Task<FakeEngine> PlayAsync(SongRequestQueueStore store, string uri)
+    {
+        DirectorRig rig = DirectorRig.Of(store);
+        await rig.Registry.SendAsync(SharedPlatformIdFixture.Channel, new OutputAttached());
+        FakeEngine spotify = rig.Engines.EngineOf(
+            SharedPlatformIdFixture.Channel,
+            EngineKind.Spotify
+        );
+        await spotify.EmitAsync(Playing(uri));
+        return spotify;
+    }
+
+    private static EngineReport Playing(string uri) =>
+        new(EngineKind.Spotify, uri, true, 1_000, 200_000);
+
+    private static PlaybackState StateOf(SongRequestQueueStore store) =>
+        DirectorRig.Of(store).Registry.StateOf(SharedPlatformIdFixture.Channel);
+
     private static RequestErasureRequest RequestFor(SharedPlatformIdFixture people) =>
         new(people.TwitchPerson, null, "self_service", "deployment");
 
@@ -143,7 +243,8 @@ public sealed class ErasureLiveSongsTests
     private static ErasureService ErasureOver(
         SharedPlatformIdFixture people,
         SongRequestQueueStore store,
-        int failingSync
+        int failingSync,
+        RefusedSongRequestStore? refused = null
     )
     {
         MusicService music = new(
@@ -164,7 +265,16 @@ public sealed class ErasureLiveSongsTests
             DirectorRig.Of(store).Registry,
             DirectorRig.Of(store).Registry
         );
-        return people.Erasure(TimeProvider.System, new PersonLiveSongs(music, people.Db));
+        return people.Erasure(
+            TimeProvider.System,
+            new PersonLiveSongs(
+                music,
+                people.Db,
+                store,
+                DirectorRig.Of(store).Registry,
+                refused ?? new()
+            )
+        );
     }
 
     private static IEnumerable<string> LiveUris(SongRequestQueueStore store) =>

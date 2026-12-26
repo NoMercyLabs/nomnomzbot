@@ -59,8 +59,22 @@ public sealed class SongRequestPlaybackQueue(FairQueue<SongRequestEntry> queue) 
         queue.MoveToFront(queue.Count - 1);
     }
 
+    public void ForgetRequester(Guid personId)
+    {
+        List<KeyValuePair<string, SongRequestEntry>> theirs =
+        [
+            .. _removed.Where(row => row.Value.RequesterUserId == personId),
+        ];
+        foreach ((string id, SongRequestEntry entry) in theirs)
+        {
+            _removed.Remove(id);
+            SongRequestEntry nameless = entry with { RequestedBy = "", RequesterUserId = null };
+            _removed[IdOf(nameless)] = nameless;
+        }
+    }
+
     internal static string IdOf(SongRequestEntry entry) =>
-        entry.Code.Length > 0 ? entry.Code : $"{entry.TrackUri}|{entry.RequestedBy}";
+        PlaybackItem.RowId(entry.Code, entry.TrackUri, entry.RequestedBy);
 
     private static PlaybackItem ToItem(SongRequestEntry entry, string ownerKey) =>
         new(
@@ -72,7 +86,8 @@ public sealed class SongRequestPlaybackQueue(FairQueue<SongRequestEntry> queue) 
             [entry.Artist],
             entry.ImageUrl,
             entry.DurationMs,
-            entry.RequestedBy
+            entry.RequestedBy,
+            entry.RequesterUserId
         );
 
     private static SongRequestEntry ToEntry(PlaybackItem item) =>
@@ -84,7 +99,7 @@ public sealed class SongRequestPlaybackQueue(FairQueue<SongRequestEntry> queue) 
             item.DurationMs,
             item.RequestedBy ?? "",
             0,
-            null,
+            item.RequesterUserId,
             item.Id
         );
 }
