@@ -311,10 +311,11 @@ function alertFrom(type: AlertType, event: Payload): Alert {
     event.supporterDisplayName ||
     event.displayName ||
     event.user;
+  const userId = event.userId ?? event.fromUserId ?? event.gifterId;
 
   return {
     user: textOf(user) || 'Someone',
-    person: personKey(textOf(event.provider), textOf(event.userId ?? event.fromUserId ?? event.gifterId)),
+    person: personKey(textOf(event.provider), textOf(userId)),
     amount,
     money: `${amount.toFixed(2)} ${textOf(event.currency)}`.trim(),
     tier: tierText(textOf(event.tier)),

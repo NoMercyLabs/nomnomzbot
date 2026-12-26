@@ -83,14 +83,11 @@ public sealed class ChatWidgetRemovalTombstoneTests
     }
 
     [Theory]
-    [InlineData("chat_box", "clearPerson")] // shared by the purge and the retract
-    [InlineData("chat_overlay", "onUserMessagesCleared")]
-    public void A_purged_chatter_is_remembered_before_the_drawn_lines_are_filtered(
-        string widget,
-        string function
-    )
+    [MemberData(nameof(Widgets))]
+    public void A_purged_chatter_is_remembered_before_the_drawn_lines_are_filtered(string widget)
     {
-        string purged = Body(Source(widget), function);
+        // The purge and the retract share this function.
+        string purged = Body(Source(widget), "clearPerson");
 
         purged.Should().MatchRegex(@"bury\(goneUsers, \w+, TOMBSTONE_USER_MS\)");
         purged
