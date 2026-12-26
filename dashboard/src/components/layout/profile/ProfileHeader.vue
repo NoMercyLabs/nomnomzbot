@@ -166,7 +166,7 @@ const stats = computed<Stat[]>(() => {
 </script>
 
 <template>
-  <div data-slot="profile-header" class="grid flex-none gap-4" :class="rootClass">
+  <div data-slot="profile-header" class="grid flex-none grid-cols-[minmax(0,1fr)] gap-4" :class="rootClass">
     <div class="flex items-center gap-3">
       <Avatar class="size-12">
         <AvatarImage v-if="who?.profileImageUrl" :src="who.profileImageUrl" :alt="title" />

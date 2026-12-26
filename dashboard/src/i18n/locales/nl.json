@@ -805,7 +805,8 @@
       "manages": "Beheert het kanaal als",
       "bestStreak": "Langste kijkreeks",
       "roles": "Rollen",
-      "subscription": "Twitch-abonnement",
+      "subscriber": "{platform}-abonnee",
+      "subscription": "{platform}-abonnement",
       "giftedBy": "Cadeau van",
       "firstSeen": "Eerst gezien",
       "lastSeen": "Laatst gezien",
@@ -963,7 +964,7 @@
       "since": "Sinds",
       "change": "Status wijzigen",
       "editTitle": "Status bij de bot voor {name}",
-      "editDescription": "Dit verandert alleen hoe de bot met ze omgaat. Twitch ziet het niet.",
+      "editDescription": "Dit verandert alleen hoe de bot met ze omgaat. {platform} ziet het niet.",
       "save": "Status opslaan",
       "levels": {
         "normal": {
@@ -1010,7 +1011,7 @@
     "ban": {
       "button": "Verbannen",
       "title": "{name} verbannen?",
-      "description": "{name} kan niet meer chatten tot je de ban op Twitch opheft.",
+      "description": "{name} kan niet meer chatten tot je de ban op {platform} opheft.",
       "action": "{name} verbannen",
       "reason": "Verbannen via het profielvenster"
     }

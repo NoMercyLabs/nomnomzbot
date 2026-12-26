@@ -38,7 +38,7 @@ const open = ref(false);
         <span class="sr-only"><slot /></span>
       </Button>
     </TooltipTrigger>
-    <TooltipContent class="max-w-xs text-pretty">
+    <TooltipContent class="max-w-xs text-pretty" :collision-padding="8">
       <slot />
     </TooltipContent>
   </Tooltip>

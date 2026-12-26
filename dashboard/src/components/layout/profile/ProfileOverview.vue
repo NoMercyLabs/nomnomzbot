@@ -20,11 +20,13 @@ import KeyValueList from '@/components/layout/KeyValueList.vue';
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
 import { tierNumber } from '@/components/layout/profile/profileRoles';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useProviderName } from '@/composables/useProviderName';
 import { shortDate } from '@/lib/time';
 
 // pending: the stored profile is still loading, so the panel shows a skeleton instead of an empty box.
 const props = defineProps<{
   profile: PersonProfile | null;
+  platform: string;
   pending?: boolean;
   // owner: this person is the channel's own account.
   owner?: boolean;
@@ -33,6 +35,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
+const platformName = useProviderName();
 
 type LinkedIdentity = PersonProfile['identity']['linkedIdentities'][number];
 
@@ -85,7 +88,7 @@ const relationship = computed<KeyValueItem[]>(() => {
         : null,
     },
     {
-      label: t('profile.facts.subscription'),
+      label: t('profile.facts.subscription', { platform: platformName(props.platform) }),
       value: tier === null
         ? null
         : t('profile.tier', { tier }),

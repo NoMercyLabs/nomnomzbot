@@ -285,7 +285,11 @@ describe('The Overview tab without a stored profile', () => {
 
   it('shows a skeleton while the profile loads', async () => {
     const view = mount(ProfileOverview, {
-      props: { profile: null, pending: true },
+      props: {
+        profile: null,
+        platform: 'twitch',
+        pending: true,
+      },
       global: { plugins: [i18n] },
     });
 

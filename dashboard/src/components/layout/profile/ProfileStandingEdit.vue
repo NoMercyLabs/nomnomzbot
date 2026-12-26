@@ -25,6 +25,7 @@ import {
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useProviderName } from '@/composables/useProviderName';
 import { merge } from '@/lib/array';
 import type { PersonRef } from '@/lib/person';
 
@@ -41,6 +42,7 @@ const props = defineProps<{
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
+const platformName = useProviderName();
 const { channelId } = useCurrentChannel();
 const setStanding = useSetStanding(channelId);
 
@@ -77,7 +79,7 @@ function save(): void {
     v-model:open="open"
     data-profile-standing-dialog
     :title="$t('profile.botStanding.editTitle', { name })"
-    :description="$t('profile.botStanding.editDescription')"
+    :description="$t('profile.botStanding.editDescription', { platform: platformName(who.platform) })"
     :action="$t('profile.botStanding.save')"
     @submit="save"
   >

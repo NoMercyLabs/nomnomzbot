@@ -805,7 +805,8 @@
       "manages": "Manages the channel as",
       "bestStreak": "Best watch streak",
       "roles": "Roles",
-      "subscription": "Twitch subscription",
+      "subscriber": "{platform} subscriber",
+      "subscription": "{platform} subscription",
       "giftedBy": "Gifted by",
       "firstSeen": "First seen",
       "lastSeen": "Last seen",
@@ -963,7 +964,7 @@
       "since": "Since",
       "change": "Change standing",
       "editTitle": "Bot standing for {name}",
-      "editDescription": "This changes only how the bot treats them. Twitch does not see it.",
+      "editDescription": "This changes only how the bot treats them. {platform} does not see it.",
       "save": "Save standing",
       "levels": {
         "normal": {
@@ -1010,7 +1011,7 @@
     "ban": {
       "button": "Ban",
       "title": "Ban {name}?",
-      "description": "{name} can not chat until you unban them on Twitch.",
+      "description": "{name} can not chat until you unban them on {platform}.",
       "action": "Ban {name}",
       "reason": "Banned from the profile dialog"
     }

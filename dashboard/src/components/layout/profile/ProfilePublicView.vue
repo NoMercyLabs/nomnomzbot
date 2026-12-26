@@ -34,6 +34,7 @@ import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useProviderName } from '@/composables/useProviderName';
 import { useTime } from '@/composables/useTime';
 import { badgeTitle } from '@/lib/assetCards';
 import type { PersonRef } from '@/lib/person';
@@ -44,6 +45,8 @@ const tab = defineModel<ProfileTab>('tab', { default: 'overview' });
 
 const { t, te } = useI18n();
 const time = useTime();
+const platformName = useProviderName();
+const platform = computed(() => platformName(props.who.platform));
 const { channelId } = useCurrentChannel();
 const inDialog = injectDialogRootContext(null) !== null;
 
@@ -54,6 +57,9 @@ const title = computed<string>(() =>
 
 // The badge set ids are the platform's own words; a known one is translated, an unknown one shows as sent.
 function badgeText(set: string): string {
+  if (set === 'subscriber')
+    return t('profile.facts.subscriber', { platform: platform.value });
+
   return badgeTitle(set, t, te) ?? set;
 }
 
@@ -76,7 +82,10 @@ function factsOf(person: PublicProfile): KeyValueItem[] {
     { label: t('profile.facts.username'), value: `@${person.username}` },
     { label: t('profile.facts.accountCreated'), value: dateOrNull(person.accountCreatedAt) },
     { label: t('profile.facts.following'), value: dateOrNull(person.followedAt) },
-    { label: t('profile.facts.subscription'), value: tierText(person.subTier) },
+    {
+      label: t('profile.facts.subscription', { platform: platform.value }),
+      value: tierText(person.subTier),
+    },
   ];
 }
 

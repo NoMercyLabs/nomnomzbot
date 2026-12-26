@@ -450,47 +450,50 @@ function personVoice(options: Options | undefined): unknown {
 }
 
 // What GET chat/viewer/users/{userId}/profile answers a caller who may not read the community.
+const publicAda = {
+  twitchUserId: 'u1',
+  internalUserId: 'g1',
+  username: 'ada',
+  displayName: 'Ada',
+  profileImageUrl: null,
+  color: '#FF7F50',
+  pronouns: 'she/her',
+  badges: [
+    {
+      setId: 'subscriber',
+      id: '3',
+      info: '14',
+    },
+  ],
+  accountCreatedAt: '2015-06-01T00:00:00Z',
+  followedAt: '2024-08-15T00:00:00Z',
+  subTier: '1000',
+  emotes: [
+    {
+      code: 'adaHi',
+      provider: 'Twitch',
+      urls: { 1: 'https://cdn/adaHi/1', 3: 'https://cdn/adaHi/3' },
+      animated: false,
+      zeroWidth: false,
+      id: 'e1',
+      type: 'subscriptions',
+      tier: 1,
+      staticUrls: { 1: 'https://cdn/adaHi/1', 3: 'https://cdn/adaHi/3' },
+    },
+  ],
+  recentMessages: [
+    {
+      id: 'm1',
+      message: 'public hello from ada',
+      sentAt: '2026-10-01T10:00:00Z',
+    },
+  ],
+} as const satisfies Record<string, unknown>;
+
 const publicProfiles = {
-  u1: {
-    twitchUserId: 'u1',
-    internalUserId: 'g1',
-    username: 'ada',
-    displayName: 'Ada',
-    profileImageUrl: null,
-    color: '#FF7F50',
-    pronouns: 'she/her',
-    badges: [
-      {
-        setId: 'subscriber',
-        id: '3',
-        info: '14',
-      },
-    ],
-    accountCreatedAt: '2015-06-01T00:00:00Z',
-    followedAt: '2024-08-15T00:00:00Z',
-    subTier: '1000',
-    emotes: [
-      {
-        code: 'adaHi',
-        provider: 'Twitch',
-        urls: { 1: 'https://cdn/adaHi/1', 3: 'https://cdn/adaHi/3' },
-        animated: false,
-        zeroWidth: false,
-        id: 'e1',
-        type: 'subscriptions',
-        tier: 1,
-        staticUrls: { 1: 'https://cdn/adaHi/1', 3: 'https://cdn/adaHi/3' },
-      },
-    ],
-    recentMessages: [
-      {
-        id: 'm1',
-        message: 'public hello from ada',
-        sentAt: '2026-10-01T10:00:00Z',
-      },
-    ],
-  },
-} as const satisfies Record<string, Record<string, unknown>>;
+  u1: publicAda,
+  'kick:u1': publicAda,
+} as const satisfies Record<string, typeof publicAda>;
 
 let held: string[] = [];
 
@@ -2818,6 +2821,19 @@ describe('two people who share the number 55, one on Twitch and one on Kick', ()
     expect(badgeLogo()).toBe(twitchLogo);
   });
 
+  it('names the person\'s own platform for their subscription and in the bot standing dialog', async () => {
+    await openPage(SharedNumberPage);
+    await openNamed('Kai');
+    expect(dialogs()[0]!.textContent).toContain('Kick subscription');
+
+    await openTab('Settings');
+    button('[data-profile-standing-change]').click();
+    await settle();
+
+    expect(document.body.querySelector('[data-profile-standing-dialog]')?.textContent)
+      .toContain('Kick does not see it.');
+  });
+
   it('says so on a note and a history row that were saved without a platform, and explains it', async () => {
     const saved = notes.u1![0]!;
     const [first] = history.g1!;
@@ -2867,6 +2883,24 @@ describe('the public profile for a caller who cannot read the community', () => 
     const mark = document.body.querySelector('[data-slot="profile-public"] [data-platform-mark]');
 
     expect(mark?.nextElementSibling?.textContent).toBe('Twitch');
+  });
+
+  it('calls a Kick person a Kick subscriber, never a Twitch one', async () => {
+    held = [];
+
+    await openPage(defineComponent({
+      components: { ProfileDialog, UserName },
+      template: '<div><UserName user-id="u1" platform="kick" name="Ada" /><ProfileDialog /></div>',
+    }));
+
+    button('[data-slot="user-name"]').click();
+    await settle();
+
+    const text = document.body.querySelector('[data-slot="profile-public"]')?.textContent;
+
+    expect(text).toContain('Kick subscriber');
+    expect(text).toContain('Kick subscription');
+    expect(text).not.toContain('Twitch');
   });
 
   it('shows who the person is, their chat and emotes, and no moderator controls', async () => {

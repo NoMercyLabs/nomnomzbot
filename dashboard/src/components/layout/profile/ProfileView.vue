@@ -64,6 +64,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePageView } from '@/composables/usePageView';
+import { useProviderName } from '@/composables/useProviderName';
 import { useScrollFade } from '@/composables/useScrollFade';
 import { useWheelSideways } from '@/composables/useWheelSideways';
 import { merge } from '@/lib/array';
@@ -107,6 +108,7 @@ const scroll = inDialog
   : '';
 
 const { t, n, locale } = useI18n();
+const platformName = useProviderName();
 const { channelId, current } = useCurrentChannel();
 
 const tabStrip = useTemplateRef<HTMLElement>('tabStrip');
@@ -364,6 +366,7 @@ async function banNow(): Promise<void> {
         <div class="grid flex-1 grid-cols-[minmax(0,1fr)] px-6 py-4" :class="[inner, scroll]">
           <TabsContent value="overview" force-mount :class="PANEL_CLASS">
             <ProfileOverview
+              :platform="who.platform"
               :profile="viewerProfile"
               :pending="viewer.isPending.value"
               :owner="isOwner"
@@ -566,7 +569,7 @@ async function banNow(): Promise<void> {
   <ConfirmDialog
     v-model:open="confirmBan"
     :title="$t('profile.ban.title', { name: title })"
-    :description="$t('profile.ban.description', { name: title })"
+    :description="$t('profile.ban.description', { name: title, platform: platformName(who.platform) })"
     :action="$t('profile.ban.action', { name: title })"
     :pending="ban.isPending.value"
     @confirm="banNow"
