@@ -7,7 +7,7 @@ If you only want a break from the bot in your Twitch chat, open **Channel manage
 Nothing is lost, and it can come back the moment you want it.
 
 You can also reset the channel's settings there, or delete the channel.
-Leave those two alone for a break, because neither can be undone.
+Leave those two alone for a break: a reset cannot be undone, and a deleted channel can only come back for 30 days.
 
 ## Who can use this page
 
@@ -123,9 +123,21 @@ If you bring the channel back, the same overlay addresses work again.
 
 The channel is gone from your channel list, and the dashboard opens another channel you can manage, if you have one.
 
+### What happens to a paid plan
+
+If the channel has a paid plan, the delete stops that plan too.
+The plan runs until the end of the period you paid for, and nothing is charged after that.
+The first line of the list in the dialog names the plan, and the day it stops when the bot knows that day.
+
+A channel without a paid plan has no such line.
+A plan you did not pay for has none either, such as one from an invite code.
+No channel has a paid plan today.
+If you did pay on a payment page, the delete does not stop that payment, so [ask NoMercy Labs to stop it](/reference/settings/billing#manage-or-cancel-your-plan).
+
 ### What the delete list counts
 
-The first lines count what the bot holds for the channel, grouped by area.
+When the channel has a [paid plan](#what-happens-to-a-paid-plan), the first line is about that plan.
+The next lines count what the bot holds for the channel, grouped by area.
 They cover chat records, viewer records with their balances, and the things you built, such as commands, timers, pipelines, event responses, scripts, rewards and sound clips.
 Integrations, overlays with their uploaded files, and billing have their own lines, and a last line counts the rest.
 A channel with nothing stored reads "Nothing else depends on this channel."
@@ -159,6 +171,14 @@ If you own another channel, its **Delete this channel** card lists the channels 
 If the deleted channel was your only one, the dashboard offers the same button after you sign in.
 Its settings and overlays are still there, but you connect your accounts again.
 
+If the channel had a paid plan, its row in the list says what happens to that plan.
+A warning there means that Stripe, the company that takes the payments, did not confirm the stop yet.
+The plan can charge you again until it does, and the bot tries again every day.
+
+Bringing the channel back does not start the plan again.
+A notice at the top of the dashboard says whether the plan ends, is over or still runs.
+To keep a plan that did not end yet, open [Billing](/reference/settings/billing) for that channel and choose **Keep my plan**.
+
 ### After the 30 days
 
 The channel drops off the list, and nobody can bring it back.
@@ -166,7 +186,8 @@ Once a day the bot removes the channels whose 30 days are over, with their setti
 
 A few records stay: invoices, the consents people gave, privacy requests, and the platform's own access records.
 People who used the channel keep their own accounts and their other channels.
-A channel with a paid plan that still runs stays until that plan ends.
+The bot does not remove a channel with a paid plan before Stripe says that the plan is over.
+You cannot bring the channel back in that time.
 
 Sign in with Twitch again to start a new, empty channel.
 A deleted YouTube or Kick channel starts again after you connect that account again.
