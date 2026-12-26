@@ -1674,6 +1674,7 @@ describe('ChatView display drawer', () => {
       show: true,
       hidden: [],
     });
+
     expect(option('events').querySelector('[role="switch"]')!.getAttribute('aria-checked')).toBe('true');
   });
 
