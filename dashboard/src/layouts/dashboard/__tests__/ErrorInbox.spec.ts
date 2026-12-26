@@ -17,8 +17,10 @@ import { ref } from 'vue';
 
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { ApiError } from '@/api/errors';
 import { SAVE_FAILED_MESSAGE, SAVE_FAILED_TITLE } from '@/composables/useOptimisticSave';
 import { i18n } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { useSaveErrorsStore } from '@/stores/saveErrors';
 
 import ErrorInbox from '../ErrorInbox.vue';
@@ -195,11 +197,17 @@ describe('a failed save in the inbox', () => {
   it('says why the server refused the change, and does not ask to try again', async () => {
     const reason = 'Only a person who may start the stream can change "Go live".';
 
+    const refusal = new ApiError('poll-start', 502, { detail: reason });
+
     held = [];
-    useSaveErrorsStore().report(SAVE_FAILED_TITLE, SAVE_FAILED_MESSAGE, null, '/app/chat', reason);
+    useSaveErrorsStore().report(SAVE_FAILED_TITLE, SAVE_FAILED_MESSAGE, null, '/app/chat', refusal);
     await openInbox();
 
-    expect(rows()[0]!.querySelector('[data-save-why]')?.textContent).toBe(reason);
+    const why = rows()[0]!.querySelector('[data-save-why]')?.textContent;
+
+    expect(why).toBe(errorText(refusal, i18n.global.t));
+    expect(why).toContain(reason);
+    expect(why).not.toContain('Try the change again.');
   });
 });
 

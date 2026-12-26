@@ -92,12 +92,12 @@ export function describeError(error: unknown, t: Translate): string {
     : String(error);
 }
 
-// Why the server does not let this person make the change, in its own words. Trying again does not help then,
-// so a screen shows this sentence and not the "try again" one. Undefined for every other failure.
+// A failed call the server explained in its own words: a screen shows that and not the "try again" line.
+// A 500 is the bot's own fault and its text is not for people, so it does not count.
 // eslint-disable-next-line no-restricted-syntax -- takes whatever a failed call carries
-export function refusalReason(error: unknown): string | undefined {
-  return error instanceof ApiError && error.status === 403
-    ? error.detail
+export function explainedRefusal(error: unknown): ApiError | undefined {
+  return error instanceof ApiError && error.detail !== undefined && error.status !== 500
+    ? error
     : undefined;
 }
 

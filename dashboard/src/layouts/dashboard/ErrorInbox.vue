@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/responsive-popover';
 import { useAttentionWords } from '@/composables/useAttentionWords';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { errorText } from '@/lib/errors';
 import { type SaveError, useSaveErrorsStore } from '@/stores/saveErrors';
 
 import { pageLabel } from './pageLabels';
@@ -116,7 +117,9 @@ const attention = computed(() =>
           <span class="text-sm text-muted-foreground" data-save-where>{{
             t('frame.inbox.on', { page: pageOf(failed) })
           }}</span>
-          <span class="text-sm text-muted-foreground" data-save-why>{{ failed.reason ?? t(failed.messageKey) }}</span>
+          <span class="text-sm text-muted-foreground" data-save-why>{{
+            failed.refusal ? errorText(failed.refusal, t) : t(failed.messageKey)
+          }}</span>
           <div class="mt-1 flex items-center gap-1 self-start">
             <Button variant="outline" size="sm" as-child class="text-foreground">
               <RouterLink :to="failed.where" @click="open = false">

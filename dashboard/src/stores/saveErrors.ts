@@ -12,6 +12,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
+import type { ApiError } from '@/api/errors';
 import { newId } from '@/lib/id';
 
 // The change a failed save tried to make, in words: a key under frame.inbox.what and its values.
@@ -28,8 +29,8 @@ export type SaveError = {
   what: SaveWhat | null;
   // The page the change was made on, so the inbox can name it and lead back to it.
   where: string;
-  // The server's own sentence when it refused the change; shown in place of the message.
-  reason?: string;
+  // The refusal the server explained; its words are shown in place of the message.
+  refusal?: ApiError;
   detectedAt: string;
   // How many times this same change failed on this same page; the inbox lists it once with the count.
   count: number;
@@ -44,13 +45,13 @@ export const useSaveErrorsStore = defineStore('saveErrors', () => {
     messageKey: string,
     what: SaveWhat | null = null,
     where = `${location.pathname}${location.search}`,
-    reason?: string,
+    refusal?: ApiError,
   ): void {
     const same = items.value.find((item) =>
       item.titleKey === titleKey &&
       item.messageKey === messageKey &&
       item.where === where &&
-      item.reason === reason &&
+      item.refusal?.message === refusal?.message &&
       JSON.stringify(item.what) === JSON.stringify(what));
 
     if (same) {
@@ -66,7 +67,7 @@ export const useSaveErrorsStore = defineStore('saveErrors', () => {
       messageKey,
       what,
       where,
-      reason,
+      refusal,
       detectedAt: new Date().toISOString(),
       count: 1,
     });
