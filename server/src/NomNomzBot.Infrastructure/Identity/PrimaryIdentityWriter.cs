@@ -44,6 +44,13 @@ internal static class PrimaryIdentityWriter
 
         if (identity is null)
         {
+            await ReturningPerson.TakeRulingsAsync(
+                db,
+                userId,
+                provider,
+                providerUserId,
+                cancellationToken
+            );
             db.UserIdentities.Add(
                 new()
                 {
