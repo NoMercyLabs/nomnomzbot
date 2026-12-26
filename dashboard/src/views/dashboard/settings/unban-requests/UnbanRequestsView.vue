@@ -53,7 +53,13 @@ function settle(request: UnbanRequest, approve: boolean): void {
 
   const note = reasons.value[request.id]?.trim();
 
-  resolve.mutate({ id: request.id, approve, note }, {
+  const answer = {
+    id: request.id,
+    approve,
+    note,
+  };
+
+  resolve.mutate(answer, {
     onError: () => toast.error(t('dashboard.settings.unbanRequests.error', { name: request.userName })),
   });
 }

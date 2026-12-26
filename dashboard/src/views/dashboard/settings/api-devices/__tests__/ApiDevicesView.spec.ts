@@ -366,7 +366,7 @@ describe('approving a device', () => {
 
     expect(callTo('POST', '/pair/device/pending')?.body).toEqual({ userCode: 'WXYZ-9876' });
     expect(q('[data-device]').textContent).toContain('The device calls itself "streamdeck: Office Deck"');
-    expect(shownActions()).toEqual(['Start pipelines', 'Read data', 'Listen to events']);
+    expect(shownActions()).toEqual(['Start pipelines, chat commands and actions', 'Read data', 'Listen to events']);
     expect(q('[data-device-expires]').textContent).toContain(formatTime(device.expiresAt, 'timeSeconds', 'en'));
     expect(q('[data-device-chat]')).toBeNull();
     expect(q('[data-look]')).toBeNull();
@@ -399,7 +399,7 @@ describe('approving a device', () => {
     await open('/app/settings/api-devices?code=N5HTW55G');
 
     expect(codeField().value).toBe('N5HTW55G');
-    expect(shownActions()).toEqual(['Start pipelines', 'Read data', 'Listen to events']);
+    expect(shownActions()).toEqual(['Start pipelines, chat commands and actions', 'Read data', 'Listen to events']);
     expect(callTo('POST', '/pair/device/approve')).toBeUndefined();
 
     await click(q('[data-approve]'));
