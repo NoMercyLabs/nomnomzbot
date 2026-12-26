@@ -114,6 +114,7 @@
         "saveSegment": "Save segment",
         "startTime": "Start time",
         "duration": "Length in minutes",
+        "durationRange": "Use a length from {min} to {max} minutes.",
         "segmentTitle": "Title",
         "categoryId": "Category",
         "isRecurring": "Repeat every week",

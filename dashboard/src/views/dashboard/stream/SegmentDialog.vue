@@ -23,7 +23,12 @@ import {
 import type { Category } from '@/api/stream';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
-import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+  FieldTitle,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { fromLocalInput, localTimeZone, minutesBetween, toLocalInput } from '@/lib/time';
@@ -31,6 +36,9 @@ import { fromLocalInput, localTimeZone, minutesBetween, toLocalInput } from '@/l
 import CategoryPicker from './CategoryPicker.vue';
 
 const DEFAULT_MINUTES = 120;
+// The segment lengths Twitch accepts, in minutes.
+const MIN_MINUTES = 30;
+const MAX_MINUTES = 1380;
 
 const props = defineProps<{ segment: ScheduleSegment | null }>();
 const open = defineModel<boolean>('open', { required: true });
@@ -49,9 +57,12 @@ const isRecurring = ref(false);
 
 const editing = computed(() => props.segment !== null);
 const pending = computed(() => create.isPending.value || update.isPending.value);
-const valid = computed(
-  () => startTime.value !== '' && Number.isInteger(Number(duration.value)) && Number(duration.value) >= 30,
-);
+const valid = computed(() => {
+  const minutes = Number(duration.value);
+  const allowed = Number.isInteger(minutes) && minutes >= MIN_MINUTES && minutes <= MAX_MINUTES;
+
+  return startTime.value !== '' && allowed;
+});
 const zone = localTimeZone();
 
 watch(open, (isOpen: boolean) => {
@@ -116,6 +127,7 @@ function submit(): void {
     :description="t('dashboard.stream.schedule.segmentHint')"
     :action="t('dashboard.stream.schedule.saveSegment')"
     :pending="pending"
+    :disabled="!valid"
     @submit="submit"
   >
     <Field>
@@ -128,9 +140,12 @@ function submit(): void {
         id="segment-duration"
         v-model="duration"
         type="number"
-        min="30"
-        max="1440"
+        :min="MIN_MINUTES"
+        :max="MAX_MINUTES"
       />
+      <FieldDescription>
+        {{ t('dashboard.stream.schedule.durationRange', { min: MIN_MINUTES, max: MAX_MINUTES }) }}
+      </FieldDescription>
     </Field>
     <Field>
       <FieldLabel for="segment-title">{{ t('dashboard.stream.schedule.segmentTitle') }}</FieldLabel>

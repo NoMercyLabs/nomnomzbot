@@ -114,6 +114,7 @@
         "saveSegment": "Segment opslaan",
         "startTime": "Starttijd",
         "duration": "Lengte in minuten",
+        "durationRange": "Kies een lengte van {min} tot {max} minuten.",
         "segmentTitle": "Titel",
         "categoryId": "Categorie",
         "isRecurring": "Elke week herhalen",
