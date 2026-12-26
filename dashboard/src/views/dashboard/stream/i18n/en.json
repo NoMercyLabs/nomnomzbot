@@ -119,6 +119,7 @@
         "segmentTitle": "Title",
         "categoryId": "Category",
         "isRecurring": "Repeat every week",
+        "onlyWeekly": "Only Affiliates and Partners can plan a one-time stream.",
         "isCanceled": "Canceled",
         "weekly": "Weekly",
         "none": "No segments yet.",
@@ -227,7 +228,9 @@
         "lengthSeconds": "Length",
         "seconds": "{seconds} seconds",
         "run": "Run ad",
-        "started": "The ad started."
+        "started": "The ad started.",
+        "offline": "You can run an ad only while you are live.",
+        "notAffiliate": "Only Affiliates and Partners can run ads."
       },
       "clips": {
         "title": "Clips",

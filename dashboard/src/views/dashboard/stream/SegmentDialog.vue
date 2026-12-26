@@ -13,6 +13,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useIsNotAffiliate } from '@/api/rewards';
 import {
   useCreateSegment,
   useUpdateSegment,
@@ -56,6 +57,14 @@ const categoryId = ref<string | null>(null);
 const isRecurring = ref(false);
 
 const editing = computed(() => props.segment !== null);
+// Only Affiliates and Partners may add a one-time segment, so for the others a new one stays weekly.
+const onlyWeekly = useIsNotAffiliate(channelId);
+const repeats = computed<boolean>({
+  get: () => onlyWeekly.value || isRecurring.value,
+  set: (value: boolean) => {
+    isRecurring.value = value;
+  },
+});
 // Twitch moves the start of a one-time segment only.
 const startFixed = computed<boolean>(() => props.segment?.isRecurring === true);
 const pending = computed(() => create.isPending.value || update.isPending.value);
@@ -100,7 +109,7 @@ function submit(): void {
       startTime: fromLocalInput(startTime.value),
       timezone: zone,
       duration: duration.value,
-      isRecurring: isRecurring.value,
+      isRecurring: repeats.value,
       categoryId: categoryId.value,
       title: title.value.trim(),
     };
@@ -173,10 +182,15 @@ function submit(): void {
         @picked="pickCategory"
       />
     </Field>
-    <LabeledSwitch
-      v-if="!editing"
-      v-model="isRecurring"
-      :label="t('dashboard.stream.schedule.isRecurring')"
-    />
+    <div v-if="!editing" class="flex flex-col gap-1">
+      <LabeledSwitch
+        v-model="repeats"
+        :label="t('dashboard.stream.schedule.isRecurring')"
+        :disabled="onlyWeekly"
+      />
+      <p v-if="onlyWeekly" class="text-sm text-muted-foreground">
+        {{ t('dashboard.stream.schedule.onlyWeekly') }}
+      </p>
+    </div>
   </FormDialog>
 </template>

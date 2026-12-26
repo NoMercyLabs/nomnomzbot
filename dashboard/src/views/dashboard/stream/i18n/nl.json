@@ -119,6 +119,7 @@
         "segmentTitle": "Titel",
         "categoryId": "Categorie",
         "isRecurring": "Elke week herhalen",
+        "onlyWeekly": "Alleen Affiliates en Partners kunnen een eenmalige stream plannen.",
         "isCanceled": "Geannuleerd",
         "weekly": "Wekelijks",
         "none": "Nog geen segmenten.",
@@ -227,7 +228,9 @@
         "lengthSeconds": "Lengte",
         "seconds": "{seconds} seconden",
         "run": "Advertentie draaien",
-        "started": "De advertentie is gestart."
+        "started": "De advertentie is gestart.",
+        "offline": "Je kunt alleen een advertentie draaien terwijl je live bent.",
+        "notAffiliate": "Alleen Affiliates en Partners kunnen advertenties draaien."
       },
       "clips": {
         "title": "Clips",
