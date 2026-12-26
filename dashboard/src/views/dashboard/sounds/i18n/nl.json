@@ -27,7 +27,7 @@
         "newDescription": "Upload een geluidsbestand. Kies daarna de clip in de lijst om het chatwoord, de wachttijd en wie het mag afspelen in te stellen.",
         "editDescription": "Het geluidsbestand en de korte naam blijven zoals geüpload.",
         "file": "Geluidsbestand",
-        "fileHelp": "Een geluidsbestand van maximaal 10 MB.",
+        "fileHelp": "Een MP3-, OGG- of WAV-bestand van maximaal 10 MB en 3 minuten.",
         "name": "Korte naam",
         "nameHelp": "Commando's en pipelines vinden de clip met deze naam. Hij kan later niet meer veranderen.",
         "displayName": "Weergavenaam",

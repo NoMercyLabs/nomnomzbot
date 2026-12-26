@@ -16,7 +16,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
-import { chooseTarget, openTargetPicker } from '@/components/layout/__tests__/targetPickerDom';
+import {
+  chooseTarget,
+  openTargetPicker,
+  targetRow,
+} from '@/components/layout/__tests__/targetPickerDom';
 import { i18n } from '@/i18n';
 
 import { rungNames } from '@/api/permissions';
@@ -1189,6 +1193,36 @@ describe('CommandsView editor', () => {
 
     expect(controls).toHaveLength(1);
     expect(labels).toEqual(['Text', 'Random reply', 'Code script', 'Actions']);
+  });
+
+  // A command saves a pipeline id only: a picked command or single action would vanish on save.
+  it.each([
+    ['command editor', null],
+    ['new command dialog', 'New command'],
+  ])('offers pipelines only in the picker of the %s', async (_name, opener) => {
+    await open('/app/commands?command=hello');
+
+    if (opener !== null) {
+      buttonByText(opener).click();
+      await settle();
+    }
+
+    const root = opener === null
+      ? editor()!
+      : document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+
+    await pickReaction('Actions', root);
+    Element.prototype.hasPointerCapture = (): boolean => false;
+    Element.prototype.releasePointerCapture = (): void => undefined;
+    Element.prototype.scrollIntoView = (): void => undefined;
+    await openTargetPicker(root);
+
+    const headings = [...document.body.querySelectorAll('[data-slot="command-group-heading"]')]
+      .map((heading) => heading.textContent?.trim());
+
+    expect(targetRow('Create a new pipeline')).toBeDefined();
+    expect(targetRow('!hello')).toBeUndefined();
+    expect(headings).toEqual(['Pipelines']);
   });
 
   it('creates a new pipeline from the picker and saves the command with it', async () => {

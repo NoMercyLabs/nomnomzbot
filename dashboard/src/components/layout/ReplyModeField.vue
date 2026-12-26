@@ -13,7 +13,8 @@
 // is the default slot. Actions shows the whole step palette in place, so any action type is one press away;
 // the first pick creates a pipeline with that step, binds it and then shows its steps for editing.
 // A link keeps the way to an existing pipeline or command (the shared target picker).
-// Every responder gets the same options: no editor passes its own list of kinds.
+// Every responder gets the same options: no editor passes its own list of kinds. The one exception is a
+// responder that stores a pipeline id only (a command): pipelineOnly keeps the link to what it can save.
 // An editor with more than one kind of simple reply (text, random) passes them as simpleOptions; they sit in
 // the same one switch as Actions.
 // An editor that passes none gets Text, Random reply, Code and Actions. Random reply and Code are stored as one
@@ -68,16 +69,21 @@ const props = withDefaults(
     disabled?: boolean;
     simpleOptions?: readonly Option[];
     newPipelineName?: string;
+    pipelineOnly?: boolean;
   }>(),
   {
     disabled: false,
     simpleOptions: () => [],
     newPipelineName: '',
+    pipelineOnly: false,
   },
 );
 
 const FULL = 'full';
-const kinds = ['command', 'pipeline', 'action'] as const satisfies readonly TargetKind[];
+const kinds = computed(() =>
+  (props.pipelineOnly
+    ? ['pipeline']
+    : ['command', 'pipeline', 'action']) as const satisfies readonly TargetKind[]);
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();

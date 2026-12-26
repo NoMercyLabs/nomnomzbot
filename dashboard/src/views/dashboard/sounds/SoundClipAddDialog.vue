@@ -110,7 +110,7 @@ async function submit(): Promise<void> {
       </Field>
     </div>
     <Field>
-      <FieldLabel for="sound-volume">{{ $t("dashboard.sounds.dialog.volume") }}</FieldLabel>
+      <FieldLabel for="sound-volume">{{ $t("dashboard.sounds.dialog.volume", { max: maxVolume }) }}</FieldLabel>
       <Input id="sound-volume"
              v-model.number="form.defaultVolume"
              data-sound-volume
