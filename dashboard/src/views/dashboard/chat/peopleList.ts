@@ -13,6 +13,7 @@
 import type { ChatLine } from '@/api/chat';
 import type { components } from '@/api/schema';
 import { keysOf, merge } from '@/lib/array';
+import { personKey, personOn } from '@/lib/person';
 
 import { isChatMessage } from './chatEvents';
 
@@ -62,9 +63,6 @@ const roleOrder = keysOf({
 // The bot keeps Twitch's answer this long, so a read can be that much older than it looks.
 const ANSWER_AGE_MS = 30_000;
 
-const personKey = (provider: string, userId: string): string =>
-  `${provider}:${userId}`;
-
 function spoke(line: ChatLine): boolean {
   if (!isChatMessage(line) || line.sending || line.removed === 'banned')
     return false;
@@ -99,7 +97,7 @@ function speakers(lines: readonly ChatLine[]): Person[] {
   const humans = new Set<string>();
 
   for (const line of lines.filter(spoke)) {
-    const key = personKey(line.provider ?? 'twitch', line.userId);
+    const key = personKey(personOn(line.provider, line.userId));
 
     latest.set(key, line);
 
@@ -130,7 +128,7 @@ export function peopleInChat(
 ): Person[] {
   const onList = (listed?.people ?? []).map((entry) =>
     ({
-      key: personKey('twitch', entry.id),
+      key: personKey(personOn('twitch', entry.id)),
       userId: entry.id,
       provider: 'twitch',
       name: entry.name,

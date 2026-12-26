@@ -26,6 +26,7 @@ import {
 } from '@/__tests__/backHistory';
 import type { ChatLine } from '@/api/chat';
 import { i18n } from '@/i18n';
+import { personOn } from '@/lib/person';
 
 import en from '../i18n/en.json';
 import ViewerPanel from '../components/ViewerPanel.vue';
@@ -204,9 +205,12 @@ async function show(
   mounted = mount(ViewerPanel, {
     attachTo: document.body,
     props: {
-      userId,
+      chatter: userId === null
+        ? null
+        : personOn('twitch', userId),
       channelId: 'c1',
       channelLogin,
+      channelPlatform: 'twitch',
       lines,
       hour12,
     },
@@ -464,9 +468,10 @@ describe('ViewerPanel', () => {
         slots: {
           default: () =>
             h(ViewerPanel, {
-              userId: 'u1',
+              chatter: personOn('twitch', 'u1'),
               channelId: 'c1',
               channelLogin,
+              channelPlatform: 'twitch',
               lines: feed,
               hour12: false,
             }),

@@ -612,6 +612,8 @@
             "missingText": "/{name} heeft meer woorden nodig.",
             "badNumber": "Gebruik een geheel getal van {min} tot {max}.",
             "unknownTarget": "{name} zit niet in deze chat en niet op Twitch.",
+            "unreachable": "/{command} kan {name} niet bereiken vanuit dit kanaal, door het platform van hun account.",
+            "sameName": "Meer dan één persoon in deze chat heet {name}. Klik de juiste aan in de chat.",
             "failed": "/{name} is mislukt."
           },
           "done": {

@@ -33,14 +33,19 @@ import SettingRow from '@/components/layout/SettingRow.vue';
 import { useBackLayer } from '@/composables/useBackCloses';
 import type { PanelState } from '@/composables/usePanelState';
 import ProfileHeader, { type ProfilePreview } from '@/components/layout/profile/ProfileHeader.vue';
-import { canSanction, roleKeys, type RoleKey } from '@/components/layout/profile/profileRoles';
+import {
+  canSanction,
+  channelReaches,
+  roleKeys,
+  type RoleKey,
+} from '@/components/layout/profile/profileRoles';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import StatTile from '@/components/layout/StatTile.vue';
 import { Button } from '@/components/ui/button';
 import { useTime } from '@/composables/useTime';
 import { emoteFrames, smallestUrl, type EmoteImages } from '@/lib/assetCards';
 import { claimError } from '@/lib/errors';
-import { personOn } from '@/lib/person';
+import { isSamePerson, personOn, type PersonRef } from '@/lib/person';
 import { useProfileDialogStore } from '@/stores/profileDialog';
 
 type Step = 'idle' | 'pick' | 'ban' | 'done';
@@ -50,10 +55,12 @@ const LENGTHS = [60, 600, 3600] as const;
 const LATEST = 6;
 
 const props = defineProps<{
-  userId: string | null;
+  chatter: PersonRef | null;
   channelId: string | null;
   // The channel's own login: its owner shows as the broadcaster.
   channelLogin?: string | null;
+  // Where the channel lives: Timeout and Ban reach only a chatter of that platform.
+  channelPlatform: string | null;
   lines: ChatLine[];
   hour12: boolean;
   // Picked in the People list: the way back to it, and what the list knows of someone with no record yet.
@@ -79,13 +86,13 @@ const mayBan = computed<boolean>(() => access.can('moderation:ban'));
 const canUnban = computed<boolean>(() => access.can('moderation:unban'));
 
 const member = useCommunityMember(() => props.channelId, () =>
-  canReadMember.value && props.userId !== null
-    ? personOn('twitch', props.userId)
+  canReadMember.value
+    ? props.chatter
     : null);
 const wallet = useViewerProfile(() => props.channelId, () =>
   member.data.value?.internalUserId ?? null);
 const currency = useCurrencyConfig(() =>
-  props.userId === null || !access.can('economy:config:read')
+  props.chatter === null || !access.can('economy:config:read')
     ? null
     : props.channelId);
 
@@ -104,15 +111,21 @@ useBackLayer(computed(() =>
 
 const person = computed(() => member.data.value ?? null);
 
-const theirs = computed<ChatLine[]>(() =>
-  props.lines.filter((line) => line.userId === props.userId));
+const theirs = computed<ChatLine[]>(() => {
+  const { chatter } = props;
+
+  return chatter
+    ? props.lines.filter((line) =>
+        isSamePerson(personOn(line.provider, line.userId), chatter))
+    : [];
+});
 const latest = computed<ChatLine[]>(() =>
   theirs.value.slice(-LATEST).reverse());
 const name = computed<string>(() =>
   person.value?.displayName ?? theirs.value.at(-1)?.displayName ?? props.preview?.displayName ?? '');
 
 const state = computed<PanelState>(() => {
-  if (props.userId === null || !canReadMember.value)
+  if (props.chatter === null || !canReadMember.value)
     return 'empty';
 
   if (member.isPending.value)
@@ -136,8 +149,10 @@ const isBot = computed<boolean>(() =>
 // Twitch refuses Timeout and Ban on yourself, the broadcaster, and a moderator (unless you own it).
 const sanctionable = computed<boolean>(() =>
   person.value !== null &&
+  props.chatter !== null &&
   mayBan.value &&
   !isBot.value &&
+  channelReaches(props.channelPlatform, props.chatter) &&
   canSanction(me.value, props.channelLogin, {
     username: person.value.username,
     roles: roles.value,
@@ -146,22 +161,22 @@ const sanctionable = computed<boolean>(() =>
 // A relay bot copies chat from another platform: marking it keeps its lines out of commands and counts.
 const canMarkRelay = computed<boolean>(() => access.can('moderation:chat:settings:write'));
 const relays = useChatRelayAccounts(() =>
-  canMarkRelay.value && props.userId !== null
+  canMarkRelay.value && props.chatter !== null
     ? props.channelId
     : null);
 const marker = useMarkRelayAccount(() => props.channelId);
 const lastLine = computed<ChatLine | null>(() => theirs.value.at(-1) ?? null);
 const isRelay = computed<boolean>(() =>
   (relays.data.value ?? []).some((relay) =>
-    relay.userId === props.userId && relay.provider === lastLine.value?.provider));
+    relay.userId === props.chatter?.id && relay.provider === props.chatter.platform));
 
 async function markRelay(on: boolean): Promise<void> {
-  if (props.userId === null || !lastLine.value?.provider) return;
+  if (props.chatter === null) return;
 
   try {
     await marker.mutateAsync({
-      provider: lastLine.value.provider,
-      userId: props.userId,
+      provider: props.chatter.platform,
+      userId: props.chatter.id,
       displayName: name.value,
       isRelay: on,
     });
@@ -200,10 +215,10 @@ function go(next: Step): void {
 }
 
 function openProfile(event: MouseEvent): void {
-  if (props.userId === null) return;
+  if (props.chatter === null) return;
 
   profile.open(
-    personOn('twitch', props.userId),
+    props.chatter,
     event.currentTarget instanceof HTMLElement
       ? event.currentTarget
       : null,
@@ -211,10 +226,13 @@ function openProfile(event: MouseEvent): void {
 }
 
 async function timeout(seconds: string): Promise<void> {
-  if (props.userId === null) return;
+  if (props.chatter === null) return;
 
   try {
-    await timeouts.mutateAsync({ targetUserId: props.userId, durationSeconds: Number(seconds) });
+    await timeouts.mutateAsync({
+      targetUserId: props.chatter.id,
+      durationSeconds: Number(seconds),
+    });
 
     done.value = {
       text: t('dashboard.chat.viewer.timedOut', {
@@ -233,10 +251,10 @@ async function timeout(seconds: string): Promise<void> {
 }
 
 async function ban(): Promise<void> {
-  if (props.userId === null) return;
+  if (props.chatter === null) return;
 
   try {
-    await banner.mutateAsync({ targetUserId: props.userId, scope: 'this_channel' });
+    await banner.mutateAsync({ targetUserId: props.chatter.id, scope: 'this_channel' });
     done.value = { text: t('dashboard.chat.viewer.banned', { name: name.value }), undo: 'ban' };
     go('done');
   } catch (error: unknown) {
@@ -247,10 +265,10 @@ async function ban(): Promise<void> {
 }
 
 async function undo(): Promise<void> {
-  if (props.userId === null) return;
+  if (props.chatter === null) return;
 
   try {
-    await unbanner.mutateAsync({ targetUserId: props.userId, scope: 'this_channel' });
+    await unbanner.mutateAsync({ targetUserId: props.chatter.id, scope: 'this_channel' });
     go('idle');
   } catch (error: unknown) {
     claimError(error);
@@ -282,7 +300,7 @@ async function undo(): Promise<void> {
         {{ $t('dashboard.chat.people.title') }}
       </Button>
       <Button
-        v-if="userId !== null && canReadMember"
+        v-if="chatter !== null && canReadMember"
         data-viewer-profile
         variant="ghost"
         size="sm"
@@ -352,7 +370,7 @@ async function undo(): Promise<void> {
         </p>
       </section>
     </div>
-    <template v-if="userId !== null" #footer>
+    <template v-if="chatter !== null" #footer>
       <div class="flex min-h-9 items-center gap-2">
         <InlineNotice v-if="failed" tone="error" compact class="min-w-0 flex-1">
           {{ $t('dashboard.chat.viewer.failed') }}

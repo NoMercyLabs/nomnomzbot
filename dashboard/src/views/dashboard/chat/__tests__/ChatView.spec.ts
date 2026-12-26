@@ -1720,6 +1720,65 @@ describe('ChatView display drawer', () => {
       expect(rowOf('m2').dataset.focus).toBe('dim');
     });
 
+    describe('with a Kick chatter who has the number of a Twitch chatter', () => {
+      const viewerButton = (name: string): HTMLButtonElement | undefined =>
+        [...viewer()!.querySelectorAll('button')].find((button) =>
+          button.textContent?.trim() === name);
+      const readPlatforms = () =>
+        calls
+          .filter((call) =>
+            call.path.endsWith('/community/{userId}'))
+          .map((call) =>
+            call.query);
+
+      beforeEach(() => {
+        history = [
+          line('m1', 'u1', 'Alice', 'from Twitch'),
+          line('k1', 'u1', 'Kai', 'from Kick', { provider: 'kick' }),
+        ];
+      });
+
+      it('lights only the Kick lines and reads the Kick person', async () => {
+        await open();
+        rowOf('k1').click();
+        await settle();
+
+        expect(rowOf('k1').dataset.focus).toBe('on');
+        expect(rowOf('m1').dataset.focus).toBe('dim');
+        expect(viewer()?.textContent).toContain('from Kick');
+        expect(viewer()?.textContent).not.toContain('from Twitch');
+        expect(readPlatforms()).toEqual([expect.objectContaining({ platform: 'kick' })]);
+      });
+
+      it('drops a half-asked ban when the focus moves to the Kick chatter', async () => {
+        await open();
+        rowOf('m1').click();
+        await settle();
+        viewerButton(en.dashboard.chat.viewer.ban)!.click();
+        await settle();
+
+        expect(viewer()?.querySelector('[data-viewer-ban-confirm]')).not.toBeNull();
+
+        rowOf('k1').click();
+        await settle();
+
+        expect(viewer()?.querySelector('[data-viewer-ban-confirm]')).toBeNull();
+        expect(viewerButton(en.dashboard.chat.viewer.ban)).toBeUndefined();
+      });
+
+      it('answers a typed command about the Kick chatter with a sentence and sends nothing', async () => {
+        await open();
+        await type('/timeout kai');
+        await send();
+
+        expect(writes()).toEqual([]);
+
+        expect(document.body.textContent).toContain(
+          '/timeout cannot reach kai from this channel, because of the platform their account is on.',
+        );
+      });
+    });
+
     // Stoney 2026-12-22: "when i highlight a part of a chat message i don't want it to open any menus or dialogs".
     it('does not open the Viewer when the click ends a text selection', async () => {
       await open();
@@ -3928,6 +3987,21 @@ describe('the list of people in chat', () => {
 
     expect(panel()).not.toBeNull();
     expect(document.body.querySelector('[data-viewer-panel]')).toBeNull();
+  });
+
+  it('opens the Kick person picked in the list, not the Twitch person with that number', async () => {
+    history = [
+      line('m1', 'u1', 'Alice', 'from Twitch'),
+      line('k1', 'u1', 'Kai', 'from Kick', { provider: 'kick' }),
+    ];
+
+    await open();
+    await press('[data-people-toggle]');
+    await press('[data-person="Kai"] button');
+
+    expect(document.body.querySelector('[data-viewer-panel]')?.textContent).toContain('from Kick');
+    expect(rowOf('k1').dataset.focus).toBe('on');
+    expect(rowOf('m1').dataset.focus).toBe('dim');
   });
 
   it('shows the name of a person the bot stored nothing about', async () => {

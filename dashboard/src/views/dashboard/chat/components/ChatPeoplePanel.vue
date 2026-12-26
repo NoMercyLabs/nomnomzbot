@@ -28,6 +28,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import type { PanelState } from '@/composables/usePanelState';
 import { useProviderName } from '@/composables/useProviderName';
+import { personOn, type PersonRef } from '@/lib/person';
 
 import { shownNameColor, type NameColors } from '../chatDisplay';
 import { peopleRows, peopleTotal, type ListedPeople, type PeopleRow, type Person } from '../peopleList';
@@ -40,7 +41,7 @@ const props = defineProps<{
   nameColors: NameColors;
 }>();
 
-const emit = defineEmits<{ pick: [userId: string]; retry: [] }>();
+const emit = defineEmits<{ pick: [person: PersonRef]; retry: [] }>();
 
 const { t, locale } = useI18n();
 const providerName = useProviderName();
@@ -185,7 +186,7 @@ const missingScopes = [
               truncate
               :title="item.person.name"
               :detail="item.person.pronouns ?? undefined"
-              @click="emit('pick', item.person.userId)"
+              @click="emit('pick', personOn(item.person.provider, item.person.userId))"
             >
               <template #leading>
                 <Avatar class="size-8">

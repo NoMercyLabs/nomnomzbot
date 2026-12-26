@@ -27,15 +27,19 @@ import {
   runSlash,
   slashCommands,
   type SlashActions,
-  type SlashTarget,
 } from '../slashCommands';
 
-const targets: SlashTarget[] = [{
-  userId: 'u1',
-  username: 'viewer_one',
-  displayName: 'Viewer_One',
-  lastMessageId: 'm9',
-}];
+const line = (id: string, userId: string, extra: Partial<ChatLine> = {}): ChatLine =>
+  ({
+    id,
+    userId,
+    username: userId,
+    displayName: userId,
+    ...extra,
+  }) as ChatLine;
+
+const viewerOne = { username: 'viewer_one', displayName: 'Viewer_One' };
+const targets = buildSlashTargets([line('m9', 'u1', viewerOne)]);
 
 // A name nobody typed in this chat: the fake Twitch lookup knows it by its login.
 const stranger = {
@@ -160,10 +164,10 @@ describe('runSlash: every Twitch command reaches the platform', () => {
     ['/bot back in five', 'bot', 'back in five'],
     ['/color HotPink', 'color', 'HotPink'],
     ['/w far_away see you there', 'whisper', { toTwitchUserId: 'tw-77', message: 'see you there' }],
-  ])('%s sends %s', async (line, action, payload) => {
+  ])('%s sends %s', async (text, action, payload) => {
     const { sent, actions } = platform();
 
-    const result = await runSlash(line, targets, actions);
+    const result = await runSlash(text, targets, actions, 'twitch');
 
     expect(result.done).toBe(true);
     expect(sent).toEqual([[action, payload]]);
@@ -172,7 +176,7 @@ describe('runSlash: every Twitch command reaches the platform', () => {
   it('names who it acted on, found in chat or on Twitch', async () => {
     const { actions } = platform();
 
-    expect(await runSlash('/vip far_away', targets, actions)).toEqual({
+    expect(await runSlash('/vip far_away', targets, actions, 'twitch')).toEqual({
       done: true,
       key: 'vip',
       params: { name: 'Far_Away' },
@@ -182,7 +186,7 @@ describe('runSlash: every Twitch command reaches the platform', () => {
   it('says the values it set', async () => {
     const { actions } = platform();
 
-    expect(await runSlash('/slow 45', targets, actions)).toEqual({
+    expect(await runSlash('/slow 45', targets, actions, 'twitch')).toEqual({
       done: true,
       key: 'slow',
       params: { seconds: '45' },
@@ -236,10 +240,10 @@ describe('runSlash: refusals say why and send nothing', () => {
     ['/w viewer_one', { key: 'missingText', params: { name: 'w' } }],
     ['/vip ghost', { key: 'unknownTarget', params: { name: 'ghost' } }],
     ['/delete far_away', { key: 'unknownTarget', params: { name: 'far_away' } }],
-  ])('%s is refused', async (line, reason) => {
+  ])('%s is refused', async (text, reason) => {
     const { sent, actions } = platform();
 
-    const result = await runSlash(line, targets, actions);
+    const result = await runSlash(text, targets, actions, 'twitch');
 
     expect(result).toEqual({ done: false, reason });
     expect(sent).toEqual([]);
@@ -251,7 +255,7 @@ describe('runSlash: refusals say why and send nothing', () => {
 
     actions.whisper.mockRejectedValue(refusal);
 
-    expect(await runSlash('/w viewer_one hi', targets, actions)).toEqual({
+    expect(await runSlash('/w viewer_one hi', targets, actions, 'twitch')).toEqual({
       done: false,
       reason: { key: 'failed', params: { name: 'w' } },
       error: refusal,
@@ -259,35 +263,148 @@ describe('runSlash: refusals say why and send nothing', () => {
   });
 });
 
+// The Kick chatter has the name that the fake Twitch lookup knows as somebody else.
+describe('runSlash: a name in a chat of more than one platform', () => {
+  const farAwayName = { username: stranger.login, displayName: stranger.displayName };
+  const onKick = line('k1', 'u1', { ...farAwayName, provider: 'kick' });
+  const onTwitch = line('t1', 'tw-77', { ...farAwayName, provider: 'twitch' });
+  const personCommands = [
+    'ban',
+    'unban',
+    'timeout',
+    'untimeout',
+    'mod',
+    'unmod',
+    'vip',
+    'unvip',
+    'shoutout',
+    'w',
+  ] as const;
+
+  const typed = (command: string): string =>
+    command === 'w'
+      ? '/w far_away hi'
+      : `/${command} far_away`;
+
+  async function run(text: string, lines: ChatLine[], channelPlatform: string | null) {
+    const { sent, actions } = platform();
+    const result = await runSlash(text, buildSlashTargets(lines), actions, channelPlatform);
+
+    return { sent, result };
+  }
+
+  it.each(personCommands)('/%s on a Kick chatter acts on nobody in a Twitch channel', async (command) => {
+    const { sent, result } = await run(typed(command), [onKick], 'twitch');
+
+    expect(sent).toEqual([]);
+
+    expect(result).toEqual({
+      done: false,
+      reason: { key: 'unreachable', params: { command, name: 'far_away' } },
+    });
+  });
+
+  it.each([...personCommands, 'delete'])('/%s does not guess between two people with one name', async (command) => {
+    const { sent, result } = await run(typed(command), [onKick, onTwitch], 'twitch');
+
+    expect(sent).toEqual([]);
+
+    expect(result).toEqual({
+      done: false,
+      reason: { key: 'sameName', params: { name: 'far_away' } },
+    });
+  });
+
+  it.each([
+    ['/timeout far_away', 'unreachable'],
+    ['/vip far_away', 'unreachable'],
+  ])('%s never takes a looked-up Twitch person in a Kick channel', async (text, key) => {
+    const { sent, result } = await run(text, [], 'kick');
+
+    expect(sent).toEqual([]);
+    expect(result).toMatchObject({ done: false, reason: { key } });
+  });
+
+  it('acts on nobody while the platform of the channel is not known', async () => {
+    const { sent } = await run('/timeout far_away', [onTwitch], null);
+
+    expect(sent).toEqual([]);
+  });
+
+  it('times out a Kick chatter in a Kick channel, and cannot make them a VIP', async () => {
+    const timeout = await run('/timeout far_away 30', [onKick], 'kick');
+    const vip = await run('/vip far_away', [onKick], 'kick');
+
+    expect(timeout.sent).toEqual([['timeout', {
+      targetUserId: 'u1',
+      durationSeconds: 30,
+      reason: null,
+    }]]);
+
+    expect(vip.sent).toEqual([]);
+  });
+
+  it('deletes the line of a Kick chatter', async () => {
+    const { sent } = await run('/delete far_away', [onKick], 'twitch');
+
+    expect(sent).toEqual([['remove', 'k1']]);
+  });
+
+  it('raids the Twitch channel of that name, not the Kick chatter', async () => {
+    const { sent } = await run('/raid far_away', [onKick], 'twitch');
+
+    expect(sent).toEqual([['raid', 'tw-77']]);
+  });
+
+  it.each([
+    ['English', en.dashboard.chat.composer.slash.reason],
+    ['Dutch', nl.dashboard.chat.composer.slash.reason],
+  ])('has a sentence for each of these refusals in %s', (_language, sentences) => {
+    expect(Object.keys(sentences)).toEqual(expect.arrayContaining(['unreachable', 'sameName']));
+  });
+});
+
 describe('askedBan', () => {
   it('asks the ban dialog for a chatter with the reason', () => {
-    expect(askedBan('/ban Viewer_One spam bot', targets)).toEqual({
+    expect(askedBan('/ban Viewer_One spam bot', targets, 'twitch')).toEqual({
       userId: 'u1',
       displayName: 'Viewer_One',
       reason: 'spam bot',
     });
   });
 
-  it.each(['/ban ghost', '/timeout viewer_one', 'ban viewer_one'])('%s asks nothing', (line) => {
-    expect(askedBan(line, targets)).toBeNull();
+  it.each(['/ban ghost', '/timeout viewer_one', 'ban viewer_one'])('%s asks nothing', (text) => {
+    expect(askedBan(text, targets, 'twitch')).toBeNull();
+  });
+
+  it.each([
+    ['a Kick chatter', ['kick']],
+    ['one of two people with the same name', ['kick', 'twitch']],
+  ])('asks nothing about %s in a Twitch channel', (_who, providers) => {
+    const lines = providers.map((provider) =>
+      line(`${provider}-1`, 'u1', { ...viewerOne, provider }));
+
+    expect(askedBan('/ban viewer_one', buildSlashTargets(lines), 'twitch')).toBeNull();
   });
 });
 
 describe('buildSlashTargets', () => {
-  const line = (id: string, userId: string, extra: Partial<ChatLine> = {}): ChatLine =>
-    ({
-      id,
-      userId,
-      username: userId,
-      displayName: userId,
-      ...extra,
-    }) as ChatLine;
-
   it('keeps the newest message id per user', () => {
     const result = buildSlashTargets([line('old', 'u1'), line('other', 'u2'), line('new', 'u1')]);
 
-    expect(result.find((target) => target.userId === 'u1')?.lastMessageId).toBe('new');
-    expect(result).toHaveLength(2);
+    expect(result.map((target) => target.lastMessageId)).toEqual(['new', 'other']);
+  });
+
+  it('keeps a Kick person and a Twitch person with the same number apart', () => {
+    const result = buildSlashTargets([
+      line('k1', '55', { provider: 'kick' }),
+      line('t1', '55', { provider: 'twitch' }),
+    ]);
+
+    expect(result.map((target) => target.person)).toEqual([
+      personOn('twitch', '55'),
+      personOn('kick', '55'),
+    ]);
   });
 
   it('skips removed lines and non-chat kinds', () => {
@@ -306,7 +423,7 @@ describe('buildSlashTargets', () => {
       line('raid', 'bot', { botReplyKind: 'need_to_know' }),
     ]);
 
-    expect(result.map((target) => target.userId)).toEqual(['u1']);
+    expect(result.map((target) => target.lastMessageId)).toEqual(['real']);
   });
 });
 

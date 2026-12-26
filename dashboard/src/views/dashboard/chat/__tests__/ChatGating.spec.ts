@@ -20,6 +20,7 @@ import { computed, defineComponent, h } from 'vue';
 import type { ChatLine as ChatLineData } from '@/api/chat';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { i18n } from '@/i18n';
+import { personOn } from '@/lib/person';
 
 import { chatDisplayDefaults } from '../chatDisplay';
 import ChatComposer from '../components/ChatComposer.vue';
@@ -335,12 +336,32 @@ describe('Chat composer', () => {
 
 describe('Viewer panel', () => {
   const panel = {
-    userId: 'u1',
+    chatter: personOn('twitch', 'u1'),
     channelId: 'c1',
     channelLogin: 'kitte',
+    channelPlatform: 'twitch',
     lines: [chatter],
     hour12: false,
   };
+
+  it.each([
+    ['kick', 'twitch', false],
+    ['twitch', 'kick', false],
+    ['twitch', null, false],
+    ['kick', 'kick', true],
+  ])('a chatter on %s in a channel on %s: Timeout and Ban %s', async (provider, channelPlatform, shown) => {
+    access.held = ['community:read', 'moderation:ban'];
+
+    await show(ViewerPanel, {
+      ...panel,
+      chatter: personOn(provider, 'u1'),
+      channelPlatform,
+      lines: [{ ...chatter, provider }],
+    });
+
+    expect(buttonNames().includes(en.dashboard.chat.viewer.timeout)).toBe(shown);
+    expect(buttonNames().includes(en.dashboard.chat.viewer.ban)).toBe(shown);
+  });
 
   it('hides the person and Profile without community:read', async () => {
     access.held = ['moderation:ban'];

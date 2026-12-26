@@ -89,6 +89,8 @@ const props = defineProps<{
   chatters: readonly string[];
   // The people a slash command can name, with the ids the moderation calls need.
   targets?: readonly SlashTarget[];
+  // Where the channel lives: a command acts only on people it can reach from there.
+  channelPlatform?: string | null;
   // The viewer chat: send through the participant endpoint, with the viewer's own emotes.
   viewer?: boolean;
   threadLines?: readonly ChatLine[];
@@ -506,7 +508,9 @@ watchEffect(() => {
 // A "/" line is a command, never chat: it runs through the moderation hooks or is refused with its reason, and the
 // text stays in the box when it is refused so it can be fixed.
 async function runCommand(): Promise<void> {
-  const ban = askedBan(text.value, props.targets ?? []);
+  const targets = props.targets ?? [];
+  const channelPlatform = props.channelPlatform ?? null;
+  const ban = askedBan(text.value, targets, channelPlatform);
 
   if (ban) {
     emit('askBan', ban);
@@ -515,7 +519,7 @@ async function runCommand(): Promise<void> {
     return;
   }
 
-  const result = await runSlash(outgoing.value, props.targets ?? [], slashActions);
+  const result = await runSlash(outgoing.value, targets, slashActions, channelPlatform);
 
   if (!result.done) {
     const reason = t(`dashboard.chat.composer.slash.reason.${result.reason.key}`, result.reason.params);

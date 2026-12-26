@@ -37,6 +37,7 @@ import { useStreamInfo } from '@/api/stream';
 import { useViewerChannel } from '@/api/viewer';
 import { merge } from '@/lib/array';
 import { claimError } from '@/lib/errors';
+import { isSamePerson, personKey, personOn, type PersonRef } from '@/lib/person';
 import { inOrder } from '@/realtime/chat';
 import { useViewerChatLive } from '@/realtime/useViewerChatLive';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -226,7 +227,7 @@ const eventDisplay = useChatEventDisplay();
 const displayOpen = ref(false);
 const modToolsOpen = ref(false);
 const identityOpen = ref(false);
-const focusedUserId = ref<string | null>(null);
+const focused = ref<PersonRef | null>(null);
 
 // Who is in chat. The list is read only while it is open; its count stays from the last read.
 const peopleOpen = ref(false);
@@ -437,12 +438,22 @@ const banOpen = computed(() => banTarget.value !== null);
 
 // Focus on one chatter: their lines light up, the rest step back, the Viewer panel shows them.
 // Picking the same chatter again, Escape, or closing the Viewer ends it.
+function isFocused(person: PersonRef): boolean {
+  return focused.value !== null && isSamePerson(person, focused.value);
+}
+
+const chatterOf = (line: ChatLineData) =>
+  personOn(line.provider, line.userId);
+
+const isFocusedLine = (line: ChatLineData): boolean =>
+  isFocused(chatterOf(line));
+
 function focusOf(line: ChatLineData): 'on' | 'dim' | undefined {
   // Someone picked in the list may not have spoken; then there is nothing to light up.
-  if (focusedUserId.value === null || !focusedSpoke.value)
+  if (!focusedSpoke.value)
     return undefined;
 
-  return line.userId === focusedUserId.value
+  return isFocusedLine(line)
     ? 'on'
     : 'dim';
 }
@@ -450,28 +461,27 @@ function focusOf(line: ChatLineData): 'on' | 'dim' | undefined {
 function pickChatter(line: ChatLineData): void {
   fromPeople.value = false;
 
-  focusedUserId.value = focusedUserId.value === line.userId
+  focused.value = isFocusedLine(line)
     ? null
-    : line.userId;
+    : chatterOf(line);
 }
 
-function pickPerson(userId: string): void {
+function pickPerson(person: PersonRef): void {
   fromPeople.value = true;
   peopleOpen.value = false;
-  focusedUserId.value = userId;
+  focused.value = person;
 }
 
 function backToPeople(): void {
-  focusedUserId.value = null;
+  focused.value = null;
   peopleOpen.value = true;
 }
 
 const focusedSpoke = computed<boolean>(() =>
-  lines.value.some((line) =>
-    line.userId === focusedUserId.value));
+  lines.value.some(isFocusedLine));
 const focusedPerson = computed(() =>
   present.value.find((person) =>
-    person.userId === focusedUserId.value));
+    isFocused(personOn(person.provider, person.userId))));
 const focusedPreview = computed(() =>
   focusedPerson.value
     ? {
@@ -481,27 +491,26 @@ const focusedPreview = computed(() =>
       }
     : null);
 const focusedName = computed<string>(() =>
-  lines.value.filter((line) =>
-    line.userId === focusedUserId.value).at(-1)?.displayName ?? focusedPerson.value?.name ?? '');
+  lines.value.filter(isFocusedLine).at(-1)?.displayName ?? focusedPerson.value?.name ?? '');
 
-watch(focusedUserId, (userId) => {
-  if (userId === null) {
+watch(focused, (person) => {
+  if (person === null) {
     fromPeople.value = false;
   }
 });
 
 function closeViewer(): void {
-  focusedUserId.value = null;
+  focused.value = null;
 }
 
 // A viewer has no Viewer panel, so the focus itself takes the history step; for a moderator the panel does.
 useBackLayer(computed(() =>
-  viewerMode.value && focusedUserId.value !== null), closeViewer);
+  viewerMode.value && focused.value !== null), closeViewer);
 
 // The viewer panel is open while a chatter is in focus; closing the drawer ends the focus.
 const viewerOpen = computed<boolean>({
   get: () =>
-    focusedUserId.value !== null,
+    focused.value !== null,
   set: (open) => {
     if (!open) {
       closeViewer();
@@ -573,7 +582,7 @@ watch(identityOpen, (open) =>
 
 function clearFocusOnEscape(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
-    focusedUserId.value = null;
+    focused.value = null;
   }
 }
 
@@ -656,12 +665,12 @@ async function confirmBan(): Promise<void> {
     :live="live"
     :status-label="live ? $t('dashboard.chat.status.live') : $t('dashboard.chat.status.offline')"
     :count-label="feedPanel.description"
-    :clear-focus-label="focusedUserId === null ? null : $t('dashboard.chat.viewer.clearFocus', { name: focusedName })"
+    :clear-focus-label="focused === null ? null : $t('dashboard.chat.viewer.clearFocus', { name: focusedName })"
     :show-frame-actions="!poppedOut"
     :player-open="poppedOut ? undefined : playerOn"
     :viewer="viewerMode"
     @update:player-open="playerOn = $event === true"
-    @clear-focus="focusedUserId = null"
+    @clear-focus="focused = null"
   >
     <!-- The pop-out and the OBS dock have no dashboard frame, so the shield toggle sits in their own bar. -->
     <template v-if="poppedOut && !viewerRoute" #urgent>
@@ -709,8 +718,8 @@ async function confirmBan(): Promise<void> {
           :state="alarm.feedState(feedPanel.state)"
           @retry="retryFeed"
         >
-          <template v-if="focusedUserId !== null && !docked" #actions>
-            <Button data-focus-clear variant="ghost" size="sm" @click="focusedUserId = null">
+          <template v-if="focused !== null && !docked" #actions>
+            <Button data-focus-clear variant="ghost" size="sm" @click="focused = null">
               <Cross class="size-4" aria-hidden="true" />
               {{ $t('dashboard.chat.viewer.clearFocus', { name: focusedName }) }}
             </Button>
@@ -834,6 +843,7 @@ async function confirmBan(): Promise<void> {
               :channel-id="channelId"
               :chatters="chatters"
               :targets="slashTargets"
+              :channel-platform="current?.provider ?? null"
               @ask-ban="askBanRequest"
               :viewer="viewerMode"
               :thread-lines="thread.data.value ?? []"
@@ -850,10 +860,12 @@ async function confirmBan(): Promise<void> {
         :label="focusedName"
       >
         <ViewerPanel
-          v-if="focusedUserId !== null"
-          :user-id="focusedUserId"
+          v-if="focused !== null"
+          :key="personKey(focused)"
+          :chatter="focused"
           :channel-id="channelId"
           :channel-login="current?.login ?? null"
+          :channel-platform="current?.provider ?? null"
           :lines="visible"
           :hour12="display.timestamps === '12'"
           :back="fromPeople"

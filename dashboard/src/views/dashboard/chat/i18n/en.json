@@ -612,6 +612,8 @@
             "missingText": "/{name} needs more words after it.",
             "badNumber": "Use a whole number from {min} to {max}.",
             "unknownTarget": "{name} is not in this chat or on Twitch.",
+            "unreachable": "/{command} cannot reach {name} from this channel, because of the platform their account is on.",
+            "sameName": "More than one person in this chat is called {name}. Click the right one in the chat.",
             "failed": "/{name} did not work."
           },
           "done": {
