@@ -23,7 +23,9 @@ const outcomes = {
   held_off: 'heldOff',
 } as const satisfies Record<string, string>;
 
-const reasons: readonly { pattern: RegExp; key: string }[] = [
+type Reason = { pattern: RegExp; key: string };
+
+const reasons = [
   { pattern: /^hold_off_raid:(\d+)$/, key: 'raid' },
   { pattern: /^hold_off_hype_train:(\d+)$/, key: 'hypeTrain' },
   { pattern: /^hold_off_sub_burst:(\d+)$/, key: 'subBurst' },
@@ -31,10 +33,15 @@ const reasons: readonly { pattern: RegExp; key: string }[] = [
   { pattern: /^busy_chat:(\d+)$/, key: 'busyChat' },
   { pattern: /^quiet_chat:(\d+)$/, key: 'quietChat' },
   { pattern: /^target:(\d+)_per_hour$/, key: 'target' },
-];
+] as const satisfies readonly Reason[];
 
 // Codes that only a new Twitch sign-in can fix.
-const signInCodes: readonly string[] = ['missing_scope', 'no_token', 'unauthorized', 'forbidden'];
+const signInCodes = new Set([
+  'missing_scope',
+  'no_token',
+  'unauthorized',
+  'forbidden',
+]);
 
 export type Sentence = { key: string; count: number };
 
@@ -57,7 +64,7 @@ export function reasonSentence(reason: string | null | undefined): Sentence | un
 }
 
 export function errorKey(code: string): string {
-  const kind = signInCodes.includes(code)
+  const kind = signInCodes.has(code)
     ? 'reconnect'
     : 'retry';
 

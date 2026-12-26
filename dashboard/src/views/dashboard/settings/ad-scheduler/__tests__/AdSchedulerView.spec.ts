@@ -117,9 +117,11 @@ describe('AdSchedulerView', () => {
 
     expect(page.get('[data-signal-rate]').text()).toContain('42.3');
     expect(page.get('[data-signal-rate]').text()).toContain('12.0');
+
     expect(page.get('[data-last-decision]').text()).toBe(
       'The bot delayed the next ad. Chat was busy: 42 messages per minute.',
     );
+
     expect(page.get('[data-platforms]').text()).toContain('Not supported on Kick');
     expect(page.get('[data-platforms]').text()).toContain('Twitch: ad control available');
   });
