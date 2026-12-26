@@ -781,12 +781,19 @@ public class ChannelService : IChannelService
                 "NOT_FOUND"
             );
 
-        await ExpiredChannels.ReleaseTwitchIdAsync(_db, user.TwitchUserId!, now, cancellationToken);
+        // This makes a Twitch channel. A person with only YouTube or Kick gets theirs when they connect it.
+        if (user.TwitchUserId is not { } twitchUserId)
+            return Result.Failure<ChannelDto>(
+                "Connect a Twitch account first.",
+                "VALIDATION_FAILED"
+            );
+
+        await ExpiredChannels.ReleaseTwitchIdAsync(_db, twitchUserId, now, cancellationToken);
         Channel channel = new()
         {
             OwnerUserId = user.Id,
-            TwitchChannelId = user.TwitchUserId,
-            ExternalChannelId = user.TwitchUserId!,
+            TwitchChannelId = twitchUserId,
+            ExternalChannelId = twitchUserId,
             Name = user.Username,
             NameNormalized = user.Username.ToLowerInvariant(),
             Enabled = true,

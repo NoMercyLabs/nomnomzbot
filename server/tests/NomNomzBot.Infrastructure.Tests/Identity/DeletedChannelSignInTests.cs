@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
@@ -111,6 +112,35 @@ public sealed class DeletedChannelSignInTests
 
         onboarded.IsSuccess.Should().BeTrue(onboarded.ErrorMessage);
         await AssertFreshChannelAsync(db, deleted.Id);
+    }
+
+    [Theory]
+    [InlineData(AuthEnums.Platform.YouTube)]
+    [InlineData(AuthEnums.Platform.Kick)]
+    public async Task Onboarding_without_a_twitch_account_leaves_an_expired_platform_channel_alone(
+        string platform
+    )
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext(Guid.NewGuid().ToString());
+        Channel expired = await SeedDeletedChannelAsync(db);
+        expired.Provider = platform;
+        expired.TwitchChannelId = null;
+        expired.ExternalChannelId = "platform-account";
+        User owner = await db.Users.SingleAsync();
+        owner.TwitchUserId = null;
+        await db.SaveChangesAsync();
+        string ownerId = owner.Id.ToString();
+
+        Result<ChannelDto>? onboarded = null;
+        Exception? crash = await Record.ExceptionAsync(async () =>
+            onboarded = await BuildChannelService(db, WindowEnd)
+                .OnboardAsync(ownerId, new() { BroadcasterId = ownerId })
+        );
+
+        Channel channel = await db.Channels.IgnoreQueryFilters().AsNoTracking().SingleAsync();
+        channel.ExternalChannelId.Should().Be("platform-account");
+        crash.Should().BeNull();
+        onboarded!.ErrorCode.Should().Be("VALIDATION_FAILED");
     }
 
     [Fact]
@@ -224,7 +254,7 @@ public sealed class DeletedChannelSignInTests
     private static ChannelService BuildChannelService(AuthDbContext db) =>
         BuildChannelService(db, DeletedAt.AddDays(1));
 
-    private static ChannelService BuildChannelService(AuthDbContext db, DateTime now) =>
+    internal static ChannelService BuildChannelService(IApplicationDbContext db, DateTime now) =>
         new(
             db,
             new FakeTimeProvider(new(now)),
