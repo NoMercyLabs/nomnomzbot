@@ -27,7 +27,11 @@ type Answer = {
 };
 type Resolve = {
   id: string;
-  body: { approve: boolean; confirm?: boolean };
+  body: {
+    approve: boolean;
+    confirm?: boolean;
+    note?: string;
+  };
 };
 
 const resolved = vi.hoisted(() => [] as Resolve[]);
@@ -123,11 +127,42 @@ describe('the unban requests page', () => {
     expect(resolved).toEqual([{ id: 'r1', body: { approve: true, confirm: true } }]);
   });
 
+  it('sends the typed reason with a deny', async () => {
+    const wrapper = await mountView();
+
+    await wrapper.find('[data-request-reason="r2"]').setValue('  Spam again.  ');
+    await wrapper.find('[data-request-deny="r2"]').trigger('click');
+    await flushPromises();
+
+    expect(resolved).toEqual([{ id: 'r2', body: { approve: false, note: 'Spam again.' } }]);
+  });
+
+  it('sends the typed reason with an approve', async () => {
+    const wrapper = await mountView();
+
+    await wrapper.find('[data-request-reason="r1"]').setValue('Welcome back.');
+    await wrapper.find('[data-request-approve="r1"]').trigger('click');
+    await wrapper.find('[data-request-confirm="r1"]').trigger('click');
+    await flushPromises();
+
+    expect(resolved).toEqual([
+      {
+        id: 'r1',
+        body: {
+          approve: true,
+          confirm: true,
+          note: 'Welcome back.',
+        },
+      },
+    ]);
+  });
+
   it('shows no resolve buttons to a person who may only read', async () => {
     access.resolve = false;
     const wrapper = await mountView();
 
     expect(wrapper.find('[data-request-approve]').exists()).toBe(false);
     expect(wrapper.find('[data-request-deny]').exists()).toBe(false);
+    expect(wrapper.find('[data-request-reason]').exists()).toBe(false);
   });
 });

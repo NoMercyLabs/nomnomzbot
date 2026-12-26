@@ -10,6 +10,8 @@
         "approve": "Approve",
         "confirm": "Yes, unban",
         "deny": "Deny",
+        "reason": "Reason (you can leave this empty)",
+        "reasonFor": "Reason for {name}",
         "error": "The request from {name} could not be settled."
       }
     }
