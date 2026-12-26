@@ -262,16 +262,13 @@ function dateFormat(locale: string, variant: keyof typeof DATE_VARIANTS): Intl.D
   return made;
 }
 
-const DAY_PARTS = ['weekday', 'day', 'month', 'year'] as const satisfies readonly string[];
-
-function isDayPart(part: Intl.DateTimeFormatPart): boolean {
-  return DAY_PARTS.includes(part.type);
-}
+const DAY_PARTS = new Set<Intl.DateTimeFormatPartTypes>(['weekday', 'day', 'month', 'year']);
 
 // A date stays together on one line; a line may still break between the date and the time.
 function dateText(format: Intl.DateTimeFormat, moment: Date): string {
   const parts = format.formatToParts(moment);
-  const dateParts = parts.slice(parts.findIndex(isDayPart), parts.findLastIndex(isDayPart) + 1);
+  const isDay = parts.map((part) => DAY_PARTS.has(part.type));
+  const dateParts = parts.slice(isDay.indexOf(true), isDay.lastIndexOf(true) + 1);
   const date = dateParts.map((part) => part.value).join('');
 
   return format.format(moment).replace(date, unbroken(date));
