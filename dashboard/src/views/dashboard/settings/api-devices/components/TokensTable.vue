@@ -45,7 +45,7 @@ const day = (value: string | null | undefined): string =>
   time.date(value);
 
 const actionsOf = (token: AutomationToken): string =>
-  token.scopes.map((scope) => t(`dashboard.settings.apiDevices.scopes.${scope}`)).join(', ');
+  token.scopes.map((scope) => t(`dashboard.settings.apiDevices.scopes.${scope}`)).join(' · ');
 
 function toneOf(token: AutomationToken): StatusTone {
   if (token.revokedAt !== null && token.revokedAt !== undefined)

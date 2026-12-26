@@ -212,9 +212,26 @@ describe('API and devices', () => {
     const allowed = [...document.body.querySelectorAll('[data-token-scopes]')].map((cell) => cell.textContent?.trim());
 
     expect(allowed).toEqual([
-      'Start pipelines, Read data, Listen to events',
-      'Read data, Speak as the bot',
+      'Start pipelines, chat commands and actions · Read data · Listen to events',
+      'Read data · Speak as the bot',
     ]);
+  });
+
+  it('says in the New key dialog that the start right also runs chat commands and actions', async () => {
+    await open();
+    await click(q('[data-new-token]'));
+
+    expect(q('[data-field="scopes"]').textContent).toContain('Start pipelines, chat commands and actions');
+  });
+
+  it('says in the New key dialog that an empty end date still ends the key, and when at the latest', async () => {
+    await open();
+    await click(q('[data-new-token]'));
+
+    const dialog = q('[data-dialog="create-token"]').textContent;
+
+    expect(dialog).toContain('Leave empty and the key ends after one year.');
+    expect(dialog).toContain('A key lasts two years at most.');
   });
 
   it('says why an expired key cannot be rotated, and still lets it be revoked', async () => {
