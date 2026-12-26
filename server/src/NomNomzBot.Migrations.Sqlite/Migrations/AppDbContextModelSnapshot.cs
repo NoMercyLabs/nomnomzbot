@@ -2622,6 +2622,10 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("TriggeredByPlatform")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("TriggeredByUserId")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -8654,6 +8658,10 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .UseCollation("NOCASE");
 
                     b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Reason")

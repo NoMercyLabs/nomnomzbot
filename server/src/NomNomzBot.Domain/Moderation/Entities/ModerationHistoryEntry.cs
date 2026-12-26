@@ -36,9 +36,13 @@ public class ModerationHistoryEntry : BaseEntity, ITenantScoped
     /// <summary>The subject (target) of the action — resolved the same way J.4 resolves it.</summary>
     public Guid SubjectUserId { get; set; }
 
-    /// <summary>The subject's Twitch id — the key the live events carry [PII-hash].</summary>
+    /// <summary>The subject's id on <see cref="Provider"/> — the key the live events carry [PII-hash].</summary>
     [MaxLength(50)]
     public string SubjectTwitchUserId { get; set; } = null!;
+
+    /// <summary>The platform the ids on this row belong to; null on an old row where it is not proven.</summary>
+    [MaxLength(20)]
+    public string? Provider { get; set; }
 
     /// <summary>One of <see cref="ModerationHistoryEntryKinds"/>.</summary>
     [MaxLength(20)]

@@ -29,6 +29,7 @@ public interface IScheduledPipelineService
     /// (clamped to a sane range: min 1s, max 24h). <paramref name="variables"/> are carried through to the deferred
     /// run as its initial variables. When <paramref name="dedupeKey"/> is set, an existing PENDING task with the
     /// same key is REPLACED (its due time + variables updated) rather than a second one stacked.
+    /// <paramref name="triggeredByPlatform"/> is the platform <paramref name="triggeredByUserId"/> belongs to.
     /// </summary>
     Task<Result<ScheduledPipelineTaskDto>> ScheduleAsync(
         Guid broadcasterId,
@@ -38,6 +39,7 @@ public interface IScheduledPipelineService
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     );
 
@@ -55,6 +57,7 @@ public interface IScheduledPipelineService
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     );
 
@@ -71,6 +74,7 @@ public interface IScheduledPipelineService
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     );
 
@@ -88,6 +92,7 @@ public interface IScheduledPipelineService
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     );
 

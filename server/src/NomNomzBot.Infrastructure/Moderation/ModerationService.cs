@@ -20,11 +20,13 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Entities;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation;
@@ -1648,11 +1650,16 @@ public class ModerationService : IModerationService
     public async Task<Result<UserModerationContextDto>> GetUserContextAsync(
         string broadcasterId,
         string targetTwitchUserId,
+        string platform = AuthEnums.Platform.Twitch,
         CancellationToken cancellationToken = default
     )
     {
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.ChannelNotFound<UserModerationContextDto>(broadcasterId);
+
+        User? target = await _db.UsersOnPlatform(platform, targetTwitchUserId)
+            .FirstOrDefaultAsync(cancellationToken);
+        Guid? targetPersonId = target?.Id;
 
         List<Record> records = await _db
             .Records.Where(r => r.BroadcasterId == tenantId && r.RecordType == ActionRecordType)
@@ -1672,7 +1679,8 @@ public class ModerationService : IModerationService
                     )
                 )
                 .Where(entry =>
-                    string.Equals(
+                    entry.Data.Provider == platform
+                    && string.Equals(
                         entry.Data.TargetUserId,
                         targetTwitchUserId,
                         StringComparison.OrdinalIgnoreCase
@@ -1685,15 +1693,12 @@ public class ModerationService : IModerationService
             cancellationToken
         );
 
-        // Prefer the username the action snapshotted; fall back to the Users table by Twitch id.
+        // Prefer the username the action snapshotted; fall back to the person's own user row.
         string? username =
             forTarget
                 .Select(entry => entry.Data.TargetUsername)
                 .FirstOrDefault(name => !string.IsNullOrEmpty(name))
-            ?? await _db
-                .Users.Where(u => u.TwitchUserId == targetTwitchUserId)
-                .Select(u => (string?)u.DisplayName)
-                .FirstOrDefaultAsync(cancellationToken);
+            ?? target?.DisplayName;
 
         int Count(string action) => forTarget.Count(entry => entry.Data.Action == action);
 
@@ -1717,7 +1722,9 @@ public class ModerationService : IModerationService
         // The viewer's bot-side standings (J.12) — the panel shows muted/shadowbanned/blacklisted inline.
         List<ModerationStandingDto> standings = await _db
             .ChannelModerationStandings.Where(s =>
-                s.BroadcasterId == tenantId && s.UserId == targetTwitchUserId
+                s.BroadcasterId == tenantId
+                && s.Provider == platform
+                && s.UserId == targetTwitchUserId
             )
             .Select(s => new ModerationStandingDto(
                 s.UserId,
@@ -1731,7 +1738,7 @@ public class ModerationService : IModerationService
         // The J.4/J.5 projections — the EventSub-fed rollup + trust/heat pair, when the viewer has one.
         UserModerationHistorySummaryDto? history = await _db
             .UserModerationHistories.Where(h =>
-                h.BroadcasterId == tenantId && h.SubjectTwitchUserId == targetTwitchUserId
+                h.BroadcasterId == tenantId && h.SubjectUserId == targetPersonId
             )
             .Select(h => new UserModerationHistorySummaryDto(
                 h.TimeoutCount,
@@ -1749,7 +1756,7 @@ public class ModerationService : IModerationService
             var lastWarning = await _db
                 .ModerationHistoryEntries.Where(e =>
                     e.BroadcasterId == tenantId
-                    && e.SubjectTwitchUserId == targetTwitchUserId
+                    && e.SubjectUserId == targetPersonId
                     && e.ActionType == ModerationHistoryEntryKinds.Warn
                 )
                 .OrderByDescending(e => e.OccurredAt)
@@ -1764,15 +1771,19 @@ public class ModerationService : IModerationService
         }
         UserTrustSummaryDto? trust = await _db
             .UserTrustScores.Where(s =>
-                s.BroadcasterId == tenantId && s.SubjectTwitchUserId == targetTwitchUserId
+                s.BroadcasterId == tenantId && s.SubjectUserId == targetPersonId
             )
             .Select(s => new UserTrustSummaryDto(s.TrustScore, s.HeatScore, s.ComputedAt))
             .FirstOrDefaultAsync(cancellationToken);
-        // Absent row = no Twitch suspicious-user flag.
+        // Absent row = no Twitch suspicious-user flag. Only Twitch has this flag.
         string lowTrustStatus =
             await _db
                 .ChannelLowTrustStatuses.AsNoTracking()
-                .Where(s => s.BroadcasterId == tenantId && s.TwitchUserId == targetTwitchUserId)
+                .Where(s =>
+                    platform == AuthEnums.Platform.Twitch
+                    && s.BroadcasterId == tenantId
+                    && s.TwitchUserId == targetTwitchUserId
+                )
                 .Select(s => s.Status)
                 .FirstOrDefaultAsync(cancellationToken)
             ?? LowTrustStatuses.None;
@@ -1870,6 +1881,7 @@ public class ModerationService : IModerationService
             $"standing set to {standing} ({provider})"
                 + (string.IsNullOrWhiteSpace(reason) ? "" : $" — {reason}"),
             operatorUserId,
+            provider,
             cancellationToken
         );
         await _registry.InvalidateModerationStandingsAsync(tenantId, cancellationToken);
@@ -1911,6 +1923,7 @@ public class ModerationService : IModerationService
             targetUserId,
             $"standing cleared ({provider}, was {row.Standing})",
             operatorUserId,
+            provider,
             cancellationToken
         );
         await _registry.InvalidateModerationStandingsAsync(tenantId, cancellationToken);
@@ -1924,6 +1937,7 @@ public class ModerationService : IModerationService
         string targetUserId,
         string text,
         Guid operatorUserId,
+        string provider,
         CancellationToken ct
     )
     {
@@ -1932,6 +1946,7 @@ public class ModerationService : IModerationService
             targetUserId,
             new() { Content = text },
             operatorUserId.ToString(),
+            provider,
             ct
         );
         if (note.IsFailure)
@@ -1951,6 +1966,7 @@ public class ModerationService : IModerationService
     public async Task<Result<List<UserNoteDto>>> ListUserNotesAsync(
         string broadcasterId,
         string subjectTwitchUserId,
+        string platform = AuthEnums.Platform.Twitch,
         CancellationToken cancellationToken = default
     )
     {
@@ -1971,7 +1987,8 @@ public class ModerationService : IModerationService
                     )
                 )
                 .Where(entry =>
-                    string.Equals(
+                    entry.Data.SubjectPlatform == platform
+                    && string.Equals(
                         entry.Data.SubjectTwitchUserId,
                         subjectTwitchUserId,
                         StringComparison.OrdinalIgnoreCase
@@ -2000,6 +2017,7 @@ public class ModerationService : IModerationService
         string subjectTwitchUserId,
         CreateUserNoteRequest request,
         string? authorId = null,
+        string platform = AuthEnums.Platform.Twitch,
         CancellationToken cancellationToken = default
     )
     {
@@ -2017,6 +2035,7 @@ public class ModerationService : IModerationService
         UserNoteData data = new()
         {
             SubjectTwitchUserId = subjectTwitchUserId,
+            SubjectPlatform = platform,
             Content = content.Value,
             Pinned = request.Pinned,
         };
@@ -2430,6 +2449,9 @@ public class ModerationService : IModerationService
     private sealed class UserNoteData
     {
         public string SubjectTwitchUserId { get; set; } = string.Empty;
+
+        // Null on an old note whose platform is not proven: it then shows for nobody.
+        public string? SubjectPlatform { get; set; }
         public string Content { get; set; } = string.Empty;
         public bool Pinned { get; set; }
     }

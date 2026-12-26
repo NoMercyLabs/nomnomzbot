@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Application.Moderation.Services;
 
@@ -252,6 +253,7 @@ public interface IModerationService
     Task<Result<UserModerationContextDto>> GetUserContextAsync(
         string broadcasterId,
         string targetTwitchUserId,
+        string platform = AuthEnums.Platform.Twitch,
         CancellationToken cancellationToken = default
     );
 
@@ -259,6 +261,7 @@ public interface IModerationService
     Task<Result<List<UserNoteDto>>> ListUserNotesAsync(
         string broadcasterId,
         string subjectTwitchUserId,
+        string platform = AuthEnums.Platform.Twitch,
         CancellationToken cancellationToken = default
     );
 
@@ -268,6 +271,7 @@ public interface IModerationService
         string subjectTwitchUserId,
         CreateUserNoteRequest request,
         string? authorId = null,
+        string platform = AuthEnums.Platform.Twitch,
         CancellationToken cancellationToken = default
     );
 

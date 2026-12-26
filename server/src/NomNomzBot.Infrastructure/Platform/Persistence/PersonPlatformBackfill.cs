@@ -49,6 +49,88 @@ public static class PersonPlatformBackfill
         );
     }
 
+    /// <summary>
+    /// The rows of the <c>AddPlatformToHistoryAndScheduledRuns</c> migration. Their platform starts as null, and
+    /// stays null when it is not proven, so such a row matches nobody.
+    /// </summary>
+    public static void RunForHistoryAndScheduledRuns(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql(
+            ProvenPlatform(
+                "ModerationHistoryEntries",
+                "Provider",
+                "\"SubjectTwitchUserId\"",
+                """AND person."UserId" = "ModerationHistoryEntries"."SubjectUserId" """
+            )
+        );
+        migrationBuilder.Sql(
+            ProvenPlatform(
+                "ScheduledPipelineTasks",
+                "TriggeredByPlatform",
+                "\"TriggeredByUserId\"",
+                samePerson: ""
+            )
+        );
+        NameSubject(migrationBuilder, "moderation_action", "TargetUserId", "Provider");
+        NameSubject(migrationBuilder, "user_note", "SubjectTwitchUserId", "SubjectPlatform");
+    }
+
+    private static string ProvenPlatform(
+        string table,
+        string platformColumn,
+        string number,
+        string samePerson
+    ) =>
+        $"""
+        UPDATE "{table}" SET "{platformColumn}" = ({OnlyPlatformOf(
+            $"\"{table}\".{number}",
+            samePerson
+        )})
+        WHERE "{platformColumn}" IS NULL;
+        """;
+
+    /// <summary>The one platform where a person holds the number; null when there is none or more than one.</summary>
+    private static string OnlyPlatformOf(string number, string samePerson) =>
+        $"""
+            SELECT CASE WHEN COUNT(DISTINCT person."Provider") = 1 THEN MIN(person."Provider") END FROM (
+                SELECT i."UserId", i."Provider", i."ProviderUserId" AS "Number" FROM "UserIdentities" i
+                WHERE i."Provider" IN ('twitch', 'kick', 'youtube')
+                UNION ALL
+                SELECT u."Id", 'twitch', u."TwitchUserId" FROM "Users" u) person
+            WHERE person."Number" = {number} {samePerson}
+            """;
+
+    /// <summary>The subject of these rows is inside their JSON text, so its platform goes there too.</summary>
+    private static void NameSubject(
+        MigrationBuilder migrationBuilder,
+        string recordType,
+        string numberField,
+        string platformField
+    )
+    {
+        bool onPostgres = migrationBuilder.ActiveProvider?.Contains("Npgsql") == true;
+        string FieldOf(string field) =>
+            onPostgres switch
+            {
+                true => $"(\"Records\".\"Data\"::jsonb ->> '{field}')",
+                false => $"json_extract(\"Records\".\"Data\", '$.{field}')",
+            };
+        string platform = $"({OnlyPlatformOf(FieldOf(numberField), samePerson: "")})";
+        string named = onPostgres switch
+        {
+            true =>
+                $"jsonb_set(\"Data\"::jsonb, '{{{platformField}}}', to_jsonb({platform}::text))::text",
+            false => $"json_set(\"Data\", '$.{platformField}', {platform})",
+        };
+        migrationBuilder.Sql(
+            $"""
+            UPDATE "Records" SET "Data" = {named}
+            WHERE "RecordType" = '{recordType}' AND {FieldOf(platformField)} IS NULL
+              AND {platform} IS NOT NULL;
+            """
+        );
+    }
+
     /// <summary>The row holds a bare number: certain when one platform knows it and no Twitch person has it.</summary>
     private static void FromNumber(
         MigrationBuilder migrationBuilder,

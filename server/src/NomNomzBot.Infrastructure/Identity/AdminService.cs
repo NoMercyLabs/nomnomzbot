@@ -526,7 +526,8 @@ public sealed class AdminService : IAdminService
             variables,
             original.TriggeredByUserId,
             original.TriggeredByDisplayName,
-            null,
+            dedupeKey: null,
+            original.TriggeredByPlatform,
             ct
         );
         if (retried.IsFailure)

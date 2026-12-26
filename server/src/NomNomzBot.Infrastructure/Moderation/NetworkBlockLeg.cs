@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.Json;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
 
@@ -50,6 +51,7 @@ internal static class NetworkBlockLeg
     {
         public string Action { get; set; } = null!;
         public string TargetUserId { get; set; } = null!;
+        public string Provider { get; set; } = AuthEnums.Platform.Twitch;
         public string? Reason { get; set; }
         public string? Origin { get; set; }
         public Guid? NetworkBlockId { get; set; }

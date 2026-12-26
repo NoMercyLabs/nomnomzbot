@@ -186,6 +186,7 @@ public sealed class ModerationControllerAuditActorTests
                         Arg.Any<string>(),
                         Arg.Any<CreateUserNoteRequest>(),
                         Arg.Do<string?>(actor => harness.CapturedActor = actor),
+                        Arg.Any<string>(),
                         Arg.Any<CancellationToken>()
                     )
                     .Returns(Stop<UserNoteDto>()),

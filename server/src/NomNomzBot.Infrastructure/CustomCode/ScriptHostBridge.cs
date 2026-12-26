@@ -1255,6 +1255,7 @@ public sealed partial class ScriptHostBridge(
                 triggeringUserId,
                 string.Empty,
                 dedupeKey,
+                triggeringPlatform,
                 ct
             )
             .GetAwaiter()

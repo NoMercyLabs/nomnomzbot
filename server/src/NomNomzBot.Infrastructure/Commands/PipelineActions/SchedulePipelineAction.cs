@@ -17,6 +17,7 @@ using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Commands.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Commands.PipelineActions;
 
@@ -160,6 +161,7 @@ public sealed class SchedulePipelineAction : ICommandAction
                 ctx.TriggeredByUserId,
                 ctx.TriggeredByDisplayName,
                 dedupeKey,
+                ctx.PlatformOfTriggeringUser(),
                 ctx.CancellationToken
             );
 
@@ -176,6 +178,7 @@ public sealed class SchedulePipelineAction : ICommandAction
                 ctx.TriggeredByUserId,
                 ctx.TriggeredByDisplayName,
                 dedupeKey,
+                ctx.PlatformOfTriggeringUser(),
                 ctx.CancellationToken
             );
 
@@ -187,6 +190,7 @@ public sealed class SchedulePipelineAction : ICommandAction
             ctx.TriggeredByUserId,
             ctx.TriggeredByDisplayName,
             dedupeKey,
+            ctx.PlatformOfTriggeringUser(),
             ctx.CancellationToken
         );
     }

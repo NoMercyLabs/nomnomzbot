@@ -35,6 +35,7 @@ public sealed class BroadcastGuardedScheduledPipelineService(
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     ) =>
         guard
@@ -48,6 +49,7 @@ public sealed class BroadcastGuardedScheduledPipelineService(
                     triggeredByUserId,
                     triggeredByDisplayName,
                     dedupeKey,
+                    triggeredByPlatform,
                     cancellationToken
                 )
             );
@@ -60,6 +62,7 @@ public sealed class BroadcastGuardedScheduledPipelineService(
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     ) =>
         CheckNameAsync(broadcasterId, "pipeline", pipelineName, cancellationToken)
@@ -72,6 +75,7 @@ public sealed class BroadcastGuardedScheduledPipelineService(
                     triggeredByUserId,
                     triggeredByDisplayName,
                     dedupeKey,
+                    triggeredByPlatform,
                     cancellationToken
                 )
             );
@@ -84,6 +88,7 @@ public sealed class BroadcastGuardedScheduledPipelineService(
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     ) =>
         guard
@@ -97,6 +102,7 @@ public sealed class BroadcastGuardedScheduledPipelineService(
                     triggeredByUserId,
                     triggeredByDisplayName,
                     dedupeKey,
+                    triggeredByPlatform,
                     cancellationToken
                 )
             );
@@ -109,6 +115,7 @@ public sealed class BroadcastGuardedScheduledPipelineService(
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     ) =>
         CheckNameAsync(broadcasterId, "command", commandName, cancellationToken)
@@ -121,6 +128,7 @@ public sealed class BroadcastGuardedScheduledPipelineService(
                     triggeredByUserId,
                     triggeredByDisplayName,
                     dedupeKey,
+                    triggeredByPlatform,
                     cancellationToken
                 )
             );

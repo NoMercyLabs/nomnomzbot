@@ -369,6 +369,7 @@ public sealed class SharedBanService(
     {
         public string Action { get; set; } = null!;
         public string TargetUserId { get; set; } = null!;
+        public string Provider { get; set; } = AuthEnums.Platform.Twitch;
         public string? TargetUsername { get; set; }
         public string? Reason { get; set; }
         public string? Origin { get; set; }

@@ -82,6 +82,10 @@ public class ScheduledPipelineTask : ITenantScoped, IBindingTargetHolder
     [MaxLength(100)]
     public string TriggeredByUserId { get; set; } = string.Empty;
 
+    /// <summary>The platform <see cref="TriggeredByUserId"/> belongs to; null on an old row where it is not proven.</summary>
+    [MaxLength(20)]
+    public string? TriggeredByPlatform { get; set; }
+
     [MaxLength(255)]
     public string TriggeredByDisplayName { get; set; } = string.Empty;
 

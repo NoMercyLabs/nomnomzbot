@@ -75,6 +75,7 @@ public sealed class StreamBanFilter(IApplicationDbContext db)
             {
                 e.SubjectTwitchUserId,
                 e.SubjectUserId,
+                e.Provider,
                 e.ActionType,
                 e.OccurredAt,
             })
@@ -84,11 +85,15 @@ public sealed class StreamBanFilter(IApplicationDbContext db)
             [.. ledger.Select(e => e.SubjectUserId).Distinct()],
             ct
         );
-        (string Platform, string Id) AccountOf(Guid userId, string id) =>
-            (otherPlatforms.GetValueOrDefault((userId, id), AuthEnums.Platform.Twitch), id);
+        (string Platform, string Id) AccountOf(string? provider, Guid userId, string id) =>
+            (
+                provider
+                    ?? otherPlatforms.GetValueOrDefault((userId, id), AuthEnums.Platform.Twitch),
+                id
+            );
 
         Dictionary<(string Platform, string Id), bool> newestIsBan = ledger
-            .GroupBy(e => AccountOf(e.SubjectUserId, e.SubjectTwitchUserId))
+            .GroupBy(e => AccountOf(e.Provider, e.SubjectUserId, e.SubjectTwitchUserId))
             .ToDictionary(
                 g => g.Key,
                 g =>
@@ -124,7 +129,7 @@ public sealed class StreamBanFilter(IApplicationDbContext db)
         HashSet<Guid> userIds = known.Values.Select(user => user.Id).ToHashSet();
         foreach (
             var entry in ledger.Where(e =>
-                accounts.Contains(AccountOf(e.SubjectUserId, e.SubjectTwitchUserId))
+                accounts.Contains(AccountOf(e.Provider, e.SubjectUserId, e.SubjectTwitchUserId))
             )
         )
             userIds.Add(entry.SubjectUserId);
@@ -133,7 +138,7 @@ public sealed class StreamBanFilter(IApplicationDbContext db)
     }
 
     /// <summary>
-    /// The accounts these people hold outside Twitch. The ledger keeps an id without its platform, so the
+    /// The accounts these people hold outside Twitch. An old ledger row can lack its platform; then the
     /// person's own accounts say which platform the id belongs to.
     /// </summary>
     private async Task<Dictionary<(Guid UserId, string Id), string>> OtherPlatformsAsync(

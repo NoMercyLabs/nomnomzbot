@@ -78,6 +78,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -97,6 +98,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
             triggeredByUserId,
             triggeredByDisplayName,
             dedupeKey,
+            triggeredByPlatform,
             cancellationToken
         );
     }
@@ -109,6 +111,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -138,6 +141,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
             triggeredByUserId,
             triggeredByDisplayName,
             dedupeKey,
+            triggeredByPlatform,
             cancellationToken
         );
     }
@@ -150,6 +154,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -173,6 +178,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
                     triggeredByUserId,
                     triggeredByDisplayName,
                     dedupeKey,
+                    triggeredByPlatform,
                     cancellationToken
                 ),
                 false => Result.Failure<ScheduledPipelineTaskDto>(
@@ -190,6 +196,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
             triggeredByUserId,
             triggeredByDisplayName,
             dedupeKey,
+            triggeredByPlatform,
             cancellationToken,
             target
         );
@@ -203,6 +210,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey = null,
+        string? triggeredByPlatform = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -226,6 +234,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
             triggeredByUserId,
             triggeredByDisplayName,
             dedupeKey,
+            triggeredByPlatform,
             cancellationToken
         );
     }
@@ -239,6 +248,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
         string triggeredByUserId,
         string triggeredByDisplayName,
         string? dedupeKey,
+        string? triggeredByPlatform,
         CancellationToken cancellationToken,
         BindingTarget? directTarget = null
     )
@@ -273,6 +283,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
             existing.VariablesJson = variablesJson;
             existing.TriggeredByUserId = triggeredByUserId;
             existing.TriggeredByDisplayName = triggeredByDisplayName;
+            existing.TriggeredByPlatform = triggeredByPlatform;
             task = existing;
         }
         else
@@ -286,6 +297,7 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
                 VariablesJson = variablesJson,
                 TriggeredByUserId = triggeredByUserId,
                 TriggeredByDisplayName = triggeredByDisplayName,
+                TriggeredByPlatform = triggeredByPlatform,
                 Status = ScheduledPipelineTaskStatus.Pending,
                 DedupeKey = dedupeKey,
                 CreatedAt = now,
@@ -418,13 +430,24 @@ public sealed class ScheduledPipelineService : IScheduledPipelineService
                         PipelineId = task.PipelineId,
                         TriggeredByUserId = task.TriggeredByUserId,
                         TriggeredByDisplayName = task.TriggeredByDisplayName,
-                        InitialVariables = DeserializeVariables(task.VariablesJson),
+                        TriggeredByPlatform = task.TriggeredByPlatform,
+                        InitialVariables = VariablesOf(task),
                     },
                     DirectTargetOf(task)
                 )
             );
 
         return due.Count;
+    }
+
+    // The command invoker reads the platform of the actor from this variable.
+    private static Dictionary<string, string> VariablesOf(ScheduledPipelineTask task)
+    {
+        Dictionary<string, string> variables = DeserializeVariables(task.VariablesJson);
+        if (task.TriggeredByPlatform is { } platform)
+            variables["user.provider"] = platform;
+
+        return variables;
     }
 
     private static Dictionary<string, string> DeserializeVariables(string variablesJson)

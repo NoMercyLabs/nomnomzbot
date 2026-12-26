@@ -28,6 +28,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Trust.Dtos;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Entities;
@@ -1498,12 +1499,14 @@ public class ModerationController : BaseController
     public async Task<IActionResult> GetUserContext(
         string channelId,
         string userId,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string platform = AuthEnums.Platform.Twitch
     )
     {
         Result<UserModerationContextDto> result = await _moderationService.GetUserContextAsync(
             channelId,
             userId,
+            platform,
             ct
         );
         return ResultResponse(result);
@@ -1518,12 +1521,14 @@ public class ModerationController : BaseController
     public async Task<IActionResult> ListUserNotes(
         string channelId,
         string userId,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string platform = AuthEnums.Platform.Twitch
     )
     {
         Result<List<UserNoteDto>> result = await _moderationService.ListUserNotesAsync(
             channelId,
             userId,
+            platform,
             ct
         );
         return ResultResponse(result);
@@ -1537,7 +1542,8 @@ public class ModerationController : BaseController
         string channelId,
         string userId,
         [FromBody] CreateUserNoteRequest request,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string platform = AuthEnums.Platform.Twitch
     )
     {
         string actorId = AuditActorId(_currentUser);
@@ -1546,6 +1552,7 @@ public class ModerationController : BaseController
             userId,
             request,
             actorId,
+            platform,
             ct
         );
         if (result.IsFailure)

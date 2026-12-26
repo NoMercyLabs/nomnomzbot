@@ -464,6 +464,7 @@ public sealed class NetworkNukeService(
     {
         public string Action { get; set; } = null!;
         public string TargetUserId { get; set; } = null!;
+        public string Provider { get; set; } = AuthEnums.Platform.Twitch;
         public string? Reason { get; set; }
         public string? Origin { get; set; }
         public Guid? OriginChannelId { get; set; }

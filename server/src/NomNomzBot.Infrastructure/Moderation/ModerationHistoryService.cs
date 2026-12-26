@@ -15,6 +15,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 
 namespace NomNomzBot.Infrastructure.Moderation;
@@ -102,6 +103,7 @@ public sealed class ModerationHistoryService(
             subject.TwitchUserId,
             new CreateUserNoteRequest { Content = note },
             moderatorUserId.ToString(),
+            AuthEnums.Platform.Twitch,
             ct
         );
     }
