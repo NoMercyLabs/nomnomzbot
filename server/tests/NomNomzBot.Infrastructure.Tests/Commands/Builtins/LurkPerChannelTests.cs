@@ -19,6 +19,7 @@ using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Community.Dtos;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Services;
@@ -32,6 +33,7 @@ using NomNomzBot.Infrastructure.Tests.Community;
 using NomNomzBot.Infrastructure.Tests.Gdpr;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Platform.Persistence;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Commands.Builtins;
 
@@ -200,7 +202,8 @@ public sealed class LurkPerChannelTests
     {
         Result<ChannelDeletePreviewDto> preview = await new ChannelDeletePreviewService(
             db,
-            TimeProvider.System
+            TimeProvider.System,
+            Substitute.For<IDeletedChannelPlanService>()
         ).PreviewAsync(channelId.ToString());
         preview.IsSuccess.Should().BeTrue(preview.ErrorMessage);
         return preview

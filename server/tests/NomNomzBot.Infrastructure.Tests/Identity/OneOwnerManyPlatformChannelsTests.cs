@@ -442,6 +442,7 @@ public sealed class OneOwnerManyPlatformChannelsTests
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
-            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
+            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>()
         );
 }

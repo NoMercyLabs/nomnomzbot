@@ -17,6 +17,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Enums.Deployment;
@@ -54,7 +55,9 @@ public sealed class PlatformAdminServiceTests
         RecordingEventBus bus = new();
         FakeTimeProvider clock = new(Now);
         ISessionRevocationService revocation = Substitute.For<ISessionRevocationService>();
-        // These tests are about the admin gate; what a delete ends is proved by DeletedChannelAccessTests.
+        // These tests are about the admin gate; what a delete ends is proved by DeletedChannelAccessTests and
+        // DeletedChannelPlanTests.
+        IDeletedChannelPlanService plans = Substitute.For<IDeletedChannelPlanService>();
         ChannelService channelService = new(
             db,
             clock,
@@ -65,13 +68,14 @@ public sealed class PlatformAdminServiceTests
             Substitute.For<Application.Commands.Builtin.IBuiltinResponseComposer>(),
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
-            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
+            plans
         );
         // AuthDbContext maps a focused subset of the full model (S004d), so this harness never exercises
         // ChannelDeletePreviewService's real counting pass (proved exhaustively elsewhere, against its own
         // full-model harness, by ChannelDeleteBlastRadiusTests + ChannelBlastRadiusSourcesCompletenessTests)
         // — only the admin-gate wrapping around it.
-        ChannelDeletePreviewService deletePreview = new(db, clock);
+        ChannelDeletePreviewService deletePreview = new(db, clock, plans);
         IDatabaseMigrator migrator = Substitute.For<IDatabaseMigrator>();
         PlatformAdminService sut = new(
             db,

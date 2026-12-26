@@ -19,6 +19,7 @@ using NomNomzBot.Api.Hubs.Overlay;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Services;
@@ -108,7 +109,8 @@ public sealed class OverlayTokenSweeperTests
                 Substitute.For<IBuiltinResponseComposer>(),
                 Substitute.For<IBotModeratorStatusService>(),
                 Substitute.For<ISupportContactService>(),
-                Substitute.For<IDeletedChannelAccessService>()
+                Substitute.For<IDeletedChannelAccessService>(),
+                Substitute.For<IDeletedChannelPlanService>()
             );
         }
 

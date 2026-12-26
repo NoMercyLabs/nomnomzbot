@@ -13,6 +13,8 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
+using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity;
@@ -31,12 +33,18 @@ public sealed class ChannelDeletePreviewService : IChannelDeletePreviewService
 
     private readonly IApplicationDbContext _db;
     private readonly TimeProvider _timeProvider;
+    private readonly IDeletedChannelPlanService _plans;
     private readonly IReadOnlyList<ChannelBlastRadiusSource> _sources;
 
-    public ChannelDeletePreviewService(IApplicationDbContext db, TimeProvider timeProvider)
+    public ChannelDeletePreviewService(
+        IApplicationDbContext db,
+        TimeProvider timeProvider,
+        IDeletedChannelPlanService plans
+    )
         : this(
             db,
             timeProvider,
+            plans,
             [
                 .. ChannelBlastRadiusSources.All.Where(source =>
                     !ChannelPurgeTables.KeptTypes.Contains(source.EntityType)
@@ -49,11 +57,13 @@ public sealed class ChannelDeletePreviewService : IChannelDeletePreviewService
     internal ChannelDeletePreviewService(
         IApplicationDbContext db,
         TimeProvider timeProvider,
+        IDeletedChannelPlanService plans,
         IReadOnlyList<ChannelBlastRadiusSource> sources
     )
     {
         _db = db;
         _timeProvider = timeProvider;
+        _plans = plans;
         _sources = sources;
     }
 
@@ -100,6 +110,10 @@ public sealed class ChannelDeletePreviewService : IChannelDeletePreviewService
             broadcasterGuid,
             cancellationToken
         );
+        IReadOnlyDictionary<Guid, PaidPlanEndDto> plans = await _plans.ReadAsync(
+            [broadcasterGuid],
+            cancellationToken
+        );
 
         DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
 
@@ -109,7 +123,8 @@ public sealed class ChannelDeletePreviewService : IChannelDeletePreviewService
                 blastRadius,
                 external,
                 ChannelDeletionPolicy.RestoreWindowDays,
-                ChannelDeletionPolicy.PermanentAfter(nowUtc)
+                ChannelDeletionPolicy.PermanentAfter(nowUtc),
+                plans.GetValueOrDefault(broadcasterGuid)
             )
         );
     }

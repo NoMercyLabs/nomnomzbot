@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Infrastructure.Billing;
@@ -25,6 +26,7 @@ namespace NomNomzBot.Infrastructure.Identity;
 internal sealed class ChannelPurgeService(
     AppDbContext db,
     ChannelFiles files,
+    IDeletedChannelPlanService plans,
     TimeProvider timeProvider,
     ILogger<ChannelPurgeService> logger
 )
@@ -37,6 +39,10 @@ internal sealed class ChannelPurgeService(
     /// <summary>Purges every due channel and returns how many are gone. A failure leaves that channel whole.</summary>
     public async Task<int> PurgeDueAsync(CancellationToken ct)
     {
+        // First, and for every deleted channel: a plan whose stop failed at the delete can charge again before
+        // the channel is due.
+        await plans.StopAllAsync(ct);
+
         db.Database.SetCommandTimeout(StatementTimeout);
         DateTime cutoff = ChannelDeletionPolicy.DeletedBefore(Now);
         List<DueChannel> due = await db
@@ -75,6 +81,7 @@ internal sealed class ChannelPurgeService(
                     db.ChangeTracker.Clear();
                     if (!await ClaimAsync(channel.Id, cutoff, token))
                         return null;
+                    // Without the row nobody finds the plan at Stripe again, and it keeps charging.
                     if (
                         await db.RunningPaidPlans()
                             .AnyAsync(plan => plan.BroadcasterId == channel.Id, token)
@@ -101,7 +108,10 @@ internal sealed class ChannelPurgeService(
                 shouldCommit: result => result != ChannelPurgeAudit.PaidPlanRunning
             );
             if (outcome == ChannelPurgeAudit.PaidPlanRunning)
-                await RefuseForPaidPlanAsync(channel, ct);
+                logger.LogWarning(
+                    "Deleted channel {ChannelId} is not purged: its paid plan is not over at Stripe yet. The next run looks again.",
+                    channel.Id
+                );
             return outcome == ChannelPurgeAudit.Completed;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -116,16 +126,6 @@ internal sealed class ChannelPurgeService(
             await WriteAuditAsync(channel, ChannelPurgeAudit.Failed, new() { [table] = 0 }, ct);
             return false;
         }
-    }
-
-    // Without the row nobody finds the plan at Stripe again, and it keeps charging.
-    private async Task RefuseForPaidPlanAsync(DueChannel channel, CancellationToken ct)
-    {
-        logger.LogError(
-            "Deleted channel {ChannelId} is not purged: its paid plan still runs. Cancel the plan in Stripe; the next run tries again.",
-            channel.Id
-        );
-        await WriteAuditAsync(channel, ChannelPurgeAudit.PaidPlanRunning, [], ct);
     }
 
     // The write locks the row until the transaction ends. A restore that came first leaves nothing to claim;

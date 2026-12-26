@@ -22,6 +22,7 @@ internal sealed class FakeStripe : HttpMessageHandler
     public const string PlanId = "sub_1";
     public static readonly DateTimeOffset PeriodEnd = new(2026, 7, 22, 12, 0, 0, TimeSpan.Zero);
 
+    public DateTimeOffset EndsAt { get; set; } = PeriodEnd;
     public string Status { get; set; } = "active";
     public bool CancelAtPeriodEnd { get; set; }
     public bool Refuses { get; set; }
@@ -76,7 +77,7 @@ internal sealed class FakeStripe : HttpMessageHandler
                 {"id":"{{PlanId}}","object":"subscription","status":"{{Status}}",
                 "cancel_at_period_end":{{(CancelAtPeriodEnd ? "true" : "false")}},
                 "items":{"object":"list","data":[{"id":"si_1","object":"subscription_item",
-                "current_period_end":{{PeriodEnd.ToUnixTimeSeconds()}} }] } }
+                "current_period_end":{{EndsAt.ToUnixTimeSeconds()}} }] } }
                 """;
         return new(code) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
     }

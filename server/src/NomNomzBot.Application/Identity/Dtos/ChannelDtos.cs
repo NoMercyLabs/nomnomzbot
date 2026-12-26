@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Domain.Identity;
 
 namespace NomNomzBot.Application.Identity.Dtos;
@@ -39,6 +40,8 @@ public sealed record ChannelDto(
 /// (design-system §2). <c>DeletedAt</c> and <c>PermanentAfter</c> are set only on a soft-deleted channel listed
 /// inside its restore window: when it was deleted and the instant after which it can no longer be restored.
 /// <c>TwitchChannelId</c> matches the channel with Twitch's own lists: unlike the login, it survives a rename.
+/// <c>PaidPlan</c> is set only on a deleted channel whose plan was not over at the delete; its state "running"
+/// means that Stripe did not confirm the end yet.
 /// </summary>
 public sealed record ChannelSummaryDto(
     string Id,
@@ -53,7 +56,8 @@ public sealed record ChannelSummaryDto(
     ChannelSuspensionDto? Suspension = null,
     DateTime? DeletedAt = null,
     DateTime? PermanentAfter = null,
-    string? TwitchChannelId = null
+    string? TwitchChannelId = null,
+    PaidPlanEndDto? PaidPlan = null
 );
 
 /// <summary>

@@ -443,6 +443,9 @@ public sealed class SubscriptionService(
                 ct
             );
             fromTierKey = old?.Key ?? "";
+            // The old plan is over at Stripe; with its id the gift would count as a plan that somebody pays.
+            if (sub.Status == SubscriptionStatus.Canceled)
+                sub.StripeSubscriptionId = null;
         }
         sub.TierId = tierId;
         sub.Status = SubscriptionStatus.Active;

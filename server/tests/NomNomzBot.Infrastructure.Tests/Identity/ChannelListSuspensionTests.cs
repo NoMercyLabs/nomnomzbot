@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
@@ -146,6 +147,7 @@ public sealed class ChannelListSuspensionTests
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<IBotModeratorStatusService>(),
             contact,
-            Substitute.For<IDeletedChannelAccessService>()
+            Substitute.For<IDeletedChannelAccessService>(),
+            Substitute.For<IDeletedChannelPlanService>()
         );
 }

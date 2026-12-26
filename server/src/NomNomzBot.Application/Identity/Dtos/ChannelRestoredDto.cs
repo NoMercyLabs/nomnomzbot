@@ -9,7 +9,15 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.DTOs.Billing;
+
 namespace NomNomzBot.Application.Identity.Dtos;
 
-/// <summary>A channel that is back: its settings and overlays work, these accounts must be connected again.</summary>
-public sealed record ChannelRestoredDto(IReadOnlyList<string> AccountsToReconnect);
+/// <summary>
+/// A channel that is back: its settings and overlays work, these accounts must be connected again. A restore
+/// never starts the paid plan again; <c>PaidPlan</c> says what happens to the plan the channel was deleted with.
+/// </summary>
+public sealed record ChannelRestoredDto(
+    IReadOnlyList<string> AccountsToReconnect,
+    PaidPlanEndDto? PaidPlan = null
+);

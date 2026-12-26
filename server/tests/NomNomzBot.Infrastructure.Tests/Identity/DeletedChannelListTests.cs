@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
@@ -170,7 +171,8 @@ public sealed class DeletedChannelListTests
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<IBotModeratorStatusService>(),
             new SupportContactService(db, new ConfigurationBuilder().Build()),
-            Substitute.For<IDeletedChannelAccessService>()
+            Substitute.For<IDeletedChannelAccessService>(),
+            Substitute.For<IDeletedChannelPlanService>()
         );
     }
 }

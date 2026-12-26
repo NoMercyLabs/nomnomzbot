@@ -22,11 +22,14 @@ using NomNomzBot.Infrastructure.Identity;
 namespace NomNomzBot.Infrastructure.Notifications.Sources;
 
 /// <summary>
-/// Tells the operator that a deleted channel, or its files, could not be removed. It ends by itself when a
-/// later run succeeds. A new failure shows again after the old one was dismissed.
+/// Tells the operator that a deleted channel, or its files, could not be removed, or that its paid plan did not
+/// stop. It ends by itself when a later run succeeds. A new failure shows again after the old one was dismissed.
 /// </summary>
-internal sealed class ChannelPurgeFailedSource(IApplicationDbContext db, ChannelFiles files)
-    : IActionRequiredSource
+internal sealed class ChannelPurgeFailedSource(
+    IApplicationDbContext db,
+    ChannelFiles files,
+    TimeProvider clock
+) : IActionRequiredSource
 {
     private const string KeyPrefix = "channel-purge-failed:";
     private const string PaidPlanKeyPrefix = "channel-purge-paid-plan:";
@@ -68,14 +71,16 @@ internal sealed class ChannelPurgeFailedSource(IApplicationDbContext db, Channel
             .ComplianceAuditLogs.AsNoTracking()
             .Where(row =>
                 row.RequestType == ChannelPurgeAudit.RequestType
-                && db.Channels.IgnoreQueryFilters().Any(channel => channel.Id == row.BroadcasterId)
+                && db.Channels.IgnoreQueryFilters()
+                    .Any(channel => channel.Id == row.BroadcasterId && channel.DeletedAt != null)
             )
             .OrderByDescending(row => row.Id)
             .ToListAsync(ct);
         return [.. tries.DistinctBy(row => row.BroadcasterId)];
     }
 
-    // The operator needs the plan's id at Stripe, so each plan is its own item.
+    // The operator needs the plan's id at Stripe, so each plan is its own item. A plan that Stripe already set
+    // to end charges nobody, so it is an item only when its last day is past and it is still there.
     private async Task<List<ActionRequiredItemDto>> PaidPlanItemsAsync(
         List<ComplianceAuditLog> stuck,
         CancellationToken ct
@@ -84,9 +89,13 @@ internal sealed class ChannelPurgeFailedSource(IApplicationDbContext db, Channel
         Dictionary<Guid, DateTime> refusedAt = stuck
             .Where(row => row.Outcome == ChannelPurgeAudit.PaidPlanRunning)
             .ToDictionary(row => row.BroadcasterId!.Value, row => row.CompletedAt);
+        DateTime now = clock.GetUtcNow().UtcDateTime;
         List<Subscription> plans = await db.RunningPaidPlans()
             .AsNoTracking()
-            .Where(plan => refusedAt.Keys.Contains(plan.BroadcasterId))
+            .Where(plan =>
+                refusedAt.Keys.Contains(plan.BroadcasterId)
+                && (!plan.CancelAtPeriodEnd || plan.CurrentPeriodEnd < now)
+            )
             .ToListAsync(ct);
         return [.. plans.Select(plan => PaidPlanItem(plan, refusedAt[plan.BroadcasterId]))];
     }

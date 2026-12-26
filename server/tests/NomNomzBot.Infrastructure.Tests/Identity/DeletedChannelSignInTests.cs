@@ -16,6 +16,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
@@ -265,6 +266,7 @@ public sealed class DeletedChannelSignInTests
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<IBotModeratorStatusService>(),
             new SupportContactService(db, new ConfigurationBuilder().Build()),
-            Substitute.For<IDeletedChannelAccessService>()
+            Substitute.For<IDeletedChannelAccessService>(),
+            Substitute.For<IDeletedChannelPlanService>()
         );
 }

@@ -13,7 +13,9 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Services;
@@ -43,6 +45,7 @@ public class ChannelService : IChannelService
     private readonly IBotModeratorStatusService _botModeratorStatus;
     private readonly ISupportContactService _supportContact;
     private readonly IDeletedChannelAccessService _deletedAccess;
+    private readonly IDeletedChannelPlanService _deletedPlans;
 
     public ChannelService(
         IApplicationDbContext db,
@@ -54,10 +57,12 @@ public class ChannelService : IChannelService
         IBuiltinResponseComposer responseComposer,
         IBotModeratorStatusService botModeratorStatus,
         ISupportContactService supportContact,
-        IDeletedChannelAccessService deletedAccess
+        IDeletedChannelAccessService deletedAccess,
+        IDeletedChannelPlanService deletedPlans
     )
     {
         _deletedAccess = deletedAccess;
+        _deletedPlans = deletedPlans;
         _supportContact = supportContact;
         _db = db;
         _timeProvider = timeProvider;
@@ -232,6 +237,10 @@ public class ChannelService : IChannelService
             .Skip((pagination.Page - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
             .ToListAsync(cancellationToken);
+        IReadOnlyDictionary<Guid, PaidPlanEndDto> plans = await _deletedPlans.ReadAsync(
+            [.. rows.Select(channel => channel.Id)],
+            cancellationToken
+        );
 
         List<ChannelSummaryDto> items =
         [
@@ -248,7 +257,8 @@ public class ChannelService : IChannelService
                 null,
                 c.DeletedAt,
                 ChannelDeletionPolicy.PermanentAfter(c.DeletedAt!.Value),
-                c.TwitchChannelId
+                c.TwitchChannelId,
+                plans.GetValueOrDefault(c.Id)
             )),
         ];
 
@@ -897,9 +907,10 @@ public class ChannelService : IChannelService
         channel.DeletedAt = _timeProvider.GetUtcNow().UtcDateTime;
 
         await _db.SaveChangesAsync(cancellationToken);
-        // Deleted from here on: a caller who goes away must not leave the accounts connected.
+        // Deleted from here on: a caller who goes away must not leave the accounts connected or the plan running.
         await _registry.RemoveAsync(channel.Id, CancellationToken.None);
         await _deletedAccess.EndAsync(channel.Id);
+        await _deletedPlans.StopAsync(channel.Id, CancellationToken.None);
         await AnnouncePresenceAsync(channel.Id, "deleted", CancellationToken.None);
 
         return Result.Success();
@@ -948,6 +959,11 @@ public class ChannelService : IChannelService
         if (expired is not null)
             return expired;
 
+        // Read before the delete date goes: it tells a plan that ended since from one that was over long ago.
+        IReadOnlyDictionary<Guid, PaidPlanEndDto> plans = await _deletedPlans.ReadAsync(
+            [channel.Id],
+            cancellationToken
+        );
         DateTime permanentAfter = ChannelDeletionPolicy.PermanentAfter(channel.DeletedAt.Value);
         channel.DeletedAt = null;
         channel.DeletedBy = null;
@@ -971,7 +987,9 @@ public class ChannelService : IChannelService
         if (channel is { IsOnboarded: true, TwitchChannelId: not null })
             _eventBus.PublishFireAndForget(NewOnboardedEvent(channel));
 
-        return Result.Success(new ChannelRestoredDto(accounts));
+        return Result.Success(
+            new ChannelRestoredDto(accounts, plans.GetValueOrDefault(channel.Id))
+        );
     }
 
     public async Task<Result<string>> GetOverlayTokenAsync(

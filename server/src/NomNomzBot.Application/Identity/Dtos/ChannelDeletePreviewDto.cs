@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Common.Consequences;
+using NomNomzBot.Application.DTOs.Billing;
 
 namespace NomNomzBot.Application.Identity.Dtos;
 
@@ -38,10 +39,14 @@ namespace NomNomzBot.Application.Identity.Dtos;
 /// <param name="PermanentAfterUtc">
 /// The instant the soft-deleted tenant becomes unrecoverable, computed from the server clock at preview time.
 /// </param>
+/// <param name="PaidPlan">
+/// The plan that the delete stops at Stripe after the paid period. Null when nobody pays for this channel.
+/// </param>
 public sealed record ChannelDeletePreviewDto(
     string ChannelName,
     BlastRadiusDto BlastRadius,
     IReadOnlyList<ExternalConsequenceDto> ExternalConsequences,
     int RestoreWindowDays,
-    DateTime PermanentAfterUtc
+    DateTime PermanentAfterUtc,
+    PaidPlanEndDto? PaidPlan = null
 );

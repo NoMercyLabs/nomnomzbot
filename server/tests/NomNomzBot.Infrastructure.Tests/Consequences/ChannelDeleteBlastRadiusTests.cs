@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Discord.Entities;
@@ -24,6 +25,7 @@ using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Identity;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Consequences;
 
@@ -70,7 +72,7 @@ public class ChannelDeleteBlastRadiusTests
     ];
 
     private static ChannelDeletePreviewService NewService(BlastRadiusTestDbContext db) =>
-        new(db, new FakeTimeProvider(Now), Sources);
+        new(db, new FakeTimeProvider(Now), Substitute.For<IDeletedChannelPlanService>(), Sources);
 
     // ── Seeding ──────────────────────────────────────────────────────────────
 

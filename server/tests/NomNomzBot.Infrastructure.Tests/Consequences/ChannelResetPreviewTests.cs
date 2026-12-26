@@ -13,11 +13,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Infrastructure.Identity;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Consequences;
 
@@ -67,7 +69,12 @@ public class ChannelResetPreviewTests
         };
 
     private static ChannelDeletePreviewService NewService(BlastRadiusTestDbContext db) =>
-        new(db, new FakeTimeProvider(DateTimeOffset.UnixEpoch), []);
+        new(
+            db,
+            new FakeTimeProvider(DateTimeOffset.UnixEpoch),
+            Substitute.For<IDeletedChannelPlanService>(),
+            []
+        );
 
     private static async Task SeedAsync(BlastRadiusSqliteTestDatabase database)
     {

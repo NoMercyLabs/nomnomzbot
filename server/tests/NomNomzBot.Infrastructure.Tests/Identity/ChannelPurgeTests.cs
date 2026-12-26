@@ -27,9 +27,11 @@ using NomNomzBot.Domain.Billing.Enums;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.Billing;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Notifications.Sources;
 using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Tests.Billing;
 using NomNomzBot.Infrastructure.Tests.Platform.Persistence;
 using Xunit.Abstractions;
 
@@ -52,6 +54,7 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedStore>, ID
         $"nnz-purge-{Guid.NewGuid():N}"
     );
     private readonly ChannelFiles _files;
+    private readonly FakeStripe _stripe = new() { Refuses = true };
 
     public ChannelPurgeTests(MigratedStore migrated, ITestOutputHelper output)
     {
@@ -80,6 +83,12 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedStore>, ID
         return new ChannelPurgeService(
             db,
             _files,
+            new DeletedChannelPlanService(
+                db,
+                _stripe.Gateway(),
+                _clock,
+                NullLogger<DeletedChannelPlanService>.Instance
+            ),
             _clock,
             NullLogger<ChannelPurgeService>.Instance
         ).PurgeDueAsync(CancellationToken.None);
@@ -569,7 +578,8 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedStore>, ID
     {
         Result<List<ActionRequiredItemDto>> items = await new ChannelPurgeFailedSource(
             db,
-            _files
+            _files,
+            _clock
         ).GetItemsAsync(ChannelIdOf(Sibling), new HashSet<string>());
         return items.Value;
     }

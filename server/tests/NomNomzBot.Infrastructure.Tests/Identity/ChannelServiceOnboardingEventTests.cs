@@ -65,7 +65,8 @@ public sealed class ChannelServiceOnboardingEventTests
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
-            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
+            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>()
         );
 
         Result<ChannelDto> result = await sut.OnboardAsync(
@@ -125,7 +126,8 @@ public sealed class ChannelServiceOnboardingEventTests
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
-            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
+            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>()
         );
 
         Result<ChannelDto> result = await sut.OnboardAsync(
@@ -174,7 +176,8 @@ public sealed class ChannelServiceOnboardingEventTests
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
-            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
+            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>()
         );
         CreateChannelRequest request = new() { BroadcasterId = ownerId.ToString() };
 

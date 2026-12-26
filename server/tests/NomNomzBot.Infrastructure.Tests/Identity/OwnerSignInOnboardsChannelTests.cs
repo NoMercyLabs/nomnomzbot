@@ -255,7 +255,8 @@ public sealed class OwnerSignInOnboardsChannelTests
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
-            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
+            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>()
         );
 
     /// <summary>Runs one real BotLifecycleService sweep over the database and returns the channels it subscribed.</summary>
