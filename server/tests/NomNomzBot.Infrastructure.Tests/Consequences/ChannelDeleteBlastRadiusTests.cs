@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
@@ -201,7 +200,7 @@ public class ChannelDeleteBlastRadiusTests
             .PreviewAsync(Channel.ToString());
 
         Assert.True(result.IsSuccess);
-        BlastRadiusDto blastRadius = result.Value!.BlastRadius;
+        BlastRadiusDto blastRadius = result.Value.BlastRadius;
 
         Assert.Equal(2, CountOf(blastRadius, BlastRadiusCategoryKeys.ChannelOverlays));
         Assert.Equal(2, CountOf(blastRadius, BlastRadiusCategoryKeys.ChannelAutomations));
@@ -226,7 +225,7 @@ public class ChannelDeleteBlastRadiusTests
 
         // Every category is an exhaustive `WHERE tenant = @id` over a real column, so the dialog must state a
         // total rather than weakening it to "at least this many".
-        Assert.False(result.Value!.BlastRadius.IsMinimum);
+        Assert.False(result.Value.BlastRadius.IsMinimum);
     }
 
     [Fact]
@@ -247,7 +246,7 @@ public class ChannelDeleteBlastRadiusTests
             .PreviewAsync(Channel.ToString());
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(result.Value!.BlastRadius.Categories);
+        Assert.Empty(result.Value.BlastRadius.Categories);
         Assert.Equal(0, result.Value.BlastRadius.TotalReferences);
         Assert.Empty(result.Value.ExternalConsequences);
     }
@@ -316,7 +315,7 @@ public class ChannelDeleteBlastRadiusTests
         Result<ChannelDeletePreviewDto> result = await NewService(read)
             .PreviewAsync(Channel.ToString());
 
-        IReadOnlyList<ExternalConsequenceDto> external = result.Value!.ExternalConsequences;
+        IReadOnlyList<ExternalConsequenceDto> external = result.Value.ExternalConsequences;
 
         ExternalConsequenceDto rewards = external.Single(c =>
             c.ConsequenceKey == ExternalConsequenceKeys.TwitchRewards
@@ -368,7 +367,7 @@ public class ChannelDeleteBlastRadiusTests
             .PreviewAsync(Channel.ToString());
 
         Assert.DoesNotContain(
-            result.Value!.ExternalConsequences,
+            result.Value.ExternalConsequences,
             c => c.ConsequenceKey == ExternalConsequenceKeys.TwitchRewards
         );
         // The reward row itself still dies, and is still counted.
@@ -393,7 +392,7 @@ public class ChannelDeleteBlastRadiusTests
         await using BlastRadiusTestDbContext read = database.NewContext();
         ChannelDeletePreviewDto preview = (
             await NewService(read).PreviewAsync(Channel.ToString())
-        ).Value!;
+        ).Value;
 
         // The dialog makes the operator type this to arm the confirm, so it must be the channel's real name.
         Assert.Equal("streamer", preview.ChannelName);

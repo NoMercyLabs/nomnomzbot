@@ -33,6 +33,7 @@ using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
@@ -313,6 +314,7 @@ internal sealed class ActAsTestHost : IAsyncDisposable
         services.AddSingleton(Substitute.For<IBuiltinResponseComposer>());
         services.AddSingleton(Substitute.For<IBotModeratorStatusService>());
         services.AddSingleton(Substitute.For<IChannelDeletePreviewService>());
+        services.AddSingleton(Substitute.For<IStripeGateway>());
         services.AddSingleton(Substitute.For<IChannelTokenRevocationService>());
         services.AddSingleton(Substitute.For<IDatabaseMigrator>());
         services.AddSingleton(Substitute.For<IUserIdentityService>());
