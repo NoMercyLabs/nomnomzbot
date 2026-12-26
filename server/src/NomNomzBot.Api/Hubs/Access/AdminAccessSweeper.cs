@@ -83,13 +83,24 @@ public sealed class AdminAccessSweeper(
         using IServiceScope scope = scopeFactory.CreateScope();
         IApplicationDbContext db =
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        return await Marks(db, users, now).ToListAsync(cancellationToken);
+    }
 
+    /// <summary>
+    /// No mark names a channel: PostgreSQL reads a constant id in the first two parts of a UNION as text, and
+    /// then every sweep fails.
+    /// </summary>
+    internal static IQueryable<AccessMark> Marks(
+        IApplicationDbContext db,
+        List<Guid> users,
+        DateTime now
+    )
+    {
         IQueryable<AccessMark> accounts = db
             .Users.Where(row => users.Contains(row.Id))
             .Select(row => new AccessMark
             {
                 Source = 1,
-                ChannelId = Guid.Empty,
                 UserId = row.Id,
                 RowId = row.Id,
                 Level = row.IsPlatformPrincipal ? 1 : 0,
@@ -105,7 +116,6 @@ public sealed class AdminAccessSweeper(
             .Select(row => new AccessMark
             {
                 Source = 2,
-                ChannelId = Guid.Empty,
                 UserId = row.UserId!.Value,
                 RowId = row.Id,
                 Level = 0,
@@ -121,7 +131,6 @@ public sealed class AdminAccessSweeper(
             select new AccessMark
             {
                 Source = 3,
-                ChannelId = Guid.Empty,
                 UserId = principal.UserId!.Value,
                 RowId = assignment.Id,
                 Level = 0,
@@ -137,18 +146,16 @@ public sealed class AdminAccessSweeper(
             select new AccessMark
             {
                 Source = 4,
-                ChannelId = Guid.Empty,
                 UserId = principal.UserId!.Value,
                 RowId = permission.Id,
                 Level = 0,
             };
 
-        return await accounts
+        return accounts
             .Concat(principals)
             .Concat(assignments)
             .Concat(permissions)
-            .IgnoreQueryFilters()
-            .ToListAsync(cancellationToken);
+            .IgnoreQueryFilters();
     }
 
     /// <summary>The handshake's policy again; true while it still holds.</summary>
