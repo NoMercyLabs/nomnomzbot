@@ -154,6 +154,13 @@ public sealed class ModerationProjectionServiceTests
         UserModerationHistory history = await db.UserModerationHistories.SingleAsync();
         history.SubjectUserId.Should().Be(kickUser);
         history.BanCount.Should().Be(1);
+
+        // An acknowledgement without a warning gets its own entry; both name the platform.
+        await sut.AcknowledgeWarningAsync(Channel, "kick-9", T0, AuthEnums.Platform.Kick);
+        List<string?> platforms = await db
+            .ModerationHistoryEntries.Select(entry => entry.Provider)
+            .ToListAsync();
+        platforms.Should().Equal(AuthEnums.Platform.Kick, AuthEnums.Platform.Kick);
     }
 
     [Fact]
