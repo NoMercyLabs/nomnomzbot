@@ -473,7 +473,33 @@ async function reloadAddresses(
   await Promise.all([
     queries.invalidateQueries({ queryKey: widgetsKey(channelId) }),
     queries.invalidateQueries({ queryKey: requiredOverlaysKey(channelId) }),
+    queries.invalidateQueries({ queryKey: overlayKeyKey(channelId) }),
   ]);
+}
+
+const overlayKeyKey = (channelId: string | null): KeyParts => [
+  'channels',
+  channelId,
+  'overlay-token',
+];
+
+async function readOverlayKey(channelId: string): Promise<string | null> {
+  const { data, error, response } = await client.GET(
+    '/api/v{version}/channels/{channelId}/overlay-token',
+    { params: { path: { version, channelId } } },
+  );
+
+  if (error !== undefined)
+    throw refusal('read overlay key', error, response.status);
+
+  return data?.data ?? null;
+}
+
+// The channel's one overlay key, for an address another program opens without a sign-in.
+export function useOverlayKey(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<string | null, Error> {
+  return channelQuery(channelId, overlayKeyKey, readOverlayKey);
 }
 
 // A new key for the whole channel: every overlay address stops working at once.

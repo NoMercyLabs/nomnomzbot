@@ -602,6 +602,7 @@ export const apiOperations = {
   'duplicate widget': 'widgets',
   'update widget from gallery': 'widgets',
   'rotate overlay key': 'widgets',
+  'read overlay key': 'widgets',
   'rotate widget address': 'widgets',
   'widget gallery': 'widgets',
   'install widget': 'widgets',

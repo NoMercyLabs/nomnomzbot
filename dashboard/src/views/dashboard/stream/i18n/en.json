@@ -124,6 +124,8 @@
         "weekly": "Weekly",
         "none": "No segments yet.",
         "untitled": "Untitled stream",
+        "calendarCopy": "Copy calendar link",
+        "calendarHint": "Paste the link into your calendar app. Keep it private, because it holds your overlay key.",
         "edit": "Edit",
         "cancel": "Cancel",
         "restore": "Restore",

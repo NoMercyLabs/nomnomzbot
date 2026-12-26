@@ -38,6 +38,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
 import { fromLocalInput, toLocalInput } from '@/lib/time';
 
+import CalendarLink from './CalendarLink.vue';
 import SegmentDialog from './SegmentDialog.vue';
 
 const { t } = useI18n();
@@ -236,6 +237,8 @@ function toggleCanceled(segment: ScheduleSegment): void {
           </div>
         </RowGroup>
       </div>
+
+      <CalendarLink v-if="can('widget:read')" />
     </div>
     <template v-if="canEdit && vacationDirty" #footer>
       <span

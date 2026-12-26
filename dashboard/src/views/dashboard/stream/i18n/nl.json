@@ -124,6 +124,8 @@
         "weekly": "Wekelijks",
         "none": "Nog geen segmenten.",
         "untitled": "Stream zonder titel",
+        "calendarCopy": "Agendalink kopiëren",
+        "calendarHint": "Plak de link in je agenda-app. Deel hem niet, want je overlaysleutel zit erin.",
         "edit": "Aanpassen",
         "cancel": "Annuleren",
         "restore": "Herstellen",
