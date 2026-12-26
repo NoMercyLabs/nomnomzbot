@@ -221,6 +221,27 @@ describe('attentionWords', () => {
     );
   });
 
+  // The ban uses the channel owner's sign-in, so the bot being a moderator changes nothing.
+  it.each([
+    'rate limit',
+    '',
+  ])('never blames the bot moderator for a failed shared ban (detail "%s")', (detail) => {
+    const failed = item({
+      messageKey: 'attention_shared_ban_twitch_ban_failed_message',
+      parameters: {
+        count: '4',
+        targetName: 'badguy',
+        detail,
+      },
+    });
+
+    const english = attentionWords(failed, translator('en')).message;
+
+    expect(english).toContain('sign in with Twitch again');
+    expect(english).not.toContain('bot is a moderator');
+    expect(attentionWords(failed, translator('nl')).message).not.toContain('bot moderator is');
+  });
+
   it('writes the provider and source names the way a reader says them', () => {
     const reauth = item({
       titleKey: 'attention_integration_reauth_title',
