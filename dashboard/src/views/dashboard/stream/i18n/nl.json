@@ -229,7 +229,7 @@
       },
       "clips": {
         "title": "Clips",
-        "description": "Je Twitch-clips, nieuwste eerst.",
+        "description": "Je Twitch-clips, de meest bekeken eerst.",
         "left": "Nog {count} YouTube-upload vandaag | Nog {count} YouTube-uploads vandaag",
         "empty": "Twitch toont geen clips voor je kanaal.",
         "error": "De clips konden niet laden.",

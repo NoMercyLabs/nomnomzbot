@@ -229,7 +229,7 @@
       },
       "clips": {
         "title": "Clips",
-        "description": "Your Twitch clips, newest first.",
+        "description": "Your Twitch clips, most viewed first.",
         "left": "{count} YouTube upload left today | {count} YouTube uploads left today",
         "empty": "Twitch lists no clips for your channel.",
         "error": "The clips could not load.",

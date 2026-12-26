@@ -160,6 +160,12 @@ async function submit(): Promise<void> {
 }
 
 describe('ClipsPanel', () => {
+  it('says the clips are listed most viewed first, the order the server gives', async () => {
+    await open();
+
+    expect(text()).toContain('Your Twitch clips, most viewed first.');
+  });
+
   it('on a phone gives the title the room: the upload is a 36px icon button named by its aria-label', async () => {
     setWidth(phoneWidth);
     await open();
