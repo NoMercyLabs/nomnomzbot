@@ -54,6 +54,7 @@ public sealed class SharedPlatformIdErasureTests
                 TimeProvider.System,
                 NullLogger<ConsentService>.Instance
             ),
+            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ISessionRevocationService>(),
             people.Bus,
             TimeProvider.System,
             NullLogger<ErasureService>.Instance

@@ -55,6 +55,7 @@ public sealed class OwnerSpeechErasureTests
             Substitute.For<IIntegrationTokenVault>(),
             keys,
             new ConsentService(people.Db, people.Bus, clock, NullLogger<ConsentService>.Instance),
+            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ISessionRevocationService>(),
             people.Bus,
             clock,
             NullLogger<ErasureService>.Instance

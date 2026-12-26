@@ -61,7 +61,6 @@ internal static class PersonDataTables
             Texts = ["UserAgent"],
             Channel = Broadcaster,
             Section = "AuthSessions",
-            LeftByErasure = ["UserAgent"],
         },
         new("CatalogPurchases")
         {

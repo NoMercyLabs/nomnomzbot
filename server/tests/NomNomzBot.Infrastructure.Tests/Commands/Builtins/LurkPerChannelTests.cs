@@ -238,6 +238,7 @@ public sealed class LurkPerChannelTests
             vault,
             subjectKeys,
             consents,
+            NSubstitute.Substitute.For<NomNomzBot.Application.Abstractions.Auth.ISessionRevocationService>(),
             bus,
             TimeProvider.System,
             NullLogger<ErasureService>.Instance

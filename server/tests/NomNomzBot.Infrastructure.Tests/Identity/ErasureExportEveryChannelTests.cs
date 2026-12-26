@@ -88,6 +88,7 @@ public sealed class ErasureExportEveryChannelTests : IDisposable
             Substitute.For<IIntegrationTokenVault>(),
             subjectKeys,
             Substitute.For<IConsentService>(),
+            Substitute.For<ISessionRevocationService>(),
             new RecordingEventBus(),
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
