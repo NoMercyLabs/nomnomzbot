@@ -23,6 +23,7 @@ import EmoteText from '@/components/layout/EmoteText.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import PlatformMark from '@/components/layout/PlatformMark.vue';
 import ProfileEmoteGroups from '@/components/layout/profile/ProfileEmoteGroups.vue';
 import { tierNumber } from '@/components/layout/profile/profileRoles';
 import { type ProfileTab, PUBLIC_TABS } from '@/components/layout/profile/profileTabs';
@@ -124,6 +125,7 @@ function factsOf(person: PublicProfile): KeyValueItem[] {
             <DialogDescription v-if="inDialog" class="sr-only">{{
               `@${profile.data.value.username}`
             }}</DialogDescription>
+            <PlatformMark :platform="who.platform" class="self-center" />
             <span v-if="profile.data.value.pronouns" class="text-sm text-muted-foreground">{{
               profile.data.value.pronouns
             }}</span>

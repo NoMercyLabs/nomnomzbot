@@ -9,7 +9,7 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// One person in the People list: avatar, name, last seen, and a role icon for moderators and VIPs.
+// One person in the People list: avatar, name, platform, last seen, and a role icon for moderators and VIPs.
 // The list DTO carries only a trust level, so no other role badge can be shown yet.
 import Gem from '~icons/nnz/gem';
 import Gift from '~icons/nnz/gift-card';
@@ -18,6 +18,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { CommunityRow } from '@/api/people';
+import PlatformMark from '@/components/layout/PlatformMark.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -58,6 +59,12 @@ const initials = computed<string>(() => props.person.displayName.slice(0, 2).toU
           />
           <AvatarFallback>{{ initials }}</AvatarFallback>
         </Avatar>
+      </template>
+      <template #title>
+        <span class="flex items-center gap-1.5">
+          <span data-person-name class="truncate">{{ person.displayName }}</span>
+          <PlatformMark :platform="person.platform" />
+        </span>
       </template>
       <template #end>
         <Gift

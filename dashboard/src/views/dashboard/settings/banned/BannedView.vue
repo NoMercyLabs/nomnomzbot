@@ -24,6 +24,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { useProviderName } from '@/composables/useProviderName';
 import { useTime } from '@/composables/useTime';
+import { personKey, personOn } from '@/lib/person';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
@@ -37,6 +38,9 @@ const bans = useBans(channelId);
 const lift = useLiftBanned(channelId);
 const state = usePanelState(bans, (list: BannedUser[]) =>
   list.length === 0);
+
+const keyOf = (ban: BannedUser) =>
+  personKey(personOn(ban.platform, ban.userId));
 
 // A YouTube ban the bot made carries no moderator name, so its line says the bot did it.
 function detailOf(ban: BannedUser): string {
@@ -69,8 +73,8 @@ function unban(ban: BannedUser): void {
       <RowGroup>
         <SummaryRow
           v-for="ban in bans.data.value"
-          :key="ban.userId"
-          :data-ban="ban.userId"
+          :key="keyOf(ban)"
+          :data-ban="keyOf(ban)"
           :title="ban.username"
           :detail="detailOf(ban)"
         >
@@ -78,7 +82,7 @@ function unban(ban: BannedUser): void {
             <Button
               variant="outline"
               size="sm"
-              :data-ban-lift="ban.userId"
+              :data-ban-lift="keyOf(ban)"
               :disabled="lift.isPending.value"
               @click="unban(ban)"
             >

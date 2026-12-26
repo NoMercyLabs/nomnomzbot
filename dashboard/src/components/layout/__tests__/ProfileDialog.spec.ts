@@ -12,11 +12,12 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { computed, defineComponent, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { onTheWire } from '@/api/__tests__/wire';
+import kickLogo from '@/assets/brands/kick.svg';
 import twitchLogo from '@/assets/brands/twitch.svg';
 import ProfileDialog from '@/components/layout/ProfileDialog.vue';
 import UserName from '@/components/layout/UserName.vue';
@@ -2789,9 +2790,85 @@ describe('two people who share the number 55, one on Twitch and one on Kick', ()
 
     expect(personVoices).toEqual({ 55: 'en-US-AvaNeural', 'kick:55': 'en-US-EmmaNeural' });
   });
+
+  it('says beside the name which platform the person is on', async () => {
+    const platformWord = (): string | undefined =>
+      header().querySelector('[data-platform-mark] + .sr-only')?.textContent?.trim();
+
+    await openPage(SharedNumberPage);
+    await openNamed('Kai');
+    expect(platformWord()).toBe('Kick');
+
+    await openNamed('Tia');
+    expect(platformWord()).toBe('Twitch');
+  });
+
+  it('puts the logo of the person\'s own platform on the moderator badge', async () => {
+    people['kick:55']!.isModerator = true;
+    people['55']!.isModerator = true;
+
+    const badgeLogo = (): string | null | undefined =>
+      header().querySelector('[data-profile-role] [data-profile-platform] image')?.getAttribute('href');
+
+    await openPage(SharedNumberPage);
+    await openNamed('Kai');
+    expect(badgeLogo()).toBe(kickLogo);
+
+    await openNamed('Tia');
+    expect(badgeLogo()).toBe(twitchLogo);
+  });
+
+  it('says so on a note and a history row that were saved without a platform, and explains it', async () => {
+    const saved = notes.u1![0]!;
+    const [first] = history.g1!;
+
+    notes['kick:55'] = [
+      { ...saved, content: 'Old note.' },
+      {
+        ...saved,
+        id: 8,
+        content: 'New note.',
+        platform: 'kick',
+      },
+    ];
+
+    history.g1![0] = [{ ...first![0], platform: 'kick' }, first![1]!];
+
+    onTestFinished(() => {
+      history.g1![0] = first!;
+    });
+
+    const unknownIn = (selector: string): boolean[] =>
+      [...dialogs()[0]!.querySelectorAll(selector)].map((row) =>
+        row.textContent?.includes('Platform not known') ?? false);
+
+    await openPage(SharedNumberPage);
+    await openNamed('Kai');
+    await openTab('Moderation');
+
+    expect(unknownIn('[data-profile-note]')).toEqual([true, false]);
+    expect(unknownIn('[data-profile-history]')).toEqual([false, true]);
+
+    button('[data-profile-note] [data-slot="field-info"]').click();
+    await settle();
+
+    expect(document.body.querySelector('[role="tooltip"]')?.textContent).toContain(
+      'This was saved before the bot kept the platform. It never counts against anyone.',
+    );
+  });
 });
 
 describe('the public profile for a caller who cannot read the community', () => {
+  it('says which platform the person is on', async () => {
+    held = [];
+    await openPage();
+    await openUser('u1');
+
+    const mark = document.body.querySelector('[data-slot="profile-public"] [data-platform-mark]');
+
+    expect(mark?.nextElementSibling?.textContent).toBe('Twitch');
+  });
+
   it('shows who the person is, their chat and emotes, and no moderator controls', async () => {
     held = [];
     await openPage();

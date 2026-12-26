@@ -22,12 +22,12 @@ The profile opens beside the list.
 ### Make sure you have the right person
 
 Two people can look almost the same by display name.
-The login is what tells them apart, because a Twitch login belongs to one account only.
-In the search results the login sits under each name, so pick by the login, not by the name or the avatar.
+The logo beside each name shows the platform of that person.
+On one platform, a login belongs to one account only, but someone on Kick can have the same login as someone on Twitch.
+In the search results the login sits under each name, so pick by the login and the logo, not by the name or the avatar.
 
-Once a profile is open on this page, the address in your browser carries that login.
-The profile's **Overview** tab also lists their **Twitch ID** under **Identity**.
-Check one of those before you act, especially before **Ban** or **Timeout**.
+Once a profile is open on this page, the address in your browser carries the platform and the ID of that person.
+Check the logo and the ID before you act, especially before **Ban** or **Timeout**.
 
 ### See what they did in your channel
 
@@ -129,7 +129,7 @@ On a phone, both sit at the top of the list itself.
 The page remembers your choice the next time you open it.
 
 Scroll down and the next part of the list loads when you reach the end.
-Each row shows the avatar, the name, and **Last seen** with how long ago, or **Not seen yet**.
+Each row shows the avatar, the name, the logo of their platform, and **Last seen** with how long ago, or **Not seen yet**.
 A row can also end with a mark.
 
 | Mark | Meaning |
@@ -171,6 +171,7 @@ By default a moderator and up can read, add, edit and delete notes.
 3. Choose **Add note**.
 
 Each note shows its author and date.
+**Platform not known** on a note or in the history means it was saved before the bot kept the platform. It never counts against anyone.
 Use the edit button beside a note to change its text or pin and **Save note**, or the delete button to remove it after you confirm.
 
 **Moderation history** lists these actions against the person in your channel, newest first:
@@ -244,7 +245,7 @@ The bot first works it out when moderation does something about the person, so w
 ## Act on a person
 
 The action buttons sit along the bottom of the profile.
-You see only the buttons your role may use.
+You see only the buttons your role may use, and only for someone on the same platform as your channel.
 On a moderator's profile, only the broadcaster gets **Warn**, **Timeout** and **Ban**.
 
 | Button | What it does | Who may use it by default |
@@ -376,7 +377,7 @@ The bot could not load what it keeps about them.
 Reload the page to ask again.
 
 **The Warn, Timeout and Ban buttons are missing.**
-They never show on your own profile.
+They never show on your own profile, or for someone on another platform than your channel.
 On a moderator's profile only the broadcaster sees them, because Twitch refuses them from anyone else.
 The channel's own account has no action buttons at all, and its **Settings** tab holds only the voice.
 

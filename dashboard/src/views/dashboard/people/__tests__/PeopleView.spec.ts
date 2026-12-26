@@ -690,8 +690,12 @@ describe('PeopleView', () => {
     const heading = (): string | null | undefined =>
       document.body.querySelector('[data-person-detail] h2')?.textContent;
 
+    const platforms = (): (string | null | undefined)[] =>
+      rows().map((row) => row.querySelector('[data-platform-mark] + .sr-only')?.textContent);
+
     await open();
     expect(rows()).toHaveLength(5);
+    expect(platforms()).toEqual(['Twitch', 'Twitch', 'Twitch', 'Twitch', 'Kick']);
 
     rows()[4]!.querySelector('button')!.click();
     await settle();
@@ -1007,7 +1011,7 @@ describe('PeopleView', () => {
     await open('/app/people?view=subscriber');
 
     expect(
-      rows().map((row) => row.querySelector('[data-slot="summary-row-title"]')?.textContent),
+      rows().map((row) => row.querySelector('[data-person-name]')?.textContent),
     ).toEqual(['FRESH', 'MID', 'OLD', 'NEVER']);
   });
 
@@ -1040,7 +1044,7 @@ describe('PeopleView', () => {
       (item) => item.textContent?.trim() === label,
     ) as HTMLElement;
   const firstWords = (): string[] =>
-    rows().map((row) => (row.textContent ?? '').slice(2).split('Last seen')[0]!);
+    rows().map((row) => row.querySelector('[data-person-name]')?.textContent ?? '');
 
   it('asks the bot for name order on A to Z and remembers the choice', async () => {
     listAnswer = (role) =>

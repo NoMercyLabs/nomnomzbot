@@ -3997,6 +3997,10 @@ describe('the list of people in chat', () => {
 
     await open();
     await press('[data-people-toggle]');
+
+    expect(document.body.querySelector('[data-person="Kai"] .sr-only')?.textContent).toBe('Kick');
+    expect(document.body.querySelector('[data-person="Alice"] .sr-only')).toBeNull();
+
     await press('[data-person="Kai"] button');
 
     expect(document.body.querySelector('[data-viewer-panel]')?.textContent).toContain('from Kick');

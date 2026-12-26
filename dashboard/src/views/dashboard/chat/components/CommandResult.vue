@@ -16,8 +16,7 @@ import ChatBot from '~icons/nnz/chat-bot';
 import Smile from '~icons/nnz/smile';
 
 import type { ChatLine } from '@/api/chat';
-import PlatformLogo from '@/components/layout/PlatformLogo.vue';
-import { useProviderName } from '@/composables/useProviderName';
+import PlatformMark from '@/components/layout/PlatformMark.vue';
 
 import type { ChatDisplay } from '../chatDisplay';
 import { isWebAddress, linkHost, type ShownPreview } from '../chatLinks';
@@ -31,7 +30,6 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-const providerName = useProviderName();
 
 const song = computed(() =>
   props.line.command?.outcome?.songRequest ?? null);
@@ -105,8 +103,7 @@ const isFun = (reply: ChatLine): boolean =>
         <span v-if="song.queued" class="flex-none whitespace-pre tabular-nums">{{ ' · ' + place }}</span>
       </template>
       <template v-if="song.provider" #mark>
-        <PlatformLogo data-song-brand :platform="song.provider" class="ml-1 size-6 flex-none self-center" />
-        <span class="sr-only">{{ providerName(song.provider) }}</span>
+        <PlatformMark data-song-brand :platform="song.provider" class="ml-1 size-6 self-center" />
       </template>
     </LinkPreviewCard>
   </div>
@@ -114,10 +111,12 @@ const isFun = (reply: ChatLine): boolean =>
     <strong class="font-medium">{{ song.title }}</strong>
     <span v-if="song.artist" class="text-muted-foreground">{{ ' · ' + song.artist }}</span>
     <span v-if="song.queued" class="text-muted-foreground tabular-nums">{{ ' · ' + place }}</span>
-    <template v-if="song.provider">
-      <PlatformLogo data-song-brand :platform="song.provider" class="ml-2 inline size-6" />
-      <span class="sr-only">{{ providerName(song.provider) }}</span>
-    </template>
+    <PlatformMark
+      v-if="song.provider"
+      data-song-brand
+      :platform="song.provider"
+      class="ml-2 inline size-6"
+    />
   </p>
   <p
     v-for="reply in replies"

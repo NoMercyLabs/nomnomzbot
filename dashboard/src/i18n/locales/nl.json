@@ -671,6 +671,10 @@
       "tier": "Vertrouwensniveau",
       "trust": "Vertrouwensscore"
     },
+    "platformNotKnown": {
+      "label": "Platform niet bekend",
+      "why": "Dit is bewaard voordat de bot het platform onthield. Het telt nooit tegen iemand."
+    },
     "twitchStanding": {
       "affiliate": "Affiliate",
       "partner": "Partner"

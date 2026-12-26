@@ -26,6 +26,8 @@ import { usePanelState } from '@/composables/usePanelState';
 import { numberOrNull } from '@/lib/number';
 import { formatLength, shortDate } from '@/lib/time';
 
+import PlatformNotKnown from './PlatformNotKnown.vue';
+
 const props = defineProps<{ internalUserId: string | null }>();
 
 const { t, te, locale } = useI18n();
@@ -88,7 +90,10 @@ function byline(entry: ModerationHistoryEntry): string {
       <li v-for="entry in entries" :key="entry.id" data-profile-history class="grid gap-0.5">
         <span class="font-medium">{{ what(entry) }}</span>
         <span v-if="entry.reason" class="wrap-anywhere">{{ entry.reason }}</span>
-        <span class="text-xs text-muted-foreground">{{ byline(entry) }}</span>
+        <span class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          {{ byline(entry) }}
+          <PlatformNotKnown v-if="!entry.platform" />
+        </span>
       </li>
     </ul>
 

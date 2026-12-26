@@ -369,6 +369,11 @@ describe('notes', () => {
       0,
     );
 
+    // Without it the new note says "Platform not known" until the bot answers.
+    expect(
+      (queries.getQueryData(userNotesKey(channel, viewer)) as UserNote[])[0]?.platform,
+    ).toBe(viewer.platform);
+
     release();
     await done;
     await settle();

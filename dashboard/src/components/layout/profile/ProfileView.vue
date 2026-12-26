@@ -323,7 +323,13 @@ async function banNow(): Promise<void> {
 <template>
   <div data-slot="profile-view" class="flex flex-1 flex-col" :class="fit">
     <div data-profile-body class="flex flex-1 flex-col" :class="body">
-      <ProfileHeader :person="person" :profile="viewerProfile" :roles="roles" :preview="preview" />
+      <ProfileHeader
+        :person="person"
+        :platform="who.platform"
+        :profile="viewerProfile"
+        :roles="roles"
+        :preview="preview"
+      />
 
       <div v-if="member.isPending.value" data-profile-loading class="grid gap-2 px-6 pb-4">
         <Skeleton class="h-16 rounded-lg" />

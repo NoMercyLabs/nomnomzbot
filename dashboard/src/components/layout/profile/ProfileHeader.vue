@@ -19,6 +19,7 @@ import { useI18n } from 'vue-i18n';
 import type { CommunityMember } from '@/api/community';
 import type { PersonProfile } from '@/api/people';
 import PlatformLogo from '@/components/layout/PlatformLogo.vue';
+import PlatformMark from '@/components/layout/PlatformMark.vue';
 import {
   isRegular,
   roleIcons,
@@ -42,6 +43,7 @@ type Stat = {
 
 const props = defineProps<{
   person: CommunityMember | null;
+  platform: string | null;
   profile: PersonProfile | null;
   roles: readonly RoleKey[];
   preview?: ProfilePreview | null;
@@ -181,6 +183,7 @@ const stats = computed<Stat[]>(() => {
             }}</DialogDescription>
           </template>
           <h2 v-else class="truncate text-lg font-semibold">{{ title }}</h2>
+          <PlatformMark v-if="platform" :platform="platform" class="self-center" />
           <span
             v-if="pronouns"
             data-profile-pronouns
@@ -222,13 +225,12 @@ const stats = computed<Stat[]>(() => {
             variant="secondary"
             class="bg-muted text-muted-foreground"
           >
-            <!-- The stored subscription is Twitch's (Helix seed and reconcile); a YouTube member is not the same.
-                 A mod is a mod per platform: the badge carries each platform's logo in its own color, no tint
-                 (owner 2026-10-14). -->
+            <!-- A mod or a subscriber is one on a single platform: the badge carries the logo of the person's own
+                 platform in its own color, no tint (owner 2026-10-14). -->
             <PlatformLogo
-              v-if="role === 'subscriber' || role === 'moderator'"
+              v-if="platform && (role === 'subscriber' || role === 'moderator')"
               data-profile-platform
-              platform="twitch"
+              :platform="platform"
             />
             <component
               :is="roleIcons[role].icon"

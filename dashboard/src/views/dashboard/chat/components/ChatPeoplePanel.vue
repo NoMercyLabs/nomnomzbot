@@ -19,7 +19,7 @@ import ChevronRight from '~icons/nnz/chevron-right';
 import { useChannelAccess } from '@/api/access';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import PlatformLogo from '@/components/layout/PlatformLogo.vue';
+import PlatformMark from '@/components/layout/PlatformMark.vue';
 import SearchField from '@/components/layout/SearchField.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import TwitchRegrantDialog from '@/components/layout/TwitchRegrantDialog.vue';
@@ -200,10 +200,9 @@ const missingScopes = [
                 }}</span>
               </template>
               <template #end>
-                <PlatformLogo
+                <PlatformMark
                   v-if="item.person.provider !== 'twitch'"
                   :platform="item.person.provider"
-                  class="size-4 flex-none"
                 />
               </template>
             </SummaryRow>

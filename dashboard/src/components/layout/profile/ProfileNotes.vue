@@ -30,6 +30,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import type { PersonRef } from '@/lib/person';
 import { shortDate } from '@/lib/time';
 
+import PlatformNotKnown from './PlatformNotKnown.vue';
 import ProfileNoteEdit from './ProfileNoteEdit.vue';
 
 const props = defineProps<{ who: PersonRef }>();
@@ -129,8 +130,9 @@ function confirmDelete(): void {
       >
         <div class="grid min-w-0 flex-1 gap-0.5">
           <span class="wrap-anywhere">{{ note.content }}</span>
-          <span class="text-xs text-muted-foreground">
+          <span class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
             {{ byline(note) }}
+            <PlatformNotKnown v-if="!note.platform" />
           </span>
         </div>
         <span

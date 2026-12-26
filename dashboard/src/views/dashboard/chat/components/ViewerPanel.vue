@@ -313,6 +313,7 @@ async function undo(): Promise<void> {
       <ProfileHeader
         flush
         :person="person"
+        :platform="chatter?.platform ?? null"
         :preview="preview"
         :profile="viewerProfile"
         :roles="roles"

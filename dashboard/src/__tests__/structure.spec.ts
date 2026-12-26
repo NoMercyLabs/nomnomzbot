@@ -1531,3 +1531,30 @@ describe('sideways strips', () => {
     expect(stripsWithoutWheel()).toEqual([]);
   });
 });
+
+// A number alone names two people: one on Twitch and one on Kick. personLink() writes both into the address.
+const handPersonLink = /name: 'dashboard-people',[^}]*\bquery\b/;
+
+function handPersonLinks(): string[] {
+  return allPaths(src)
+    .filter((path) => /\.(vue|ts)$/.test(path) && !path.endsWith('.spec.ts'))
+    .map((path) => relative(src, path).replace(/\\/g, '/'))
+    .filter((path) => path !== 'lib/person.ts')
+    .filter((path) => {
+      const text: string = readFileSync(join(src, path), 'utf8');
+
+      return handPersonLink.test(text);
+    });
+}
+
+describe('links to a person', () => {
+  it('spots a link written by hand, on one line and on more, and passes a link to the list', () => {
+    expect(handPersonLink.test('{ name: \'dashboard-people\', query: { u: id } }')).toBe(true);
+    expect(handPersonLink.test('{\n  name: \'dashboard-people\',\n  query,\n}')).toBe(true);
+    expect(handPersonLink.test('{ name: \'dashboard-people\' }, query')).toBe(false);
+  });
+
+  it('come from personLink() in lib/person.ts everywhere', () => {
+    expect(handPersonLinks()).toEqual([]);
+  });
+});

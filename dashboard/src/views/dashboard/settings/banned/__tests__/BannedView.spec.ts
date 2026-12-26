@@ -116,10 +116,14 @@ describe('BannedView', () => {
   it('lists each banned person with the reason and who banned them', async () => {
     const page = await open();
 
-    expect(page.findAll('[data-ban]').map((row) => row.attributes('data-ban'))).toEqual(['u1', 'u2']);
-    expect(page.get('[data-ban="u1"]').text()).toContain('Spam links');
-    expect(page.get('[data-ban="u1"]').text()).toContain('Banned by Stoney_Eagle');
-    expect(page.get('[data-ban="u2"]').text()).not.toContain('Spam links');
+    expect(page.findAll('[data-ban]').map((row) => row.attributes('data-ban'))).toEqual([
+      'twitch:u1',
+      'twitch:u2',
+    ]);
+
+    expect(page.get('[data-ban="twitch:u1"]').text()).toContain('Spam links');
+    expect(page.get('[data-ban="twitch:u1"]').text()).toContain('Banned by Stoney_Eagle');
+    expect(page.get('[data-ban="twitch:u2"]').text()).not.toContain('Spam links');
   });
 
   it('names the platform of each row and says the bot made a ban with no moderator name', async () => {
@@ -134,15 +138,24 @@ describe('BannedView', () => {
 
     const page = await open();
 
-    expect(page.get('[data-ban="u1"]').text()).toContain('Twitch · Spam links');
-    expect(page.get('[data-ban="UCtroll"]').text()).toContain('YouTube · Banned through the bot');
-    expect(page.get('[data-ban="UCtroll"]').text()).not.toContain('Banned by');
+    expect(page.get('[data-ban="twitch:u1"]').text()).toContain('Twitch · Spam links');
+    expect(page.get('[data-ban="youtube:UCtroll"]').text()).toContain('YouTube · Banned through the bot');
+    expect(page.get('[data-ban="youtube:UCtroll"]').text()).not.toContain('Banned by');
+  });
+
+  it('keeps two people apart who share a number on Twitch and Kick', async () => {
+    store.bans = [ban('55', 'tia', null), { ...ban('55', 'kai', null), platform: 'kick' }];
+
+    const page = await open();
+
+    expect(page.get('[data-ban="twitch:55"]').text()).toContain('tia');
+    expect(page.get('[data-ban="kick:55"]').text()).toContain('kai');
   });
 
   it('unbans one person by id and shows the shorter list', async () => {
     const page = await open();
 
-    await page.get('[data-ban-lift="u1"]').trigger('click');
+    await page.get('[data-ban-lift="twitch:u1"]').trigger('click');
     await flushPromises();
 
     expect(calls).toEqual([
@@ -153,18 +166,18 @@ describe('BannedView', () => {
       },
     ]);
 
-    expect(page.findAll('[data-ban]').map((row) => row.attributes('data-ban'))).toEqual(['u2']);
+    expect(page.findAll('[data-ban]').map((row) => row.attributes('data-ban'))).toEqual(['twitch:u2']);
   });
 
   it('keeps the person on the list when Twitch refuses the unban', async () => {
     access.fails = true;
     const page = await open();
 
-    await page.get('[data-ban-lift="u1"]').trigger('click');
+    await page.get('[data-ban-lift="twitch:u1"]').trigger('click');
     await flushPromises();
 
     expect(calls).toHaveLength(1);
-    expect(page.find('[data-ban="u1"]').exists()).toBe(true);
+    expect(page.find('[data-ban="twitch:u1"]').exists()).toBe(true);
   });
 
   it('shows the list without an unban button when the action is not held', async () => {

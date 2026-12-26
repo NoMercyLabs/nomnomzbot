@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import type { UserNote } from '@/api/people';
+
 import type { FakeReply } from '../fakeApi';
 import { avatarOf } from '../sampleViewers';
 import { sampleColor } from '../sampleChannel';
@@ -224,12 +226,13 @@ const calmContext = {
 const note = {
   id: 1,
   subjectUserId: 'sample-viewer',
+  platform: 'twitch',
   content: 'Helped a new viewer set up their first command. Friendly.',
   pinned: true,
   authorName: 'mod_kris',
   createdAt: minutesAgo(12 * day),
   updatedAt: minutesAgo(12 * day),
-} as const;
+} as const satisfies UserNote;
 
 export const peopleReplies: FakeReply[] = [
   get(`${channelPath}/community/youtube/members`, one({

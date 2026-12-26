@@ -671,6 +671,10 @@
       "tier": "Trust tier",
       "trust": "Trust score"
     },
+    "platformNotKnown": {
+      "label": "Platform not known",
+      "why": "This was saved before the bot kept the platform. It never counts against anyone."
+    },
     "twitchStanding": {
       "affiliate": "Affiliate",
       "partner": "Partner"
