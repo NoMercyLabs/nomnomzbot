@@ -37,6 +37,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { clockTime } from '@/lib/time';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
+import { errorKey, outcomeKey, reasonSentence } from './adWords';
 
 const MANAGE = 'ads:policy:manage';
 const MODES = ['Off', 'WarnOnly', 'DelayOnly', 'Full'] as const satisfies readonly AdSchedulerMode[];
@@ -81,6 +82,21 @@ const numberFields = [
 ] as const;
 
 const holdOffFields = ['holdOffOnRaid', 'holdOffOnHypeTrain', 'holdOffOnSubBurst', 'holdOffOnGoal'] as const;
+
+// The last decision in words: what happened, then why.
+const lastDecisionText = computed<string>(() => {
+  const code = status.data.value?.lastDecision;
+
+  if (!code)
+    return t('dashboard.settings.adScheduler.status.none');
+
+  const outcome = t(outcomeKey(code));
+  const why = reasonSentence(status.data.value?.lastDecisionReason);
+
+  return why
+    ? `${outcome} ${t(why.key, { count: why.count })}`
+    : outcome;
+});
 
 // The contract types a double as number or string, so the rate is read as a number first.
 function rate(value: number | string): string {
@@ -149,7 +165,7 @@ function submit(): void {
           <div>
             <dt class="text-muted-foreground">{{ $t("dashboard.settings.adScheduler.status.lastDecision") }}</dt>
             <dd data-last-decision>
-              {{ status.data.value.lastDecisionReason ?? $t("dashboard.settings.adScheduler.status.none") }}
+              {{ lastDecisionText }}
             </dd>
           </div>
         </dl>
@@ -160,7 +176,7 @@ function submit(): void {
           compact
           class="mt-4"
         >
-          {{ $t("dashboard.settings.adScheduler.status.error", { code: status.data.value.lastError }) }}
+          {{ $t(errorKey(status.data.value.lastError)) }}
           <template v-if="status.data.value.errorBlocked">
             {{ $t("dashboard.settings.adScheduler.status.blocked") }}
           </template>

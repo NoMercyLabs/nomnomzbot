@@ -19,7 +19,28 @@
           "nextAd": "Volgende advertentie",
           "lastDecision": "Laatste beslissing",
           "none": "Nog geen",
-          "error": "Twitch weigerde: {code}.",
+          "error": {
+            "reconnect": "Twitch liet de bot je advertenties niet beheren. Koppel Twitch opnieuw op de pagina Integraties.",
+            "retry": "Twitch weigerde het laatste verzoek. De bot probeert het zo weer."
+          },
+          "outcome": {
+            "snoozed": "De bot heeft de volgende advertentie uitgesteld.",
+            "started": "De bot heeft een advertentie gestart.",
+            "targetStarted": "De bot heeft een advertentie gestart om je doel per uur te halen.",
+            "busyLimitReached": "De advertentie is niet uitgesteld, want deze stream heeft al zijn uitstellen gebruikt.",
+            "noSnoozeLeft": "De advertentie is niet uitgesteld, want Twitch heeft geen uitstel meer voor je kanaal.",
+            "heldOff": "De bot hield zich in, maar kon de advertentie niet uitstellen.",
+            "other": "De bot heeft een beslissing over je advertenties genomen."
+          },
+          "reason": {
+            "raid": "Er kwam {count} minuut geleden een raid binnen. | Er kwam {count} minuten geleden een raid binnen.",
+            "hypeTrain": "Er liep {count} minuut geleden een hype train. | Er liep {count} minuten geleden een hype train.",
+            "subBurst": "Er kwam {count} minuut geleden een golf gifted subs binnen. | Er kwam {count} minuten geleden een golf gifted subs binnen.",
+            "goal": "Er is {count} minuut geleden een doel bereikt. | Er is {count} minuten geleden een doel bereikt.",
+            "busyChat": "De chat was druk: {count} bericht per minuut. | De chat was druk: {count} berichten per minuut.",
+            "quietChat": "De chat was rustig: {count} bericht per minuut. | De chat was rustig: {count} berichten per minuut.",
+            "target": "Je doel is {count} advertentie per uur. | Je doel is {count} advertenties per uur."
+          },
           "blocked": "De bot probeert het niet meer. Sla het beleid opnieuw op om het nog eens te proberen."
         },
         "mode": {
