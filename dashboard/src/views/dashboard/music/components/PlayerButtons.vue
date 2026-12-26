@@ -48,8 +48,11 @@ const { channelId } = useCurrentChannel();
 const access = useChannelAccess(channelId);
 const canSee = computed(() => access.can('music:queue:read'));
 
+// A press runs an action, which the server allows only with pipelines:write.
+const canRun = computed(() =>
+  canSee.value && access.can('pipelines:write'));
 const canEdit = computed(() =>
-  canSee.value && access.can('music:config:write'));
+  canRun.value && access.can('music:config:write'));
 const editing = ref<number | null>(null);
 
 const query = usePlayerButtons(() =>
@@ -172,7 +175,7 @@ useSortable(strip, buttons, {
 
 <template>
   <div
-    v-if="canSee && buttons.length > 0"
+    v-if="canRun && buttons.length > 0"
     ref="strip"
     data-player-buttons
     class="flex flex-wrap items-center justify-center gap-2"

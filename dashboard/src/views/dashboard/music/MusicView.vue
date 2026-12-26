@@ -85,11 +85,13 @@ const access = useChannelAccess(channelId);
 const canModerateQueue = computed(() => access.can('music:queue:moderate'));
 const requestsOpen = computed(() => queueQuery.data.value?.requestsOpen);
 const canWriteConfig = computed(() => access.can('music:config:write'));
+// A player button runs an action, so only someone who may run one is offered a new button.
+const canAddButton = computed(() => canWriteConfig.value && access.can('pipelines:write'));
 
 // The panel header's Add button opens the player button picker (Stoney: "add a pannel header button").
 const addingButton = ref(false);
 const playerButtons = usePlayerButtons(() =>
-  canWriteConfig.value
+  canAddButton.value
     ? channelId.value
     : null);
 const buttonsFull = computed(() =>
@@ -291,6 +293,7 @@ const span = layout.span;
              Stoney 2026-10-19: a page menu holding only this one item was an "extra useless dropdown". -->
           <template v-if="canWriteConfig" #actions>
             <Button
+              v-if="canAddButton"
               data-player-button-add
               variant="outline"
               size="sm"
@@ -331,7 +334,7 @@ const span = layout.span;
         </PanelCard>
         <!-- Outside the card: an empty card renders no body, and the Add button works with nothing playing. -->
         <PlayerButtonPicker
-          v-if="canWriteConfig"
+          v-if="canAddButton"
           v-model:open="addingButton"
           :buttons="playerButtons.data.value ?? []"
           :index="null"
