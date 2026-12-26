@@ -107,7 +107,7 @@ internal sealed class SharedPlatformIdFixture : IDisposable
     }
 
     /// <summary>The real erasure service on this database.</summary>
-    public ErasureService Erasure(TimeProvider clock)
+    public ErasureService Erasure(TimeProvider clock, params IPersonLiveWork[] liveWork)
     {
         AuthTestBuilder.RealTokenProtector(Db, out ISubjectKeyService keys);
         return new(
@@ -118,6 +118,7 @@ internal sealed class SharedPlatformIdFixture : IDisposable
             new ConsentService(Db, Bus, clock, NullLogger<ConsentService>.Instance),
             Substitute.For<ISessionRevocationService>(),
             Bus,
+            liveWork,
             clock,
             NullLogger<ErasureService>.Instance
         );

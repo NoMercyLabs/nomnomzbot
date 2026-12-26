@@ -86,6 +86,7 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
             consents,
             Substitute.For<ISessionRevocationService>(),
             events,
+            [],
             _clock,
             NullLogger<ErasureService>.Instance
         );

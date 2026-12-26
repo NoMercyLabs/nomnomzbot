@@ -244,6 +244,7 @@ public sealed class LurkPerChannelTests
             consents,
             Substitute.For<ISessionRevocationService>(),
             bus,
+            [],
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );
