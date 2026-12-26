@@ -19,6 +19,7 @@ using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Commands.Entities;
@@ -29,6 +30,7 @@ using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Supporters.Entities;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NSubstitute;
 using Record = NomNomzBot.Domain.Platform.Entities.Record;
@@ -193,6 +195,7 @@ public sealed class ErasureExportEveryTableTests : IDisposable
             consents,
             Substitute.For<ISessionRevocationService>(),
             new RecordingEventBus(),
+            [new PersonLiveSongs(Substitute.For<IMusicService>(), db)],
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );

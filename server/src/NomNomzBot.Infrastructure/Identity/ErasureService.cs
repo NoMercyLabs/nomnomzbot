@@ -98,6 +98,7 @@ public sealed class ErasureService : IErasureService
     private readonly IConsentService _consents;
     private readonly ISessionRevocationService _sessionRevocation;
     private readonly IEventBus _eventBus;
+    private readonly IReadOnlyList<IPersonLiveWork> _liveWork;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ErasureService> _logger;
 
@@ -109,10 +110,12 @@ public sealed class ErasureService : IErasureService
         IConsentService consents,
         ISessionRevocationService sessionRevocation,
         IEventBus eventBus,
+        IEnumerable<IPersonLiveWork> liveWork,
         TimeProvider timeProvider,
         ILogger<ErasureService> logger
     )
     {
+        _liveWork = [.. liveWork];
         _db = db;
         _unitOfWork = unitOfWork;
         _vault = vault;
@@ -142,6 +145,10 @@ public sealed class ErasureService : IErasureService
     private const string ConsentsCategoryKey = "gdpr_erasure_category_consents";
     private const string KeysCategoryKey = "gdpr_erasure_category_keys";
 
+    private const string LiveWorkFailure =
+        "What this person still has running in the bot could not be stopped, so no stored data was erased. "
+        + "Run the erasure again.";
+
     // The model is only reachable on a real DbContext; the interface exposes sets, not the model.
     private PersonTableEraser EraserFor(User user, IReadOnlyList<PersonAccount> accounts) =>
         new((DbContext)_db, user.Id, accounts);
@@ -169,6 +176,10 @@ public sealed class ErasureService : IErasureService
             .. await moderation.CountAsync(cancellationToken),
             .. await eraser.CountAsync(cancellationToken),
         ]);
+        foreach (IPersonLiveWork work in _liveWork)
+            plain[work.Table] =
+                plain.GetValueOrDefault(work.Table)
+                + await work.CountAsync(user.Id, cancellationToken);
         plain.Remove("ChatMessages", out int chatMessages);
         plain.Remove("ViewerData", out int viewerData);
         plain.Remove("Services", out int services);
@@ -424,6 +435,10 @@ public sealed class ErasureService : IErasureService
     {
         try
         {
+            IReadOnlyList<(string Table, int Rows)> stopped = await StopLiveWorkAsync(
+                user.Id,
+                cancellationToken
+            );
             // Retriable unit — a bare Begin/Commit is rejected by Npgsql's retrying execution strategy.
             // The completion event and the log line fire only after it commits.
             Result<ErasurePipelineOutcome> pipeline = await _unitOfWork.ExecuteInTransactionAsync(
@@ -433,6 +448,7 @@ public sealed class ErasureService : IErasureService
                         erasureRequest,
                         subjectIdHash,
                         attemptedBy,
+                        stopped,
                         token
                     ),
                 cancellationToken,
@@ -500,8 +516,27 @@ public sealed class ErasureService : IErasureService
         }
     }
 
+    /// <summary>Outside the transaction, because a rollback cannot bring back what the running bot let go.</summary>
+    private async Task<IReadOnlyList<(string Table, int Rows)>> StopLiveWorkAsync(
+        Guid personId,
+        CancellationToken cancellationToken
+    )
+    {
+        List<(string Table, int Rows)> stopped = [];
+        try
+        {
+            foreach (IPersonLiveWork work in _liveWork)
+                stopped.Add((work.Table, await work.StopAsync(personId, cancellationToken)));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            throw new InvalidOperationException(LiveWorkFailure, exception);
+        }
+        return stopped;
+    }
+
     /// <summary>
-    /// Schema §5 steps inside the ambient transaction: anonymize → scrub → revoke tokens/auth → withdraw
+    /// Schema §5 steps inside the ambient transaction:anonymize → scrub → revoke tokens/auth → withdraw
     /// consent → crypto-shred → audit. Marks the request completed and writes the audit row; the caller owns
     /// commit/rollback.
     /// </summary>
@@ -510,12 +545,15 @@ public sealed class ErasureService : IErasureService
         ErasureRequest erasureRequest,
         string subjectIdHash,
         string attemptedBy,
+        IReadOnlyList<(string Table, int Rows)> stopped,
         CancellationToken cancellationToken
     )
     {
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         List<string> tablesAffected = [];
         int rowsAffected = 0;
+        foreach ((string table, int rows) in stopped)
+            CountStep(tablesAffected, ref rowsAffected, table, rows);
 
         // 1. Anonymize the profile in place (preserves referential integrity — FKs all point at Users.Id).
         //    Idempotent: an already cleared profile is left as-is and counts zero rows.

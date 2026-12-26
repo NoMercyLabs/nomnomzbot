@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Music;
 using static NomNomzBot.Infrastructure.Identity.ErasureOutcome;
 
 namespace NomNomzBot.Infrastructure.Identity;
@@ -482,6 +483,7 @@ internal static class PersonDataTables
         },
         Exported("SongRequestQueueItems", Deleted, Broadcaster, "RequesterUserId") with
         {
+            ErasedBy = nameof(PersonLiveSongs),
             Names = ["OwnerKey"],
         },
         Exported("SpamDetections", Kept, Broadcaster, "SubjectPlatformUserId") with

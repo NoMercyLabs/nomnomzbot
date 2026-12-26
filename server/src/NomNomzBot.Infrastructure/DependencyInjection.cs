@@ -482,6 +482,8 @@ public static class DependencyInjection
         >();
         // Song requests a limit refused, kept 15 minutes so a moderator's !permit can admit them.
         services.AddSingleton<RefusedSongRequestStore>();
+        // What an erasure stops in the running bot before it changes the database.
+        services.AddScoped<Identity.IPersonLiveWork, PersonLiveSongs>();
         // The running volume ease of each channel, shared by every request-scoped MusicService.
         services.AddSingleton<VolumeEaseHolder>();
 

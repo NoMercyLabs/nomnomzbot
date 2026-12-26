@@ -2447,29 +2447,42 @@ public sealed class MusicService : IMusicService
         if (wasInFlight)
             _queueStore.SetInFlight(broadcasterId, null);
 
-        // A song the provider already started never fires the "when it starts" marker: the in-flight
-        // pointer lags the real playback, so the live now-playing read decides, and a playing track
-        // is skipped at once.
-        bool isPlaying = await IsPlayingNowAsync(broadcasterId, removedEntry, cancellationToken);
+        bool isPlaying;
+        bool willSkip;
+        try
+        {
+            // A song the provider already started never fires the "when it starts" marker: the in-flight
+            // pointer lags the real playback, so the live now-playing read decides, and a playing track
+            // is skipped at once.
+            isPlaying = await IsPlayingNowAsync(broadcasterId, removedEntry, cancellationToken);
 
-        // Spotify cannot delete from its own queue, so a removed track it still holds would play.
-        // Our in-flight pointer is only a belief about that (it is cleared by a restart, a false
-        // drop, a hand-over race), so Spotify's LIVE queue decides: arm a marker and
-        // SongRetractionSkipHandler skips exactly this track when it starts. Songs the streamer
-        // queued by hand are never touched.
-        bool willSkip =
-            !isPlaying
-            && await IsHeldByProviderAsync(
-                broadcasterId,
-                removedEntry,
-                wasInFlight,
-                cancellationToken
-            );
+            // Spotify cannot delete from its own queue, so a removed track it still holds would play.
+            // Our in-flight pointer is only a belief about that (it is cleared by a restart, a false
+            // drop, a hand-over race), so Spotify's LIVE queue decides: arm a marker and
+            // SongRetractionSkipHandler skips exactly this track when it starts. Songs the streamer
+            // queued by hand are never touched.
+            willSkip =
+                !isPlaying
+                && await IsHeldByProviderAsync(
+                    broadcasterId,
+                    removedEntry,
+                    wasInFlight,
+                    cancellationToken
+                );
+            await SyncPersistedQueueAsync(broadcasterId, queue, cancellationToken);
+        }
+        catch
+        {
+            // Nothing was refunded yet, so the song goes back: a second try can remove and refund it.
+            queue.Append(removedEntry.RequestedBy, removedEntry);
+            if (wasInFlight)
+                _queueStore.SetInFlight(broadcasterId, removedEntry);
+            throw;
+        }
         if (willSkip)
             _queueStore.ArmRetraction(broadcasterId, removedEntry.TrackUri);
 
         bool playsToItsEnd = isPlaying && letPlayingFinish;
-        await SyncPersistedQueueAsync(broadcasterId, queue, cancellationToken);
         if (Guid.TryParse(broadcasterId, out Guid tenantId))
         {
             if (!playsToItsEnd)

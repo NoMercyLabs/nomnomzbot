@@ -320,6 +320,7 @@ public sealed class ErasureServiceTests
             decorateConsents is null ? consents : decorateConsents(consents),
             sessionRevocation,
             bus,
+            [],
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );
