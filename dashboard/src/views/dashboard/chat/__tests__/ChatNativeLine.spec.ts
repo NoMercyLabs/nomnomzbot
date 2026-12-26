@@ -91,6 +91,20 @@ describe('Twitch native feed lines', () => {
     expect(wrapper.text()).toContain('Welcome');
   });
 
+  it('the name of a Kick announcer opens the Kick person', () => {
+    const wrapper = mount(ChatNativeLine, {
+      props: { display: chatDisplayDefaults, line: {
+        ...base,
+        provider: 'kick',
+        kind: 'notice',
+        noticeType: 'announcement',
+      } },
+      global: { plugins: [i18n, createPinia()] },
+    });
+
+    expect(wrapper.get('[data-user="u1"]').attributes('data-user-platform')).toBe('kick');
+  });
+
   it('renders a subscription notice and shared channel source', () => {
     const wrapper = mount(ChatNativeLine, {
       props: { display: chatDisplayDefaults, line: {

@@ -32,6 +32,8 @@ export type ChannelChoice = {
   // Null when Twitch gave no live state for a channel the person moderates that is not set up here.
   isLive: boolean | null;
   kind: 'own' | 'moderated';
+  // The platform the channel is on ("twitch", "kick"): its moderation reaches the people there.
+  provider: string;
   // Null until the channel is set up in this bot; choosing it sets it up in moderator mode first.
   channelId: string | null;
   twitchId: string | null;
@@ -94,6 +96,7 @@ export function channelChoices(
     kind: row.role === 'broadcaster'
       ? 'own'
       : 'moderated',
+    provider: row.provider,
     channelId: row.id,
     twitchId: null,
     chatColor: row.chatColor ?? null,
@@ -107,6 +110,7 @@ export function channelChoices(
       profileImageUrl: row.profileImageUrl ?? null,
       isLive: row.isLive ?? null,
       kind: 'moderated',
+      provider: 'twitch',
       channelId: null,
       twitchId: row.id,
       chatColor: null,

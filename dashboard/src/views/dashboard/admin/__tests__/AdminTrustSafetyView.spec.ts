@@ -102,6 +102,7 @@ vi.mock('@/api/client', () => ({
                 subjectDisplayName: 'SpamLord',
                 reason: 'link flood',
                 subjectPlatformUserId: '555',
+                provider: 'kick',
                 confidence: 'High',
                 outcome: 'DeleteAndQueue',
                 messageText: 'buy followers now',
@@ -118,7 +119,8 @@ vi.mock('@/api/client', () => ({
           data: {
             data: [
               {
-                provider: 'twitch',
+                provider: 'youtube',
+                subjectPlatformUserId: '777',
                 subjectDisplayName: 'SpamLord',
                 tenantCount: 3,
                 detectionCount: 7,
@@ -458,6 +460,18 @@ describe('AdminTrustSafetyView', () => {
 
     expect(block.querySelector('[data-user="99"]')).not.toBeNull();
     expect(block.textContent).toContain('Partly applied');
+  });
+
+  it.each([
+    ['555', 'kick'],
+    ['777', 'youtube'],
+  ])('the name of person %s opens the profile on %s', async (id, platform) => {
+    await open();
+    await giveReason('weekly review');
+
+    const name = document.body.querySelector<HTMLElement>(`[data-user="${id}"]`);
+
+    expect(name?.dataset.userPlatform).toBe(platform);
   });
 
   it('lists reviews, signals and blocks as SummaryRows inside RowGroups, each with its name and actions', async () => {

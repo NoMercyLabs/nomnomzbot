@@ -24,6 +24,7 @@ import VirtualList from '@/components/layout/VirtualList.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import type { PanelState } from '@/composables/usePanelState';
+import { personKey } from '@/lib/person';
 
 const { t } = useI18n();
 
@@ -99,8 +100,13 @@ function addDemoRow(): void {
         {{ t('dashboard.catalog.profile.hint') }}
       </p>
       <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        <li v-for="person in people" :key="person.id">
-          <UserName :user-id="person.id" :name="person.displayName" :color="person.color" />
+        <li v-for="person in people" :key="personKey(person)">
+          <UserName
+            :user-id="person.id"
+            :platform="person.platform"
+            :name="person.displayName"
+            :color="person.color"
+          />
         </li>
       </ul>
     </PanelCard>

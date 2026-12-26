@@ -113,6 +113,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
       login: 'stoney_eagle',
       displayName: 'Stoney_Eagle',
       isLive: true,
+      provider: 'twitch',
     }),
   }),
 }));

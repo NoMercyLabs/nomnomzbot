@@ -87,7 +87,12 @@ const noticeTitle = computed(() => {
     </template>
     <p v-if="isAnnouncement" class="wrap-anywhere">
       <span v-if="line.displayName" data-line-head :class="lineHeadClass[display.rows]">
-        <UserName :user-id="line.userId" :name="line.displayName" :style="{ color: nameColor }" />
+        <UserName
+          :user-id="line.userId"
+          :platform="line.provider"
+          :name="line.displayName"
+          :style="{ color: nameColor }"
+        />
         <span
           v-if="display.pronouns && line.pronouns"
           data-pronouns

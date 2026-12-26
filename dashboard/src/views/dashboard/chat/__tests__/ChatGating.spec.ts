@@ -162,6 +162,7 @@ const lineProps = {
   index: 0,
   me: 'kitte',
   channelLogin: 'kitte',
+  channelPlatform: 'twitch',
 };
 
 const actionsOf = (): string[] =>
@@ -206,6 +207,23 @@ describe('Chat line actions', () => {
     await show(ChatLine, lineProps);
 
     expect(actionsOf()).toEqual(['timeout', 'ban']);
+  });
+
+  it.each([
+    ['kick', 'twitch', ['delete']],
+    ['twitch', 'kick', ['delete']],
+    ['twitch', null, ['delete']],
+    ['kick', 'kick', ['timeout', 'delete', 'ban']],
+  ])('a chatter on %s in a channel on %s', async (provider, channelPlatform, expected) => {
+    access.held = ['moderation:ban', 'moderation:delete_message'];
+
+    await show(ChatLine, {
+      ...lineProps,
+      channelPlatform,
+      line: { ...chatter, provider },
+    });
+
+    expect(actionsOf()).toEqual(expected);
   });
 
   describe('for a mouse in a narrow feed', () => {

@@ -771,7 +771,11 @@ let signedInAs = 'somebody';
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({
     channelId: ref('c1'),
-    current: computed(() => ({ login: channelLogin.value, twitchId: null })),
+    current: computed(() => ({
+      login: channelLogin.value,
+      twitchId: null,
+      provider: 'twitch',
+    })),
   }),
 }));
 

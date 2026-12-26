@@ -25,7 +25,11 @@ import en from '../i18n/en.json';
 
 vi.mock('@/api/community', () => ({
   useCommunityFirstPage: () => ({
-    data: ref([]),
+    data: ref([{
+      id: '55',
+      platform: 'kick',
+      displayName: 'Kai',
+    }]),
     isError: ref(false),
     isPending: ref(false),
     refetch: async (): Promise<void> => undefined,
@@ -165,6 +169,14 @@ describe('CatalogView sections', () => {
       expect(drawn).toEqual(expected);
     },
   );
+
+  it('the name of a Kick person opens the Kick person', async () => {
+    await open();
+
+    const name = mounted!.get('[data-user="55"]');
+
+    expect(name.attributes('data-user-platform')).toBe('kick');
+  });
 
   it('offers one tab per view and opens the one in the address', async () => {
     await open();

@@ -28,6 +28,7 @@ function choice(login: string, kind: ChannelChoice['kind']) {
     kind,
     channelId: `${login}-id`,
     twitchId: null,
+    provider: 'twitch',
     chatColor: null,
     suspension: null,
   } as const satisfies ChannelChoice;

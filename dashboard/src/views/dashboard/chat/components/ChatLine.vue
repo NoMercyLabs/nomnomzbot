@@ -38,7 +38,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { canSanction, type RoleKey } from '@/components/layout/profile/profileRoles';
+import { canSanction, channelReaches, type RoleKey } from '@/components/layout/profile/profileRoles';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCopy } from '@/composables/useCopy';
 import { useHold } from '@/composables/useHold';
@@ -77,6 +77,8 @@ const props = defineProps<{
   me: string | null;
   // The channel's own login: its owner is the broadcaster.
   channelLogin?: string | null;
+  // The platform of the channel: Timeout and Ban reach only a chatter there.
+  channelPlatform?: string | null;
   focus?: 'on' | 'dim';
   parent?: ChatLine | null;
   // The popped-out dock: tighter row padding, the tray close to the edge.
@@ -224,7 +226,11 @@ const canReply = computed<boolean>(() =>
     ? 'chat:viewer:send'
     : 'chat:send'));
 const canTimeout = computed<boolean>(() =>
-  !props.viewer && !isBotLine.value && canSanctionLine.value && access.can('moderation:ban'));
+  !props.viewer &&
+  !isBotLine.value &&
+  channelReaches(props.channelPlatform, chatter.value) &&
+  canSanctionLine.value &&
+  access.can('moderation:ban'));
 const canDelete = computed<boolean>(() =>
   !props.viewer && !isBotLine.value && access.can('moderation:delete_message'));
 const canOpenProfile = computed<boolean>(() =>

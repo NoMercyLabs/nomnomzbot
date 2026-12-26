@@ -796,6 +796,7 @@ async function confirmBan(): Promise<void> {
                   :index="index"
                   :me="me"
                   :channel-login="current?.login ?? null"
+                  :channel-platform="current?.provider ?? null"
                   :focus="focusOf(item)"
                   :parent="parentOf(item)"
                   :viewer="viewerMode"

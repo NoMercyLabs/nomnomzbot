@@ -41,7 +41,11 @@ const open = ref(false);
     >
       <template #title>
         <span class="flex min-w-0 items-center gap-1.5">
-          <UserName :user-id="signal.subjectPlatformUserId" :name="signal.subjectDisplayName" />
+          <UserName
+            :user-id="signal.subjectPlatformUserId"
+            :platform="signal.provider"
+            :name="signal.subjectDisplayName"
+          />
           <span class="font-normal text-muted-foreground">{{ signal.provider }}</span>
         </span>
       </template>

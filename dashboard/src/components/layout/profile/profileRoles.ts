@@ -17,6 +17,7 @@ import type { CommunityMember } from '@/api/community';
 import type { PersonProfile } from '@/api/people';
 import { trustTiers, type TrustTier } from '@/api/vocabulary';
 import { lookup } from '@/lib/array';
+import type { PersonRef } from '@/lib/person';
 
 export type RoleKey = 'broadcaster' | 'moderator' | 'vip' | 'subscriber' | 'artist';
 
@@ -94,6 +95,23 @@ export type SanctionTarget = { username: string; roles: readonly RoleKey[] };
 
 function sameLogin(a: string | null | undefined, b: string | null | undefined): boolean {
   return Boolean(a) && Boolean(b) && a?.toLowerCase() === b?.toLowerCase();
+}
+
+// A ban, unban or timeout runs on the channel's own platform, so it reaches only the people there. A channel
+// whose platform is not known reaches nobody.
+export function channelReaches(
+  channelPlatform: string | null | undefined,
+  person: PersonRef,
+): boolean {
+  return person.platform === channelPlatform;
+}
+
+// VIP, moderator, shoutout, warn and the suspicious flag exist on Twitch only.
+export function twitchChannelReaches(
+  channelPlatform: string | null | undefined,
+  person: PersonRef,
+): boolean {
+  return channelPlatform === 'twitch' && channelReaches(channelPlatform, person);
 }
 
 // Whether the signed-in person can time out or ban this target. Twitch refuses it on yourself and on the

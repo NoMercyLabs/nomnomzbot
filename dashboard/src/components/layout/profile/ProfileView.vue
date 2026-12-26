@@ -45,10 +45,12 @@ import ProfileVoice from '@/components/layout/profile/ProfileVoice.vue';
 import ProfileWarn from '@/components/layout/profile/ProfileWarn.vue';
 import {
   canSanction,
+  channelReaches,
   roleKeys,
   type RoleKey,
   hasNoTwitchEmotes,
   trustTier,
+  twitchChannelReaches,
 } from '@/components/layout/profile/profileRoles';
 import { Button } from '@/components/ui/button';
 import {
@@ -149,14 +151,18 @@ const timeouts = useTimeout(channelId);
 const unban = useUnban(channelId);
 const shoutout = useShoutout(channelId);
 
-// Each control asks for the action key the bot's own gate checks, so a change that cannot save is never offered.
+// Each control asks for the action key the bot's own gate checks, and for a channel that reaches this person, so a
+// change that cannot save is never offered.
 const access = useChannelAccess(channelId);
-const canBan = computed(() => access.can('moderation:ban'));
-const canUnban = computed(() => access.can('moderation:unban'));
-const canVip = computed(() => access.can('moderation:vip'));
-const canModerator = computed(() => access.can('moderation:moderator:write'));
-const canShoutout = computed(() => access.can('moderation:shoutout'));
-const canWarn = computed(() => access.can('moderation:warn'));
+const reached = computed(() => channelReaches(current.value?.provider, props.who));
+const reachedOnTwitch = computed(() => twitchChannelReaches(current.value?.provider, props.who));
+const canBan = computed(() => reached.value && access.can('moderation:ban'));
+const canUnban = computed(() => reached.value && access.can('moderation:unban'));
+const canVip = computed(() => reachedOnTwitch.value && access.can('moderation:vip'));
+const canModerator = computed(() =>
+  reachedOnTwitch.value && access.can('moderation:moderator:write'));
+const canShoutout = computed(() => reachedOnTwitch.value && access.can('moderation:shoutout'));
+const canWarn = computed(() => reachedOnTwitch.value && access.can('moderation:warn'));
 const hasActions = computed(
   () =>
     canShoutout.value ||
@@ -383,7 +389,7 @@ async function banNow(): Promise<void> {
               <h3 class="text-sm font-semibold">{{ $t("profile.moderation.counts") }}</h3>
               <KeyValueList :items="actions" />
             </section>
-            <ProfileSuspicious v-if="!isOwner && who.platform === 'twitch'" :user-id="who.id" />
+            <ProfileSuspicious v-if="!isOwner && reachedOnTwitch" :user-id="who.id" />
             <section data-profile-bans class="grid gap-3">
               <h3 class="text-sm font-semibold">{{ $t("profile.moderation.title") }}</h3>
               <p v-if="person.banHistory.length === 0" class="text-sm text-muted-foreground">

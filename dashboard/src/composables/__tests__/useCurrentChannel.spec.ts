@@ -59,6 +59,7 @@ function notSetUp(login: string) {
     kind: 'moderated',
     channelId: null,
     twitchId: `${login}-twitch`,
+    provider: 'twitch',
     chatColor: null,
     suspension: null,
   } as const satisfies ChannelChoice;
@@ -99,6 +100,15 @@ describe('a streamer who renamed on Twitch', () => {
     const choices = channelChoices([setUp], [onTwitch('77', 'old_name')]);
 
     expect(choices.map((row) => row.twitchId)).toEqual([null, '77']);
+  });
+
+  it('names the platform of a channel; one that is not set up here is on Twitch', () => {
+    const choices = channelChoices(
+      [{ ...setUp, provider: 'kick' }],
+      [onTwitch('77', 'old_name')],
+    );
+
+    expect(choices.map((row) => row.provider)).toEqual(['kick', 'twitch']);
   });
 });
 

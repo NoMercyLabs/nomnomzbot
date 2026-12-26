@@ -22,12 +22,18 @@ import { i18n } from '@/i18n';
 
 import en from '../i18n/en.json';
 
-const held = vi.hoisted(() => ({ keys: [] as string[], banned: false }));
+const held = vi.hoisted(() => ({
+  keys: [] as string[],
+  banned: false,
+  platform: 'twitch',
+  // The platform of the open channel; undefined is a channel list that did not say it.
+  channel: 'twitch' as string | undefined,
+}));
 
 const member = () =>
   ({
     id: 't-dave',
-    platform: 'twitch',
+    platform: held.platform,
     internalUserId: 'u-dave',
     username: 'dave',
     displayName: 'Dave',
@@ -56,7 +62,10 @@ vi.mock('@/api/auth', () => ({
 }));
 
 vi.mock('@/composables/useCurrentChannel', () => ({
-  useCurrentChannel: () => ({ channelId: ref('c1'), current: ref({ login: 'owner' }) }),
+  useCurrentChannel: () => ({
+    channelId: ref('c1'),
+    current: ref({ login: 'owner', provider: held.channel }),
+  }),
 }));
 
 vi.mock('@/api/client', () => ({
@@ -83,6 +92,8 @@ let mounted: VueWrapper | null = null;
 beforeEach(() => {
   held.keys = [];
   held.banned = false;
+  held.platform = 'twitch';
+  held.channel = 'twitch';
   setActivePinia(createPinia());
   i18n.global.mergeLocaleMessage('en', en);
 
@@ -115,7 +126,7 @@ async function open(keys: string[]): Promise<VueWrapper> {
 
   mounted = mount(ProfileView, {
     attachTo: document.body,
-    props: { who: { platform: 'twitch', id: 't-dave' } },
+    props: { who: { platform: held.platform, id: 't-dave' } },
     global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
 
@@ -172,6 +183,74 @@ describe('A person on the People page shows only the actions the viewer may use'
 
     expect(view.find('[data-profile-unban]').exists()).toBe(false);
     expect(view.find('[data-profile-ban]').exists()).toBe(false);
+  });
+});
+
+describe('A person gets only the actions the open channel can do to them', () => {
+  const moderation = [
+    'shoutout',
+    'vip',
+    'moderator',
+    'warn',
+    'timeout',
+    'ban',
+    'unban',
+    'suspicious',
+  ] as const satisfies string[];
+
+  const everyKey = [
+    'moderation:shoutout',
+    'moderation:vip',
+    'moderation:moderator:write',
+    'moderation:warn',
+    'moderation:ban',
+    'moderation:unban',
+    'moderation:suspicioususer:write',
+  ] as const satisfies string[];
+
+  const shownIn = (view: VueWrapper) =>
+    moderation.filter((name) =>
+      view.find(`[data-profile-${name}]`).exists());
+
+  it('a Twitch person on a Twitch channel gets every one', async () => {
+    const view = await open([...everyKey]);
+
+    expect(shownIn(view)).toEqual([
+      'shoutout',
+      'vip',
+      'moderator',
+      'warn',
+      'timeout',
+      'ban',
+      'suspicious',
+    ]);
+  });
+
+  it.each([
+    ['a Kick person', 'kick', 'twitch', []],
+    ['a Twitch person', 'twitch', 'kick', []],
+    ['a Kick person', 'kick', 'kick', ['timeout', 'ban']],
+    ['a Twitch person', 'twitch', undefined, []],
+  ])('%s (%s) on a channel on %s', async (_who, platform, channel, expected) => {
+    held.platform = platform;
+    held.channel = channel;
+
+    const view = await open([...everyKey]);
+
+    expect(shownIn(view)).toEqual(expected);
+  });
+
+  it.each([
+    ['twitch', []],
+    ['kick', ['unban']],
+  ])('a banned Kick person on a channel on %s', async (channel, expected) => {
+    held.banned = true;
+    held.platform = 'kick';
+    held.channel = channel;
+
+    const view = await open([...everyKey]);
+
+    expect(shownIn(view)).toEqual(expected);
   });
 });
 

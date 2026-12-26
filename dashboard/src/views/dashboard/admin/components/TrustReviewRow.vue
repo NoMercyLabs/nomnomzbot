@@ -28,7 +28,11 @@ defineEmits<{ confirm: []; overturn: [] }>();
     <SummaryRow truncate :title="item.subjectDisplayName">
       <template #title>
         <span class="flex min-w-0 items-baseline gap-1.5">
-          <UserName :user-id="item.subjectPlatformUserId" :name="item.subjectDisplayName" />
+          <UserName
+            :user-id="item.subjectPlatformUserId"
+            :platform="item.provider"
+            :name="item.subjectDisplayName"
+          />
           <span class="min-w-0 truncate font-normal text-muted-foreground">{{ item.channelName }}</span>
         </span>
       </template>

@@ -26,5 +26,11 @@ const nameColor = computed<string | undefined>(() =>
 
 <template>
   <UserName v-if="isAnonymous(line)" :name="$t('dashboard.chat.event.anonymous')" />
-  <UserName v-else :user-id="line.userId" :name="line.displayName" :style="{ color: nameColor }" />
+  <UserName
+    v-else
+    :user-id="line.userId"
+    :platform="line.provider"
+    :name="line.displayName"
+    :style="{ color: nameColor }"
+  />
 </template>

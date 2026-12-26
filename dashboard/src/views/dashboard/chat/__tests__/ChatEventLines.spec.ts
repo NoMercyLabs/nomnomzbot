@@ -308,6 +308,12 @@ describe('an event whose person is anonymous or was erased', () => {
     expect(mounted(line).find('[data-user]').exists()).toBe(false);
   });
 
+  it('the name of a Kick supporter opens the Kick person', () => {
+    const name = mounted({ ...giftBomb, provider: 'kick' }).get('[data-user="u1"]');
+
+    expect(name.attributes('data-user-platform')).toBe('kick');
+  });
+
   it('a reward starts with a translated name', () => {
     expect(wordsOf({
       ...redemption,

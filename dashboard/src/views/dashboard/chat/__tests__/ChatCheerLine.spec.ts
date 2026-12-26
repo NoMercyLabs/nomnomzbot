@@ -74,6 +74,7 @@ function mounted(line: ChatLineData): VueWrapper {
           display: chatDisplayDefaults,
           index: 0,
           me: null,
+          channelPlatform: 'twitch',
         })),
   });
 

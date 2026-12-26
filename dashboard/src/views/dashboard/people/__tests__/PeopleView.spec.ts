@@ -226,7 +226,10 @@ vi.mock('@/api/access', () => ({
 }));
 
 vi.mock('@/composables/useCurrentChannel', () => ({
-  useCurrentChannel: () => ({ channelId: ref('c1'), current: ref({ login: 'owner' }) }),
+  useCurrentChannel: () => ({
+    channelId: ref('c1'),
+    current: ref({ login: 'owner', provider: 'twitch' }),
+  }),
 }));
 
 const ROW_HEIGHT = 56;
