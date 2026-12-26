@@ -2754,6 +2754,18 @@ describe('two people who share the number 55, one on Twitch and one on Kick', ()
     expect(profileName()).toBe('Tia');
   });
 
+  it('tells the age of the Twitch account only for the Twitch person', async () => {
+    const ages = (): string => dialogs()[0]!.querySelector('[data-slot="profile-header"]')!.textContent ?? '';
+
+    await openPage(SharedNumberPage);
+    await openNamed('Tia');
+    expect(ages()).toContain('Twitch account made');
+
+    await openNamed('Kai');
+    expect(ages()).toContain('First seen here');
+    expect(ages()).not.toContain('Twitch account made');
+  });
+
   it('shows and saves the notes of the Kick person, not those of the Twitch person', async () => {
     notes['55'] = [{ ...notes.u1![0], content: 'About Tia.' }];
     notes['kick:55'] = [{ ...notes.u1![0], content: 'About Kai.' }];

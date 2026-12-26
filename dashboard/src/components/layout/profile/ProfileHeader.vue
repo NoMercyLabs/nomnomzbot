@@ -102,9 +102,12 @@ const regular = computed(() => isRegular(props.profile));
 const ages = computed<Stat[]>(() => {
   const identity = props.profile?.identity;
   const now = new Date();
+  const twitchAccount = (props.platform ?? 'twitch') === 'twitch'
+    ? identity?.accountCreatedAtUtc
+    : undefined;
   const moments = [
     { key: 'lastSeen', at: props.person?.lastSeen },
-    { key: 'account', at: identity?.accountCreatedAtUtc },
+    { key: 'account', at: twitchAccount },
     { key: 'followed', at: identity?.followedAtUtc },
     { key: 'firstSeen', at: identity?.firstSeenUtc ?? props.person?.firstSeen },
   ];

@@ -86,7 +86,7 @@ const rootClass = computed(() =>
                  class="mt-0.5 size-4 flex-none"
                  aria-hidden="true"
       />
-      <div class="min-w-0 flex-1">
+      <div class="min-w-0 flex-1 text-balance">
         <p v-if="title" data-notice-title class="m-0 font-medium">
           {{ title }}
         </p>

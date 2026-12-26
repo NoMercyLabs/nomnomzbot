@@ -101,7 +101,7 @@ describe('words files', () => {
   // Owner rule: a Twitch subscriber and a YouTube subscriber are not the same thing, so a word about
   // subscribing names its platform. A key listed here sits beside a platform logo or names one in context.
   it('names the platform in every English text about subscribing', () => {
-    const marked = /Twitch|YouTube|Kick/u;
+    const marked = /Twitch|YouTube|Kick|\{platform\}/u;
     const subscribing = /\b(?:re)?sub(?:s|scribe\w*|scription\w*)?\b/iu;
     const besideALogo = new Set(['profile.roles.subscriberBadge']);
     const unmarked: string[] = [];
