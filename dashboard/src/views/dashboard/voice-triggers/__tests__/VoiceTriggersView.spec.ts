@@ -555,6 +555,7 @@ describe('Voice triggers typed work', () => {
     Object.defineProperty(input, 'files', {
       value: [new File(['x'], 'nom.png', { type: 'image/png' })],
     });
+
     input.dispatchEvent(new Event('change'));
     await settle();
     await click(buttonByText('Save changes'));

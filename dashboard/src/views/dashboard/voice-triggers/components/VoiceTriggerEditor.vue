@@ -72,7 +72,8 @@ function setCooldown(value: string | number): void {
 
 // True when nothing is left to lose.
 async function save(): Promise<boolean> {
-  if (dirtyCount.value === 0) return true;
+  if (dirtyCount.value === 0)
+    return true;
 
   failure.value = null;
 

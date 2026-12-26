@@ -23,8 +23,8 @@ import Copy from '~icons/nnz/file-copy';
 
 import {
   fetchBlastRadius,
-  useCreateCodeScript,
   useDeleteCodeScript,
+  useNewestScriptVersion,
   useRenameCodeScript,
   useSaveScriptSettings,
   useScriptDetail,
@@ -63,6 +63,7 @@ import { inputLines } from './scriptInputs';
 import { isLibrary, libraryImportLine } from './scriptKind';
 import ScriptTestCard from './ScriptTestCard.vue';
 import type { SessionRun } from './sessionRun';
+import { useDuplicateScript } from './useDuplicateScript';
 import { useScriptEditor } from './useScriptEditor';
 import { useScriptPlanGate } from './useScriptPlanGate';
 
@@ -79,7 +80,8 @@ const detail = useScriptDetail(() => props.scriptId);
 const setEnabled = useSetScriptEnabled();
 const remove = useDeleteCodeScript();
 const rename = useRenameCodeScript();
-const create = useCreateCodeScript();
+const copying = useDuplicateScript();
+const newest = useNewestScriptVersion(() => props.scriptId);
 const planGate = useScriptPlanGate();
 const editor = useScriptEditor(
   () => props.scriptId,
@@ -145,8 +147,14 @@ const usedBy = computed<string[]>(() =>
       )
     : [],
 );
+// A refused save never becomes the live version, so its errors are on the newest one.
+const refusedErrors = computed(() =>
+  newest.data.value?.validationStatus === 'rejected'
+    ? newest.data.value.validationErrors
+    : [],
+);
 const problems = computed<string[]>(() =>
-  (script.value?.currentVersion?.validationErrors ?? []).map((problem) =>
+  refusedErrors.value.map((problem) =>
     problem.line == null
       ? problem.message
       : t('dashboard.scripts.detail.problems.errorLine', {
@@ -182,26 +190,21 @@ const confirmOpen = ref(false);
 const consequences = ref<string[]>([]);
 const deleteError = ref<string | undefined>(undefined);
 
-// The copy holds the code the script runs now. It is a script of its own: it starts switched off and unshared.
+// The copy is a script of its own: it starts switched off and unshared.
 async function copyScript(): Promise<void> {
-  const source = script.value?.currentVersion?.sourceCode;
+  const original = script.value;
 
-  if (source === undefined) return;
+  if (!original) return;
 
   deleteError.value = undefined;
 
-  try {
-    emit(
-      'duplicated',
-      await create.mutateAsync({
-        name: t('dashboard.scripts.detail.copyName', { name: script.value?.name ?? '' }),
-        description: script.value?.description,
-        sourceCode: source,
-        kind: script.value?.kind,
-      }),
-    );
-  } catch (failure) {
-    deleteError.value = errorText(failure, t);
+  const name = t('dashboard.scripts.detail.copyName', { name: original.name });
+  const copy = await copying.duplicate(original, name);
+
+  if (copy.ok) {
+    emit('duplicated', copy.id);
+  } else {
+    deleteError.value = copy.message;
   }
 }
 
@@ -393,7 +396,7 @@ function confirmDelete(): void {
             data-slot="script-duplicate"
             variant="outline"
             size="sm"
-            :disabled="create.isPending.value || !script?.currentVersion || planGate.blocked.value"
+            :disabled="copying.pending.value || !script?.currentVersion || planGate.blocked.value"
             :title="planGate.reason.value"
             @click="copyScript"
           >

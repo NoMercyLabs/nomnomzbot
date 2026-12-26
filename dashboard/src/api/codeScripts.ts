@@ -20,6 +20,7 @@ import type { MaybeRefOrGetter } from 'vue';
 
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
 import type {
+  BuildError,
   EditorOutcome,
   TestRunResult,
   TestTrigger,
@@ -31,11 +32,12 @@ import type { components } from './schema';
 import { client } from './client';
 import type { KeyParts } from '@/lib/array';
 
-import { problemError } from './errors';
+import { parseProblem, problemError } from './errors';
 
 export type CodeScriptSummary = components['schemas']['CodeScriptSummary'];
 export type CodeScriptDetail = components['schemas']['CodeScriptDetail'];
 export type ScriptProject = components['schemas']['Project'];
+export type CodeScriptVersion = components['schemas']['CodeScriptVersion'];
 export type BlastRadius = components['schemas']['BlastRadius'];
 export type ScriptLibrary = components['schemas']['ScriptLibrary'];
 export type LibraryRebuild = components['schemas']['LibraryRebuild'];
@@ -87,6 +89,26 @@ export function useScriptDetail(
   id: MaybeRefOrGetter<string | null>,
 ): UseQueryReturnType<CodeScriptDetail, Error> {
   return channelQuery(id, codeScriptKey, readScript);
+}
+
+export const newestVersionKey = (id: string | null): KeyParts => [...codeScriptKey(id), 'newest'];
+
+// The last saved code, also when the bot refused it and the script runs an older version or none.
+async function readNewestVersion(id: string): Promise<CodeScriptVersion | null> {
+  const { data, error, response } = await client.GET('/api/v{version}/code-scripts/{id}/versions', {
+    params: { path: { version, id }, query: { Page: 1, PageSize: 1 } },
+  });
+
+  if (error !== undefined)
+    throw refusal('script versions', error, response.status);
+
+  return data?.data?.[0] ?? null;
+}
+
+export function useNewestScriptVersion(
+  id: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<CodeScriptVersion | null, Error> {
+  return channelQuery(id, newestVersionKey, readNewestVersion);
 }
 
 type EnabledChange = { id: string; isEnabled: boolean };
@@ -422,10 +444,12 @@ export async function fetchScriptProject(id: string): Promise<ScriptProject | nu
 export type SavedProject = {
   ok: boolean;
   message: string;
+  errors?: BuildError[];
   rebuilt: readonly LibraryRebuild[];
 };
 
-// Validates, compiles and publishes the whole project. The bot's reason for a refusal comes back as the message.
+// Validates, compiles and publishes the whole project. A refusal comes back with the bot's reason
+// and each build error.
 // Saving a library builds everything that uses it again; `rebuilt` names each one.
 export async function saveScriptProject(id: string, project: ScriptProject): Promise<SavedProject> {
   const { data, response, error } = await client.PUT('/api/v{version}/code-scripts/{id}/project', {
@@ -436,7 +460,10 @@ export async function saveScriptProject(id: string, project: ScriptProject): Pro
 
   return {
     ok: response.ok,
-    message: reason ?? response.statusText,
+    message: response.ok
+      ? ''
+      : reason ?? response.statusText,
+    errors: parseProblem(error).buildErrors,
     rebuilt: data?.data?.rebuilt ?? [],
   };
 }

@@ -118,14 +118,21 @@ export function useScriptEditor(scriptId: () => string, liveVersionId: () => str
       return { ok: false, message: '' };
 
     const project = { ...session.value.project, files } as const satisfies ScriptProject;
-    const { ok, message, rebuilt } = await saveScriptProject(scriptId(), project);
+    const { ok, message, errors, rebuilt } = await saveScriptProject(scriptId(), project);
 
-    if (ok) {
-      await refreshDetail();
-      await readFirstPage();
-    }
+    if (!ok)
+      return {
+        ok,
+        message,
+        ...(errors
+          ? { errors }
+          : {}),
+      };
 
-    return { ok, message: rebuiltLines(rebuilt, t).join(' ') || message };
+    await refreshDetail();
+    await readFirstPage();
+
+    return { ok, message: rebuiltLines(rebuilt, t).join(' ') || t('codeEditor.labels.compiled') };
   }
 
   // A dry run of the files as they are in the editor, saved or not: nothing it does reaches chat.
