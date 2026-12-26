@@ -170,11 +170,12 @@ public sealed class ErasureService : IErasureService
             .. await eraser.CountAsync(cancellationToken),
         ]);
         plain.Remove("ChatMessages", out int chatMessages);
-        plain.Remove("UserIdentities", out int identities);
         plain.Remove("ViewerData", out int viewerData);
         plain.Remove("Services", out int services);
         // Every other table has no line of its own yet, so its rows count as records.
         int records = plain.Values.Sum();
+        PersonAccountRows accountRows = new(_db, user, accounts, eraser);
+        int identities = await accountRows.CountAsync(cancellationToken);
         OwnerSpeechRows speech = new(_db, user.Id);
         int spokenPhrases = await speech.CountAsync(cancellationToken);
         ChannelEventPerson eventPerson = new(user.Id, accounts);
@@ -540,6 +541,11 @@ public sealed class ErasureService : IErasureService
         PersonModerationRows moderation = new((DbContext)_db, user.Id, accounts, eraser);
         foreach ((string table, int rows) in await moderation.EraseAsync(cancellationToken))
             CountStep(tablesAffected, ref rowsAffected, table, rows);
+
+        // 1b. The accounts, after the moderation rows: what is still held against the person decides what stays.
+        PersonAccountRows accountRows = new(_db, user, accounts, eraser);
+        int accountCount = await accountRows.EraseAsync(now, cancellationToken);
+        CountStep(tablesAffected, ref rowsAffected, "UserIdentities", accountCount);
 
         // 2. Every table whose outcome on the list says enough. It deletes past the soft delete, which would
         //    leave the text in the table.

@@ -71,6 +71,9 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         typeof(NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest),
         typeof(ModerationQueueItem),
         typeof(ModerationHistoryEntry),
+        typeof(UserModerationHistory),
+        typeof(UserTrustScore),
+        typeof(ModerationEscalationState),
         typeof(SpamDetection),
         typeof(FollowBotBlock),
         typeof(NetworkBlock),
@@ -218,6 +221,9 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
             .Ignore(e => e.Requester);
         b.Entity<ModerationQueueItem>().HasKey(e => e.Id);
         b.Entity<ModerationHistoryEntry>().HasKey(e => e.Id);
+        b.Entity<UserModerationHistory>().HasKey(e => e.Id);
+        b.Entity<UserTrustScore>().HasKey(e => e.Id);
+        b.Entity<ModerationEscalationState>().HasKey(e => e.Id);
         b.Entity<SpamDetection>().HasKey(e => e.Id);
         b.Entity<FollowBotBlock>().HasKey(e => e.Id);
         b.Entity<NetworkBlock>().HasKey(e => e.Id);
@@ -259,19 +265,17 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<SharedBanSettings> SharedBanSettings => throw new NotSupportedException();
     public DbSet<SharedBanTrustedChannel> SharedBanTrustedChannels =>
         throw new NotSupportedException();
-    public DbSet<NetworkNukeBatch> NetworkNukeBatches => throw new NotSupportedException();
+    public DbSet<NetworkNukeBatch> NetworkNukeBatches => Set<NetworkNukeBatch>();
     public DbSet<MassBanBatch> MassBanBatches => throw new NotSupportedException();
     public DbSet<ModeratorMassBanOptIn> ModeratorMassBanOptIns => throw new NotSupportedException();
-    public DbSet<NetworkBlock> NetworkBlocks => throw new NotSupportedException();
-    public DbSet<UserModerationHistory> UserModerationHistories =>
-        throw new NotSupportedException();
-    public DbSet<ModerationHistoryEntry> ModerationHistoryEntries =>
-        throw new NotSupportedException();
-    public DbSet<UserTrustScore> UserTrustScores => throw new NotSupportedException();
+    public DbSet<NetworkBlock> NetworkBlocks => Set<NetworkBlock>();
+    public DbSet<UserModerationHistory> UserModerationHistories => Set<UserModerationHistory>();
+    public DbSet<ModerationHistoryEntry> ModerationHistoryEntries => Set<ModerationHistoryEntry>();
+    public DbSet<UserTrustScore> UserTrustScores => Set<UserTrustScore>();
     public DbSet<ModerationEscalationPolicy> ModerationEscalationPolicies =>
         throw new NotSupportedException();
     public DbSet<ModerationEscalationState> ModerationEscalationStates =>
-        throw new NotSupportedException();
+        Set<ModerationEscalationState>();
     public DbSet<ChatFilter> ChatFilters => throw new NotSupportedException();
     public DbSet<ModerationQueueItem> ModerationQueueItems => Set<ModerationQueueItem>();
     public DbSet<NomNomzBot.Domain.Notifications.Entities.ActionRequiredDismissal> ActionRequiredDismissals =>
@@ -413,7 +417,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Engagement.Entities.ViewerEngagementState> ViewerEngagementStates =>
         throw new NotSupportedException();
-    public DbSet<ViewerReport> ViewerReports => throw new NotSupportedException();
+    public DbSet<ViewerReport> ViewerReports => Set<ViewerReport>();
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareConfig> MediaShareConfigs =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest> MediaShareRequests =>

@@ -36,6 +36,8 @@ internal static class PersonDataTables
         "A block on the whole platform must not go away with an erasure.";
     private const string ConsentProof =
         "It proves which choice was made and when it was withdrawn.";
+    private const string WayBack =
+        "The id of an account with a ban or a strike stays, or its person could come back without them.";
 
     // Why an export leaves a table out.
     private const string StaffAction =
@@ -228,9 +230,12 @@ internal static class PersonDataTables
             Texts = ["Text"],
             Channel = Broadcaster,
         },
-        new("UserIdentities", Deleted)
+        new("UserIdentities", Kept)
         {
             Keys = [UserKey],
+            KeptBecause = WayBack,
+            ErasedBy = nameof(PersonAccountRows),
+            LeftByErasure = ["ProviderUserId"],
             OwnId = "ProviderUserId",
             Names =
             [
