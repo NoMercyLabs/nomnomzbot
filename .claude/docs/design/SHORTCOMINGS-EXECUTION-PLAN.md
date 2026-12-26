@@ -1636,7 +1636,6 @@ In build order. One lane is built from top to bottom.
 
 #### Step 26, lane "waits"
 
-- **WP-COR-50** Sign-in no longer installs the bot or creates a channel; Run the bot on my channel does. Size M, contract. Needs: none. Built inside WP-DOC-181. Stoney said yes on 2026-12-24. Sign-in still creates the channel record; only the bot waits for the choice, and channels that have the bot keep it. Done when: a test: sign-in alone does not join the bot; the explicit choice does. Rows: L718 **S-UF-F1a**, L930 S-UF-F1a. Files: server/src/NomNomzBot.Infrastructure/Identity/AuthService.cs, server/src/NomNomzBot.Infrastructure/Identity/EventHandlers/BotJoinOnOnboardingHandler.cs.
 - **WP-COR-55** Viewer prove-who-you-are sign-in pages: needs Stoney to say what is wanted. Size M. Needs: none. Done when: Needs Stoney: written definition of the viewer sign-in pages. Rows: L45 **S-VIEWER-LOGIN-PAGES**. Files: dashboard/src/views/viewer, dashboard/src/views/site/login.
 - **WP-COR-57** Stoney decides the authz key names and self-host owner as platform admin. Size M, contract. Needs: none. Done when: Needs Stoney: key names list and admin decision. Rows: L928 AUTHZ-KEYS. Files: server/src/NomNomzBot.Domain/Identity.
 - **WP-COR-58** Stoney decides the onboarding goal question, small sidebar and add-more shape. Size L. Needs: none. Done when: Needs Stoney: the chosen shape written in the plan. Rows: L169 S-IA-ONBOARDING-GOAL. Files: dashboard/src/views/site/setup, dashboard/src/layouts/dashboard.
