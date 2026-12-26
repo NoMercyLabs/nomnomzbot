@@ -174,7 +174,13 @@ public sealed class ErasureService : IErasureService
         plain.Remove("Services", out int services);
         // Every other table has no line of its own yet, so its rows count as records.
         int records = plain.Values.Sum();
-        PersonAccountRows accountRows = new(_db, user, accounts, eraser);
+        bool keepsIds = await KeptPlatformIds.AreNeededAsync(
+            (DbContext)_db,
+            user,
+            _timeProvider.GetUtcNow().UtcDateTime,
+            cancellationToken
+        );
+        PersonAccountRows accountRows = new(_db, user, accounts, eraser, keepsIds);
         int identities = await accountRows.CountAsync(cancellationToken);
         OwnerSpeechRows speech = new(_db, user.Id);
         int spokenPhrases = await speech.CountAsync(cancellationToken);
@@ -203,7 +209,11 @@ public sealed class ErasureService : IErasureService
             return resolvedKeys.ToTyped<ErasurePreviewDto>();
 
         List<ErasurePreviewCategoryDto> categories = [];
-        AddCategory(categories, ProfileCategoryKey, HoldsProfile(user) ? 1 : 0);
+        AddCategory(
+            categories,
+            ProfileCategoryKey,
+            HoldsProfile(user) || accountRows.ClearsTwitchId ? 1 : 0
+        );
         AddCategory(categories, IdentitiesCategoryKey, identities);
         AddCategory(categories, ChatMessagesCategoryKey, chatMessages);
         AddCategory(categories, SpokenPhrasesCategoryKey, spokenPhrases);
@@ -369,7 +379,7 @@ public sealed class ErasureService : IErasureService
     private static string ErasedUsernameOf(User user) => $"deleted_{user.Id:N}";
 
     /// <summary>False only for a cleared profile; chatting or signing in after an erasure fills it again.</summary>
-    private static bool HoldsProfile(User user) =>
+    internal static bool HoldsProfile(User user) =>
         !user.IsAnonymized
         || user.Username != ErasedUsernameOf(user)
         || user.DisplayName != PersonTableEraser.ErasedDisplayName
@@ -543,9 +553,17 @@ public sealed class ErasureService : IErasureService
             CountStep(tablesAffected, ref rowsAffected, table, rows);
 
         // 1b. The accounts, after the moderation rows: what is still held against the person decides what stays.
-        PersonAccountRows accountRows = new(_db, user, accounts, eraser);
+        bool keepsIds = await KeptPlatformIds.AreNeededAsync(
+            (DbContext)_db,
+            user,
+            now,
+            cancellationToken
+        );
+        PersonAccountRows accountRows = new(_db, user, accounts, eraser, keepsIds);
         int accountCount = await accountRows.EraseAsync(now, cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "UserIdentities", accountCount);
+        if (accountRows.ClearsTwitchId && !tablesAffected.Contains("Users"))
+            CountStep(tablesAffected, ref rowsAffected, "Users", 1);
 
         // 2. Every table whose outcome on the list says enough. It deletes past the soft delete, which would
         //    leave the text in the table.

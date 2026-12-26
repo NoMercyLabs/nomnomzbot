@@ -25,17 +25,36 @@ internal sealed class PersonAccountRows(
     IApplicationDbContext db,
     User user,
     IReadOnlyList<PersonAccount> accounts,
-    PersonTableEraser eraser
+    PersonTableEraser eraser,
+    bool keepsIds
 )
 {
     /// <summary>An unlinked account still has its name, so it is no mark and its next holder gets nothing.</summary>
-    public static readonly Expression<Func<UserIdentity, bool>> IsMark = identity =>
+    private static readonly Expression<Func<UserIdentity, bool>> IsMark = identity =>
         identity.DeletedAt != null
         && identity.ProviderUsername == PersonTableEraser.ErasedId
         && identity.ProviderDisplayName == null
         && identity.ProviderAvatarUrl == null;
 
     private static readonly Func<UserIdentity, bool> IsMarkRow = IsMark.Compile();
+
+    /// <summary>Whether <see cref="EraseAsync"/> takes the Twitch id off the user row.</summary>
+    public bool ClearsTwitchId => !keepsIds && user.TwitchUserId is not null;
+
+    /// <summary>The marks of these accounts.</summary>
+    public static IQueryable<UserIdentity> MarksOf(
+        IApplicationDbContext db,
+        string provider,
+        IReadOnlyList<string> accountIds
+    ) =>
+        db
+            .UserIdentities.IgnoreQueryFilters()
+            .Where(IsMark)
+            .Where(mark => mark.Provider == provider && accountIds.Contains(mark.ProviderUserId));
+
+    /// <summary>Whether a sign-in after the erasure gave an account its name again.</summary>
+    public async Task<bool> HasNamedAccountAsync(CancellationToken cancellationToken) =>
+        (await RowsAsync(cancellationToken)).Any(row => row.DeletedAt is null && !IsNameless(row));
 
     /// <summary>Whether a sign-in with this account reaches its user, or takes over what is held against them.</summary>
     public static bool LeadsBack(UserIdentity identity) =>
@@ -45,10 +64,14 @@ internal sealed class PersonAccountRows(
     public async Task<int> CountAsync(CancellationToken cancellationToken) =>
         Named(await RowsAsync(cancellationToken));
 
+    /// <summary>Erases at once, except for a new mark: the caller saves that one.</summary>
     public async Task<int> EraseAsync(DateTime now, CancellationToken cancellationToken)
     {
         List<UserIdentity> rows = await RowsAsync(cancellationToken);
-        List<Guid> kept = [];
+        List<Guid> kept =
+        [
+            .. rows.Where(row => keepsIds && row.DeletedAt is null).Select(row => row.Id),
+        ];
         foreach ((string provider, string id) in AccountsOf(rows))
         {
             if (!await new KeptRulings(db, [user.Id], provider, id).AnyAsync(cancellationToken))
@@ -60,10 +83,10 @@ internal sealed class PersonAccountRows(
             ];
             UserIdentity? stays =
                 held.FirstOrDefault(row => row.DeletedAt is null) ?? held.FirstOrDefault(IsMarkRow);
-            if (stays is null)
-                db.UserIdentities.Add(NewMark(provider, id, now));
-            else
+            if (stays is not null)
                 kept.Add(stays.Id);
+            else if (!keepsIds)
+                db.UserIdentities.Add(NewMark(provider, id, now));
         }
 
         IQueryable<UserIdentity> own = eraser.RowsOf<UserIdentity>();
@@ -73,20 +96,55 @@ internal sealed class PersonAccountRows(
             .ExecuteUpdateAsync(
                 update =>
                     update
-                        .SetProperty(row => row.DeletedAt, now)
-                        .SetProperty(row => row.IsPrimary, false)
                         .SetProperty(row => row.ConnectionId, (Guid?)null)
                         .SetProperty(row => row.LastLoginAt, (DateTime?)null),
                 cancellationToken
             );
+        if (!keepsIds)
+            await ReleaseIdsAsync(own, now, cancellationToken);
         return Named(rows);
+    }
+
+    // Not on the tracked user: the transaction can run twice, and the second run needs the id again.
+    private async Task ReleaseIdsAsync(
+        IQueryable<UserIdentity> own,
+        DateTime now,
+        CancellationToken cancellationToken
+    )
+    {
+        await own.Where(row => row.DeletedAt == null)
+            .ExecuteUpdateAsync(
+                update =>
+                    update
+                        .SetProperty(row => row.DeletedAt, now)
+                        .SetProperty(row => row.IsPrimary, false),
+                cancellationToken
+            );
+        await db
+            .Users.IgnoreQueryFilters()
+            .Where(row => row.Id == user.Id)
+            .ExecuteUpdateAsync(
+                update => update.SetProperty(row => row.TwitchUserId, (string?)null),
+                cancellationToken
+            );
     }
 
     private Task<List<UserIdentity>> RowsAsync(CancellationToken cancellationToken) =>
         eraser.RowsOf<UserIdentity>().AsNoTracking().ToListAsync(cancellationToken);
 
-    // A mark of an earlier erasure has nothing left to erase.
-    private static int Named(List<UserIdentity> rows) => rows.Count(row => !IsMarkRow(row));
+    // A mark, or an id that stays, has nothing left to erase after an earlier erasure.
+    private int Named(List<UserIdentity> rows) =>
+        rows.Count(row =>
+            !IsMarkRow(row) && !(keepsIds && row.DeletedAt is null && IsNameless(row))
+        );
+
+    private static bool IsNameless(UserIdentity row) =>
+        row
+            is {
+                ProviderUsername: PersonTableEraser.ErasedId,
+                ProviderDisplayName: null,
+                ProviderAvatarUrl: null
+            };
 
     /// <summary>The accounts the person has now, or had until an earlier erasure; not the ones they unlinked.</summary>
     private IEnumerable<(string Provider, string Id)> AccountsOf(List<UserIdentity> rows) =>

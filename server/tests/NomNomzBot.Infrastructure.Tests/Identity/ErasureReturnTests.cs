@@ -162,6 +162,7 @@ public sealed class ErasureReturnTests
             BroadcasterId = channel,
             SubjectUserId = person,
             SubjectTwitchUserId = account,
+            Provider = channel == YouTubeChannel ? YouTube : Kick,
             ActionType = ModerationHistoryEntryKinds.Ban,
             ModeratorUserId = Guid.CreateVersion7(),
             ModeratorTwitchUserId = "moderator",
