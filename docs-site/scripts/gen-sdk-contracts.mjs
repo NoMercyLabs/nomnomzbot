@@ -14,6 +14,17 @@ const outputIndex = process.argv.indexOf('--output');
 const pagePath = outputIndex === -1 ? resolve(docsRoot, 'src/content/reference/en/code/sdk-contracts.mdx') : resolve(process.argv[outputIndex + 1]);
 const read = (path) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
 const infrastructureSources = globSync('**/*.cs', { cwd: infraRoot, ignore: ['**/Migrations/**'] }).map((file) => [file, read(resolve(infraRoot, file))]);
+const infrastructureTexts = infrastructureSources.map(([, text]) => text);
+let applicationSourceCache;
+const applicationSources = () => applicationSourceCache ??= globSync('server/src/NomNomzBot.Application/**/*.cs', { cwd: sourceRoot }).map((file) => read(resolve(sourceRoot, file)));
+const classSource = (sources, className) => sources.find((text) => new RegExp(`\\b(?:class|record) ${className}\\b`).test(text));
+// The value of `Member` in the given source, or of `Owner.Member` in the source that declares Owner.
+function stringConstant(expression, localSource = '') {
+  const [member, owner] = expression.split('.').reverse();
+  const source = owner ? classSource(infrastructureTexts, owner) ?? classSource(applicationSources(), owner) : localSource;
+  const constant = new RegExp(`const string ${member} = ("[^"\\n]+");`).exec(source ?? '');
+  return constant ? JSON.parse(constant[1]) : undefined;
+}
 const check = process.argv.includes('--check');
 const widgetSource = read(resolve(sourceRoot, 'dashboard/src/api/nnz-widget.d.ts'));
 const runtimeSource = read(resolve(infraRoot, 'DevPlatform/SdkRuntimeSurface.cs'));
@@ -75,14 +86,25 @@ function fieldsFrom(source, actionName) {
   if (!match) return [];
   const expression = match[1].trim();
   if (!expression.startsWith('[') || !expression.endsWith(']')) throw new Error(`${actionName}: nonliteral Fields`);
-  return splitTop(expression.slice(1, -1)).map((entry) => {
+  return splitTop(expression.slice(1, -1)).flatMap((entry) => {
     if (entry === 'PlaylistProviderChoice.Field()') {
       const helper = read(resolve(infraRoot, 'Music/PlaylistProviderChoice.cs'));
       const descriptor = /Field\(\)\s*=>\s*(new\([\s\S]*?\));/.exec(helper)?.[1];
       if (!descriptor) throw new Error('Playlist provider field helper changed');
       return fieldsFrom(helper + `\n Fields => [${descriptor}];`, actionName)[0];
     }
-    const call = /^(?:\s*\/\/[^\n]*\n)*\s*new(?: PipelineActionFieldDescriptor)?\s*\(([\s\S]*)\)$/.exec(entry);
+    const spread = /^\.\. ?(?:(\w+)\.)?(\w+)$/.exec(entry);
+    if (spread) {
+      const [, owner, list] = spread;
+      const ownerSource = owner ? classSource(infrastructureTexts, owner) : source;
+      const literal = new RegExp(`\\b${list}\\s*(?:\\{ get; \\})?\\s*=\\s*(\\[[^;]+\\]);`).exec(ownerSource ?? '')?.[1];
+      if (!literal) throw new Error(`${actionName}: unresolved fields ${entry}`);
+      return fieldsFrom(`Fields => ${literal};\n${ownerSource}`, actionName);
+    }
+    const helperCall =/^([A-Z]\w*)\(("[^"]+")[\s\S]*\)$/.exec(entry);
+    const helperBody = helperCall && new RegExp(`PipelineActionFieldDescriptor ${helperCall[1]}\\(string (\\w+)[^)]*\\)\\s*=>\\s*(new\\([\\s\\S]*?\\));`).exec(source);
+    const expanded = helperBody ? helperBody[2].replace(new RegExp(`\\b${helperBody[1]}\\b`), helperCall[2]) : entry;
+    const call = /^(?:\s*\/\/[^\n]*\n)*\s*new(?: PipelineActionFieldDescriptor)?\s*\(([\s\S]*)\)$/.exec(expanded);
     if (!call) throw new Error(`${actionName}: unsupported field ${entry}`);
     const args = splitTop(call[1]);
     const name = stringValue(args[0]);
@@ -95,13 +117,15 @@ function fieldsFrom(source, actionName) {
     const required = named.Required ?? (args[2] && !args[2].includes(':') ? args[2] : 'false');
     const repeatable = named.Repeatable ?? 'false';
     if (!['true', 'false'].includes(required) || !['true', 'false'].includes(repeatable)) throw new Error(`${actionName}.${name}: nonliteral flags`);
-    let type = kind === 'Number' ? 'number' : kind === 'Boolean' ? 'boolean' : kind === 'KeyValueMap' ? 'Record<string, string>' : 'string';
+    let type = kind === 'Number' ? 'number' : kind === 'Boolean' ? 'boolean' : kind === 'KeyValueMap' ? 'Record<string, string>' : kind === 'TextList' ? 'string[]' : 'string';
     if (kind === 'Enum' && named.Options && named.Options !== 'null') {
       let options = named.Options;
       let optionContext = source;
-      if (options === 'MediaPlaybackCommands.All') {
-        optionContext = read(resolve(sourceRoot, 'server/src/NomNomzBot.Application/MediaShare/Dtos/MediaPlaybackDtos.cs'));
-        options = /\bAll\s*(?:\{ get; \})?\s*=\s*(\[[^;]+\]);/.exec(optionContext)?.[1] ?? '';
+      const contractList = /^(\w+)\.(\w+)$/.exec(options);
+      const contract = contractList && classSource(applicationSources(), contractList[1]);
+      if (contract) {
+        optionContext = contract;
+        options = new RegExp(`\\b${contractList[2]}\\s*(?:\\{ get; \\})?\\s*=\\s*(\\[[^;]+\\]);`).exec(contract)?.[1] ?? '';
       }
       if (options === 'DiscordConfigDefaults.NotificationTriggers') {
         const config = read(resolve(sourceRoot, 'server/src/NomNomzBot.Domain/Discord/DiscordConfigDefaults.cs'));
@@ -160,9 +184,8 @@ function verifyActions() {
       let name;
       if (expression.startsWith('"')) name = JSON.parse(expression);
       else {
-        const constant = new RegExp(`const string ${expression} = ("[^"\\n]+");`).exec(block);
-        if (!constant) throw new Error(`${file}: unresolved action type ${expression}`);
-        name = JSON.parse(constant[1]);
+        name = stringConstant(expression, block);
+        if (!name) throw new Error(`${file}: unresolved action type ${expression}`);
       }
       if (actual.has(name)) throw new Error(`Duplicate action ${name}`);
       actual.set(name, { fields: fieldsFrom(block, name), file });
@@ -194,37 +217,16 @@ function staticStrings(methodName) {
 
 function verifyWidgetEvents() {
   const registry = read(resolve(sourceRoot, 'server/src/NomNomzBot.Api/Hubs/Broadcasters/WidgetEventPayloadRegistry.cs'));
-  const constants = {
-    'NowPlayingShapeDto.EventName': 'music.nowPlaying',
-    'YouTubePlayerDispatcher.PlayEventType': 'youtube.play',
-    'YouTubePlayerDispatcher.PauseEventType': 'youtube.pause',
-    'YouTubePlayerDispatcher.ResumeEventType': 'youtube.resume',
-    'YouTubePlayerDispatcher.StopEventType': 'youtube.stop',
-    'YouTubePlayerDispatcher.SeekEventType': 'youtube.seek',
-    'YouTubePlayerDispatcher.VolumeEventType': 'youtube.volume',
-    'StageSurface.EventType': 'stage_effect',
-  };
-  // Constant values are checked in their defining source too, not only assumed here.
-  const constantFiles = {
-    'NowPlayingShapeDto': 'server/src/NomNomzBot.Application/Music/Dtos/NowPlayingShapeDto.cs',
-    'YouTubePlayerDispatcher': 'server/src/NomNomzBot.Infrastructure/Music/YouTubePlayerDispatcher.cs',
-    'StageSurface': 'server/src/NomNomzBot.Infrastructure/Stage/StageSurface.cs',
-  };
-  for (const [key, value] of Object.entries(constants)) {
-    const [owner, member] = key.split('.');
-    const source = read(resolve(sourceRoot, constantFiles[owner]));
-    if (!new RegExp(`const string ${member} = "${value.replaceAll('.', '\\.')}"`).test(source)) throw new Error(`Event constant changed: ${key}`);
-  }
   const entries = [...registry.matchAll(/\bnew\(("[^"]+"|[\w.]+),\s*(?:typeof\((\w+)\)|null)(?:,\s*(\w+))?\)/g)];
   const constructorCount = [...registry.matchAll(/\bnew\s*(?:WidgetEventPayloadEntry\s*)?\(/g)].length;
   if (constructorCount !== entries.length) throw new Error('Unsupported widget event registry entry shape');
-  const names = entries.map((match) => match[1].startsWith('"') ? JSON.parse(match[1]) : constants[match[1]]);
+  const names = entries.map((match) => match[1].startsWith('"') ? JSON.parse(match[1]) : stringConstant(match[1]));
   if (names.some((name) => !name)) throw new Error('Unresolved widget event name');
   const declared = eventMap.map(propertyName);
   if (JSON.stringify(names.toSorted()) !== JSON.stringify(declared.toSorted())) throw new Error('Widget event registry/declaration mismatch');
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i];
-    let type = entry[2] ? `Nnz${entry[2]}` : 'Record<string, unknown>';
+    let type = entry[2] ? `Nnz${entry[2]}` : 'Record<string, NnzJsonValue>';
     if (entry[3]) {
       const variants = new RegExp(`\\b${entry[3]} =\\s*\\[([\\s\\S]*?)\\];`).exec(registry)?.[1];
       if (!variants) throw new Error(`Unresolved widget event variants: ${entry[3]}`);

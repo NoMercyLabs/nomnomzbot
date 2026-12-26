@@ -64,6 +64,18 @@ test('SDK generator runs from source, generates all sections and checks a repeat
   assert.equal(run('--check').status, 0);
 });
 
+test('SDK generator reads the options of an action from a list class in the application contracts', (t) => {
+  const { put, run } = fixture(t);
+  const options = action.replace('PipelineActionFieldKind.Text, Required: true', 'PipelineActionFieldKind.Enum, Required: true, Options: ExampleLabels.Editable');
+  put(actionPath, options);
+  put(widgetPath, widget.replace("{ text: string; }", "{ text: 'First' | 'second'; }"));
+  put('server/src/NomNomzBot.Application/Contracts/ExampleLabels.cs', 'public static class ExampleLabels { public const string Second = "second"; public static readonly IReadOnlyList<string> Editable = ["First", Second]; }');
+  const generated = run();
+  assert.equal(generated.status, 0, generated.stderr);
+  put(actionPath, options.replace('Editable', 'Missing'));
+  assert.match(run().stderr, /example\.text: nonliteral options/);
+});
+
 test('SDK checker rejects an action requiredness mismatch', (t) => {
   const { put, run } = fixture(t);
   put(actionPath, action.replace('Required: true', 'Required: false'));
