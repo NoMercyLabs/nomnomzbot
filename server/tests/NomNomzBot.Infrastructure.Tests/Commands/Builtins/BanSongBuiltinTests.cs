@@ -46,8 +46,10 @@ public sealed class BanSongBuiltinTests
 
     private const string Confirmation = "Toxic banned from being requested again.";
 
-    private const string StrikeWarning =
-        "You have gotten 5 banned songs now. Don't get your ass banned from this feature.";
+    private const string WarningStart = Confirmation + " You have gotten ";
+
+    private const string WarningEnd =
+        " banned songs now. Don't get your ass banned from this feature.";
 
     private const string StrikeRevoked =
         "Your permission to redeem songs have been revoked, points will not be refunded if you request more";
@@ -56,8 +58,9 @@ public sealed class BanSongBuiltinTests
     [Theory]
     [InlineData(1, Confirmation)]
     [InlineData(5, Confirmation)]
-    [InlineData(6, Confirmation + " " + StrikeWarning)]
-    [InlineData(10, Confirmation + " " + StrikeWarning)]
+    [InlineData(6, WarningStart + "6" + WarningEnd)]
+    [InlineData(7, WarningStart + "7" + WarningEnd)]
+    [InlineData(10, WarningStart + "10" + WarningEnd)]
     [InlineData(11, Confirmation + " " + StrikeRevoked)]
     [InlineData(40, Confirmation + " " + StrikeRevoked)]
     public async Task The_strike_notice_follows_the_old_bots_thresholds_for_the_moderators_own_bans(

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
@@ -159,8 +160,11 @@ public sealed class BanSongBuiltin(
                 context,
                 BuiltinResponseSlots.BanSong.Key,
                 BuiltinResponseSlots.BanSong.StrikeWarning,
-                "You have gotten 5 banned songs now. Don't get your ass banned from this feature.",
-                new Dictionary<string, string>(),
+                "You have gotten {ban.count} banned songs now. Don't get your ass banned from this feature.",
+                new Dictionary<string, string>
+                {
+                    ["ban.count"] = bans.ToString(CultureInfo.InvariantCulture),
+                },
                 ct
             );
 
