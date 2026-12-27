@@ -41,6 +41,19 @@ const verdict = computed<EventFeedVerdict | null>(() =>
   facts.data.value
     ? judgeEventFeed(facts.data.value)
     : null);
+// The facts read never starts without a channel: a failed or empty channel list ends the wait.
+const failed = computed(() => channels.isError.value || facts.isError.value);
+const noChannel = computed(() => channels.data.value?.length === 0);
+const checking = computed(() => !noChannel.value && facts.isPending.value);
+
+function retry(): void {
+  void channels.refetch();
+
+  if (channelId.value !== '') {
+    void facts.refetch();
+  }
+}
+
 const reconcile = useReconcileEventSub(channelId);
 const guiding = ref(false);
 const feedScopes = computed(() =>
@@ -65,8 +78,17 @@ const tone = computed(() =>
     <p v-if="!signedIn" class="text-sm text-muted-foreground">
       {{ $t('site.setup.feed.signInFirst') }}
     </p>
-    <PublicWait v-else-if="facts.isPending.value">{{ $t('site.setup.feed.checking') }}</PublicWait>
-    <InlineNotice v-else-if="facts.isError.value || !verdict" tone="info" compact>
+    <InlineNotice
+      v-else-if="failed"
+      tone="error"
+      compact
+      data-feed-error
+      @retry="retry"
+    >
+      {{ $t('site.setup.feed.unknown') }}
+    </InlineNotice>
+    <PublicWait v-else-if="checking">{{ $t('site.setup.feed.checking') }}</PublicWait>
+    <InlineNotice v-else-if="!verdict" tone="info" compact>
       {{ $t('site.setup.feed.unknown') }}
     </InlineNotice>
     <template v-else>

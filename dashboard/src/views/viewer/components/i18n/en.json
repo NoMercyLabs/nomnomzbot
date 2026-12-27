@@ -1,0 +1,15 @@
+{
+  "viewer": {
+    "components": {
+      "standing": {
+        "label": "Your standing here: {standing}",
+        "Everyone": "Viewer",
+        "Subscriber": "Twitch subscriber",
+        "Vip": "VIP",
+        "Artist": "Artist",
+        "Moderator": "Moderator",
+        "error": "Your standing did not load."
+      }
+    }
+  }
+}

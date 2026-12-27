@@ -32,11 +32,13 @@ import StatStrip from '@/components/layout/StatStrip.vue';
 import StatTile from '@/components/layout/StatTile.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
 import { useViewerMusicLive } from '@/realtime/useViewerMusicLive';
 import { formatClock } from '@/views/dashboard/music/components/formatClock';
 
+import StandingStatus from '../components/StandingStatus.vue';
 import ViewerPage from '../components/ViewerPage.vue';
 
 const { t } = useI18n();
@@ -131,6 +133,10 @@ function retry(): void {
     :retry-label="$t('viewer.me.retry')"
     @retry="retry"
   >
+    <template v-if="channelId !== null" #status>
+      <StandingStatus :channel-id="channelId" />
+    </template>
+
     <template v-if="channel.data.value" #actions>
       <Button
         variant="outline"
@@ -145,9 +151,21 @@ function retry(): void {
     </template>
 
     <div class="flex flex-col gap-6">
-      <InlineNotice v-if="summary.isError.value" tone="error" compact>
+      <InlineNotice
+        v-if="summary.isError.value"
+        tone="error"
+        compact
+        data-viewer-stats-error
+        @retry="summary.refetch()"
+      >
         {{ $t('viewer.me.stats.error') }}
       </InlineNotice>
+      <Skeleton
+        v-else-if="summary.isPending.value"
+        class="h-20 w-full"
+        data-viewer-stats-loading
+        :aria-busy="true"
+      />
       <StatStrip v-else-if="summary.data.value" data-viewer-stats>
         <StatTile
           :label="$t('viewer.me.stats.messages')"

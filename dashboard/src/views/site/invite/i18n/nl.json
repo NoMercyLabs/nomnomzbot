@@ -18,6 +18,7 @@
       "signIn": "Meld je aan met Twitch om te claimen",
       "redeem": "Inwisselen op {channel}",
       "channelLoading": "Je kanaal wordt geladen…",
+      "channelFailed": "Je kanaal is niet geladen.",
       "noChannel": "Je hebt hier nog geen kanaal ingesteld. Open het dashboard om er een in te stellen en open daarna deze link opnieuw.",
       "redeemed": "{channel} heeft nu {gift}.",
       "dashboard": "Open het dashboard",

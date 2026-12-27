@@ -1,0 +1,15 @@
+{
+  "viewer": {
+    "components": {
+      "standing": {
+        "label": "Jouw status hier: {standing}",
+        "Everyone": "Kijker",
+        "Subscriber": "Abonnee",
+        "Vip": "VIP",
+        "Artist": "Artiest",
+        "Moderator": "Moderator",
+        "error": "Je status is niet geladen."
+      }
+    }
+  }
+}

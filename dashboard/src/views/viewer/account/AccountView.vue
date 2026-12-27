@@ -12,27 +12,23 @@
 // A person's own account page: their standing in this channel, their pronouns, their linked sign-ins, their own
 // voice and a way to their data. Everything is the signed-in person's own; no other viewer appears here.
 import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
-import { useMyStanding } from '@/api/viewerAccount';
 import { useViewerChannel } from '@/api/viewer';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
+import StandingStatus from '../components/StandingStatus.vue';
 import ViewerPage from '../components/ViewerPage.vue';
 import ChannelVoicePanel from './ChannelVoicePanel.vue';
 import LinkedAccountsPanel from './LinkedAccountsPanel.vue';
 import PronounsPanel from './PronounsPanel.vue';
 
-const { t, te } = useI18n();
 const route = useRoute();
 
 const channelName = computed<string>(() => String(route.params.channel ?? ''));
 const channel = useViewerChannel(channelName);
 const channelId = computed<string | null>(() => channel.data.value?.broadcasterId ?? null);
-const standing = useMyStanding(channelId);
 
 const pageState = computed<'error' | 'ready'>(() =>
   channel.isError.value
@@ -40,20 +36,6 @@ const pageState = computed<'error' | 'ready'>(() =>
     : 'ready');
 
 const shown = computed<string>(() => channel.data.value?.channelName ?? channelName.value);
-
-// A standing is shown by its name, never by its level number.
-const standingName = computed<string | null>(() => {
-  const value = standing.data.value?.standing;
-
-  if (value === undefined)
-    return null;
-
-  const key = `viewer.account.standing.${value}`;
-
-  return te(key)
-    ? t(key)
-    : t('viewer.account.standing.Everyone');
-});
 </script>
 
 <template>
@@ -64,10 +46,8 @@ const standingName = computed<string | null>(() => {
     :retry-label="$t('viewer.account.retry')"
     @retry="channel.refetch()"
   >
-    <template v-if="standingName" #status>
-      <Badge variant="secondary" data-viewer-standing>
-        {{ $t('viewer.account.standing.label', { standing: standingName }) }}
-      </Badge>
+    <template v-if="channelId !== null" #status>
+      <StandingStatus :channel-id="channelId" />
     </template>
 
     <div class="grid items-start gap-6 lg:grid-cols-2">

@@ -52,11 +52,15 @@ const voices = computed<readonly TtsVoice[]>(() => {
     all.filter((voice) => voice.id !== voiceId.value),
   );
 });
+// The list needs the person's own voice too, or the panel would claim the channel voice is used.
 const listState = usePanelState(
   {
-    data: computed(() => catalog.data.value?.pages),
-    isPending: catalog.isPending,
-    isError: catalog.isError,
+    data: computed(() =>
+      mine.data.value === undefined
+        ? undefined
+        : catalog.data.value?.pages),
+    isPending: computed(() => catalog.isPending.value || mine.isPending.value),
+    isError: computed(() => catalog.isError.value || mine.isError.value),
   },
   () => voices.value.length === 0,
 );
@@ -64,6 +68,11 @@ const state = computed<PanelState>(() =>
   closed.value
     ? 'ready'
     : listState.value);
+
+function retry(): void {
+  void catalog.refetch();
+  void mine.refetch();
+}
 
 function use(voice: TtsVoice): void {
   save.mutate(voice.id);
@@ -79,7 +88,7 @@ function use(voice: TtsVoice): void {
     :empty-text="$t('viewer.account.voice.empty')"
     :error-text="$t('viewer.account.voice.error')"
     data-viewer-voice
-    @retry="catalog.refetch()"
+    @retry="retry"
   >
     <template #actions>
       <Button
