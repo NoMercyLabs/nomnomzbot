@@ -2436,7 +2436,7 @@
         "help": "The command to run once, after the delay, without a wrapper pipeline."
       },
       "dedupe_key": {
-        "help": "Skips scheduling a new run if one with the same key is already scheduled. This prevents duplicate scheduled runs."
+        "help": "A waiting run with the same key is replaced: the new time and values take its place, so only one run is waiting."
       },
       "delay_seconds": {
         "help": "How many seconds from now the pipeline runs."

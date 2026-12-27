@@ -502,6 +502,7 @@ public sealed class TimerServiceTests
             .Returns(Result.Failure<InvocationOutcome>("nope", "NOT_FOUND"));
         Timer timer = SeedTimer(h.Db, pipelineId: null, []);
         timer.SetBindingTarget(new(BindingTargetKind.Action, ActionType: "clear_chat"));
+        timer.SpeakWithTts = true;
         h.Db.SaveChanges();
 
         await h.Service.TickAsync(CancellationToken.None);
@@ -513,7 +514,7 @@ public sealed class TimerServiceTests
                 Arg.Is<BindingTarget>(t =>
                     t.Kind == BindingTargetKind.Action && t.ActionType == "clear_chat"
                 ),
-                Arg.Any<InvocationContext>(),
+                Arg.Is<InvocationContext>(c => c.SpeakAloud),
                 Arg.Any<CancellationToken>()
             );
         h.Db.Timers.Single(t => t.Id == timer.Id).LastFiredAt.Should().Be(Now.UtcDateTime);

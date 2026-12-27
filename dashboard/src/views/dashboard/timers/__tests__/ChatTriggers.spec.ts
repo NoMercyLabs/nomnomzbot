@@ -76,7 +76,7 @@ const trigger = (id: string, overrides: Row = {}) => ({
   ...overrides,
 }) as const satisfies Row;
 
-type Answer = { response: { status: number; ok: boolean }; error?: unknown };
+type Answer = { response: { status: number; ok: boolean }; data?: { data: Row }; error?: unknown };
 
 function write(method: string, options?: Options): Answer {
   const id = options?.params?.path?.triggerId;
@@ -103,6 +103,8 @@ function write(method: string, options?: Options): Answer {
 
   if (method === 'POST') {
     rows.push(trigger('new', options?.body));
+
+    return { data: { data: { id: 'new' } }, response: { status: 200, ok: true } };
   }
 
   return { response: { status: 200, ok: true } };
@@ -410,7 +412,7 @@ describe('Chat triggers tab', () => {
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
   });
 
-  it('duplicates a trigger as a switched-off copy with the same reply and cooldown', async () => {
+  it('duplicates a trigger as a switched-off copy of the same words, and opens the copy', async () => {
     await open();
     await click(rowOf('words a'));
     await click(buttonByText('Duplicate'));
@@ -418,8 +420,9 @@ describe('Chat triggers tab', () => {
     const posts = calls.filter((call) => call.method === 'POST');
 
     expect(posts).toHaveLength(1);
-    expect(posts[0]!.body).toMatchObject({ pattern: 'words a copy', isEnabled: false });
+    expect(posts[0]!.body).toMatchObject({ pattern: 'words a', isEnabled: false });
     expect(Object.keys(posts[0]!.body!)).toContain('cooldownSeconds');
+    expect(router.currentRoute.value.query.trigger).toBe('new');
   });
 
   it('deletes a trigger only after the confirm and refetches the list', async () => {

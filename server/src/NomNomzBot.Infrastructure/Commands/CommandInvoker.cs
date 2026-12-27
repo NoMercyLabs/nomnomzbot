@@ -119,7 +119,6 @@ public sealed class CommandInvoker(
             broadcasterId,
             pipeline.Id,
             pipeline.GraphJsonCache,
-            false,
             BotReplyKinds.NeedToKnow,
             context,
             cancellationToken
@@ -192,6 +191,11 @@ public sealed class CommandInvoker(
         if (command is null)
             return Errors.NotFound<InvocationOutcome>("Command", target.Id!);
 
+        InvocationContext spoken = context with
+        {
+            SpeakAloud = context.SpeakAloud || command.SpeakWithTts,
+        };
+
         // A command bound straight to an action or another command runs that, whatever its tier says. The chain
         // remembers each command it passed, so a loop fails once instead of running forever.
         if (command.GetBindingTarget() is { Kind: not BindingTargetKind.Pipeline } bound)
@@ -207,22 +211,17 @@ public sealed class CommandInvoker(
                 true => await RunCommandAsync(
                     broadcasterId,
                     bound,
-                    context,
+                    spoken,
                     visited,
                     cancellationToken
                 ),
-                false => await RunActionAsync(broadcasterId, bound, context, cancellationToken),
+                false => await RunActionAsync(broadcasterId, bound, spoken, cancellationToken),
             };
         }
 
         return command.Tier switch
         {
-            "template" => await RunTemplateAsync(
-                broadcasterId,
-                command,
-                context,
-                cancellationToken
-            ),
+            "template" => await RunTemplateAsync(broadcasterId, command, spoken, cancellationToken),
             "code" when command.CodeScriptId is not null => await RunCodeScriptAsync(
                 broadcasterId,
                 command.CodeScriptId.Value,
@@ -232,7 +231,7 @@ public sealed class CommandInvoker(
             "pipeline" or "code" => await RunBoundPipelineAsync(
                 broadcasterId,
                 command,
-                context,
+                spoken,
                 cancellationToken
             ),
             _ => Result.Failure<InvocationOutcome>(
@@ -280,7 +279,9 @@ public sealed class CommandInvoker(
             Personality = channel?.Personality ?? PersonalityTone.Informative,
             Language = channel?.Language,
             Args = context.Args,
-            SpeakWithTts = channel?.BuiltinTtsEnabled.ContainsKey(builtin.BuiltinKey) == true,
+            SpeakWithTts =
+                context.SpeakAloud
+                || channel?.BuiltinTtsEnabled.ContainsKey(builtin.BuiltinKey) == true,
             CancellationToken = cancellationToken,
         };
 
@@ -406,7 +407,6 @@ public sealed class CommandInvoker(
             broadcasterId,
             pipeline.Id,
             pipeline.GraphJsonCache,
-            command.SpeakWithTts,
             command.ReplyKind,
             context,
             cancellationToken
@@ -462,7 +462,7 @@ public sealed class CommandInvoker(
         if (!outcome.Succeeded(delivery))
             return Result.Success(new InvocationOutcome(false, null, "No chat overlay is open."));
 
-        if (outcome.SentToChat && command.SpeakWithTts && !string.IsNullOrWhiteSpace(resolved))
+        if (outcome.SentToChat && context.SpeakAloud && !string.IsNullOrWhiteSpace(resolved))
             await ReadAloudAsync(broadcasterId, resolved, cancellationToken);
 
         return Result.Success(
@@ -493,7 +493,6 @@ public sealed class CommandInvoker(
         Guid broadcasterId,
         Guid pipelineId,
         string? graphJson,
-        bool speakWithTts,
         string replyKind,
         InvocationContext context,
         CancellationToken cancellationToken
@@ -505,7 +504,7 @@ public sealed class CommandInvoker(
             BroadcasterId = broadcasterId,
             PipelineId = pipelineId,
             PipelineJson = graphJson ?? "{}",
-            SpeakWithTts = speakWithTts,
+            SpeakWithTts = context.SpeakAloud,
             ReplyKind = replyKind,
             TriggeredByUserId = invoker.UserId,
             TriggeredByDisplayName = invoker.DisplayName,
@@ -578,6 +577,14 @@ public sealed class CommandInvoker(
             );
 
         WidgetActionOutcome outcome = run.Value;
+        if (
+            context.SpeakAloud
+            && outcome.Succeeded
+            && ReplyTtsPipeline.PostsChatReply(target.ActionType)
+            && !string.IsNullOrWhiteSpace(outcome.Output)
+        )
+            await ReadAloudAsync(broadcasterId, outcome.Output, cancellationToken);
+
         return Result.Success(
             new InvocationOutcome(outcome.Succeeded, outcome.Output, outcome.Error)
         );

@@ -16,7 +16,15 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useToggleTimer, type Timer as TimerRow } from '@/api/liveOps';
-import { useCreateTimer, useTimer, useUpdateTimer, type Timer } from '@/api/timers';
+import {
+  useCreateTimer,
+  useRestoreTimerDefault,
+  useTimer,
+  useTimerDefault,
+  useUpdateTimer,
+  type Timer,
+} from '@/api/timers';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -201,6 +209,59 @@ function remove(): void {
   confirmOpen.value = false;
   emit('remove', props.row);
 }
+
+// Only a timer that came from a template and differs from it has something to restore.
+const preview = useTimerDefault(channelId, () => props.row.id);
+const restore = useRestoreTimerDefault(channelId);
+const restoreOpen = ref(false);
+
+const fieldLabels: Record<string, string> = {
+  name: 'dashboard.timers.editor.name',
+  messages: 'dashboard.timers.editor.messages',
+  interval: 'dashboard.timers.editor.interval',
+  min_chat_activity: 'dashboard.timers.editor.activity',
+  enabled: 'dashboard.timers.editor.enabled',
+  fire_once: 'dashboard.timers.editor.once',
+  categories: 'dashboard.timers.editor.categories',
+};
+
+function shownValue(value: string): string {
+  if (value === '')
+    return t('dashboard.timers.editor.restoreNothing');
+
+  if (value.toLowerCase() === 'true')
+    return t('dashboard.timers.editor.restoreOn');
+
+  if (value.toLowerCase() === 'false')
+    return t('dashboard.timers.editor.restoreOff');
+
+  return value;
+}
+
+const restoreLines = computed<string[]>(() =>
+  (preview.data.value?.changes ?? []).map((change) => {
+    const label = fieldLabels[change.field];
+
+    return t('dashboard.timers.editor.restoreChange', {
+      field: label === undefined
+        ? change.field
+        : t(label),
+      current: shownValue(change.current),
+      value: shownValue(change.default),
+    });
+  }),
+);
+
+// Unsaved edits are dropped first, so the form reloads with what the restore wrote.
+function restoreDefault(): void {
+  discard();
+
+  restore.mutate(props.row.id, {
+    onSuccess: (): void => {
+      restoreOpen.value = false;
+    },
+  });
+}
 </script>
 
 <template>
@@ -346,6 +407,16 @@ function remove(): void {
             <Copy aria-hidden="true" />
             {{ $t("dashboard.timers.editor.duplicate") }}
           </Button>
+          <Button
+            v-if="restoreLines.length > 0"
+            type="button"
+            variant="outline"
+            size="sm"
+            data-timer-restore
+            @click="restoreOpen = true"
+          >
+            {{ $t("dashboard.timers.editor.restore") }}
+          </Button>
           <PipelineDryRunButton
             v-if="timer.data.value?.pipelineId"
             :pipeline-id="timer.data.value.pipelineId"
@@ -353,6 +424,15 @@ function remove(): void {
           />
         </template>
       </EditorFooter>
+      <ConfirmDialog
+        v-model:open="restoreOpen"
+        :title="$t('dashboard.timers.editor.restoreTitle', { name: row.name })"
+        :description="$t('dashboard.timers.editor.restoreBody')"
+        :consequences="restoreLines"
+        :action="$t('dashboard.timers.editor.restore')"
+        :pending="restore.isPending.value"
+        @confirm="restoreDefault"
+      />
     </template>
   </PanelCard>
 </template>

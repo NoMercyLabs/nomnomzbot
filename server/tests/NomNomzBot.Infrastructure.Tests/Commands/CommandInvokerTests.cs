@@ -333,6 +333,28 @@ public sealed class CommandInvokerTests
     }
 
     [Fact]
+    public async Task Action_target_reads_its_chat_line_aloud_when_the_surface_asks_for_it()
+    {
+        Harness h = Build();
+        h.Actions.RunAsync(Arg.Any<OwnerActionRequest>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new WidgetActionOutcome(true, "drink", null, new Dictionary<string, string>())
+                )
+            );
+
+        await h.Invoker.InvokeAsync(
+            Channel,
+            new BindingTarget(BindingTargetKind.Action, null, "send_random_message"),
+            new InvocationContext(null, null, "", "timer", SpeakAloud: true)
+        );
+
+        PipelineRequest tts = SentToEngine(h);
+        tts.InitialVariables["tts.reply"].Should().Be("drink");
+        tts.TriggeredByUserId.Should().Be("bot-9");
+    }
+
+    [Fact]
     public async Task Action_target_without_an_outer_sanction_runs_under_the_channels_action_basis()
     {
         Harness h = Build();

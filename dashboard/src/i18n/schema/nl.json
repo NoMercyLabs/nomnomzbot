@@ -2436,7 +2436,7 @@
         "help": "Het commando dat eenmalig wordt uitgevoerd, na de vertraging, zonder tussenliggende pipeline."
       },
       "dedupe_key": {
-        "help": "Slaat het plannen van een nieuwe uitvoering over als er al een met dezelfde sleutel is gepland. Dit voorkomt dubbele geplande uitvoeringen."
+        "help": "Een wachtende uitvoering met dezelfde sleutel wordt vervangen: de nieuwe tijd en waarden komen ervoor in de plaats, dus er wacht er maar een."
       },
       "delay_seconds": {
         "help": "Over hoeveel seconden vanaf nu de pipeline wordt uitgevoerd."
