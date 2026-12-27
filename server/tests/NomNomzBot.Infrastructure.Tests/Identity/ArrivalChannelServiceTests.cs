@@ -193,7 +193,7 @@ public sealed class ArrivalChannelServiceTests
             AuthTestBuilder.RealVault(db),
             new PlatformChannelProvisioner(db, new(DeploymentMode.Saas)),
             Substitute.For<IYouTubeLiveChatClient>(),
-            new ArrivalService(db),
+            new ArrivalService(db, TimeProvider.System),
             new RecordingEventBus(),
             TimeProvider.System
         );

@@ -16,6 +16,7 @@ using NomNomzBot.Api.Hubs.Clients;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -120,13 +121,8 @@ public sealed class DashboardAccessSweeper(
                 Level = row.LevelValue,
             });
         IQueryable<AccessMark> permits = db
-            .PermitGrants.Where(row =>
-                row.DeletedAt == null
-                && row.RevokedAt == null
-                && (row.ExpiresAt == null || row.ExpiresAt > now)
-                && channels.Contains(row.BroadcasterId)
-                && users.Contains(row.UserId)
-            )
+            .PermitGrants.LiveAt(now)
+            .Where(row => channels.Contains(row.BroadcasterId) && users.Contains(row.UserId))
             .Select(row => new AccessMark
             {
                 Source = 3,

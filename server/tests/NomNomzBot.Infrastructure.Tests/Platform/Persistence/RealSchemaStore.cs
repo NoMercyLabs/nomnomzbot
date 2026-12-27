@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Tests.Platform.Deployment;
 using Npgsql;
@@ -38,7 +39,11 @@ internal sealed class RealSchemaStore : IAsyncDisposable
         return providers;
     }
 
-    public static async Task<RealSchemaStore> OpenAsync(string provider)
+    /// <summary>With a <paramref name="tenant"/> the tenant filter hides rows as it does in a request.</summary>
+    public static async Task<RealSchemaStore> OpenAsync(
+        string provider,
+        ICurrentTenantService? tenant = null
+    )
     {
         DbContextOptionsBuilder<AppDbContext> options = new();
         if (provider == Postgres)
@@ -49,7 +54,11 @@ internal sealed class RealSchemaStore : IAsyncDisposable
         else
             options.UseSqlite("DataSource=:memory:");
 
-        AppDbContext db = new(options.Options);
+        AppDbContext db = tenant switch
+        {
+            null => new(options.Options),
+            _ => new(options.Options, tenant),
+        };
         // An in-memory SQLite database lives exactly as long as its open connection.
         if (provider == Sqlite)
             await db.Database.OpenConnectionAsync();

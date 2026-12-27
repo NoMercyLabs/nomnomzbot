@@ -335,13 +335,18 @@ public class ChannelService : IChannelService
 
         IReadOnlyList<string> extraTwitchChannelIds = additionalChannelIds ?? [];
 
-        // Return channels where the user is the broadcaster (owner), a DB-tracked moderator,
-        // or present in the caller-supplied Twitch-id list.
+        // Return channels the user owns, helps in, or that are in the caller-supplied Twitch-id list.
+        IReadOnlyDictionary<Guid, string> helpedRoles = await _db.HelpedChannelRolesAsync(
+            userGuid,
+            _timeProvider.GetUtcNow().UtcDateTime,
+            cancellationToken
+        );
+        List<Guid> helpedChannelIds = [.. helpedRoles.Keys];
         IQueryable<Channel> query = _db
             .Channels.Include(c => c.User)
             .Where(c =>
                 c.OwnerUserId == userGuid
-                || c.Moderators.Any(m => m.UserId == userGuid)
+                || helpedChannelIds.Contains(c.Id)
                 || extraTwitchChannelIds.Contains(c.TwitchChannelId)
             );
 
@@ -364,6 +369,7 @@ public class ChannelService : IChannelService
             .Take(pagination.PageSize)
             .Select(c => new
             {
+                c.Id,
                 Summary = new ChannelSummaryDto(
                     c.Id.ToString(),
                     c.Name,
@@ -395,13 +401,14 @@ public class ChannelService : IChannelService
         List<ChannelSummaryDto> items =
         [
             .. rows.Select(r =>
-                IsSuspended(r.Status) switch
+                r.Summary with
                 {
-                    true => r.Summary with
+                    Role = helpedRoles.GetValueOrDefault(r.Id, r.Summary.Role),
+                    Suspension = IsSuspended(r.Status) switch
                     {
-                        Suspension = new(r.Status, r.SuspendedReason, r.SuspendedAt, contactUrl),
+                        true => new(r.Status, r.SuspendedReason, r.SuspendedAt, contactUrl),
+                        false => null,
                     },
-                    false => r.Summary,
                 }
             ),
         ];

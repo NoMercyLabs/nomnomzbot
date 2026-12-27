@@ -79,7 +79,7 @@ public class ChannelsController : BaseController
     }
 
     /// <summary>
-    /// List all channels the current user owns or moderates. With <c>deleted=true</c> it lists instead the
+    /// List all channels the current user owns or may work in. With <c>deleted=true</c> it lists instead the
     /// channels the caller OWNS that are soft-deleted and still inside the restore window, each with its delete
     /// date and restore deadline (only an owner sees their deleted channels).
     /// </summary>

@@ -19620,7 +19620,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List all channels the current user owns or moderates. With `deleted=true` it lists instead the
+         * List all channels the current user owns or may work in. With `deleted=true` it lists instead the
          *     channels the caller OWNS that are soft-deleted and still inside the restore window, each with its delete
          *     date and restore deadline (only an owner sees their deleted channels).
          */
@@ -98163,7 +98163,7 @@ export interface components {
             name: string;
             /** @description The platform the channel is on. */
             platform: string;
-            /** @description The person's role there, in lower case. */
+            /** @description The person's role there, in lower case; permit when they hold only single permits. */
             role: string;
         };
         /** @description Request to assign a platform-IAM role to a principal (roles-permissions §5.4). */
