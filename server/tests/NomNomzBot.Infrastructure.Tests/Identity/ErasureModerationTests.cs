@@ -40,7 +40,7 @@ public sealed class ErasureModerationTests
     private const string Erased = PersonTableEraser.ErasedId;
 
     private static readonly Guid Channel = SharedPlatformIdFixture.Channel;
-    private static readonly DateTime Now = DateTime.UtcNow.AddDays(1);
+    private static readonly DateTime Now = SharedPlatformIdFixture.Tomorrow;
     private static readonly DateTime Struck = Now.AddHours(-3);
 
     private static async Task<SharedPlatformIdFixture> PeopleAsync(

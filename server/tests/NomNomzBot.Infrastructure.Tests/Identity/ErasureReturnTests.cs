@@ -44,7 +44,7 @@ public sealed class ErasureReturnTests
     private static readonly Guid YouTubeChannel = Guid.Parse(
         "0192a000-0000-7000-8000-0000000000f2"
     );
-    private static readonly DateTime Now = DateTime.UtcNow.AddDays(1);
+    private static readonly DateTime Now = SharedPlatformIdFixture.Tomorrow;
     private static readonly DateTime Struck = Now.AddHours(-3);
 
     /// <summary>A Kick and a YouTube channel that belong to somebody the tests never erase.</summary>

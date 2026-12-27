@@ -135,6 +135,29 @@ public sealed partial class PersonDataTablesTests : IDisposable
     }
 
     [Fact]
+    public void No_foreign_key_stops_the_erasure_of_a_row_the_list_calls_deleted()
+    {
+        HashSet<string> deleted =
+        [
+            .. PersonDataTables
+                .All.Where(entry => entry.Outcome == ErasureOutcome.Deleted)
+                .Select(entry => entry.Table),
+        ];
+
+        List<string> blocking =
+        [
+            .. from entityType in _db.Model.GetEntityTypes()
+            from key in entityType.GetForeignKeys()
+            where
+                deleted.Contains(key.PrincipalEntityType.GetTableName()!)
+                && key.DeleteBehavior is not (DeleteBehavior.Cascade or DeleteBehavior.SetNull)
+            select $"{entityType.GetTableName()}.{key.Properties[0].Name}",
+        ];
+
+        blocking.Should().BeEmpty("the erasure deletes per table and does not look for children");
+    }
+
+    [Fact]
     public void The_list_names_only_tables_and_columns_that_exist()
     {
         Dictionary<string, List<IProperty>> columns = ColumnsByTable();

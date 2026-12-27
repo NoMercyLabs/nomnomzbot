@@ -26,7 +26,7 @@ namespace NomNomzBot.Infrastructure.Tests.Identity;
 /// </summary>
 public sealed class ErasureAccountTests
 {
-    private static readonly DateTime Now = DateTime.UtcNow.AddDays(1);
+    private static readonly DateTime Now = SharedPlatformIdFixture.Tomorrow;
 
     private static ModerationHistoryEntry Ban(Guid person, string platform) =>
         new()

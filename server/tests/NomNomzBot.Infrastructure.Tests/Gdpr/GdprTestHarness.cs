@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -21,8 +20,10 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Platform.Persistence.Converters;
 using NomNomzBot.Infrastructure.Platform.Persistence.Interceptors;
+using NomNomzBot.Infrastructure.Tests.Platform.Persistence;
 // Disambiguate the domain Record entity from xunit's Record helper (the test project globally imports Xunit).
 using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
@@ -237,6 +238,28 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         b.Entity<RaidWaveMember>().ToTable("RaidWaveMembers").HasKey(e => e.Id);
         b.Entity<ViewerReport>().HasKey(e => e.Id);
         b.Entity<YouTubeLiveChatBan>().HasKey(e => e.Id);
+        if (MigratedStore.IsPostgres)
+            UseMigratedColumns(b);
+    }
+
+    /// <summary>
+    /// The migrated tables have the column types of the bot's own model, for example <c>jsonb</c>, so the values
+    /// must be written the way the bot writes them.
+    /// </summary>
+    private static void UseMigratedColumns(ModelBuilder b)
+    {
+        using AppDbContext bot = MigratedStore.NewDb("Host=never-opened");
+        foreach (IMutableEntityType entityType in b.Model.GetEntityTypes())
+        {
+            IEntityType migrated = bot.Model.FindEntityType(entityType.ClrType)!;
+            entityType.SetTableName(migrated.GetTableName());
+            foreach (IMutableProperty property in entityType.GetProperties())
+            {
+                IProperty? column = migrated.FindProperty(property.Name);
+                property.SetColumnType(column?.GetColumnType());
+                property.SetValueConverter(column?.GetValueConverter());
+            }
+        }
     }
 
     // ── Unmapped IApplicationDbContext surface — never reached by these tests ──
@@ -540,117 +563,54 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
 
 /// <summary>
 /// Adapts <see cref="GdprTestDbContext"/> to the <see cref="IUnitOfWork"/> the erasure service drives —
-/// real SQLite transactions, so the rollback-on-failure guarantee is actually exercised.
+/// the bot's own retriable transaction, so the rollback-on-failure guarantee is actually exercised.
 /// </summary>
-internal sealed class GdprTestUnitOfWork : IUnitOfWork
+internal sealed class GdprTestUnitOfWork(GdprTestDbContext db) : IUnitOfWork
 {
-    private readonly GdprTestDbContext _db;
-    private Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? _transaction;
+    public Task<int> SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 
-    public GdprTestUnitOfWork(GdprTestDbContext db) => _db = db;
-
-    public Task<int> SaveChangesAsync(CancellationToken ct = default) => _db.SaveChangesAsync(ct);
-
-    /// <summary>Same shape as the production UnitOfWork: the whole operation runs inside ONE
-    /// transaction of this fake, so a test sees exactly the commit/rollback the service asked for.</summary>
     public Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> operation,
         CancellationToken ct = default
-    ) =>
-        ExecuteInTransactionAsync(
-            async token =>
-            {
-                await operation(token);
+    ) => db.ExecuteInTransactionAsync(operation, ct);
 
-                return true;
-            },
-            ct
-        );
-
-    public async Task<T> ExecuteInTransactionAsync<T>(
+    public Task<T> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<T>> operation,
         CancellationToken ct = default,
         Func<T, bool>? shouldCommit = null
-    )
-    {
-        await BeginTransactionAsync(ct);
+    ) => db.ExecuteInTransactionAsync(operation, ct, shouldCommit);
 
-        try
-        {
-            T result = await operation(ct);
+    public Task BeginTransactionAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException();
 
-            if (shouldCommit is null || shouldCommit(result))
-                await CommitTransactionAsync(ct);
-            else
-                await RollbackTransactionAsync(ct);
+    public Task CommitTransactionAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException();
 
-            return result;
-        }
-        catch
-        {
-            await RollbackTransactionAsync(ct);
-
-            throw;
-        }
-    }
-
-    public async Task BeginTransactionAsync(CancellationToken ct = default) =>
-        _transaction = await _db.Database.BeginTransactionAsync(ct);
-
-    public async Task CommitTransactionAsync(CancellationToken ct = default)
-    {
-        if (_transaction is not null)
-        {
-            await _transaction.CommitAsync(ct);
-            await _transaction.DisposeAsync();
-            _transaction = null;
-        }
-    }
-
-    public async Task RollbackTransactionAsync(CancellationToken ct = default)
-    {
-        if (_transaction is not null)
-        {
-            await _transaction.RollbackAsync(ct);
-            await _transaction.DisposeAsync();
-            _transaction = null;
-        }
-    }
+    public Task RollbackTransactionAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException();
 }
 
-/// <summary>Opens a fresh, isolated SQLite database (one connection kept open for the test's lifetime).</summary>
+/// <summary>Opens a fresh, isolated database: SQLite, or a migrated Postgres (see <see cref="OneTestDatabase"/>).</summary>
 internal sealed class GdprSqliteDatabase : IDisposable
 {
-    private readonly SqliteConnection _connection;
-
-    private GdprSqliteDatabase(SqliteConnection connection) => _connection = connection;
+    private readonly OneTestDatabase _database = new(checksForeignKeys: false);
 
     public static GdprSqliteDatabase Open()
     {
-        SqliteConnection connection = new("DataSource=:memory:");
-        connection.Open();
-        GdprSqliteDatabase db = new(connection);
+        GdprSqliteDatabase db = new();
         using GdprTestDbContext context = db.NewContext();
         context.Database.EnsureCreated();
         return db;
     }
 
-    public GdprTestDbContext NewContext()
-    {
-        DbContextOptions<GdprTestDbContext> options =
-            new DbContextOptionsBuilder<GdprTestDbContext>()
-                .UseSqlite(_connection)
-                .AddInterceptors(
-                    new SoftDeleteInterceptor(
-                        TimeProvider.System,
-                        new NomNomzBot.Infrastructure.Tests.Platform.Persistence.NullCurrentUserService()
-                    )
-                )
-                .Options;
-        return new(options);
-    }
+    public GdprTestDbContext NewContext() =>
+        new(
+            _database.OptionsFor<GdprTestDbContext>(
+                new SoftDeleteInterceptor(TimeProvider.System, new NullCurrentUserService())
+            )
+        );
 
-    public void Dispose() => _connection.Dispose();
+    public void Dispose() => _database.Dispose();
 }
 
 /// <summary>A passthrough scope-grant so the vault's reconcile call is a no-op for these tests.</summary>

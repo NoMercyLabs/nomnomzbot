@@ -43,7 +43,7 @@ public sealed class ErasureKeptIdsTests
 
     private static readonly Guid OwnChannel = SharedPlatformIdFixture.Channel;
     private static readonly Guid OtherChannel = Guid.Parse("0192a000-0000-7000-8000-0000000000f3");
-    private static readonly DateTime Now = DateTime.UtcNow.AddDays(1);
+    private static readonly DateTime Now = SharedPlatformIdFixture.Tomorrow;
     private static readonly DateTime Struck = Now.AddHours(-3);
 
     private static async Task<Guid> PersonAsync(SharedPlatformIdFixture people, string platform) =>
@@ -58,8 +58,8 @@ public sealed class ErasureKeptIdsTests
         {
             Id = id,
             OwnerUserId = owner,
-            Name = $"channel-{id}",
-            NameNormalized = $"channel-{id}",
+            Name = "owned-channel",
+            NameNormalized = "owned-channel",
             Provider = platform,
             ExternalChannelId = $"channel-{id}",
             DeletedAt = deletedAt,

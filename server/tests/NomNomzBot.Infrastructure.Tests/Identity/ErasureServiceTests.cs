@@ -1053,7 +1053,7 @@ public sealed class ErasureServiceTests
                 new()
                 {
                     BroadcasterId = SubjectChannel,
-                    TenantPosition = 1,
+                    TenantPosition = person == SubjectUser ? 1 : 2,
                     AccountId = Guid.CreateVersion7(),
                     ViewerUserId = person,
                     ViewerTwitchUserId = platformId,
@@ -1787,6 +1787,9 @@ public sealed class ErasureServiceTests
         // Chat written AFTER the erasure: a second pipeline run would hard-delete it.
         SeedChatMessages(h.Db, SubjectUser, 2);
         await h.Db.SaveChangesAsync();
+        DateTime? completedAt = await h
+            .Db.ErasureRequests.Select(request => request.CompletedAt)
+            .SingleAsync();
 
         Result<ErasureRequestDto> refused = await h.Sut.RetryErasureAsync(completed.Id);
 
@@ -1802,7 +1805,7 @@ public sealed class ErasureServiceTests
             .Be(1, "only the original completion is on the ledger");
         ErasureRequest row = await reader.ErasureRequests.SingleAsync();
         row.Status.Should().Be("completed");
-        row.CompletedAt.Should().Be(completed.CompletedAt);
+        row.CompletedAt.Should().NotBeNull().And.Be(completedAt);
     }
 
     [Theory]
