@@ -52,8 +52,8 @@
     <Content Include="Assets\editor\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- The static landing page (Assets/landing) served at the exact root path for an anonymous visitor — same
-       "committed source, not the gitignored wwwroot build output" reasoning as Assets/editor above. -->
+  <!-- The static landing page (Assets/landing) served at the exact root path when the dashboard build is
+       missing. Same "committed source, not the gitignored wwwroot build output" reasoning as Assets/editor. -->
   <ItemGroup>
     <Content Include="Assets\landing\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

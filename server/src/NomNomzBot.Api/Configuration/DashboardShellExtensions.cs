@@ -106,6 +106,34 @@ public static class DashboardShellExtensions
     }
 
     /// <summary>
+    /// The root path: the app shell for every visitor, signed in or not, because the dashboard's home route is
+    /// the public homepage. The committed static page at <paramref name="landingFile"/> answers only when the
+    /// dashboard build is missing. Without that file nothing is mapped and the fallback answers <c>/</c>.
+    /// </summary>
+    public static void MapHomePage(this WebApplication app, string landingFile)
+    {
+        if (!File.Exists(landingFile))
+            return;
+
+        app.MapGet(
+                "/",
+                (HttpContext context) =>
+                {
+                    string shell = Path.Combine(app.Environment.WebRootPath, "index.html");
+                    if (!File.Exists(shell))
+                    {
+                        context.Response.Headers.CacheControl = "no-cache, must-revalidate";
+                        return Results.File(landingFile, "text/html; charset=utf-8");
+                    }
+
+                    context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
+                    return Results.File(shell, "text/html; charset=utf-8");
+                }
+            )
+            .ExcludeFromDescription();
+    }
+
+    /// <summary>
     /// The SPA fallback: any route not matched by an API / hub / health endpoint or a static file serves
     /// <c>index.html</c>. It is served here, not by the static files middleware, so it needs its own
     /// <c>Cache-Control</c>: <c>no-store</c> makes every load re-fetch the shell, so a plain reload always lands

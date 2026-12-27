@@ -754,32 +754,13 @@ try
         )
         .ExcludeFromDescription();
 
-    // The root path: the app shell, whose home route is the public homepage for everyone. The committed static
-    // landing page (Assets/landing) answers only when the dashboard build is missing.
+    // The root path (see MapHomePage). The Vue homepage is the main website for every visitor (owner,
+    // 2026-12-09: "deploy this to the main website").
     string landingAssets = Path.Combine(app.Environment.ContentRootPath, "Assets", "landing");
     string landingFile = Path.Combine(landingAssets, "index.html");
+    app.MapHomePage(landingFile);
     if (File.Exists(landingFile))
     {
-        app.MapGet(
-                "/",
-                (HttpContext context) =>
-                {
-                    // The Vue homepage (dashboard src/views/site/home) is the main website for every visitor
-                    // (owner, 2026-12-09: "deploy this to the main website"). The static page is the fallback
-                    // for a box without the dashboard build.
-                    string shell = Path.Combine(app.Environment.WebRootPath, "index.html");
-                    if (!File.Exists(shell))
-                    {
-                        context.Response.Headers.CacheControl = "no-cache, must-revalidate";
-                        return Results.File(landingFile, "text/html; charset=utf-8");
-                    }
-
-                    context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
-                    return Results.File(shell, "text/html; charset=utf-8");
-                }
-            )
-            .ExcludeFromDescription();
-
         // The landing page's own CSS (style.css) — split out of index.html for editability, served from the
         // same committed Assets folder rather than the gitignored web root. An explicit MapGet, not UseStaticFiles:
         // this file lives alongside index.html above rather than under a dedicated "/editor"-style subtree, and an

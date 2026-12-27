@@ -19,7 +19,6 @@ import { useLocalStorage } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useAdminTenants } from '@/api/admin';
 import {
   useReplayableProjections,
   useReplayExecute,
@@ -47,6 +46,9 @@ import { newestFirst } from '@/lib/order';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
+import AuditFilterPicker, { type AuditPickerOption } from './components/AuditFilterPicker.vue';
+import { useChannelPickSearch } from './components/channelPickSearch';
+
 const allTypes = 'all';
 
 const { t } = useI18n();
@@ -63,18 +65,17 @@ const outcome = ref<string | null>(null);
 const counted = ref<{ key: string; count: number } | null>(null);
 
 const projections = useReplayableProjections();
-const tenants = useAdminTenants({
-  kind: 'streamer',
-  page: 1,
-  take: 100,
-});
 
-// Replay runs on one channel, so the choices are the channels of the streamers in the list.
-const channels = computed(() =>
-  (tenants.data.value?.data ?? []).flatMap(({ channel }) =>
-    channel === null
-      ? []
-      : [channel]));
+// Replay runs on one channel, found by name; the request sends the id and the dialog names it.
+const channelSearch = ref('');
+const channelName = ref('');
+const { options: channelOptions, settled: channelsSettled } = useChannelPickSearch(channelSearch);
+
+function pickChannel(option: AuditPickerOption | null): void {
+  broadcasterId.value = option?.id ?? '';
+  channelName.value = option?.name ?? '';
+}
+
 const history = useReplayHistory();
 // The newest replay first.
 const historyRows = computed(() =>
@@ -94,8 +95,6 @@ const eventTypes = computed(() => {
   return chosen?.subscribedEventTypes ?? [];
 });
 
-const tenantChoices = computed(() =>
-  channels.value.map((channel) => ({ value: channel.broadcasterId, label: channel.name })));
 const projectionChoices = computed(() =>
   (projections.data.value ?? []).map((entry) => ({
     value: entry.projectionName,
@@ -142,12 +141,6 @@ const confirmedCount = computed<number | null>(() => {
   return counted.value.key === JSON.stringify(current)
     ? counted.value.count
     : null;
-});
-
-const channelName = computed(() => {
-  const match = channels.value.find((channel) => channel.broadcasterId === broadcasterId.value);
-
-  return match?.name ?? broadcasterId.value;
 });
 
 const consequence = computed(() =>
@@ -232,16 +225,18 @@ async function submit(): Promise<void> {
           <FieldLabel for="replay-tenant">
             {{ $t("dashboard.admin.eventReplay.scope.channel") }}
           </FieldLabel>
-          <OptionSelect
-            id="replay-tenant"
-            v-model="broadcasterId"
+          <AuditFilterPicker
+            v-model:search="channelSearch"
+            input-id="replay-tenant"
             data-tenant
-            searchable
-            class="w-full rounded-md border border-input bg-transparent shadow-xs dark:bg-input/30"
-            :options="tenantChoices"
-            :placeholder="$t('dashboard.admin.eventReplay.scope.choose')"
-            :search-placeholder="$t('frame.channel.find')"
-            :empty-text="$t('frame.channel.noMatch')"
+            class="w-full"
+            :picked="channelName"
+            :options="channelOptions"
+            :settled="channelsSettled"
+            :placeholder="$t('dashboard.admin.audit.filters.tenantHint')"
+            :clear-label="$t('dashboard.admin.audit.filters.tenantClear')"
+            :none-text="$t('dashboard.admin.audit.filters.tenantNone')"
+            @pick="pickChannel"
           />
         </Field>
         <Field>

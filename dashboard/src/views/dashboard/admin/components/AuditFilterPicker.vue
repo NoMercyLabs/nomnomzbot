@@ -30,6 +30,7 @@ const props = defineProps<{
   clearLabel: string;
   noneText: string;
   settled: boolean;
+  inputId?: string;
 }>();
 
 const emit = defineEmits<{ pick: [option: AuditPickerOption | null] }>();
@@ -63,7 +64,13 @@ function choose(option: AuditPickerOption): void {
       </Button>
     </div>
     <template v-else>
-      <Input v-model="search" data-picker-search autocomplete="off" :placeholder="props.placeholder" />
+      <Input
+        :id="props.inputId"
+        v-model="search"
+        data-picker-search
+        autocomplete="off"
+        :placeholder="props.placeholder"
+      />
       <ul
         v-if="asking && props.options.length > 0"
         class="mt-1.5 max-h-56 w-full overflow-auto rounded-md border bg-popover p-1 text-popover-foreground"

@@ -29,6 +29,7 @@ import {
 import ChevronDown from '~icons/nnz/chevron-down';
 
 import AuditFilterPicker, { type AuditPickerOption } from './AuditFilterPicker.vue';
+import { useChannelPickSearch } from './channelPickSearch';
 
 export type AuditFilterValues = {
   permission: string;
@@ -63,12 +64,7 @@ const operatorFound = useAdminTenants(() => ({
   page: 1,
   take: PICK_SIZE,
 }));
-const channelFound = useAdminTenants(() => ({
-  search: channelSearch.value.trim(),
-  kind: 'streamer',
-  page: 1,
-  take: PICK_SIZE,
-}));
+const { options: channelOptions, settled: channelsSettled } = useChannelPickSearch(channelSearch);
 
 const operatorOptions = computed<AuditPickerOption[]>(() =>
   (operatorFound.data.value?.data ?? []).map((person) => ({
@@ -76,16 +72,6 @@ const operatorOptions = computed<AuditPickerOption[]>(() =>
     name: person.displayName,
     hint: person.login,
   }) as const satisfies AuditPickerOption),
-);
-const channelOptions = computed<AuditPickerOption[]>(() =>
-  (channelFound.data.value?.data ?? []).flatMap(({ channel }) =>
-    channel === null
-      ? []
-      : [{
-        id: channel.broadcasterId,
-        name: channel.name,
-        hint: channel.status,
-      } as const satisfies AuditPickerOption]),
 );
 
 function pickOperator(option: AuditPickerOption | null): void {
@@ -165,7 +151,7 @@ function changeOutcome(value: AcceptableValue): void {
           v-model:search="channelSearch"
           :picked="filters.targetBroadcasterId === '' ? '' : channelName"
           :options="channelOptions"
-          :settled="channelFound.isSuccess.value"
+          :settled="channelsSettled"
           :placeholder="$t('dashboard.admin.audit.filters.tenantHint')"
           :clear-label="$t('dashboard.admin.audit.filters.tenantClear')"
           :none-text="$t('dashboard.admin.audit.filters.tenantNone')"

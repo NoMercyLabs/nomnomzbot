@@ -33,6 +33,7 @@
           "connections": "Koppelingen",
           "moderation": "Moderatie",
           "dispatch": "Verzending",
+          "eventsub": "Twitch-events",
           "billing": "Facturatie",
           "people": "Mensen",
           "notices": "Berichten",
@@ -162,6 +163,28 @@
             "outcome": "Uitkomst",
             "reason": "Reden",
             "note": "Notitie"
+          }
+        },
+        "eventsub": {
+          "title": "Twitch-eventabonnementen",
+          "description": "De events die dit kanaal door Twitch naar de bot laat sturen, met de status van elk.",
+          "empty": "Dit kanaal heeft nog geen eventabonnement.",
+          "error": "De eventabonnementen konden niet laden.",
+          "none": "-",
+          "columns": {
+            "event": "Event",
+            "state": "Status",
+            "transport": "Verbindingstype",
+            "error": "Fout",
+            "updated": "Laatst gewijzigd"
+          },
+          "state": {
+            "pending": "Wachten",
+            "enabled": "Aan",
+            "active": "Aan",
+            "failed": "Mislukt",
+            "revoked": "Ingetrokken door Twitch",
+            "off": "Uit"
           }
         },
         "dispatch": {
@@ -1306,6 +1329,10 @@
           "bot": {
             "name": "Twitch-botaccount",
             "meaning": "Of het botaccount is ingelogd en in de chat kan praten."
+          },
+          "disk": {
+            "name": "Schijfruimte",
+            "meaning": "Of de schijf met de gegevens van de bot nog genoeg vrije ruimte heeft."
           }
         },
         "process": {
@@ -1685,8 +1712,8 @@
         "error": "De platformcijfers konden niet laden.",
         "channels": "Kanalen",
         "channelsContext": "Alle kanalen op deze installatie",
-        "active": "Actieve kanalen",
-        "activeContext": "Kanalen in goede staat",
+        "active": "Live kanalen",
+        "activeContext": "Nu aan het streamen",
         "users": "Gebruikers",
         "usersContext": "Iedereen die de bot kent",
         "system": "Systeem",

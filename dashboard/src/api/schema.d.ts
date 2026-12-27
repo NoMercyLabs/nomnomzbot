@@ -2195,8 +2195,9 @@ export interface paths {
         };
         /**
          * The requested sections of one channel. sections is a comma-separated list of section
-         *     keys (`summary`, `runs`; all when omitted); an unknown key is a 400 naming it. The run list
-         *     takes the channel run history's options: `page`, `pageSize`, `failuresOnly` and
+         *     keys (`connections`, `dispatch`, `eventsub`, `moderation`, `runs`,
+         *     `summary`, `tts`; all when omitted); an unknown key is a 400 naming it. The run list takes
+         *     the channel run history's options: `page`, `pageSize`, `failuresOnly` and
          *     `pipelineId`.
          */
         get: {

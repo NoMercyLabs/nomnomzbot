@@ -60,6 +60,13 @@ const tenant = {
   },
 };
 
+// A channel far down the registry: only a server search by name reaches it.
+const farTenant = {
+  ...tenant,
+  userId: 'u101',
+  channel: { ...tenant.channel, broadcasterId: 'b101', name: 'Zulu' },
+};
+
 const past = {
   id: 7,
   principalId: 'p1',
@@ -91,8 +98,11 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/eventstore/projections'))
         return { data: { data: [projection] }, response: { status: 200, ok: true } };
 
-      if (path.endsWith('/admin/tenants'))
-        return { data: { data: [tenant] }, response: { status: 200, ok: true } };
+      if (path.endsWith('/admin/tenants')) {
+        const found = options?.params?.query?.search === 'zulu' ? farTenant : tenant;
+
+        return { data: { data: [found] }, response: { status: 200, ok: true } };
+      }
 
       return { data: { data: [past] }, response: { status: 200, ok: true } };
     },
@@ -181,7 +191,7 @@ async function set(selector: string, value: string): Promise<void> {
   await settle();
 }
 
-// The channel list is a searchable combobox (click opens it); the other two are the design-system Select.
+// The other two choices are the design-system Select; the channel is found by name.
 async function openChoice(selector: string): Promise<void> {
   Element.prototype.hasPointerCapture = (): boolean => false;
   Element.prototype.releasePointerCapture = (): void => undefined;
@@ -222,8 +232,21 @@ async function choose(selector: string, value: string): Promise<void> {
   await settle();
 }
 
-async function chooseScope(): Promise<void> {
-  await choose('[data-tenant]', 'b1');
+const channelOption = (): HTMLElement =>
+  document.body.querySelector<HTMLElement>('[data-tenant] [data-picker-option]')!;
+
+async function searchChannel(term: string): Promise<void> {
+  await set('[data-tenant] [data-picker-search]', term);
+}
+
+async function pickChannel(term: string): Promise<void> {
+  await searchChannel(term);
+  channelOption().click();
+  await settle();
+}
+
+async function chooseScope(channelTerm: string = 'alpha'): Promise<void> {
+  await pickChannel(channelTerm);
   await choose('[data-projection]', 'chat-history');
   await set('[data-from]', '2026-10-17T10:00');
   await set('[data-to]', '2026-10-17T11:00');
@@ -245,26 +268,28 @@ describe('AdminEventReplayView', () => {
 
     document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
     await settle();
-    await openChoice('[data-tenant]');
+    await searchChannel('alpha');
 
-    const tenants = [...document.body.querySelectorAll('[data-option]')];
-
-    expect(tenants.map((node) => node.textContent?.trim())).toContain('Alpha');
+    expect(channelOption().textContent).toContain('Alpha');
   });
 
   it('asks the tenants list for streamers only and labels each by its channel name', async () => {
     await open();
+    await searchChannel('alpha');
 
-    const list = calls.find((call) => call.method === 'GET' && call.path.endsWith('/admin/tenants'))!;
+    const list = calls.filter((call) => call.path.endsWith('/admin/tenants')).at(-1)!;
 
-    expect(list.options?.params?.query).toMatchObject({ kind: 'streamer', Take: 100 });
+    expect(list.options?.params?.query).toMatchObject({ kind: 'streamer', search: 'alpha' });
+    expect(channelOption().textContent).toContain('Alpha');
+    expect(channelOption().textContent).not.toContain('Alpha Person');
+  });
 
-    await openChoice('[data-tenant]');
+  it('finds a channel past the first hundred by name and counts the replay on that one', async () => {
+    await open();
+    await chooseScope('zulu');
+    await preview();
 
-    const labels = [...document.body.querySelectorAll('[data-option]')].map((node) => node.textContent?.trim());
-
-    expect(labels).toContain('Alpha');
-    expect(labels).not.toContain('Alpha Person');
+    expect(posts()[0]!.options?.body).toMatchObject({ broadcasterId: 'b101' });
   });
 
   it('offers only the event types the chosen projection subscribes to', async () => {
@@ -390,7 +415,7 @@ describe('AdminEventReplayView', () => {
       expect(field(hook).className).toContain('w-full');
     }
 
-    expect(field('[data-tenant]').className).toContain('border-input');
+    expect(field('[data-tenant] [data-picker-search]').className).toContain('border-input');
   });
 
   it('sets the five scope fields in one even grid, at the panel title inset, with the shared label and the shared date input', async () => {

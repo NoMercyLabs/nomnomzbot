@@ -95,6 +95,17 @@ public sealed class AdminServiceHealthTests
     }
 
     [Fact]
+    public async Task The_overview_reports_the_probed_verdict_and_never_a_fixed_healthy()
+    {
+        AdminService sut = Build(HealthStatus.Unhealthy, botReady: true);
+
+        Result<AdminStatsDto> result = await sut.GetStatsAsync();
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Value.SystemStatus.Should().Be("unhealthy");
+    }
+
+    [Fact]
     public async Task Health_reports_the_informational_version_that_names_the_build()
     {
         AdminService sut = Build(HealthStatus.Healthy, botReady: true);
