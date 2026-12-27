@@ -21,7 +21,9 @@ import {
   type AdminScheduledJob,
 } from '@/api/adminActivity';
 import { ApiError } from '@/api/errors';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import { usePanelState } from '@/composables/usePanelState';
+import { useQuestion } from '@/composables/useQuestion';
 
 import AdminCollectionPage from './components/AdminCollectionPage.vue';
 import ScheduledJobsTable from './components/ScheduledJobsTable.vue';
@@ -55,11 +57,23 @@ const count = computed<string | undefined>(() =>
     ? t('dashboard.admin.scheduledJobs.count', { count: total.value })
     : undefined);
 
-function retryOne(id: string): void {
-  retry.mutate(id, {
-    onSuccess: () => toast.success(t('dashboard.admin.scheduledJobs.retried')),
-    onError: (error: Error) =>
-      toast.error(t('dashboard.admin.scheduledJobs.retryError', { reason: error.message })),
+const { subject: retrying, asking, ask } = useQuestion<AdminScheduledJob>();
+
+const question = computed<string>(() =>
+  t('dashboard.admin.scheduledJobs.retryTitle', {
+    pipeline: retrying.value?.pipelineName ?? '',
+    channel: retrying.value?.channelDisplayName ?? '',
+  }));
+
+// A refusal shows in the question, which stays open.
+function confirmRetry(): void {
+  if (retrying.value === null) return;
+
+  retry.mutate(retrying.value.id, {
+    onSuccess: () => {
+      asking.value = false;
+      toast.success(t('dashboard.admin.scheduledJobs.retried'));
+    },
   });
 }
 </script>
@@ -79,6 +93,15 @@ function retryOne(id: string): void {
     @next="page += 1"
     @retry="queue.refetch()"
   >
-    <ScheduledJobsTable :rows="rows" :retrying="retry.isPending.value" @retry="retryOne" />
+    <ScheduledJobsTable :rows="rows" :retrying="retry.isPending.value" @retry="ask" />
   </AdminCollectionPage>
+  <ConfirmDialog
+    v-model:open="asking"
+    tone="default"
+    :title="question"
+    :consequences="[$t('dashboard.admin.scheduledJobs.retryConsequence')]"
+    :action="$t('dashboard.admin.scheduledJobs.retryAction')"
+    :pending="retry.isPending.value"
+    @confirm="confirmRetry"
+  />
 </template>

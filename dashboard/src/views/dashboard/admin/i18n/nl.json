@@ -565,7 +565,9 @@
         "none": "Geen",
         "replay": "Opnieuw sturen",
         "replayed": "Levering opnieuw verstuurd als nieuwe poging.",
-        "replayError": "De levering kon niet opnieuw worden verstuurd: {reason}",
+        "replayTitle": "{event} opnieuw naar {endpoint} sturen?",
+        "replayConsequence": "Het eindpunt krijgt hetzelfde bericht nog een keer, als nieuwe poging.",
+        "replayAction": "Levering opnieuw sturen",
         "columns": {
           "endpoint": "Eindpunt",
           "event": "Gebeurtenis",
@@ -782,7 +784,9 @@
         "none": "Geen",
         "retry": "Opnieuw",
         "retried": "Taak opnieuw ingepland als nieuwe run.",
-        "retryError": "De taak kon niet opnieuw worden gestart: {reason}",
+        "retryTitle": "{pipeline} opnieuw uitvoeren voor {channel}?",
+        "retryConsequence": "Elke stap van de pipeline loopt opnieuw in dat kanaal, als nieuwe run.",
+        "retryAction": "Taak opnieuw uitvoeren",
         "columns": {
           "channel": "Kanaal",
           "pipeline": "Pipeline",
@@ -826,17 +830,29 @@
       "billing": {
         "title": "Facturatie",
         "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
+        "priceChange": "De prijs verandert van {from} naar {to}.",
         "tiers": {
           "title": "Niveaus",
           "empty": "Er bestaan nog geen niveaus.",
           "error": "De niveaus konden niet laden.",
           "new": "Nieuw niveau",
           "edit": "Bewerken",
+          "create": "Niveau maken",
           "continue": "Wijzigingen bekijken",
           "key": "Sleutel",
           "name": "Naam",
           "priceCents": "Prijs in centen",
-          "limits": "Limieten, een per regel: sleutel=waarde",
+          "noLimit": "geen limiet",
+          "inBytes": "{name} (bytes)",
+          "inMilliseconds": "{name} (milliseconden)",
+          "limitHelp": "Typ -1 voor geen limiet.",
+          "limitInvalid": "Vul een heel getal in, of -1 voor geen limiet.",
+          "limitAdd": "Limiet toevoegen",
+          "limitPick": "Kies een limiet",
+          "limitRemove": "Limiet {name} weghalen",
+          "limitAdded": "Nieuwe limiet voor {name}: {to}.",
+          "limitChanged": "{name} verandert van {from} naar {to}.",
+          "limitRemoved": "De limiet voor {name} gaat weg (die was: {from}). Dit niveau heeft er dan geen limiet meer voor.",
           "public": "Zichtbaar op de openbare prijspagina",
           "private": "Privé",
           "confirmTitle": "Dit niveau opslaan?",
@@ -915,7 +931,9 @@
           "currency": "Valuta",
           "priceInput": "Prijs per batch in kleinste eenheden",
           "batch": "Batchgrootte",
-          "price": "{price} {currency} per {batch}"
+          "price": "{price} per {batch}",
+          "firstPrice": "Dit is de eerste prijs van deze eenheid: {price}.",
+          "confirmTitle": "De prijs van {unit} opslaan?"
         }
       },
       "tenantUsage": {
@@ -1687,7 +1705,13 @@
         "overrideExpires": "Eindigt {when}",
         "overrideDelete": "Override van {channel} verwijderen",
         "overrideRemoved": "Override verwijderd.",
-        "overrideRemoveError": "De override kon niet worden verwijderd: {reason}",
+        "overrideRemoveTitle": "De override van {flag} voor {channel} verwijderen?",
+        "overrideRemoveConsequence": "Het kanaal volgt meteen weer de stand van de vlag zelf.",
+        "overrideRemoveAction": "Override verwijderen",
+        "overrideOnTitle": "{flag} aan forceren voor {channel}?",
+        "overrideOffTitle": "{flag} uit forceren voor {channel}?",
+        "overrideLasts": "Dit blijft tot je de override verwijdert.",
+        "overrideReplaces": "Dit vervangt de override die het kanaal nu heeft.",
         "overrideFields": {
           "channel": "Kanaal-ID",
           "enabled": "Vlag aan forceren voor dit kanaal",
@@ -1695,8 +1719,7 @@
           "expiresAt": "Eindigt op"
         },
         "overrideSave": "Override opslaan",
-        "overrideSaved": "Override opgeslagen.",
-        "overrideSaveError": "De override kon niet worden opgeslagen: {reason}"
+        "overrideSaved": "Override opgeslagen."
       },
       "providers": {
         "title": "Providers",

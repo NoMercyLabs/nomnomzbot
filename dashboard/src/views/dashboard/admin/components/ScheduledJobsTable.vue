@@ -36,7 +36,8 @@ type JobSort = 'due' | 'channel' | 'state';
 
 const props = defineProps<{ rows: readonly AdminScheduledJob[]; retrying: boolean }>();
 
-defineEmits<{ retry: [id: string] }>();
+// The page asks first, and its question names the job, so it gets the whole row.
+defineEmits<{ retry: [job: AdminScheduledJob] }>();
 
 const { t } = useI18n();
 
@@ -115,7 +116,7 @@ function stamp(value: string | null | undefined): string {
             variant="outline"
             size="sm"
             :disabled="retrying"
-            @click="$emit('retry', row.id)"
+            @click="$emit('retry', row)"
           >
             {{ $t("dashboard.admin.scheduledJobs.retry") }}
           </Button>

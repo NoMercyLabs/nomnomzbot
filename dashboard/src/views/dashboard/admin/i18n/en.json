@@ -565,7 +565,9 @@
         "none": "None",
         "replay": "Replay",
         "replayed": "Delivery replayed as a new attempt.",
-        "replayError": "The delivery could not be replayed: {reason}",
+        "replayTitle": "Send {event} to {endpoint} again?",
+        "replayConsequence": "The endpoint gets the same message one more time, as a new attempt.",
+        "replayAction": "Replay delivery",
         "columns": {
           "endpoint": "Endpoint",
           "event": "Event",
@@ -782,7 +784,9 @@
         "none": "None",
         "retry": "Retry",
         "retried": "Job queued again as a new run.",
-        "retryError": "The job could not be retried: {reason}",
+        "retryTitle": "Run {pipeline} again for {channel}?",
+        "retryConsequence": "Every step of the pipeline runs again in that channel, as a new run.",
+        "retryAction": "Run job again",
         "columns": {
           "channel": "Channel",
           "pipeline": "Pipeline",
@@ -826,17 +830,29 @@
       "billing": {
         "title": "Billing",
         "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free.",
+        "priceChange": "The price changes from {from} to {to}.",
         "tiers": {
           "title": "Tiers",
           "empty": "No tiers exist yet.",
           "error": "The tiers could not load.",
           "new": "New tier",
           "edit": "Edit",
+          "create": "Create tier",
           "continue": "Review changes",
           "key": "Key",
           "name": "Name",
           "priceCents": "Price in cents",
-          "limits": "Limits, one per line: key=value",
+          "noLimit": "no limit",
+          "inBytes": "{name} (bytes)",
+          "inMilliseconds": "{name} (milliseconds)",
+          "limitHelp": "Type -1 for no limit.",
+          "limitInvalid": "Enter a whole number, or -1 for no limit.",
+          "limitAdd": "Add a limit",
+          "limitPick": "Pick a limit",
+          "limitRemove": "Remove the limit {name}",
+          "limitAdded": "New limit for {name}: {to}.",
+          "limitChanged": "{name} changes from {from} to {to}.",
+          "limitRemoved": "The limit for {name} is removed (it was: {from}). This tier then has no limit for it.",
           "public": "Shown on the public pricing page",
           "private": "Private",
           "confirmTitle": "Save this tier?",
@@ -915,7 +931,9 @@
           "currency": "Currency",
           "priceInput": "Price per batch in minor units",
           "batch": "Batch size",
-          "price": "{price} {currency} per {batch}"
+          "price": "{price} per {batch}",
+          "firstPrice": "This is the first price of this unit: {price}.",
+          "confirmTitle": "Save the price of {unit}?"
         }
       },
       "tenantUsage": {
@@ -1687,7 +1705,13 @@
         "overrideExpires": "Ends {when}",
         "overrideDelete": "Remove override for {channel}",
         "overrideRemoved": "Override removed.",
-        "overrideRemoveError": "The override could not be removed: {reason}",
+        "overrideRemoveTitle": "Remove the {flag} override for {channel}?",
+        "overrideRemoveConsequence": "The channel follows the flag's own state again at once.",
+        "overrideRemoveAction": "Remove override",
+        "overrideOnTitle": "Force {flag} on for {channel}?",
+        "overrideOffTitle": "Force {flag} off for {channel}?",
+        "overrideLasts": "It stays until you remove the override.",
+        "overrideReplaces": "It replaces the override this channel has now.",
         "overrideFields": {
           "channel": "Channel ID",
           "enabled": "Force the flag on for this channel",
@@ -1695,8 +1719,7 @@
           "expiresAt": "Ends at"
         },
         "overrideSave": "Save override",
-        "overrideSaved": "Override saved.",
-        "overrideSaveError": "The override could not be saved: {reason}"
+        "overrideSaved": "Override saved."
       },
       "providers": {
         "title": "Providers",

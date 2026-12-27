@@ -20,6 +20,7 @@ import {
   useSetFlagOverride,
   type FeatureFlagOverride,
 } from '@/api/adminFeatureFlags';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import ListSort from '@/components/layout/ListSort.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -33,6 +34,7 @@ import { Input } from '@/components/ui/input';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { useQuestion } from '@/composables/useQuestion';
 import { useTime } from '@/composables/useTime';
 
 const props = defineProps<{ flagKey: string }>();
@@ -75,18 +77,6 @@ const enabled = ref(false);
 const reason = ref('');
 const expiresAt = ref('');
 
-function say(key: string): () => void {
-  return () => {
-    toast.success(t(`dashboard.admin.featureFlags.${key}`));
-  };
-}
-
-function refuse(key: string): (error: Error) => void {
-  return (error) => {
-    toast.error(t(`dashboard.admin.featureFlags.${key}`, { reason: error.message }));
-  };
-}
-
 function empty(): void {
   channel.value = '';
   enabled.value = false;
@@ -94,7 +84,36 @@ function empty(): void {
   expiresAt.value = '';
 }
 
-function submit(): void {
+const askingSave = ref(false);
+const { subject: removing, asking: askingRemove, ask: askRemove } = useQuestion<FeatureFlagOverride>();
+
+// The override the typed channel already has on this flag; saving replaces it.
+const replaced = computed(() =>
+  rows.value.find((entry) => entry.broadcasterId === channel.value.trim()));
+
+const saveQuestion = computed<string>(() => {
+  const words = {
+    flag: props.flagKey,
+    channel: replaced.value?.channelName ?? channel.value.trim(),
+  };
+
+  return enabled.value
+    ? t('dashboard.admin.featureFlags.overrideOnTitle', words)
+    : t('dashboard.admin.featureFlags.overrideOffTitle', words);
+});
+
+const saveConsequences = computed<string[]>(() => {
+  const lasts = expiresAt.value === ''
+    ? t('dashboard.admin.featureFlags.overrideLasts')
+    : t('dashboard.admin.featureFlags.overrideExpires', { when: time.dateTime(expiresAt.value) });
+
+  return replaced.value === undefined
+    ? [lasts]
+    : [lasts, t('dashboard.admin.featureFlags.overrideReplaces')];
+});
+
+// Both questions show a refusal themselves and stay open.
+function confirmSave(): void {
   const body = {
     isEnabled: enabled.value,
     reason: reason.value.trim() || null,
@@ -111,19 +130,25 @@ function submit(): void {
     },
     {
       onSuccess: () => {
-        say('overrideSaved')();
+        askingSave.value = false;
+        toast.success(t('dashboard.admin.featureFlags.overrideSaved'));
         empty();
       },
-      onError: refuse('overrideSaveError'),
     },
   );
 }
 
-function drop(entry: FeatureFlagOverride): void {
-  remove.mutate(
-    { flagKey: entry.flagKey, broadcasterId: entry.broadcasterId },
-    { onSuccess: say('overrideRemoved'), onError: refuse('overrideRemoveError') },
-  );
+function confirmRemove(): void {
+  if (removing.value === null) return;
+
+  const { flagKey, broadcasterId } = removing.value;
+
+  remove.mutate({ flagKey, broadcasterId }, {
+    onSuccess: () => {
+      askingRemove.value = false;
+      toast.success(t('dashboard.admin.featureFlags.overrideRemoved'));
+    },
+  });
 }
 
 function whenOf(entry: FeatureFlagOverride): string {
@@ -165,7 +190,7 @@ function whenOf(entry: FeatureFlagOverride): string {
             :editable="false"
             :edit-label="$t('dashboard.admin.featureFlags.overrideDelete', { channel: entry.channelName })"
             :delete-label="$t('dashboard.admin.featureFlags.overrideDelete', { channel: entry.channelName })"
-            @delete="drop(entry)"
+            @delete="askRemove(entry)"
           />
         </template>
       </SummaryRow>
@@ -175,7 +200,7 @@ function whenOf(entry: FeatureFlagOverride): string {
     v-if="can('featureflag:write')"
     data-override-form
     class="grid gap-4"
-    @submit.prevent="submit"
+    @submit.prevent="askingSave = channel.trim() !== ''"
   >
     <Field>
       <FieldLabel :for="`${base}-channel`">
@@ -215,4 +240,21 @@ function whenOf(entry: FeatureFlagOverride): string {
       {{ $t('dashboard.admin.featureFlags.overrideSave') }}
     </Button>
   </form>
+  <ConfirmDialog
+    v-model:open="askingSave"
+    tone="default"
+    :title="saveQuestion"
+    :consequences="saveConsequences"
+    :action="$t('dashboard.admin.featureFlags.overrideSave')"
+    :pending="save.isPending.value"
+    @confirm="confirmSave"
+  />
+  <ConfirmDialog
+    v-model:open="askingRemove"
+    :title="$t('dashboard.admin.featureFlags.overrideRemoveTitle', { flag: flagKey, channel: removing?.channelName ?? '' })"
+    :consequences="[$t('dashboard.admin.featureFlags.overrideRemoveConsequence')]"
+    :action="$t('dashboard.admin.featureFlags.overrideRemoveAction')"
+    :pending="remove.isPending.value"
+    @confirm="confirmRemove"
+  />
 </template>

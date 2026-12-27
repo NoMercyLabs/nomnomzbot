@@ -35,7 +35,8 @@ type DeliverySort = 'sent' | 'endpoint' | 'status' | 'attempt';
 
 const props = defineProps<{ rows: readonly AdminWebhookDelivery[]; replaying: boolean }>();
 
-defineEmits<{ replay: [id: number] }>();
+// The page asks first, and its question names the delivery, so it gets the whole row.
+defineEmits<{ replay: [delivery: AdminWebhookDelivery] }>();
 
 const { t } = useI18n();
 const { can } = usePlatformCan();
@@ -120,7 +121,7 @@ function duration(value: AdminWebhookDelivery['durationMs']): string {
             variant="outline"
             size="sm"
             :disabled="replaying"
-            @click="$emit('replay', Number(row.id))"
+            @click="$emit('replay', row)"
           >
             {{ $t('dashboard.admin.webhookDeliveries.replay') }}
           </Button>

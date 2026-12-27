@@ -214,6 +214,12 @@ describe('AdminScheduledJobsView', () => {
     retryButton(rows()[1]!)!.click();
     await settle();
 
+    expect(text()).toContain('Run Voice swap revert again for Stoney_Eagle?');
+    expect(calls).toHaveLength(0);
+
+    document.body.querySelector<HTMLElement>('[data-confirm-action]')!.click();
+    await settle();
+
     const post = calls.find((call) => call.method === 'POST')!;
 
     expect(post.path).toBe('/api/v{version}/admin/jobs/{taskId}/retry');
