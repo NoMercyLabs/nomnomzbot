@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform.Templating.Helpers.People;
 
 namespace NomNomzBot.Infrastructure.Discord;
 
@@ -23,6 +24,7 @@ namespace NomNomzBot.Infrastructure.Discord;
 /// </summary>
 internal static class DiscordChannelLinks
 {
+    public const string ChannelPlatform = "channel.platform";
     public const string ChannelUrl = "channel.url";
     public const string StreamUrl = "stream.url";
     public const string ChannelLogin = "channel.login";
@@ -47,7 +49,12 @@ internal static class DiscordChannelLinks
 
         ChannelLinkRow? channel = await db
             .Channels.Where(c => c.Id == broadcasterId)
-            .Select(c => new ChannelLinkRow(c.Provider, c.NameNormalized, c.OwnerUserId))
+            .Select(c => new ChannelLinkRow(
+                c.Provider,
+                c.NameNormalized,
+                c.ExternalChannelId,
+                c.OwnerUserId
+            ))
             .FirstOrDefaultAsync(ct);
         if (channel is null)
             return values;
@@ -57,7 +64,8 @@ internal static class DiscordChannelLinks
             .Select(u => u.ProfileImageUrl)
             .FirstOrDefaultAsync(ct);
 
-        string url = UrlOf(channel.Provider, channel.Login);
+        string url = UrlOf(channel);
+        values[ChannelPlatform] = PeopleText.PlatformName(channel.Provider);
         values[ChannelUrl] = url;
         values[StreamUrl] = url;
         values[ChannelLogin] = channel.Login;
@@ -67,11 +75,13 @@ internal static class DiscordChannelLinks
     }
 
     /// <summary>The channel page on its platform, or empty when the platform has no public page address.</summary>
-    internal static string UrlOf(string provider, string login) =>
-        provider switch
+    private static string UrlOf(ChannelLinkRow channel) =>
+        channel.Provider switch
         {
-            AuthEnums.Platform.Twitch => $"https://www.twitch.tv/{login}",
-            AuthEnums.Platform.Kick => $"https://kick.com/{login}",
+            AuthEnums.Platform.Twitch => $"https://www.twitch.tv/{channel.Login}",
+            AuthEnums.Platform.Kick => $"https://kick.com/{channel.Login}",
+            AuthEnums.Platform.YouTube when channel.ExternalId.Length > 0 =>
+                $"https://youtube.com/channel/{channel.ExternalId}",
             _ => string.Empty,
         };
 
@@ -84,5 +94,10 @@ internal static class DiscordChannelLinks
             false => string.Empty,
         };
 
-    private sealed record ChannelLinkRow(string Provider, string Login, Guid OwnerUserId);
+    private sealed record ChannelLinkRow(
+        string Provider,
+        string Login,
+        string ExternalId,
+        Guid OwnerUserId
+    );
 }

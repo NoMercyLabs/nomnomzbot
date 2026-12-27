@@ -43,6 +43,9 @@ public class DiscordNotificationDispatch : ITenantScoped
     [MaxLength(50)]
     public string? PostedMessageId { get; set; }
 
+    /// <summary>The text of a go-live post, so a second platform can be added to it. Null for every other trigger.</summary>
+    public string? PostedContent { get; set; }
+
     /// <summary><c>sent</c> | <c>failed</c> | <c>skipped_dupe</c> [VC:enum].</summary>
     [MaxLength(20)]
     public string Status { get; set; } = null!;

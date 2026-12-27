@@ -108,6 +108,52 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
         );
     }
 
+    public async Task<Result> EditMessageAsync(
+        Guid broadcasterId,
+        string channelId,
+        string messageId,
+        string content,
+        string? pingRoleId,
+        CancellationToken ct = default
+    )
+    {
+        Result<string> token = await ResolveBotTokenAsync(broadcasterId, ct);
+        if (token.IsFailure)
+            return token;
+
+        // Only the text is sent: Discord keeps every part a change leaves out.
+        DiscordMessagePayload payload = new(
+            BuildContent(content, pingRoleId),
+            null,
+            BuildAllowedMentions(pingRoleId),
+            null
+        );
+        using HttpRequestMessage request = new(
+            HttpMethod.Patch,
+            $"{DiscordApiBase}/channels/{Uri.EscapeDataString(channelId)}"
+                + $"/messages/{Uri.EscapeDataString(messageId)}"
+        )
+        {
+            Content = JsonContent.Create(payload, options: WireJson),
+        };
+        request.Headers.TryAddWithoutValidation("Authorization", $"Bot {token.Value}");
+
+        try
+        {
+            using HttpResponseMessage response = await _http.SendAsync(request, ct);
+            return response.IsSuccessStatusCode switch
+            {
+                true => Result.Success(),
+                false => await MapPostErrorAsync(response, ct),
+            };
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Discord message change failed (transport).");
+            return Result.Failure("Discord request failed.", "DISCORD_TRANSPORT");
+        }
+    }
+
     /// <summary>
     /// Posts, and when Discord refuses with 403 because a channel overwrite hides or mutes the channel for the
     /// bot, the bot raises its own access there and posts once more, so the streamer never edits channel

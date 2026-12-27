@@ -54,7 +54,7 @@ public sealed class DiscordGoLiveNotificationHandler : IEventHandler<ChannelOnli
 
         // One dispatch per stream session start (the Stream's Guid is not available on this event — the live
         // Stream id is a ULID string — so the session start instant is the dedupe discriminator).
-        string dedupeKey = $"{Trigger}:{@event.StartedAt.UtcDateTime:O}";
+        string dedupeKey = DiscordLivePosts.DedupeKey(@event.Provider, @event.StartedAt);
 
         Dictionary<string, string> templateData = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -81,7 +81,8 @@ public sealed class DiscordGoLiveNotificationHandler : IEventHandler<ChannelOnli
                 dedupeKey,
                 StreamId: null,
                 templateData,
-                LiveSince: @event.StartedAt
+                LiveSince: @event.StartedAt,
+                LiveProvider: @event.Provider
             ),
             cancellationToken
         );

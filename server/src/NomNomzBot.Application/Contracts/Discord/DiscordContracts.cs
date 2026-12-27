@@ -83,7 +83,10 @@ public sealed record DiscordLiveRoleConfigDto(
     bool Enabled,
     bool IsCurrentlyApplied,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    string? LastErrorCode,
+    string? LastError,
+    DateTime? LastErrorAt
 );
 
 // DiscordMemberId is optional: left out, the role goes to the Discord account Discord has linked to the
@@ -181,6 +184,8 @@ public sealed record DiscordNotificationTriggerDto(
 
 // ── Dispatch ────────────────────────────────────────────────────────────────
 
+// LiveProvider is set only by a real stream start: the post then joins the go-live post of the same streamer's
+// other platform when that one is live.
 public sealed record DiscordDispatchRequest(
     Guid BroadcasterId,
     string TriggerType,
@@ -188,7 +193,8 @@ public sealed record DiscordDispatchRequest(
     Guid? StreamId,
     IReadOnlyDictionary<string, string> TemplateData,
     DateTimeOffset? LiveSince = null,
-    Guid? GuildConnectionId = null
+    Guid? GuildConnectionId = null,
+    string? LiveProvider = null
 );
 
 public sealed record DiscordDispatchOutcomeDto(
