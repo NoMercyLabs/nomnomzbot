@@ -15,7 +15,7 @@
 import { useRegisterSW } from 'virtual:pwa-register/vue';
 import { onScopeDispose, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { Router } from 'vue-router';
+import { type Router, START_LOCATION } from 'vue-router';
 import { toast } from 'vue-sonner';
 
 // How often an open tab asks the server whether a new build exists.
@@ -23,6 +23,9 @@ const checkEveryMs = 2 * 60 * 1000;
 
 export function usePwaUpdate(router: Router): void {
   const { t } = useI18n();
+  // A page file that did not load. After a release the old files are gone from the bot, and a tab that is still on
+  // the old build asks for one it never opened before.
+  let missing: Error | null = null;
   const { needRefresh, updateServiceWorker } = useRegisterSW({
     onRegisteredSW(_url, registration) {
       if (!registration) return;
@@ -34,8 +37,29 @@ export function usePwaUpdate(router: Router): void {
           void registration.update();
         }
       });
+
+      // Asks now instead of at the next check, so the toast with Reload comes at once.
+      window.addEventListener('vite:preloadError', () =>
+        void registration.update());
     },
   });
+
+  function onMissingFile(event: VitePreloadErrorEvent): void {
+    missing = event.payload;
+  }
+
+  window.addEventListener('vite:preloadError', onMissingFile);
+  onScopeDispose(() => window.removeEventListener('vite:preloadError', onMissingFile));
+
+  // The person already chose to leave the page, so the new page loads whole, from the new build. Not on the first
+  // page of a tab: that one was just loaded whole, and loading it again would never end.
+  const removeErrorHook = router.onError((error, to, from) => {
+    if (error !== missing || from === START_LOCATION || !navigator.onLine) return;
+
+    window.location.assign(to.fullPath);
+  });
+
+  onScopeDispose(removeErrorHook);
 
   // Global guards run after the pages' own leave guards, so an unsaved-changes prompt still decides first.
   // A page change is another path. An opening menu is a history step on the same path (useBackCloses), and a

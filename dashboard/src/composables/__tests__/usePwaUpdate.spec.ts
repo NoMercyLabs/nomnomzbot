@@ -148,6 +148,50 @@ describe('usePwaUpdate', () => {
     vi.unstubAllGlobals();
   });
 
+  it('opens a page whole when the release took its old file away', async () => {
+    const router = makeRouter();
+
+    await router.push('/a');
+    mountHost(router);
+    const assign = vi.fn<(url: string) => void>();
+
+    vi.stubGlobal('location', { ...window.location, assign });
+
+    await expect(router.push('/gone?x=1')).rejects.toThrow('old file');
+
+    expect(assign).toHaveBeenCalledWith('/gone?x=1');
+    vi.unstubAllGlobals();
+  });
+
+  it('does not load the first page of a tab again and again when its file is missing', async () => {
+    const router = makeRouter();
+
+    mountHost(router);
+    const assign = vi.fn<(url: string) => void>();
+
+    vi.stubGlobal('location', { ...window.location, assign });
+
+    await expect(router.push('/gone')).rejects.toThrow('old file');
+
+    expect(assign).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('does not reload for a page that fails for another reason', async () => {
+    const router = makeRouter();
+
+    await router.push('/a');
+    mountHost(router);
+    const assign = vi.fn<(url: string) => void>();
+
+    vi.stubGlobal('location', { ...window.location, assign });
+
+    await expect(router.push('/broken')).rejects.toThrow('a bug');
+
+    expect(assign).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it('changes pages normally while the running build is the newest', async () => {
     const router = makeRouter();
 
@@ -169,6 +213,19 @@ function makeRouter(): Router {
     routes: [
       { path: '/a', component: page },
       { path: '/b', component: page },
+      { path: '/gone', component: missingFile },
+      { path: '/broken', component: () => Promise.reject(new Error('a bug')) },
     ],
   });
+}
+
+// What Vite does when a page file does not load: it says so on the window and then throws the same error.
+function missingFile(): Promise<never> {
+  const payload = new Error('old file');
+
+  const failed = Object.assign(new Event('vite:preloadError'), { payload });
+
+  window.dispatchEvent(failed);
+
+  return Promise.reject(payload);
 }

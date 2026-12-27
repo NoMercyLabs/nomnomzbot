@@ -72,10 +72,13 @@ const isLivePath = ({ url }: { url: URL }): boolean =>
 const isEmojiFont = ({ url }: { url: URL }): boolean =>
   url.pathname.startsWith('/assets/noto-color-emoji-');
 
-// The code editor's biggest files (Monaco's API, the Vue language worker, the strict rules): only an author opening the editor
-// needs them, so they are cached on that first use instead of on every install.
+// The code editor's biggest files (Monaco's API, the Vue language worker, the strict rules) have a small cache of
+// their own, so old builds of them do not pile up.
 const isEditorBundle = ({ url }: { url: URL }): boolean =>
   /^\/assets\/(?:editor\.api|vue\.worker|strict-lint\.worker)-/.test(url.pathname);
+
+// A file of the build carries a hash in its name, so a cached one never goes stale.
+const isBuildFile = ({ url }: { url: URL }): boolean => url.pathname.startsWith('/assets/');
 
 const isPage = ({ request }: { request: Request }): boolean => request.mode === 'navigate';
 
@@ -122,22 +125,11 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Only the hashed build files are precached (cache-first; a new hash is a new URL). index.html is
-        // left out on purpose: it names the current hashes, so it is fetched network-first below.
-        globPatterns: ['**/*.{js,css,woff2,png,svg,ico}'],
-        // The color emoji font is 5.8 MB: too big to fetch up front on every install, so it is cached on
-        // first use instead (cache-first; its name carries a hash, so it never goes stale).
-        // The editor's biggest files are cached on first use for the same reason (isEditorBundle).
-        globIgnores: [
-          '**/noto-color-emoji-*',
-          '**/editor.api-*',
-          '**/vue.worker-*',
-          '**/strict-lint.worker-*',
-          // Behind a flag that is off for almost every channel: fetched only when its page opens.
-          '**/VisualEditorView-*',
-          // The OBS setups that page loads (visual-editor/fixtures).
-          '**/{aaoa,jakob,kitte,stoney}-*',
-        ],
+        // Only the start file is fetched ahead: it names every other file, so its hash changes with each build and
+        // tells an open tab that a new one exists. All other files are cached on first use (isBuildFile). Until
+        // 2026-12-27 every file was fetched ahead, so each release cost every browser 586 requests, also one with
+        // only an OBS page open. index.html names the current hashes, so it is fetched network-first below.
+        globPatterns: ['assets/main-*.{js,css}'],
         navigateFallback: null,
         cleanupOutdatedCaches: true,
         runtimeCaching: [
@@ -159,6 +151,15 @@ export default defineConfig({
               cacheName: 'code-editor',
               cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 8 },
+            },
+          },
+          {
+            urlPattern: isBuildFile,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'build-files',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 600, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
           { urlPattern: isPage, handler: 'NetworkFirst', options: { cacheName: 'pages' } },
