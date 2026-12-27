@@ -61,6 +61,7 @@ import { musicMinimums } from './components/boardPanels';
 import HistoryPanel from './components/HistoryPanel.vue';
 import MusicDevicePicker from './components/MusicDevicePicker.vue';
 import MusicPlayerConnect from './components/MusicPlayerConnect.vue';
+import MusicPlayerProblem from './components/MusicPlayerProblem.vue';
 import NowPlayingCard from './components/NowPlayingCard.vue';
 import PlayerButtonPicker from './components/PlayerButtonPicker.vue';
 import PlayerButtons from './components/PlayerButtons.vue';
@@ -278,6 +279,7 @@ const span = layout.span;
       </Button>
     </template>
   </PageHeader>
+  <MusicPlayerProblem />
   <PanelBeside>
     <BoardGrid ref="board" :panels="panels" :board="layout" :rows="2">
       <BoardCell panel="now" :span="span" fit>
@@ -464,6 +466,7 @@ const span = layout.span;
                   {{ $t("dashboard.music.queue.next") }}
                 </Button>
                 <Button
+                  v-if="canModerateQueue"
                   variant="ghost"
                   size="icon-sm"
                   :aria-label="$t('dashboard.music.queue.remove', { title: item.trackName })"

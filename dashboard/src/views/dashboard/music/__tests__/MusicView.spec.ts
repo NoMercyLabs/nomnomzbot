@@ -448,6 +448,22 @@ describe('MusicView', () => {
     expect(panel('Request queue').querySelector('[data-toggle-requests]')).toBeNull();
   });
 
+  it('gives someone who may only view no remove button on a queue row', async () => {
+    heldActionKeys = ['music:queue:view'];
+    queue = [{ ...track(1, 'Video', 'Channel', 'ifillz'), waitsForMusicPlayer: true }];
+
+    await open();
+
+    expect(panel('Request queue').querySelector('[aria-label="Remove Video"]')).toBeNull();
+  });
+
+  // The switch refuses new requests; what already plays or waits keeps playing (MusicService).
+  it('says the Playback switch stops new song requests, not the music', () => {
+    expect(en.dashboard.music.playback.help).toBe(
+      'Turn this off to stop new song requests. The music and the queue keep playing.',
+    );
+  });
+
   it('pauses a playing track and offers Play for a paused one', async () => {
     await open();
 
@@ -744,7 +760,6 @@ describe('MusicView', () => {
 
     expect(document.body.querySelector('[data-music-menu]')).toBeNull();
     expect(playback?.textContent).toContain('Playback');
-    expect(playback?.textContent).not.toContain('request');
     expect(toggle?.getAttribute('aria-checked')).toBe('true');
     toggle!.click();
     await settle();
@@ -813,6 +828,34 @@ describe('MusicView waiting requests', () => {
     buttonIn(rows[0]!.parentElement!, 'Connect').click();
     await settle();
     expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Music Player');
+  });
+
+  it('says why the Music Player in OBS cannot play when it reported that', async () => {
+    const lastRuntimeError =
+      'OBS blocks the sound of the Music Player. Turn on "Control audio via OBS", then refresh this source.';
+    const blocked = { ...musicPlayer, widget: { ...musicPlayer.widget, lastRuntimeError } };
+
+    answers['/overlays/required'] = () => ok([blocked]);
+    // An empty queue hides a panel's body; the warning stays on the page.
+    queue = [];
+
+    await open();
+    await settle();
+
+    const notice = document.body.querySelector('[data-music-player-problem]');
+
+    expect(notice?.textContent).toContain('The Music Player in OBS cannot play');
+
+    expect(notice?.textContent).toContain(
+      'OBS blocks its sound. Turn on "Control audio via OBS" on the source, then refresh the source.',
+    );
+  });
+
+  it('shows no Music Player warning while it reported no fault', async () => {
+    await open();
+    await settle();
+
+    expect(document.body.querySelector('[data-music-player-problem]')).toBeNull();
   });
 
   it('says Spotify has no active device when the server names that reason', async () => {

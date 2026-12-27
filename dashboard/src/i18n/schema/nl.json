@@ -4208,6 +4208,7 @@
     "pick_variable": "Keuze opslaan in variabele (optioneel)",
     "pipeline": "Pijplijn",
     "playlist_id": "Afspeellijst-ID",
+    "positionSeconds": "Positie (seconden)",
     "query": "Zoekopdracht",
     "quote_number": "Citaatnummer",
     "reason": "Reden",
@@ -4260,11 +4261,14 @@
     "SexualThemes": "Seksuele thema's",
     "ViolentGraphic": "Gewelddadige of schokkende scènes",
     "contain": "Heel plaatje",
+    "context": "Afspeellijst of album",
     "cover": "Vullen en bijsnijden",
     "fade": "Vervagen",
     "fill": "Uitrekken",
     "none": "Geen",
+    "off": "Uit",
     "pop": "Pop",
-    "slide_up": "Omhoog schuiven"
+    "slide_up": "Omhoog schuiven",
+    "track": "Dit nummer"
   }
 }
