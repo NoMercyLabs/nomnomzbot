@@ -14,11 +14,14 @@ import Cross from '~icons/nnz/cross';
 import { computed, ref } from 'vue';
 
 import { useViewerSearch, type ViewerOption } from '@/api/community';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PlatformMark from '@/components/layout/PlatformMark.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
+import { Spinner } from '@/components/ui/spinner';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePanelState } from '@/composables/usePanelState';
 import { personKey } from '@/lib/person';
 
 defineProps<{ picked: ViewerOption | null; label: string }>();
@@ -28,9 +31,13 @@ const emit = defineEmits<{ pick: [person: ViewerOption | null] }>();
 const { channelId } = useCurrentChannel();
 const search = ref('');
 const found = useViewerSearch(channelId, search);
-const listOpen = computed<boolean>(
-  () => search.value.trim() !== '' && (found.data.value?.length ?? 0) > 0,
-);
+const state = usePanelState(found, (list: ViewerOption[]) =>
+  list.length === 0);
+const people = computed<ViewerOption[]>(() =>
+  state.value === 'ready'
+    ? found.data.value ?? []
+    : []);
+const listOpen = computed<boolean>(() => search.value.trim() !== '');
 
 function choose(person: ViewerOption): void {
   search.value = '';
@@ -59,8 +66,35 @@ function choose(person: ViewerOption): void {
         class="max-h-56 w-(--reka-popover-trigger-width) min-w-64 gap-0 overflow-auto p-1"
         @open-auto-focus.prevent
       >
+        <p
+          v-if="state === 'loading'"
+          role="status"
+          data-person-searching
+          class="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground"
+        >
+          <Spinner aria-hidden="true" />
+          {{ $t('dashboard.settings.permissions.person.searching') }}
+        </p>
+        <InlineNotice
+          v-else-if="state === 'error'"
+          data-person-failed
+          tone="error"
+          compact
+          class="px-2 py-1.5"
+          :on-retry="() => void found.refetch()"
+        >
+          {{ $t('dashboard.settings.permissions.person.failed') }}
+        </InlineNotice>
+        <p
+          v-else-if="state === 'empty'"
+          role="status"
+          data-person-none
+          class="px-2 py-1.5 text-sm text-muted-foreground"
+        >
+          {{ $t('dashboard.settings.permissions.person.none') }}
+        </p>
         <button
-          v-for="person in found.data.value"
+          v-for="person in people"
           :key="personKey(person)"
           type="button"
           data-person-option

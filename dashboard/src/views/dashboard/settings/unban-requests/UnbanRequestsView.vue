@@ -9,13 +9,12 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The pending unban requests, read live from Twitch. Deny is quiet and instant. Approve lifts the ban, which the
-// dashboard cannot take back, so it asks once more in the row before it acts.
+// The pending unban requests, read live from Twitch. Twitch closes a request with the answer and takes no second
+// one, so Approve and Deny both ask first and name the person.
 import { computed, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { toast } from 'vue-sonner';
 
 import { useResolveUnbanRequest, useUnbanRequests, type UnbanRequest } from '@/api/unbanRequests';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import OwnPermissionNotice from '@/components/layout/OwnPermissionNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -30,7 +29,6 @@ import { ownPermissionOf } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
-const { t } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const time = useTime();
@@ -42,8 +40,19 @@ const state = usePanelState(requests, (list: UnbanRequest[]) =>
 const missing = computed(() =>
   ownPermissionOf(requests.error.value));
 
-// The one row that waits for the second press of Approve.
-const confirming = ref<string | null>(null);
+type Answer = 'approve' | 'deny';
+type Asked = {
+  id: string;
+  name: string;
+  answer: Answer;
+};
+
+const askOpen = ref(false);
+const asked = ref<Asked>({
+  id: '',
+  name: '',
+  answer: 'approve',
+});
 
 // What the moderator typed for each request; it goes to Twitch with Approve or Deny.
 const reasons = ref<Record<string, string>>({});
@@ -52,19 +61,30 @@ function detailOf(request: UnbanRequest): string {
   return `${request.text} · ${time.relative(request.createdAt)}`;
 }
 
-function settle(request: UnbanRequest, approve: boolean): void {
-  confirming.value = null;
-
-  const note = reasons.value[request.id]?.trim();
-
-  const answer = {
+function ask(request: UnbanRequest, answer: Answer): void {
+  asked.value = {
     id: request.id,
-    approve,
-    note,
+    name: request.userName,
+    answer,
   };
 
-  resolve.mutate(answer, {
-    onError: () => toast.error(t('dashboard.settings.unbanRequests.error', { name: request.userName })),
+  askOpen.value = true;
+}
+
+// A refused answer leaves the question open with the reason on it, and the typed reason stays in the row.
+function settle(): void {
+  const { id, answer } = asked.value;
+
+  const resolution = {
+    id,
+    approve: answer === 'approve',
+    note: reasons.value[id]?.trim(),
+  };
+
+  resolve.mutate(resolution, {
+    onSuccess: () => {
+      askOpen.value = false;
+    },
   });
 }
 </script>
@@ -102,22 +122,11 @@ function settle(request: UnbanRequest, approve: boolean): void {
               />
             </div>
             <Button
-              v-if="confirming === request.id"
-              variant="outline"
-              size="sm"
-              :data-request-confirm="request.id"
-              :disabled="resolve.isPending.value"
-              @click="settle(request, true)"
-            >
-              {{ $t("dashboard.settings.unbanRequests.confirm") }}
-            </Button>
-            <Button
-              v-else
               variant="outline"
               size="sm"
               :data-request-approve="request.id"
               :disabled="resolve.isPending.value"
-              @click="confirming = request.id"
+              @click="ask(request, 'approve')"
             >
               {{ $t("dashboard.settings.unbanRequests.approve") }}
             </Button>
@@ -126,7 +135,7 @@ function settle(request: UnbanRequest, approve: boolean): void {
               size="sm"
               :data-request-deny="request.id"
               :disabled="resolve.isPending.value"
-              @click="settle(request, false)"
+              @click="ask(request, 'deny')"
             >
               {{ $t("dashboard.settings.unbanRequests.deny") }}
             </Button>
@@ -134,5 +143,18 @@ function settle(request: UnbanRequest, approve: boolean): void {
         </SummaryRow>
       </RowGroup>
     </PanelCard>
+    <ConfirmDialog
+      v-model:open="askOpen"
+      tone="default"
+      :title="$t(`dashboard.settings.unbanRequests.ask.${asked.answer}.title`, {
+        name: asked.name,
+      })"
+      :description="$t(`dashboard.settings.unbanRequests.ask.${asked.answer}.effect`, {
+        name: asked.name,
+      })"
+      :action="$t(`dashboard.settings.unbanRequests.ask.${asked.answer}.action`)"
+      :pending="resolve.isPending.value"
+      @confirm="settle"
+    />
   </SettingsPageFrame>
 </template>
