@@ -7,8 +7,11 @@
       "loading": "Je kanalen opzoeken…",
       "makingChannel": "Je kanaal instellen…",
       "setUp": "Mijn kanaal instellen",
+      "setUpDetail": "Voeg de bot toe en stel hem in op het dashboard.",
       "moderate": "Helpen modereren",
+      "moderateDetail": "Vraag een streamer je toe te voegen en open dan de tools van het kanaal.",
       "watch": "Alleen kijken",
+      "watchDetail": "Bekijk je punten, je statistieken en je nummers in de wachtrij.",
       "alreadyWith": "Ik gebruik NomNomz al met {platform}",
       "alreadyOther": "Ik gebruik NomNomz al met een ander platform",
       "platformsQuestion": "Met welk platform gebruik je NomNomz al?",
@@ -21,7 +24,7 @@
         "explain": "Een streamer voegt je toe op de pagina Mensen van het eigen dashboard. Kopieer deze zin en stuur hem naar de streamer.",
         "sentence": "Hoi! Kun je mij als moderator toevoegen op de pagina Mensen van NomNomz? Mijn naam op {platform} is {login}.",
         "copy": "Zin kopiëren",
-        "waiting": "Deze pagina zoekt vanzelf naar je kanaal.",
+        "waiting": "Zodra je bent toegevoegd, verschijnt het kanaal hier.",
         "found": "Hier kun je helpen:",
         "open": "{channel} openen"
       }

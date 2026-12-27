@@ -28,13 +28,17 @@ import { ApiError } from '@/api/errors';
 import { providersQuery, type LoginProvider } from '@/api/signIn';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import RowGroup from '@/components/layout/RowGroup.vue';
+import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useBackLayer } from '@/composables/useBackCloses';
+import { focusQuietly } from '@/lib/focusReturn';
 
 import HelpModerate from './components/HelpModerate.vue';
 import PublicTaskShell from '../components/PublicTaskShell.vue';
 import PublicWait from '../components/PublicWait.vue';
+import QuietLink from '../components/QuietLink.vue';
 import TaskActions from '../components/TaskActions.vue';
 import DeviceCodePanel from '../login/components/DeviceCodePanel.vue';
 import PlatformButtons from '../login/components/PlatformButtons.vue';
@@ -218,10 +222,15 @@ watch(() => arrival.error.value, (error) => {
   }
 });
 
-const setUpButton = useTemplateRef<InstanceType<typeof Button>>('setUp');
+const choices = useTemplateRef<HTMLElement>('choices');
 
-watch(setUpButton, (button) => {
-  button?.$el?.focus();
+// The page moves this focus, not the person, so no ring shows: on an opening page it reads as an error.
+watch(choices, (shown) => {
+  const setUp = shown?.querySelector<HTMLElement>('[data-action="set-up"]');
+
+  if (setUp) {
+    focusQuietly(setUp);
+  }
 }, { flush: 'post' });
 
 const title = computed<string>(() =>
@@ -231,7 +240,7 @@ const title = computed<string>(() =>
 </script>
 
 <template>
-  <PublicTaskShell :brand="$t('site.login.brand')">
+  <PublicTaskShell :brand="$t('site.login.brand')" align="upper">
     <PanelCard :title="title"
                heading="h1"
                tier="lead"
@@ -259,11 +268,11 @@ const title = computed<string>(() =>
         @cancel="mode = 'choices'"
       />
       <TaskActions v-else-if="mode === 'platforms'">
-        <p class="text-sm">{{ $t('site.welcome.platformsQuestion') }}</p>
+        <p class="text-sm text-balance">{{ $t('site.welcome.platformsQuestion') }}</p>
         <PlatformButtons :providers="otherProviders" :leaving="leaving" @pick="linkWith" />
         <Button variant="ghost" :disabled="locked" @click="mode = 'choices'">{{ $t('site.welcome.back') }}</Button>
       </TaskActions>
-      <div v-else class="flex flex-col gap-4">
+      <div v-else ref="choices" class="flex flex-col gap-4">
         <InlineNotice v-if="problem" tone="error">
           {{ $t(`site.welcome.${problem}`, { platform: platformName }) }}
         </InlineNotice>
@@ -271,41 +280,43 @@ const title = computed<string>(() =>
         <TaskActions>
           <template v-if="choicesShown">
             <p class="text-sm text-balance text-muted-foreground">{{ $t('site.welcome.question') }}</p>
-            <Button ref="setUp"
-                    data-action="set-up"
-                    :disabled="locked"
-                    @click="run('set-up', () => makeChannel(false))"
-            >
-              <Spinner v-if="busy === 'set-up'" />
-              {{ $t('site.welcome.setUp') }}
-            </Button>
-            <Button variant="outline"
-                    data-action="moderate"
-                    :disabled="locked"
-                    @click="mode = 'moderate'"
-            >
-              {{ $t('site.welcome.moderate') }}
-            </Button>
-            <Button variant="outline"
-                    data-action="watch"
-                    :disabled="locked"
-                    @click="run('watch', watchOnly)"
-            >
-              <Spinner v-if="busy === 'watch'" />
-              {{ $t('site.welcome.watch') }}
-            </Button>
-            <Button v-if="otherProviders.length > 0"
-                    variant="ghost"
-                    data-action="other-platform"
-                    :disabled="locked"
-                    @click="useOtherPlatform"
-            >
-              {{
-                otherProviders.length === 1
-                  ? $t('site.welcome.alreadyWith', { platform: otherProviders[0]?.displayName })
-                  : $t('site.welcome.alreadyOther')
-              }}
-            </Button>
+            <RowGroup>
+              <SummaryRow
+                pick
+                main
+                small-end
+                data-action="set-up"
+                :title="$t('site.welcome.setUp')"
+                :detail="$t('site.welcome.setUpDetail')"
+                :chevron="busy !== 'set-up'"
+                :disabled="locked"
+                @click="run('set-up', () => makeChannel(false))"
+              >
+                <template #end><Spinner v-if="busy === 'set-up'" /></template>
+              </SummaryRow>
+              <SummaryRow
+                pick
+                small-end
+                chevron
+                data-action="moderate"
+                :title="$t('site.welcome.moderate')"
+                :detail="$t('site.welcome.moderateDetail')"
+                :disabled="locked"
+                @click="mode = 'moderate'"
+              />
+              <SummaryRow
+                pick
+                small-end
+                data-action="watch"
+                :title="$t('site.welcome.watch')"
+                :detail="$t('site.welcome.watchDetail')"
+                :chevron="busy !== 'watch'"
+                :disabled="locked"
+                @click="run('watch', watchOnly)"
+              >
+                <template #end><Spinner v-if="busy === 'watch'" /></template>
+              </SummaryRow>
+            </RowGroup>
           </template>
           <Button v-if="goOnShown"
                   :variant="choicesShown ? 'outline' : 'default'"
@@ -315,6 +326,18 @@ const title = computed<string>(() =>
           >
             {{ $t('site.welcome.goOn') }}
           </Button>
+          <QuietLink v-if="choicesShown && otherProviders.length > 0"
+                     class="mt-2"
+                     data-action="other-platform"
+                     :disabled="locked"
+                     @click="useOtherPlatform"
+          >
+            {{
+              otherProviders.length === 1
+                ? $t('site.welcome.alreadyWith', { platform: otherProviders[0]?.displayName })
+                : $t('site.welcome.alreadyOther')
+            }}
+          </QuietLink>
         </TaskActions>
       </div>
     </PanelCard>

@@ -29,6 +29,8 @@ const props = withDefaults(
     // A third, smaller line for who or when, under the detail.
     meta?: string;
     pick?: boolean;
+    // The main choice of a short list of picks: the row wears the fill of a main button.
+    main?: boolean;
     // A row that opens something else ends with a chevron.
     chevron?: boolean;
     selected?: boolean;
@@ -45,6 +47,7 @@ const props = withDefaults(
     detail: undefined,
     meta: undefined,
     pick: false,
+    main: false,
     chevron: false,
     selected: false,
     truncate: false,
@@ -113,10 +116,18 @@ const bodyClass = computed<string>(() => {
   if (props.selected)
     return 'bg-accent text-accent-foreground';
 
+  if (props.main)
+    return 'cursor-pointer bg-linear-to-b from-(--kit-pill-from) to-(--kit-pill-to) text-(--kit-ink) ring-1 ring-black/20 ring-inset hover:opacity-90 disabled:pointer-events-none disabled:opacity-65';
+
   return props.pick
-    ? 'cursor-pointer hover:bg-foreground/5'
+    ? 'cursor-pointer hover:bg-foreground/5 disabled:pointer-events-none disabled:opacity-65'
     : '';
 });
+// The muted gray is for the page's own surface; on the light fill of a main row it would be too faint to read.
+const quietTextClass = computed<string>(() =>
+  props.main
+    ? 'text-(--kit-ink)/80'
+    : 'text-muted-foreground');
 </script>
 
 <template>
@@ -140,14 +151,15 @@ const bodyClass = computed<string>(() => {
               class="block w-0 min-w-full text-sm font-medium"
               :class="titleClass"
         ><slot name="title">{{ title }}</slot></span>
-        <span v-if="detail" class="flex w-0 min-w-full items-center gap-2 text-sm text-muted-foreground">
+        <span v-if="detail" class="flex w-0 min-w-full items-center gap-2 text-sm" :class="quietTextClass">
           <slot name="detail-lead" />
           <span :class="detailClass"><TypedLines :text="detail" /></span>
         </span>
         <span
           v-if="meta || $slots.meta"
           data-slot="summary-row-meta"
-          class="block w-0 min-w-full text-xs text-balance text-muted-foreground"
+          class="block w-0 min-w-full text-xs text-balance"
+          :class="quietTextClass"
         ><slot name="meta">{{ meta }}</slot></span>
         <!-- Invisible and without height: it only measures the text, so the row knows the room to keep. -->
         <i
@@ -163,7 +175,8 @@ const bodyClass = computed<string>(() => {
       <ChevronRight
         v-if="chevron"
         data-slot="summary-row-chevron"
-        class="size-4 flex-none text-muted-foreground"
+        class="size-4 flex-none"
+        :class="quietTextClass"
         aria-hidden="true"
       />
     </component>

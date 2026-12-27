@@ -25,7 +25,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useBackLayer } from '@/composables/useBackCloses';
-import { officialOrigin, servedOrigin } from '@/lib/botAddress';
+import { officialOrigin } from '@/lib/botAddress';
 import { returnPath } from '@/router/guard';
 
 import BotChooser from './components/BotChooser.vue';
@@ -33,10 +33,12 @@ import DeviceCodePanel from './components/DeviceCodePanel.vue';
 import PlatformButtons from './components/PlatformButtons.vue';
 import RefusalNotice from './components/RefusalNotice.vue';
 import { isPlainReturn, welcomePath } from './returnAddress';
+import { returnPlace } from './returnPlace';
 import { refusalOf, rememberedStart, useSignInStart, type SignInAsk } from './signInStart';
 import ConsentNotice from '../components/ConsentNotice.vue';
 import PublicTaskShell from '../components/PublicTaskShell.vue';
 import PublicWait from '../components/PublicWait.vue';
+import QuietLink from '../components/QuietLink.vue';
 import TaskActions from '../components/TaskActions.vue';
 
 const route = useRoute();
@@ -60,14 +62,10 @@ useBackLayer(computed(() =>
 });
 
 const botHost = computed(() => new URL(activeBot.value).host);
-const botDetail = computed<string>(() => {
-  if (activeBot.value === officialOrigin)
-    return 'site.login.official';
-
-  return activeBot.value === servedOrigin
-    ? 'site.login.thisBot'
-    : 'site.login.used';
-});
+const botDetail = computed<string>(() =>
+  activeBot.value === officialOrigin
+    ? 'site.login.official'
+    : 'site.login.used');
 
 // A 429 is "not now", so the page counts the wait down and enables the retry at 0.
 const waitSeconds = ref(0);
@@ -118,18 +116,24 @@ const ask = computed<SignInAsk>(() => ({
     : 'person',
 }));
 
-const heading = computed<{ title: string; subtitle: string }>(() => {
+// Undefined for a page without a name a person knows: an address in the line would tell them nothing.
+const returnLine = computed<string | undefined>(() => {
+  const route = router.resolve(target.value);
+  const place = returnPlace(route);
+
+  return place === null
+    ? undefined
+    : t(`site.login.returnTo.${place}`, { channel: String(route.params.channel ?? '') });
+});
+
+const heading = computed<{ title: string; subtitle?: string }>(() => {
   if (ask.value.role === 'broadcaster')
     return { title: t('site.login.streamerTitle'), subtitle: t('site.login.streamerSubtitle') };
 
   if (toWelcome.value)
     return { title: t('site.login.title'), subtitle: t('site.login.subtitle') };
 
-  // The address without its query: that is what a person can recognize.
-  return {
-    title: t('site.login.returnTitle'),
-    subtitle: t('site.login.returnSubtitle', { page: target.value.split(/[?#]/)[0] ?? target.value }),
-  };
+  return { title: t('site.login.returnTitle'), subtitle: returnLine.value };
 });
 
 const enabled = computed<LoginProvider[]>(() =>
@@ -153,6 +157,7 @@ const shown = computed(() =>
   codeOnly.value
     ? codeProviders.value
     : enabled.value);
+const codeLinkShown = computed(() => !codeOnly.value && codeProviders.value.length > 0);
 
 function showCode(provider: LoginProvider): void {
   deviceProvider.value = provider;
@@ -190,7 +195,7 @@ function goOn(): void {
 
 <template>
   <!-- The shadcn sign-in block: the brand, then the card, then the terms under it. -->
-  <PublicTaskShell :brand="$t('site.login.brand')">
+  <PublicTaskShell :brand="$t('site.login.brand')" align="upper">
     <BotChooser v-if="mode === 'bots'" class="w-full" @back="mode = 'options'" />
     <PanelCard
       v-else
@@ -202,7 +207,7 @@ function goOn(): void {
       class="w-full"
     >
       <div class="flex flex-col gap-4">
-        <RowGroup>
+        <RowGroup v-if="otherBot">
           <SummaryRow :title="botHost" :detail="$t(botDetail)">
             <template #end>
               <Button
@@ -258,7 +263,7 @@ function goOn(): void {
           }}</Button>
         </div>
         <TaskActions v-else>
-          <p v-if="codeOnly" class="text-sm text-muted-foreground">
+          <p v-if="codeOnly" class="text-sm text-balance text-muted-foreground">
             {{
               otherBot
                 ? $t('site.login.codeOnly', { host: botHost })
@@ -266,15 +271,19 @@ function goOn(): void {
             }}
           </p>
           <PlatformButtons :providers="shown" :leaving="leaving" @pick="signIn" />
-          <Button
-            v-if="!codeOnly && codeProviders.length > 0"
-            variant="ghost"
-            :disabled="leaving !== null"
-            @click="useCode"
-          >
-            {{ $t('site.login.useCode') }}
-          </Button>
         </TaskActions>
+
+        <div
+          v-if="mode === 'options' && (codeLinkShown || !otherBot)"
+          class="flex flex-wrap justify-center gap-x-6 gap-y-1"
+        >
+          <QuietLink v-if="codeLinkShown" :disabled="leaving !== null" @click="useCode">{{
+            $t('site.login.useCode')
+          }}</QuietLink>
+          <QuietLink v-if="!otherBot" :disabled="leaving !== null" @click="mode = 'bots'">{{
+            $t('site.login.ownBot')
+          }}</QuietLink>
+        </div>
       </div>
       <template v-if="mode === 'options' && enabled.length > 0 && switchedOff.length > 0" #footer>
         <p class="text-sm text-muted-foreground">{{ switchedOffLine }}</p>

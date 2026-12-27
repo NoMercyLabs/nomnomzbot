@@ -107,13 +107,13 @@ function buttonNamed(label: string): HTMLButtonElement | undefined {
 }
 
 const optionsShown = (): boolean =>
-  buttonNamed(words.site.login.change) !== undefined;
+  buttonNamed(words.site.login.ownBot) !== undefined;
 
 describe('the sign-in page in the history', () => {
   it('takes a step for the bot list and Back returns to the options on the same route', async () => {
     const { router, start } = await openLogin(true);
 
-    buttonNamed(words.site.login.change)!.click();
+    buttonNamed(words.site.login.ownBot)!.click();
     await settle();
     expect(optionsShown()).toBe(false);
     expectStepAdded(router, start);
@@ -127,7 +127,7 @@ describe('the sign-in page in the history', () => {
   it('pops the step when the bot list closes with its own back button', async () => {
     const { router, start } = await openLogin(true);
 
-    buttonNamed(words.site.login.change)!.click();
+    buttonNamed(words.site.login.ownBot)!.click();
     await settle();
     expectStepAdded(router, start);
 

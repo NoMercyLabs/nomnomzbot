@@ -336,6 +336,6 @@ describe('a bot that does not answer', () => {
     answers({ 'GET arrival': data(newcomer) });
     await page.get('[data-notice-retry]').trigger('click');
     await flushPromises();
-    expect(action(page, 'set-up').exists()).toBe(true);
+    expect(page.find('[data-action="set-up"]').exists()).toBe(true);
   });
 });
