@@ -244,6 +244,7 @@ const panels = computed(
         still
         :state="panelState"
         :error-text="$t('dashboard.tts.voices.error')"
+        :error="catalog.error.value"
         @retry="catalog.refetch()"
       >
         <div class="flex h-full min-h-0 flex-col gap-3">

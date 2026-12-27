@@ -273,6 +273,7 @@ function restoreDefault(): void {
     :title="row.name"
     :state="panelState"
     :error-text="$t('dashboard.timers.editor.error')"
+    :error="timer.error.value"
     @retry="timer.refetch()"
   >
     <template #actions>

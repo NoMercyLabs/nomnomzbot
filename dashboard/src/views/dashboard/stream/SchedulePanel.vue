@@ -163,6 +163,7 @@ function toggleCanceled(segment: ScheduleSegment): void {
     pad
     :state="state"
     :error-text="t('dashboard.stream.schedule.error')"
+    :error="query.error.value"
     @retry="query.refetch()"
   >
     <div class="flex flex-col gap-6">

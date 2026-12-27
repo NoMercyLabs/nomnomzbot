@@ -60,6 +60,7 @@ function speak(rewardId: string, speaksViaTts: boolean): void {
     :state="state"
     :empty-text="$t('dashboard.tts.rewards.empty')"
     :error-text="$t('dashboard.tts.settings.error')"
+    :error="rewards.error.value"
     @retry="rewards.refetch()"
   >
     <RowGroup>

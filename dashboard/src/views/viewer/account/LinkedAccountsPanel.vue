@@ -99,6 +99,7 @@ function confirmUnlink(): void {
     :empty-text="$t('viewer.account.accounts.empty')"
     :error-text="$t('viewer.account.accounts.error')"
     data-viewer-accounts
+    :error="identities.error.value"
     @retry="identities.refetch()"
   >
     <template #actions>

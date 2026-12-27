@@ -131,6 +131,7 @@ function retry(): void {
     :state="pageState"
     :error-text="$t('viewer.me.notFound')"
     :retry-label="$t('viewer.me.retry')"
+    :error="channel.error.value"
     @retry="retry"
   >
     <template v-if="channelId !== null" #status>
@@ -205,6 +206,7 @@ function retry(): void {
         :empty-text="$t('viewer.me.queue.empty')"
         :error-text="$t('viewer.me.queue.error')"
         data-viewer-queue
+        :error="queue.error.value"
         @retry="queue.refetch()"
       >
         <RowGroup>
@@ -234,6 +236,7 @@ function retry(): void {
         :empty-text="$t('viewer.me.messages.empty')"
         :error-text="$t('viewer.me.messages.error')"
         data-viewer-messages
+        :error="messages.error.value"
         @retry="messages.refetch()"
       >
         <RowGroup>

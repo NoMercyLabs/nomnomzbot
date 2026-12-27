@@ -27,12 +27,15 @@ withDefaults(
     errorText?: string;
     retryLabel?: string;
     emptyText?: string;
+    // The failed read the error state is about, so the server's reason shows under the words.
+    error?: Error | null;
   }>(),
   {
     state: 'ready',
     errorText: undefined,
     retryLabel: undefined,
     emptyText: undefined,
+    error: undefined,
   },
 );
 
@@ -53,6 +56,7 @@ defineEmits<{ retry: [] }>();
       v-if="state === 'error'"
       tone="error"
       compact
+      :error="error"
       data-slot="viewer-page-error"
       class="flex flex-col items-start gap-3"
     >

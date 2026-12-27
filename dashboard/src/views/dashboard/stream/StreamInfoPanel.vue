@@ -246,6 +246,7 @@ useUnsavedGuard({
     :state="state"
     :empty-text="t('dashboard.stream.info.error')"
     :error-text="t('dashboard.stream.info.error')"
+    :error="infoQuery.error.value"
     @retry="infoQuery.refetch()"
   >
     <!-- Each field is inert on its own, so a reader can still open the content labels. -->

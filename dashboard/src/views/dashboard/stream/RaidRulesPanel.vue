@@ -130,6 +130,7 @@ function addStep(): void {
     pad
     :state="state"
     :error-text="t('dashboard.stream.raids.error')"
+    :error="query.error.value"
     @retry="query.refetch()"
   >
     <div v-if="draft" :inert="!canEdit" class="flex flex-col gap-8">

@@ -115,6 +115,7 @@ function signIn(): void {
       :state="cardState"
       :error-text="$t('site.invite.failed')"
       class="w-full"
+      :error="invite.error.value"
       @retry="invite.refetch()"
     >
       <PublicWait v-if="pending">{{ $t('site.invite.loading') }}</PublicWait>

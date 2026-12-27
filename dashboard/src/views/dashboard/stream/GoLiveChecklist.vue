@@ -165,6 +165,7 @@ const checks = computed<Check[]>(() => {
     tier="quiet"
     :state="state"
     :error-text="t('dashboard.stream.info.error')"
+    :error="infoQuery.error.value"
     @retry="infoQuery.refetch()"
   >
     <RowGroup>

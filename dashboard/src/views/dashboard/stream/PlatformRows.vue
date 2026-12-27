@@ -109,6 +109,7 @@ function disconnectKick(): void {
     tier="quiet"
     :state="state"
     :error-text="t('dashboard.stream.platforms.error')"
+    :error="connectionsQuery.error.value"
     @retry="connectionsQuery.refetch()"
   >
     <RowGroup>

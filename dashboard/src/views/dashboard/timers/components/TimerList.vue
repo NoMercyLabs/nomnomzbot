@@ -73,6 +73,7 @@ function detailOf(row: Timer): string {
       :count="$t('dashboard.timers.list.count', { count: rows.length })"
       :state="panel"
       :error-text="$t('dashboard.timers.list.error')"
+      :error="timers.error.value"
       @retry="timers.refetch()"
     >
       <template v-if="sortInHead" #actions>

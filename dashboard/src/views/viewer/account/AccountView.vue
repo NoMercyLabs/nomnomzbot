@@ -44,6 +44,7 @@ const shown = computed<string>(() => channel.data.value?.channelName ?? channelN
     :state="pageState"
     :error-text="$t('viewer.account.notFound')"
     :retry-label="$t('viewer.account.retry')"
+    :error="channel.error.value"
     @retry="channel.refetch()"
   >
     <template v-if="channelId !== null" #status>

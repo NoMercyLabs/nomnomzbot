@@ -146,6 +146,7 @@ function detailOf(key: SupporterSourceKey, stored: SupporterConnection | undefin
       :description="t('dashboard.supporters.sources.listNote')"
       :state="state"
       :error-text="t('dashboard.supporters.sources.error')"
+      :error="connections.error.value"
       @retry="connections.refetch()"
     >
       <template #actions>

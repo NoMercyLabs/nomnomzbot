@@ -204,6 +204,7 @@ async function submitSpelling(): Promise<void> {
     :state="state"
     :empty-text="$t('dashboard.tts.settings.error')"
     :error-text="$t('dashboard.tts.settings.error')"
+    :error="config.error.value"
     @retry="config.refetch()"
   >
     <div class="flex flex-col gap-4">

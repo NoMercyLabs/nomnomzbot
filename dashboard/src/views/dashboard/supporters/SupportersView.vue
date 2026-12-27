@@ -268,6 +268,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
         :state="subscriptionsState"
         :empty-text="t('dashboard.supporters.subs.empty')"
         :error-text="t('dashboard.supporters.subs.error')"
+        :error="activity.error.value"
         @retry="activity.refetch()"
       >
         <template #actions>
@@ -340,6 +341,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
         :state="cheersState"
         :empty-text="t('dashboard.supporters.cheers.empty')"
         :error-text="t('dashboard.supporters.cheers.error')"
+        :error="activity.error.value"
         @retry="activity.refetch()"
       >
         <template #actions>
@@ -383,6 +385,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
         :state="topState"
         :empty-text="t('dashboard.supporters.top.empty')"
         :error-text="t('dashboard.supporters.top.error')"
+        :error="activity.error.value"
         @retry="activity.refetch()"
       >
         <h3 class="mb-2 text-sm font-medium text-muted-foreground">
@@ -436,6 +439,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
         :state="eventsState"
         :empty-text="t('dashboard.supporters.tips.empty')"
         :error-text="t('dashboard.supporters.tips.error')"
+        :error="events.error.value"
         @retry="events.refetch()"
       >
         <template #actions>

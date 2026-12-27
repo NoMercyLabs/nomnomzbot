@@ -83,6 +83,7 @@ function removeRule(entry: TtsLexiconEntry, close: () => void): void {
     :action-error="actionError"
     :can-create="can('tts:config:write')"
     @create="adding = true"
+    :error="lexicon.error.value"
     @retry="lexicon.refetch()"
   >
     <template #editor="{ row, close }">

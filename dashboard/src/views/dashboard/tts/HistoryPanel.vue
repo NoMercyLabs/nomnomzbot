@@ -86,6 +86,7 @@ const state = computed<PanelState>(() => {
     :state="state"
     :empty-text="$t('dashboard.tts.history.empty')"
     :error-text="$t('dashboard.tts.history.error')"
+    :error="history.error.value"
     @retry="history.refetch()"
   >
     <template #actions>

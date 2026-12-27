@@ -88,6 +88,7 @@ function use(voice: TtsVoice): void {
     :empty-text="$t('viewer.account.voice.empty')"
     :error-text="$t('viewer.account.voice.error')"
     data-viewer-voice
+    :error="catalog.error.value ?? mine.error.value"
     @retry="retry"
   >
     <template #actions>
