@@ -76,7 +76,10 @@ internal sealed class ScheduleData
         }
     }
 
-    /// <summary>A YouTube scheduled stream as a schedule segment; with no planned end it ends when it starts.</summary>
+    /// <summary>
+    /// A YouTube scheduled stream as a schedule segment. With no planned end it ends when it starts, which
+    /// readers take as an unknown length.
+    /// </summary>
     private static TwitchScheduleSegment ToSegment(YouTubeUpcomingBroadcast broadcast) =>
         new(
             broadcast.BroadcastId,
@@ -104,7 +107,8 @@ internal sealed class ScheduleData
 
     /// <summary>
     /// The schedule as of <paramref name="now"/>: canceled segments and segments that ended are dropped, the rest
-    /// is ordered by start. Streams scheduled on YouTube are merged in. Null when neither Twitch nor YouTube answers.
+    /// is ordered by start. Streams scheduled on YouTube are merged in; one that starts when a Twitch segment
+    /// starts is the same stream and is listed once. Null when neither Twitch nor YouTube answers.
     /// </summary>
     public async Task<ScheduleView?> ViewAsync(DateTimeOffset now, CancellationToken ct)
     {
@@ -115,14 +119,17 @@ internal sealed class ScheduleData
         if (schedule is null && youTube is null)
             return null;
 
-        IEnumerable<TwitchScheduleSegment> twitchSegments = schedule?.Segments ?? [];
-        IEnumerable<TwitchScheduleSegment> youTubeSegments = (youTube ?? []).Select(ToSegment);
+        List<TwitchScheduleSegment> twitchSegments =
+        [
+            .. (schedule?.Segments ?? []).Where(s => s.CanceledUntil is null && s.EndTime > now),
+        ];
+        HashSet<DateTimeOffset> twitchStarts = [.. twitchSegments.Select(s => s.StartTime)];
+        IEnumerable<TwitchScheduleSegment> youTubeOnly = (youTube ?? [])
+            .Select(ToSegment)
+            .Where(s => s.EndTime >= now && !twitchStarts.Contains(s.StartTime));
         List<TwitchScheduleSegment> upcoming =
         [
-            .. twitchSegments
-                .Where(s => s.CanceledUntil is null && s.EndTime > now)
-                .Concat(youTubeSegments.Where(s => s.EndTime >= now))
-                .OrderBy(s => s.StartTime),
+            .. twitchSegments.Concat(youTubeOnly).OrderBy(s => s.StartTime),
         ];
         TwitchScheduleVacation? vacation =
             schedule?.Vacation is { } v && v.EndTime > now ? v : null;

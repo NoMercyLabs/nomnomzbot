@@ -218,13 +218,27 @@ public sealed class AdScheduleHelpersBehaviorTests
         await using BroadcastHelperFixture fixture = new(failing: true);
         LinkYouTube(fixture);
 
-        string rendered = await fixture.RenderAsync("{schedule.next.title}");
+        string rendered = await fixture.RenderAsync(
+            "{schedule.next.title} {schedule.next.duration}"
+        );
 
-        rendered.Should().Be("YouTube Q&A");
+        // YouTube gave no planned end, so there is no length to print.
+        rendered.Should().Be("YouTube Q&A {schedule.next.duration}");
     }
 
-    /// <summary>A YouTube link with one stream planned on Wednesday 2026-10-28 at 18:00Z (19:00 in Amsterdam).</summary>
-    private static void LinkYouTube(BroadcastHelperFixture fixture)
+    [Fact]
+    public async Task A_stream_planned_on_both_platforms_is_listed_once()
+    {
+        await using BroadcastHelperFixture fixture = new();
+        LinkYouTube(fixture, new DateTimeOffset(2026, 10, 30, 19, 0, 0, TimeSpan.Zero));
+
+        string rendered = await fixture.RenderAsync("{schedule.list:2}");
+
+        rendered.Should().Be("Fri 20:00 Bot night · Sun 14:00 Chill");
+    }
+
+    /// <summary>A YouTube link with one planned stream, by default Wednesday 2026-10-28 18:00Z (19:00 in Amsterdam).</summary>
+    private static void LinkYouTube(BroadcastHelperFixture fixture, DateTimeOffset? start = null)
     {
         fixture
             .YouTubeTokens.GetAccessTokenAsync(
@@ -239,7 +253,7 @@ public sealed class AdScheduleHelpersBehaviorTests
                     new YouTubeUpcomingBroadcast(
                         "yt-1",
                         "YouTube Q&A",
-                        new DateTimeOffset(2026, 10, 28, 18, 0, 0, TimeSpan.Zero),
+                        start ?? new DateTimeOffset(2026, 10, 28, 18, 0, 0, TimeSpan.Zero),
                         null
                     ),
                 ])

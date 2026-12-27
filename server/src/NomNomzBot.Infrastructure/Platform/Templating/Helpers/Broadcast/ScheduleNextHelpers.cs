@@ -50,7 +50,13 @@ internal sealed class ScheduleNextHelpers()
         ScheduleRows.OverNext(
             "schedule.next.duration",
             "3h",
-            (s, _) => BroadcastText.Brief(s.EndTime - s.StartTime)
+            // A YouTube stream with no planned end has no length, so the token stays as written.
+            (s, _) =>
+                (s.EndTime - s.StartTime) switch
+                {
+                    { Ticks: > 0 } length => BroadcastText.Brief(length),
+                    _ => null,
+                }
         ),
         ScheduleRows.OverNext(
             "schedule.next.isRecurring",
