@@ -73,7 +73,7 @@ defineSlots<{
           :aria-pressed="open === true"
           @click="emit('openHead', lane, index)"
         >
-          {{ title }}
+          <span>{{ title }}</span>
           <ChevronRight class="size-4" aria-hidden="true" />
         </Button>
       </span>
