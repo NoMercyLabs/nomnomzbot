@@ -26,7 +26,7 @@ import FormDialog from '@/components/layout/FormDialog.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import {
   Field,
-  FieldDescription,
+  FieldInfo,
   FieldLabel,
   FieldTitle,
 } from '@/components/ui/field';
@@ -121,14 +121,15 @@ function submit(): void {
 
   const moved = !startFixed.value && startTime.value !== toLocalInput(props.segment.startTime);
   const change: SegmentChange = {
-    startTime: moved
-      ? fromLocalInput(startTime.value)
-      : undefined,
     duration: duration.value,
     categoryId: categoryId.value,
     title: title.value.trim(),
     timezone: zone,
   };
+
+  if (moved) {
+    change.startTime = fromLocalInput(startTime.value);
+  }
 
   update.mutate({ segmentId: props.segment.id, change }, { onSuccess: close });
 }
@@ -145,19 +146,26 @@ function submit(): void {
     @submit="submit"
   >
     <Field>
-      <FieldLabel for="segment-start">{{ t('dashboard.stream.schedule.startTime') }}</FieldLabel>
+      <FieldLabel for="segment-start">
+        {{ t('dashboard.stream.schedule.startTime') }}
+        <FieldInfo v-if="startFixed">
+          {{ t('dashboard.stream.schedule.weeklyStartFixed') }}
+        </FieldInfo>
+      </FieldLabel>
       <Input
         id="segment-start"
         v-model="startTime"
         type="datetime-local"
         :disabled="startFixed"
       />
-      <FieldDescription v-if="startFixed">
-        {{ t('dashboard.stream.schedule.weeklyStartFixed') }}
-      </FieldDescription>
     </Field>
     <Field>
-      <FieldLabel for="segment-duration">{{ t('dashboard.stream.schedule.duration') }}</FieldLabel>
+      <FieldLabel for="segment-duration">
+        {{ t('dashboard.stream.schedule.duration') }}
+        <FieldInfo>
+          {{ t('dashboard.stream.schedule.durationRange', { min: MIN_MINUTES, max: MAX_MINUTES }) }}
+        </FieldInfo>
+      </FieldLabel>
       <Input
         id="segment-duration"
         v-model="duration"
@@ -165,9 +173,6 @@ function submit(): void {
         :min="MIN_MINUTES"
         :max="MAX_MINUTES"
       />
-      <FieldDescription>
-        {{ t('dashboard.stream.schedule.durationRange', { min: MIN_MINUTES, max: MAX_MINUTES }) }}
-      </FieldDescription>
     </Field>
     <Field>
       <FieldLabel for="segment-title">{{ t('dashboard.stream.schedule.segmentTitle') }}</FieldLabel>

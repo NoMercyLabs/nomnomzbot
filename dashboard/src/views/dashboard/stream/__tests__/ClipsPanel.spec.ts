@@ -161,6 +161,8 @@ async function submit(): Promise<void> {
 
 describe('ClipsPanel', () => {
   it('says the clips are listed most viewed first, the order the server gives', async () => {
+    // A filled list shows the uploads left instead, so the sentence is read on an empty one.
+    listAnswer = () => ok(list({ clips: [] }));
     await open();
 
     expect(text()).toContain('Your Twitch clips, most viewed first.');
