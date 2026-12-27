@@ -21,6 +21,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
 import { personKey, type PersonRef } from '@/lib/person';
 
+import { bansKey } from './bans';
 import { client } from './client';
 import { failed, problemError } from './errors';
 import type { ChatEmoteEntry } from './chat';
@@ -241,7 +242,7 @@ export function useModeratorChange(channelId: MaybeRefOrGetter<string | null>) {
 export type BanInput = { person: PersonRef; reason: string };
 
 export function useBanMember(
-  channelId: string,
+  channelId: MaybeRefOrGetter<string | null>,
 ) {
   const queries = useQueryClient();
 
@@ -253,7 +254,7 @@ export function useBanMember(
           params: {
             path: {
               version,
-              channelId,
+              channelId: toValue(channelId)!,
               userId: person.id,
             },
           },
@@ -265,7 +266,10 @@ export function useBanMember(
         throw problemError('community ban', response.status, error);
     },
     onSuccess: (_data: void, { person }: BanInput) =>
-      queries.invalidateQueries({ queryKey: memberKey(channelId, person) }),
+      Promise.all([
+        queries.invalidateQueries({ queryKey: memberKey(toValue(channelId), person) }),
+        queries.invalidateQueries({ queryKey: bansKey(toValue(channelId)) }),
+      ]),
   });
 }
 

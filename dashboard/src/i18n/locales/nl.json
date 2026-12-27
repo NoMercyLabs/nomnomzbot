@@ -390,6 +390,16 @@
         }
       }
     },
+    "personPicker": {
+      "placeholder": "Zoek een persoon",
+      "clear": "Kies iemand anders",
+      "searching": "Zoeken...",
+      "failed": "Het zoeken is niet gelukt.",
+      "none": "Niemand gevonden met deze naam.",
+      "lookUp": "Zoek {login} op Twitch",
+      "notOnTwitch": "Twitch heeft geen account met de naam {login}.",
+      "typedId": "{platform}-ID"
+    },
     "targetPicker": {
       "label": "Voert uit",
       "placeholder": "Kies een commando of pipeline",

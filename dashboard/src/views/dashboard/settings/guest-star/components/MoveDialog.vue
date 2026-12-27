@@ -15,12 +15,16 @@ import { computed, ref, watch } from 'vue';
 import { useMoveGuestStarSlot, type GuestStarGuest } from '@/api/guestStar';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 import { useGuestStarFailure } from '../guestStarFailure';
+import SlotSelect from './SlotSelect.vue';
 
-const props = defineProps<{ sessionId: string; guest: GuestStarGuest | null }>();
+const props = defineProps<{
+  sessionId: string;
+  guest: GuestStarGuest | null;
+  guests: readonly GuestStarGuest[];
+}>();
 const emit = defineEmits<{ close: [] }>();
 
 const { reasonText } = useGuestStarFailure();
@@ -46,7 +50,7 @@ function submit(): void {
     {
       sessionId: props.sessionId,
       slotId: props.guest.slotId,
-      destinationSlotId: destination.value.trim(),
+      destinationSlotId: destination.value,
     },
     { onSuccess: () => emit('close') },
   );
@@ -60,20 +64,19 @@ function submit(): void {
     :description="$t('dashboard.settings.guestStar.slots.moveDescription')"
     :action="$t('dashboard.settings.guestStar.slots.moveAction')"
     :pending="move.isPending.value"
-    :disabled="destination.trim() === ''"
+    :disabled="destination === ''"
     :error="error"
     @update:open="emit('close')"
     @submit="submit"
   >
     <Field>
       <FieldLabel for="guest-star-move-slot">{{ $t("dashboard.settings.guestStar.slots.destination") }}</FieldLabel>
-      <Input
+      <SlotSelect
         id="guest-star-move-slot"
         v-model="destination"
         data-field="destinationSlotId"
-        inputmode="numeric"
-        autocomplete="off"
-        :placeholder="$t('dashboard.settings.guestStar.slots.slotPlaceholder')"
+        :guests="guests"
+        :mover="guest"
       />
     </Field>
   </FormDialog>

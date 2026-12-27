@@ -1,13 +1,13 @@
 ---
 title: Bans and blocked terms
-description: See who is banned in your channel and unban them, and block or unblock the words and phrases Twitch holds back from chat.
+description: See who is banned in your channel, ban or unban a person, and block or unblock the words and phrases Twitch holds back from chat.
 ---
 
-To let someone chat again, open **Banned people** in the **Moderation** group of the sidebar.
+To ban someone or let them chat again, open **Banned people** in the **Moderation** group of the sidebar.
 The words and phrases Twitch holds back from your chat are on **Blocked terms**, in the same group.
 Both pages show Twitch's own lists, so a ban made on Twitch itself is there too, and what you change here changes on Twitch right away.
 
-You give a new ban somewhere else: on a person's [profile](/reference/community/people) or on the [Chat page](/reference/community/chat-page).
+You can also ban someone on their [profile](/reference/community/people) or on the [Chat page](/reference/community/chat-page).
 
 ## What must be connected first
 
@@ -22,7 +22,7 @@ As the streamer, your first sign-in does not ask for them, so you grant them onc
 [Missing Twitch permissions](/reference/integrations/integrations-page#missing-twitch-permissions) shows each step.
 This also lets your moderators see **Banned people**, because Twitch gives that list only through the streamer's own connection.
 
-As a moderator, you unban people and work with blocked terms through your own Twitch account.
+As a moderator, you ban and unban people and work with blocked terms through your own Twitch account.
 You must be a moderator of the channel on Twitch.
 A plain [sign-in](/reference/getting-started/sign-in) does not ask for these permissions.
 If you have no channel of your own on this bot, the sign-in page cannot grant them.
@@ -37,7 +37,7 @@ These are the defaults:
 
 | Who | What they may do |
 | --- | --- |
-| A **Moderator** | Open both pages, and unban people. |
+| A **Moderator** | Open both pages, and ban and unban people. |
 | A **Lead moderator** | All of the above, and block and unblock words and phrases. |
 | An **Editor** | All of the above. |
 | The **Broadcaster** | All of the above. |
@@ -60,6 +60,20 @@ The line above the list says how many people are banned.
 The list starts with 50 names, and **Show more** adds the next ones.
 To find one person, type part of their name in **Search banned people**.
 The search looks through the whole list, also the names that are not on screen yet.
+
+## Ban a person
+
+The ban lands on the platform of the channel you have open, so the list shows only people from that platform.
+
+1. On **Banned people**, choose **Ban a person**.
+2. Type a part of the name in **Person** and pick them from the list.
+   If no name finds them, for example after a rename, type their account ID and pick that.
+3. Type a **Reason** if you want one.
+4. Choose **Ban**.
+   A message says the person is banned.
+
+On a Twitch channel you can also find someone the bot does not know yet.
+Type their full Twitch sign-in name and choose **Look for** with that name **on Twitch**.
 
 ## Unban a person
 
@@ -149,10 +163,10 @@ Then try again.
 If it still fails, ask the person who runs the bot.
 
 **"Banned by" shows the streamer, but the streamer did not give the ban.**
-The bot gave it by itself, or a moderator gave it from a person's [profile](/reference/community/people).
-Both kinds of ban go out through the streamer's Twitch account.
+The bot gave it by itself, and such a ban goes out through the streamer's Twitch account.
+A ban that a moderator gives in the dashboard goes out through their own Twitch account.
 
-**The Unban or Unblock button is missing.**
+**The Ban a person, Unban or Unblock button is missing.**
 Your role may not use it, as [Who can use these pages](#who-can-use-these-pages) shows.
 On **Blocked terms**, a **Moderator** sees only the **Blocked now** list, without the **Unblock** button and without the **Block a word or phrase** panel.
 

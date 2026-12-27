@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useBans, useLiftBanned, type BannedUser } from '@/api/bans';
 import ListPanel from '@/components/layout/ListPanel.vue';
+import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
@@ -29,10 +30,12 @@ import { useTime } from '@/composables/useTime';
 import { personKey, personOn } from '@/lib/person';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
+import BanDialog from './components/BanDialog.vue';
 
 const { t } = useI18n();
 const { can } = useCan();
-const { channelId } = useCurrentChannel();
+const { channelId, current } = useCurrentChannel();
+const banning = ref(false);
 const time = useTime();
 const platformName = useProviderName();
 
@@ -65,6 +68,9 @@ function unban(ban: BannedUser): void {
 
 <template>
   <SettingsPageFrame :crumb="$t('dashboard.settings.banned.crumb')">
+    <template v-if="current && can('moderation:ban')" #actions>
+      <PageCreateButton data-ban-open :label="$t('dashboard.settings.banned.ban.title')" @create="banning = true" />
+    </template>
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.banned.explain") }}</p>
     <ListPanel
       v-model="search"
@@ -106,5 +112,6 @@ function unban(ban: BannedUser): void {
         <ShowMoreFooter :remaining="total - rows.length" @more="bans.fetchNextPage()" />
       </template>
     </ListPanel>
+    <BanDialog v-if="current" v-model:open="banning" :platform="current.provider" />
   </SettingsPageFrame>
 </template>

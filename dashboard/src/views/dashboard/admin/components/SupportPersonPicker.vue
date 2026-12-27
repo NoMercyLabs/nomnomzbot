@@ -12,13 +12,12 @@
 // Picks one person on the platform by name. The owner shows it only once the desk is open with a reason. Each search
 // is an audited read, so it waits for a pause in the typing. The operator never types an id: the pick carries it.
 import { refDebounced } from '@vueuse/core';
-import Cross from '~icons/nnz/cross';
 import { computed, ref } from 'vue';
 
-import { useSupportPeople, type SupportPerson } from '@/api/adminSupport';
-import InlineNotice from '@/components/layout/InlineNotice.vue';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useSupportPeople, type SupportPeoplePage, type SupportPerson } from '@/api/adminSupport';
+import PersonPicker from '@/components/layout/PersonPicker.vue';
+import { usePanelState } from '@/composables/usePanelState';
+import type { PersonChoice } from '@/lib/person';
 
 const props = defineProps<{
   person: SupportPerson | null;
@@ -31,66 +30,39 @@ const emit = defineEmits<{ pick: [person: SupportPerson | null] }>();
 const search = ref('');
 const typed = refDebounced(search, 300);
 const found = useSupportPeople(typed, () => props.reason);
-const options = computed<SupportPerson[]>(() => found.data.value?.data ?? []);
-const asking = computed(() => search.value.trim() !== '' && typed.value.trim() !== '');
+const answer = usePanelState(found, (page: SupportPeoplePage) =>
+  (page.data ?? []).length === 0);
+// Between the last key and the search the old answer is not about the typed text.
+const state = computed(() =>
+  search.value === typed.value
+    ? answer.value
+    : 'loading');
 
-function choose(person: SupportPerson): void {
-  search.value = '';
-  emit('pick', person);
+function choiceOf(person: SupportPerson): PersonChoice & SupportPerson {
+  return {
+    ...person,
+    id: person.userId,
+    label: person.displayName,
+    subLabel: person.username,
+  };
 }
+
+const people = computed(() =>
+  state.value === 'ready'
+    ? (found.data.value?.data ?? []).map(choiceOf)
+    : []);
+const picked = computed(() => props.person && choiceOf(props.person));
 </script>
 
 <template>
-  <div>
-    <div
-      v-if="person"
-      data-person-picked
-      class="flex min-h-9 items-center justify-between gap-2 rounded-md border border-input px-3 text-sm"
-    >
-      <span class="truncate">{{ person.displayName }}</span>
-      <Button
-        variant="ghost"
-        size="icon"
-        data-person-clear
-        :aria-label="$t('dashboard.admin.person.clear')"
-        @click="emit('pick', null)"
-      >
-        <Cross class="size-5" />
-      </Button>
-    </div>
-    <template v-else>
-      <Input
-        :id="inputId"
-        v-model="search"
-        data-person-search
-        autocomplete="off"
-        :placeholder="$t('dashboard.admin.person.placeholder')"
-      />
-      <InlineNotice v-if="found.isError.value" tone="error" compact class="mt-1.5">
-        {{ $t('dashboard.admin.person.failed') }}
-      </InlineNotice>
-      <ul
-        v-else-if="asking && options.length > 0"
-        class="mt-1.5 max-h-56 w-full overflow-auto rounded-md border bg-popover p-1 text-popover-foreground"
-      >
-        <li v-for="option in options" :key="option.userId">
-          <button
-            type="button"
-            data-person-option
-            class="flex w-full flex-col rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
-            @click="choose(option)"
-          >
-            <span>{{ option.displayName }}</span>
-            <span class="text-xs text-muted-foreground">{{ option.username }}</span>
-          </button>
-        </li>
-      </ul>
-      <p
-        v-else-if="asking && found.isSuccess.value"
-        class="mt-1.5 text-sm text-muted-foreground"
-      >
-        {{ $t('dashboard.admin.person.none') }}
-      </p>
-    </template>
-  </div>
+  <PersonPicker
+    v-model:search="search"
+    :picked="picked"
+    :people="people"
+    :state="state"
+    :error="found.error.value"
+    :input-id="inputId"
+    @pick="emit('pick', $event)"
+    @retry="found.refetch()"
+  />
 </template>

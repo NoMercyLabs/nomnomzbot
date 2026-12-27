@@ -17,22 +17,20 @@ While permissions are missing, a notice there counts them, for example "1 more T
 Choose **Grant permissions** and approve the request on Twitch.
 If there is no notice and Guest Star still refuses, renew Twitch as [Connect platforms](/reference/getting-started/connect-platforms#renew-a-service) describes.
 
-You invite a guest by their **Twitch user id**, the number Twitch gives each account, not their name.
-For someone the bot already knows, open them on the **People** page or choose their name in chat.
-Their profile shows this same number on the line labeled **Twitch ID**.
-If the bot does not know the guest yet, ask them to type a message in your chat first.
-Then choose their name in chat, and the profile shows the number.
+You pick a guest by name, and the list shows only people on Twitch.
+For someone the bot does not know yet, type their full Twitch sign-in name and choose **Look for** with that name **on Twitch**.
 
 ## Bring a guest on
 
 1. In the **Session** card, choose **Start session**.
    The card changes to "A session is running.", and the **Invites** and **Slots** cards appear under it.
-2. In **Invites**, choose **Invite a guest**, type the number in **Twitch user id** and choose **Send invite**.
-   The invite shows as a row with the number and how long ago you sent it.
+2. In **Invites**, choose **Invite a guest**.
+   Type a part of the name in **Guest**, pick the person from the list and choose **Send invite**.
+   The invite shows as a row with their name and how long ago you sent it.
 3. The guest accepts the invite on Twitch and then says they are ready in the Twitch waiting room.
    Ask them to tell you in chat once they have.
 4. Go to **Slots** and choose **Assign a guest**.
-   Type the same number in **Twitch user id**, type a slot number in **Slot**, for example 1, and choose **Assign**.
+   Pick the same person in **Guest**, choose a free slot in **Slot**, for example **Slot 1**, and choose **Assign**.
    The guest now shows in **Slots** by their display name, with "Slot 1" under it.
 5. Switch on **Live** on the guest's row.
    A guest is on your stream only while **Live** is on.
@@ -54,9 +52,9 @@ Each change goes to Twitch the moment you make it, so there is no save button he
 ## Move or remove a guest
 
 To move a guest, choose **Move** on their row, and a dialog with their name in the title opens.
-Type the new slot number in **Destination slot**, which starts empty each time, and choose **Move guest**.
-**Move guest** stays off until you fill in a slot.
-If another guest holds that slot, the two swap places.
+Choose the new slot in **Destination slot**, which starts empty each time, and choose **Move guest**.
+**Move guest** stays off until you choose a slot.
+If another guest holds a slot, the list names them, and the two swap places.
 
 Removing a guest takes them off the stream and out of the session, not only out of the slot.
 
@@ -89,20 +87,24 @@ Your Twitch connection lacks a Guest Star permission, or is no longer active.
 [Before you start](#before-you-start) shows how to fix both.
 
 **"Twitch does not know this session or guest." shows.**
-The session may have ended, or the Twitch user id is wrong. Check the id and reload the page.
+The session may have ended. Reload the page.
 
 **"Twitch asked to slow down." shows.**
 Wait a minute and try again.
 
 **"Twitch could not do this. Try again in a moment." shows.**
 Twitch refused the change for another reason.
-Check the Twitch user id. To assign a guest, they must also be ready in the waiting room.
+Check that you picked the right person. To assign a guest, they must also be ready in the waiting room.
 
 **The message shows in a dialog, or pops up after one closed.**
 In **Invite a guest**, **Assign a guest to a slot** and the **Move** dialog, the message shows inside the dialog.
-The dialog stays open with what you typed, so you can choose the button again once the guest is ready or the id is fixed.
+The dialog stays open with what you picked, so you can choose the button again once the guest is ready.
 After **End session** and **Remove guest**, the confirmation closes first and the message pops up at the edge of the screen.
 Every other refused change pops up there too.
+
+**An invite row says "Name not known" with a Twitch ID.**
+The bot has no name for that account.
+You can still take the invite back with **Remove** on its row.
 
 **The invite row does not change after the guest accepts.**
 The page updates by itself when Twitch reports a change.

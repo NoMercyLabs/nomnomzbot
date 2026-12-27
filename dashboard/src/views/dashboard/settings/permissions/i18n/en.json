@@ -12,13 +12,6 @@
           "Editor": "Editor",
           "Broadcaster": "Broadcaster"
         },
-        "person": {
-          "placeholder": "Search a person",
-          "clear": "Pick someone else",
-          "searching": "Searching...",
-          "failed": "The search did not work.",
-          "none": "Nobody found with this name."
-        },
         "team": {
           "askTitle": "Remove {name} from the team?",
           "askEffect": "{name} loses the role {role} on this channel. You can add this person again later.",
