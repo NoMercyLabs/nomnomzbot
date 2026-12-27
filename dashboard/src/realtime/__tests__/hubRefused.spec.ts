@@ -115,16 +115,21 @@ describe('a hub whose token ran out', () => {
 });
 
 describe('a hub that refuses the person', () => {
-  async function expectStopped(): Promise<void> {
+  // Both statuses, and how often a link was still tried in the five minutes after the refusal.
+  async function afterFiveMinutes() {
     const { dashboardHubStatus, adminHubStatus } = await import('../hubStatus');
     const calls = FakeHubConnection.startCalls;
 
     await vi.advanceTimersByTimeAsync(300_000);
 
-    expect(FakeHubConnection.startCalls).toBe(calls);
-    expect(dashboardHubStatus.value).toBe('refused');
-    expect(adminHubStatus.value).toBe('refused');
+    return {
+      tries: FakeHubConnection.startCalls - calls,
+      dashboard: dashboardHubStatus.value,
+      admin: adminHubStatus.value,
+    };
   }
+
+  const stopped = { tries: 0, dashboard: 'refused', admin: 'refused' };
 
   it('stops when the bot gives no new token', async () => {
     await connectedHubs();
@@ -132,7 +137,7 @@ describe('a hub that refuses the person', () => {
     onlyFreshTokens();
     await release();
 
-    await expectStopped();
+    expect(await afterFiveMinutes()).toEqual(stopped);
   });
 
   it('stops when the bot refuses the new token as well', async () => {
@@ -140,7 +145,7 @@ describe('a hub that refuses the person', () => {
     FakeHubConnection.refusal = () => 401;
     await release();
 
-    await expectStopped();
+    expect(await afterFiveMinutes()).toEqual(stopped);
   });
 
   it('stops at once on a 403, with no refresh', async () => {
@@ -148,7 +153,7 @@ describe('a hub that refuses the person', () => {
     FakeHubConnection.refusal = () => 403;
     await release();
 
-    await expectStopped();
+    expect(await afterFiveMinutes()).toEqual(stopped);
     expect(refreshes).toBe(0);
   });
 
