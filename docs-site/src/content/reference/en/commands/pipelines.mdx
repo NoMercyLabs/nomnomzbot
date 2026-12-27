@@ -112,6 +112,23 @@ They act in your name, so choose with care who may use the command that starts t
 - **Set Shield Mode** turns Twitch's Shield Mode on or off.
 - **Start lockdown** tightens the room settings you choose and keeps alerts quiet. It needs a reason and at least one setting. **End lockdown** puts everything back early; otherwise a [lockdown](/reference/moderation/spam-defense#raid-lockdown) ends by itself. A later step can use `{lockdown.minutes}` for the minutes that are left.
 - **Set blocked term** adds a word to Twitch's blocked terms, or removes it.
+### Steps for ads, clips, raids and chat polls
+
+The ad, clip and raid steps work on your Twitch channel, also when the command came from another platform.
+The first time, Twitch may need an extra permission; the step then fails and your dashboard asks for it.
+
+| Step | What it does | What the next steps can use |
+| --- | --- | --- |
+| **Run an ad** | Starts an ad of the length you choose. | `{ad.length}`, and `{ad.retry_after}`: the seconds until you can run another. |
+| **Snooze next ad** | Moves the next scheduled ad back by 5 minutes. | `{ad.snoozes_left}` |
+| **Create clip** | Clips the last moments of your stream. | `{clip.url}` to share in chat, and `{clip.edit_url}`, which only works for you. |
+| **Cancel raid** | Stops a raid that has not left yet. | |
+| **Start chat poll** | Asks a question that viewers answer with a number in chat. | `{chat_poll.id}` |
+| **End chat poll** | Ends the poll and announces the result. | `{chat_poll.winner}`, `{chat_poll.outcome}` and `{chat_poll.results}` |
+
+To act on the result of a chat poll, use **Start chat poll**, then **Wait**, then **End chat poll**.
+`{chat_poll.outcome}` is `winner`, `tie` or `no_votes`.
+On a tie or without votes, `{chat_poll.winner}` is empty.
 
 ## Check it with a dry run
 
