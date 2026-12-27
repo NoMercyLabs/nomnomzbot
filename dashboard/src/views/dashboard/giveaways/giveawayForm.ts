@@ -124,7 +124,9 @@ export function draftFromForm(form: GiveawayForm) {
     excludeModerators: form.excludeModerators,
     claimWindowMinutes: optional(form.claimWindowMinutes),
     prizeMode: form.prizeMode,
-    prizeCurrencyAmount: optional(form.prizeCurrencyAmount),
+    prizeCurrencyAmount: form.prizeFromPot
+      ? null
+      : optional(form.prizeCurrencyAmount),
     prizeFromPot: form.prizeFromPot,
     prizeTarget: form.prizeTarget,
     prizeCodePoolId: form.prizeCodePoolId === ''
@@ -168,7 +170,9 @@ export function formProblem(form: GiveawayForm): string | undefined {
     [tickets.some((count): boolean => !wholeFrom(count, 1)), 'ticketsInvalid'],
     [!wholeOrBlank(form.claimWindowMinutes, 1), 'claimInvalid'],
     [
-      form.prizeMode === 'currency' && !wholeFrom(Number(form.prizeCurrencyAmount), 1),
+      form.prizeMode === 'currency' &&
+      !form.prizeFromPot &&
+      !wholeFrom(Number(form.prizeCurrencyAmount), 1),
       'currencyInvalid',
     ],
     [form.prizeMode === 'pipeline' && form.prizeTarget === null, 'pipelineRequired'],

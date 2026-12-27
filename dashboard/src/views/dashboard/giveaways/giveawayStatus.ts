@@ -35,7 +35,7 @@ export function actionsFor(status: string): GiveawayAction[] {
     return ['close', 'draw'];
 
   if (status === 'closed')
-    return ['draw'];
+    return ['open', 'draw'];
 
   return [];
 }

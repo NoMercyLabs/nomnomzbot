@@ -260,12 +260,16 @@ public sealed class GiveawayService : IGiveawayService
         );
         if (anotherActive)
             return Result.Failure<GiveawayDto>(
-                "Another giveaway is already active — draw or archive it first.",
+                "Another giveaway is already active — draw or delete it first.",
                 "GIVEAWAY_ALREADY_ACTIVE"
             );
 
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
         giveaway.Status = GiveawayStatus.Open;
-        giveaway.OpenedAt = _clock.GetUtcNow().UtcDateTime;
+        giveaway.OpenedAt = now;
+        // A close time in the past would close the reopened giveaway again at once.
+        if (giveaway.ScheduledCloseAt <= now)
+            giveaway.ScheduledCloseAt = null;
         await _db.SaveChangesAsync(ct);
 
         await _bus.PublishAsync(
