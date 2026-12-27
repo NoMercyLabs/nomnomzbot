@@ -32,6 +32,14 @@ public interface IFeatureService
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>Switch a feature of a channel on or off. A feature the channel's plan does not hold cannot go on.</summary>
+    Task<Result<FeatureStatusDto>> SetFeatureAsync(
+        string channelId,
+        string featureKey,
+        bool enabled,
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>Returns true when the channel has opted-in and enabled <paramref name="featureKey"/>.</summary>
     Task<bool> IsFeatureEnabledAsync(
         string channelId,

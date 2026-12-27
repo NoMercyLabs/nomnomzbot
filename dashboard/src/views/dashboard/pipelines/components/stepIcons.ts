@@ -42,6 +42,7 @@ import DataBase from '~icons/nnz/data-base';
 import Link from '~icons/nnz/link';
 import Code from '~icons/nnz/code';
 import CreditCard from '~icons/nnz/credit-card-front';
+import ToggleOn from '~icons/nnz/toggle-on';
 import type { Component } from 'vue';
 
 import { lookup } from '@/lib/array';
@@ -79,6 +80,7 @@ const CATEGORY_ICONS = {
   rewards: Star,
   sound: Volume,
   stream: LiveStream,
+  switches: ToggleOn,
   tts: Mic,
   viewer_data: DataBase,
   vts: Webcam,

@@ -15,13 +15,14 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Pipeline;
 using NomNomzBot.Domain.Rewards.Entities;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Rewards.Pipeline;
 
 /// <summary>
 /// Supplies the channel's channel-point rewards for the <c>reward</c> resource-picker kind (S-RICH-PICKERS).
-/// <see cref="PipelineOption.SecondaryText"/> is the reward's cost and paused/active state — what an operator
-/// actually needs to tell two rewards apart.
+/// <see cref="PipelineOption.SecondaryText"/> is the reward's cost and its state (off, paused or active) — what an
+/// operator actually needs to tell two rewards apart. A reward that is off can be picked: a step switches it on.
 /// </summary>
 internal sealed class RewardOptionProvider : IPipelineOptionProvider
 {
@@ -66,15 +67,13 @@ internal sealed class RewardOptionProvider : IPipelineOptionProvider
     private static PipelineOption ToOption(Reward reward)
     {
         string cost = reward.Cost is { } c ? $"{c} points" : "cost unknown";
-        string secondaryText = $"{cost} · {(reward.IsPaused ? "paused" : "active")}";
+        string state = reward switch
+        {
+            { IsEnabled: false } => "off",
+            { IsPaused: true } => "paused",
+            _ => "active",
+        };
 
-        return new PipelineOption(
-            reward.Id.ToString(),
-            reward.Title,
-            secondaryText,
-            ImageUrl: null,
-            reward.IsEnabled ? PipelineOptionState.Selectable : PipelineOptionState.Unavailable,
-            reward.IsEnabled ? null : "Reward is disabled."
-        );
+        return PipelineOptionPage.Option(reward.Id.ToString(), reward.Title, $"{cost} · {state}");
     }
 }

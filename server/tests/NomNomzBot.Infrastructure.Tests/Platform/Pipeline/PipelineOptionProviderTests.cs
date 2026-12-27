@@ -79,7 +79,7 @@ public sealed class PipelineOptionProviderTests
     }
 
     [Fact]
-    public async Task Disabled_reward_is_unavailable_with_a_reason()
+    public async Task A_reward_that_is_off_can_be_picked_so_a_step_can_switch_it_on()
     {
         using PipelineOptionsTestDbContext db = PipelineOptionsTestDbContext.New();
         db.Rewards.Add(
@@ -100,8 +100,8 @@ public sealed class PipelineOptionProviderTests
         );
 
         PipelineOption option = Assert.Single(result.Value.Items);
-        Assert.Equal(PipelineOptionState.Unavailable, option.State);
-        Assert.Equal("Reward is disabled.", option.Reason);
+        Assert.Equal(PipelineOptionState.Selectable, option.State);
+        Assert.Equal("cost unknown · off", option.SecondaryText);
     }
 
     [Fact]

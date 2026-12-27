@@ -40,25 +40,13 @@ internal sealed class CommandNameOptionProvider : IPipelineOptionProvider
         CancellationToken ct = default
     )
     {
-        List<CommandListItem> items = [];
-        int page = 1;
-        bool more = true;
-        while (more)
-        {
-            Result<PagedList<CommandListItem>> read = await _commands.ListAsync(
-                broadcasterId.ToString(),
-                new PaginationParams(page, PaginationParams.MaxPageSize),
-                ct
-            );
-            if (read.IsFailure)
-                return PipelineOptionPage.Unavailable(read.ErrorMessage!);
+        Result<IReadOnlyList<CommandListItem>> read = await PipelineOptionPage.ReadAllAsync(page =>
+            _commands.ListAsync(broadcasterId.ToString(), page, ct)
+        );
+        if (read.IsFailure)
+            return PipelineOptionPage.Unavailable(read.ErrorMessage!);
 
-            items.AddRange(read.Value.Items);
-            more = read.Value.HasNextPage;
-            page++;
-        }
-
-        return PipelineOptionPage.Of(items.Select(ToOption), request);
+        return PipelineOptionPage.Of(read.Value.Select(ToOption), request);
     }
 
     private static PipelineOption ToOption(CommandListItem command) =>
