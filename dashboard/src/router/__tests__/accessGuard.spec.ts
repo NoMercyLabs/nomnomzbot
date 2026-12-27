@@ -18,7 +18,7 @@ import type { ChannelSummary } from '@/api/channels';
 import { queryClient } from '@/api/queryClient';
 import { chosenChannelId } from '@/composables/useCurrentChannel';
 
-import { accessGuard } from '../accessGuard';
+import { accessGuard, switchTarget } from '../accessGuard';
 import { channelVariants } from '../channelRoutes';
 
 const http = vi.hoisted(() => ({
@@ -153,6 +153,22 @@ beforeEach(() => {
   ]);
 
   queryClient.setQueryData(['channels', 'moderated'], []);
+});
+
+describe('a channel switch to a page the person may not open there', () => {
+  it('lands on the first page they may open, not on the refusal screen', async () => {
+    seedAccess('c2', ['dashboard:read']);
+    const router = makeRouter();
+
+    const target = await switchTarget(router, {
+      name: 'u:dashboard-commands',
+      params: { channelName: 'friend' },
+    });
+
+    await router.push(target);
+
+    expect(router.currentRoute.value.fullPath).toBe('/app/u/friend');
+  });
 });
 
 describe('a page that names an action', () => {

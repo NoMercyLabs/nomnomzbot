@@ -18,7 +18,7 @@ import { channelChoices, chosenChannelId, pickCurrent } from '@/composables/useC
 import { landingOrder } from '@/layouts/dashboard/navigation';
 import { forbiddenRoute } from '@/views/site/forbidden/route';
 
-import { channelParam } from './channelRoutes';
+import { channelParam, type switchLocation } from './channelRoutes';
 
 const variantMark = 'u:';
 const viewerChannelParam = 'channel';
@@ -121,32 +121,60 @@ function forbiddenPage(
   } as const satisfies RouteLocationRaw;
 }
 
+// The keys the person holds in the target channel, when the page's action is not among them. Null means the
+// page opens: it names no action, or the person holds it, or the channel or access cannot be read (the server
+// still refuses every call the page makes).
+async function keysLacking(to: RouteLocationNormalized): Promise<ReadonlySet<string> | null> {
+  const action = to.meta.action;
+
+  if (action === undefined)
+    return null;
+
+  try {
+    const channelId = await targetChannelId(to);
+
+    if (channelId === null)
+      return null;
+
+    const access = await ensureQuery(channelAccessOptions(channelId));
+    const held = new Set<string>(access.heldActionKeys);
+
+    return held.has(action)
+      ? null
+      : held;
+  } catch {
+    return null;
+  }
+}
+
 // A page that names meta.action opens only for a person who holds that action key in the target
 // channel; anyone else sees the forbidden page, which leads back to the first page they may open.
-// A channel or access that cannot be read keeps the page, because the server still refuses every
-// call the page makes.
 export function accessGuard(router: Router): NavigationGuard {
   return async (to) => {
-    const action = to.meta.action;
+    const held = await keysLacking(to);
 
-    if (action === undefined)
+    if (held === null)
       return true;
 
-    try {
-      const channelId = await targetChannelId(to);
-
-      if (channelId === null)
-        return true;
-
-      const access = await ensureQuery(channelAccessOptions(channelId));
-      const held = new Set<string>(access.heldActionKeys);
-
-      if (held.has(action))
-        return true;
-
-      return forbiddenPage(router, to, held);
-    } catch {
-      return true;
-    }
+    return forbiddenPage(router, to, held);
   };
+}
+
+// Where a channel switch goes: the same page of the new channel, or the first page the person may open there.
+// A person who picks a channel did not ask for a page, so they never meet the refusal screen.
+export async function switchTarget(router: Router, location: ReturnType<typeof switchLocation>) {
+  if (!router.hasRoute(location.name))
+    return location;
+
+  const target = router.resolve(location);
+  const held = await keysLacking(target);
+
+  if (held === null)
+    return location;
+
+  const open = firstOpenPage(router, target, held);
+
+  return open === true
+    ? location
+    : open;
 }

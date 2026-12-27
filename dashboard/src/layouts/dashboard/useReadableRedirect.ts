@@ -12,6 +12,9 @@
 import { watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { routeChannel } from '@/router/channelRoutes';
+
 import { navByMode } from './navModes';
 import { useNavigation } from './useNavigation';
 
@@ -21,10 +24,29 @@ export function useReadableRedirect(): void {
   const router = useRouter();
   const route = useRoute();
   const navigation = useNavigation();
+  const { current } = useCurrentChannel();
+
+  // True between a channel pick and its page: the address still names the old channel while the sidebar
+  // already reads the new one. A redirect then would fight the switch.
+  function isSwitching(): boolean {
+    const named = routeChannel(route);
+
+    if (named === null) return false;
+
+    const login = current.value?.login;
+
+    return login !== undefined && named.toLowerCase() !== login.toLowerCase();
+  }
 
   watch(
-    () => [route.name, navigation.entries.value.map((entry) => entry.route)] as const,
-    ([name, readableRoutes]) => {
+    () => [
+      route.name,
+      navigation.entries.value.map((entry) => entry.route),
+      isSwitching(),
+    ] as const,
+    ([name, readableRoutes, switching]) => {
+      if (switching) return;
+
       const mode = route.meta.navMode ?? 'dashboard';
       const owner = navByMode[mode]
         .flatMap((group) => group.entries)
