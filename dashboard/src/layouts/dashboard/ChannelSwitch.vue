@@ -171,7 +171,7 @@ async function pick(row: ChannelChoice): Promise<void> {
           </span>
         </span>
         <ChevronDown
-          class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+          class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
           aria-hidden="true"
         />
       </button>

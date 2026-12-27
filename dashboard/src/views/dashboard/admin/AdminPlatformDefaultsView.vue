@@ -18,6 +18,7 @@ import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { useWheelSideways } from '@/composables/useWheelSideways';
+import { scrollMotion } from '@/lib/motion';
 
 import PlatformActionDefaults from './components/PlatformActionDefaults.vue';
 import PlatformBuiltinReplyDefaults from './components/PlatformBuiltinReplyDefaults.vue';
@@ -37,7 +38,7 @@ const jumpMenu = useTemplateRef<HTMLElement>('jumpMenu');
 useWheelSideways(jumpMenu);
 
 function jumpTo(key: string): void {
-  document.querySelector(`[data-section="${key}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelector(`[data-section="${key}"]`)?.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
 }
 </script>
 

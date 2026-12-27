@@ -27,7 +27,7 @@ const forwardedProps = useForwardProps(delegatedProps)
     <slot />
     <SelectIcon as-child>
       <ChevronDown
-        class="text-muted-foreground size-4 pointer-events-none transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+        class="text-muted-foreground size-4 pointer-events-none transition-transform group-data-[state=open]:rotate-180"
         aria-hidden="true"
       />
     </SelectIcon>

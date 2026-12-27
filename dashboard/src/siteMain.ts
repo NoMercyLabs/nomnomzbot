@@ -9,9 +9,10 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { createApp } from 'vue';
+import { createApp, effectScope } from 'vue';
 
 import './styles/main.css';
+import { useLessMotion } from './composables/useLessMotion';
 import { applyAccent, defaultAccent } from './lib/accent';
 import { i18n, startLocale } from './i18n';
 import { installScrollRestoration } from './router/scrollRestoration';
@@ -22,6 +23,7 @@ import SiteApp from './SiteApp.vue';
 // The entry of the public site build (site.html). It starts no bot connection: no query client, no
 // session, no live hub, no service worker. The dashboard entry is main.ts.
 applyAccent(defaultAccent);
+effectScope(true).run(() => useLessMotion());
 
 const app = createApp(SiteApp);
 

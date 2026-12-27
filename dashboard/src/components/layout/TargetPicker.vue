@@ -323,7 +323,7 @@ async function createPipeline(): Promise<void> {
               </span>
             </span>
             <ChevronDown
-              class="text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+              class="text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
               aria-hidden="true"
             />
           </Button>

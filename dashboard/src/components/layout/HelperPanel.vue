@@ -115,7 +115,7 @@ function countText(count: number): string {
               {{ entry.helpers.length }}
             </Badge>
             <ChevronDown
-              class="text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+              class="text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
               aria-hidden="true"
             />
           </span>

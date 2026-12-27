@@ -36,6 +36,8 @@ html:root[data-rd-contrast='on'] {
   --sidebar-border: var(--input);
 }
 
+/* Less motion, for the whole page at once (useLessMotion.ts sets the attribute), so no part carries its own check.
+   The times are short, not zero: a dialog or menu waits for the end of its closing animation. */
 html[data-rd-motion='reduce'] *,
 html[data-rd-motion='reduce'] *::before,
 html[data-rd-motion='reduce'] *::after {
@@ -43,6 +45,17 @@ html[data-rd-motion='reduce'] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+/* A loader stands still but fades slowly, so it still shows that something is busy. */
+html[data-rd-motion='reduce'] .animate-spin {
+  animation: busy-fade 2s ease-in-out infinite !important;
+}
+
+@keyframes busy-fade {
+  50% {
+    opacity: 0.4;
+  }
 }
 
 /* Read aloud (useReadAloud.ts): the block being spoken. An outline, not a border, so the text never shifts

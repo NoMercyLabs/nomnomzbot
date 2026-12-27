@@ -481,7 +481,7 @@ function closeTones(isOpen: boolean): void {
                 <span class="truncate">{{ title(section) }}</span>
                 <span v-if="sourceOf(section)" class="shrink-0 font-normal">{{ sourceOf(section) }}</span>
                 <ChevronDown
-                  class="ms-auto size-4 shrink-0 transition-transform motion-reduce:transition-none"
+                  class="ms-auto size-4 shrink-0 transition-transform"
                   :class="{ '-rotate-90': isCollapsed(section) }"
                   aria-hidden="true"
                 />

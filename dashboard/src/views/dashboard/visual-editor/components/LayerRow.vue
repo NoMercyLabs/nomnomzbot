@@ -106,7 +106,7 @@ const hiddenClass = 'opacity-60';
         data-ve-group-toggle
       >
         <ChevronDown
-          class="size-4 -rotate-90 transition-transform group-data-[state=open]:rotate-0 motion-reduce:transition-none"
+          class="size-4 -rotate-90 transition-transform group-data-[state=open]:rotate-0"
           aria-hidden="true"
         />
       </CollapsibleTrigger>

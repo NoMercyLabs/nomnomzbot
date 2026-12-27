@@ -52,7 +52,7 @@ const detail = computed(() => {
   <div
     data-chat-alarm
     :data-kind="kind"
-    class="@container flex min-h-11 flex-none items-center gap-2 bg-destructive py-1 pr-1 pl-3 text-sm text-destructive-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200"
+    class="@container flex min-h-11 flex-none items-center gap-2 bg-destructive py-1 pr-1 pl-3 text-sm text-destructive-foreground animate-in fade-in slide-in-from-top-1 duration-(--motion-panel)"
   >
     <ShieldCheck class="size-5 flex-none" aria-hidden="true" />
     <p class="flex min-w-0 flex-1 items-baseline gap-2">

@@ -144,7 +144,7 @@ watch(open, (now) => {
               <Button variant="ghost" size="sm" class="group">
                 {{ $t('common.regrantDialog.scopeNames') }}
                 <ChevronDown
-                  class="transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+                  class="transition-transform group-data-[state=open]:rotate-180"
                   aria-hidden="true"
                 />
               </Button>

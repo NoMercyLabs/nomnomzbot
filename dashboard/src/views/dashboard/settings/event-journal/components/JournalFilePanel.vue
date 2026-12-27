@@ -123,7 +123,7 @@ async function load(event: Event): Promise<void> {
       role="status"
       class="flex items-center gap-2 p-3 text-sm text-muted-foreground"
     >
-      <LoaderFade class="size-5 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+      <LoaderFade class="size-5 shrink-0 animate-spin" aria-hidden="true" />
       <span class="min-w-0 flex-1">{{ $t('dashboard.settings.eventJournal.file.exporting') }}</span>
       <DateTime :value="waited" variant="durationClock" class="tabular-nums" />
     </p>

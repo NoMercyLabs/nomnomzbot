@@ -11,6 +11,8 @@
 
 import { readonly, ref } from 'vue';
 
+import { scrollMotion } from '@/lib/motion';
+
 // Read a page aloud in the bot's own neural voice, from the server (Stoney 2026-10-05: bot speech is server
 // audio only, never the browser's voice). Ported from the NoMercy docs site. The page is split into blocks
 // (headings, paragraphs, list items) and each block into sentences. One sentence is one request and one clip,
@@ -99,14 +101,11 @@ function keepInView(element: HTMLElement): void {
 
   if (box.top >= FIRST_LINE_GAP && box.bottom <= window.innerHeight - FIRST_LINE_GAP) return;
 
-  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const offset = Math.max(FIRST_LINE_GAP, (window.innerHeight - box.height) / 2);
 
   window.scrollTo({
     top: window.scrollY + box.top - offset,
-    behavior: smooth
-      ? 'smooth'
-      : 'auto',
+    behavior: scrollMotion(),
   });
 }
 

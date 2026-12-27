@@ -508,7 +508,7 @@ async function submit(): Promise<void> {
             >
               <template #leading>
                 <ChevronDown
-                  class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+                  class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
                   aria-hidden="true"
                 />
               </template>

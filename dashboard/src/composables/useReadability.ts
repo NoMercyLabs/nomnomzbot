@@ -14,6 +14,8 @@ import { computed, watch, type ComputedRef, type Ref } from 'vue';
 
 import { keysOf } from '@/lib/array';
 
+import { useLessMotion } from './useLessMotion';
+
 // How text looks for one person on one device. No server endpoint exists for it, so the options live in
 // this browser (localStorage) and reach the page as attributes and custom properties on <html>.
 export type ReadabilityFont = 'system' | 'hyperlegible' | 'lexend';
@@ -112,7 +114,6 @@ export function applyReadability(
   setFlag(root, 'data-rd-lh', settings.lh !== 'normal', settings.lh);
   setFlag(root, 'data-rd-spacing', settings.spacing !== 'normal', settings.spacing);
   setFlag(root, 'data-rd-contrast', settings.contrast, 'on');
-  setFlag(root, 'data-rd-motion', settings.motion !== 'system', settings.motion);
   root.setAttribute('data-density', settings.density);
 }
 
@@ -137,6 +138,8 @@ export function useReadability() {
     immediate: true,
     flush: 'sync',
   });
+
+  useLessMotion(() => settings.value.motion === 'reduce');
 
   const activePreset = computed<ReadabilityPreset | null>(
     () => {
