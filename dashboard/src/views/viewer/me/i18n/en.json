@@ -14,6 +14,7 @@
         "notFollowing": "Not following",
         "sub": "Twitch subscription",
         "notSubbed": "Not subscribed on Twitch",
+        "subbed": "Subscribed",
         "tier": "Tier {tier}",
         "live": "Channel",
         "liveYes": "Live now",

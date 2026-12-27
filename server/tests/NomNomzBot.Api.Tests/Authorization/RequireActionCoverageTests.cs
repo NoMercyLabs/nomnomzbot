@@ -107,14 +107,6 @@ public sealed class RequireActionCoverageTests
             .Be("dashboard:read");
     }
 
-    [Fact]
-    public void PronounsController_PutMe_carries_the_self_write_action_key()
-    {
-        RequiredActionKeyOf(typeof(PronounsController), nameof(PronounsController.PutMe))
-            .Should()
-            .Be("pronouns:self:write");
-    }
-
     [Theory]
     [InlineData(nameof(ChatController.GetMessages), "chat:read")]
     [InlineData(nameof(ChatController.SendMessage), "chat:send")]

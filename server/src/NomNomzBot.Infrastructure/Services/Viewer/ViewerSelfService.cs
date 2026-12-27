@@ -17,6 +17,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Analytics.Entities;
+using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.SpamDefense;
@@ -86,6 +87,15 @@ public sealed class ViewerSelfService(
         long? balance = pointsEnabled ? await ReadBalanceAsync(channelId, callerUserId, ct) : null;
         bool songRequestsEnabled = await ReadSongRequestsEnabledAsync(channelId, ct);
         DateTime? followedAt = await ResolveFollowedAtAsync(channelId, callerUserId, ct);
+        ChannelCommunityStanding? standing = await db.ChannelCommunityStandings.FirstOrDefaultAsync(
+            s => s.BroadcasterId == channelId && s.UserId == callerUserId,
+            ct
+        );
+        bool profileSubscribed = profile?.IsSubscriber == true;
+        bool standingSubscribed = SubscriberStanding.IsSubscriber(standing);
+        string? subTier = profileSubscribed ? profile?.SubTier : null;
+        if (standingSubscribed)
+            subTier ??= standing?.SubTier;
 
         return Result.Success(
             new ViewerSelfSummaryDto(
@@ -98,7 +108,8 @@ public sealed class ViewerSelfService(
                 balance,
                 songRequestsEnabled,
                 followedAt,
-                profile?.IsSubscriber == true ? profile.SubTier : null,
+                subTier,
+                profileSubscribed || standingSubscribed,
                 channel.IsLive
             )
         );

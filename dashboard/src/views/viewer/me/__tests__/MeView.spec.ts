@@ -47,6 +47,7 @@ const summary = {
   songRequestsEnabled: true,
   followedAt: '2026-02-03T10:00:00Z',
   subTier: '1000',
+  isSubscribed: true,
   isLive: true,
 };
 
@@ -177,7 +178,8 @@ describe('the viewer page', () => {
     expect(tiles).toContain('37');
     expect(tiles).toContain('Points');
     expect(tiles).toContain('560');
-    expect(tiles).toContain('Tier 1000');
+    expect(tiles).toContain('Tier 1');
+    expect(tiles).not.toContain('Tier 1000');
     expect(tiles).toContain('Live now');
     expect(wrapper.text()).toContain('Your stats in Stoney_Eagle');
   });

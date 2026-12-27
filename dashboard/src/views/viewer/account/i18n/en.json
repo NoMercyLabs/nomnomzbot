@@ -15,7 +15,7 @@
       },
       "pronouns": {
         "title": "Pronouns",
-        "description": "Shown beside your name wherever you chat. Only you change them.",
+        "description": "Shown beside your name wherever you chat. Channel commands can change them, and so can alejo.io while you have picked nothing.",
         "primary": "Your pronouns",
         "alt": "Also uses",
         "none": "Not set",
@@ -33,6 +33,20 @@
         "unlinkTitle": "Unlink {name}?",
         "unlinkDescription": "You can link it again later.",
         "unlinkConsequence": "You can no longer sign in with this account.",
+        "makeMain": "Make main",
+        "link": {
+          "action": "Link {provider}",
+          "instruction": "Open {site} and enter this code.",
+          "codeLabel": "Your code",
+          "open": "Open {site}",
+          "waiting": "Waiting for you to approve the code.",
+          "cancel": "Cancel",
+          "linked": "Your account is linked.",
+          "expired": "The code ran out. Start again.",
+          "denied": "The sign-in was refused.",
+          "taken": "That account cannot be linked, because it is already in use.",
+          "failed": "Linking did not work. Try again."
+        },
         "provider": {
           "twitch": "Twitch",
           "kick": "Kick",
@@ -51,7 +65,7 @@
         "inUse": "Your voice",
         "empty": "No voice matches.",
         "error": "The voices did not load.",
-        "closed": "The streamer has not turned on voice choice for viewers, or you cannot browse voices here."
+        "closed": "The streamer has not turned on voice choice for viewers."
       },
       "data": {
         "title": "My data",

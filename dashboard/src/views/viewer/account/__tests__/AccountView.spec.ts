@@ -77,13 +77,13 @@ vi.mock('@/api/client', () => ({
       answer('PUT', path, options)),
     DELETE: vi.fn<(path: string, options?: Options) => Promise<Answer>>(async (path, options) =>
       answer('DELETE', path, options)),
+    POST: vi.fn<(path: string, options?: Options) => Promise<Answer>>(async (path, options) =>
+      answer('POST', path, options)),
   },
 }));
 
-const identity = (id: string | undefined, provider: string, isPrimary: boolean) => ({
-  ...(id === undefined
-    ? {}
-    : { id }),
+const identity = (id: string, provider: string, isPrimary: boolean) => ({
+  id,
   provider,
   providerUserId: `${provider}-1`,
   providerUsername: `${provider}_user`,
@@ -147,10 +147,20 @@ function freshAnswers(): Record<string, () => Answer> {
     'DELETE /auth/identities/{identityId}': () => {
       const id = sent.at(-1)!.params.identityId;
 
-      identities = identities.filter((row) => (row as { id?: string }).id !== id);
+      identities = identities.filter((row) => row.id !== id);
 
       return ok({});
     },
+    'POST /auth/identities/{identityId}/primary': () => ok({}),
+    'GET /auth/providers': () =>
+      ok([{ key: 'youtube', displayName: 'YouTube', enabled: true }]),
+    'POST /auth/identities/{provider}/link': () =>
+      ok({
+        deviceCode: 'dev-1',
+        userCode: 'ABCD-EFGH',
+        verificationUri: 'https://youtube.example/activate',
+        interval: 5,
+      }),
     '/community/me/standing': () => ok({ standing: 'Subscriber', levelValue: 1 }),
     'GET /tts/me/voice': () => ok(myVoice),
     'PUT /tts/me/voice': () => {
@@ -163,7 +173,7 @@ function freshAnswers(): Record<string, () => Answer> {
 
       return ok({});
     },
-    'GET /tts/voices': () =>
+    'GET /tts/me/voices': () =>
       ok([voice('v-1', 'Aria'), voice('v-2', 'Guy')], { hasMore: false, total: 2 }),
   };
 }
@@ -269,7 +279,7 @@ describe('the viewer account page', () => {
     expect(wrapper.get('[data-viewer-accounts]').text()).not.toContain('kick name');
   });
 
-  it('draws each linked account through the connection row, with the provider, the account and one quiet button', async () => {
+  it('draws each linked account through the connection row, with the provider, the account and quiet buttons', async () => {
     const wrapper = await mountPage();
     const rows = wrapper.findAll('[data-viewer-account-row]');
 
@@ -294,12 +304,26 @@ describe('the viewer account page', () => {
     ]);
   });
 
-  it('offers no unlink on the main sign-in or on a row the bot sends without an id', async () => {
-    identities = [identity('i-1', 'twitch', true), identity(undefined, 'kick', false)];
+  it('makes another linked account the main sign-in', async () => {
     const wrapper = await mountPage();
 
-    expect(wrapper.findAll('[data-viewer-account-row]')).toHaveLength(2);
-    expect(wrapper.find('[data-unlink]').exists()).toBe(false);
+    await wrapper.get('[data-make-main]').trigger('click');
+    await flushPromises();
+
+    const post = sent.find((call) => call.method === 'POST');
+
+    expect(post?.path.endsWith('/auth/identities/{identityId}/primary')).toBe(true);
+    expect(post?.params.identityId).toBe('i-2');
+  });
+
+  it('starts a link for a provider that is not linked yet and shows the code to enter', async () => {
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-link-provider="youtube"]').trigger('click');
+    await flushPromises();
+
+    expect(sent.find((call) => call.method === 'POST')?.params.provider).toBe('youtube');
+    expect(wrapper.get('[data-link-code]').text()).toContain('ABCD-EFGH');
   });
 
   it('shows the standing by name and never the level number', async () => {
@@ -349,7 +373,10 @@ describe('the viewer account page', () => {
   });
 
   it('says why the voices are missing when the bot refuses the catalog', async () => {
-    answers['GET /tts/voices'] = () => refused(403);
+    answers['GET /tts/me/voices'] = () => ({
+      error: { status: 'error', code: 'FEATURE_DISABLED' },
+      response: { status: 403, ok: false },
+    });
     const wrapper = await mountPage();
 
     expect(wrapper.get('[data-viewer-voice]').text()).toContain('has not turned on voice choice');

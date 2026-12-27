@@ -374,6 +374,19 @@ public class TtsConfigService : ITtsConfigService
             ct
         );
 
+    public async Task<Result<PagedList<TtsVoiceDto>>> SearchOwnVoicesAsync(
+        Guid broadcasterId,
+        TtsVoiceQuery query,
+        CancellationToken cancellationToken = default
+    )
+    {
+        Result gate = await CheckSelfServiceEnabledAsync(broadcasterId, cancellationToken);
+        if (gate.IsFailure)
+            return Result.Failure<PagedList<TtsVoiceDto>>(gate.ErrorMessage!, gate.ErrorCode!);
+
+        return await SearchVoicesAsync(query, cancellationToken);
+    }
+
     public async Task<Result<PagedList<TtsVoiceDto>>> SearchVoicesAsync(
         TtsVoiceQuery query,
         CancellationToken cancellationToken = default

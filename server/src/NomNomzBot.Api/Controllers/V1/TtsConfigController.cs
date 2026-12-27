@@ -332,6 +332,11 @@ public class TtsConfigController : BaseController
             new(q, locale, gender, provider, accent, page, pageSize),
             ct
         );
+        return VoicePage(result);
+    }
+
+    private IActionResult VoicePage(Result<PagedList<TtsVoiceDto>> result)
+    {
         if (result.IsFailure)
             return ResultResponse(result);
 
@@ -558,6 +563,28 @@ public class TtsConfigController : BaseController
     // enforces the channel's ViewerVoiceSelfServiceEnabled toggle (FEATURE_DISABLED → 403). The caller is a
     // dashboard User (JWT sub = internal User.Id), but a per-viewer voice keys on the PLATFORM external id the
     // dispatch resolver reads, so we map User.Id → the caller's identity under THIS channel's provider first.
+
+    /// <summary>Search the voices a viewer may pick from for themselves on this channel (toggle-gated).</summary>
+    [HttpGet("me/voices")]
+    [ProducesResponseType<PaginatedResponse<TtsVoiceDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetOwnVoices(
+        string channelId,
+        [FromQuery] string? q = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50,
+        CancellationToken ct = default
+    )
+    {
+        if (!Guid.TryParse(channelId, out Guid broadcasterId))
+            return BadRequestResponse("Invalid channel id.");
+
+        Result<PagedList<TtsVoiceDto>> result = await _ttsConfigService.SearchOwnVoicesAsync(
+            broadcasterId,
+            new(q, Page: page, PageSize: pageSize),
+            ct
+        );
+        return VoicePage(result);
+    }
 
     /// <summary>Get the caller's own assigned voice for this channel (Data is null when they use the channel default).</summary>
     [HttpGet("me/voice")]

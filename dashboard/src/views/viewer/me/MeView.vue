@@ -80,10 +80,28 @@ function followLine(data: ViewerSummary): string {
     : t('viewer.me.stats.notFollowing');
 }
 
+/** Twitch sends the tier as 1000, 2000 or 3000. Null when the value is none of those. */
+function tierNumber(subTier: string | null | undefined): number | null {
+  switch (subTier) {
+    case '1000':
+      return 1;
+    case '2000':
+      return 2;
+    case '3000':
+      return 3;
+    default:
+      return null;
+  }
+}
+
 function subLine(data: ViewerSummary): string {
-  return data.subTier
-    ? t('viewer.me.stats.tier', { tier: data.subTier })
-    : t('viewer.me.stats.notSubbed');
+  if (!data.isSubscribed) return t('viewer.me.stats.notSubbed');
+
+  const tier: number | null = tierNumber(data.subTier);
+
+  return tier === null
+    ? t('viewer.me.stats.subbed')
+    : t('viewer.me.stats.tier', { tier });
 }
 
 function liveLine(data: ViewerSummary): string {

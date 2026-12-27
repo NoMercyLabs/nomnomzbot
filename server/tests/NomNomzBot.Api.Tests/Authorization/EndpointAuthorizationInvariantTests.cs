@@ -117,6 +117,8 @@ public sealed class EndpointAuthorizationInvariantTests
             + "resolved HeldActionKeys clear that surface's Gate-2 floor (feature:read / integration:read / twitch:diagnostics:read)",
         ["PronounsController.GetMe"] =
             "self-scoped: the caller's own pronoun state (subject = JWT sub)",
+        ["PronounsController.PutMe"] =
+            "self-scoped: the caller sets their own pronouns (subject = JWT sub); account-level, no channel needed",
         ["CurrencyController.GetMyAccount"] =
             "self-bound: only ever returns the CALLER's wallet (economy.md §5 accounts/me, community / Everyone)",
         ["ViewerSelfController.GetWatchedChannels"] =
@@ -131,6 +133,8 @@ public sealed class EndpointAuthorizationInvariantTests
             "self-bound: returns only the CALLER's own songs in the queue (user id from the token, never the route)",
         ["TtsConfigController.GetOwnVoice"] =
             "self-scoped in body: resolves the caller's OWN on-provider external id (JWT sub → UserIdentity) — a viewer reads only their own voice (tts.md §5 /tts/me/voice)",
+        ["TtsConfigController.GetOwnVoices"] =
+            "self-scoped: the voice list a viewer picks their OWN voice from; no viewer data, toggle-gated in the service",
         ["TtsConfigController.SetOwnVoice"] =
             "self-scoped in body: caller picks their OWN voice keyed on their JWT-resolved external id; the service enforces the ViewerVoiceSelfServiceEnabled toggle (tts.md §5 /tts/me/voice)",
         ["TtsConfigController.ClearOwnVoice"] =

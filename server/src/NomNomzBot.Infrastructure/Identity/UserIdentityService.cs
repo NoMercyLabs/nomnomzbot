@@ -59,6 +59,7 @@ public sealed class UserIdentityService : IUserIdentityService
             .OrderByDescending(i => i.IsPrimary)
             .ThenBy(i => i.LinkedAt)
             .Select(i => new UserIdentityDto(
+                i.Id,
                 i.Provider,
                 i.ProviderUserId,
                 i.ProviderUsername,
@@ -376,6 +377,7 @@ public sealed class UserIdentityService : IUserIdentityService
 
     private static UserIdentityDto ToDto(UserIdentity i) =>
         new(
+            i.Id,
             i.Provider,
             i.ProviderUserId,
             i.ProviderUsername,

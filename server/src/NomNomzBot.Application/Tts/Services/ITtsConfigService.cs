@@ -72,6 +72,17 @@ public interface ITtsConfigService
         TtsVoiceQuery query,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// The same catalogue for a viewer picking their own voice on this channel. Returns FEATURE_DISABLED when
+    /// TTS or viewer voice choice is off.
+    /// </summary>
+    Task<Result<PagedList<TtsVoiceDto>>> SearchOwnVoicesAsync(
+        Guid broadcasterId,
+        TtsVoiceQuery query,
+        CancellationToken cancellationToken = default
+    );
+
     Task<Result<TtsTestResultDto>> TestVoiceAsync(
         Guid broadcasterId,
         TtsTestRequestDto request,

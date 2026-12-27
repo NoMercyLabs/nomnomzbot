@@ -13,8 +13,10 @@
 // words; the channel voice and every other viewer stay as they are.
 import { computed, ref } from 'vue';
 
+import { ApiError } from '@/api/errors';
 import { useTtsVoices, type TtsVoice, type TtsVoicePage } from '@/api/tts';
 import { useMyVoice, useSetMyVoice } from '@/api/viewerAccount';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SearchField from '@/components/layout/SearchField.vue';
@@ -22,7 +24,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { merge } from '@/lib/array';
-import { usePanelState } from '@/composables/usePanelState';
+import { usePanelState, type PanelState } from '@/composables/usePanelState';
 
 const props = defineProps<{ channelId: string | null }>();
 
@@ -33,7 +35,11 @@ function voicesOf(page: TtsVoicePage): TtsVoice[] {
 const query = ref('');
 const mine = useMyVoice(() => props.channelId);
 const save = useSetMyVoice(() => props.channelId);
-const catalog = useTtsVoices(() => props.channelId, () => ({ q: query.value }));
+const catalog = useTtsVoices(() => props.channelId, () => ({ q: query.value }), 'own');
+// The streamer's switch is off: that is a setting to explain, not a load that failed.
+const closed = computed(
+  () => catalog.error.value instanceof ApiError && catalog.error.value.serverCode === 'FEATURE_DISABLED',
+);
 
 const pages = computed<readonly TtsVoicePage[]>(() => catalog.data.value?.pages ?? []);
 const voiceId = computed<string | null>(() => mine.data.value?.voiceId ?? null);
@@ -46,7 +52,7 @@ const voices = computed<readonly TtsVoice[]>(() => {
     all.filter((voice) => voice.id !== voiceId.value),
   );
 });
-const state = usePanelState(
+const listState = usePanelState(
   {
     data: computed(() => catalog.data.value?.pages),
     isPending: catalog.isPending,
@@ -54,6 +60,10 @@ const state = usePanelState(
   },
   () => voices.value.length === 0,
 );
+const state = computed<PanelState>(() =>
+  closed.value
+    ? 'ready'
+    : listState.value);
 
 function use(voice: TtsVoice): void {
   save.mutate(voice.id);
@@ -67,13 +77,13 @@ function use(voice: TtsVoice): void {
     :description="$t('viewer.account.voice.description')"
     :state="state"
     :empty-text="$t('viewer.account.voice.empty')"
-    :error-text="$t('viewer.account.voice.closed')"
+    :error-text="$t('viewer.account.voice.error')"
     data-viewer-voice
     @retry="catalog.refetch()"
   >
     <template #actions>
       <Button
-        v-if="voiceId !== null"
+        v-if="voiceId !== null && !closed"
         variant="outline"
         size="sm"
         data-voice-reset
@@ -82,7 +92,10 @@ function use(voice: TtsVoice): void {
         {{ $t('viewer.account.voice.reset') }}
       </Button>
     </template>
-    <div class="flex flex-col gap-3">
+    <InlineNotice v-if="closed" tone="gated" data-voice-closed>
+      {{ $t('viewer.account.voice.closed') }}
+    </InlineNotice>
+    <div v-else class="flex flex-col gap-3">
       <SearchField v-model="query" :placeholder="$t('viewer.account.voice.search')" />
       <p v-if="voiceId === null" class="text-sm text-muted-foreground" data-channel-voice>
         {{ $t('viewer.account.voice.channelVoice') }}

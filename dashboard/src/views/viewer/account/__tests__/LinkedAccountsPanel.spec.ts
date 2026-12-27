@@ -19,6 +19,7 @@ import { i18n } from '@/i18n';
 import LinkedAccountsPanel from '../LinkedAccountsPanel.vue';
 
 const identity = (provider: string, linkedAt: string): LinkedIdentity => ({
+  id: `${provider}-row`,
   provider,
   providerUserId: `${provider}-1`,
   providerUsername: `${provider}_user`,
@@ -37,6 +38,7 @@ vi.mock('@/api/viewerAccount', () => ({
     refetch: vi.fn<() => void>(),
   }),
   useUnlinkIdentity: () => ({ mutate: vi.fn<() => void>(), isPending: ref(false) }),
+  useSetPrimaryIdentity: () => ({ mutate: vi.fn<() => void>(), isPending: ref(false) }),
 }));
 
 let mounted: VueWrapper | null = null;
@@ -57,7 +59,12 @@ afterEach(() => {
 });
 
 async function open(): Promise<VueWrapper> {
-  mounted = mount(LinkedAccountsPanel, { global: { plugins: [i18n] } });
+  mounted = mount(LinkedAccountsPanel, {
+    global: {
+      plugins: [i18n],
+      stubs: { LinkAccountActions: true },
+    },
+  });
   await flushPromises();
 
   return mounted;
