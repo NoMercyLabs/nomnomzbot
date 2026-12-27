@@ -248,6 +248,34 @@ describe('the live role panel', () => {
     );
   });
 
+  it.each([
+    ['DISCORD_MISSING_MANAGE_ROLES', false, 'could not give you', 'turn on Manage Roles'],
+    ['DISCORD_ROLE_HIERARCHY', true, 'could not take the live role back', 'above the live role'],
+    ['DISCORD_NOT_FOUND', false, 'could not give you', 'the role still exists'],
+  ])('says what failed and what to do after %s', async (code, isApplied, what, fix) => {
+    rows = [
+      {
+        ...stored,
+        isCurrentlyApplied: isApplied,
+        lastErrorCode: code,
+      },
+    ];
+
+    await panel();
+
+    const notice = document.body.querySelector('[data-live-change-failed]')?.textContent;
+
+    expect(notice).toContain(what);
+    expect(notice).toContain(fix);
+  });
+
+  it('shows no failure while the role works', async () => {
+    rows = [stored];
+    await panel();
+
+    expect(document.body.querySelector('[data-live-change-failed]')).toBeNull();
+  });
+
   it('removes a stored rule', async () => {
     rows = [stored];
     await panel();

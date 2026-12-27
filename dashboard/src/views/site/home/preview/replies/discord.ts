@@ -25,6 +25,7 @@ const triggers = [
       'channel.name',
       'title',
       'game',
+      'channel.platform',
       'channel.url',
       'channel.avatar',
       'stream.thumbnail',
@@ -99,7 +100,7 @@ const goLiveEmbed = {
     inline: true,
   }],
   titleUrl: '{channel.url}',
-  authorName: '{channel.name} is now live on Twitch!',
+  authorName: '{channel.name} is now live on {channel.platform}!',
   authorIconUrl: '{channel.avatar}',
   authorUrl: null,
   footerIconUrl: null,
@@ -120,7 +121,8 @@ const rules = [
   {
     trigger: 'go_live',
     channel: 'sample-discord-live',
-    message: '{channel.name} is live on Twitch streaming {game}, {title}. Come hang out: {channel.url}',
+    message:
+      '{channel.name} is live on {channel.platform} streaming {game}, {title}. Come hang out: {channel.url}',
     embed: goLiveEmbed,
     enabled: true,
   },

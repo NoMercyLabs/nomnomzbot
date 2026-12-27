@@ -547,9 +547,9 @@ Chris bought Sound Alert for 500 points.
 Stoney_Eagle is live: Chill building night (Minecraft)
 ```
 
-Link names, filled for every Discord post: `{channel.url}` and `{stream.url}` (the channel page on Twitch or Kick), `{channel.login}`, `{channel.avatar}` (the streamer's profile picture) and `{stream.thumbnail}` (the live preview picture, Twitch only; empty on other platforms, and an embed picture field that renders empty is left out of the post).
+Platform and link names, filled for every Discord post: `{channel.platform}` (Twitch, Kick or YouTube, the one the post is about), `{channel.url}` and `{stream.url}` (the channel page on that platform), `{channel.login}`, `{channel.avatar}` (the streamer's profile picture) and `{stream.thumbnail}` (the live preview picture, Twitch only; empty on other platforms, and an embed picture field that renders empty is left out of the post).
 ```
-{channel.name} is live on Twitch streaming {game}, {title}. Come hang out: {channel.url}
+{channel.name} is live on {channel.platform} streaming {game}, {title}. Come hang out: {channel.url}
 Stoney_Eagle is live on Twitch streaming Minecraft, Chill building night. Come hang out: https://www.twitch.tv/stoney_eagle
 ```
 

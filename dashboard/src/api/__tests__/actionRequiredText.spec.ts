@@ -144,6 +144,7 @@ describe('attentionWords', () => {
   it.each([
     'attention_filter_action_failed_message',
     'attention_discord_post_failed_message',
+    'attention_discord_live_role_failed_message',
     'attention_heat_timeout_failed_message',
     'attention_source_unavailable_message',
   ] as const)('shows no raw error text in %s', (key) => {

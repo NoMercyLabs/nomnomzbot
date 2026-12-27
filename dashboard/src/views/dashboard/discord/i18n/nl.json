@@ -81,10 +81,10 @@
         "removeAction": "Regel verwijderen"
       },
       "defaults": {
-        "goLiveAuthor": "{'{'}channel.name{'}'} is nu live op Twitch!",
+        "goLiveAuthor": "{'{'}channel.name{'}'} is nu live op {'{'}channel.platform{'}'}!",
         "goLiveGame": "Game",
         "goLiveButton": "Bekijk de stream",
-        "go_live": "{'{'}channel.name{'}'} is nu live op Twitch met {'{'}game{'}'}, {'{'}title{'}'}. Kom gezellig kijken: {'{'}channel.url{'}'}",
+        "go_live": "{'{'}channel.name{'}'} is nu live op {'{'}channel.platform{'}'} met {'{'}game{'}'}, {'{'}title{'}'}. Kom gezellig kijken: {'{'}channel.url{'}'}",
         "follow": "{'{'}user{'}'} volgt {'{'}channel.display{'}'} nu!",
         "subscription": "{'{'}user{'}'} heeft zich geabonneerd op {'{'}channel.display{'}'} ({'{'}tier{'}'})!",
         "gift_subscription": "{'{'}user{'}'} gaf {'{'}count{'}'} abonnement(en) weg in {'{'}channel.display{'}'} ({'{'}tier{'}'})!",
@@ -143,6 +143,11 @@
         "enabledHelp": "Zet uit om de regel te bewaren zonder hem toe te passen.",
         "applied": "Nu toegepast",
         "appliedHelp": "De rol staat nu op jou. Wijzig de rol na afloop van de stream.",
+        "giveFailed": "De bot kon je de liverol niet geven.",
+        "takeFailed": "De bot kon de liverol niet terugnemen.",
+        "failedManageRoles": "Open in Discord Serverinstellingen en dan Rollen, en zet Rollen beheren aan voor de rol van de bot.",
+        "failedHierarchy": "Open in Discord Serverinstellingen en dan Rollen, en sleep de rol van de bot boven de liverol.",
+        "failedOther": "Discord voerde de wijziging niet uit. Controleer of de rol nog bestaat en of je Discord-account in de server zit.",
         "remove": "Regel verwijderen"
       },
       "editor": {

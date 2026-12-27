@@ -81,10 +81,10 @@
         "removeAction": "Remove rule"
       },
       "defaults": {
-        "goLiveAuthor": "{'{'}channel.name{'}'} is now live on Twitch!",
+        "goLiveAuthor": "{'{'}channel.name{'}'} is now live on {'{'}channel.platform{'}'}!",
         "goLiveGame": "Game",
         "goLiveButton": "Watch Stream",
-        "go_live": "{'{'}channel.name{'}'} is live on Twitch streaming {'{'}game{'}'}, {'{'}title{'}'}. Come hang out: {'{'}channel.url{'}'}",
+        "go_live": "{'{'}channel.name{'}'} is live on {'{'}channel.platform{'}'} streaming {'{'}game{'}'}, {'{'}title{'}'}. Come hang out: {'{'}channel.url{'}'}",
         "follow": "{'{'}user{'}'} just followed {'{'}channel.display{'}'}!",
         "subscription": "{'{'}user{'}'} just joined {'{'}channel.display{'}'} as a supporter ({'{'}tier{'}'})!",
         "gift_subscription": "{'{'}user{'}'} gifted {'{'}count{'}'} memberships in {'{'}channel.display{'}'} ({'{'}tier{'}'})!",
@@ -143,6 +143,11 @@
         "enabledHelp": "Turn it off to keep the rule without applying it.",
         "applied": "Applied right now",
         "appliedHelp": "The role is on you now. Change the role after the stream ends.",
+        "giveFailed": "The bot could not give you the live role.",
+        "takeFailed": "The bot could not take the live role back.",
+        "failedManageRoles": "In Discord, open Server Settings, then Roles, and turn on Manage Roles for the bot's role.",
+        "failedHierarchy": "In Discord, open Server Settings, then Roles, and drag the bot's role above the live role.",
+        "failedOther": "Discord did not make the change. Check that the role still exists and that your Discord account is in the server.",
         "remove": "Remove rule"
       },
       "editor": {

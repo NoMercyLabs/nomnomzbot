@@ -101437,6 +101437,10 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            lastErrorCode?: null | string;
+            lastError?: null | string;
+            /** Format: date-time */
+            lastErrorAt?: null | string;
         };
         DiscordMemberOptInRequest: {
             discordMemberId: string;

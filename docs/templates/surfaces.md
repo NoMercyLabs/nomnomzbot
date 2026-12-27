@@ -245,6 +245,7 @@ This page is generated from the helper registry by `TemplateSurfaceAvailability.
 | `channel.mods.count` | Y | Y | Y | Y | Y | Y | V |
 | `channel.name` | N | N | N | N | Y | N | V |
 | `channel.personality` | Y | Y | Y | Y | Y | Y | V |
+| `channel.platform` | N | N | N | N | Y | N | V |
 | `channel.prefix` | Y | Y | Y | Y | Y | Y | V |
 | `channel.raids.inCount` | Y | Y | Y | Y | Y | Y | V |
 | `channel.raids.lastIn.at` | Y | Y | Y | Y | Y | Y | V |
