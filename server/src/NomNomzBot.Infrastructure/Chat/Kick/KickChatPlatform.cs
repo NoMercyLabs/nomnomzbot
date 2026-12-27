@@ -74,13 +74,18 @@ public sealed class KickChatPlatform : IChatPlatform
         CancellationToken cancellationToken = default
     )
     {
+        const string streamer = AuthEnums.BotChoice.Streamer;
         Result sent = await SendAsync(
             broadcasterId,
-            AuthEnums.BotChoice.Streamer,
+            streamer,
             message,
             replyToMessageId: null,
             cancellationToken
         );
+        // While a bot speaks here, this line says nothing about that bot.
+        string? voice = await ChannelVoices.ReadOnKickAsync(_db, broadcasterId, cancellationToken);
+        if (voice == streamer)
+            await ReportAsync(broadcasterId, voice, sent, cancellationToken);
         return sent.IsSuccess;
     }
 
@@ -215,10 +220,7 @@ public sealed class KickChatPlatform : IChatPlatform
         return deleted.IsSuccess;
     }
 
-    /// <summary>
-    /// Sends a bot line in the voice of this channel. A refusal by Kick goes to the channel's action-required
-    /// inbox and a delivery clears it; any other failure says nothing about the bot's place in the channel.
-    /// </summary>
+    /// <summary>Sends a bot line in the voice of this channel.</summary>
     private async Task<bool> SendAsBotAsync(
         Guid broadcasterId,
         string message,
@@ -237,6 +239,21 @@ public sealed class KickChatPlatform : IChatPlatform
         }
 
         Result sent = await SendAsync(broadcasterId, voice, message, replyToMessageId, ct);
+        await ReportAsync(broadcasterId, voice, sent, ct);
+        return sent.IsSuccess;
+    }
+
+    /// <summary>
+    /// A refusal by Kick goes to the channel's action-required inbox and a delivery clears it; any other
+    /// failure says nothing about the place of this voice in the channel.
+    /// </summary>
+    private async Task ReportAsync(
+        Guid broadcasterId,
+        string voice,
+        Result sent,
+        CancellationToken ct
+    )
+    {
         if (sent.IsSuccess)
             await _refusals.ReportDeliveredAsync(broadcasterId, ct);
         else if (sent.ErrorDetail == KickErrorDetails.Forbidden)
@@ -245,7 +262,6 @@ public sealed class KickChatPlatform : IChatPlatform
                 await VoiceNameAsync(broadcasterId, voice, ct),
                 ct
             );
-        return sent.IsSuccess;
     }
 
     private async Task<Result> SendAsync(

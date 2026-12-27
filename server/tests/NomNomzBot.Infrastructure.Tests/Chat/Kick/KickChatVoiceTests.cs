@@ -182,6 +182,46 @@ public sealed class KickChatVoiceTests
         await _refusals.Received(1).ReportRefusedAsync(kick, "777", Arg.Any<CancellationToken>());
     }
 
+    /// <summary>The router sends the streamer's voice through the broadcaster send.</summary>
+    [Fact]
+    public async Task A_refused_line_in_the_streamers_voice_is_reported_by_the_channel_name()
+    {
+        Guid kick = await AddConnectedKickAsync(AuthEnums.BotChoice.Streamer);
+        _wire.Answer = (HttpStatusCode.Forbidden, "{}");
+
+        (await Platform().SendMessageAsBroadcasterAsync(kick, "hello")).Should().BeFalse();
+
+        await _refusals
+            .Received(1)
+            .ReportRefusedAsync(kick, $"kick-{StreamerAccount}", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_delivered_line_in_the_streamers_voice_is_reported()
+    {
+        Guid kick = await AddConnectedKickAsync(AuthEnums.BotChoice.Streamer);
+
+        (await Platform().SendMessageAsBroadcasterAsync(kick, "hello")).Should().BeTrue();
+
+        await _refusals.Received(1).ReportDeliveredAsync(kick, Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    public async Task A_line_as_the_streamer_says_nothing_about_a_bot_that_speaks_here(
+        HttpStatusCode status
+    )
+    {
+        Guid kick = await AddConnectedKickAsync(AuthEnums.BotChoice.Shared);
+        _wire.Answer = (status, Sent);
+
+        await Platform().SendMessageAsBroadcasterAsync(kick, "hello");
+
+        _wire.Requests.Should().ContainSingle();
+        _refusals.ReceivedCalls().Should().BeEmpty();
+    }
+
     [Fact]
     public async Task An_own_bot_without_a_token_is_not_replaced_by_another_voice()
     {
