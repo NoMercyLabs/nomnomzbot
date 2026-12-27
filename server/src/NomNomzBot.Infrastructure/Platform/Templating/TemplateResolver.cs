@@ -101,10 +101,12 @@ public sealed partial class TemplateResolver : ITemplateResolver
         if (string.IsNullOrEmpty(template))
             return string.Empty;
 
+        ChannelContext? channel = broadcasterId is null ? null : _channels.Get(broadcasterId.Value);
+        // The pick lists and custom data are the main channel's.
         if (viewer is null)
             template = await _legacy.ExpandPrePassesAsync(
                 template,
-                broadcasterId,
+                channel?.ConfigBroadcasterId ?? broadcasterId,
                 cancellationToken
             );
         IReadOnlyList<TemplateNode> nodes = TemplateParser.Parse(template);
@@ -112,7 +114,6 @@ public sealed partial class TemplateResolver : ITemplateResolver
             return TemplateTreeRenderer.Render(nodes, _ => null);
 
         Dictionary<string, string> seeds = new(seedVariables, StringComparer.OrdinalIgnoreCase);
-        ChannelContext? channel = broadcasterId is null ? null : _channels.Get(broadcasterId.Value);
         TemplateRenderScope scope = new()
         {
             BroadcasterId = broadcasterId,

@@ -39,6 +39,9 @@ internal sealed class ComposingHelperFixture : IAsyncDisposable
     public static readonly Guid ChannelA = Guid.Parse("00000000-0000-0000-0000-00000000000a");
     public static readonly Guid ChannelB = Guid.Parse("00000000-0000-0000-0000-00000000000b");
 
+    /// <summary>The Kick channel of the streamer of channel A.</summary>
+    public static readonly Guid KickOfA = Guid.Parse("00000000-0000-0000-0000-00000000000c");
+
     private static readonly DateTimeOffset Now = new(2026, 10, 26, 14, 30, 0, TimeSpan.Zero);
 
     /// <summary>Quote 12 is the catalog quote; 5 has no author, game or date; 7 was said at 23:30Z.</summary>
@@ -68,6 +71,17 @@ internal sealed class ComposingHelperFixture : IAsyncDisposable
         IChannelRegistry channels = Substitute.For<IChannelRegistry>();
         channels.Get(ChannelA).Returns(ContextA());
         channels.Get(ChannelB).Returns(ContextB());
+        channels
+            .Get(KickOfA)
+            .Returns(
+                new ChannelContext
+                {
+                    BroadcasterId = KickOfA,
+                    ConfigBroadcasterId = ChannelA,
+                    TwitchChannelId = "777777",
+                    ChannelName = "sample-on-kick",
+                }
+            );
 
         ServiceCollection services = new();
         Privacy.AddTo(services);

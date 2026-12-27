@@ -1147,11 +1147,20 @@ public sealed class ChatMessageHandler
             if (tts is null || users is null)
                 return;
 
+            // The streamer is the owner of the main channel. Only without a Twitch channel is it the account of
+            // the chat's own platform, so a Kick or YouTube id is never stored as a Twitch person.
+            (string ownerId, string ownerLogin, string ownerPlatform) =
+                ctx.Main.TwitchChannelId switch
+                {
+                    { } twitchId => (twitchId, ctx.Main.Login, AuthEnums.Platform.Twitch),
+                    null => (ctx.TwitchChannelId, ctx.ChannelName, @event.Provider),
+                };
+            string ownerName = ctx.DisplayName ?? ownerLogin;
             Result<UserDto> owner = await users.GetOrCreateAsync(
-                ctx.TwitchChannelId,
-                ctx.ChannelName,
-                ctx.DisplayName ?? ctx.ChannelName,
-                AuthEnums.Platform.Twitch,
+                ownerId,
+                ownerLogin,
+                ownerName,
+                ownerPlatform,
                 ct
             );
             if (owner.IsFailure || !Guid.TryParse(owner.Value.Id, out Guid ownerUserId))
@@ -1161,15 +1170,16 @@ public sealed class ChatMessageHandler
                 new(
                     BroadcasterId: @event.BroadcasterId,
                     RequestedByUserId: ownerUserId,
-                    RequestedByTwitchUserId: ctx.TwitchChannelId,
-                    RequestedByDisplayName: ctx.DisplayName ?? ctx.ChannelName,
+                    RequestedByTwitchUserId: ownerId,
+                    RequestedByDisplayName: ownerName,
                     Text: text,
                     VoiceIdOverride: null,
                     BitsAmount: 0,
                     CommunityStanding: "broadcaster",
                     SourceMessageId: @event.MessageId,
                     StreamId: null,
-                    AlreadyPaid: true
+                    AlreadyPaid: true,
+                    RequesterPlatform: ownerPlatform
                 ),
                 ct
             );

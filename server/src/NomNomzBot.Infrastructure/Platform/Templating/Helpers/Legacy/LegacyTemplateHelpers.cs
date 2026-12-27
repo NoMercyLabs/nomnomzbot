@@ -741,9 +741,9 @@ public sealed partial class LegacyTemplateHelpers
                 && !vars.ContainsKey(n)
             ),
         ];
-        if (countKeys.Count > 0 && broadcasterId is not null)
+        if (countKeys.Count > 0 && render.MainBroadcasterId is { } mainBroadcasterId)
         {
-            await ResolveCountersAsync(vars, countKeys, broadcasterId.Value, ct);
+            await ResolveCountersAsync(vars, countKeys, mainBroadcasterId, ct);
         }
 
         // ── Per-viewer data + stats ({viewer.data.*}/{target.data.*}/{viewer.*}/{target.*}) ──

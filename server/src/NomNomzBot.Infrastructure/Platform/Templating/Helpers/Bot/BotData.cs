@@ -128,13 +128,13 @@ internal sealed class BotData
         using IServiceScope scope = _scopes.CreateScope();
         Result<IReadOnlyList<BuiltinCommandDto>> list = await scope
             .ServiceProvider.GetRequiredService<IBuiltinCommandService>()
-            .ListAsync(channel.BroadcasterId.ToString(), CancellationToken.None);
+            .ListAsync(channel.ConfigBroadcasterId.ToString(), CancellationToken.None);
         return list.IsSuccess ? BotCommands.Builtins(list.Value, channel.CommandPrefix) : null;
     }
 
     private async Task<int?> LoadEnabledTimersAsync()
     {
-        if (_scope.BroadcasterId is not { } broadcasterId)
+        if (_scope.MainBroadcasterId is not { } broadcasterId)
             return null;
 
         using IServiceScope scope = _scopes.CreateScope();

@@ -69,7 +69,7 @@ public sealed class ListTemplateHelpers : ITemplateHelperProvider
         {
             true => group.TryRenderAsync(
                 node,
-                new ListSource(_scopes, scope.BroadcasterId),
+                new ListSource(_scopes, scope.MainBroadcasterId),
                 cancellationToken
             ),
             false => ValueTask.FromResult<string?>(null),

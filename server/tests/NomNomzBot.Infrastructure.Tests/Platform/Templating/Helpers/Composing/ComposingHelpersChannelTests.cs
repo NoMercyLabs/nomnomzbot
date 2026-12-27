@@ -109,6 +109,17 @@ public sealed class ComposingHelpersChannelTests
     }
 
     [Fact]
+    public async Task A_kick_line_gives_the_quotes_and_lists_of_the_main_channel()
+    {
+        await using ComposingHelperFixture fixture = new();
+        Guid kick = ComposingHelperFixture.KickOfA;
+
+        (await fixture.RenderAsync("{quote.text:12}", kick)).Should().Be("that was close");
+        (await fixture.RenderAsync("{quote.count}", kick)).Should().Be("48");
+        (await fixture.RenderAsync("{include.list:snacks|1}", kick)).Should().Be("chips");
+    }
+
+    [Fact]
     public async Task A_set_value_lives_only_in_its_own_render()
     {
         await using ComposingHelperFixture fixture = new();

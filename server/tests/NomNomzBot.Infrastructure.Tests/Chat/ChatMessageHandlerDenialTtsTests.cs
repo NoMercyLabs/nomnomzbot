@@ -72,6 +72,58 @@ public sealed class ChatMessageHandlerDenialTtsTests
             );
     }
 
+    [Theory]
+    [InlineData("tw-777", "tw-777", "stoney_eagle", "twitch")]
+    [InlineData(null, "kick-555", "sample-on-kick", "kick")]
+    public async Task A_refusal_in_kick_chat_never_stores_the_kick_id_as_a_twitch_person(
+        string? mainTwitchId,
+        string ownerId,
+        string ownerLogin,
+        string ownerPlatform
+    )
+    {
+        Fixture f = NewFixture(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                TwitchChannelId = "kick-555",
+                ChannelName = "sample-on-kick",
+                Main = new("stoney_eagle", mainTwitchId),
+            }
+        );
+
+        await f.Sut.HandleAsync(DeniedMessage("kick-viewer-1", "kick"), CancellationToken.None);
+
+        await f
+            .Users.DidNotReceive()
+            .GetOrCreateAsync(
+                "kick-555",
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                "twitch",
+                Arg.Any<CancellationToken>()
+            );
+        await f
+            .Users.Received(1)
+            .GetOrCreateAsync(
+                ownerId,
+                ownerLogin,
+                ownerLogin,
+                ownerPlatform,
+                Arg.Any<CancellationToken>()
+            );
+        await f
+            .Tts.Received(1)
+            .RequestSpeakAsync(
+                Arg.Is<TtsSpeakRequest>(r =>
+                    r.RequestedByUserId == OwnerUser
+                    && r.RequestedByTwitchUserId == ownerId
+                    && r.RequesterPlatform == ownerPlatform
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     [Fact]
     public async Task The_same_viewer_denied_again_inside_the_cooldown_gets_chat_but_no_second_speech()
     {
@@ -117,17 +169,20 @@ public sealed class ChatMessageHandlerDenialTtsTests
     private sealed record Fixture(
         ChatMessageHandler Sut,
         IInboundOriginChatSender Chat,
-        ITtsDispatchService Tts
+        ITtsDispatchService Tts,
+        IUserService Users
     );
 
-    private static Fixture NewFixture()
+    private static Fixture NewFixture(ChannelContext? channel = null)
     {
-        ChannelContext ctx = new()
-        {
-            BroadcasterId = Broadcaster,
-            TwitchChannelId = "tw-777",
-            ChannelName = "stoney_eagle",
-        };
+        ChannelContext ctx =
+            channel
+            ?? new ChannelContext
+            {
+                BroadcasterId = Broadcaster,
+                TwitchChannelId = "tw-777",
+                ChannelName = "stoney_eagle",
+            };
         ctx.Commands["modonly"] = new()
         {
             Name = "modonly",
@@ -143,7 +198,7 @@ public sealed class ChatMessageHandlerDenialTtsTests
         IUserService users = Substitute.For<IUserService>();
         users
             .GetOrCreateAsync(
-                "tw-777",
+                Arg.Is<string>(id => id == "tw-777" || id == "kick-555"),
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<string>(),
@@ -213,13 +268,17 @@ public sealed class ChatMessageHandlerDenialTtsTests
             TestBuiltinComposer.Create(),
             NullLogger<ChatMessageHandler>.Instance
         );
-        return new(sut, chat, tts);
+        return new(sut, chat, tts, users);
     }
 
-    private static ChatMessageReceivedEvent DeniedMessage(string userId) =>
+    private static ChatMessageReceivedEvent DeniedMessage(
+        string userId,
+        string provider = "twitch"
+    ) =>
         new()
         {
             BroadcasterId = Broadcaster,
+            Provider = provider,
             MessageId = "msg-1",
             TwitchBroadcasterId = "tw-777",
             UserId = userId,

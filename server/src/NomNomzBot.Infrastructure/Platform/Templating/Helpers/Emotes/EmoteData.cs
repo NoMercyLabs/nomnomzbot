@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Chat.Services;
@@ -54,7 +55,8 @@ internal sealed class EmoteData
     private readonly Lazy<Task<IReadOnlyList<EmoteItem>>> _global;
     private readonly Lazy<Task<IReadOnlyList<EmoteItem>>> _thirdParty;
     private readonly Lazy<Task<IReadOnlyList<TwitchCheermote>>> _cheermotes;
-    private readonly Lazy<Task<IReadOnlyList<EmoteChatLine>>> _lines;
+    private readonly ConcurrentDictionary<Guid, Lazy<Task<IReadOnlyList<EmoteChatLine>>>> _lines =
+        new();
     private readonly Lazy<Task<IReadOnlyList<FavoriteEmoteDto>>> _favorites;
     private readonly Lazy<Task<string?>> _viewerPlatformId;
 
@@ -75,7 +77,6 @@ internal sealed class EmoteData
         _global = new Lazy<Task<IReadOnlyList<EmoteItem>>>(LoadGlobalAsync);
         _thirdParty = new Lazy<Task<IReadOnlyList<EmoteItem>>>(LoadThirdPartyAsync);
         _cheermotes = new Lazy<Task<IReadOnlyList<TwitchCheermote>>>(LoadCheermotesAsync);
-        _lines = new Lazy<Task<IReadOnlyList<EmoteChatLine>>>(LoadLinesAsync);
         _favorites = new Lazy<Task<IReadOnlyList<FavoriteEmoteDto>>>(LoadFavoritesAsync);
         _viewerPlatformId = new Lazy<Task<string?>>(LoadViewerPlatformIdAsync);
     }
@@ -88,7 +89,7 @@ internal sealed class EmoteData
         IEmoteChatSource chat
     )
     {
-        if (scope.BroadcasterId is not { } broadcasterId)
+        if (scope.MainBroadcasterId is not { } broadcasterId)
             return null;
 
         if (scope.Items.TryGetValue(ItemKey, out object? kept) && kept is EmoteData data)
@@ -110,8 +111,9 @@ internal sealed class EmoteData
 
     public Task<IReadOnlyList<TwitchCheermote>> CheermotesAsync() => _cheermotes.Value;
 
-    /// <summary>The newest chat lines of the channel, newest first.</summary>
-    public Task<IReadOnlyList<EmoteChatLine>> LinesAsync() => _lines.Value;
+    /// <summary>The newest chat lines of one channel of the streamer, newest first.</summary>
+    public Task<IReadOnlyList<EmoteChatLine>> LinesAsync(Guid channelId) =>
+        _lines.GetOrAdd(channelId, id => new(() => LoadLinesAsync(id))).Value;
 
     /// <summary>The channel owner's favorite emotes, newest first.</summary>
     public Task<IReadOnlyList<FavoriteEmoteDto>> FavoritesAsync() => _favorites.Value;
@@ -147,7 +149,7 @@ internal sealed class EmoteData
         if (sources.HasFlag(EmoteSources.Cheermotes))
             started.Add(CheermotesAsync());
         if (sources.HasFlag(EmoteSources.Usage))
-            started.Add(LinesAsync());
+            started.Add(LinesAsync(_broadcasterId));
         if (sources.HasFlag(EmoteSources.Favorites))
             started.Add(FavoritesAsync());
         return Task.WhenAll(started);
@@ -226,12 +228,12 @@ internal sealed class EmoteData
         return found.IsFailure ? [] : found.Value;
     }
 
-    private async Task<IReadOnlyList<EmoteChatLine>> LoadLinesAsync()
+    private async Task<IReadOnlyList<EmoteChatLine>> LoadLinesAsync(Guid channelId)
     {
         using IServiceScope scope = _scopes.CreateScope();
         return await _chat.RecentLinesAsync(
             scope.ServiceProvider,
-            _broadcasterId,
+            channelId,
             UsageWindow,
             CancellationToken.None
         );
