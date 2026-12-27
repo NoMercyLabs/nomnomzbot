@@ -162,9 +162,11 @@ function focusFirstField(event: Event): void {
         @submit.prevent="submit"
         @keydown.enter="submitFromField"
       >
+        <!-- On a phone the header action sits on its own row, so the title keeps the width. -->
         <div
           data-form-header
-          class="flex flex-none items-start justify-between gap-4 px-6 pt-6 pb-4"
+          class="grid flex-none grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-3 px-6
+            pt-6 pb-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-x-2"
         >
           <div class="grid gap-1.5">
             <DialogTitle class="text-lg font-semibold text-balance">{{ title }}</DialogTitle>
@@ -172,21 +174,26 @@ function focusFirstField(event: Event): void {
               {{ description }}
             </DialogDescription>
           </div>
-          <div class="flex flex-none items-center gap-2">
+          <div
+            v-if="$slots['header-action']"
+            class="col-span-2 row-start-2 flex min-h-9 items-center sm:col-span-1 sm:col-start-2
+              sm:row-start-1"
+          >
             <slot name="header-action" />
-            <DialogClose as-child>
-              <Button
-                data-form-close
-                :disabled="pending"
-                type="button"
-                variant="ghost"
-                size="icon"
-                :aria-label="$t('common.close')"
-              >
-                <Cross class="size-5" aria-hidden="true" />
-              </Button>
-            </DialogClose>
           </div>
+          <DialogClose as-child>
+            <Button
+              data-form-close
+              :disabled="pending"
+              type="button"
+              variant="ghost"
+              size="icon"
+              class="col-start-2 row-start-1 sm:col-start-3"
+              :aria-label="$t('common.close')"
+            >
+              <Cross class="size-5" aria-hidden="true" />
+            </Button>
+          </DialogClose>
         </div>
         <div
           ref="body"

@@ -146,7 +146,8 @@ async function remove(): Promise<void> {
     @submit="submit"
   >
     <section v-if="adding" class="flex flex-col gap-2" :aria-label="$t(`${page}.picker.actions`)">
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <!-- A phone has room for one name in a row; two columns there break the words apart. -->
+      <div class="grid grid-cols-1 gap-2 min-[28rem]:grid-cols-2 sm:grid-cols-3">
         <Button
           v-for="action in STREAM_DECK_MUSIC_ACTIONS"
           :key="action.key"
@@ -155,11 +156,13 @@ async function remove(): Promise<void> {
           :data-deck-action="action.key"
           :aria-pressed="picked === action.key"
           :title="$t(`${page}.deck.${action.key}.help`)"
-          class="justify-start"
+          class="h-auto min-h-9 justify-start py-2 text-left whitespace-normal"
           @click="pick(action)"
         >
           <component :is="playerIcon(action.icon)" class="size-5" aria-hidden="true" />
-          <span class="truncate">{{ $t(`${page}.deck.${action.key}.name`) }}</span>
+          <span class="line-clamp-2 min-w-0 wrap-break-word hyphens-auto">
+            {{ $t(`${page}.deck.${action.key}.name`) }}
+          </span>
         </Button>
       </div>
       <p class="m-0 text-sm text-muted-foreground">

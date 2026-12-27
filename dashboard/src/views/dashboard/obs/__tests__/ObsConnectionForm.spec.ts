@@ -257,6 +257,24 @@ describe('ObsConnectionForm', () => {
     expect(sent?.mode).toBe('bridge');
   });
 
+  it('hides host and port on the bridge route and keeps their values', async () => {
+    await show(false);
+
+    const choices = field('[data-obs-route]').querySelectorAll<HTMLButtonElement>('[data-segment]');
+    const saved = (field('[data-obs-host]') as HTMLInputElement).value;
+
+    choices[1]?.click();
+    await flushPromises();
+
+    expect(document.querySelector('[data-obs-host]')).toBeNull();
+    expect(document.querySelector('[data-obs-port]')).toBeNull();
+
+    choices[0]?.click();
+    await flushPromises();
+
+    expect((field('[data-obs-host]') as HTMLInputElement).value).toBe(saved);
+  });
+
   it('keeps the bridge route on a save made after the address was copied', async () => {
     const view = await showWithAddressRead();
 

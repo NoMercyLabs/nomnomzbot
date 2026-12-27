@@ -131,16 +131,21 @@ function submit(): void {
         :label="$t('dashboard.obs.connectionForm.enabled')"
       />
     </template>
-    <SegmentedControl
-      v-model="mode"
-      data-obs-route
-      :label="$t('dashboard.obs.connectionForm.route')"
-      :options="[
-        { value: 'direct', label: $t('dashboard.obs.connectionForm.routeDirect') },
-        { value: 'bridge', label: $t('dashboard.obs.connectionForm.routeBridge') },
-      ]"
-    />
-    <div class="grid grid-cols-[1fr_6rem] gap-2">
+    <div class="flex flex-col items-start gap-2">
+      <span class="text-sm font-medium" aria-hidden="true">
+        {{ $t('dashboard.obs.connectionForm.route') }}
+      </span>
+      <SegmentedControl
+        v-model="mode"
+        data-obs-route
+        :label="$t('dashboard.obs.connectionForm.route')"
+        :options="[
+          { value: 'direct', label: $t('dashboard.obs.connectionForm.routeDirect') },
+          { value: 'bridge', label: $t('dashboard.obs.connectionForm.routeBridge') },
+        ]"
+      />
+    </div>
+    <div v-if="mode !== 'bridge'" class="grid grid-cols-[1fr_6rem] gap-2">
       <Field>
         <FieldLabel for="obs-host">{{ $t('dashboard.obs.connectionForm.host') }}</FieldLabel>
         <Input id="obs-host" v-model="host" data-obs-host />

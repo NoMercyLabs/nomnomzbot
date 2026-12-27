@@ -81,11 +81,12 @@ defineEmits<{
       type="button"
       variant="ghost"
       size="sm"
-      class="text-destructive hover:text-destructive"
+      class="text-destructive hover:text-destructive max-sm:mr-auto"
       @click="$emit('askDelete')"
     >
       <Trash2 aria-hidden="true" />
-      {{ deleteLabel }}
+      <!-- A phone shows the bin alone, so Save stays on the same row; the name is still read out. -->
+      <span class="max-sm:sr-only">{{ deleteLabel }}</span>
     </Button>
     <Button
       v-else-if="resetLabel"
@@ -100,7 +101,10 @@ defineEmits<{
       {{ resetLabel }}
     </Button>
     <slot name="extra" />
-    <span data-unsaved class="mr-auto text-sm text-muted-foreground">{{ unsaved }}</span>
+    <span
+      data-unsaved
+      class="mr-auto text-sm text-muted-foreground max-sm:order-first max-sm:w-full max-sm:empty:hidden"
+    >{{ unsaved }}</span>
     <template v-if="saveLabel">
       <Button
         v-if="discardLabel"
