@@ -16,6 +16,8 @@ using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
+using NomNomzBot.Application.Dashboard.Dtos;
+using NomNomzBot.Application.Dashboard.Stats;
 using NomNomzBot.Domain.Community.Events;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Moderation.Events;
@@ -23,9 +25,11 @@ using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Domain.Stream.Events;
 using NomNomzBot.Infrastructure.Analytics;
+using NomNomzBot.Infrastructure.Dashboard.Stats;
 using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Tests.EventStore;
+using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Analytics;
@@ -259,6 +263,53 @@ public sealed class TwitchChannelEventLogProjectionTests
                 "provider",
                 "RewardRedeemedEvent carries no Provider — must not be silently defaulted"
             );
+    }
+
+    [Fact]
+    public async Task A_finished_hype_train_gives_the_stream_stats_its_level()
+    {
+        using ReadModelRebuildDatabase database = ReadModelRebuildDatabase.Open();
+        await using ReadModelRebuildDbContext db = database.NewContext();
+        EventJournalService journal = NewJournal(db);
+        EventStoreSubscriber subscriber = new(journal, new EventUpcasterRegistry([]));
+        HypeTrainEndedEvent ended = new()
+        {
+            BroadcasterId = Channel,
+            OccurredAt = new(Live.AddMinutes(30), TimeSpan.Zero),
+            HypeTrainId = "train-1",
+            Level = 4,
+            Total = 2300,
+            TopContributions = [],
+            EndedAt = new(Live.AddMinutes(30), TimeSpan.Zero),
+        };
+        Result<EventRecord> captured = await subscriber.CaptureAsync(ended);
+        captured.IsSuccess.Should().BeTrue(captured.ErrorMessage);
+        TwitchChannelEventLogProjection projection = NewProjection(db);
+        await NewRunner(db, journal, projection).RunOnceAsync(projection.Name, Channel);
+        ChannelEvent row = await db.ChannelEvents.AsNoTracking().SingleAsync();
+
+        AuthDbContext statsDb = AuthTestBuilder.NewContext();
+        statsDb.ChannelEvents.Add(row);
+        await statsDb.SaveChangesAsync();
+        StreamStatsDto stats = new() { Stream = new() { Id = "s-1" } };
+        StreamWindow window = new(
+            Channel,
+            "s-1",
+            new(Live),
+            null,
+            new(Live.AddHours(2)),
+            null,
+            null,
+            null
+        );
+        HypeTrainMetric metric = new(new StreamFactReader(statsDb, new StreamBanFilter(statsDb)));
+        await metric.ComputeIntoAsync(window, stats);
+
+        stats.HypeTrain!.Level.Should().Be(4);
+        DataOf([row], "channel.hype_train.end")["hype_train.level"]!
+            .Value<string>()
+            .Should()
+            .Be("4", "the stored chat line reads this name");
     }
 
     [Fact]

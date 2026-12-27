@@ -62,6 +62,7 @@ public sealed class TwitchChannelEventLogProjection(IApplicationDbContext db) : 
             ["UserTimedOutEvent"] = "channel.timeout",
             ["ModeratorAddedEvent"] = "channel.moderator.add",
             ["ModeratorRemovedEvent"] = "channel.moderator.remove",
+            ["HypeTrainEndedEvent"] = "channel.hype_train.end",
         };
 
     private static readonly HashSet<string> Subscribed = new(
@@ -292,6 +293,18 @@ public sealed class TwitchChannelEventLogProjection(IApplicationDbContext db) : 
                     ("RedemptionId", "redemptionId")
                 );
                 CopyInt(source, data, ("Cost", "cost"));
+                break;
+            case "HypeTrainEndedEvent":
+                // "level" feeds the stream stats; the hype_train.* names are the ones the alert handler
+                // stores and the stored chat line reads, and this fold replaces that handler's data.
+                CopyInt(source, data, ("Level", "level"), ("Total", "total"));
+                Copy(
+                    source,
+                    data,
+                    ("HypeTrainId", "hype_train.id"),
+                    ("Level", "hype_train.level"),
+                    ("Total", "hype_train.total")
+                );
                 break;
             case "UserBannedEvent":
                 Copy(
