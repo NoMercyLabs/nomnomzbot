@@ -43,8 +43,8 @@
           "chatFilter": "A chat filter caught it",
           "chatFilterHeld": "A chat filter held it",
           "chatFilterFlagged": "A chat filter flagged it, still in chat",
-          "heat": "The chatter crossed the heat limit",
-          "suspicious": "Twitch marked this chatter as suspicious",
+          "heat": "The viewer crossed the heat limit",
+          "suspicious": "Twitch marked this viewer as suspicious",
           "newcomer": "New account or new follower",
           "other": "Held for review"
         },

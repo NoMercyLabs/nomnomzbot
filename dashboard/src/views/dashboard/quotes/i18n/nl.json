@@ -35,7 +35,7 @@
         "game": "Game",
         "saidAt": "Gezegd op",
         "saidAtHelp": "Laat leeg om het moment van opslaan te gebruiken.",
-        "create": "Quote toevoegen",
+        "create": "Quote maken",
         "problem": {
           "textRequired": "Typ de quote.",
           "textTooLong": "De quote mag maximaal {max} tekens hebben."

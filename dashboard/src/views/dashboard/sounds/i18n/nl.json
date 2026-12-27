@@ -38,7 +38,7 @@
         "permission": "Wie mag afspelen",
         "trigger": "Chatwoord",
         "triggerHelp": "Een woord zonder spaties en zonder voorvoegsel. De chat speelt de clip af door het te typen. Laat leeg voor geen.",
-        "create": "Geluidsclip toevoegen",
+        "create": "Geluidsclip maken",
         "save": "Geluidsclip opslaan",
         "problem": {
           "fileRequired": "Kies een geluidsbestand.",

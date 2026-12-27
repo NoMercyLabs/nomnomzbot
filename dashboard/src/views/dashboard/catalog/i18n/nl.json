@@ -432,11 +432,11 @@
         },
         "bar": {
           "title": "Staafdiagram (voorbeeldgegevens)",
-          "takeaway": "Voorbeeldcijfers: de gestapelde staven tellen terugkerende en nieuwe chatters per maand op."
+          "takeaway": "Voorbeeldcijfers: de gestapelde staven tellen terugkerende en nieuwe kijkers per maand op."
         },
         "groupedBar": {
           "title": "Gegroepeerd staafdiagram (voorbeeldgegevens)",
-          "takeaway": "Voorbeeldcijfers: de gegroepeerde staven zetten terugkerende naast nieuwe chatters per maand."
+          "takeaway": "Voorbeeldcijfers: de gegroepeerde staven zetten terugkerende naast nieuwe kijkers per maand."
         }
       },
       "layout": {

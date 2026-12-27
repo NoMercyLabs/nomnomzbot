@@ -174,7 +174,7 @@
           "hintFirstEver": "First time the bot sees this viewer",
           "hintFirstOfDay": "First message of the day",
           "hintFirstOfStream": "First message of the stream",
-          "hintNewAccount": "Chatters new to Twitch",
+          "hintNewAccount": "Viewers new to Twitch",
           "newAccountDays": "New to Twitch means joined less than",
           "hintMessageType": "Twitch highlighted, sub-only and intro messages"
         },
@@ -182,7 +182,7 @@
           "commands": "Off hides every command and the bot's answer to it.",
           "htmlAsText": "Shows the code of an HTML message instead of drawing it.",
           "relayed": "Shows the copies a relay bot posts from another platform. Combined chat already shows the originals.",
-          "attention": "Held messages and flagged chatters show in the chat until they are handled. The review queue keeps them either way.",
+          "attention": "Held messages and flagged viewers show in the chat until they are handled. The review queue keeps them either way.",
           "streamStart": "A live stream starts with a line and an empty view. The earlier chat is above it; scroll up to read it.",
           "previewImages": "The picture loads straight from the linked site."
         },
@@ -234,8 +234,8 @@
           "chatfilterHeld": "Held by your chat filter: {category}",
           "chatfilterFlagged": "Flagged by your chat filter, still in chat: {category}",
           "accountagegate": "Held: new account or new follower",
-          "suspicioususer": "Twitch marked this chatter as {category}",
-          "heatthreshold": "The chatter crossed the heat limit",
+          "suspicioususer": "Twitch marked this viewer as {category}",
+          "heatthreshold": "The viewer crossed the heat limit",
           "viewerreport": "A viewer reported it",
           "botflag": "The bot flagged it",
           "other": "Held for review"
@@ -367,8 +367,8 @@
         "title": "Viewer",
         "close": "Close viewer",
         "clearFocus": "Clear focus on {name}",
-        "empty": "Select a chatter in the feed to see them here.",
-        "error": "Could not load this chatter.",
+        "empty": "Select a viewer in the feed to see them here.",
+        "error": "Could not load this viewer.",
         "profile": "Profile",
         "earned": "{count} earned",
         "latest": "Latest messages here",
@@ -614,7 +614,7 @@
         },
         "kind": {
           "emoji": "Emoji",
-          "chatter": "Chatter"
+          "chatter": "Viewer"
         },
         "slash": {
           "reason": {

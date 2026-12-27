@@ -571,7 +571,7 @@ public sealed class BundleParityTypesTests
                 "adds channel point rewards (created locally; synced to Twitch on demand)",
                 "adds chat timers",
                 "reacts to chat keywords",
-                "adds pick lists",
+                "adds random responses",
             ]);
     }
 

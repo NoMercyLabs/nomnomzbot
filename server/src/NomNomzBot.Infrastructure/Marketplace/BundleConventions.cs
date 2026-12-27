@@ -319,7 +319,7 @@ internal static class BundleConventions
         if (hasChatTriggers)
             capabilities.Add("reacts to chat keywords");
         if (hasPickLists)
-            capabilities.Add("adds pick lists");
+            capabilities.Add("adds random responses");
 
         return capabilities;
     }

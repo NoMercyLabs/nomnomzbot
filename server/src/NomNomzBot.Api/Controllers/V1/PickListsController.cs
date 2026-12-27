@@ -129,7 +129,7 @@ public class PickListsController : BaseController
             new StatusResponseDto<PickListDto>
             {
                 Data = result.Value,
-                Message = $"Pick list '{result.Value.Name}' created.",
+                Message = $"Random response '{result.Value.Name}' created.",
             }
         );
     }

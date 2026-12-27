@@ -432,11 +432,11 @@
         },
         "bar": {
           "title": "Bar chart (demo data)",
-          "takeaway": "Demo numbers: the stacked bars add returning and new chatters for each month."
+          "takeaway": "Demo numbers: the stacked bars add returning and new viewers for each month."
         },
         "groupedBar": {
           "title": "Grouped bar chart (demo data)",
-          "takeaway": "Demo numbers: the grouped bars set returning next to new chatters for each month."
+          "takeaway": "Demo numbers: the grouped bars set returning next to new viewers for each month."
         }
       },
       "layout": {

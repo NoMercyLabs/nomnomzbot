@@ -43,8 +43,8 @@
           "chatFilter": "Een chatfilter ving het op",
           "chatFilterHeld": "Een chatfilter hield het vast",
           "chatFilterFlagged": "Een chatfilter markeerde het, staat nog in de chat",
-          "heat": "De chatter ging over de hittegrens",
-          "suspicious": "Twitch markeerde deze chatter als verdacht",
+          "heat": "De kijker ging over de hittegrens",
+          "suspicious": "Twitch markeerde deze kijker als verdacht",
           "newcomer": "Nieuw account of nieuwe volger",
           "other": "Vastgehouden ter controle"
         },

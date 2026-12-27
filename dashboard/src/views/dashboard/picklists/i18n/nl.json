@@ -13,7 +13,7 @@
       "pickTitle": "Geen willekeurige reactie open",
       "pick": "Kies een lijst om hem te lezen of te bewerken.",
       "editor": {
-        "title": "Willekeurig antwoord",
+        "title": "Willekeurige reactie",
         "unsaved": "{count} niet-opgeslagen wijziging | {count} niet-opgeslagen wijzigingen",
         "save": "Wijzigingen opslaan",
         "discard": "Weggooien",
@@ -33,7 +33,7 @@
         "descriptionLabel": "Beschrijving",
         "items": "Items",
         "itemsHelp": "Eén item per regel. Maximaal {items} items.",
-        "create": "Willekeurige reactie toevoegen",
+        "create": "Willekeurige reactie maken",
         "problem": {
           "nameRequired": "Typ een naam.",
           "nameTooLong": "De naam mag maximaal {name} tekens hebben.",

@@ -153,7 +153,7 @@
           "scene": { "kind": "list", "rows": [
             { "text": "Now Playing", "sub": "Lofi Hours · asked by pixel_fox", "action": "Live" },
             { "text": "crumb_tv subscribed on Twitch", "sub": "Alert played · read aloud", "action": "Live" },
-            { "text": "Raid recap", "sub": "38 raiders, top chatter nite_owl22", "action": "Live" },
+            { "text": "Raid recap", "sub": "38 raiders, most active viewer nite_owl22", "action": "Live" },
             { "text": "Chat box", "sub": "Theme: Ink, bottom right", "action": "Live" }
           ] }
         },
@@ -183,7 +183,7 @@
             "extrasLabel": "Also counted:",
             "extras": [
               "Every stream on its own",
-              "Top chatters",
+              "Most active viewers",
               "Commands used",
               "Rewards claimed",
               "Song requests",

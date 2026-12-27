@@ -3,7 +3,7 @@
     "settings": {
       "reports": {
         "crumb": "Moderatie",
-        "explain": "Meldingen die kijkers over een chatter indienden. Wijs een melding af die geen actie vraagt. Zet er een door die een moderator moet bekijken.",
+        "explain": "Meldingen die kijkers over een andere kijker indienden. Wijs een melding af die geen actie vraagt. Zet er een door die een moderator moet bekijken.",
         "listTitle": "Meldingen van kijkers",
         "statusLabel": "Toon meldingen die",
         "status": {

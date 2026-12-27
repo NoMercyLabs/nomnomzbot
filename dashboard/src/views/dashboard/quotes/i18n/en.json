@@ -35,7 +35,7 @@
         "game": "Game",
         "saidAt": "Said at",
         "saidAtHelp": "Leave empty to use the time you save.",
-        "create": "Add quote",
+        "create": "Create quote",
         "problem": {
           "textRequired": "Type the quote.",
           "textTooLong": "The quote may have at most {max} characters."

@@ -123,7 +123,7 @@ public sealed partial class PickListService : IPickListService
             );
 
         if (list is null)
-            return Errors.NotFound<PickListDto>("Pick list", id.ToString());
+            return Errors.NotFound<PickListDto>("Random response", id.ToString());
 
         return Result.Success(ToDto(list));
     }
@@ -137,7 +137,7 @@ public sealed partial class PickListService : IPickListService
         string trimmed = name.Trim();
         if (trimmed.Length == 0)
             return Result.Failure<PickListDto>(
-                "A pick list name is required.",
+                "A random response name is required.",
                 "VALIDATION_FAILED"
             );
 
@@ -149,7 +149,7 @@ public sealed partial class PickListService : IPickListService
             );
 
         if (list is null)
-            return Errors.NotFound<PickListDto>("Pick list", trimmed);
+            return Errors.NotFound<PickListDto>("Random response", trimmed);
 
         return Result.Success(ToDto(list));
     }
@@ -181,7 +181,7 @@ public sealed partial class PickListService : IPickListService
 
         if (existing is not null && existing.DeletedAt is null)
             return Result.Failure<PickListDto>(
-                $"A pick list named '{input.Name}' already exists.",
+                $"A random response named '{input.Name}' already exists.",
                 "ALREADY_EXISTS"
             );
 
@@ -236,7 +236,7 @@ public sealed partial class PickListService : IPickListService
             );
 
         if (list is null)
-            return Errors.NotFound<PickListDto>("Pick list", id.ToString());
+            return Errors.NotFound<PickListDto>("Random response", id.ToString());
 
         // A rename must not collide with another live list on this channel.
         if (!string.Equals(list.Name, input.Name, StringComparison.Ordinal))
@@ -253,7 +253,7 @@ public sealed partial class PickListService : IPickListService
                 );
             if (nameTaken)
                 return Result.Failure<PickListDto>(
-                    $"A pick list named '{input.Name}' already exists.",
+                    $"A random response named '{input.Name}' already exists.",
                     "ALREADY_EXISTS"
                 );
         }
@@ -282,7 +282,7 @@ public sealed partial class PickListService : IPickListService
             );
 
         if (list is null)
-            return Errors.NotFound<PickListDto>("Pick list", id.ToString());
+            return Errors.NotFound<PickListDto>("Random response", id.ToString());
 
         // Soft-delete via the SoftDeleteInterceptor; the row survives with DeletedAt stamped and its name freed.
         _db.PickLists.Remove(list);
@@ -300,7 +300,10 @@ public sealed partial class PickListService : IPickListService
     {
         string trimmed = name.Trim();
         if (trimmed.Length == 0)
-            return Result.Failure<string>("A pick list name is required.", "VALIDATION_FAILED");
+            return Result.Failure<string>(
+                "A random response name is required.",
+                "VALIDATION_FAILED"
+            );
 
         PickList? list = await _db
             .PickLists.IgnoreQueryFilters()
@@ -310,10 +313,13 @@ public sealed partial class PickListService : IPickListService
             );
 
         if (list is null)
-            return Errors.NotFound<string>("Pick list", trimmed);
+            return Errors.NotFound<string>("Random response", trimmed);
 
         if (list.Items.Count == 0)
-            return Result.Failure<string>($"Pick list '{trimmed}' is empty.", "PICKLIST_EMPTY");
+            return Result.Failure<string>(
+                $"Random response '{trimmed}' is empty.",
+                "PICKLIST_EMPTY"
+            );
 
         return Result.Success(NoImmediateRepeatPicker.Pick(list.Items, $"picklist:{list.Id}"));
     }
@@ -348,19 +354,19 @@ public sealed partial class PickListService : IPickListService
         string trimmedName = name?.Trim() ?? string.Empty;
         if (trimmedName.Length == 0)
             return Result.Failure<ValidatedInput>(
-                "A pick list name is required.",
+                "A random response name is required.",
                 "VALIDATION_FAILED"
             );
         if (trimmedName.Length > MaxNameLength)
             return Result.Failure<ValidatedInput>(
-                $"Pick list name cannot exceed {MaxNameLength} characters.",
+                $"Random response name cannot exceed {MaxNameLength} characters.",
                 "VALIDATION_FAILED"
             );
         // The name is used verbatim as the {list.pick.<name>} template key, so it is restricted to a clean slug
         // (no braces/spaces that would make the placeholder ambiguous).
         if (!NamePattern().IsMatch(trimmedName))
             return Result.Failure<ValidatedInput>(
-                "A pick list name may contain only letters, numbers, underscores, and hyphens.",
+                "A random response name may contain only letters, numbers, underscores, and hyphens.",
                 "VALIDATION_FAILED"
             );
 
@@ -371,7 +377,7 @@ public sealed partial class PickListService : IPickListService
         };
         if (trimmedDescription is { Length: > MaxDescriptionLength })
             return Result.Failure<ValidatedInput>(
-                $"Pick list description cannot exceed {MaxDescriptionLength} characters.",
+                $"Random response description cannot exceed {MaxDescriptionLength} characters.",
                 "VALIDATION_FAILED"
             );
 
@@ -379,12 +385,12 @@ public sealed partial class PickListService : IPickListService
             items?.Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i.Trim()).ToList() ?? [];
         if (cleaned.Count > MaxItems)
             return Result.Failure<ValidatedInput>(
-                $"A pick list cannot hold more than {MaxItems} entries.",
+                $"A random response cannot hold more than {MaxItems} entries.",
                 "VALIDATION_FAILED"
             );
         if (cleaned.Any(i => i.Length > MaxItemLength))
             return Result.Failure<ValidatedInput>(
-                $"A pick list entry cannot exceed {MaxItemLength} characters.",
+                $"A random response entry cannot exceed {MaxItemLength} characters.",
                 "VALIDATION_FAILED"
             );
 
@@ -431,7 +437,7 @@ public sealed partial class PickListService : IPickListService
             ct
         );
         if (list is null)
-            return Result<BlastRadiusDto>.Failure($"Pick-list '{id}' was not found.", "NOT_FOUND");
+            return Errors.NotFound<BlastRadiusDto>("Random response", id.ToString());
 
         TextReference Read(string text) => PickListReferences.Read(text, list.Name);
         List<string> listTokens = includeId ? [list.Id.ToString(), list.Name] : [list.Name];

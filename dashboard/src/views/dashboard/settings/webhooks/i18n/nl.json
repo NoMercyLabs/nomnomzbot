@@ -55,7 +55,7 @@
         "allowlist": {
           "title": "Goedgekeurde hosts",
           "description": "Een uitgaande webhook kan alleen naar een host op deze lijst posten. Een host die je uitzet blijft staan, maar wordt geweigerd.",
-          "empty": "Nog geen goedgekeurde hosts. Voeg de host van je server toe voordat je een uitgaande webhook toevoegt.",
+          "empty": "Nog geen goedgekeurde hosts. Voeg de host van je server toe voordat je een uitgaande webhook maakt.",
           "loadFailed": "De goedgekeurde hosts konden niet worden geladen.",
           "hostLabel": "Host",
           "hostPlaceholder": "hooks.example.com",
