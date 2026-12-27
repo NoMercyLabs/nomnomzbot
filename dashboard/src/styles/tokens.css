@@ -67,7 +67,6 @@
   --kit-surface: #222222;
   --kit-surface-hover: #2e2e2e;
   --kit-surface-pressed: #000000;
-  --kit-action-text: #b5b5b5;
   /* The quiet controls (outline button, outline toggle). The tokens above stay dark in both themes: the
      secondary pill, the badge and the tooltip are dark by design. A quiet control follows the theme. */
   --kit-quiet-bg: #222222;
@@ -76,23 +75,33 @@
   --kit-quiet-text: #b5b5b5;
   --kit-quiet-text-hover: #ffffff;
   --kit-quiet-edge: transparent;
-  --kit-danger: #e51a3c;
+  /* The fill of a harmful button, per state. Red means harm or a fault, nothing else. */
+  --kit-danger: #c01632;
+  --kit-danger-hover: #d11837;
+  --kit-danger-pressed: #9c1229;
   --kit-tooltip-border: #3a3a3a;
   --kit-font-button: 'Plus Jakarta Sans Button', 'Plus Jakarta Sans Variable', var(--font);
   --kit-font-label: 'Geist Variable', var(--font);
-  /* Toggle looks from the same kit: outline of an unchecked box, and the thumb fades. */
-  --kit-outline: #484848;
+  /* Toggle looks from the same kit: the edge of a box or dot that is off and on, and the thumb fades. */
+  --kit-outline: var(--input);
+  --kit-checked-edge: var(--kit-pill-from);
   --kit-thumb-off-from: #edebfe;
   --kit-thumb-off-to: rgb(255 255 255 / 0.8);
   /* The switch edge per state. The lilac track needs no edge on a dark page. */
   --kit-switch-off-edge: var(--kit-pill-from);
   --kit-switch-on-edge: transparent;
   --kit-ink-soft: rgb(27 27 27 / 0.8);
-  --background: oklch(0.177638 0 0);
+  /* A slider: the whole line, the part up to the value (also the edge of the knob), and the knob. */
+  --kit-range-track: var(--input);
+  --kit-range-fill: var(--kit-pill-to);
+  --kit-range-thumb: var(--kit-ink);
+  /* The page lies one clear step under the card. index.html, site.html, capture.html and feature-preview.html
+     paint the same page color before this file loads, and lib/accent.ts counts with both. */
+  --background: oklch(0.14 0 0);
   --foreground: oklch(0.949119 0 0);
-  --card: oklch(0.213423 0 0);
+  --card: oklch(0.209 0 0);
   --card-foreground: oklch(0.949119 0 0);
-  --popover: oklch(0.213423 0 0);
+  --popover: var(--card);
   --popover-foreground: var(--card-foreground);
   --primary: oklch(0.692953 0.114282 309.045);
   --primary-foreground: oklch(0 0 0);
@@ -104,11 +113,12 @@
   --accent-foreground: oklch(0 0 0);
   --destructive: oklch(0.710627 0.166148 22.216);
   --destructive-foreground: oklch(0 0 0);
-  --border: oklch(0.239292 0 0);
+  --border: oklch(0.27 0 0);
   --input: oklch(
     0.55 0 0
   ); /* control edge: 3:1 or more on background, card and muted (WCAG 1.4.11) */
-  --ring: oklch(0.692953 0.114282 309.045);
+  /* The focus line has no hue: a channel color can be red, and red is the edge of a wrong field. */
+  --ring: var(--foreground);
   --success: oklch(0.795095 0.234563 145.534);
   --warning: oklch(0.8 0.16 75);
   --warning-foreground: oklch(0 0 0);
@@ -118,7 +128,7 @@
   --sidebar-primary-foreground: oklch(0 0 0);
   --sidebar-accent: oklch(0.232614 0.04334 304.159);
   --sidebar-accent-foreground: oklch(0.949119 0 0);
-  --sidebar-border: oklch(0.239292 0 0);
+  --sidebar-border: var(--border);
   /* Chart series: a neutral ramp, as in the analytics mockup. The accent stays for the one primary action. */
   --chart-1: oklch(0.9 0 0);
   --chart-2: oklch(0.68 0 0);
@@ -246,13 +256,14 @@ html[data-density='touch'] {
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.6 0 0); /* control edge: 3:1 or more on white */
-  /* shadcn ships 0.708; that is 2.6:1 on white. A focus line needs 3:1, and it must differ from the edge at rest. */
-  --ring: oklch(0.45 0 0);
   --success: oklch(0.627 0.194 142.5);
   /* Warning text and icons: 5.7:1 on white and 5.2:1 on the sidebar (the earlier 0.7 was 2.8:1). */
   --warning: oklch(0.52 0.15 65);
   --warning-foreground: oklch(0.985 0 0);
   --kit-outline-ink: var(--kit-quiet-text);
+  --kit-checked-edge: var(--input);
+  --kit-range-fill: var(--kit-ink);
+  --kit-range-thumb: var(--kit-pill-from);
   --kit-switch-off-edge: var(--input);
   --kit-switch-on-edge: var(--input);
   --kit-thumb-off-from: var(--input);

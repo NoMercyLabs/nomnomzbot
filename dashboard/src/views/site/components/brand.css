@@ -25,7 +25,7 @@
   --brand-violet: #7b3fe4;
   /* The panel code stands on: the dashboard's dark card (tokens.css --card), the same in both modes, so the code
      looks as it does in the bot's editor and its colors stay readable on a light page. */
-  --brand-code: oklch(0.213423 0 0);
+  --brand-code: oklch(0.209 0 0);
   /* Roles that slide between the modes (Sleak: slide, don't invert). Dark first: deep ink-violet surfaces with
      dark outlines, so a dark-mode visitor never gets a flash of bright white card. */
   --brand-bg: #0e0a1a;

@@ -9,86 +9,47 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
 import { buttonVariants } from '@/components/ui/button';
 import { toggleVariants } from '@/components/ui/toggle';
+import type { Theme } from '@/lib/accent';
+import { contrast, luminance } from '@/lib/accent';
 
-const tokens = readFileSync(resolve(__dirname, '../tokens.css'), 'utf8');
+import { tokenColor, tokenValue } from './tokenColors';
+
+function brightness(theme: Theme, name: string): number {
+  const color = tokenColor(theme, name);
+
+  return luminance(color);
+}
 
 // The outline button is a quiet control. In the light theme it painted the dark kit surface (#222) on every
-// page, heavier than the primary beside it (owner screenshots 2026-12-04).
-function block(selector: string): string {
-  const start = tokens.indexOf(`${selector} {`);
-  const end = tokens.indexOf('\n}', start);
-
-  return tokens.slice(start, end);
-}
-
-function token(scope: string, name: string): string {
-  const match = new RegExp(`${name}: ([^;]+);`).exec(scope);
-
-  if (match?.[1] === undefined)
-    throw new Error(`${name} is not defined in this block`);
-
-  return match[1].trim();
-}
-
-function channel(hex: string, from: number): number {
-  const value = parseInt(hex.slice(from, from + 2), 16) / 255;
-
-  return value <= 0.04045
-    ? value / 12.92
-    : ((value + 0.055) / 1.055) ** 2.4;
-}
-
-function luminance(hex: string): number {
-  return 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
-}
-
-function contrast(a: string, b: string): number {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
-}
-
-const dark = block(':root');
-const light = block(':root.light');
+// page, heavier than the primary beside it (owner screenshots 2026-12-04). That its words read on every fill is
+// proven in kitTokens.spec.ts.
 const states = [
   ['rest', '--kit-quiet-bg', '--kit-quiet-text'],
   ['hover', '--kit-quiet-bg-hover', '--kit-quiet-text-hover'],
 ] as const;
 
 describe('quiet kit tokens', () => {
-  it.each(states)('light %s: the words read on the fill at 4.5:1 and the fill is lighter than the words', (_state, bg, text) => {
-    const fill = token(light, bg);
-    const words = token(light, text);
-
-    expect(luminance(fill)).toBeGreaterThan(luminance(words));
-    expect(contrast(fill, words)).toBeGreaterThanOrEqual(4.5);
+  it.each(states)('light %s: the fill is lighter than the words', (_state, fill, words) => {
+    expect(brightness('light', fill)).toBeGreaterThan(brightness('light', words));
   });
 
-  it.each(states)('dark %s: the fill is darker than the words and they read at 4.5:1', (_state, bg, text) => {
-    const fill = token(dark, bg);
-    const words = token(dark, text);
-
-    expect(luminance(fill)).toBeLessThan(luminance(words));
-    expect(contrast(fill, words)).toBeGreaterThanOrEqual(4.5);
+  it.each(states)('dark %s: the fill is darker than the words', (_state, fill, words) => {
+    expect(brightness('dark', fill)).toBeLessThan(brightness('dark', words));
   });
 
   it('the light fill is a real edge against the page: it has a control edge', () => {
-    expect(token(light, '--kit-quiet-edge')).toBe('var(--input)');
-    expect(token(dark, '--kit-quiet-edge')).toBe('transparent');
+    expect(tokenValue('light', '--kit-quiet-edge')).toBe('var(--input)');
+    expect(tokenValue('dark', '--kit-quiet-edge')).toBe('transparent');
   });
 
   it('the light pressed fill stays lighter than the words', () => {
-    const pressed = luminance(token(light, '--kit-quiet-bg-pressed'));
-    const words = luminance(token(light, '--kit-quiet-text'));
+    const pressed = brightness('light', '--kit-quiet-bg-pressed');
 
-    expect(pressed).toBeGreaterThan(words);
+    expect(pressed).toBeGreaterThan(brightness('light', '--kit-quiet-text'));
   });
 
   it('the outline button and the outline toggle paint from the quiet tokens, not the dark surface', () => {
@@ -106,10 +67,8 @@ describe('quiet kit tokens', () => {
   });
 
   it('the warning text reads on white at 4.5:1 in the light theme', () => {
-    // 0.52 lightness with 0.15 chroma at hue 65 is 5.7:1 on white; the earlier 0.7 was 2.8:1.
-    const match = /--warning: oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/.exec(light);
+    const text = tokenColor('light', '--warning');
 
-    expect(match).not.toBeNull();
-    expect(Number(match?.[1])).toBeLessThanOrEqual(0.55);
+    expect(contrast(text, tokenColor('light', '--card'))).toBeGreaterThanOrEqual(4.5);
   });
 });

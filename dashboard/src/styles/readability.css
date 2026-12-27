@@ -46,9 +46,9 @@ html[data-rd-motion='reduce'] *::after {
 }
 
 /* Read aloud (useReadAloud.ts): the block being spoken. An outline, not a border, so the text never shifts
-   while the voice moves from block to block. */
+   while the voice moves from block to block. In the accent, so it is not taken for the focus line. */
 [data-reading] {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--primary);
   outline-offset: 4px;
   border-radius: 0.25rem;
   background: var(--accent);

@@ -15,6 +15,7 @@ const withMouse = {
   field: 'flex min-w-0 flex-1 items-end gap-2',
   box: [
     'border-input bg-background aria-invalid:border-destructive',
+    'aria-invalid:inset-ring aria-invalid:inset-ring-destructive',
     // The focus line and error edge of every control (styles/frame.css).
     'outline-offset-2 outline-ring focus-visible:outline-2',
     // Four whole lines at most: 4 x 28px, the padding and the border.
@@ -31,6 +32,7 @@ const onTouch = {
   field: [
     'flex min-w-0 basis-full items-end gap-1 rounded-[calc(var(--hit)/2+5px)] border border-input p-1',
     'bg-background shadow-xs transition-[color,box-shadow] has-[[aria-invalid=true]]:border-destructive',
+    'has-[[aria-invalid=true]]:inset-ring has-[[aria-invalid=true]]:inset-ring-destructive',
     // No gap: the open emote tray lies 3px above the field.
     'outline-ring has-[[data-composer]:focus-visible]:outline-2',
   ].join(' '),
