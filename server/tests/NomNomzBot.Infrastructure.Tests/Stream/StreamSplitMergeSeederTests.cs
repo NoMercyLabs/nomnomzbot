@@ -249,6 +249,57 @@ public sealed class StreamSplitMergeSeederTests
     }
 
     [Fact]
+    public async Task Rows_with_the_same_start_become_one_stream_and_shared_watch_time_counts_once()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        db.Channels.Add(NewChannel());
+        db.Streams.Add(Row("b-twin", FirstStart, FirstStart.AddHours(4)));
+        db.Streams.Add(Row("a-twin", FirstStart, FirstStart.AddHours(3)));
+        db.Streams.Add(Row("c-twin", FirstStart, FirstStart.AddHours(2)));
+        db.ChatMessages.Add(Chat("c1", FirstStart.AddHours(1), "b-twin"));
+        db.WatchSessions.Add(
+            Watch(Viewer, "a-twin", FirstStart, FirstStart.AddHours(2), messages: 3)
+        );
+        db.WatchSessions.Add(
+            Watch(Viewer, "b-twin", FirstStart.AddHours(1), FirstStart.AddHours(4), messages: 4)
+        );
+        db.WatchSessions.Add(
+            Watch(OnlyLater, "b-twin", FirstStart, FirstStart.AddHours(1), messages: 1)
+        );
+        db.WatchSessions.Add(
+            Watch(OnlyLater, "c-twin", FirstStart, FirstStart.AddHours(2), messages: 1)
+        );
+        db.ViewerProfiles.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                ViewerUserId = Viewer,
+                ViewerTwitchUserId = "d1",
+                TotalWatchSeconds = 5 * 3600,
+            }
+        );
+        db.StreamRecaps.Add(Recap("b-twin", FirstStart, FirstStart.AddHours(4)));
+        await db.SaveChangesAsync();
+
+        await Sut(db).SeedAsync();
+        await Sut(db).SeedAsync();
+
+        Domain.Stream.Entities.Stream kept = await db.Streams.AsNoTracking().SingleAsync();
+        kept.Id.Should().Be("a-twin", "the paid watch windows carry the lowest id");
+        kept.EndedAt.Should().Be(FirstStart.AddHours(4));
+        (await db.ChatMessages.AsNoTracking().SingleAsync()).StreamId.Should().Be("a-twin");
+        (await db.StreamRecaps.AsNoTracking().SingleAsync()).StreamId.Should().Be("a-twin");
+        List<WatchSession> sessions = await db.WatchSessions.AsNoTracking().ToListAsync();
+        sessions.Should().HaveCount(2).And.OnlyContain(session => session.StreamId == "a-twin");
+        WatchSession shared = sessions.Single(session => session.ViewerUserId == Viewer);
+        shared.DurationSeconds.Should().Be(4 * 3600);
+        shared.MessageCountInSession.Should().Be(7);
+        (await db.ViewerProfiles.AsNoTracking().SingleAsync())
+            .TotalWatchSeconds.Should()
+            .Be(4 * 3600);
+    }
+
+    [Fact]
     public async Task A_gap_of_ten_minutes_or_more_stays_two_streams()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();

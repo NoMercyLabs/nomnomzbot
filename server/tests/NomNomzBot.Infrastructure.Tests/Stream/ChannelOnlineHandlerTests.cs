@@ -180,6 +180,36 @@ public sealed class ChannelOnlineHandlerTests
         stale.Title.Should().BeNull("the new stream's title is never copied onto the old row");
     }
 
+    [Fact]
+    public async Task The_same_go_live_delivered_twice_stores_one_open_stream()
+    {
+        ChannelContext context = new()
+        {
+            BroadcasterId = Broadcaster,
+            TwitchChannelId = "tw-9",
+            ChannelName = "streamer9",
+        };
+        (ChannelOnlineHandler sut, AuthDbContext db, _) = Build(context);
+        ChannelOnlineEvent online = new()
+        {
+            Provider = AuthEnums.Platform.Twitch,
+            BroadcasterId = Broadcaster,
+            BroadcasterDisplayName = "Streamer9",
+            StreamTitle = "New session",
+            GameName = "Just Chatting",
+            StartedAt = new(2026, 8, 27, 18, 0, 0, TimeSpan.Zero),
+        };
+
+        await sut.HandleAsync(online);
+        await sut.HandleAsync(online);
+
+        NomNomzBot.Domain.Stream.Entities.Stream stored = await db
+            .Streams.AsNoTracking()
+            .SingleAsync();
+        stored.EndedAt.Should().BeNull();
+        context.CurrentStreamId.Should().Be(stored.Id);
+    }
+
     private static NomNomzBot.Domain.Chat.Entities.ChatMessage ChatAt(
         string id,
         DateTimeOffset at
