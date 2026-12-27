@@ -27,12 +27,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { askForPermission } from '@/composables/ownPermission';
 import { useBackLayer } from '@/composables/useBackCloses';
-import { useExternalChat } from '@/realtime/useExternalChat';
+import type { PanelState } from '@/composables/usePanelState';
+import { useExternalChat, type ExternalChatLink } from '@/realtime/useExternalChat';
 
 import { useChatDisplay } from './chatDisplay';
 import ChatLine from './components/ChatLine.vue';
 import ReplyBanner from './components/ReplyBanner.vue';
 import { useLineActions } from './lineActions';
+import { useChatBodyStyle } from './useChatBodyStyle';
 import { useKeptText } from './useKeptText';
 
 const route = useRoute();
@@ -41,6 +43,25 @@ const login = computed(() =>
 const twitchId = String(route.query.id ?? '');
 
 const chat = useExternalChat(twitchId);
+
+const LINK_STATE = {
+  joining: 'loading',
+  joined: 'empty',
+  refused: 'empty',
+  failed: 'error',
+} as const satisfies Record<ExternalChatLink, PanelState>;
+
+const state = computed<PanelState>(() =>
+  chat.lines.value.length > 0
+    ? 'ready'
+    : LINK_STATE[chat.link.value]);
+
+// A chat that did not open says so in the panel, and a missing permission has its own prompt.
+const sendFailed = computed<boolean>(() =>
+  chat.link.value === 'joined' && chat.failure.value !== null && chat.missingScope.value === null);
+
+const body = useTemplateRef<HTMLElement>('body');
+const bodyStyle = useChatBodyStyle(body, { viewer: true, poppedOut: () => false });
 const display = useChatDisplay();
 const feedRoom = useTemplateRef<HTMLElement>('feedRoom');
 const lineActions = useLineActions(feedRoom);
@@ -89,19 +110,26 @@ useBackLayer(computed(() => replyTo.value !== null), () => {
 
 <template>
   <PageHeader :title="login" :crumb="$t('dashboard.chat.external.crumb')" />
-  <div data-page-body class="flex min-h-0 flex-1 flex-col gap-3 p-6 max-md:py-0">
-    <InlineNotice v-if="chat.failure.value && !chat.missingScope.value" tone="error" compact>
-      {{ $t('dashboard.chat.external.failed') }}
+  <div
+    ref="body"
+    data-page-body
+    :style="bodyStyle"
+    class="flex min-h-0 flex-1 flex-col gap-3 p-6 max-md:py-0"
+  >
+    <InlineNotice v-if="sendFailed" tone="error" compact class="max-md:px-4 max-md:pt-3">
+      {{ $t('dashboard.chat.external.sendFailed') }}
     </InlineNotice>
     <PanelCard
       class="min-h-96 flex-1"
       tier="lead"
       :title="login"
       :description="$t('dashboard.chat.external.note')"
-      :state="chat.lines.value.length === 0 ? 'empty' : 'ready'"
-      :empty-text="$t('dashboard.chat.external.empty')"
+      :state="state"
+      :empty-text="chat.link.value === 'refused' ? $t('dashboard.chat.external.refused') : $t('dashboard.chat.external.empty')"
+      :error-text="$t('dashboard.chat.external.failed')"
+      @retry="chat.join()"
     >
-      <div ref="feedRoom" class="flex h-full min-h-80 flex-col">
+      <div ref="feedRoom" class="flex h-full min-h-80 flex-col phone:min-h-0">
         <VirtualList
           stick
           :hold="lineMenuOpen"

@@ -35,6 +35,7 @@ import TwitchRegrantDialog from '@/components/layout/TwitchRegrantDialog.vue';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePanelState, type PanelState } from '@/composables/usePanelState';
 
 import { badgeMarks } from '../chatIdentityBadges';
 import ChatColorSwatches from './ChatColorSwatches.vue';
@@ -71,6 +72,7 @@ const badgeChoice = computed(() =>
   canPickBadge.value
     ? badgeChoiceQuery.data.value ?? null
     : null);
+const badgeState = usePanelState(badgeChoiceQuery);
 const selectBadge = useSelectBadge(channelId);
 
 function isWorn(setId: string, version: string): boolean {
@@ -83,6 +85,16 @@ const badgePickerUrl = computed<string | null>(() =>
     ? `https://www.twitch.tv/popout/${current.value.login}/chat`
     : null);
 const identity = computed(() => identityQuery.data.value ?? null);
+const readState = usePanelState(identityQuery);
+// The empty state is the no-access one; an answer without an identity is a failed read.
+const state = computed<PanelState>(() => {
+  if (!canRead.value)
+    return 'empty';
+
+  return readState.value === 'ready' && identity.value === null
+    ? 'error'
+    : readState.value;
+});
 const marks = computed(() =>
   badgeMarks(identity.value?.badges ?? [], t, te));
 const refusal = computed(() => {
@@ -137,21 +149,19 @@ function applyHex(): void {
     :description="$t('dashboard.chat.identity.description')"
     pad
     class="h-full"
+    :state="state"
+    :error-text="$t('dashboard.chat.identity.loadFailed')"
+    @retry="identityQuery.refetch()"
   >
-    <EmptyState
-      v-if="!canRead"
-      kind="gated"
-      bare
-      data-test="no-access"
-      :description="$t('dashboard.chat.identity.noAccess')"
-    />
-    <p v-else-if="identityQuery.isPending.value" class="text-sm text-muted-foreground">
-      {{ $t('dashboard.chat.identity.loading') }}
-    </p>
-    <InlineNotice v-else-if="identityQuery.isError.value || !identity" tone="error" compact>
-      {{ $t('dashboard.chat.identity.loadFailed') }}
-    </InlineNotice>
-    <div v-else class="@container flex max-w-2xl flex-col gap-6">
+    <template #empty>
+      <EmptyState
+        kind="gated"
+        bare
+        data-test="no-access"
+        :description="$t('dashboard.chat.identity.noAccess')"
+      />
+    </template>
+    <div v-if="identity" class="@container flex max-w-2xl flex-col gap-6">
       <section :aria-label="$t('dashboard.chat.identity.preview')" data-test="preview">
         <ChatIdentityPreview
           :name="identity.displayName"
@@ -242,7 +252,15 @@ function applyHex(): void {
             {{ badge.title }}
           </button>
         </div>
-        <template v-else>
+        <InlineNotice
+          v-else-if="canPickBadge && badgeState === 'error'"
+          tone="error"
+          compact
+          @retry="badgeChoiceQuery.refetch()"
+        >
+          {{ $t('dashboard.chat.identity.badgesFailed') }}
+        </InlineNotice>
+        <template v-else-if="!canPickBadge || badgeState === 'ready'">
           <p class="text-sm text-muted-foreground text-pretty" data-test="badge-note">
             {{ $t('dashboard.chat.identity.badgeNote') }}
           </p>

@@ -17,6 +17,7 @@ import { toast } from 'vue-sonner';
 import { useOwnNameSpamEverywhere, useSetOwnNameSpamEverywhere } from '@/api/ownNameSpamEverywhere';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { FieldLabel } from '@/components/ui/field';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { errorText } from '@/lib/errors';
 
@@ -52,14 +53,23 @@ async function set(enabled: boolean): Promise<void> {
         {{ $t('common.spamEverywhere.hint') }}
       </p>
     </div>
+    <!-- No switch before the choice is known: a switch that stands off would say "off". -->
     <Switch
+      v-if="choice.data.value"
       id="spam-everywhere"
       data-spam-everywhere
-      :model-value="choice.data.value?.enabled === true"
-      :disabled="!choice.data.value || save.isPending.value"
+      :model-value="choice.data.value.enabled"
+      :disabled="save.isPending.value"
       @update:model-value="set"
     />
-    <InlineNotice v-if="choice.isError.value" tone="error" compact class="col-span-2">
+    <Skeleton v-else-if="choice.isPending.value" class="h-5 w-8 rounded-full" />
+    <InlineNotice
+      v-if="choice.isError.value"
+      tone="error"
+      compact
+      class="col-span-2"
+      @retry="choice.refetch()"
+    >
       {{ $t('common.spamEverywhere.loadFailed') }}
     </InlineNotice>
   </div>

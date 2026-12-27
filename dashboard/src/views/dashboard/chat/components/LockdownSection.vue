@@ -21,7 +21,9 @@ import {
   useLockdown,
   useStartLockdown,
 } from '@/api/lockdown';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
+import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
 import { formatTime } from '@/lib/time';
 
@@ -36,6 +38,7 @@ const windows = useLockdown(() =>
   canRead.value
     ? props.channelId
     : null);
+const state = usePanelState(windows);
 const start = useStartLockdown(() => props.channelId);
 const end = useEndLockdown(() => props.channelId);
 const extend = useExtendLockdown(() => props.channelId);
@@ -60,7 +63,14 @@ async function run(call: () => Promise<void>): Promise<void> {
 <template>
   <section v-if="canRead" class="grid gap-2" data-lockdown>
     <h3 class="text-sm font-semibold">{{ $t('dashboard.chat.modTools.lockdown.title') }}</h3>
+    <p v-if="state === 'loading'" class="text-sm text-muted-foreground">
+      {{ $t('dashboard.chat.modTools.lockdown.loading') }}
+    </p>
+    <InlineNotice v-else-if="state === 'error'" tone="error" compact @retry="windows.refetch()">
+      {{ $t('dashboard.chat.modTools.lockdown.loadFailed') }}
+    </InlineNotice>
     <p
+      v-else
       data-lockdown-state
       class="text-sm"
       :class="active

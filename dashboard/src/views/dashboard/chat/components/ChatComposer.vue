@@ -98,7 +98,8 @@ const props = defineProps<{
   threadPending?: boolean;
   threadFailed?: boolean;
 }>();
-const emit = defineEmits<{ askBan: [request: BanRequest] }>();
+// onDone empties the box; the page calls it once the ban worked.
+const emit = defineEmits<{ askBan: [request: BanRequest, onDone: () => void] }>();
 const replyTo = defineModel<ChatLine | null>('replyTo', { default: null });
 const threadTarget = defineModel<ChatLine | null>('threadTarget', { default: null });
 
@@ -530,8 +531,13 @@ async function runCommand(): Promise<void> {
   const ban = askedBan(text.value, targets, channelPlatform);
 
   if (ban) {
-    emit('askBan', ban);
-    editor.value?.commands.clearContent(true);
+    const asked = text.value;
+
+    emit('askBan', ban, () => {
+      if (text.value === asked) {
+        editor.value?.commands.clearContent(true);
+      }
+    });
 
     return;
   }

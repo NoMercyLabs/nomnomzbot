@@ -12,8 +12,8 @@
 // The live chat of the open channel: the feed, the moderation on each line, and the send box.
 // The hub keeps the feed cache current; this page only reads it. Ban asks once, here, and
 // bans in this channel only (the all-channels ban is its own opt-in action elsewhere).
-import { refDebounced, useElementSize, useEventListener, useLocalStorage } from '@vueuse/core';
-import { computed, defineAsyncComponent, onMounted, ref, useTemplateRef, watch, watchEffect } from 'vue';
+import { refDebounced, useEventListener, useLocalStorage } from '@vueuse/core';
+import { computed, defineAsyncComponent, ref, useTemplateRef, watch, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import Cross from '~icons/nnz/cross';
@@ -51,8 +51,7 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { useBackLayer } from '@/composables/useBackCloses';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useDocumentTop } from '@/composables/useDocumentTop';
-import { useNarrowScreen, usePhone, useScreenFrom } from '@/composables/useLayout';
+import { usePhone, useScreenFrom } from '@/composables/useLayout';
 import { useOnScreenKeyboard } from '@/composables/useOnScreenKeyboard';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueueDecision } from '@/composables/useQueueDecision';
@@ -79,6 +78,7 @@ import ChatShieldAlarm from './components/ChatShieldAlarm.vue';
 import ChatStatusStrip from './components/ChatStatusStrip.vue';
 import { useLineActions } from './lineActions';
 import { useChatAlarm } from './useChatAlarm';
+import { useChatBodyStyle } from './useChatBodyStyle';
 import RedemptionLine from './components/RedemptionLine.vue';
 import ModToolsPanel from './components/ModToolsPanel.vue';
 import ViewerPanel from './components/ViewerPanel.vue';
@@ -168,48 +168,12 @@ const playerReady = computed<boolean>(() =>
 const dockSearchOpen = ref(false);
 const searchShown = computed(() => !docked.value || dockSearchOpen.value);
 
-// Below md the frame lets the page grow, so the chat body takes the screen height left under whatever stands above
-// it and above the bottom bar. The feed scrolls inside that, so the page does not and the bar covers nothing.
-const narrow = useNarrowScreen();
 // frame.css takes the app's bottom bar away while this is open, so nothing sits between box and keyboard.
 const keyboard = useOnScreenKeyboard();
 const body = useTemplateRef<HTMLElement>('body');
-const bottomBar = ref<HTMLElement | null>(null);
-
-// The bottom of the frame holds the bar on a phone and the safe area on every screen, so both leave the chat room.
-function findBottomBar(): void {
-  bottomBar.value = document.querySelector<HTMLElement>('[data-slot=frame-bottom],[data-slot=viewer-nav]');
-}
-
-onMounted(findBottomBar);
-watch(narrow, findBottomBar, { flush: 'post' });
-
-const { height: bottomBarHeight } = useElementSize(bottomBar, { width: 0, height: 0 }, { box: 'border-box' });
-const above = useDocumentTop(body);
-
-// The viewer frame keeps 6rem of bottom padding for its fixed nav (pb-24), so the body claims what the nav covers.
-const bodyStyle = computed(() => {
-  if (poppedOut.value || (!narrow.value && !viewerRoute))
-    return undefined;
-
-  // The wide viewer frame grows with its page too. Its nav stands above the chat, and 1rem of padding is under it.
-  if (!narrow.value) {
-    return {
-      height: `calc(100svh - ${above.value}px - 1rem)`,
-      flex: 'none',
-    };
-  }
-
-  const height = `calc(100svh - ${above.value}px - ${bottomBarHeight.value}px)`;
-  const marginBottom = viewerRoute
-    ? `calc(${bottomBarHeight.value}px - 6rem)`
-    : '0px';
-
-  return {
-    height,
-    flex: 'none',
-    marginBottom,
-  };
+const bodyStyle = useChatBodyStyle(body, {
+  viewer: viewerRoute,
+  poppedOut: () => poppedOut.value,
 });
 
 // Closing the docked search clears what was typed.
@@ -239,6 +203,7 @@ const participants = useChatParticipants(channelId, computed(() =>
 const currentUser = useCurrentUser();
 const me = computed<string | null>(() => currentUser.data.value?.username ?? null);
 const banTarget = ref<BanRequest | null>(null);
+let afterBan: (() => void) | undefined;
 const banFailed = ref(false);
 const replyTo = ref<ChatLineData | null>(null);
 const threadTarget = ref<ChatLineData | null>(null);
@@ -596,7 +561,9 @@ function askBan(line: ChatLineData): void {
   });
 }
 
-function askBanRequest(request: BanRequest): void {
+// onDone runs only after a ban that worked, so the send box keeps a "/ban" that was refused or canceled.
+function askBanRequest(request: BanRequest, onDone?: () => void): void {
+  afterBan = onDone;
   banFailed.value = false;
   banTarget.value = request;
 }
@@ -619,6 +586,7 @@ async function confirmBan(): Promise<void> {
       reason: target.reason,
     });
 
+    afterBan?.();
     banTarget.value = null;
   } catch (error: unknown) {
     claimError(error);

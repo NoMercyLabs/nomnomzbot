@@ -86,7 +86,7 @@ const FINGER_ROWS = 'pointer-coarse:**:[[role=menuitem]]:min-h-11';
         <FileCopy aria-hidden="true" />
         {{ $t('dashboard.chat.line.copy') }}
       </DropdownMenuItem>
-      <DropdownMenuSeparator v-if="canTimeout || canDelete" />
+      <DropdownMenuSeparator v-if="canTimeout || canDelete" class="pointer-coarse:my-2" />
       <DropdownMenuSub v-if="canTimeout">
         <DropdownMenuSubTrigger data-line-action="timeout">
           <Clock aria-hidden="true" />
