@@ -254,6 +254,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
                 && d.WouldHaveBeen != SpamOutcome.None
             )
             .OrderByDescending(d => d.DetectedAt)
+            .ThenByDescending(d => d.Id)
             .Skip(skip)
             .Take(Math.Clamp(pageSize, 1, 200))
             .Select(d => new SpamDetectionDto(
@@ -292,7 +293,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
 
         if (detection is null)
             return Result.Failure(
-                "spam_detection_not_found",
+                "This spam catch is no longer in the list.",
                 errorCode: "spam.detection.not_found"
             );
 
@@ -379,7 +380,10 @@ public sealed class SpamDefenseService : ISpamDefenseService
             .FollowBotBlocks.IgnoreQueryFilters()
             .AsNoTracking()
             .Where(b => b.BroadcasterId == broadcasterId && b.DeletedAt == null)
+            // Every row of a batch has the same time, so the batch and the id keep a page from repeating a row.
             .OrderByDescending(b => b.BlockedAt)
+            .ThenBy(b => b.BatchId)
+            .ThenBy(b => b.Id)
             .Skip((Math.Max(page, 1) - 1) * size)
             .Take(size)
             .Select(b => new FollowBotBlockDto(
@@ -415,7 +419,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
 
         if (blocks.Count == 0)
             return Result.Failure<FollowBotRestoreDto>(
-                "spam_follow_bot_batch_not_found",
+                "This group has no account left to restore.",
                 errorCode: "NOT_FOUND"
             );
 
@@ -450,7 +454,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
         return (restored == 0) switch
         {
             true => Result.Failure<FollowBotRestoreDto>(
-                refusal ?? "spam_follow_bot_restore_failed",
+                refusal ?? "The platform gave no reason.",
                 errorCode: "UPSTREAM_ERROR"
             ),
             false => Result.Success(

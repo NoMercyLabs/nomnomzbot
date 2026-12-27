@@ -1,0 +1,72 @@
+{
+  "dashboard": {
+    "settings": {
+      "spamCatches": {
+        "crumb": "Moderation",
+        "tabs": {
+          "messages": "Messages",
+          "followBots": "Follow bots"
+        },
+        "messages": {
+          "title": "Caught messages",
+          "explain": "Every message the spam defense judged, with the reason. If the bot was wrong, undo it here.",
+          "empty": "The spam defense has caught no message yet.",
+          "loadError": "The caught messages could not be loaded.",
+          "undo": "Undo",
+          "notSpam": "Not spam"
+        },
+        "decision": {
+          "watched": "Watching only. The bot did nothing.",
+          "marked": "Marked only. The bot did not touch the message or the viewer.",
+          "deleted": "The bot decided to delete the message.",
+          "punished": "The bot decided to delete the message and punish the viewer."
+        },
+        "undone": {
+          "watched": "Marked as not spam {when}.",
+          "marked": "Marked as not spam {when}.",
+          "deleted": "Marked as not spam {when}. A deleted message cannot come back.",
+          "punished": "Undone {when}. The viewer can chat again. A deleted message cannot come back."
+        },
+        "signs": {
+          "CosmeticAbuse": "Strange characters",
+          "IntraTokenScriptMixing": "Mixed alphabets in one word",
+          "CorpusMatch": "Known spam text",
+          "NearDuplicate": "Almost the same as known spam",
+          "MaliciousLink": "Dangerous link",
+          "PromoShape": "Looks like an ad",
+          "SellingAudience": "Sells viewers or followers",
+          "UnearnedCapability": "Too new in chat for this kind of message",
+          "CampaignMember": "Part of a spam group",
+          "AccountAgeGate": "Account is too new",
+          "AudiencePitch": "Offers to grow the channel",
+          "KnownBotId": "On a list of known bots",
+          "GeneratedHandlePattern": "Name looks machine-made",
+          "ZeroHistoryFreshAccount": "New account with no history",
+          "FollowUnfollowOscillation": "Follows and unfollows again and again"
+        },
+        "followBots": {
+          "title": "Caught follow bots",
+          "explain": "Accounts the bot blocked and banned when many followed at once. Restore lifts it for the whole group.",
+          "empty": "The spam defense has caught no follow bots yet.",
+          "loadError": "The follow bots could not be loaded.",
+          "count": "{count} account | {count} accounts",
+          "atLeast": "At least {count} account | At least {count} accounts",
+          "examined": "{count} new follower checked | {count} new followers checked",
+          "restore": "Restore",
+          "accounts": "Accounts",
+          "state": {
+            "watched": "Watching only. The bot blocked nobody.",
+            "blocked": "Blocked and banned.",
+            "mixed": "Some are restored, the others are still blocked or banned.",
+            "restored": "These accounts are restored."
+          },
+          "accountRestored": "Restored",
+          "accountBlocked": "Still blocked or banned",
+          "restored": "{count} account restored. | {count} accounts restored.",
+          "stillBlocked": "{count} account is still blocked or banned: {reason} | {count} accounts are still blocked or banned: {reason}",
+          "noReason": "The platform gave no reason."
+        }
+      }
+    }
+  }
+}

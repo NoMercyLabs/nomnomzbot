@@ -99,6 +99,7 @@ const pagesBeyondMockup: ReadonlySet<string> = new Set([
   'dashboard-settings-guest-star',
   'dashboard-settings-reports',
   'dashboard-settings-escalation',
+  'dashboard-settings-spam-catches',
   'dashboard-settings-spam-defense',
   'dashboard-settings-trust-policy',
   'dashboard-viewer-chat',
@@ -258,14 +259,15 @@ describe('the moderation group', () => {
       .flatMap((item) => item.entries)
       .map((entry) => entry.route);
 
-    // In label order: AutoMod filters, Banned people, Blocked terms, Chat filters, Escalation, Spam defense,
-    // Unban requests, Viewer reports.
+    // In label order: AutoMod filters, Banned people, Blocked terms, Chat filters, Escalation, Spam catches,
+    // Spam defense, Unban requests, Viewer reports.
     expect(group?.entries.map((entry) => entry.route)).toEqual([
       'dashboard-settings-automod',
       'dashboard-settings-banned',
       'dashboard-settings-blocked-terms',
       'dashboard-settings-chat-filters',
       'dashboard-settings-escalation',
+      'dashboard-settings-spam-catches',
       'dashboard-settings-spam-defense',
       'dashboard-settings-unban-requests',
       'dashboard-settings-reports',

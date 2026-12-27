@@ -134,17 +134,7 @@ public class SpamDefenseController : BaseController
             ct
         );
         if (result.IsSuccess)
-        {
-            await _eventBus.PublishAsync(
-                new ChannelConfigChangedEvent
-                {
-                    BroadcasterId = tenantId,
-                    Domain = "spam-defense",
-                    Action = "updated",
-                },
-                ct
-            );
-        }
+            await PublishChangeAsync(tenantId, "spam-defense", "updated", ct);
         return ResultResponse(result);
     }
 
@@ -257,6 +247,8 @@ public class SpamDefenseController : BaseController
             operatorUserId,
             ct
         );
+        if (result.IsSuccess)
+            await PublishChangeAsync(tenantId, "spam-catches", "restored", ct);
         return ResultResponse(result);
     }
 
@@ -282,8 +274,27 @@ public class SpamDefenseController : BaseController
             return UnauthenticatedResponse();
 
         Result result = await _spamDefense.OverturnDetectionAsync(tenantId, id, operatorUserId, ct);
+        if (result.IsSuccess)
+            await PublishChangeAsync(tenantId, "spam-catches", "overturned", ct);
         return ResultResponse(result);
     }
+
+    // Another moderator with the page open sees the change at once.
+    private Task PublishChangeAsync(
+        Guid broadcasterId,
+        string domain,
+        string action,
+        CancellationToken ct
+    ) =>
+        _eventBus.PublishAsync(
+            new ChannelConfigChangedEvent
+            {
+                BroadcasterId = broadcasterId,
+                Domain = domain,
+                Action = action,
+            },
+            ct
+        );
 
     /// <summary>
     /// Every lockdown window of the channel not yet fully restored: the active ones, and any whose restore

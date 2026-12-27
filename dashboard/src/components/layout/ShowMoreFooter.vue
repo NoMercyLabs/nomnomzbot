@@ -14,7 +14,8 @@ import { Button } from '@/components/ui/button';
 
 import ChevronDown from '~icons/nnz/chevron-down';
 
-defineProps<{ remaining: number }>();
+// remaining is absent on a list whose server sends no total.
+defineProps<{ remaining?: number }>();
 defineEmits<{ more: [] }>();
 </script>
 
@@ -27,7 +28,9 @@ defineEmits<{ more: [] }>();
     class="w-full"
     @click="$emit('more')"
   >
-    {{ $t("common.showMore", { count: remaining }) }}
+    {{ remaining === undefined
+      ? $t("common.showMoreUncounted")
+      : $t("common.showMore", { count: remaining }) }}
     <ChevronDown aria-hidden="true" />
   </Button>
 </template>

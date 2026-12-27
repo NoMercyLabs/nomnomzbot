@@ -226,14 +226,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'sound-clips/stop': ['POST /sound-clips/stop'],
   'sound-clips/stream': ['GET /sound-clips/stream/{storageKey}'],
   'spam-defense/campaigns': ['GET /channels/{channelId}/spam-defense/campaigns'],
-  'spam-defense/detections': ['GET /channels/{channelId}/spam-defense/detections'],
-  'spam-defense/detections/overturn': [
-    'POST /channels/{channelId}/spam-defense/detections/{detectionId}/overturn',
-  ],
-  'spam-defense/follow-bot-blocks': ['GET /channels/{channelId}/spam-defense/follow-bot-blocks'],
-  'spam-defense/follow-bot-blocks/restore': [
-    'POST /channels/{channelId}/spam-defense/follow-bot-blocks/{batchId}/restore',
-  ],
   'stream/status': ['GET /channels/{channelId}/stream/status'],
   'system/ipc': ['GET /system/ipc'],
   'system/ipc/keys': ['GET /system/ipc/keys'],
