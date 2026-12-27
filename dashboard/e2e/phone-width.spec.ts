@@ -15,7 +15,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { stillOpen } from './phone-width-open';
 import { HEADER_LIMIT, measurePhoneRules, type PhoneFinding } from './phone-width-rules';
@@ -254,4 +254,91 @@ test.describe('the pages Stoney reported', () => {
       expect(Math.max(...rightEdges)).toBeLessThanOrEqual(PHONE.width);
     });
   }
+});
+
+// The smallest height a finger hits without touching the next row.
+const FINGER = 44;
+// A phone zooms the page when a person types in text under this size.
+const NO_ZOOM_TEXT = 16;
+
+// offsetHeight is the laid out height: a menu that is still zooming in does not shrink it.
+async function lowestHeight(parts: Locator): Promise<number> {
+  await expect(parts.first()).toBeVisible();
+  const heights = await parts.evaluateAll((elements) =>
+    elements.map((element) => element instanceof HTMLElement ? element.offsetHeight : 0));
+
+  return Math.min(...heights);
+}
+
+// The first rows of an open list where a tap 2px inside the top or the bottom edge lands on another part.
+async function edgesThatMiss(rows: Locator): Promise<string[]> {
+  await rows.first().evaluate(async (row) => {
+    const list = row.closest('[role="menu"], [role="listbox"], [data-slot$="content"]');
+    const running = list?.getAnimations() ?? [];
+
+    await Promise.all(running.map((animation) => animation.finished));
+  });
+
+  return rows.evaluateAll((elements) => elements.slice(0, 4).flatMap((row) => {
+    const box = row.getBoundingClientRect();
+    const middle = box.left + box.width / 2;
+
+    return [box.top + 2, box.bottom - 2]
+      .filter((edge) => !row.contains(document.elementFromPoint(middle, edge)))
+      .map((edge) => `${row.textContent?.trim()} at ${Math.round(edge - box.top)}px`);
+  }));
+}
+
+function textSize(field: Locator): Promise<number> {
+  return field.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+}
+
+test.describe('pickers under a finger', () => {
+  test.use({ viewport: PHONE, hasTouch: true });
+
+  test('a search picker gives 44px rows and search text that does not zoom', async ({ page }) => {
+    await openApp(page);
+    await visit(page, '/app/stream');
+    const trigger = page.locator('[data-field="stream-language"]');
+
+    expect(await lowestHeight(trigger)).toBeGreaterThanOrEqual(FINGER);
+    await trigger.tap();
+    const rows = page.locator('[data-slot="command-item"]');
+
+    expect(await lowestHeight(rows)).toBeGreaterThanOrEqual(FINGER);
+    expect(await edgesThatMiss(rows)).toEqual([]);
+    expect(await textSize(page.locator('[data-slot="command-input"]'))).toBeGreaterThanOrEqual(NO_ZOOM_TEXT);
+  });
+
+  test('a select gives a 44px field and 44px options that are hit edge to edge', async ({ page }) => {
+    await openApp(page);
+    await visit(page, '/app/settings/permissions?view=actions&area=moderation');
+    const trigger = page.locator('[data-action-level]').first();
+
+    expect(await lowestHeight(trigger)).toBeGreaterThanOrEqual(FINGER);
+    await trigger.tap();
+    const options = page.locator('[data-slot="select-item"]');
+
+    expect(await lowestHeight(options)).toBeGreaterThanOrEqual(FINGER);
+    expect(await edgesThatMiss(options)).toEqual([]);
+  });
+
+  test('a menu gives 44px rows that are hit edge to edge', async ({ page }) => {
+    await openApp(page);
+    await visit(page, '/app/overlays');
+    await page.locator('[data-overlays-more]').tap();
+    const rows = page.locator('[data-slot="dropdown-menu-item"]');
+
+    expect(await lowestHeight(rows)).toBeGreaterThanOrEqual(FINGER);
+    expect(await edgesThatMiss(rows)).toEqual([]);
+  });
+
+  test('a search field is 44px high with text that does not zoom', async ({ page }) => {
+    await openApp(page);
+    await visit(page, '/app/commands');
+    const field = page.locator('[data-slot="search-field"]').first();
+
+    expect(await lowestHeight(field)).toBeGreaterThanOrEqual(FINGER);
+    expect(await textSize(field.locator('input'))).toBeGreaterThanOrEqual(NO_ZOOM_TEXT);
+  });
 });
