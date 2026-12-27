@@ -136,6 +136,7 @@ async function submit(settings: Values): Promise<void> {
     :error-text="$t('dashboard.overlays.detail.settings.error')"
     :unsaved="unsaved"
     :embedded="embedded"
+    :error="schema.error.value"
     @retry="schema.refetch()"
     @change="(values, edited) => emit('change', values, edited)"
   >

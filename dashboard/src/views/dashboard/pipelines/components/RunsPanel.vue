@@ -105,6 +105,7 @@ function toggle(id: string, isOpen: boolean): void {
     :state="state"
     :empty-text="$t(`${page}.runs.empty`)"
     :error-text="$t(`${page}.runs.error`)"
+    :error="runs.error.value"
     @retry="runs.refetch()"
   >
     <ul class="grid gap-2 p-4">

@@ -50,6 +50,8 @@ const props = withDefaults(defineProps<{
   state?: PanelState;
   emptyText?: string;
   errorText?: string;
+  // The failed load, for the reason the server gave (see PanelCard).
+  error?: Error | null;
   // Changes a form that was closed before left unsaved; the form starts with them.
   unsaved?: Values;
   // Inside a tool window, which already draws the box and the title.
@@ -58,6 +60,7 @@ const props = withDefaults(defineProps<{
   state: 'ready',
   emptyText: undefined,
   errorText: undefined,
+  error: undefined,
   unsaved: undefined,
 });
 // `change` gives every value as the form holds it now, and whether it differs from what is saved.
@@ -251,6 +254,7 @@ if (!props.embedded) {
     :state="state"
     :empty-text="emptyText"
     :error-text="errorText"
+    :error="error"
     @retry="emit('retry')"
   >
     <!-- Keyed by owner: another overlay gets new controls, so an old Undo cannot reach it. -->

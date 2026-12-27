@@ -131,6 +131,7 @@ const creating = ref(false);
       :count="$t('dashboard.pipelines.list.count', { count: rows.length })"
       :state="panel"
       :error-text="$t('dashboard.pipelines.list.error')"
+      :error="pipelines.error.value"
       @retry="pipelines.refetch()"
     >
       <template v-if="!tablet" #actions>

@@ -44,6 +44,7 @@ void ensureWords(obsWords);
 const props = defineProps<{
   connection: VtsConnection | null | undefined;
   panelState: PanelState;
+  error?: Error | null;
 }>();
 
 defineEmits<{ retry: [] }>();
@@ -170,6 +171,7 @@ function authorizeNow(): void {
     :title="$t('dashboard.vts.connection.title')"
     :state="panelState"
     :error-text="$t('dashboard.vts.connection.loadError')"
+    :error="error"
     @retry="$emit('retry')"
   >
     <div data-vts-connection>

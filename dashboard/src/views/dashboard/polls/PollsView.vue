@@ -59,6 +59,7 @@ const {
   poll: runningPoll,
   prediction: runningPrediction,
   state: runningState,
+  error: runningError,
   retry: retryRunning,
 } = useRunningLiveOps();
 
@@ -136,6 +137,7 @@ const emptyText = computed(() =>
       :poll="runningPoll"
       :prediction="runningPrediction"
       :state="runningState"
+      :error="runningError"
       @retry="retryRunning"
       @start-poll="pollOpen = true"
       @start-prediction="predictionOpen = true"
@@ -148,6 +150,7 @@ const emptyText = computed(() =>
       :state="state"
       :empty-text="emptyText"
       :error-text="t('dashboard.polls.error')"
+      :error="history.error.value"
       @retry="history.refetch()"
     >
       <template #actions>

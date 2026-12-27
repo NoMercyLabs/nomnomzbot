@@ -37,6 +37,7 @@ const props = defineProps<{
   listed: ListedPeople | null;
   people: Person[];
   failed: boolean;
+  error?: Error | null;
   channelId: string | null;
   nameColors: NameColors;
 }>();
@@ -108,6 +109,7 @@ const missingScopes = [
     :state="state"
     :empty-text="$t('dashboard.chat.people.empty')"
     :error-text="$t('dashboard.chat.people.error')"
+    :error="error"
     @retry="emit('retry')"
   >
     <div class="flex h-full flex-col gap-2">

@@ -114,6 +114,7 @@ function reset(): void {
     :description="$t('dashboard.overlays.themeColor.description')"
     :state="state"
     :error-text="$t('dashboard.overlays.themeColor.loadError')"
+    :error="stored.error.value"
     @retry="stored.refetch()"
   >
     <RowGroup>

@@ -49,6 +49,7 @@ export function useRunningLiveOps() {
     },
     (items) => items.every((item) => item === null),
   );
+  const error = computed(() => pollsQuery.error.value ?? predictionsQuery.error.value);
 
   function retry(): void {
     if (pollsQuery.isError.value) {
@@ -65,6 +66,7 @@ export function useRunningLiveOps() {
     poll,
     prediction,
     state,
+    error,
     retry,
   } as const;
 }

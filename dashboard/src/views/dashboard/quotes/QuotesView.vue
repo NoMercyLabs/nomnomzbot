@@ -160,6 +160,7 @@ function keepSaved(saved: Quote): void {
         :error-text="t('dashboard.quotes.error')"
         :can-create="can('quotes:write')"
         @create="creating = true"
+        :error="quotes.error.value"
         @retry="quotes.refetch()"
       >
         <template v-if="!tablet" #actions>

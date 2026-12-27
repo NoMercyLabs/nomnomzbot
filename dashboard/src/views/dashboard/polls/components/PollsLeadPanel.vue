@@ -34,6 +34,7 @@ const props = defineProps<{
   poll: Poll | null;
   prediction: Prediction | null;
   state: PanelState;
+  error?: Error | null;
 }>();
 
 const emit = defineEmits<{
@@ -128,6 +129,7 @@ const panelState = computed<PanelState>(() =>
     pad
     :state="panelState"
     :error-text="t('dashboard.polls.error')"
+    :error="error"
     @retry="emit('retry')"
   >
     <div v-if="blocks.length > 0" data-lead="running" class="flex flex-col gap-6">

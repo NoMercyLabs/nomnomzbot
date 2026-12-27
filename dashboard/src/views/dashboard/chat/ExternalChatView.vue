@@ -126,7 +126,7 @@ useBackLayer(computed(() => replyTo.value !== null), () => {
       :description="$t('dashboard.chat.external.note')"
       :state="state"
       :empty-text="chat.link.value === 'refused' ? $t('dashboard.chat.external.refused') : $t('dashboard.chat.external.empty')"
-      :error-text="$t('dashboard.chat.external.failed')"
+      :error-text="[$t('dashboard.chat.external.failed'), chat.failure.value].filter(Boolean).join(' ')"
       @retry="chat.join()"
     >
       <div ref="feedRoom" class="flex h-full min-h-80 flex-col phone:min-h-0">

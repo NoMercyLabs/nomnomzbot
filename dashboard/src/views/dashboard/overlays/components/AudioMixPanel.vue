@@ -190,6 +190,7 @@ const failure = computed(() => {
     :description="$t('dashboard.overlays.audioMix.description')"
     :state="state"
     :error-text="$t('dashboard.overlays.audioMix.loadError')"
+    :error="mix.error.value"
     @retry="mix.refetch()"
   >
     <RowGroup v-if="stored">

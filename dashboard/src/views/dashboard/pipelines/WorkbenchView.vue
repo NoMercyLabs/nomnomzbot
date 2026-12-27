@@ -879,6 +879,7 @@ const leaveOpen = computed<boolean>({
       :title="$t('dashboard.pipelines.workbench.steps', { count: stepCount })"
       :state="state"
       :error-text="$t('dashboard.pipelines.workbench.error')"
+      :error="pipeline.error.value"
       @retry="pipeline.refetch()"
     >
       <!-- Like every editor: the Enabled switch in the card header, Delete apart at the bottom. -->
