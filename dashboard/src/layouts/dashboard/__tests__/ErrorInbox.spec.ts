@@ -159,10 +159,12 @@ describe('a notice from the operator in the inbox', () => {
     const lines = [...row.querySelectorAll('[data-typed-line]')].map((line) => line.textContent);
 
     expect(row.textContent).toContain('A message from the NomNomzBot team');
+
     expect(lines).toEqual([
       'Unban @the_bot | in chat.',
       'Then reload {this}.',
     ]);
+
     expect(row.querySelectorAll('a, button')).toHaveLength(1);
 
     dismissIn(row).click();
