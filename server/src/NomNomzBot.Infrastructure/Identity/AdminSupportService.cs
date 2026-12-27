@@ -320,7 +320,7 @@ public sealed class AdminSupportService(
         Result<PagedList<EventRecord>> journal = await eventJournal.QueryAsync(
             new EventJournalQuery(
                 BroadcasterId: null,
-                EventType: null,
+                EventTypes: null,
                 FromUtc: null,
                 ToUtc: null,
                 ActorUserId: subjectUserId,

@@ -68,7 +68,7 @@ public sealed record EventRecord(
 
 public sealed record EventJournalQuery(
     Guid? BroadcasterId,
-    string? EventType,
+    IReadOnlyList<string>? EventTypes,
     DateTime? FromUtc,
     DateTime? ToUtc,
     Guid? ActorUserId,

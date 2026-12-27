@@ -115,9 +115,7 @@ public sealed class ModerationListService(IModerationService moderation, ICacheS
 
         List<T> page =
         [
-            .. matches
-                .Skip((pagination.Page - 1) * pagination.PageSize)
-                .Take(pagination.PageSize),
+            .. matches.Skip((pagination.Page - 1) * pagination.PageSize).Take(pagination.PageSize),
         ];
 
         return new(page, pagination.Page, pagination.PageSize, matches.Count);
