@@ -184,6 +184,22 @@ async function submit(): Promise<void> {
           </button>
         </li>
       </ul>
+      <InlineNotice
+        v-else-if="tenants.isError.value"
+        data-act-as-channels-failed
+        tone="error"
+        compact
+        :on-retry="() => tenants.refetch()"
+      >
+        {{ errorText(tenants.error.value, t) }}
+      </InlineNotice>
+      <p v-else role="status" class="text-sm text-muted-foreground">
+        {{
+          tenants.isPending.value
+            ? t('dashboard.admin.actAs.channelsLoading')
+            : t('dashboard.admin.actAs.channelsNone')
+        }}
+      </p>
     </Field>
     <Field>
       <FieldLabel for="act-as-reason">{{ t('dashboard.admin.actAs.reason') }}</FieldLabel>
@@ -225,9 +241,21 @@ async function submit(): Promise<void> {
           </SelectItem>
         </SelectContent>
       </Select>
-      <InlineNotice v-if="members.isError.value" tone="error" compact>
+      <InlineNotice
+        v-if="members.isError.value"
+        tone="error"
+        compact
+        :on-retry="() => members.refetch()"
+      >
         {{ errorText(members.error.value, t) }}
       </InlineNotice>
+      <p v-else-if="people.length === 0" role="status" class="text-sm text-muted-foreground">
+        {{
+          members.isPending.value
+            ? t('dashboard.admin.actAs.peopleLoading')
+            : t('dashboard.admin.actAs.peopleNone')
+        }}
+      </p>
     </Field>
   </FormDialog>
 </template>

@@ -200,7 +200,8 @@ afterEach(() => {
 
 const settle = async (): Promise<void> => {
   await flushPromises();
-  await new Promise((done) => setTimeout(done, 0));
+  // The account search waits for a pause of 300 ms in the typing.
+  await new Promise((done) => setTimeout(done, 350));
   await flushPromises();
 };
 
@@ -222,11 +223,17 @@ async function open(): Promise<void> {
   await settle();
 }
 
-async function giveReason(reason: string): Promise<void> {
+async function typeReason(reason: string): Promise<void> {
   const input = document.body.querySelector<HTMLInputElement>('[data-justification]')!;
 
   input.value = reason;
   input.dispatchEvent(new Event('input'));
+  await settle();
+}
+
+async function giveReason(reason: string): Promise<void> {
+  await typeReason(reason);
+  document.body.querySelector<HTMLElement>('[data-reason-open]')!.click();
   await settle();
 }
 
@@ -374,27 +381,42 @@ describe('AdminTrustSafetyView', () => {
 
     expect(post.path).toBe('/api/v{version}/admin/trust-safety/network-blocks');
 
-    expect(post.options?.body).toMatchObject({
+    // Exactly these: a `reason` would show the audit text to moderators as the ban reason on Twitch.
+    expect(post.options?.body).toEqual({
       targetTwitchUserId: '1234',
       justification: 'cross-tenant abuse',
       confirmedTenantCount: 4,
     });
   });
 
-  it('asks for the reason before it searches, and never shows an id field', async () => {
+  it('reads nothing while a reason is typed, and closes when the reason changes after Open', async () => {
     await open();
 
-    const search = document.body.querySelector<HTMLInputElement>(
-      '[data-block-target] [data-person-search]',
-    )!;
+    const reason = 'checking a report of a raid !!';
 
-    expect(search.disabled).toBe(true);
-    expect(text()).toContain('Write the reason above first');
-    expect(text()).not.toContain('Twitch user id');
+    for (let length = 1; length <= reason.length; length += 1) {
+      const input = document.body.querySelector<HTMLInputElement>('[data-justification]')!;
 
-    await giveReason('cross-tenant abuse');
+      input.value = reason.slice(0, length);
+      input.dispatchEvent(new Event('input'));
+    }
 
-    expect(search.disabled).toBe(false);
+    await settle();
+
+    expect(calls).toHaveLength(0);
+    expect(document.body.querySelector('[data-block-target]')).toBeNull();
+
+    await giveReason(reason);
+
+    expect(calls.length).toBeGreaterThan(0);
+    expect(document.body.querySelector('[data-block-target]')).not.toBeNull();
+
+    const before = calls.length;
+
+    await typeReason('another case');
+
+    expect(calls).toHaveLength(before);
+    expect(document.body.querySelector('[data-review-row]')).toBeNull();
   });
 
   it('hides Apply block once the target is edited after the preview', async () => {
@@ -574,32 +596,9 @@ describe('AdminTrustSafetyView', () => {
     expect(document.body.querySelector('[data-preview-error]')).toBeNull();
   });
 
-  it('labels both block fields so the text never depends on the placeholder', async () => {
-    await open();
-
-    const fields = [
-      document.body.querySelector<HTMLInputElement>('[data-block-target] [data-person-search]')!,
-      document.body.querySelector<HTMLInputElement>('[data-block-reason]')!,
-    ];
-
-    expect(fields.map((field) => field.labels?.[0]?.textContent?.trim())).toEqual([
-      'Account to block',
-      'Reason',
-    ]);
-  });
-
-  it('gives the account search the full row width, so its placeholder and hint never squeeze', async () => {
-    await open();
-
-    const targetField = document.body.querySelector('[data-block-target]')!.closest('[data-slot="field"]')!;
-    const row = targetField.parentElement!;
-
-    expect(row.className).not.toMatch(/grid-cols/);
-    expect(row.querySelector('[data-block-reason]')).not.toBeNull();
-  });
-
   it('scrolls the page body on a phone and stretches the left column on a desktop', async () => {
     await open();
+    await giveReason('weekly review');
 
     const body = document.body.querySelector('[data-page-body]')!;
     const grid = body.querySelector('[data-trust-grid]')!;

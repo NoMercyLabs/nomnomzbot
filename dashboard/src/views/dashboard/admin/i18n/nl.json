@@ -3,6 +3,7 @@
     "admin": {
       "title": "Tenants",
       "crumb": "Beheer",
+      "reasonOpen": "Openen",
       "person": {
         "placeholder": "Zoek op login of weergavenaam",
         "clear": "Kies iemand anders",
@@ -298,6 +299,8 @@
         "action": "Handel als",
         "channel": "Kanaal",
         "channelSearch": "Zoek kanalen op naam",
+        "channelsLoading": "De kanalen laden...",
+        "channelsNone": "Geen kanaal heet zo.",
         "reason": "Reden",
         "reasonHint": "Wat je controleert, voor het auditlog",
         "length": "Hoe lang",
@@ -309,6 +312,8 @@
         },
         "person": "Persoon",
         "personSearch": "Zoek mensen in dit kanaal",
+        "peopleLoading": "De mensen van dit kanaal laden...",
+        "peopleNone": "Niemand in dit kanaal heet zo.",
         "pickPerson": "Kies een persoon",
         "relation": {
           "owner": "Eigenaar",
@@ -411,7 +416,9 @@
         "erase": {
           "title": "{name} wissen",
           "description": "Verwijdert het kanaal en de gegevens. Na de herstelperiode kan dit niet meer ongedaan.",
-          "window": "Herstelbaar gedurende {days} dagen, daarna definitief."
+          "window": "Herstelbaar gedurende {days} dagen, daarna definitief.",
+          "loading": "Tellen wat dit wist...",
+          "error": "De telling kon niet laden, dus het wissen is geblokkeerd."
         },
         "members": {
           "title": "Leden",
@@ -435,6 +442,8 @@
           "error": "De limieten konden niet laden.",
           "add": "Limiet toevoegen",
           "clear": "De aanpassing {key} wissen",
+          "clearAction": "Aanpassing wissen",
+          "clearConsequence": "Dit kanaal gaat direct terug naar de limiet van zijn niveau.",
           "noExpiry": "geen einddatum",
           "invalid": "Kies een limiet en vul een geheel getal in.",
           "choose": "Kies een limiet",
@@ -452,9 +461,9 @@
         "justification": {
           "label": "Reden van toegang",
           "placeholder": "Waarom open je het bureau?",
-          "hint": "Elke lees- en schrijfactie wordt met deze reden vastgelegd. Er laadt niets zonder."
+          "hint": "Elke lees- en schrijfactie wordt met deze reden vastgelegd. Als je de reden wijzigt, sluit het bureau tot je weer op Openen drukt."
         },
-        "idle": "Geef een reden om het bureau te laden.",
+        "idle": "Schrijf een reden en druk op Openen. Daarvoor laadt er niets.",
         "error": "Het bureau kon niet laden.",
         "review": {
           "title": "Beoordelingswachtrij",
@@ -504,10 +513,7 @@
         "apply": {
           "title": "Een account blokkeren",
           "target": "Account om te blokkeren",
-          "targetWait": "Schrijf eerst de reden hierboven, zoek dan op naam.",
           "noTwitchId": "Dit account heeft geen Twitch-koppeling, dus een netwerkblokkade kan het niet raken.",
-          "reasonLabel": "Reden",
-          "reason": "Zichtbaar in het auditlog",
           "previewFailed": "Het voorbeeld is niet geladen. Controleer het account en probeer opnieuw.",
           "preview": "Blokkade voorbeeld",
           "previewResult": "{name} zou in {count} kanalen verbannen worden.",
@@ -938,7 +944,7 @@
         "title": "Support",
         "search": "Zoek mensen",
         "reason": "Reden om te kijken (komt in het auditlog)",
-        "needReason": "Geef eerst een reden. Elke opzoeking komt in het auditlog.",
+        "needReason": "Geef eerst een reden en druk op Openen. Elke opzoeking komt in het auditlog.",
         "pick": "Kies een persoon om de status te lezen.",
         "forbidden": "Je mag de supportdesk niet gebruiken.",
         "error": "Deze persoon kon niet laden.",
@@ -946,6 +952,7 @@
         "list": {
           "title": "Mensen",
           "empty": "Niemand komt overeen met deze zoekopdracht.",
+          "typeName": "Typ een login of weergavenaam om iemand te vinden.",
           "error": "De zoekopdracht kon niet draaien.",
           "meta": "{username} - {count} kanalen",
           "mostChannels": "Meeste kanalen",

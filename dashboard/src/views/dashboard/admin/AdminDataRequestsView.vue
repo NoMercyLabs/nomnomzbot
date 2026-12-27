@@ -29,6 +29,7 @@ import {
   type ErasureRequest,
 } from '@/api/adminDataRequests';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -136,13 +137,19 @@ const statusOptions = computed(() => {
   ];
 });
 
+// The erasure waits for the count of what it takes away; an old count from the cache does not open it.
+const countReady = computed<boolean>(
+  () => !preview.isFetching.value && !preview.isError.value && !!preview.data.value,
+);
+const countFailed = computed<boolean>(() => !preview.isFetching.value && !countReady.value);
+
 const consequence = computed<string | undefined>(() => {
   const counted = preview.data.value;
 
-  if (preview.isError.value)
-    return t('dashboard.admin.dataRequests.retry.error');
+  if (countFailed.value)
+    return undefined;
 
-  if (counted === null || counted === undefined)
+  if (!countReady.value || !counted)
     return t('dashboard.admin.dataRequests.retry.loading');
 
   if (counted.categories.length === 0)
@@ -197,7 +204,7 @@ function close(): void {
 async function submit(): Promise<void> {
   const row = retrying.value;
 
-  if (row === null || preview.data.value === undefined || preview.data.value === null) return;
+  if (row === null || !countReady.value) return;
 
   try {
     await retry.mutateAsync(row.id);
@@ -310,9 +317,21 @@ async function submit(): Promise<void> {
       :description="consequence"
       :action="$t('dashboard.admin.dataRequests.retry.confirm')"
       :pending="retry.isPending.value"
+      :disabled="!countReady"
       :error="error"
+      destructive
       @update:open="close"
       @submit="submit"
-    />
+    >
+      <InlineNotice
+        v-if="countFailed"
+        data-count-failed
+        tone="error"
+        :error="preview.error.value"
+        :on-retry="() => preview.refetch()"
+      >
+        {{ $t('dashboard.admin.dataRequests.retry.error') }}
+      </InlineNotice>
+    </FormDialog>
   </PageBody>
 </template>

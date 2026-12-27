@@ -488,6 +488,10 @@ describe('AdminChannelConsoleView actions', () => {
 
     document.body.querySelector<HTMLElement>('[data-clear-limit="commands.max"]')!.click();
     await settle();
+    expect(sent('DELETE', '/limits/{limitKey}')).toBeUndefined();
+
+    byText('[role="alertdialog"] button', 'Clear override')!.click();
+    await settle();
 
     expect(sent('DELETE', '/limits/{limitKey}')!.options.params?.path?.limitKey).toBe(
       'commands.max',
@@ -523,6 +527,23 @@ describe('AdminChannelConsoleView actions', () => {
     });
 
     expect(text()).toContain('M1');
+  });
+
+  it('opens the access dialog with emergency access off again after it was switched on', async () => {
+    await open('/app/admin/channels/t1/data');
+    byText('button', 'Begin access')!.click();
+    await settle();
+    document.body.querySelector<HTMLElement>('#tenant-break-glass')!.click();
+    await settle();
+
+    expect(document.body.querySelector('#tenant-break-glass')!.getAttribute('aria-checked')).toBe('true');
+
+    document.body.querySelector<HTMLElement>('[data-form-cancel]')!.click();
+    await settle();
+    byText('button', 'Begin access')!.click();
+    await settle();
+
+    expect(document.body.querySelector('#tenant-break-glass')!.getAttribute('aria-checked')).toBe('false');
   });
 
   it('previews an erase and only erases with a justification', async () => {
