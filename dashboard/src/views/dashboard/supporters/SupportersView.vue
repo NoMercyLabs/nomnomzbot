@@ -155,7 +155,7 @@ const sortedEvents = computed<SupporterEvent[]>(() => {
   // Amounts of two currencies do not compare, so each currency stays together.
   return tipSort.key.value === 'amount'
     ? sortedByText(rows, (event) =>
-      event.currency ?? '')
+        event.currency ?? '')
     : rows;
 });
 

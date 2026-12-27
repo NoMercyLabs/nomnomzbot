@@ -184,7 +184,7 @@ describe('the tips sort', () => {
   });
 
   it('sorts A to Z by name', async () => {
-    expect(await order('supporters-tips', 3,{ key: 'name', direction: 'asc' })).toEqual(['Amy', 'Bob', 'Cat']);
+    expect(await order('supporters-tips', 3, { key: 'name', direction: 'asc' })).toEqual(['Amy', 'Bob', 'Cat']);
   });
 
   it('sorts by the newest first', async () => {
