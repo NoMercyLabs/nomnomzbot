@@ -41,6 +41,7 @@ const twitch = {
   isLive: true,
   broadcasterType: 'affiliate',
   isRecurring: true,
+  provider: 'twitch',
 };
 let queries: QueryClient;
 
@@ -104,6 +105,13 @@ function answer(method: string, path: string, options?: Options) {
       channelPointsAvailable: twitch.broadcasterType !== '',
       broadcasterType: twitch.broadcasterType,
     });
+
+  if (method === 'GET' && path === '/api/v{version}/channels')
+    return ok([{
+      id: 'c1',
+      provider: twitch.provider,
+      twitchChannelId: '141981764',
+    }]);
 
   if (method === 'GET' && path.endsWith('/overlay-token'))
     return ok('key with space');
@@ -171,6 +179,7 @@ beforeEach(() => {
   twitch.isLive = true;
   twitch.broadcasterType = 'affiliate';
   twitch.isRecurring = true;
+  twitch.provider = 'twitch';
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -284,22 +293,24 @@ describe('the segment dialog', () => {
 });
 
 describe('the calendar link', () => {
-  it('gives the feed address of this channel, with its key, to copy into a calendar app', async () => {
-    access.held = ['widget:read'];
+  it('copies the public Twitch calendar of this channel, with no token and no overlay key', async () => {
+    access.held = [...writeKeys, 'widget:read'];
     await show(SchedulePanel);
 
-    const host = window.location.host;
+    const url = String(mounted?.findComponent(CopyLinkButton).props('url'));
 
-    expect(mounted?.findComponent(CopyLinkButton).props('url')).toBe(
-      `webcal://${host}/api/v1/channels/c1/live-ops/schedule/icalendar/subscribe?token=key%20with%20space`,
-    );
+    expect(url).toBe('https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id=141981764');
+    expect(new URL(url).searchParams.has('token')).toBe(false);
+    expect(url).not.toContain('key');
+    expect(calls.some((call) => call.path.endsWith('/overlay-token'))).toBe(false);
   });
 
-  it('asks for no key and shows no link without the widget read key', async () => {
+  it('shows no calendar button for a channel without a Twitch id', async () => {
+    twitch.provider = 'kick';
+    access.held = [...writeKeys, 'widget:read'];
     await show(SchedulePanel);
 
     expect(document.body.querySelector('[data-calendar-link]')).toBeNull();
-    expect(calls.some((call) => call.path.endsWith('/overlay-token'))).toBe(false);
   });
 });
 
@@ -320,7 +331,7 @@ describe('the schedule panel', () => {
     await show(SchedulePanel);
     const readsBefore = calls.filter((call) => call.method === 'GET').length;
 
-    await press('[data-segment-delete]');
+    await press('[data-row-delete]');
 
     expect(sent('DELETE')).toHaveLength(0);
     expect(document.body.textContent).toContain('Delete');
@@ -390,15 +401,19 @@ describe('the schedule panel', () => {
   });
 
   // Stoney 2026-10-21 (his phone): the title got one word per line beside Weekly, Edit and Cancel.
-  it('gives a segment title its own full-width line below md, with Edit and Cancel in one group under it', async () => {
+  it('gives a segment title its own full-width line below md, with its buttons in one group under it', async () => {
     await show(SchedulePanel);
 
     const title = pick<HTMLElement>('[data-segment-title]');
     const actions = pick<HTMLElement>('[data-segment-actions]');
 
     expect(title.className).toContain('max-md:basis-full');
-    expect(actions.contains(pick('[data-segment-edit]'))).toBe(true);
-    expect(actions.contains(pick('[data-segment-cancel]'))).toBe(true);
+
+    const buttons = actions.querySelector('[data-segment-buttons]')!;
+
+    expect(buttons.contains(pick('[data-segment-cancel]'))).toBe(true);
+    expect(buttons.contains(pick('[data-segment-edit]'))).toBe(true);
+    expect(buttons.contains(pick('[data-row-delete]'))).toBe(true);
   });
 });
 
@@ -547,7 +562,7 @@ describe('what the person may change', () => {
     expect(document.body.querySelector('[data-segment-add]')).toBeNull();
     expect(document.body.querySelector('[data-segment-edit]')).toBeNull();
     expect(document.body.querySelector('[data-segment-cancel]')).toBeNull();
-    expect(document.body.querySelector('[data-segment-delete]')).toBeNull();
+    expect(document.body.querySelector('[data-row-delete]')).toBeNull();
   });
 
   it('shows the raid rules with no Save, Add or Remove button without the raids write key', async () => {

@@ -195,6 +195,7 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'obs/scene-collections': ['GET /channels/{channelId}/obs/scene-collections'],
   'obs/scene-collections/current': ['POST /channels/{channelId}/obs/scene-collections/current'],
   'obs/scene-items/visibility': ['POST /channels/{channelId}/obs/scene-items/visibility'],
+  'overlay-token': ['GET /channels/{channelId}/overlay-token'],
   'overlay/images': ['GET /overlay/images'],
   'overlay/manifest': ['GET /overlay/manifest'],
   'overlay/now-playing': ['GET /overlay/now-playing'],

@@ -125,7 +125,7 @@
         "none": "No segments yet.",
         "untitled": "Untitled stream",
         "calendarCopy": "Copy calendar link",
-        "calendarHint": "Paste the link into your calendar app. Keep it private, because it holds your overlay key.",
+        "calendarHint": "This is the public calendar of your Twitch schedule. You may share the link with your viewers.",
         "edit": "Edit",
         "cancel": "Cancel",
         "restore": "Restore",

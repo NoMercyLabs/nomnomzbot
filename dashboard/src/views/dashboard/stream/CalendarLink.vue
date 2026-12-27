@@ -9,30 +9,29 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The schedule as a calendar feed. A calendar app cannot sign in, so the address carries the channel's
-// overlay key.
+// The schedule as a calendar feed. People share calendar links, so this is the public Twitch feed: it needs
+// no sign-in and carries no key. The bot's {schedule.ical} variable gives the same address.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useOverlayKey } from '@/api/widgets';
+import { useMyChannels } from '@/api/channels';
 import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { servedOrigin } from '@/lib/botAddress';
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
-const query = useOverlayKey(channelId);
+const channels = useMyChannels();
 
 const url = computed<string | null>(() => {
-  const key = query.data.value;
+  const channel = channels.data.value?.find((row) => row.id === channelId.value);
 
-  if (!key)
+  if (channel?.provider !== 'twitch' || !channel.twitchChannelId) {
     return null;
+  }
 
-  const origin = servedOrigin.replace(/^https?:/, 'webcal:');
-  const feed = `${origin}/api/v1/channels/${channelId.value}/live-ops/schedule/icalendar/subscribe`;
+  const id = encodeURIComponent(channel.twitchChannelId);
 
-  return `${feed}?token=${encodeURIComponent(key)}`;
+  return `https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id=${id}`;
 });
 </script>
 

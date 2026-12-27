@@ -25,6 +25,7 @@ import {
 } from '@/api/schedule';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
@@ -199,46 +200,46 @@ function toggleCanceled(segment: ScheduleSegment): void {
                 }}
               </span>
             </span>
-            <div data-segment-actions class="flex items-center gap-3 max-md:basis-full max-md:flex-wrap max-md:gap-2">
+            <div
+              data-segment-actions
+              class="flex items-center gap-3 max-md:basis-full max-md:flex-wrap"
+            >
               <StatusBadge v-if="segment.isRecurring" tone="off" :label="t('dashboard.stream.schedule.weekly')" />
               <StatusBadge v-if="isCanceled(segment)" tone="off" :label="t('dashboard.stream.schedule.isCanceled')" />
-              <Button
-                v-if="canEdit"
-                variant="ghost"
-                size="sm"
-                data-segment-edit
-                class="max-md:ml-auto max-md:h-9!"
-                @click="editSegment(segment)"
-              >
-                {{ t('dashboard.stream.schedule.edit') }}
-              </Button>
-              <Button
-                v-if="canEdit"
-                variant="ghost"
-                size="sm"
-                data-segment-cancel
-                class="max-md:h-9!"
-                :disabled="updateSegment.isPending.value"
-                @click="toggleCanceled(segment)"
-              >
-                {{ isCanceled(segment) ? t('dashboard.stream.schedule.restore') : t('dashboard.stream.schedule.cancel') }}
-              </Button>
-              <Button
-                v-if="canEdit"
-                variant="destructive"
-                size="sm"
-                data-segment-delete
-                class="max-md:h-9!"
-                @click="deleting = segment"
-              >
-                {{ t('dashboard.stream.schedule.delete') }}
-              </Button>
+              <!-- The buttons wrap as one group, so Delete never stands alone on a line. -->
+              <div v-if="canEdit" data-segment-buttons class="flex flex-none items-center gap-2 max-md:ml-auto">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-segment-edit
+                  class="max-md:h-9!"
+                  @click="editSegment(segment)"
+                >
+                  {{ t('dashboard.stream.schedule.edit') }}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-segment-cancel
+                  class="max-md:h-9!"
+                  :disabled="updateSegment.isPending.value"
+                  @click="toggleCanceled(segment)"
+                >
+                  {{ isCanceled(segment) ? t('dashboard.stream.schedule.restore') : t('dashboard.stream.schedule.cancel') }}
+                </Button>
+                <RowEditDelete
+                  :editable="false"
+                  edit-label=""
+                  :delete-label="t('dashboard.stream.schedule.delete')"
+                  @delete="deleting = segment"
+                />
+              </div>
             </div>
           </div>
         </RowGroup>
       </div>
 
-      <CalendarLink v-if="can('widget:read')" />
+      <CalendarLink />
     </div>
     <template v-if="canEdit && vacationDirty" #footer>
       <span
