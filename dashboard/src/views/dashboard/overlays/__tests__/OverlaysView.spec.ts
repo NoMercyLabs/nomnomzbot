@@ -913,9 +913,11 @@ describe('OverlaysView', () => {
     expect(rotations).toHaveLength(1);
     expect(rotations[0]?.path).toBe('/api/v{version}/channels/{channelId}/overlay-token/rotate');
     expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
+
     expect(text()).toContain(
       'New overlay key made. Copy each overlay address into OBS again, and copy the voice listener link again.',
     );
+
     expect(text()).not.toContain('NEWKEY');
 
     button('Copy browser source address').click();
