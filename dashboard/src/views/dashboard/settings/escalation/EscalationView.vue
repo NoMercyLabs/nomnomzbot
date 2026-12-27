@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
-import { refusalProblems } from '@/lib/errors';
+import { errorText, refusalProblems } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
@@ -95,7 +95,7 @@ function refuse(error: Error): void {
   const problems = refusalProblems(error);
 
   if (problems.length === 0) {
-    saveError.value = t('dashboard.settings.escalation.saveError');
+    saveError.value = `${t('dashboard.settings.escalation.saveError')} ${errorText(error, t)}`;
 
     return;
   }

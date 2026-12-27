@@ -118,6 +118,7 @@ const {
   poll: runningPoll,
   prediction: runningPrediction,
   state: pollState,
+  error: pollError,
   retry: retryPolls,
 } = useRunningLiveOps();
 
@@ -181,6 +182,7 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
         v-if="pollShown && running.length > 0"
         :running="running"
         :state="pollState"
+        :error="pollError"
         @retry="retryPolls"
         @open-poll="pollOpen = true"
         @open-prediction="predictionOpen = true"
@@ -191,6 +193,7 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
         <InlineNotice
           v-else-if="adState === 'error'"
           tone="error"
+          :error="adQuery.error.value"
           compact
           class="px-3 py-2"
           @retry="adQuery.refetch()"
@@ -233,6 +236,7 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
         <InlineNotice
           v-else-if="queueState === 'error'"
           tone="error"
+          :error="queueQuery.error.value"
           compact
           class="px-3 py-2"
           @retry="queueQuery.refetch()"
@@ -260,6 +264,7 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
         <InlineNotice
           v-else-if="timersState === 'error'"
           tone="error"
+          :error="timersQuery.error.value"
           compact
           class="px-3 py-2"
           @retry="timersQuery.refetch()"
@@ -296,6 +301,7 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
         v-if="pollShown && running.length === 0"
         :running="running"
         :state="pollState"
+        :error="pollError"
         @retry="retryPolls"
         @open-poll="pollOpen = true"
         @open-prediction="predictionOpen = true"

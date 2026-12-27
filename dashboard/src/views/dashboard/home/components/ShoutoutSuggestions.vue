@@ -95,6 +95,7 @@ async function send(entry: ShoutoutSuggestion): Promise<void> {
     v-else-if="state === 'error'"
     data-shoutout-suggestions-error
     tone="error"
+    :error="suggestionsQuery.error.value"
     compact
     class="border-t border-border px-3 py-2"
     @retry="suggestionsQuery.refetch()"

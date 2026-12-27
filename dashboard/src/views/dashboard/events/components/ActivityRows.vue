@@ -15,13 +15,15 @@ import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
 import { useChannelAccess } from '@/api/access';
-import { ActivityReplayError, useActivityReplay, type ActivityEvent } from '@/api/home';
+import { ApiError } from '@/api/errors';
+import { useActivityReplay, type ActivityEvent } from '@/api/home';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { errorToast } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTime } from '@/composables/useTime';
 import { claimError } from '@/lib/errors';
@@ -83,22 +85,23 @@ async function replayEvent(eventId: string): Promise<void> {
 
     toast.success(message);
   } catch (error) {
-    claimError(error);
-
-    const status = error instanceof ActivityReplayError
+    const status = error instanceof ApiError
       ? error.status
-      : null;
+      : undefined;
 
     // 409: the event was found but nothing went out. A warning, so it never reads as a replay.
     if (status === 409) {
+      claimError(error);
       toast.warning(t('dashboard.home.activity.replayNothing'));
 
       return;
     }
 
-    toast.error(t(status === 404
+    const what = t(status === 404
       ? 'dashboard.home.activity.replayNotFound'
-      : 'dashboard.home.activity.replayFailed'));
+      : 'dashboard.home.activity.replayFailed');
+
+    errorToast({ what, error });
   }
 }
 

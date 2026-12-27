@@ -18,7 +18,6 @@ import { toast } from 'vue-sonner';
 
 import ChatBot from '~icons/nnz/chat-bot';
 
-import { ApiError } from '@/api/errors';
 import { useBotStatus } from '@/api/home';
 import { useBotSetup, useChooseBot, useDisconnectBot } from '@/api/whiteLabelBot';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
@@ -28,6 +27,7 @@ import type { PanelState } from '@/composables/usePanelState';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useKickChannel } from '@/composables/useKickChannel';
@@ -149,12 +149,6 @@ const state = computed<PanelState>(() => {
     : 'ready';
 });
 
-function failureText(error: Error, fallbackKey: string): string {
-  return error instanceof ApiError
-    ? t(error.messageKey)
-    : t(fallbackKey);
-}
-
 function onConnected(): void {
   loggingIn.value = false;
   toast.success(t('dashboard.settings.whiteLabelBot.connectedToast'));
@@ -167,7 +161,7 @@ function confirmDisconnect(): void {
       toast.success(t('dashboard.settings.whiteLabelBot.disconnectedToast'));
     },
     onError: (error: Error) =>
-      toast.error(failureText(error, 'dashboard.settings.whiteLabelBot.disconnectFailed')),
+      errorToast({ what: t('dashboard.settings.whiteLabelBot.disconnectFailed'), error }),
   });
 }
 
@@ -177,7 +171,7 @@ function takeOut(): void {
       takingOut.value = false;
       toast.success(t(`${words}.takeOut.done`));
     },
-    onError: (error: Error) => toast.error(failureText(error, `${words}.takeOut.failed`)),
+    onError: (error: Error) => errorToast({ what: t(`${words}.takeOut.failed`), error }),
   });
 }
 </script>

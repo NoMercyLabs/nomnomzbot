@@ -14,13 +14,13 @@
 import { refDebounced } from '@vueuse/core';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { toast } from 'vue-sonner';
 
 import { useBans, useLiftBanned, type BannedUser } from '@/api/bans';
 import ListPanel from '@/components/layout/ListPanel.vue';
 import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
+import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePagedRows } from '@/composables/usePagedRows';
@@ -57,7 +57,8 @@ function detailOf(ban: BannedUser): string {
 
 function unban(ban: BannedUser): void {
   lift.mutate(ban, {
-    onError: () => toast.error(t('dashboard.settings.banned.error', { name: ban.username })),
+    onError: (error: Error) =>
+      errorToast({ what: t('dashboard.settings.banned.error', { name: ban.username }), error }),
   });
 }
 </script>

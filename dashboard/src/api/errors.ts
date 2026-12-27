@@ -302,6 +302,7 @@ export const apiOperations = {
   connections: 'home',
   'bot status': 'home',
   activity: 'home',
+  'activity replay': 'home',
   resolve: 'home',
   polls: 'liveOps',
   'poll history': 'liveOps',

@@ -26,6 +26,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
+import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTargetOpen } from '@/composables/useTargetOpen';
@@ -84,7 +85,8 @@ function confirmRaid(): void {
       login.value = '';
       toast.success(t('dashboard.stream.raidNow.started', { name: viewer.displayName }));
     },
-    onError: () => toast.error(t('dashboard.stream.raidNow.startError', { name: viewer.displayName })),
+    onError: (error: Error) =>
+      errorToast({ what: t('dashboard.stream.raidNow.startError', { name: viewer.displayName }), error }),
     onSettled: () => {
       target.value = null;
     },
@@ -94,7 +96,7 @@ function confirmRaid(): void {
 function stop(): void {
   cancel.mutate(undefined, {
     onSuccess: () => toast.success(t('dashboard.stream.raidNow.canceled')),
-    onError: () => toast.error(t('dashboard.stream.raidNow.cancelError')),
+    onError: (error: Error) => errorToast({ what: t('dashboard.stream.raidNow.cancelError'), error }),
   });
 }
 </script>

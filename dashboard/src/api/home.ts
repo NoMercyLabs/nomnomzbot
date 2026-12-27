@@ -41,12 +41,6 @@ export function reviewReasonSource(item: ReviewQueueItem): string {
     : 'chatfilterFlagged';
 }
 
-export class ActivityReplayError extends Error {
-  constructor(public readonly status: number) {
-    super(`activity replay failed (${status})`);
-  }
-}
-
 const version = '1';
 
 // The realtime layer writes into these entries, so the keys are part of the module's surface.
@@ -275,7 +269,7 @@ export function useActivityReplay(channelId: MaybeRefOrGetter<string | null>) {
       );
 
       if (error !== undefined || !data?.data)
-        throw new ActivityReplayError(response.status);
+        throw failed('activity replay', response.status, error);
 
       return data.data;
     },

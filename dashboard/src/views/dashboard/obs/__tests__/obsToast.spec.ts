@@ -41,6 +41,14 @@ describe('toastObsError', () => {
     expect(shown[0]).not.toContain('bridge is connected');
   });
 
+  it('says why, as the server gave it, for every other refusal', () => {
+    i18n.global.locale.value = 'en';
+    toastObsError(new ApiError('obs state', 400, { detail: 'The scene "Main" does not exist.' }));
+
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toContain('The scene "Main" does not exist.');
+  });
+
   it('shows the generic translated failure for an error that is not from the API', () => {
     i18n.global.locale.value = 'en';
     toastObsError(new Error('boom'));

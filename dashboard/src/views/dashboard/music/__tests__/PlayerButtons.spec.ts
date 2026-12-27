@@ -219,7 +219,10 @@ describe('the player buttons under the now playing card', () => {
     await view.find('[data-player-button]').trigger('click');
     await flushPromises();
 
-    expect(held.toast).toHaveBeenCalledWith('Next Song did not run.');
+    expect(held.toast).toHaveBeenCalledWith(
+      'Next Song did not run.',
+      expect.objectContaining({ description: 'down' }),
+    );
   });
 
   // Stoney 2026-11-17, on the Favorite button: "this button should be the reactive button as it is on the stream
@@ -315,7 +318,7 @@ describe('the player buttons under the now playing card', () => {
     await view.find('[data-player-button]').trigger('click');
     await flushPromises();
 
-    expect(held.toast).toHaveBeenCalledWith('Thank them did not run.');
+    expect(held.toast).toHaveBeenCalledWith('Thank them did not run.', expect.anything());
     expect(invalidate).not.toHaveBeenCalled();
   });
 

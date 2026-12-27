@@ -151,8 +151,8 @@ export function useOverlayEditor(widget: () => Widget) {
       const table = await queries.query(options);
 
       return { table, error: undefined };
-    } catch {
-      return { table: {}, error: t('dashboard.overlays.editor.samplesFailed') };
+    } catch (error) {
+      return { table: {}, error: `${t('dashboard.overlays.editor.samplesFailed')} ${errorText(error, t)}` };
     }
   }
 

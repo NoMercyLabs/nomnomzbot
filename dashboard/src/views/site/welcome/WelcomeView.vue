@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // Where a plain sign-in lands. A person the bot knows goes on at once; a new person chooses once what they want.
 import { useQuery } from '@tanstack/vue-query';
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -94,6 +94,8 @@ const wantedChannel = before?.role === 'broadcaster';
 const stays = ref(false);
 const busy = ref<'set-up' | 'watch' | null>(null);
 const problem = ref<'failed' | 'noPermissions' | 'twoAccounts' | 'channelDeleted' | null>(null);
+// What a 'failed' step threw, so the notice can say why.
+const failure = shallowRef<Error | null>(null);
 const locked = computed(() => busy.value !== null || leaving.value !== null);
 
 const choicesShown = computed(() =>
@@ -115,8 +117,11 @@ async function run(step: 'set-up' | 'watch', work: () => Promise<void>): Promise
 
   try {
     await work();
-  } catch {
+  } catch (error) {
     problem.value = 'failed';
+    failure.value = error instanceof Error
+      ? error
+      : null;
   } finally {
     busy.value = null;
   }
@@ -298,7 +303,7 @@ const title = computed<string>(() =>
         <Button variant="ghost" :disabled="locked" @click="mode = 'choices'">{{ $t('site.welcome.back') }}</Button>
       </TaskActions>
       <div v-else ref="choices" class="flex flex-col gap-4">
-        <InlineNotice v-if="problem" tone="error">
+        <InlineNotice v-if="problem" tone="error" :error="problem === 'failed' ? failure : null">
           {{ $t(`site.welcome.${problem}`, { platform: platformName }) }}
           <template v-if="problem === 'twoAccounts'" #action>
             <Button variant="outline" size="sm" data-action="sign-out" @click="signOutHere">

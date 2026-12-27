@@ -50,6 +50,9 @@ export function useRunningLiveOps() {
     (items) => items.every((item) => item === null),
   );
 
+  // Why `state` is 'error': what the first list that failed said.
+  const error = computed<Error | null>(() => pollsQuery.error.value ?? predictionsQuery.error.value);
+
   function retry(): void {
     if (pollsQuery.isError.value) {
       void pollsQuery.refetch();
@@ -65,6 +68,7 @@ export function useRunningLiveOps() {
     poll,
     prediction,
     state,
+    error,
     retry,
   } as const;
 }

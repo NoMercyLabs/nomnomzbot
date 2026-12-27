@@ -219,14 +219,17 @@ describe('RaidNowPanel', () => {
     expect(toasts.success).toHaveBeenCalledWith('The raid is canceled.');
   });
 
-  it('tells the streamer when there is no raid to cancel', async () => {
+  it('tells the streamer why the raid could not be canceled', async () => {
     access.cancelFails = true;
     const page = await open();
 
     await page.get('[data-raid-cancel]').trigger('click');
     await flushPromises();
 
-    expect(toasts.error).toHaveBeenCalledWith('There is no raid to cancel.');
+    expect(toasts.error).toHaveBeenCalledWith(
+      'The raid could not be canceled.',
+      expect.objectContaining({ description: expect.stringContaining('No raid') }),
+    );
   });
 
   // Stoney, 2026-11-24, on the Raid a channel box: "no autocomplete".

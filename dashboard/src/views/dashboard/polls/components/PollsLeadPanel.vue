@@ -34,6 +34,7 @@ const props = defineProps<{
   poll: Poll | null;
   prediction: Prediction | null;
   state: PanelState;
+  error: Error | null;
 }>();
 
 const emit = defineEmits<{
@@ -196,7 +197,7 @@ const panelState = computed<PanelState>(() =>
           </Button>
         </div>
       </section>
-      <InlineNotice v-if="state === 'error'" tone="error" compact @retry="emit('retry')">
+      <InlineNotice v-if="state === 'error'" tone="error" :error="error" compact @retry="emit('retry')">
         {{ t('dashboard.polls.error') }}
       </InlineNotice>
     </div>

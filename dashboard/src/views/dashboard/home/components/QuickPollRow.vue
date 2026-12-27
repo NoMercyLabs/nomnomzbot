@@ -26,6 +26,7 @@ import type { Running } from './quickPollRow';
 defineProps<{
   running: Running[];
   state: PanelState;
+  error: Error | null;
 }>();
 
 const emit = defineEmits<{
@@ -69,6 +70,7 @@ const { can } = useCan();
     <InlineNotice
       v-else-if="state === 'error'"
       tone="error"
+      :error="error"
       compact
       class="px-3 py-2"
       @retry="emit('retry')"

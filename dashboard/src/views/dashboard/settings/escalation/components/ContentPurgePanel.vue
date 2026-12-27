@@ -13,12 +13,12 @@
 // stream. A ban always does. This switch saves at once, apart from the escalation ladder's Save.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { toast } from 'vue-sonner';
 
 import { useSaveViewerContentPurge, useViewerContentPurge } from '@/api/viewerContentPurge';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
+import { errorToast } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 const { t } = useI18n();
@@ -32,7 +32,10 @@ const purgeOnTimeout = computed<boolean>({
   set: (next) => {
     save.mutate(
       { purgeOnTimeout: next },
-      { onError: () => toast.error(t('dashboard.settings.escalation.contentPurge.saveError')) },
+      {
+        onError: (error: Error) =>
+          errorToast({ what: t('dashboard.settings.escalation.contentPurge.saveError'), error }),
+      },
     );
   },
 });
