@@ -5371,9 +5371,9 @@
     <string name="widget_media_pop_defaultHeight_help">How tall a pop is when the step does not set a height.</string>
     <string name="widget_media_pop_defaultFit_help">How the picture fills its box when the step does not choose.</string>
     <string name="widget_media_pop_defaultAnimation_help">How a pop enters and leaves when the step does not choose.</string>
-    <string name="widget_media_pop_defaultFit_option_contain">Contain (whole picture, no cropping)</string>
-    <string name="widget_media_pop_defaultFit_option_cover">Cover (fill the box, crop the edges)</string>
-    <string name="widget_media_pop_defaultFit_option_fill">Stretch (fill the box, change the shape)</string>
+    <string name="widget_media_pop_defaultFit_option_contain">Whole picture</string>
+    <string name="widget_media_pop_defaultFit_option_cover">Fill and crop</string>
+    <string name="widget_media_pop_defaultFit_option_fill">Stretch</string>
     <string name="widget_media_pop_defaultAnimation_option_pop">Pop (grows in)</string>
     <string name="widget_media_pop_defaultAnimation_option_fade">Fade</string>
     <string name="widget_media_pop_defaultAnimation_option_slide_up">Slide up</string>
@@ -6095,7 +6095,7 @@
     <string name="pipeline_show_media_y_help">Distance from the top edge, in pixels of the browser source. Leave blank to center it.</string>
     <string name="pipeline_show_media_width_help">Width in pixels. Leave blank to use the Media Pop widget's default width.</string>
     <string name="pipeline_show_media_height_help">Height in pixels. Leave blank to use the Media Pop widget's default height.</string>
-    <string name="pipeline_show_media_fit_help">How the picture fills its box: contain keeps the whole picture, cover fills the box and crops, fill stretches it. Leave blank to use the widget's default.</string>
+    <string name="pipeline_show_media_fit_help">How the picture fills its box: Whole picture shows all of it, Fill and crop fills the box and cuts the edges, Stretch changes the shape. Leave blank to use the widget's default.</string>
     <string name="pipeline_show_media_animation_help">How the pop enters and leaves. Leave blank to use the widget's default.</string>
     <string name="pipeline_show_media_duration_ms_help">How long it stays on screen, in milliseconds. The default is 5000. It can be 500 to 60000.</string>
     <string name="pipeline_show_media_volume_help">Sound volume of a video, from 0 to 100. The default is 0, which is silent.</string>
