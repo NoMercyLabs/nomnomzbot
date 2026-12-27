@@ -443,10 +443,12 @@ export type WebhookTestResult = {
   error: string | null;
 };
 
-// A test sends one sample event to the address and reports what came back; it is not stored as a delivery to retry.
+// A test sends one sample event and reports the answer. It joins the delivery log and is never retried.
 export function useTestOutboundWebhook(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<WebhookTestResult, Error, string, undefined> {
+  const queries = useQueryClient();
+
   return useMutation<WebhookTestResult, Error, string, undefined>({
     mutationFn: async (endpointId: string): Promise<WebhookTestResult> => {
       const { data, error, response } = await client.POST(
@@ -475,6 +477,9 @@ export function useTestOutboundWebhook(
         durationMs: outcome?.durationMs ?? null,
         error: outcome?.error ?? null,
       };
+    },
+    onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: outboundWebhooksKey(toValue(channelId)) });
     },
   });
 }

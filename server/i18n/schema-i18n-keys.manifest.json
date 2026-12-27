@@ -1494,6 +1494,7 @@
     "template.helper.voice_sticker",
     "template.helper.voice_word",
     "template.helper.vts_event_field",
+    "template.helper.webhook_event_field",
     "widget.alerts.accentColor.label",
     "widget.alerts.durationMs.label",
     "widget.alerts.events.label",

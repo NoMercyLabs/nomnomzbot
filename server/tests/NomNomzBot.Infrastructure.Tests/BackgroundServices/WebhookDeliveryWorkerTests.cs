@@ -32,9 +32,8 @@ namespace NomNomzBot.Infrastructure.Tests.BackgroundServices;
 /// Proves the multi-instance fix for the outbound webhook delivery drain: two API instances running
 /// against one database (a zero-downtime deploy overlap) must never POST the same webhook twice to the
 /// customer's endpoint. The drain is gated by <see cref="IRunOnceGuard"/> exactly like
-/// <c>GiveawayClaimSweepWorker</c> — a per-row atomic claim would be finer-grained, but the retry query
-/// lives in <c>WebhookRetryProcessor</c>, out of scope for this fix. A non-holder must be a clean no-op:
-/// no throw, no error-level log — deploy overlap is normal, not a fault.
+/// <c>GiveawayClaimSweepWorker</c>. A non-holder must be a clean no-op: no throw, no error-level log — deploy
+/// overlap is normal, not a fault.
 /// </summary>
 public sealed class WebhookDeliveryWorkerTests
 {

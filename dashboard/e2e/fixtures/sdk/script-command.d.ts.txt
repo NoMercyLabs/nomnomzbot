@@ -4330,6 +4330,7 @@ type TemplateHelperName =
   | 'engagement.months'
   | 'engagement.streak'
   | 'engagement.years'
+  | 'event.<field>'
   | 'followed_at'
   | 'fun.8ball'
   | 'fun.card'
@@ -5258,6 +5259,7 @@ interface NnzTemplateHelperMap {
   'engagement.months': 'How many months this moderator has moderated the channel';
   'engagement.streak': 'The viewer\'s current watch-streak count';
   'engagement.years': 'The same anniversary in years, rounded for reading aloud';
+  'event.<field>': 'A value of the event that this webhook sends (e.g. {event.type})';
   'followed_at': 'When the follow happened';
   'fun.8ball': 'One answer from your own pick list named 8ball';
   'fun.card': 'Draws a playing card from a deck of 52';

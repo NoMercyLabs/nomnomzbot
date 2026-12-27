@@ -132,6 +132,11 @@ A VTube Studio event works the same way, such as `{vts.event.modelName}`.
 The field names come from OBS and VTube Studio, and each event lists its own under **Your line**.
 A text field gives its text, an empty field gives nothing, and any other value gives its raw text.
 
+## Outbound webhook fields
+
+The **Message body** of an [outbound webhook](/reference/integrations/webhooks-and-event-feeds#change-what-each-delivery-sends) can use the values of the event it sends, such as `{event.type}` and `{event.occurred_at}`.
+These helpers work nowhere else.
+
 ## The platform of an event
 
 `{provider}` gives the platform a follow, sub, gift or cheer came from: `twitch`, `kick` or `youtube`.
@@ -187,6 +192,7 @@ Your results depend on the channel and the event.
 | `{cost}` | The channel-point reward's cost | `500` | event responses, pipelines |
 | `{count}` | How many subs were gifted in one batch | `12` | event responses, pipelines, Discord |
 | `{duration}` | `permanent` for a ban, a length for a timeout, or the length of the stream that ended | `10 minutes` | event responses, pipelines, Discord |
+| `{event.<field>}` | One value of the event that an outbound webhook sends, such as `{event.type}` | `{event.type}` gives `FollowEvent` | webhooks |
 | `{followed_at}` | The date and time of the follow, as a full timestamp | `2026-10-06T18:30:00.0000000+00:00` | event responses, pipelines |
 | `{game}` | The stream category when the stream goes live | `Just Chatting` | Discord, event responses, pipelines |
 | `{gifter}` | Who gifted the sub to this viewer; `Anonymous` when the gifter stayed anonymous | `Example_Supporter` | event responses, pipelines |

@@ -1322,6 +1322,7 @@ type TemplateHelperName =
   | 'engagement.months'
   | 'engagement.streak'
   | 'engagement.years'
+  | 'event.<field>'
   | 'followed_at'
   | 'game'
   | 'genderedTerm'
@@ -1523,6 +1524,7 @@ interface NnzTemplateHelperMap {
   'engagement.months': 'How many months this moderator has moderated the channel';
   'engagement.streak': 'The viewer\'s current watch-streak count';
   'engagement.years': 'The same anniversary in years, rounded for reading aloud';
+  'event.<field>': 'A value of the event that this webhook sends (e.g. {event.type})';
   'followed_at': 'When the follow happened';
   'game': 'The stream game/category (stream.online and the Discord seed alias)';
   'genderedTerm': 'A gendered term matching the person pronouns (e.g. guy/gal)';

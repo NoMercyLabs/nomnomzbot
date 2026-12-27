@@ -21,7 +21,8 @@ namespace NomNomzBot.Infrastructure.Webhooks;
 /// The retry-drain core (webhooks.md §3.7) — the testable unit behind <c>WebhookDeliveryWorker</c>. Scans the
 /// <c>(Status, NextRetryAt)</c> index for failed deliveries now due and for pending ones a crash left behind, claims
 /// each and re-attempts it through the dispatcher under the same <c>webhook-id</c>, so a receiver recognizes a
-/// delivery that arrived just before the crash. Returns the count processed.
+/// delivery that arrived just before the crash. A pending one older than a day is closed as failed instead.
+/// Returns the count processed.
 /// </summary>
 public sealed class WebhookRetryProcessor(
     IApplicationDbContext db,
@@ -32,9 +33,17 @@ public sealed class WebhookRetryProcessor(
     // Longer than one send can take (the HTTP client gives up after 100 seconds), so no running send is taken over.
     private static readonly TimeSpan SendWindow = TimeSpan.FromMinutes(5);
 
+    // An event that arrives days late does harm, so an abandoned delivery is only sent again within this time.
+    private static readonly TimeSpan ResendLimit = TimeSpan.FromHours(24);
+
+    private const string TooOldReason =
+        "Not sent again: the bot stopped during this delivery, more than 24 hours ago.";
+
     public async Task<int> ProcessDueAsync(int batchSize, CancellationToken ct = default)
     {
         DateTime now = clock.GetUtcNow().UtcDateTime;
+        await CloseTooOldAsync(now, ct);
+
         DateTime abandonedBefore = now - SendWindow;
         List<OutboundWebhookDelivery> due = await db
             .OutboundWebhookDeliveries.Where(d =>
@@ -66,6 +75,29 @@ public sealed class WebhookRetryProcessor(
             processed++;
         }
         return processed;
+    }
+
+    /// <summary>
+    /// Marks abandoned deliveries past the limit as failed, with no retry time. One that is claimed right now is left
+    /// to its send.
+    /// </summary>
+    private async Task CloseTooOldAsync(DateTime now, CancellationToken ct)
+    {
+        DateTime tooOldBefore = now - ResendLimit;
+        await db
+            .OutboundWebhookDeliveries.Where(d =>
+                d.Status == WebhookDeliveryStatus.Pending
+                && d.CreatedAt <= tooOldBefore
+                && (d.NextRetryAt == null || d.NextRetryAt <= now)
+            )
+            .ExecuteUpdateAsync(
+                setters =>
+                    setters
+                        .SetProperty(d => d.Status, WebhookDeliveryStatus.Failed)
+                        .SetProperty(d => d.NextRetryAt, (DateTime?)null)
+                        .SetProperty(d => d.Error, TooOldReason),
+                ct
+            );
     }
 
     /// <summary>

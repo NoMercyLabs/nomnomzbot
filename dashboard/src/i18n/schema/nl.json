@@ -3192,7 +3192,8 @@
       "voice_count": "Hoe vaak deze stemtrigger is afgegaan",
       "voice_sticker": "De afbeeldings-URL van de sticker van de stemtrigger",
       "voice_word": "Het woord dat de stemtrigger hoorde",
-      "vts_event_field": "Een veld uit de eigen payload van de VTube Studio-gebeurtenis (bijv. {'{'}vts.event.modelName{'}'})"
+      "vts_event_field": "Een veld uit de eigen payload van de VTube Studio-gebeurtenis (bijv. {'{'}vts.event.modelName{'}'})",
+      "webhook_event_field": "Een waarde van de gebeurtenis die deze webhook stuurt (bijv. {'{'}event.type{'}'})"
     }
   },
   "widget": {
