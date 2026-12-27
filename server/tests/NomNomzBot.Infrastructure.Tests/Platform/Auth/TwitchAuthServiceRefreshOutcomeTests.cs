@@ -137,6 +137,20 @@ public sealed class TwitchAuthServiceRefreshOutcomeTests
         connection.ConsecutiveFailureCount.Should().Be(0);
     }
 
+    [Fact]
+    public async Task A_public_app_refreshes_without_a_client_secret()
+    {
+        ScriptedTokenHandler wire = new();
+        wire.Enqueue(HttpStatusCode.OK, IssuedPair);
+        Harness harness = await Harness.BuildAsync(wire, clientSecret: null);
+
+        TokenResult? result = await harness.RefreshAsync();
+
+        result.Should().NotBeNull();
+        wire.LastBody.Should().Contain("client_id=");
+        wire.LastBody.Should().NotContain("client_secret");
+    }
+
     private const string InvalidRefreshToken =
         """{"status":400,"message":"Invalid refresh token"}""";
 
@@ -157,7 +171,10 @@ public sealed class TwitchAuthServiceRefreshOutcomeTests
         public async Task<IntegrationConnection> ConnectionAsync() =>
             await Db.IntegrationConnections.AsNoTracking().SingleAsync(c => c.Id == ConnectionId);
 
-        public static async Task<Harness> BuildAsync(HttpMessageHandler wire)
+        public static async Task<Harness> BuildAsync(
+            HttpMessageHandler wire,
+            string? clientSecret = "app-secret"
+        )
         {
             AuthDbContext db = AuthTestBuilder.NewContext();
             ITokenProtector protector = AuthTestBuilder.RealTokenProtector(
@@ -172,17 +189,18 @@ public sealed class TwitchAuthServiceRefreshOutcomeTests
                     Value = "app-id",
                 }
             );
-            db.Configurations.Add(
-                new()
-                {
-                    BroadcasterId = null,
-                    Key = "twitch.client_secret",
-                    SecureValue = await protector.ProtectAsync(
-                        "app-secret",
-                        SystemCredentialsProvider.ContextFor("twitch.client_secret")
-                    ),
-                }
-            );
+            if (clientSecret is not null)
+                db.Configurations.Add(
+                    new()
+                    {
+                        BroadcasterId = null,
+                        Key = "twitch.client_secret",
+                        SecureValue = await protector.ProtectAsync(
+                            clientSecret,
+                            SystemCredentialsProvider.ContextFor("twitch.client_secret")
+                        ),
+                    }
+                );
             await db.SaveChangesAsync();
 
             RecordingEventBus bus = new();
@@ -245,6 +263,7 @@ public sealed class TwitchAuthServiceRefreshOutcomeTests
         private readonly Queue<Func<HttpResponseMessage>> _script = new();
 
         public int CallCount { get; private set; }
+        public string? LastBody { get; private set; }
 
         public void Enqueue(HttpStatusCode status, string body) =>
             _script.Enqueue(() =>
@@ -253,13 +272,15 @@ public sealed class TwitchAuthServiceRefreshOutcomeTests
 
         public void EnqueueThrow(Exception exception) => _script.Enqueue(() => throw exception);
 
-        protected override Task<HttpResponseMessage> SendAsync(
+        protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken
         )
         {
             CallCount++;
-            return Task.FromResult(_script.Dequeue()());
+            if (request.Content is not null)
+                LastBody = await request.Content.ReadAsStringAsync(cancellationToken);
+            return _script.Dequeue()();
         }
     }
 

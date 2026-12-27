@@ -75,7 +75,7 @@ watch(connected, (now) => {
     <div>
       <Button
         :variant="step.complete || connected ? 'outline' : 'default'"
-        :disabled="authorize.isPending.value"
+        :disabled="authorize.isPending.value || step.status === 'needs_secure_address'"
         @click="authorize.mutate()"
       >
         <Spinner v-if="authorize.isPending.value" />

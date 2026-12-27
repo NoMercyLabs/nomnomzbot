@@ -246,26 +246,28 @@ public sealed class TwitchAuthService : ITwitchAuthService
             return null;
         }
 
-        SystemAppCredentials? app = await _credentials.GetAsync(TwitchProvider, ct);
-        if (app is null)
+        string? clientId = await _credentials.GetClientIdAsync(TwitchProvider, ct);
+        if (string.IsNullOrWhiteSpace(clientId))
         {
             _logger.LogWarning(
-                "Token refresh skipped for {BroadcasterId}/{Provider}: Twitch app credentials are not configured.",
+                "Token refresh skipped for {BroadcasterId}/{Provider}: no Twitch client id is configured.",
                 broadcasterId,
                 provider
             );
             return null;
         }
 
-        FormUrlEncodedContent form = new(
-            new Dictionary<string, string>
-            {
-                ["client_id"] = app.ClientId,
-                ["client_secret"] = app.ClientSecret,
-                ["refresh_token"] = refresh.Value.Value,
-                ["grant_type"] = "refresh_token",
-            }
-        );
+        Dictionary<string, string> fields = new()
+        {
+            ["client_id"] = clientId,
+            ["refresh_token"] = refresh.Value.Value,
+            ["grant_type"] = "refresh_token",
+        };
+        // A public app (device sign-in) refreshes with the client id alone.
+        SystemAppCredentials? app = await _credentials.GetAsync(TwitchProvider, ct);
+        if (app is not null)
+            fields["client_secret"] = app.ClientSecret;
+        FormUrlEncodedContent form = new(fields);
 
         TwitchTokenResponse? json;
         try

@@ -273,6 +273,7 @@ public sealed class ReadAloudControllerTests
         policy.AllowAnyOrigin.Should().BeTrue();
         policy.SupportsCredentials.Should().BeFalse();
         policy.Methods.Should().BeEquivalentTo("GET", "POST");
+        policy.ExposedHeaders.Should().Contain("Retry-After");
     }
 
     [Fact]

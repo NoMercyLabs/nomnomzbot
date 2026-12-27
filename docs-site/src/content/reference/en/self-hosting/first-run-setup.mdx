@@ -1,6 +1,6 @@
 ---
 title: First-run setup
-description: Finish the setup page of a new bot, with the Twitch app, the optional bot account and the optional Spotify, Discord and YouTube keys.
+description: Finish the setup page of a new bot, with the Twitch app, the optional bot account and the optional Discord and YouTube keys.
 ---
 
 A new self-hosted bot opens a setup page before anyone can sign in.
@@ -20,33 +20,29 @@ After that, only an admin of the bot can [change them](#change-the-keys-later).
 
 ## The steps
 
-The steps are in a row at the top: **Twitch app**, **Bot account**, **Spotify**, **Discord**, **YouTube** and **Finish setup**.
-
-If you installed the bot with Docker, leave the **Use the shared NomNomzBot app** button on the first card alone.
-It finishes the step, but you cannot sign in afterward. [The shared NomNomzBot app](#the-shared-nom-nomz-bot-app) has the details.
+The steps are in a row at the top: **Twitch app**, **Bot account**, **Discord**, **YouTube** and **Finish setup**.
 
 This is the shortest route, also for a small channel with only your friends in it:
 
 1. On the Twitch app step, register your own app and save its Client ID and secret, as in [1. Twitch app](#1-twitch-app). Then choose **Next**.
-2. Choose **Skip** on steps 2 to 5. The broadcaster account then speaks as the bot in chat.
+2. Choose **Skip** on steps 2 to 4. The broadcaster account then speaks as the bot in chat.
 3. On the last card, choose the **Finish setup** button.
-4. Sign in as the broadcaster, as in [6. Finish setup](#6-finish-setup).
+4. Sign in as the broadcaster, as in [5. Finish setup](#5-finish-setup).
 
 An optional step shows **Skip** until you save it, and **Next** after that. **Back** goes to the step before.
 
 ## 1. Twitch app
 
 The bot talks to Twitch through a Twitch app, which you register once on Twitch's site.
-On a Docker install, it has to be your own app, not the [shared NomNomzBot app](#the-shared-nom-nomz-bot-app).
+You can also use the [shared NomNomzBot app](#the-shared-nom-nomz-bot-app) and register nothing.
 
 The card calls the secret optional, but save it too.
-Without it, the bot cannot renew its access to Twitch, so its Twitch features stop when that access runs out, until you sign in again.
-The secret also adds one-tap sign-in and lets you add a bot account in step 2.
+It adds one-tap sign-in and lets you add a bot account in step 2.
+Without it, the bot may not be able to renew the access of your own app, and you then have to sign in again.
 Keep it private, like a password.
 
-Look at the address on the card before you start.
-Twitch accepts it only when it starts with `https://` or `http://localhost`.
-If yours is another `http://` address, such as `http://192.168.1.20:5080`, register `http://localhost` in its place.
+Twitch accepts a redirect address only when it starts with `https://` or `http://localhost`.
+If your bot is at another `http://` address, such as `http://192.168.1.20:5080`, the card shows `http://localhost` with the same port in its place.
 You can still sign in with a code, but the bot account step and connecting a YouTube channel do not work at that address.
 [If the bot is on a plain http address](#if-the-bot-is-on-a-plain-http-address) says what you can do about that.
 
@@ -57,7 +53,7 @@ To register your app:
 2. Choose **Register Your Application**.
 3. Fill in the Twitch form:
    - **Name**: any name for your bot. It must be unique among all Twitch applications.
-   - **OAuth Redirect URLs**: the address the card shows, or `http://localhost` if Twitch does not accept yours. Use the copy button beside the address on the card, paste it, and choose **Add**.
+   - **OAuth Redirect URLs**: the address the card shows. Use the copy button beside it, paste it, and choose **Add**.
    - **Category**: choose "Chat Bot".
 4. Tick the "I'm not a robot" box, and choose **Create**.
 5. Choose **Manage** on your new app, copy its Client ID, and paste it into **Client ID** on the card.
@@ -70,7 +66,7 @@ To register your app:
 This step is optional.
 Skip it, and there is no shared bot for a channel to pick. [Pick who speaks in chat](/reference/getting-started/bot-account) explains the other choices.
 The step needs your own Twitch app with its secret saved in step 1.
-If you registered `http://localhost` there because Twitch does not accept your bot's address, choose **Skip**. Twitch cannot send the approval back to the bot.
+If your bot is at a plain `http://` address other than `localhost`, the **Authorize the bot account** button is off, so choose **Skip**. Twitch cannot send the approval back to the bot.
 After you sign in, you can [add the bot account with a code](#add-the-bot-account-with-a-code) instead.
 
 Twitch approves the account that is signed in to Twitch in the browser where the Twitch link opens.
@@ -92,36 +88,31 @@ If the bot account is signed in to Twitch in another browser or profile:
 4. In the other browser, paste the link into the address bar, press Enter, and approve the chat permissions there.
 5. Go back to the setup tab. Within a few seconds, the card shows "Connected:" and the name of the account. Choose **Next**.
 
-## 3 to 5. Spotify, Discord and YouTube
+## 3 and 4. Discord and YouTube
 
-These three steps are optional.
+These two steps are optional.
 Each card lists the steps for that service. **Open this page** opens the right page there, and the card shows an address, with a copy button, to add to the app you make.
-Each card has two fields, **Client ID** and **Client Secret**, and **Save** turns on only when both are filled in.
+**Save** turns on only when every field on the card is filled in.
 After **Save**, the button under the card reads **Next**, so choose **Next**.
 
 Saving stores the keys on the bot. It does not connect your account yet.
-After you sign in, connect each service as its own page explains: [Spotify](/reference/integrations/spotify), [Discord](/reference/integrations/discord) and [YouTube](/reference/integrations/youtube).
+After you sign in, connect each service as its own page explains: [Discord](/reference/integrations/discord) and [YouTube](/reference/integrations/youtube).
 
-### Spotify
-
-Choose **Skip** on this step.
-The card says it enables song requests, but the bot does not use Spotify keys saved here. Every channel needs its own Spotify app.
+Spotify is not part of the setup. Every channel needs its own Spotify app.
 After you sign in, add yours in the dashboard, as [Spotify](/reference/integrations/spotify#choose-the-app-then-connect-your-account) explains.
 
 ### Discord
 
 The bot uses a Discord app for notifications and server sync.
-The keys on this card are only the first part. The bot cannot post in Discord until you also add the app's bot token, after you sign in.
+The card has three fields: **Client ID**, **Client Secret** and **Bot Token**.
 
 1. Choose **Open this page** on the card to open the Discord developer page, and create an application.
 2. On the application's OAuth2 page, add the address from the card under Redirects, and save.
 3. On the same OAuth2 page, copy the Client ID into **Client ID**. Then select Reset Secret, and copy the new secret into **Client Secret**.
-4. Choose **Save**, then choose **Next**.
-5. After you sign in, open the account menu at the bottom of the sidebar and choose **Platform admin**. Open **Providers** and choose **Edit** for Discord.
-6. On the Discord developer page, open Bot in the menu of your application and select Reset Token. Discord shows the token only once, so paste it into **New bot token** right away, and choose **Save**.
+4. Open Bot in the menu of your application and select Reset Token. Discord shows the token only once, so paste it into **Bot Token** right away.
+5. Choose **Save**, then choose **Next**.
 
 [Set up Discord on the bot server](/reference/integrations/discord#set-up-discord-on-the-bot-server) covers the rest of the Discord app.
-In the full Docker setup, you can put the token in `DISCORD_BOT_TOKEN` in `.env` instead of steps 5 and 6.
 
 ### YouTube
 
@@ -138,7 +129,7 @@ The card has an **Open this page** button for each Google page in these steps.
 5. Choose **Save**.
 6. Open the Audience page and select Publish app. Without this, Google ends the connection after 7 days.
 
-## 6. Finish setup
+## 5. Finish setup
 
 The last card lists every step with **Done** or **Not set**. The Twitch app step must say **Done**.
 Leave the **Event feed** box alone. It checks that Twitch events such as follows, raids and subs reach the bot, and that needs a signed-in streamer.
@@ -147,7 +138,7 @@ Choose the **Finish setup** button.
 The bot leaves the setup page and asks you to [sign in](/reference/getting-started/sign-in).
 Sign in with your own Twitch account, the one of your channel. The button depends on the address you opened:
 
-- On an `https` address, or on `localhost` on the computer that runs the bot, choose **Continue as broadcaster**. If you saved no secret, or registered `http://localhost` in place of the card's address, choose **Sign in with a code instead**.
+- On an `https` address, or on `localhost` on the computer that runs the bot, choose **Continue as broadcaster**. If you saved no secret, or you use the shared app, choose **Sign in with a code instead**.
 - On a plain `http` address, such as `http://192.168.1.20:5080`, choose **Continue with Twitch**. The page shows a code, and you enter it on Twitch.
 
 When the dashboard opens, the setup is done and your channel is connected.
@@ -169,7 +160,7 @@ This works at any address, because you type a code on Twitch and nothing has to 
 5. Go back to the **Platform bot** page and wait until it shows **Connected and working**.
 
 Once a bot account is connected, these steps accept only that same account.
-If you saved no Twitch secret, the bot cannot renew this account's access. You then have to repeat these steps each time the access runs out.
+If your own Twitch app has no saved secret, the bot may not be able to renew this account's access. You then have to repeat these steps each time the access runs out.
 
 ### Make a Kick app
 
@@ -203,18 +194,17 @@ To connect YouTube too, and to sign in without a code:
 ## The shared NomNomzBot app
 
 **Use the shared NomNomzBot app** finishes the Twitch app step without an app of your own.
-On a Docker install, the bot does not get the Client ID of that app, so nobody can sign in unless `TWITCH_CLIENT_ID` in `.env` already holds a Client ID.
+The card shows the button only when the bot has the Client ID of that app.
 
-On a bot that runs without Docker, the shared app does let you sign in, but only with a code.
-It has no secret, so the bot cannot renew its access to Twitch, and you have to sign in again when that access runs out.
-The bot account step needs a secret too, so choose **Skip** there. After you sign in, you can [add the bot account with a code](#add-the-bot-account-with-a-code).
+With the shared app you sign in with a code, not with one tap.
+The bot account step needs the Client Secret of your own app, so choose **Skip** there. After you sign in, you can [add the bot account with a code](#add-the-bot-account-with-a-code).
 
 ## Troubleshooting
 
 ::Troubleshooting
 
 **The sign-in page says "The bot could not start a sign-in with Twitch."**
-On a Docker install, this happens when you chose the shared NomNomzBot app, because the bot then has no Client ID.
+This happens when the bot has no Twitch Client ID.
 If you have not chosen the **Finish setup** button yet, open `<bot address>/setup` and save your own app on the Twitch app step.
 
 If the setup is already finished, give the bot your own app in the `.env` file:
@@ -248,7 +238,7 @@ Check that the bot runs, as described in [Install with Docker](/reference/self-h
 
 **Twitch refuses the address you paste into OAuth Redirect URLs.**
 The address starts with `http://` and is not `localhost`, so Twitch asks for HTTPS.
-Register `http://localhost` instead, and sign in with a code. [If the bot is on a plain http address](#if-the-bot-is-on-a-plain-http-address) says what that leaves out.
+Copy the address from the card, which shows `http://localhost`, and sign in with a code. [If the bot is on a plain http address](#if-the-bot-is-on-a-plain-http-address) says what that leaves out.
 
 ::
 
@@ -304,7 +294,7 @@ They fold away once you save the step. Choose **Show the setup steps** to see th
 
 ::Troubleshooting
 
-**You see "Step 1 of 6" instead of the row of steps.**
+**You see "Step 1 of 5" instead of the row of steps.**
 The window is narrow, so it shows only the step you are on. Make it wider to see the whole row.
 
 ::
@@ -312,7 +302,7 @@ The window is narrow, so it shows only the step you are on. Make it wider to see
 ::Troubleshooting
 
 **The setup page says every feature is on, but Discord or your YouTube channel does not connect.**
-That line means you never pay to unlock a feature on your own server. Some features still need keys before they work: Discord and connecting a YouTube channel need [their keys](#3-to-5-spotify-discord-and-you-tube).
+That line means you never pay to unlock a feature on your own server. Some features still need keys before they work: Discord and connecting a YouTube channel need [their keys](#3-and-4-discord-and-you-tube).
 
 ::
 

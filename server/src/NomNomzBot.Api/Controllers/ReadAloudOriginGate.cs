@@ -21,7 +21,8 @@ namespace NomNomzBot.Api.Controllers;
 /// <para>
 /// The header can be forged by a program that is not a browser, so this keeps other websites from using the
 /// voice; it is not the only guard. The route is also rate limited per IP, limits its text, runs a few
-/// syntheses at a time, and its clips are cached per site on Cloudflare, so a repeated sentence costs nothing.
+/// syntheses at a time, and Cloudflare keeps one copy of a clip for all callers, so a repeated sentence costs
+/// nothing.
 /// </para>
 /// </summary>
 public sealed class ReadAloudOriginGate(IConfiguration configuration)

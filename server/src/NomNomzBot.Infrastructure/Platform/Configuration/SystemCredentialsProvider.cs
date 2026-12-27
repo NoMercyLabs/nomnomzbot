@@ -63,9 +63,16 @@ public sealed class SystemCredentialsProvider(
     public async Task<string?> GetClientIdAsync(
         string provider,
         CancellationToken cancellationToken = default
-    ) =>
-        await ReadConfigAsync($"{provider}.client_id", cancellationToken)
-        ?? configuration[$"{ConfigSectionFor(provider)}:ClientId"];
+    )
+    {
+        // A blank row is an unset one, so it never hides the configured id.
+        string? saved = await ReadConfigAsync($"{provider}.client_id", cancellationToken);
+        return string.IsNullOrWhiteSpace(saved) switch
+        {
+            true => configuration[$"{ConfigSectionFor(provider)}:ClientId"],
+            false => saved,
+        };
+    }
 
     public async Task<string?> GetValueAsync(
         string provider,

@@ -114,6 +114,23 @@ public sealed class SystemCredentialsProviderTests
     }
 
     [Fact]
+    public async Task A_blank_override_still_resolves_the_shipped_client_id()
+    {
+        IConfigurationRoot config = new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?> { ["Twitch:ClientId"] = "shipped-id" }
+            )
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Twitch:ClientId"] = "" })
+            .Build();
+        config.IgnoreBlankOverride("Twitch:ClientId");
+        (SystemCredentialsProvider provider, _, _) = Build(config);
+
+        string? clientId = await provider.GetClientIdAsync("twitch");
+
+        clientId.Should().Be("shipped-id");
+    }
+
+    [Fact]
     public async Task GetAsync_FallsBackToEnv_WhenNoDbRows()
     {
         IConfiguration config = Config(

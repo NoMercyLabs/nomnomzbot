@@ -30,6 +30,12 @@ public interface ITtsService
     );
 
     /// <summary>
+    /// The clip <see cref="SynthesizeAsync"/> already holds for this text and voice at the provider's default
+    /// prosody, or <c>null</c>. Never reaches a voice provider.
+    /// </summary>
+    TtsResult? FindCached(string text, string voiceId);
+
+    /// <summary>
     /// Synthesizes an ordered list of <paramref name="segments"/> (own voice, prosody and trailing silence each)
     /// as ONE audio clip, on the provider that owns the first segment's voice.
     /// </summary>

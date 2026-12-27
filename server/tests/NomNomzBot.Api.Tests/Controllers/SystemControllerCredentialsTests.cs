@@ -34,13 +34,17 @@ public sealed class SystemControllerCredentialsTests
 {
     // All ISystemCredentialsProvider reads return null ⇒ ComputeSetupState sees nothing configured ⇒ setup is
     // not complete ⇒ the save runs without the post-setup admin gate (the first-run window).
-    private static SystemController Build(ApiTestDbContext db, ITokenProtector protector) =>
+    private static SystemController Build(
+        ApiTestDbContext db,
+        ITokenProtector protector,
+        ISystemCredentialsProvider? credentials = null
+    ) =>
         new(
             Substitute.For<IAuthService>(),
             db,
             new ConfigurationBuilder().Build(),
             protector,
-            Substitute.For<ISystemCredentialsProvider>(),
+            credentials ?? Substitute.For<ISystemCredentialsProvider>(),
             Substitute.For<IHostEnvironment>(),
             Substitute.For<ITwitchOAuthStateService>(),
             Substitute.For<IDeploymentProfileService>()
@@ -117,7 +121,11 @@ public sealed class SystemControllerCredentialsTests
         // BYOC would — a Configuration row IsAppDecisionRecordedAsync reads back as true.
         ApiTestDbContext db = ApiTestDbContext.New();
         ITokenProtector protector = Substitute.For<ITokenProtector>();
-        SystemController controller = Build(db, protector);
+        ISystemCredentialsProvider credentials = Substitute.For<ISystemCredentialsProvider>();
+        credentials
+            .GetClientIdAsync("twitch", Arg.Any<CancellationToken>())
+            .Returns("shipped-client-id");
+        SystemController controller = Build(db, protector, credentials);
 
         IActionResult result = await controller.UseSharedTwitchApp(default);
 

@@ -34,7 +34,18 @@ const props = defineProps<{
 const shown = ref(!props.saved);
 const steps = computed(() => appGuideOf(props.provider, props.admin));
 const wizard = useQuery(setupWizardQuery);
-const origin = computed(() => botOriginOf(wizard.data.value?.steps ?? []));
+// A setup step names the address its provider accepts: on plain http Twitch takes only localhost, so the
+// Twitch step's address is not the one for the other providers.
+const origin = computed(() => {
+  const all = wizard.data.value?.steps ?? [];
+  const ownKey = props.provider === 'twitch'
+    ? 'twitch_app'
+    : props.provider;
+  const own = all.filter((step) => step.key === ownKey);
+  const others = all.filter((step) => step.key !== 'twitch_app');
+
+  return botOriginOf(own) ?? botOriginOf(others) ?? botOriginOf(all);
+});
 </script>
 
 <template>

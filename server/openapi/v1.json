@@ -100759,17 +100759,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveCredentialRequest"
+                "$ref": "#/components/schemas/SaveDiscordCredentialRequest"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveCredentialRequest"
+                "$ref": "#/components/schemas/SaveDiscordCredentialRequest"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveCredentialRequest"
+                "$ref": "#/components/schemas/SaveDiscordCredentialRequest"
               }
             }
           },
@@ -145251,6 +145251,27 @@
           },
           "clientSecret": {
             "type": "string"
+          }
+        }
+      },
+      "SaveDiscordCredentialRequest": {
+        "required": [
+          "clientId",
+          "clientSecret"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "clientSecret": {
+            "type": "string"
+          },
+          "botToken": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

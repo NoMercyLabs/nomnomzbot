@@ -32,7 +32,11 @@ const canSave = () =>
 
 <template>
   <div class="flex flex-col gap-4">
-    <AppGuide :provider="step.key === 'twitch_app' ? 'twitch' : step.key" :saved="step.complete" />
+    <AppGuide
+      :provider="step.key === 'twitch_app' ? 'twitch' : step.key"
+      :saved="step.complete"
+      :admin="step.key === 'discord'"
+    />
 
     <form class="flex flex-col gap-3" @submit.prevent="save.mutate({ ...values })">
       <Field v-for="field in step.fields" :key="field.key">
