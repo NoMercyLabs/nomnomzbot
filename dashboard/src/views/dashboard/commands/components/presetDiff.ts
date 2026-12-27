@@ -22,10 +22,14 @@ export const presetFields = [
   'aliases',
   'prefixMode',
   'matchMode',
+  'replyKind',
 ] as const;
 
 export type PresetField = (typeof presetFields)[number];
 export type PresetFields = Pick<CommandPreset, PresetField>;
+
+// A preset runs neither a pipeline nor a script, so a reset removes whichever the command has.
+export type PresetChange = PresetField | 'pipeline' | 'script';
 
 const same = (left: readonly string[], right: readonly string[]): boolean =>
   left.length === right.length && left.every((line, index): boolean => line === right[index]);
@@ -46,7 +50,14 @@ function matches(field: PresetField, row: CommandListItem, preset: PresetFields)
   }
 }
 
-// The fields on which the command differs from its preset: what a reset would overwrite.
-export function presetChanges(row: CommandListItem, preset: PresetFields): PresetField[] {
-  return presetFields.filter((field): boolean => !matches(field, row, preset));
+// What a reset would overwrite: the fields that differ from the preset, then the links it removes.
+export function presetChanges(row: CommandListItem, preset: PresetFields): PresetChange[] {
+  const changes: PresetChange[] = presetFields.filter(
+    (field): boolean => !matches(field, row, preset),
+  );
+
+  if (row.pipelineId) changes.push('pipeline');
+  if (row.codeScriptId) changes.push('script');
+
+  return changes;
 }
