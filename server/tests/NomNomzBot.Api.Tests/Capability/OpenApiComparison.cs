@@ -81,7 +81,8 @@ public static partial class OpenApiComparison
         return keys;
     }
 
-    private static string Normalize(string route)
+    /// <summary>One route template with every parameter as <c>{}</c>, in lower case, with a leading slash.</summary>
+    public static string Normalize(string route)
     {
         string noConstraint = ConstraintPattern().Replace(route, "{$1}");
         string anonymous = ParameterPattern().Replace(noConstraint, "{}");

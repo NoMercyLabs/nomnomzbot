@@ -11,7 +11,6 @@
 
 using System.Reflection;
 using System.Text.RegularExpressions;
-using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.Platform.Services;
@@ -70,15 +69,12 @@ public static partial class ScriptGrantExtractor
             );
         }
 
-        List<string> actionTypes =
+        List<string> dynamicKeys =
         [
             .. CapabilityContainer
-                .RegisteredImplementationsOf(typeof(ICommandAction))
-                .Select(t => CapabilityContainer.Create<ICommandAction>(t).ActionType)
-                .Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal),
+                .RegisteredActionTypes()
+                .Select(a => ScriptActionInvoker.KeyPrefix + a),
         ];
-        List<string> dynamicKeys = [.. actionTypes.Select(a => ScriptActionInvoker.KeyPrefix + a)];
         entries.AddRange(
             dynamicKeys.Select<string, object>(k => new
             {
