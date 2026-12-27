@@ -341,6 +341,26 @@ describe('media share widget: Twitch clip through the player', () => {
     expect(lastReport()?.[0]).toBe('req-2');
   });
 
+  it('hides and pauses when a lockdown starts, and comes back on the next play', async () => {
+    loadClip('req-1', 'MadeUpClipSlug-abc');
+    await flushPromises();
+
+    expect(frameHidden()).toBe(false);
+    player.calls.length = 0;
+
+    handlers.retract!({ reason: 'lockdown' });
+    await flushPromises();
+
+    expect(frameHidden()).toBe(true);
+    expect(player.calls).toContain('pause');
+
+    send({ command: 'play' });
+    await flushPromises();
+
+    expect(frameHidden()).toBe(false);
+    expect(player.calls).toContain('play');
+  });
+
   it('reports an error when the SDK cannot load the player script', async () => {
     sdk.loadClipPlayer = () => Promise.reject(new Error('The clip player script did not load'));
     loadClip('req-1', 'MadeUpClipSlug-abc');

@@ -114,4 +114,17 @@ describe('shoutout clip widget: the clip of the shoutout target', () => {
     expect(player.queued).toHaveLength(2);
     expect(cardHidden()).toBe(false);
   });
+
+  it('takes the clip off screen when a lockdown starts', async () => {
+    playClip('MadeUpClipSlug-abc');
+    await flushPromises();
+
+    expect(cardHidden()).toBe(false);
+
+    handlers.retract!({ reason: 'lockdown' });
+    await flushPromises();
+
+    expect(cardHidden()).toBe(true);
+    expect(wrapper.find('.clip-title').exists()).toBe(false);
+  });
 });
