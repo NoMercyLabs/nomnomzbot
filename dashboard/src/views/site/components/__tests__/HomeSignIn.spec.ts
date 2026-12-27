@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
@@ -32,7 +32,7 @@ vi.mock('@/api/auth', () => ({
 
 const page = defineComponent({ render: () => null });
 
-async function show(withDashboard: boolean = true): Promise<VueWrapper> {
+async function show(withDashboard: boolean = true, streamer: boolean = false): Promise<VueWrapper> {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -51,7 +51,10 @@ async function show(withDashboard: boolean = true): Promise<VueWrapper> {
       },
     ],
   });
-  const wrapper: VueWrapper = mount(HomeSignIn, { global: { plugins: [router, i18n] } });
+  const wrapper: VueWrapper = mount(HomeSignIn, {
+    props: { streamer },
+    global: { plugins: [router, i18n] },
+  });
 
   await flushPromises();
 
@@ -97,5 +100,29 @@ describe('the home page sign-in action', () => {
     const wrapper = await show();
 
     expect(wrapper.findAll('a').some((link) => link.attributes('href') === '/app')).toBe(false);
+  });
+});
+
+describe('the home page sign-in action once sign-in is open', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_SIGN_IN_OPEN', 'true');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('sends a streamer to the sign-in that asks for the channel permissions', async () => {
+    const link = (await show(true, true)).find('a');
+
+    expect(link.text()).toBe(words.site.home.addToChannel);
+    expect(link.attributes('href')).toBe('/login?role=broadcaster');
+  });
+
+  it('sends any other visitor to the plain sign-in', async () => {
+    const link = (await show()).find('a');
+
+    expect(link.text()).toBe(words.site.home.signIn);
+    expect(link.attributes('href')).toBe('/login');
   });
 });
