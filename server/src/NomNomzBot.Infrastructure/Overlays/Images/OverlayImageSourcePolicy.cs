@@ -29,6 +29,8 @@ internal static class OverlayImageSourcePolicy
         "i.scdn.co",
         "i.ytimg.com",
         "cdn.discordapp.com",
+        "static.klipy.com",
+        "static2.klipy.com",
         "media.tenor.com",
         "media.giphy.com",
         "media0.giphy.com",

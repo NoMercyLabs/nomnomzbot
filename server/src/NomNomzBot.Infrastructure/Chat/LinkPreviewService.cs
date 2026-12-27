@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Chat.ValueObjects;
+using NomNomzBot.Infrastructure.Platform.Http;
 using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.Chat;
@@ -57,8 +58,12 @@ public sealed class LinkPreviewService : ILinkPreviewService
         try
         {
             HttpClient client = _httpClientFactory.CreateClient(EgressHttpClient.Name);
-            using HttpResponseMessage response = await client.GetAsync(
-                url,
+            using HttpRequestMessage request = new(HttpMethod.Get, url);
+            if (KlipyPages.IsPageHost(url.Host))
+                request.Headers.UserAgent.ParseAdd(KlipyPages.Agent);
+
+            using HttpResponseMessage response = await client.SendAsync(
+                request,
                 HttpCompletionOption.ResponseHeadersRead,
                 ct
             );

@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.RegularExpressions;
+using NomNomzBot.Infrastructure.Platform.Http;
 
 namespace NomNomzBot.Infrastructure.MediaPop;
 
@@ -77,7 +78,7 @@ public static partial class MediaPopSourcePolicy
         if (!TryParse(raw, out Uri? uri))
             return MediaPopLinkKind.Refused;
 
-        if (IsKlipyPageHost(uri.Host) && KlipyGifPath().IsMatch(uri.AbsolutePath))
+        if (KlipyPages.IsPageHost(uri.Host) && KlipyGifPath().IsMatch(uri.AbsolutePath))
             return MediaPopLinkKind.KlipyPage;
 
         return (FileHosts.Contains(uri.Host) && KindOfFile(uri) is not null) switch
@@ -114,8 +115,4 @@ public static partial class MediaPopSourcePolicy
         uri = parsed;
         return true;
     }
-
-    private static bool IsKlipyPageHost(string host) =>
-        host.Equals("klipy.com", StringComparison.OrdinalIgnoreCase)
-        || host.Equals("www.klipy.com", StringComparison.OrdinalIgnoreCase);
 }
