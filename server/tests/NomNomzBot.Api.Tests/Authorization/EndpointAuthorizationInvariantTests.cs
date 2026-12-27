@@ -138,6 +138,10 @@ public sealed class EndpointAuthorizationInvariantTests
         // ── Own-session auth surface (identity-auth.md §5: '— (any authenticated user, own session)') ──
         ["AuthController.GetCurrentUser"] =
             "own session: auth/me returns the caller's own identity (identity-auth.md §5)",
+        ["ArrivalController.GetArrival"] =
+            "own session: auth/arrival returns where the caller themselves can go",
+        ["ArrivalController.SetArrivalIntent"] =
+            "own account: stores the caller's own answer, which gives no right",
         ["AuthController.GetMyIdentities"] =
             "own account: auth/identities lists the caller's own linked identities (platform-identity.md §5)",
         ["AuthController.StartIdentityLink"] =
