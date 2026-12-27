@@ -30,6 +30,7 @@ const resetKeys = [
   'defaultProvider',
   'maxCharacters',
   'minPermission',
+  'cooldownSeconds',
   'skipBotMessages',
   'readUsernames',
   'profanityCensorEnabled',

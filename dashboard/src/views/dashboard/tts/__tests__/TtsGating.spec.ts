@@ -19,8 +19,16 @@ import { i18n } from '@/i18n';
 
 import en from '../i18n/en.json';
 import PlaySampleButton from '../PlaySampleButton.vue';
+import TtsRewardsPanel from '../TtsRewardsPanel.vue';
 
 const held = vi.hoisted(() => ({ keys: [] as string[] }));
+
+const reward = {
+  id: 'r1',
+  title: 'Say it out loud',
+  cost: 500,
+  speaksViaTts: false,
+};
 
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({
@@ -36,8 +44,12 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
-    GET: async () => ({
-      data: { data: null },
+    GET: async (path: string) => ({
+      data: {
+        data: path.endsWith('/rewards')
+          ? [reward]
+          : null,
+      },
       response: { status: 200, ok: true },
     }),
   },
@@ -89,5 +101,19 @@ describe('TTS shows only what the person may use', () => {
     const tester = await open(PlaySampleButton, ['tts:voice:test'], { voiceId: 'v1' });
 
     expect(tester.get('[data-voice-play]').attributes('aria-disabled')).toBe('false');
+  });
+
+  // The bot saves this switch under reward:manage; a Moderator holds only tts:config:write.
+  it('switches the reward switches off for a Moderator and on for who manages rewards', async () => {
+    const moderator = await open(TtsRewardsPanel, ['tts:config:write']);
+
+    expect(moderator.get('[role="switch"]').attributes('disabled')).toBeDefined();
+
+    moderator.unmount();
+    mounted = null;
+
+    const manager = await open(TtsRewardsPanel, ['reward:manage']);
+
+    expect(manager.get('[role="switch"]').attributes('disabled')).toBeUndefined();
   });
 });

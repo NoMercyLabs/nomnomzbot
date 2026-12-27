@@ -191,7 +191,7 @@
         },
         "reset": {
           "label": "Reset to defaults",
-          "note": "Keys, voice and pronunciation stay."
+          "note": "Keys, voice, pronunciation, budgets and the fallback order stay."
         }
       },
       "lexicon": {

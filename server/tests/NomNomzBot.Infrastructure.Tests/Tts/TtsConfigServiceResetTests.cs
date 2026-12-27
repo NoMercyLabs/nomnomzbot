@@ -117,6 +117,34 @@ public sealed class TtsConfigServiceResetTests
     }
 
     [Fact]
+    public async Task Reset_leaves_the_provider_budgets_and_the_fallback_order_untouched()
+    {
+        const string budgets = """[{"Provider":"azure","MonthlyCharacters":5000,"Shares":[]}]""";
+        const string fallback = """["azure"]""";
+        (TtsConfigService sut, TtsTestDbContext db, _) = Build();
+        TtsConfig stored = NonDefaultRow(Channel);
+        stored.ProviderBudgetsJson = budgets;
+        stored.FallbackProvidersJson = fallback;
+        stored.CooldownSeconds = 30;
+        db.TtsConfigs.Add(stored);
+        await db.SaveChangesAsync();
+
+        Result<TtsConfigDto> result = await sut.ResetConfigAsync(Channel);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        TtsConfig row = await db.TtsConfigs.AsNoTracking().SingleAsync();
+        row.ProviderBudgetsJson.Should().Be(budgets);
+        row.FallbackProvidersJson.Should().Be(fallback);
+        row.CooldownSeconds.Should().Be(0, "the cooldown is a rule, so the reset does change it");
+        result
+            .Value.ProviderBudgets.Should()
+            .ContainSingle(budget =>
+                budget.Provider == "azure" && budget.MonthlyCharacters == 5000
+            );
+        result.Value.FallbackProviders.Should().Equal("azure");
+    }
+
+    [Fact]
     public async Task Reset_leaves_byok_keys_the_default_voice_the_lexicon_and_viewer_voices_untouched()
     {
         (TtsConfigService sut, TtsTestDbContext db, _) = Build();
