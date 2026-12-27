@@ -768,33 +768,6 @@ public static partial class ToneTemplateCatalog
             catalog,
             Dutch,
             BuiltinResponseSlots.SongRequest.Key,
-            BuiltinResponseSlots.SongRequest.NotConfigured,
-            informative:
-            [
-                "YouTube-verzoeken zijn nog niet ingesteld op deze bot. De eigenaar van de bot moet een YouTube API-sleutel toevoegen.",
-            ],
-            friendly:
-            [
-                "YouTube-verzoeken zijn nog niet ingesteld op deze bot. De eigenaar van de bot moet een YouTube API-sleutel toevoegen.",
-            ],
-            sassy:
-            [
-                "YouTube-verzoeken zijn hier niet ingesteld. De eigenaar van de bot is de YouTube API-sleutel vergeten.",
-            ],
-            hype:
-            [
-                "YOUTUBE-VERZOEKEN ZIJN NOG NIET INGESTELD. DE EIGENAAR VAN DE BOT MOET EEN YOUTUBE API-SLEUTEL TOEVOEGEN.",
-            ],
-            chill:
-            [
-                "youtube-verzoeken zijn nog niet ingesteld. de eigenaar van de bot moet een api-sleutel toevoegen.",
-            ]
-        );
-
-        Translate(
-            catalog,
-            Dutch,
-            BuiltinResponseSlots.SongRequest.Key,
             BuiltinResponseSlots.SongRequest.ProviderUnavailable,
             informative: ["De muziekdienst is tijdelijk niet beschikbaar."],
             friendly: ["De muziekdienst heeft een moment. Probeer het zo nog eens!"],

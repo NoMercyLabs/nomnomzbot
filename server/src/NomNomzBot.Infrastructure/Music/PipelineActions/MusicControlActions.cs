@@ -425,9 +425,11 @@ public sealed class MusicSetVolumeAction : ICommandAction
     }
 }
 
-/// <summary>Shared step-volume helper for Up/Down — reads the active device's REAL current volume
-/// (not the NowPlaying.Volume placeholder, which the provider seam doesn't yet populate) so a step is
-/// relative to where the volume actually is, not a stale/default value.</summary>
+/// <summary>
+/// Shared step-volume helper for Up/Down/Mute. A YouTube song has no device, so its level is read from now
+/// playing; that also wins while a video plays over a paused Spotify, whose device level is not what is heard.
+/// Otherwise the active device's own level counts, and now playing answers when no device is listed.
+/// </summary>
 internal static class MusicVolumeStep
 {
     public static async Task<Result<int>> CurrentVolumeAsync(
@@ -436,16 +438,23 @@ internal static class MusicVolumeStep
         CancellationToken ct
     )
     {
+        NowPlaying? heard = await music.GetNowPlayingAsync(broadcasterId.ToString(), ct);
+        if (heard is { Provider: "youtube" })
+            return Result.Success(heard.Volume);
+
         IReadOnlyList<MusicDeviceDto> devices = await music.GetDevicesAsync(
             broadcasterId.ToString(),
             ct
         );
         MusicDeviceDto? active =
             devices.FirstOrDefault(d => d.IsActive) ?? devices.FirstOrDefault();
-        return (active is null) switch
+        if (active is not null)
+            return Result.Success(active.VolumePercent);
+
+        return heard switch
         {
-            true => Result.Failure<int>("no active playback device", "CAPABILITY_UNSUPPORTED"),
-            false => Result.Success(active.VolumePercent),
+            null => Result.Failure<int>("no active playback device", "CAPABILITY_UNSUPPORTED"),
+            _ => Result.Success(heard.Volume),
         };
     }
 }

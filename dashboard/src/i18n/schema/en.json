@@ -1076,10 +1076,6 @@
           "description": "A moderator asks for a song but no music service is connected.",
           "label": "No music connected (mod)"
         },
-        "notconfigured": {
-          "description": "The bot owner has not added a YouTube API key, so YouTube requests cannot run.",
-          "label": "YouTube not set up"
-        },
         "notembeddable": {
           "description": "The video's uploader does not allow it to play on other sites, so the stream player can never play it.",
           "label": "Video blocks embedding"

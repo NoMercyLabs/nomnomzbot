@@ -1128,8 +1128,7 @@ public sealed class MusicService : IMusicService
     /// already switches on — <c>MISSING_SCOPE</c> so the message tells the broadcaster/mod the connection
     /// needs attention, <c>PROVIDER_UNAVAILABLE</c> (distinct from this service's own
     /// <c>SERVICE_UNAVAILABLE</c> "no provider configured at all") so a transient outage never reads as
-    /// "go connect Spotify" when it already IS connected, and <c>PROVIDER_NOT_CONFIGURED</c> when the
-    /// operator never set the provider's app-level key (reconnecting would change nothing), and
+    /// "go connect Spotify" when it already IS connected, and
     /// <c>PROVIDER_RATE_LIMITED</c> with the minutes left on the provider's cooldown, so the requester is
     /// told how long to wait instead of "temporarily unavailable" (2026-10-05: a 2h18m Spotify block read
     /// as an outage in chat).
@@ -1151,10 +1150,6 @@ public sealed class MusicService : IMusicService
             MusicProviderFailureReason.NotConnected => Result.Failure<T>(
                 "The music connection needs to be reconnected.",
                 "MISSING_SCOPE"
-            ),
-            MusicProviderFailureReason.NotConfigured => Result.Failure<T>(
-                "YouTube song requests are not set up on this bot yet. The bot owner must add a YouTube API key.",
-                "PROVIDER_NOT_CONFIGURED"
             ),
             MusicProviderFailureReason.UnsupportedContentType => Result.Failure<T>(
                 "Song requests only take individual tracks — that link is a playlist, album, episode, "
@@ -2499,7 +2494,11 @@ public sealed class MusicService : IMusicService
 
         try
         {
-            IMusicProvider? provider = await GetActiveProviderAsync(tenantId, cancellationToken);
+            IMusicProvider? provider = await ProviderOfEntryAsync(
+                tenantId,
+                entry,
+                cancellationToken
+            );
             IReadOnlyList<TrackInfo>? providerQueue = provider is null
                 ? null
                 : await provider.GetQueueAsync(tenantId, cancellationToken);
@@ -2521,6 +2520,26 @@ public sealed class MusicService : IMusicService
             );
             return false;
         }
+    }
+
+    /// <summary>The provider a request was resolved from; the active one when the entry does not say.</summary>
+    private async Task<IMusicProvider?> ProviderOfEntryAsync(
+        Guid tenantId,
+        SongRequestEntry entry,
+        CancellationToken cancellationToken
+    )
+    {
+        IMusicProvider? active = await GetActiveProviderAsync(tenantId, cancellationToken);
+        if (entry.Provider is null || active?.Provider == entry.Provider)
+            return active;
+
+        MusicConfigDto? config = await GetConfigOrNullAsync(tenantId.ToString(), cancellationToken);
+        IReadOnlyList<IMusicProvider> allowed = await GetAllowedProvidersAsync(
+            tenantId,
+            config,
+            cancellationToken
+        );
+        return allowed.FirstOrDefault(provider => provider.Provider == entry.Provider);
     }
 
     /// <summary>Matches the request already handed to the provider, which an operator move never crosses.</summary>
@@ -2607,11 +2626,8 @@ public sealed class MusicService : IMusicService
 
         SongRequestEntry target = snapshot[position].Item;
 
-        // A queued request carries no provider tag of its own (SongRequestEntry), so the ban is filed
-        // against the channel's currently active provider — the same provider every queued track in a
-        // channel's single fair queue was resolved against.
-        string provider =
-            await GetActiveProviderKeyAsync(broadcasterId, cancellationToken) ?? "unknown";
+        // The ban belongs to the service the request came from, which need not be the active one.
+        string provider = SongRequestSnapshot.ProviderOf(target);
 
         Result<BlockedTrackDto> blocked = await _blockedTracks.BlockAsync(
             tenantId,
@@ -2627,12 +2643,15 @@ public sealed class MusicService : IMusicService
         if (blocked.IsFailure)
             return blocked;
 
-        // Now-blocked entries have no business staying queued — remove it before it's ever handed to
-        // the provider.
-        queue!.RemoveAt(position);
-        await SyncPersistedQueueAsync(broadcasterId, queue, cancellationToken);
-        await RefundIfPaidAsync(tenantId, target, cancellationToken);
-        await PublishQueueChangedAsync(tenantId, broadcasterId, cancellationToken);
+        // A banned request is retracted like any removed one: a song the player already holds is skipped. The
+        // queue may have moved while the block was saved, so the entry is found again.
+        int held = queue!
+            .GetSnapshot()
+            .Select(entry => entry.Item)
+            .ToList()
+            .FindIndex(item => ReferenceEquals(item, target));
+        if (held >= 0)
+            await RetractRequestAsync(broadcasterId, held, cancellationToken);
 
         return blocked;
     }

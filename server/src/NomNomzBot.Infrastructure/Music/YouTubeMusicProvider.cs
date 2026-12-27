@@ -20,6 +20,7 @@ using NomNomzBot.Domain.Music.Exceptions;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Music.Playback;
 using NomNomzBot.Infrastructure.Music.SponsorBlock;
 using NomNomzBot.Infrastructure.Music.YouTubeKeyless;
 using NomNomzBot.Infrastructure.Platform.Transport;
@@ -88,6 +89,10 @@ public sealed class YouTubeMusicProvider
     private readonly IYouTubeWebSearch _webSearch;
     private readonly ISponsorBlockClient _sponsorBlock;
     private readonly IProviderTokenRejections _rejections;
+    private readonly IOwnerVolumeStore? _ownerVolume;
+
+    /// <summary>The level the overlay player page starts at before any volume command reaches it.</summary>
+    private const int PlayerStartVolume = 100;
 
     public YouTubeMusicProvider(
         IHttpClientFactory httpClientFactory,
@@ -102,9 +107,11 @@ public sealed class YouTubeMusicProvider
         IYouTubeWebSearch webSearch,
         ISponsorBlockClient sponsorBlock,
         ILogger<YouTubeMusicProvider> logger,
-        IProviderTokenRejections rejections
+        IProviderTokenRejections rejections,
+        IOwnerVolumeStore? ownerVolume = null
     )
     {
+        _ownerVolume = ownerVolume;
         _rejections = rejections;
         _sponsorBlock = sponsorBlock;
         _keyless = keyless;
@@ -289,12 +296,20 @@ public sealed class YouTubeMusicProvider
         return Task.CompletedTask;
     }
 
-    public Task<TrackInfo?> GetCurrentTrackAsync(
+    public async Task<TrackInfo?> GetCurrentTrackAsync(
         Guid broadcasterId,
         CancellationToken cancellationToken = default,
         bool isBackgroundPoll = false
     )
     {
+        // The player reports no volume. The level the streamer last chose is the one it plays at; a channel that
+        // never chose one plays at the page's own start level. Without it an ease and a volume step have no
+        // starting point.
+        int? chosen = null;
+        if (_ownerVolume is not null)
+            chosen = await _ownerVolume.LoadAsync(broadcasterId, cancellationToken);
+        int volume = chosen ?? PlayerStartVolume;
+
         // The overlay player has no previous, shuffle or repeat (see Capabilities), so the now-playing state says
         // so and the dashboard hides those controls instead of showing buttons that do nothing.
         // §3.5.2: the Data API has no "currently playing" concept. The channel's overlay IFrame player reports
@@ -311,57 +326,55 @@ public sealed class YouTubeMusicProvider
                 pending.VideoId,
                 StringComparison.Ordinal
             );
-            return Task.FromResult<TrackInfo?>(
-                new()
-                {
-                    TrackName = pending.Title,
-                    Artist = pending.Artist,
-                    Album = string.Empty,
-                    DurationMs = pending.PlayedDurationMs,
-                    AlbumArtUrl = pending.ThumbnailUrl,
-                    TrackUri = WatchUrl(pending.VideoId),
-                    Provider = ProviderName,
-                    ProviderTrackId = pending.VideoId,
-                    IsPlaying = true,
-                    ProgressMs = reportIsForPending ? pending.ProgressOf(report!.PositionMs) : 0,
-                    CanSkipPrevious = false,
-                    CanSetShuffle = false,
-                    CanSetRepeat = false,
-                }
-            );
+            return new()
+            {
+                TrackName = pending.Title,
+                Artist = pending.Artist,
+                Album = string.Empty,
+                DurationMs = pending.PlayedDurationMs,
+                AlbumArtUrl = pending.ThumbnailUrl,
+                TrackUri = WatchUrl(pending.VideoId),
+                Provider = ProviderName,
+                ProviderTrackId = pending.VideoId,
+                IsPlaying = true,
+                ProgressMs = reportIsForPending ? pending.ProgressOf(report!.PositionMs) : 0,
+                VolumePercent = volume,
+                CanSkipPrevious = false,
+                CanSetShuffle = false,
+                CanSetRepeat = false,
+            };
         }
 
         if (report?.State is not (YouTubePlayerState.Playing or YouTubePlayerState.Paused))
-            return Task.FromResult<TrackInfo?>(null);
+            return null;
 
         // A video the player runs that this provider did not push (the page was reopened, or the streamer
         // picked it there) still has a title, channel, length and art when it was resolved before: read them
         // from the video cache, and fall back to the video's own thumbnail so the card is never blank.
         YouTubeQueuedTrack? known = _playerState.PushedTrack(broadcasterId, report.VideoId);
         TrackInfo? cached = known is null ? _videos.Get(report.VideoId) : null;
-        return Task.FromResult<TrackInfo?>(
-            new()
-            {
-                TrackName = known?.Title ?? cached?.TrackName ?? string.Empty,
-                Artist = known?.Artist ?? cached?.Artist ?? string.Empty,
-                Album = string.Empty,
-                DurationMs = known?.PlayedDurationMs ?? cached?.DurationMs ?? 0,
-                AlbumArtUrl =
-                    known?.ThumbnailUrl
-                    ?? cached?.AlbumArtUrl
-                    ?? $"https://i.ytimg.com/vi/{report.VideoId}/hqdefault.jpg",
-                TrackUri = WatchUrl(report.VideoId),
-                Provider = ProviderName,
-                ProviderTrackId = report.VideoId,
-                IsPlaying = report.State == YouTubePlayerState.Playing,
-                ProgressMs =
-                    known?.ProgressOf(report.PositionMs)
-                    ?? (int)Math.Clamp(report.PositionMs, 0, int.MaxValue),
-                CanSkipPrevious = false,
-                CanSetShuffle = false,
-                CanSetRepeat = false,
-            }
-        );
+        return new()
+        {
+            TrackName = known?.Title ?? cached?.TrackName ?? string.Empty,
+            Artist = known?.Artist ?? cached?.Artist ?? string.Empty,
+            Album = string.Empty,
+            DurationMs = known?.PlayedDurationMs ?? cached?.DurationMs ?? 0,
+            AlbumArtUrl =
+                known?.ThumbnailUrl
+                ?? cached?.AlbumArtUrl
+                ?? $"https://i.ytimg.com/vi/{report.VideoId}/hqdefault.jpg",
+            TrackUri = WatchUrl(report.VideoId),
+            Provider = ProviderName,
+            ProviderTrackId = report.VideoId,
+            IsPlaying = report.State == YouTubePlayerState.Playing,
+            ProgressMs =
+                known?.ProgressOf(report.PositionMs)
+                ?? (int)Math.Clamp(report.PositionMs, 0, int.MaxValue),
+            VolumePercent = volume,
+            CanSkipPrevious = false,
+            CanSetShuffle = false,
+            CanSetRepeat = false,
+        };
     }
 
     public async Task<(

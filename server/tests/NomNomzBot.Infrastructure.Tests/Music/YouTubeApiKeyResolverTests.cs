@@ -78,12 +78,8 @@ public sealed class YouTubeApiKeyResolverTests
             keyResolver: Resolver(StoredKey, null)
         );
 
-        (_, MusicProviderFailureReason failure) = await provider.ResolveTrackAsync(
-            ChannelId,
-            "https://youtu.be/dQw4w9WgXcQ"
-        );
+        await provider.ResolveTrackAsync(ChannelId, "https://youtu.be/dQw4w9WgXcQ");
 
-        failure.Should().NotBe(MusicProviderFailureReason.NotConfigured);
         handler
             .RequestUrls.Should()
             .Contain(url =>

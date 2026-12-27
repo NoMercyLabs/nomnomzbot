@@ -1076,10 +1076,6 @@
           "description": "Een moderator vraagt een nummer maar er is geen muziekdienst verbonden.",
           "label": "Geen muziek verbonden (mod)"
         },
-        "notconfigured": {
-          "description": "De bot-eigenaar heeft geen YouTube API-sleutel toegevoegd, dus YouTube-verzoeken werken niet.",
-          "label": "YouTube niet ingesteld"
-        },
         "notembeddable": {
           "description": "De uploader staat niet toe dat de video op andere sites speelt, dus de streamspeler kan hem nooit afspelen.",
           "label": "Video blokkeert insluiten"

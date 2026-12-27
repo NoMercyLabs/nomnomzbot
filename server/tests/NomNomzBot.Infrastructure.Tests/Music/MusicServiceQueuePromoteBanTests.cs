@@ -199,6 +199,38 @@ public sealed class MusicServiceQueuePromoteBanTests
     }
 
     [Fact]
+    public async Task Banning_a_held_youtube_request_files_it_under_youtube_and_skips_it_when_it_starts()
+    {
+        SongRequestQueueStore store = new();
+        (MusicService sut, _, MusicTestDbContext db) = Build(store);
+        string channel = ChannelId.ToString();
+        await sut.AddToQueueAsync(channel, "spotify:track:q1", "viewer1");
+        const string video = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+        FairQueue<SongRequestEntry> queue = store.TryGet(channel)!;
+        SongRequestEntry held = new(
+            video,
+            "Video",
+            "Artist",
+            null,
+            200_000,
+            "viewer2",
+            0,
+            null,
+            string.Empty,
+            Provider: "youtube"
+        );
+        queue.Enqueue("viewer2", held);
+        store.SetInFlight(channel, held);
+
+        Result<BlockedTrackDto> result = await sut.BanQueuedTrackAsync(channel, 1);
+
+        result.IsSuccess.Should().BeTrue();
+        db.BlockedTracks.Should().ContainSingle(t => t.Provider == "youtube");
+        store.GetInFlight(channel).Should().BeNull();
+        store.TryConsumeRetraction(channel, video).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task BanQueuedTrack_out_of_range_position_fails_without_touching_the_blocklist()
     {
         (MusicService sut, _, MusicTestDbContext db) = Build();
