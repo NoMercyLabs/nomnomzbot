@@ -103,21 +103,12 @@ let blast: Record<string, unknown> = {
   totalReferences: 0,
 };
 let detailExtra: Record<string, unknown> = {};
-let scriptTime: number = 1_800_000;
+let includesScripts: boolean = true;
 let createRefusal: Record<string, unknown> | null = null;
 let projectRefused: boolean = false;
 let versions: Record<string, unknown>[] = [];
 
 const PLAN_NOTICE: string = 'Code scripts need the Base plan.';
-
-const limitRow = (limit: number) => ({
-  limitKey: 'sandbox_exec_ms',
-  class: 0,
-  displayName: 'Script CPU time per month',
-  currentCount: 0,
-  limit,
-  safetyBaseline: 0,
-}) as const satisfies Record<string, unknown>;
 
 const script = (
   id: string,
@@ -176,8 +167,8 @@ vi.mock('@/api/client', () => ({
           response: { status: 403, ok: false },
         };
 
-      if (path.endsWith('/billing/limits'))
-        return { data: { data: [limitRow(scriptTime)] }, response: { status: 200, ok: true } };
+      if (path.endsWith('/code-scripts/plan'))
+        return { data: { data: { includesScripts } }, response: { status: 200, ok: true } };
 
       if (path.endsWith('/test-triggers'))
         return {
@@ -324,8 +315,7 @@ const access = vi.hoisted(() => ({ author: true }));
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({
     known: ref(true),
-    can: (key: string): boolean =>
-      (key === 'code:script:author' && access.author) || key === 'billing:read',
+    can: (key: string): boolean => key === 'code:script:author' && access.author,
   }),
 }));
 
@@ -366,7 +356,7 @@ beforeEach(() => {
   calls.length = 0;
   access.author = true;
   refused = false;
-  scriptTime = 1_800_000;
+  includesScripts = true;
   createRefusal = null;
   projectRefused = false;
   versions = [];
@@ -1377,9 +1367,10 @@ const rowSwitch = (name: string): HTMLButtonElement =>
 
 describe('ScriptsView on a plan without code scripts', () => {
   beforeEach(() => {
-    scriptTime = 0;
+    includesScripts = false;
   });
 
+  // The signed-in person may write scripts and may not see billing, as an Editor.
   it('shows one plain notice, and no notice when the plan has script time', async () => {
     await open();
 
@@ -1388,19 +1379,11 @@ describe('ScriptsView on a plan without code scripts', () => {
 
     mounted?.unmount();
     mounted = null;
-    scriptTime = 1_800_000;
+    includesScripts = true;
     await open();
 
     expect(planNotice()).toBeNull();
     expect(text()).not.toContain(PLAN_NOTICE);
-  });
-
-  it('keeps no notice for a plan with no limit on script time', async () => {
-    scriptTime = -1;
-    await open();
-
-    expect(planNotice()).toBeNull();
-    expect(button('New script').disabled).toBe(false);
   });
 
   it('disables New script and sends nothing when it is pressed', async () => {
@@ -1444,7 +1427,7 @@ describe('ScriptsView on a plan without code scripts', () => {
   });
 
   it('leaves every control on when the plan has script time', async () => {
-    scriptTime = 1_800_000;
+    includesScripts = true;
     await open('/app/scripts?script=s3');
 
     expect(button('New script').disabled).toBe(false);
@@ -1455,7 +1438,7 @@ describe('ScriptsView on a plan without code scripts', () => {
   });
 
   it('shows the server text alone when a refused create reaches the dialog', async () => {
-    scriptTime = 1_800_000;
+    includesScripts = true;
 
     createRefusal = {
       status: 'error',

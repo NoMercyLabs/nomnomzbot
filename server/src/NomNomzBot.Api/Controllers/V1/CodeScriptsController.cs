@@ -26,8 +26,8 @@ using NomNomzBot.Application.Platform.Services;
 namespace NomNomzBot.Api.Controllers.V1;
 
 /// <summary>
-/// Custom-code authoring (custom-code.md §5) — management plane, Broadcaster floor, Critical tier
-/// (<c>code:script:author</c>, per-user delegable via permit only). Tenant is resolved from the authenticated
+/// Custom-code authoring (custom-code.md §5) — management plane, Editor floor, Critical tier
+/// (<c>code:script:author</c>, also grantable to a named user). Tenant is resolved from the authenticated
 /// principal (not the route — IDOR fix). The whole controller is gated behind the <c>custom_code</c> channel
 /// feature; the broadcaster enables it on the Features page. No endpoint runs a script — execution is
 /// the <c>run_code</c> pipeline action.
@@ -372,6 +372,19 @@ public class CodeScriptsController(
         {
             true => ResultResponse(gate),
             false => ResultResponse(await scripts.DeleteAsync(id, ct)),
+        };
+    }
+
+    /// <summary>Whether the channel's plan includes code scripts, so the page can say so before a save.</summary>
+    [HttpGet("plan")]
+    [ProducesResponseType<StatusResponseDto<ScriptPlanDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPlan(CancellationToken ct)
+    {
+        Result gate = await FeatureGateAsync(ct);
+        return gate.IsFailure switch
+        {
+            true => ResultResponse(gate),
+            false => ResultResponse(await scripts.GetPlanAsync(ct)),
         };
     }
 

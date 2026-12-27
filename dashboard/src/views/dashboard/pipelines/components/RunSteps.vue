@@ -16,7 +16,7 @@ import { useI18n } from 'vue-i18n';
 
 import { usePipelineRun, type PipelineRunStep } from '@/api/pipelineRuns';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
-import StatusBadge from '@/components/layout/StatusBadge.vue';
+import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import { durationText } from '@/lib/time';
 
@@ -39,6 +39,21 @@ const steps = computed<PipelineRunStep[]>(() => {
 
   return logs;
 });
+
+function outcomeOf(step: PipelineRunStep) {
+  if (step.skipped)
+    return 'skipped';
+
+  return step.succeeded
+    ? 'done'
+    : 'failed';
+}
+
+const TONES = {
+  done: 'ok',
+  failed: 'bad',
+  skipped: 'off',
+} as const satisfies Record<ReturnType<typeof outcomeOf>, StatusTone>;
 </script>
 
 <template>
@@ -64,8 +79,8 @@ const steps = computed<PipelineRunStep[]>(() => {
             durationText(Number(step.durationMs), $i18n.locale)
           }}</span>
           <StatusBadge
-            :tone="step.succeeded ? 'ok' : 'bad'"
-            :label="$t(step.succeeded ? `${page}.run.done` : `${page}.run.failed`)"
+            :tone="TONES[outcomeOf(step)]"
+            :label="$t(`${page}.run.${outcomeOf(step)}`)"
             class="text-xs"
           />
         </span>

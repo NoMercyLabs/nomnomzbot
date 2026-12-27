@@ -555,7 +555,7 @@ public class CommandService : ICommandService
         );
 
         List<BlastRadiusCategoryDto> categories = usages
-            .GroupBy(usage => CategoryKeyOf(usage.Surface))
+            .GroupBy(usage => BindingSurfaces.CategoryKeyOf(usage.Surface))
             .Select(group => new BlastRadiusCategoryDto(
                 group.Key,
                 group.Count(),
@@ -566,18 +566,6 @@ public class CommandService : ICommandService
 
         return Result.Success(new BlastRadiusDto(categories, IsMinimum: false));
     }
-
-    private static string CategoryKeyOf(string surface) =>
-        surface switch
-        {
-            "reward" => BlastRadiusCategoryKeys.Rewards,
-            "timers" => BlastRadiusCategoryKeys.Timers,
-            "event-response" => BlastRadiusCategoryKeys.EventResponses,
-            "chat-trigger" => BlastRadiusCategoryKeys.ChatTriggers,
-            "giveaway" => BlastRadiusCategoryKeys.Giveaways,
-            "catalog-item" => BlastRadiusCategoryKeys.CatalogItems,
-            _ => BlastRadiusCategoryKeys.OtherCommandBindings,
-        };
 
     public async Task<Result<CommandDto>> GetAsync(
         string broadcasterId,

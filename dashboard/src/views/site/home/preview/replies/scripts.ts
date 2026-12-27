@@ -151,6 +151,7 @@ const summaries = scripts.map(summary);
 
 export const scriptReplies: FakeReply[] = [
   get('/api/v1/code-scripts', list(summaries)),
+  get('/api/v1/code-scripts/plan', one({ includesScripts: true })),
   get('/api/v1/code-scripts/*/blast-radius', one(blast)),
   get('/api/v1/code-scripts/*', (url) =>
     one(detail(url))),

@@ -25,6 +25,12 @@ export function capitalized(words: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+// The server may spell an end state either way; the translation tables have one key for it.
+export function statusKey(status: string): string {
+  // cspell:disable-next-line -- the server's status word
+  return status.toLowerCase().replace('cancelled', 'canceled');
+}
+
 // The same words with no-break spaces, so they always stay together on one line.
 export function unbroken(words: string): string {
   return words.replaceAll(' ', '\u00A0');

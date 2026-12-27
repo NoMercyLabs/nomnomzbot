@@ -23,7 +23,7 @@ namespace NomNomzBot.Infrastructure.Commands;
 /// </summary>
 public sealed class EventResponseBindingUsageSource : IBindingUsageSource
 {
-    public const string Surface = "event-response";
+    public const string Surface = BindingSurfaces.EventResponse;
 
     private readonly IApplicationDbContext _db;
 

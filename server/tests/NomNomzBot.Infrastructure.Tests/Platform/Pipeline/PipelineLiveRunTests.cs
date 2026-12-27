@@ -316,6 +316,27 @@ public sealed class PipelineLiveRunTests
     }
 
     [Fact]
+    public async Task A_step_whose_check_is_false_is_not_reported_as_having_run()
+    {
+        RecordingAction recorder = new("record_it");
+        Harness h = Build(recorder);
+        // An unknown check fails closed, so the step is skipped.
+        await SeedAsync(
+            h,
+            """{"steps":[{"condition":{"type":"nope"},"action":{"type":"record_it"}}]}"""
+        );
+
+        TestRunResultDto result = (await h.Sut.RunAsync(PipelineId, Live())).Value;
+
+        recorder.Calls.Should().BeEmpty();
+        result.RealSteps.Should().BeEmpty();
+        using JsonDocument trace = JsonDocument.Parse(
+            h.Db.PipelineExecutions.Single().StepLogsJson!
+        );
+        trace.RootElement[0].GetProperty("Skipped").GetBoolean().Should().BeTrue();
+    }
+
+    [Fact]
     public async Task The_trigger_user_defaults_to_the_caller_so_a_viewer_is_never_hit()
     {
         RecordingAction recorder = new("record_it");

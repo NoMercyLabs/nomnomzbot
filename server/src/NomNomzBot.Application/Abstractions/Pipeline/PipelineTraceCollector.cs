@@ -42,6 +42,7 @@ public sealed class PipelineTraceCollector
                 VariableChanges = Diff(before, after),
                 Output = log.Output,
                 Error = log.ErrorMessage,
+                Skipped = log.Skipped,
             }
         );
 
