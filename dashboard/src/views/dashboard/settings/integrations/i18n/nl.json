@@ -16,9 +16,7 @@
           "category": "Soort"
         },
         "empty": "Er zijn geen diensten beschikbaar voor dit kanaal.",
-        "needsReauth": "Log opnieuw in",
         "decryptFailed": "Log opnieuw in (de opgeslagen login is onleesbaar)",
-        "loginOnly": "Alleen ingelogd",
         "groups": {
           "inUse": "In gebruik",
           "available": "Kun je toevoegen"
@@ -42,7 +40,7 @@
           "youtube_analytics": "Je YouTube-statistieken zien"
         },
         "connect": "Koppelen",
-        "reconnect": "Opnieuw koppelen",
+        "manage": "Beheren",
         "disconnect": "Ontkoppelen",
         "disconnected": "{name} is ontkoppeld.",
         "revokeAll": {

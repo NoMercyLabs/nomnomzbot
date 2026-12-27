@@ -11,13 +11,12 @@
 
 import { describe, expect, it } from 'vitest';
 
+import en from '@/i18n/locales/en.json';
+import nl from '@/i18n/locales/nl.json';
 import analyticsEn from '@/views/dashboard/analytics/i18n/en.json';
 import analyticsNl from '@/views/dashboard/analytics/i18n/nl.json';
 import peopleEn from '@/views/dashboard/people/i18n/en.json';
 import peopleNl from '@/views/dashboard/people/i18n/nl.json';
-
-import en from '../i18n/en.json';
-import nl from '../i18n/nl.json';
 
 // The YouTube help texts send the person to a button on the Integrations page: it must be the one it shows.
 describe('the help for a YouTube permission', () => {
@@ -26,9 +25,9 @@ describe('the help for a YouTube permission', () => {
     ['members, nl', peopleNl, nl],
     ['analytics, en', analyticsEn, en],
     ['analytics, nl', analyticsNl, nl],
-  ] as const)('%s names the reconnect button', (_name, words, integrations) => {
+  ] as const)('%s names the reconnect button', (_name, words, locale) => {
     const help = JSON.stringify(words).match(/"not_allowed":"((?:[^"\\]|\\.)*)"/u)?.[1];
 
-    expect(help).toContain(integrations.dashboard.settings.integrations.reconnect);
+    expect(help).toContain(locale.common.connection.reconnect);
   });
 });

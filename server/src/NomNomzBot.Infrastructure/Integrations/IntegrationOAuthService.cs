@@ -14,14 +14,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Caching;
-using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Application.Contracts.Music;
 using NomNomzBot.Application.Identity.Dtos;
@@ -46,13 +43,12 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
     private readonly IOAuthProviderRegistry _registry;
     private readonly IIntegrationTokenVault _vault;
     private readonly IProviderTokenRevocationService _providerRevocation;
-    private readonly IDiscordGuildService _discord;
+    private readonly IConnectionStateService _states;
     private readonly IKickApiClient _kick;
     private readonly IIntegrationCapabilityStore _capabilities;
     private readonly IChannelCredentialsResolver _channelCredentials;
     private readonly IMusicProviderTokenMirror _musicTokenMirror;
     private readonly ICacheService _cache;
-    private readonly IApplicationDbContext _db;
     private readonly HttpClient _http;
     private readonly TimeProvider _timeProvider;
     private readonly string _baseUrl;
@@ -62,13 +58,12 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
         IOAuthProviderRegistry registry,
         IIntegrationTokenVault vault,
         IProviderTokenRevocationService providerRevocation,
-        IDiscordGuildService discord,
+        IConnectionStateService states,
         IKickApiClient kick,
         IIntegrationCapabilityStore capabilities,
         IChannelCredentialsResolver channelCredentials,
         IMusicProviderTokenMirror musicTokenMirror,
         ICacheService cache,
-        IApplicationDbContext db,
         IHttpClientFactory httpClientFactory,
         IConfiguration configuration,
         TimeProvider timeProvider,
@@ -78,13 +73,12 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
         _registry = registry;
         _vault = vault;
         _providerRevocation = providerRevocation;
-        _discord = discord;
+        _states = states;
         _kick = kick;
         _capabilities = capabilities;
         _channelCredentials = channelCredentials;
         _musicTokenMirror = musicTokenMirror;
         _cache = cache;
-        _db = db;
         _http = httpClientFactory.CreateClient("integration-oauth");
         _timeProvider = timeProvider;
         _baseUrl = configuration["App:BaseUrl"] ?? "http://localhost:5080";
@@ -393,88 +387,42 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
         CancellationToken cancellationToken = default
     )
     {
-        Result<IReadOnlyList<IntegrationConnectionDto>> connections =
-            await _vault.ListConnectionsAsync(broadcasterId, cancellationToken);
-        if (connections.IsFailure)
-            return connections.WithValue<IReadOnlyList<IntegrationStatusDto>>(null!);
-
-        // Kick can be used for two unrelated things: signing INTO the dashboard (an identity-plane login —
-        // UserIdentity row, no scopes the bot needs) and CONNECTING it as a platform (this tenant's
-        // IntegrationConnection, the kick.chat scope-set KickEventSubscriptionWorker relies on). A login alone
-        // must never render as "Connected" — resolve the owner's login once, up front, for the Kick row below.
-        Guid? ownerUserId = await _db
-            .Channels.Where(ch => ch.Id == broadcasterId)
-            .Select(ch => (Guid?)ch.OwnerUserId)
-            .FirstOrDefaultAsync(cancellationToken);
-        bool hasKickLogin =
-            ownerUserId is not null
-            && await _db.UserIdentities.AnyAsync(
-                i => i.UserId == ownerUserId.Value && i.Provider == AuthEnums.Platform.Kick,
-                cancellationToken
-            );
+        IReadOnlyDictionary<string, ConnectionStateDto> states = await _states.GetStatesAsync(
+            broadcasterId,
+            cancellationToken
+        );
 
         List<IntegrationStatusDto> statuses = [];
-        foreach (string provider in _registry.KnownProviders)
+        foreach (ConnectionStateDto state in states.Values)
         {
-            IntegrationConnectionDto? c = connections.Value.FirstOrDefault(x =>
-                string.Equals(x.Provider, provider, StringComparison.OrdinalIgnoreCase)
+            // Twitch and Discord connect outside the descriptor registry, so they have no scope sets.
+            Result<OAuthProviderDescriptor> descriptor = _registry.Resolve(
+                state.Provider,
+                broadcasterId
             );
-            Result<OAuthProviderDescriptor> descriptor = _registry.Resolve(provider, broadcasterId);
-
-            IReadOnlyList<string> grantedSets = (c is not null && descriptor.IsSuccess) switch
+            bool hasGrant = state.ConnectionId is not null && descriptor.IsSuccess;
+            IReadOnlyList<string> grantedSets = hasGrant switch
             {
-                true => GrantedScopeSets(descriptor.Value, c.Scopes),
+                true => GrantedScopeSets(descriptor.Value, state.Scopes),
                 false => [],
             };
 
-            bool connected = c is not null && c.Status == AuthEnums.IntegrationStatus.Connected;
             statuses.Add(
                 new(
-                    provider,
-                    Connected: connected,
-                    AccountName: c?.ProviderAccountName,
+                    state.Provider,
+                    Connected: state.Connected,
+                    AccountName: state.AccountName,
                     GrantedScopeSets: grantedSets,
                     // Runtime-observed capabilities (e.g. spotify.premium flipped by the music
                     // provider's player-403 detection) — absent until observed, never guessed.
-                    Capabilities: _capabilities.GetObserved(broadcasterId, provider),
-                    NeedsReauth: c is not null
-                        && AuthEnums.IntegrationStatus.RequiresReconnect(c.Status),
-                    LoginOnly: !connected
-                        && string.Equals(
-                            provider,
-                            AuthEnums.IntegrationProvider.Kick,
-                            StringComparison.OrdinalIgnoreCase
-                        )
-                        && hasKickLogin,
-                    DecryptFailed: c?.Status == AuthEnums.IntegrationStatus.DecryptFailed,
-                    ConnectionId: c?.Id
+                    Capabilities: _capabilities.GetObserved(broadcasterId, state.Provider),
+                    NeedsReauth: state.NeedsReauth,
+                    LoginOnly: state.LoginOnly,
+                    DecryptFailed: state.DecryptFailed,
+                    ConnectionId: state.ConnectionId
                 )
             );
         }
-
-        // Discord lives outside the descriptor registry (its connect carries a guild authorization, not an
-        // ordinary user-resource grant — discord.md §0), so it is reported here from its own connection table,
-        // consistently with IntegrationsController.ListIntegrations: connected iff any non-deleted
-        // DiscordGuildConnection exists for the tenant. This keeps /integrations/status the one status surface.
-        Result<IReadOnlyList<DiscordGuildConnectionDto>> discordConnections =
-            await _discord.GetConnectionsAsync(broadcasterId, cancellationToken);
-        if (discordConnections.IsFailure)
-            return discordConnections.WithValue<IReadOnlyList<IntegrationStatusDto>>(null!);
-
-        DiscordGuildConnectionDto? discord = discordConnections.Value.FirstOrDefault();
-        statuses.Add(
-            new(
-                AuthEnums.IntegrationProvider.Discord,
-                Connected: discord is not null,
-                AccountName: discord?.GuildName,
-                GrantedScopeSets: [],
-                Capabilities: _capabilities.GetObserved(
-                    broadcasterId,
-                    AuthEnums.IntegrationProvider.Discord
-                ),
-                NeedsReauth: false
-            )
-        );
 
         return Result.Success<IReadOnlyList<IntegrationStatusDto>>(statuses);
     }

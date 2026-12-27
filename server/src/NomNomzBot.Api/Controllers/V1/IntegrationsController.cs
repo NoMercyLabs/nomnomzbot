@@ -146,7 +146,10 @@ public class IntegrationsController : BaseController
         bool Connected,
         string? ConnectedAs,
         string? OauthUrl,
-        string? LastSync
+        string? LastSync,
+        bool NeedsReauth,
+        bool DecryptFailed,
+        bool LoginOnly
     );
 
     public record IntegrationsResponse(List<IntegrationDto> Integrations);
@@ -182,7 +185,10 @@ public class IntegrationsController : BaseController
                 s.Connected,
                 s.ConnectedAs,
                 BuildOauthUrl(s.Id, channelId),
-                null
+                null,
+                s.NeedsReauth,
+                s.DecryptFailed,
+                s.LoginOnly
             )),
         ];
 

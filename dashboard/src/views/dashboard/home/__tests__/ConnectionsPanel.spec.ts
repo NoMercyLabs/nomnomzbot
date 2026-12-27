@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
 
@@ -140,10 +141,22 @@ const settle = async (): Promise<void> => {
 };
 
 async function open(): Promise<void> {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: '/app/settings/integrations',
+        name: 'dashboard-settings-integrations',
+        component: { template: '<div />' },
+      },
+    ],
+  });
+
   mounted = mount(ConnectionsPanel, {
     attachTo: document.body,
     global: {
       plugins: [
+        router,
         i18n,
         pinia,
         [
@@ -321,10 +334,33 @@ describe('ConnectionsPanel', () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it('offers no Connect button for a service that has no web connect flow', async () => {
+  it('links a service that is off to the page that connects it', async () => {
     await open();
 
     expect(row('discord').textContent).toContain('Not connected');
-    expect(buttonIn(row('discord'), 'Connect')).toBeUndefined();
+    expect(row('discord').querySelector('a')?.getAttribute('href')).toBe('/app/settings/integrations');
+    expect(row('spotify').querySelector('a')).toBeNull();
+  });
+
+  it('says Sign in again for a dead sign-in, Twitch too, and links to the page that renews it', async () => {
+    const dead = ['twitch', 'youtube', 'spotify'];
+
+    answers['/integrations/status'] = () =>
+      ok(dead.map((provider) => ({ ...integration(provider, false, 'stoney'), needsReauth: true })));
+
+    await open();
+
+    for (const provider of dead) {
+      expect(row(provider).textContent).toContain('Sign in again');
+      expect(row(provider).querySelector('a')?.getAttribute('href')).toBe('/app/settings/integrations');
+    }
+  });
+
+  it('offers no way to connect without integration:write', async () => {
+    denied.keys = ['integration:write'];
+    await open();
+
+    expect(row('discord').querySelector('a')).toBeNull();
+    expect(buttonIn(row('kick'), 'Connect')).toBeUndefined();
   });
 });

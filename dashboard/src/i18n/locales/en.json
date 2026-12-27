@@ -270,6 +270,9 @@
       "connected": "Connected",
       "disconnected": "Not connected",
       "attention": "Needs attention",
+      "signInAgain": "Sign in again",
+      "loginOnly": "Signed in only",
+      "reconnect": "Reconnect",
       "as": "as {account}"
     },
     "provider": {

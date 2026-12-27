@@ -122798,9 +122798,21 @@
               "null",
               "string"
             ]
+          },
+          "needsReauth": {
+            "type": "boolean",
+            "default": false
+          },
+          "decryptFailed": {
+            "type": "boolean",
+            "default": false
+          },
+          "loginOnly": {
+            "type": "boolean",
+            "default": false
           }
         },
-        "description": "The channel-wide connection state of a single integration entry (Twitch, custom bot, Spotify,\nDiscord, YouTube, OBS) as shown on the integrations screen and the dashboard shell. Carries only\nthe persisted connection facts — the request-specific OAuth connect URL is layered on by the\nintegrations controller. Distinct from IntegrationStatusDto, which is the per-OAuth\nprovider view (scope sets / capabilities / re-auth)."
+        "description": "The channel-wide connection state of a single integration entry (a platform, a bot account, a music,\nsupporter or streaming service) as shown on the integrations screen and the dashboard shell. Carries only\nthe persisted connection facts — the request-specific OAuth connect URL is layered on by the\nintegrations controller. Distinct from IntegrationStatusDto, which is the per-OAuth\nprovider view (scope sets / capabilities / re-auth)."
       },
       "ChannelMembership": {
         "required": [
@@ -133106,7 +133118,10 @@
           "name",
           "category",
           "description",
-          "connected"
+          "connected",
+          "needsReauth",
+          "decryptFailed",
+          "loginOnly"
         ],
         "type": "object",
         "properties": {
@@ -133142,6 +133157,15 @@
               "null",
               "string"
             ]
+          },
+          "needsReauth": {
+            "type": "boolean"
+          },
+          "decryptFailed": {
+            "type": "boolean"
+          },
+          "loginOnly": {
+            "type": "boolean"
           }
         }
       },

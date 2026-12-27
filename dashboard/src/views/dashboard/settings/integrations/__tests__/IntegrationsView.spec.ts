@@ -68,8 +68,10 @@ const spotifyGuide = [
   'Add the Redirect URI: https://bot.example/api/v1/integrations/spotify/callback',
   'Copy the Client ID and Client Secret.',
 ];
-let spotifyConnected = true;
+let spotifySignInDead = true;
+let withKick = false;
 let withObs = false;
+let obsLinked = false;
 let withCustomBot = false;
 let youtubeConnected = true;
 let youtubeGranted = ['youtube.manage'];
@@ -80,8 +82,10 @@ let spotifyStored = {
 };
 
 beforeEach(() => {
-  spotifyConnected = true;
+  spotifySignInDead = true;
+  withKick = false;
   withObs = false;
+  obsLinked = false;
   withCustomBot = false;
   youtubeConnected = true;
   youtubeGranted = ['youtube.manage'];
@@ -166,10 +170,21 @@ beforeEach(() => {
           name: 'Spotify',
           category: 'music',
           description: 'Plays music.',
-          connected: spotifyConnected,
+          // The server never calls a dead sign-in connected.
+          connected: false,
+          needsReauth: spotifySignInDead,
           connectedAs: 'stoney',
           lastSync: '2026-10-01T10:00:00Z',
         },
+        ...(withKick
+          ? [{
+              id: 'kick',
+              name: 'Kick',
+              category: 'platform',
+              description: 'Chat on Kick.',
+              connected: true,
+            }]
+          : []),
         {
           id: 'youtube',
           name: 'YouTube',
@@ -208,7 +223,7 @@ beforeEach(() => {
               name: 'OBS',
               category: 'streaming',
               description: 'Scenes.',
-              connected: false,
+              connected: obsLinked,
             }]
           : []),
       ],
@@ -349,7 +364,7 @@ describe('Integrations page', () => {
       [...row(id).querySelectorAll('[data-action]')].map((item) => item.textContent?.trim());
 
     for (const id of ['twitch', 'spotify', 'youtube']) {
-      expect([id, ...buttonsOf(id)]).toEqual([id, words.reconnect, words.disconnect]);
+      expect([id, ...buttonsOf(id)]).toEqual([id, common.common.connection.reconnect, words.disconnect]);
     }
 
     for (const id of ['patreon', 'shopify', 'obs']) {
@@ -367,7 +382,7 @@ describe('Integrations page', () => {
 
     expect(row('spotify').textContent).toContain('Spotify');
     expect(row('spotify').textContent).toContain('stoney');
-    expect(row('spotify').textContent).toContain(en.dashboard.settings.integrations.needsReauth);
+    expect(row('spotify').textContent).toContain(common.common.connection.signInAgain);
     expect(row('patreon').textContent).toContain(common.common.connection.disconnected);
   });
 
@@ -416,6 +431,35 @@ describe('Integrations page', () => {
     await open();
 
     expect(action('obs', 'connect')?.getAttribute('href')).toBe('/app/obs');
+  });
+
+  it('sends a linked OBS to its own page and offers no Disconnect the server would refuse', async () => {
+    withObs = true;
+    obsLinked = true;
+    held = [...held, 'obs:config:write'];
+    await open();
+
+    expect(action('obs', 'connect')?.getAttribute('href')).toBe('/app/obs');
+    expect(action('obs', 'disconnect')).toBeNull();
+  });
+
+  it('disconnects Kick through the route that also removes its webhooks', async () => {
+    withKick = true;
+    await open();
+    await click(action('kick', 'disconnect'));
+    await click(document.body.querySelector('[data-confirm-action]'));
+
+    expect(http.POST).toHaveBeenCalledWith(`${base}/{provider}/disconnect`, {
+      params: {
+        path: {
+          channelId: 'c1',
+          provider: 'kick',
+          version: '1',
+        },
+      },
+    });
+
+    expect(http.DELETE).not.toHaveBeenCalled();
   });
 
   it('offers no OBS Connect to someone who may not link OBS', async () => {
@@ -817,7 +861,7 @@ describe('Spotify connect', () => {
   });
 
   it('guides the first setup: the numbered steps and the exact redirect address', async () => {
-    spotifyConnected = false;
+    spotifySignInDead = false;
 
     spotifyStored = {
       clientId: null,
@@ -867,7 +911,7 @@ describe('Spotify connect', () => {
   });
 
   it('skips the form on a bot that already has a Spotify app for every channel', async () => {
-    spotifyConnected = false;
+    spotifySignInDead = false;
 
     spotifyStored = {
       clientId: null,

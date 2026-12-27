@@ -270,6 +270,9 @@
       "connected": "Gekoppeld",
       "disconnected": "Niet gekoppeld",
       "attention": "Aandacht nodig",
+      "signInAgain": "Log opnieuw in",
+      "loginOnly": "Alleen ingelogd",
+      "reconnect": "Opnieuw koppelen",
       "as": "als {account}"
     },
     "provider": {

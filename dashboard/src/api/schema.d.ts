@@ -99467,8 +99467,8 @@ export interface components {
             isEnabled: boolean;
         };
         /**
-         * @description The channel-wide connection state of a single integration entry (Twitch, custom bot, Spotify,
-         *     Discord, YouTube, OBS) as shown on the integrations screen and the dashboard shell. Carries only
+         * @description The channel-wide connection state of a single integration entry (a platform, a bot account, a music,
+         *     supporter or streaming service) as shown on the integrations screen and the dashboard shell. Carries only
          *     the persisted connection facts — the request-specific OAuth connect URL is layered on by the
          *     integrations controller. Distinct from IntegrationStatusDto, which is the per-OAuth
          *     provider view (scope sets / capabilities / re-auth).
@@ -99481,6 +99481,12 @@ export interface components {
             connected: boolean;
             connectedAs?: null | string;
             authStatus?: null | string;
+            /** @default false */
+            needsReauth: boolean;
+            /** @default false */
+            decryptFailed: boolean;
+            /** @default false */
+            loginOnly: boolean;
         };
         /** @description A channel-management membership row for the dashboard roles screen (roles-permissions §4). */
         ChannelMembership: {
@@ -102983,6 +102989,9 @@ export interface components {
             connectedAs?: null | string;
             oauthUrl?: null | string;
             lastSync?: null | string;
+            needsReauth: boolean;
+            decryptFailed: boolean;
+            loginOnly: boolean;
         };
         IntegrationsResponse: {
             integrations: components["schemas"]["Integration"][];

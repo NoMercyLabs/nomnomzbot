@@ -10,18 +10,20 @@
 -->
 <script setup lang="ts">
 // Two groups as in the mockup: the streaming platforms, then the bot account and the services.
-// Only Kick and YouTube have a web connect flow in the API (the same one the Stream page uses);
-// Twitch is where the channel signed in, and a service without a flow shows its status only.
+// Kick and YouTube connect from here (the same flow the Stream page uses). Every other row that is off, and every
+// saved sign-in that stopped working, links to the Integrations page.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useBotStatus, useConnections, useHomeStats, type IntegrationStatus } from '@/api/home';
 import { useConnectIntegration } from '@/api/stream';
 import { platformScopeSets, streamPlatforms } from '@/api/vocabulary';
+import ConnectionRow, { type ConnectionState } from '@/components/layout/ConnectionRow.vue';
+import { connectionReasonKey, connectionState } from '@/components/layout/connectionState';
 import InlineFlow from '@/components/layout/InlineFlow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
-import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
+import type { StatusTone } from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCan, useChannelIdWhen } from '@/composables/useCan';
@@ -29,6 +31,8 @@ import { useConnectWindow } from '@/composables/useConnectWindow';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { useProviderName } from '@/composables/useProviderName';
+
+import ConnectionLink from './ConnectionLink.vue';
 
 const dotClass = {
   ok: 'bg-success',
@@ -74,9 +78,12 @@ function connectionOf(provider: string): IntegrationStatus | undefined {
   return allConnections.value.find((connection) => connection.provider === provider);
 }
 
+function stateOf(provider: string): ConnectionState {
+  return connectionState(connectionOf(provider));
+}
+
 function isConnected(provider: string): boolean {
-  // The channel signed in with Twitch, so Twitch counts as connected until the list says otherwise.
-  return connectionOf(provider)?.connected ?? provider === 'twitch';
+  return stateOf(provider) === 'connected';
 }
 
 function isLiveOn(provider: string): boolean {
@@ -84,6 +91,9 @@ function isLiveOn(provider: string): boolean {
 }
 
 function platformTone(provider: string): StatusTone {
+  if (stateOf(provider) === 'attention')
+    return 'attention';
+
   return isLiveOn(provider)
     ? 'ok'
     : 'off';
@@ -97,7 +107,7 @@ function accountOf(provider: string): string {
 
 function platformLine(provider: string): string {
   if (!isConnected(provider))
-    return t('dashboard.home.connections.notConnected');
+    return t(connectionReasonKey(connectionOf(provider)) ?? 'common.connection.disconnected');
 
   const account = accountOf(provider);
 
@@ -127,22 +137,15 @@ async function open(provider: string): Promise<void> {
   connectWindow(url);
 }
 
-function connectionTone(connection: IntegrationStatus): 'ok' | 'bad' | 'off' {
-  if (!connection.connected)
-    return 'off';
+function serviceLabel(connection: IntegrationStatus): string | undefined {
+  const reasonKey = connectionReasonKey(connection);
 
-  return connection.needsReauth
-    ? 'bad'
-    : 'ok';
+  return reasonKey && t(reasonKey);
 }
 
-function connectionLabel(connection: IntegrationStatus): string {
-  if (!connection.connected)
-    return t('dashboard.home.connections.notConnected');
-
-  return connection.needsReauth
-    ? t('dashboard.home.connections.reauth')
-    : t('dashboard.home.connections.connected');
+// A platform with its own connect flow starts it here; a dead sign-in and Twitch go to the Integrations page.
+function connectsHere(provider: string): boolean {
+  return stateOf(provider) === 'disconnected' && scopeSetOf(provider) !== undefined;
 }
 </script>
 
@@ -166,10 +169,11 @@ function connectionLabel(connection: IntegrationStatus): string {
               />
             </template>
             <template
-              v-if="can('integration:write') && !isConnected(provider) && scopeSetOf(provider)"
+              v-if="can('integration:write') && !isConnected(provider)"
               #trailing
             >
               <InlineFlow
+                v-if="connectsHere(provider)"
                 kind="confirm"
                 right
                 :label="
@@ -185,6 +189,11 @@ function connectionLabel(connection: IntegrationStatus): string {
                   t('dashboard.home.connections.connect')
                 }}</Button>
               </InlineFlow>
+              <ConnectionLink
+                v-else
+                :name="platformName(provider)"
+                :again="stateOf(provider) === 'attention'"
+              />
             </template>
           </SummaryRow>
         </div>
@@ -195,38 +204,32 @@ function connectionLabel(connection: IntegrationStatus): string {
           {{ t('dashboard.home.connections.services') }}
         </h3>
         <RowGroup data-connections-group="services">
-          <div v-if="can('channelbot:read')" data-connection="bot">
-            <SummaryRow
-              truncate
-              :title="t('dashboard.home.connections.bot')"
-              :detail="botQuery.data.value?.displayName ?? undefined"
-            >
-              <template #trailing>
-                <StatusBadge
-                  :tone="botQuery.data.value?.connected ? 'ok' : 'off'"
-                  :label="botLabel"
-                />
-              </template>
-            </SummaryRow>
-          </div>
-          <div
+          <ConnectionRow
+            v-if="can('channelbot:read')"
+            data-connection="bot"
+            provider="custom_bot"
+            :name="t('dashboard.home.connections.bot')"
+            :state="botQuery.data.value?.connected ? 'connected' : 'disconnected'"
+            :label="botLabel"
+            :detail="botQuery.data.value?.displayName ?? undefined"
+          />
+          <ConnectionRow
             v-for="connection in services"
             :key="connection.provider"
             :data-connection="connection.provider"
+            :provider="connection.provider"
+            :name="platformName(connection.provider)"
+            :state="connectionState(connection)"
+            :label="serviceLabel(connection)"
+            :detail="connection.accountName ?? undefined"
           >
-            <SummaryRow
-              truncate
-              :title="platformName(connection.provider)"
-              :detail="connection.accountName ?? undefined"
-            >
-              <template #trailing>
-                <StatusBadge
-                  :tone="connectionTone(connection)"
-                  :label="connectionLabel(connection)"
-                />
-              </template>
-            </SummaryRow>
-          </div>
+            <template v-if="can('integration:write') && !connection.connected" #actions>
+              <ConnectionLink
+                :name="platformName(connection.provider)"
+                :again="connection.needsReauth"
+              />
+            </template>
+          </ConnectionRow>
         </RowGroup>
       </div>
     </div>

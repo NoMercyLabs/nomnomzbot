@@ -17,11 +17,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Caching;
-using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
@@ -621,7 +619,7 @@ public sealed class IntegrationOAuthServiceTests
             IdentityJson = """{"data":[{"user_id":42,"name":"KickStreamer"}]}""",
         };
         (IntegrationOAuthService service, AuthDbContext db, IIntegrationTokenVault vault, _) =
-            Build(handler, new FakeDiscordGuildService(), kick);
+            Build(handler, kick);
 
         Result<OAuthStartDto> start = await service.StartConnectAsync(
             Tenant,
@@ -845,11 +843,7 @@ public sealed class IntegrationOAuthServiceTests
                 """{"access_token":"spotify-access","refresh_token":"spotify-refresh","expires_in":3600,"scope":"user-read-playback-state"}""",
             IdentityJson = """{"id":"spotify-user-1","display_name":"DJ Test"}""",
         };
-        (IntegrationOAuthService service, AuthDbContext db, _, _) = Build(
-            handler,
-            new FakeDiscordGuildService(),
-            kick
-        );
+        (IntegrationOAuthService service, AuthDbContext db, _, _) = Build(handler, kick);
         // Spotify has no app-level fallback (S-OWN10) — seed the channel's own BYOC credentials.
         await SeedChannelSpotifyCredentialsAsync(
             db,
@@ -1486,7 +1480,7 @@ public sealed class IntegrationOAuthServiceTests
                 new SingleClientFactory(handler),
                 NullLogger<ProviderTokenRevocationService>.Instance
             ),
-            new FakeDiscordGuildService(),
+            new ConnectionStateService(db, registry),
             kick ?? new FakeKickApiClient([]),
             new InMemoryIntegrationCapabilityStore(),
             channelCredentials,
@@ -1496,7 +1490,6 @@ public sealed class IntegrationOAuthServiceTests
                 NullLogger<MusicProviderTokenMirror>.Instance
             ),
             cache,
-            db,
             new SingleClientFactory(handler),
             config,
             TimeProvider.System,
@@ -1524,17 +1517,18 @@ public sealed class IntegrationOAuthServiceTests
     public async Task GetStatus_NoDiscordConnection_ReportsDiscordDisconnected_AlongsideGenericProviders()
     {
         // No Discord connection seeded; the generic providers also unconnected (vault empty).
-        (IntegrationOAuthService service, _, _, _) = Build(new(), new FakeDiscordGuildService());
+        (IntegrationOAuthService service, _, _, _) = Build(new());
 
         Result<IReadOnlyList<IntegrationStatusDto>> status = await service.GetStatusAsync(Tenant);
 
         status.IsSuccess.Should().BeTrue();
         IReadOnlyList<IntegrationStatusDto> rows = status.Value;
 
-        // The one status surface carries every provider: the generic registry set + Discord.
+        // The one status surface carries every provider: Twitch, the generic registry set and Discord.
         rows.Select(r => r.Provider)
             .Should()
             .BeEquivalentTo(
+                AuthEnums.IntegrationProvider.Twitch,
                 AuthEnums.IntegrationProvider.Spotify,
                 AuthEnums.IntegrationProvider.YouTube,
                 AuthEnums.IntegrationProvider.Kick,
@@ -1556,24 +1550,20 @@ public sealed class IntegrationOAuthServiceTests
     [Fact]
     public async Task GetStatus_WithDiscordConnection_ReportsDiscordConnectedWithGuildName()
     {
-        DiscordGuildConnectionDto link = new(
-            Id: Guid.Parse("0192a000-0000-7000-8000-0000000000d1"),
-            BroadcasterId: Tenant,
-            GuildId: "987654321",
-            GuildName: "Test Guild",
-            BotInstalled: true,
-            ServerConsentStatus: "approved",
-            ApprovedByDiscordUserId: "111",
-            ApprovedAt: DateTime.UtcNow,
-            StreamerEnabled: true,
-            IsLinkActive: true,
-            CreatedAt: DateTime.UtcNow,
-            UpdatedAt: DateTime.UtcNow
+        (IntegrationOAuthService service, AuthDbContext db, _, _) = Build(new());
+        db.DiscordGuildConnections.Add(
+            new()
+            {
+                Id = Guid.Parse("0192a000-0000-7000-8000-0000000000d1"),
+                BroadcasterId = Tenant,
+                GuildId = "987654321",
+                GuildName = "Test Guild",
+                BotInstalled = true,
+                ServerConsentStatus = "approved",
+                StreamerEnabled = true,
+            }
         );
-        (IntegrationOAuthService service, _, _, _) = Build(
-            new(),
-            new FakeDiscordGuildService(link)
-        );
+        await db.SaveChangesAsync();
 
         Result<IReadOnlyList<IntegrationStatusDto>> status = await service.GetStatusAsync(Tenant);
 
@@ -1817,14 +1807,7 @@ public sealed class IntegrationOAuthServiceTests
         AuthDbContext Db,
         IIntegrationTokenVault Vault,
         FakeCache Cache
-    ) Build(StubHandler handler) => Build(handler, new FakeDiscordGuildService());
-
-    private static (
-        IntegrationOAuthService Service,
-        AuthDbContext Db,
-        IIntegrationTokenVault Vault,
-        FakeCache Cache
-    ) Build(StubHandler handler, IDiscordGuildService discord, IKickApiClient? kick = null)
+    ) Build(StubHandler handler, IKickApiClient? kick = null)
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
         ITokenProtector protector = AuthTestBuilder.RealTokenProtector(
@@ -1884,7 +1867,7 @@ public sealed class IntegrationOAuthServiceTests
                 new SingleClientFactory(handler),
                 NullLogger<ProviderTokenRevocationService>.Instance
             ),
-            discord,
+            new ConnectionStateService(db, registry),
             kick ?? new FakeKickApiClient([]),
             new InMemoryIntegrationCapabilityStore(),
             channelCredentials,
@@ -1894,7 +1877,6 @@ public sealed class IntegrationOAuthServiceTests
                 NullLogger<MusicProviderTokenMirror>.Instance
             ),
             cache,
-            db,
             new SingleClientFactory(handler),
             config,
             TimeProvider.System,
@@ -1963,7 +1945,7 @@ public sealed class IntegrationOAuthServiceTests
                 new SingleClientFactory(handler),
                 NullLogger<ProviderTokenRevocationService>.Instance
             ),
-            new FakeDiscordGuildService(),
+            new ConnectionStateService(db, registry),
             new FakeKickApiClient([]),
             new InMemoryIntegrationCapabilityStore(),
             channelCredentials,
@@ -1973,7 +1955,6 @@ public sealed class IntegrationOAuthServiceTests
                 NullLogger<MusicProviderTokenMirror>.Instance
             ),
             cache,
-            db,
             new SingleClientFactory(handler),
             config,
             TimeProvider.System,
@@ -2099,75 +2080,6 @@ public sealed class IntegrationOAuthServiceTests
             IReadOnlyList<string> actualScopes,
             CancellationToken cancellationToken = default
         ) => Task.FromResult(Result.Success<IReadOnlyList<string>>([]));
-    }
-
-    /// <summary>
-    /// A Discord guild service double at the <see cref="IDiscordGuildService"/> seam: it returns exactly the
-    /// connection list it is seeded with, so a status test can prove how <c>GetStatusAsync</c> folds Discord into
-    /// the unified read model (the real DB→DTO mapping is covered by <c>DiscordGuildServiceTests</c>). Only the
-    /// read path the status surface uses is implemented.
-    /// </summary>
-    private sealed class FakeDiscordGuildService : IDiscordGuildService
-    {
-        private readonly IReadOnlyList<DiscordGuildConnectionDto> _connections;
-
-        public FakeDiscordGuildService(params DiscordGuildConnectionDto[] connections) =>
-            _connections = connections;
-
-        public Task<Result<IReadOnlyList<DiscordGuildConnectionDto>>> GetConnectionsAsync(
-            Guid broadcasterId,
-            CancellationToken ct = default
-        ) => Task.FromResult(Result.Success(_connections));
-
-        public Task<Result<DiscordGuildConnectionDto>> GetConnectionAsync(
-            Guid broadcasterId,
-            Guid connectionId,
-            CancellationToken ct = default
-        ) => throw new NotSupportedException();
-
-        public Task<Result<DiscordGuildConnectionDto>> UpsertFromOAuthAsync(
-            Guid broadcasterId,
-            DiscordGuildOAuthResult oauth,
-            CancellationToken ct = default
-        ) => throw new NotSupportedException();
-
-        public Task<Result> RevokeServerConsentAsync(
-            Guid broadcasterId,
-            Guid connectionId,
-            CancellationToken ct = default
-        ) => throw new NotSupportedException();
-
-        public Task<Result> SetStreamerEnabledAsync(
-            Guid broadcasterId,
-            Guid connectionId,
-            bool enabled,
-            CancellationToken ct = default
-        ) => throw new NotSupportedException();
-
-        public Task<Result> SetPostLiveMembersAsync(
-            Guid broadcasterId,
-            Guid connectionId,
-            bool enabled,
-            CancellationToken ct = default
-        ) => throw new NotSupportedException();
-
-        public Task<Result<BlastRadiusDto>> GetDisconnectBlastRadiusAsync(
-            Guid broadcasterId,
-            Guid connectionId,
-            CancellationToken ct = default
-        ) => throw new NotSupportedException();
-
-        public Task<Result> DisconnectAsync(
-            Guid broadcasterId,
-            Guid connectionId,
-            CancellationToken ct = default
-        ) => throw new NotSupportedException();
-
-        public Task<Result<bool>> IsLinkActiveAsync(
-            Guid broadcasterId,
-            Guid connectionId,
-            CancellationToken ct = default
-        ) => throw new NotSupportedException();
     }
 
     /// <summary>

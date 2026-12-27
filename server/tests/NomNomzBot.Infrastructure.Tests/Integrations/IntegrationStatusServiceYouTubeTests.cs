@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Music.Services;
@@ -58,7 +59,14 @@ public sealed class IntegrationStatusServiceYouTubeTests
         );
         await db.SaveChangesAsync();
 
-        IntegrationStatusService sut = new(db, Substitute.For<IMusicService>());
+        IntegrationStatusService sut = new(
+            db,
+            Substitute.For<IMusicService>(),
+            new ConnectionStateService(
+                db,
+                new OAuthProviderRegistry(new ConfigurationBuilder().Build())
+            )
+        );
 
         Result<List<ChannelIntegrationDto>> result = await sut.GetStatusesAsync(Channel);
 
@@ -99,7 +107,14 @@ public sealed class IntegrationStatusServiceYouTubeTests
         );
         await db.SaveChangesAsync();
 
-        IntegrationStatusService sut = new(db, Substitute.For<IMusicService>());
+        IntegrationStatusService sut = new(
+            db,
+            Substitute.For<IMusicService>(),
+            new ConnectionStateService(
+                db,
+                new OAuthProviderRegistry(new ConfigurationBuilder().Build())
+            )
+        );
 
         Result<List<ChannelIntegrationDto>> result = await sut.GetStatusesAsync(Channel);
 
@@ -139,7 +154,14 @@ public sealed class IntegrationStatusServiceYouTubeTests
         );
         await db.SaveChangesAsync();
 
-        IntegrationStatusService sut = new(db, Substitute.For<IMusicService>());
+        IntegrationStatusService sut = new(
+            db,
+            Substitute.For<IMusicService>(),
+            new ConnectionStateService(
+                db,
+                new OAuthProviderRegistry(new ConfigurationBuilder().Build())
+            )
+        );
 
         Result<List<ChannelIntegrationDto>> result = await sut.GetStatusesAsync(Channel);
 

@@ -2,6 +2,16 @@
   "status": "ok",
   "data": [
     {
+      "provider": "twitch",
+      "connected": true,
+      "accountName": "crumb_tv",
+      "grantedScopeSets": [],
+      "capabilities": {},
+      "needsReauth": false,
+      "loginOnly": false,
+      "decryptFailed": false
+    },
+    {
       "provider": "spotify",
       "connected": false,
       "grantedScopeSets": [],
