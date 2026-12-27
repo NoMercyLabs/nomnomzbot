@@ -90,12 +90,13 @@ After that, the bot checks the feed every 15 seconds and adds only the new donat
 
 ## Connect Patreon, Shopify or Treatstream
 
-These three use a connected account instead of a secret, and the dashboard has no button to connect one.
-You can only set up a service here if its account is already connected to the bot.
+These three use a connected account instead of a secret.
+Connect the account first:
 
-To find out, open **Home** and look under **Bot and services** in the **Connections** panel.
-If the service says **Not connected** there, leave its row on **Supporter sources** alone.
-If it says **Connected**, set it up like this:
+1. Open **Settings** in the sidebar, then **Integrations**.
+2. Choose **Connect** on the service's row and sign in, as [Integrations page](/reference/integrations/integrations-page#connect-a-service) shows.
+
+Then set up the source:
 
 1. On **Supporter sources**, choose **Set up** on the service's row.
 2. Pick the account in **Connected account**.
@@ -203,8 +204,8 @@ Copy a fresh one, paste it under **Manage** and save; the bot reconnects with it
 
 **The dialog says no account is connected yet.**
 Patreon, Shopify and Treatstream need an account that is already connected.
-The dialog sends you to **Integrations**, but that page has no row for these three, so you cannot connect the account there.
-Close the dialog and leave the service's row alone.
+Close the dialog, and [connect the account on Integrations](#connect-patreon-shopify-or-treatstream) first.
+Then open the dialog again.
 
 ::
 
@@ -213,7 +214,7 @@ Close the dialog and leave the service's row alone.
 **Patreon or Shopify shows "The connection could not be saved."**
 Look for the service under **Bot and services** in the **Connections** panel on **Home**.
 If it says **Connected**, open the dialog again, pick the account in **Connected account** and choose **Save**.
-If it says **Not connected**, the bot can no longer use that account, and the dashboard has no button to connect it again.
+If it says **Not connected** or **Sign in again**, choose **Connect** or **Reconnect** there and sign in, then save the source again.
 If you removed this source before, saving keeps failing, because a removed webhook service cannot be set up again.
 
 ::

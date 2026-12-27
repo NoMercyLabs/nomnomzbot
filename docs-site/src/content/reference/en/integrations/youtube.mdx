@@ -108,9 +108,10 @@ Without it they change nothing, and your song requests keep playing.
 ## The YouTube row on the Stream page
 
 On the [Stream page](/reference/community/stream-page), the **Overview** tab has a panel **Where it goes**.
-Its YouTube row shows **Connected** with the account name, or **Not connected**.
+Its YouTube row shows **Connected**, **Not connected** or **Sign in again**, with the account name when there is one.
+**Sign in again** means the saved sign-in stopped working.
 
-A person who may change connections sees **Connect** beside **Not connected**.
+A person who may change connections sees **Connect** beside **Not connected**, and **Reconnect** beside **Sign in again**.
 The panel asks "Open YouTube to connect?" before the sign-in window opens.
 
 ## The YouTube row on the Integrations page
@@ -118,12 +119,15 @@ The panel asks "Open YouTube to connect?" before the sign-in window opens.
 Open **Settings** in the sidebar, then **Integrations**.
 A Moderator and up can open this page.
 
-In the **Connected services** list, YouTube is under **In use** when it is connected and under **You can add** when it is not.
+In the **Connected services** list, YouTube is under **In use** when it is connected or needs a new sign-in.
+Otherwise it is under **You can add**.
 
 | Status | What it means |
 | --- | --- |
 | **Connected** | The connection works. The account name is under **YouTube**. |
-| **Not connected** | No YouTube account is connected, or the saved login stopped working or cannot be read. Choose **Connect** and sign in. |
+| **Sign in again** | The saved sign-in stopped working. Choose **Reconnect** and sign in. |
+| **Sign in again (the saved login is unreadable)** | The bot cannot read the saved sign-in. Choose **Reconnect** and sign in. |
+| **Not connected** | No YouTube account is connected. Choose **Connect** and sign in. |
 
 This status is about your account only.
 It never tells you whether the **Music Player** in OBS works.
