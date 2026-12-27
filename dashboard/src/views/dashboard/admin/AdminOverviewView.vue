@@ -22,6 +22,8 @@ import StatStrip from '@/components/layout/StatStrip.vue';
 import StatTile from '@/components/layout/StatTile.vue';
 import { usePanelState } from '@/composables/usePanelState';
 
+import BrokenChannelsNotice from './components/BrokenChannelsNotice.vue';
+
 const SECONDS_PER_MINUTE: number = 60;
 const SECONDS_PER_HOUR: number = 3600;
 const SECONDS_PER_DAY: number = 86_400;
@@ -32,6 +34,7 @@ const stats = useAdminStats();
 const panelState = usePanelState(stats, (data) =>
   data === null);
 
+const brokenChannels = computed(() => Number(stats.data.value?.brokenChannels ?? 0));
 const healthy = computed<boolean>(() => stats.data.value?.systemStatus === 'healthy');
 
 const statusLabel = computed<string>(() => {
@@ -54,6 +57,7 @@ const uptime = computed<string>(() => {
 <template>
   <PageHeader :title="$t('dashboard.admin.overview.title')" :crumb="$t('dashboard.admin.crumb')" />
   <PageBody data-page-body>
+    <BrokenChannelsNotice v-if="brokenChannels > 0" :count="brokenChannels" />
     <PanelCard
       tier="lead"
       :title="$t('dashboard.admin.overview.panel')"
@@ -67,12 +71,12 @@ const uptime = computed<string>(() => {
         <StatTile
           :label="$t('dashboard.admin.overview.channels')"
           :value="Number(stats.data.value.totalChannels)"
-          :context="$t('dashboard.admin.overview.channelsContext')"
+          :context="$t('dashboard.admin.overview.channelsContext', { active: Number(stats.data.value.activeChannels) })"
         />
         <StatTile
-          :label="$t('dashboard.admin.overview.active')"
-          :value="Number(stats.data.value.activeChannels)"
-          :context="$t('dashboard.admin.overview.activeContext')"
+          :label="$t('dashboard.admin.overview.live')"
+          :value="Number(stats.data.value.liveChannels)"
+          :context="$t('dashboard.admin.overview.liveContext')"
         />
         <StatTile
           :label="$t('dashboard.admin.overview.users')"

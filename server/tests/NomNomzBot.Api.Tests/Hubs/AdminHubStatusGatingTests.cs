@@ -76,8 +76,8 @@ public sealed class AdminHubStatusGatingTests
         >();
         hub.Clients.Returns(clients);
 
-        AdminSystemDto system = new("healthy", [], "1.0.0", 512, 3.5);
-        AdminStatsDto stats = new(4, 2, 100, "healthy", 3600, 250);
+        AdminSystemDto system = new("healthy", [], 0, "1.0.0", 512, 3.5);
+        AdminStatsDto stats = new(4, 2, 4, 0, 100, "healthy", 3600, 250);
         IAdminService admin = Substitute.For<IAdminService>();
         admin.GetSystemHealthAsync(Arg.Any<CancellationToken>()).Returns(Result.Success(system));
         admin.GetStatsAsync(Arg.Any<CancellationToken>()).Returns(Result.Success(stats));

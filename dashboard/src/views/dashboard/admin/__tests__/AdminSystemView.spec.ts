@@ -64,6 +64,7 @@ const system = {
       latencyMs: 0,
     },
   ],
+  brokenChannels: 0,
   botVersion: '1.4.2.0',
   memoryUsageMb: 512,
   cpuPercent: 7.5,
@@ -71,7 +72,9 @@ const system = {
 
 const stats = {
   totalChannels: 10,
-  activeChannels: 8,
+  liveChannels: 8,
+  activeChannels: 9,
+  brokenChannels: 0,
   totalUsers: 99,
   systemStatus: 'degraded',
   botUptimeSeconds: 90_061,

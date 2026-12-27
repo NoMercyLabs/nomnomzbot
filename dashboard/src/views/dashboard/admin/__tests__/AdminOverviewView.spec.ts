@@ -56,7 +56,9 @@ beforeEach(() => {
 
   stats = {
     totalChannels: 12,
-    activeChannels: 9,
+    liveChannels: 9,
+    activeChannels: 11,
+    brokenChannels: 0,
     totalUsers: 1500,
     systemStatus: 'healthy',
     botUptimeSeconds: 93_784,

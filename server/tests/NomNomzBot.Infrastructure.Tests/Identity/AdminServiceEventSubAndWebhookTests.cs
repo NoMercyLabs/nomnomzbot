@@ -178,6 +178,48 @@ public sealed class AdminServiceEventSubAndWebhookTests
         after.Value.Items.Single().Topics.Single().Enabled.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task Overview_system_and_eventsub_pages_name_the_same_eight_broken_channels()
+    {
+        const string twitchRefusal = "subscription missing proper authorization";
+        (AdminService sut, AuthDbContext db, _) = Build();
+        for (int i = 1; i <= 7; i++)
+        {
+            Channel refused = SeedChannel(db, $"refused_{i}");
+            SeedSubscription(db, refused.Id, "failed", $"{twitchRefusal} [grants:abc] [at:1]");
+        }
+        // Its topics still read as fine; only the dead sign-in breaks it.
+        Channel signedOut = SeedChannel(db, "signed_out");
+        signedOut.IsLive = true;
+        SeedSubscription(db, signedOut.Id, "enabled");
+        SeedSignIn(db, signedOut.Id, "tw-out", AuthEnums.IntegrationStatus.NeedsReauth);
+        Channel healthy = SeedChannel(db, "a_healthy_one");
+        healthy.Status = AuthEnums.ChannelStatus.Suspended;
+        SeedSubscription(db, healthy.Id, "enabled");
+        SeedSignIn(db, healthy.Id, "tw-healthy");
+        await db.SaveChangesAsync();
+
+        Result<AdminStatsDto> overview = await sut.GetStatsAsync();
+        Result<AdminSystemDto> system = await sut.GetSystemHealthAsync();
+        Result<PagedList<AdminEventSubTenantHealthDto>> firstPage =
+            await sut.GetEventSubHealthAsync(new PaginationParams(1, 8));
+        Result<PagedList<AdminEventSubTenantHealthDto>> lastPage = await sut.GetEventSubHealthAsync(
+            new PaginationParams(2, 8)
+        );
+
+        overview.Value.BrokenChannels.Should().Be(8);
+        overview.Value.SystemStatus.Should().NotBe("healthy");
+        overview.Value.LiveChannels.Should().Be(1);
+        overview.Value.ActiveChannels.Should().Be(8, "a suspended channel is not active");
+        system.Value.BrokenChannels.Should().Be(8);
+        system.Value.Services.Single(s => s.Name == "channels").Status.Should().Be("degraded");
+        firstPage.Value.Items.Should().HaveCount(8).And.OnlyContain(c => c.IsBroken);
+        firstPage.Value.Items[0].Reason.Should().Be(twitchRefusal);
+        firstPage.Value.Items[^1].IsDisconnected.Should().BeTrue();
+        lastPage.Value.Items.Single().BroadcasterId.Should().Be(healthy.Id);
+        lastPage.Value.Items.Single().IsBroken.Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -218,14 +260,19 @@ public sealed class AdminServiceEventSubAndWebhookTests
     private const string PlatformBotId = "900";
     private const string PlatformBotLogin = "the_platform_bot";
 
-    private static void SeedSignIn(AuthDbContext db, Guid channelId, string twitchId) =>
+    private static void SeedSignIn(
+        AuthDbContext db,
+        Guid channelId,
+        string twitchId,
+        string status = AuthEnums.IntegrationStatus.Connected
+    ) =>
         db.IntegrationConnections.Add(
             new()
             {
                 BroadcasterId = channelId,
                 Provider = AuthEnums.IntegrationProvider.Twitch,
                 ProviderAccountId = twitchId,
-                Status = AuthEnums.IntegrationStatus.Connected,
+                Status = status,
             }
         );
 
