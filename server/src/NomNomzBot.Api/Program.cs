@@ -668,7 +668,7 @@ try
 
     // Automation stream — a RAW WebSocket (automation-api.md D1: deliberately not SignalR, so any
     // language can integrate). UseWebSockets serves this endpoint; the hubs manage their own upgrade.
-    app.UseWebSockets();
+    app.UseWebSockets(AutomationStreamEndpoint.SocketOptions);
     app.MapAutomationStream();
 
     // Health check — returns JSON with per-check status

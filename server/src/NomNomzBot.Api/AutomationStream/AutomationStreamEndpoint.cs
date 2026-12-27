@@ -27,6 +27,17 @@ namespace NomNomzBot.Api.AutomationStream;
 /// </summary>
 public static class AutomationStreamEndpoint
 {
+    /// <summary>
+    /// The Stream Deck plugin hangs up after 45 s without a message or a ping, and a quiet channel sends no
+    /// messages. The reply timeout is what makes .NET send a ping; without it, it sends a pong nobody answers.
+    /// </summary>
+    public static WebSocketOptions SocketOptions { get; } =
+        new()
+        {
+            KeepAliveInterval = TimeSpan.FromSeconds(15),
+            KeepAliveTimeout = TimeSpan.FromSeconds(20),
+        };
+
     public static void MapAutomationStream(this IEndpointRouteBuilder app)
     {
         app.Map(
