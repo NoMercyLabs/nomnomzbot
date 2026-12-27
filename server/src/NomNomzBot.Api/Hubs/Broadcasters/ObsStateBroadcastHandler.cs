@@ -41,6 +41,7 @@ public sealed class ObsStateBroadcastHandler : IEventHandler<ObsDashboardStateCh
             @event.InputName,
             @event.Muted,
             @event.VolumeDb,
+            @event.SyncOffsetMs,
             @event.SceneItemId,
             @event.Enabled,
             @event.Locked,

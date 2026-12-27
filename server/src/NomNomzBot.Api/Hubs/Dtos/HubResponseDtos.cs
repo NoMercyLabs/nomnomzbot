@@ -255,6 +255,7 @@ public record ObsStateChangedDto(
     string? InputName,
     bool? Muted,
     double? VolumeDb,
+    int? SyncOffsetMs,
     int? SceneItemId,
     bool? Enabled,
     bool? Locked,

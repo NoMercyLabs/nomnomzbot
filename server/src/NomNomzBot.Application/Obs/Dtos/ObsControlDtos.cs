@@ -85,7 +85,15 @@ public sealed record ObsStateDto(
 
 public sealed record ObsSceneDto(string Name, bool IsCurrent);
 
-public sealed record ObsInputDto(string Name, string Kind, bool? Muted, double? VolumeDb);
+/// <summary>One OBS input. The mixer values are null for an input that carries no audio. A positive
+/// <paramref name="SyncOffsetMs"/> plays the sound later, a negative one earlier.</summary>
+public sealed record ObsInputDto(
+    string Name,
+    string Kind,
+    bool? Muted,
+    double? VolumeDb,
+    int? SyncOffsetMs = null
+);
 
 /// <summary>
 /// One OBS browser source (input kind <c>browser_source</c>) with the address it loads. <see cref="IsLoaded"/> is
@@ -184,6 +192,9 @@ public sealed record ObsInputMuteRequest(string InputName, bool Muted);
 
 /// <summary>REST body for the audio-mixer volume route: set an input's volume in decibels (OBS's dB scale).</summary>
 public sealed record ObsInputVolumeRequest(string InputName, double VolumeDb);
+
+/// <summary>REST body for the audio-mixer delay route: set an input's sound delay in milliseconds (-950 to 20000).</summary>
+public sealed record ObsInputSyncOffsetRequest(string InputName, int SyncOffsetMs);
 
 /// <summary>REST body for the per-source visibility route: hide/show one item within one scene.</summary>
 public sealed record ObsSourceVisibilityRequest(string SceneName, string SourceName, bool Visible);

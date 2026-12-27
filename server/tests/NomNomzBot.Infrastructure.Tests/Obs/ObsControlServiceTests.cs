@@ -250,6 +250,36 @@ public sealed class ObsControlServiceTests
         sent.RequestData!.Should().NotContainKey("inputVolumeMul");
     }
 
+    [Theory]
+    [InlineData(120, -20, 100)]
+    [InlineData(19_990, 50, 20_000)]
+    [InlineData(-900, -100, -950)]
+    public async Task Moving_a_delay_starts_from_the_delay_obs_has_and_stops_at_its_limits(
+        int currentMs,
+        int changeMs,
+        int expectedMs
+    )
+    {
+        Harness h = Build(request =>
+            request.RequestType switch
+            {
+                "GetInputAudioSyncOffset" => new(
+                    true,
+                    new Dictionary<string, object?> { ["inputAudioSyncOffset"] = (double)currentMs },
+                    null
+                ),
+                _ => new(true, null, null),
+            }
+        );
+
+        Result<int> moved = await h.Service.ShiftInputSyncOffsetAsync(Channel, "Mic", changeMs);
+
+        moved.Value.Should().Be(expectedMs);
+        ObsRequest written = h.Requests.Single(r => r.RequestType == "SetInputAudioSyncOffset");
+        written.RequestData!["inputName"].Should().Be("Mic");
+        written.RequestData!["inputAudioSyncOffset"].Should().Be(expectedMs);
+    }
+
     [Fact]
     public async Task Media_verbs_map_to_the_obs_wire_constants()
     {

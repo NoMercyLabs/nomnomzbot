@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Obs;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 
@@ -165,6 +166,71 @@ public class ObsControlService : IObsControlService
         else
             data["inputVolumeMul"] = volumeMul;
         return SendStatusAsync(broadcasterId, "SetInputVolume", data, ct);
+    }
+
+    public Task<Result> SetInputSyncOffsetAsync(
+        Guid broadcasterId,
+        string inputName,
+        int syncOffsetMs,
+        CancellationToken ct = default
+    )
+    {
+        if (syncOffsetMs is < ObsSyncOffsetLimits.MinMs or > ObsSyncOffsetLimits.MaxMs)
+            return Task.FromResult(
+                Errors.ValidationFailed(
+                    $"The delay must be between {ObsSyncOffsetLimits.MinMs} and {ObsSyncOffsetLimits.MaxMs} ms."
+                )
+            );
+        return SendStatusAsync(
+            broadcasterId,
+            "SetInputAudioSyncOffset",
+            new() { ["inputName"] = inputName, ["inputAudioSyncOffset"] = syncOffsetMs },
+            ct
+        );
+    }
+
+    public async Task<Result<int>> ShiftInputSyncOffsetAsync(
+        Guid broadcasterId,
+        string inputName,
+        int changeMs,
+        CancellationToken ct = default
+    )
+    {
+        Result<ObsResponse> response = await _transport.SendAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            SyncOffsetRead(inputName),
+            ct
+        );
+        Result status = ToStatus(response);
+        if (status.IsFailure)
+            return Result.Failure<int>(status.ErrorMessage!, status.ErrorCode!);
+        if (SyncOffsetOf(response.Value) is not { } currentMs)
+            return Result.Failure<int>($"OBS gave no delay for '{inputName}'.", "OBS_ERROR");
+
+        int nextMs = ObsSyncOffsetLimits.Clamp((double)currentMs + changeMs);
+        Result written = await SetInputSyncOffsetAsync(broadcasterId, inputName, nextMs, ct);
+        return written.IsSuccess switch
+        {
+            true => Result.Success(nextMs),
+            false => Result.Failure<int>(written.ErrorMessage!, written.ErrorCode!),
+        };
+    }
+
+    private static ObsRequest SyncOffsetRead(string inputName) =>
+        new(
+            "GetInputAudioSyncOffset",
+            new Dictionary<string, object?> { ["inputName"] = inputName }
+        );
+
+    // Null when OBS refused the read, as it does for an input without audio.
+    private static int? SyncOffsetOf(ObsResponse response)
+    {
+        if (!response.Ok)
+            return null;
+
+        object? raw = response.ResponseData?.GetValueOrDefault("inputAudioSyncOffset");
+        return raw is double milliseconds ? (int)Math.Round(milliseconds) : null;
     }
 
     // ── Filters ─────────────────────────────────────────────────────────────
@@ -627,9 +693,9 @@ public class ObsControlService : IObsControlService
         if (raw.Count == 0)
             return Result.Success<IReadOnlyList<ObsInputDto>>([]);
 
-        // Enrich each input with its live mute + volume so the dashboard mixer opens on real levels — one batch of
-        // GetInputMute/GetInputVolume per input, HaltOnFailure off so a non-audio input (browser/image) that
-        // rejects these simply leaves mute/volume null (that is how the mixer tells audio inputs apart).
+        // Enrich each input with its live mute, volume and delay so the dashboard mixer opens on real values, in one
+        // batch. HaltOnFailure off, so a non-audio input (browser/image) that rejects these reads simply leaves
+        // them null (that is how the mixer tells audio inputs apart).
         List<ObsRequest> probes = [];
         foreach ((string Name, string Kind) input in raw)
         {
@@ -642,6 +708,7 @@ public class ObsControlService : IObsControlService
                     new Dictionary<string, object?> { ["inputName"] = input.Name }
                 )
             );
+            probes.Add(SyncOffsetRead(input.Name));
         }
 
         Result<IReadOnlyList<ObsResponse>> probeBatch = await _transport.SendBatchAsync(
@@ -652,25 +719,30 @@ public class ObsControlService : IObsControlService
         );
         IReadOnlyList<ObsResponse>? probeResults = probeBatch.IsSuccess ? probeBatch.Value : null;
 
+        const int readsPerInput = 3;
         List<ObsInputDto> inputs = [];
         for (int i = 0; i < raw.Count; i++)
         {
             bool? muted = null;
             double? volumeDb = null;
-            if (probeResults is not null && probeResults.Count > (2 * i) + 1)
+            int? syncOffsetMs = null;
+            int first = readsPerInput * i;
+            if (probeResults is not null && probeResults.Count >= first + readsPerInput)
             {
-                ObsResponse muteResp = probeResults[2 * i];
+                ObsResponse muteResp = probeResults[first];
                 if (muteResp.Ok && muteResp.ResponseData?.GetValueOrDefault("inputMuted") is bool m)
                     muted = m;
 
-                ObsResponse volResp = probeResults[(2 * i) + 1];
+                ObsResponse volResp = probeResults[first + 1];
                 if (
                     volResp.Ok
                     && volResp.ResponseData?.GetValueOrDefault("inputVolumeDb") is double db
                 )
                     volumeDb = db;
+
+                syncOffsetMs = SyncOffsetOf(probeResults[first + 2]);
             }
-            inputs.Add(new(raw[i].Name, raw[i].Kind, muted, volumeDb));
+            inputs.Add(new(raw[i].Name, raw[i].Kind, muted, volumeDb, syncOffsetMs));
         }
         return Result.Success<IReadOnlyList<ObsInputDto>>(inputs);
     }
