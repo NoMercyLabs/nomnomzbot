@@ -195,15 +195,11 @@ public sealed class QuoteService : IQuoteService
 
         if (!string.IsNullOrWhiteSpace(search.Term))
         {
-            string term = search.Term.Trim();
-            // Provider-appropriate case-insensitive contains (EF maps to ILIKE on Npgsql, a collation-aware
-            // LIKE elsewhere) over the body and the attribution (quotes.md §1).
+            string term = search.Term.Trim().ToLower();
+            // Both sides lowered: a LIKE is case-sensitive on PostgreSQL (quotes.md §1).
             query = query.Where(q =>
-                EF.Functions.Like(q.Text, $"%{term}%")
-                || (
-                    q.QuotedDisplayName != null
-                    && EF.Functions.Like(q.QuotedDisplayName, $"%{term}%")
-                )
+                q.Text.ToLower().Contains(term)
+                || (q.QuotedDisplayName != null && q.QuotedDisplayName.ToLower().Contains(term))
             );
         }
 
