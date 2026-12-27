@@ -74,7 +74,7 @@ function removeFullscreenApi(): void {
   Reflect.deleteProperty(document.documentElement, 'requestFullscreen');
 }
 
-function mountMenu(): void {
+async function mountMenu(path: string): Promise<void> {
   const router: Router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -89,6 +89,11 @@ function mountMenu(): void {
         component: page,
       },
       {
+        name: 'u:dashboard-commands',
+        path: '/u/:channelName/commands',
+        component: page,
+      },
+      {
         name: 'login',
         path: '/login',
         component: page,
@@ -99,6 +104,8 @@ function mountMenu(): void {
       },
     ],
   });
+
+  await router.push(path);
 
   wrapper = mount(ProfileMenu, {
     attachTo: document.body,
@@ -111,9 +118,15 @@ async function clickTrigger(): Promise<void> {
   await flushPromises();
 }
 
-async function openMenu(): Promise<void> {
-  mountMenu();
+async function openMenu(path = '/settings'): Promise<void> {
+  await mountMenu(path);
   await clickTrigger();
+}
+
+function link(label: string): HTMLAnchorElement | undefined {
+  return [...document.body.querySelectorAll<HTMLAnchorElement>('[role="menu"] a')].find(
+    (anchor) => anchor.textContent?.trim() === label,
+  );
 }
 
 function items(): string[] {
@@ -151,7 +164,7 @@ describe('the account menu', () => {
 
     expect(items()).toEqual([
       'Readability',
-      'Documentation',
+      'Help with this page',
       'Viewer pages',
       'View as moderator',
       'View as viewer',
@@ -176,7 +189,7 @@ describe('the account menu', () => {
 
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       'Readability',
-      'Documentation',
+      'Help with this page',
       'Viewer pages',
       'Platform admin',
     ]);
@@ -214,7 +227,7 @@ describe('the account menu', () => {
 
     expect(items()).toEqual([
       'Readability',
-      'Documentation',
+      'Help with this page',
       'Viewer pages',
       'View as moderator',
       'View as viewer',
@@ -225,17 +238,24 @@ describe('the account menu', () => {
 
   // Stoney 2026-10-29: "i also need to be able to enter a normal user view without a magic button within the streamer
   // or mod dashboard view". The viewer pages are a plain link of the menu; the preview entries swap the identity.
-  it('opens the viewer pages with a plain link, and the documentation in a new tab', async () => {
+  it('opens the viewer pages with a plain link', async () => {
     await openMenu();
 
-    const link = (label: string): HTMLAnchorElement | undefined =>
-      [...document.body.querySelectorAll<HTMLAnchorElement>('[role="menu"] a')].find(
-        (anchor) => anchor.textContent?.trim() === label,
-      );
-
     expect(link('Viewer pages')?.getAttribute('href')).toBe('/me');
-    expect(link('Documentation')?.getAttribute('href')).toBe('https://docs.nomnomz.bot');
-    expect(link('Documentation')?.getAttribute('target')).toBe('_blank');
-    expect(link('Documentation')?.getAttribute('rel')).toContain('noopener');
+  });
+
+  it.each([
+    ['/settings', 'https://docs.nomnomz.bot/reference/settings/readability'],
+    ['/u/streamer/commands', 'https://docs.nomnomz.bot/reference/commands/create-a-command'],
+    ['/admin/tenants', 'https://docs.nomnomz.bot/reference/self-hosting/admin-console'],
+    ['/me', 'https://docs.nomnomz.bot'],
+  ])('opens the docs page of the screen %s in a new tab', async (path, address) => {
+    await openMenu(path);
+
+    const help = link('Help with this page');
+
+    expect(help?.getAttribute('href')).toBe(address);
+    expect(help?.getAttribute('target')).toBe('_blank');
+    expect(help?.getAttribute('rel')).toContain('noopener');
   });
 });
