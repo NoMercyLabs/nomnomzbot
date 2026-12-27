@@ -700,7 +700,7 @@ public class ChannelsController : BaseController
         return ResultResponse(result);
     }
 
-    /// <summary>Reset all channel bot configuration to defaults (clears Configuration entries).</summary>
+    /// <summary>Put the settings that reset-preview lists back to their defaults; everything else stays.</summary>
     [HttpPost("{channelId}/reset")]
     [RequireAction("setup:write")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]

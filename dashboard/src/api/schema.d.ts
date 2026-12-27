@@ -20830,7 +20830,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reset all channel bot configuration to defaults (clears Configuration entries). */
+        /** Put the settings that reset-preview lists back to their defaults; everything else stays. */
         post: {
             parameters: {
                 query?: never;

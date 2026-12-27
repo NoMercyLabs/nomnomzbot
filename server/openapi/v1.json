@@ -24420,7 +24420,7 @@
         "tags": [
           "Channels"
         ],
-        "summary": "Reset all channel bot configuration to defaults (clears Configuration entries).",
+        "summary": "Put the settings that reset-preview lists back to their defaults; everything else stays.",
         "parameters": [
           {
             "name": "channelId",

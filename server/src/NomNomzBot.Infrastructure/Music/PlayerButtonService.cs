@@ -25,7 +25,7 @@ namespace NomNomzBot.Infrastructure.Music;
 public sealed partial class PlayerButtonService(IApplicationDbContext db, IEventBus eventBus)
     : IPlayerButtonService
 {
-    private const string ConfigKey = "music:player-buttons";
+    internal const string ConfigKey = "music:player-buttons";
 
     [GeneratedRegex("^[a-z0-9-]+$")]
     private static partial Regex IconKeyPattern();

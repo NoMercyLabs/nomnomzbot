@@ -23,7 +23,7 @@ namespace NomNomzBot.Infrastructure.Music;
 
 public class MusicConfigService : IMusicConfigService
 {
-    private const string ConfigKey = "music:config";
+    internal const string ConfigKey = "music:config";
 
     private readonly IApplicationDbContext _db;
     private readonly IEventBus _eventBus;
