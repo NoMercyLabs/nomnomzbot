@@ -196,6 +196,17 @@ public sealed class YouTubeAutoShoutoutSchedulerTests
     }
 
     [Fact]
+    public async Task The_broadcasters_own_line_queues_nothing()
+    {
+        Rig rig = await BuildAsync();
+        await rig.ChatAsync("UCfakeHost000000000000", "host");
+        await rig.TickAtAsync(30);
+
+        rig.SentTexts.Should().BeEmpty();
+        rig.Db.ChannelEvents.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Streamer_already_shouted_out_by_hand_this_stream_is_skipped()
     {
         Rig rig = await BuildAsync();

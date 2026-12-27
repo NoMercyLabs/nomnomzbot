@@ -33,6 +33,9 @@ public interface IShoutoutQueue
     /// <summary>The item that runs next, or null when the channel's queue is empty.</summary>
     QueuedShoutout? Peek(Guid broadcasterId);
 
+    /// <summary>A snapshot of everything that waits in this channel's queue, in run order.</summary>
+    IReadOnlyList<QueuedShoutout> Pending(Guid broadcasterId);
+
     /// <summary>Takes the target's item out. False when it is no longer there (cleared meanwhile).</summary>
     bool Remove(Guid broadcasterId, string targetTwitchUserId);
 

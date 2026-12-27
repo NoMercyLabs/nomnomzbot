@@ -609,6 +609,27 @@ public sealed class ShoutoutQueueTests
     }
 
     [Fact]
+    public async Task A_target_behind_a_cooling_head_is_sent_past_it()
+    {
+        Rig rig = await BuildAsync();
+        StampGlobalCooldown(rig);
+        await rig.Action.ExecuteAsync(Manual(), Step(ManualId));
+        await rig.Action.ExecuteAsync(Manual(RaiderId), Step(RaiderId));
+        rig.ChannelCtx.LastShoutoutPerUser[ManualId] = rig.Clock.GetUtcNow();
+
+        rig.Clock.Advance(GlobalCooldown);
+        await rig.Worker.ProcessDueAsync(CancellationToken.None);
+
+        await rig
+            .Chat.Received(1)
+            .SendShoutoutAsync(Channel, RaiderId, Arg.Any<CancellationToken>());
+        await rig
+            .Chat.DidNotReceive()
+            .SendShoutoutAsync(Channel, ManualId, Arg.Any<CancellationToken>());
+        rig.Queue.Pending(Channel).Should().ContainSingle(item => item.Target.Id == ManualId);
+    }
+
+    [Fact]
     public async Task A_queued_shoutout_does_not_run_before_the_global_cooldown_has_passed()
     {
         Rig rig = await BuildAsync();
