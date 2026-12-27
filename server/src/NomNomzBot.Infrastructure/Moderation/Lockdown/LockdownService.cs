@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation.Lockdown;
 
@@ -181,21 +182,27 @@ public sealed class LockdownService : ILockdownService
         if (cached is not null)
             return cached;
 
+        // A lockdown on a linked chat holds the one stream all chats of the streamer share.
+        List<Guid> channels = await ConfigOwner.ChannelsOnStreamAsync(_db, broadcasterId, ct);
         List<WindowSpan> spans = await _db
             .LockdownWindows.IgnoreQueryFilters()
-            .Where(w => w.BroadcasterId == broadcasterId && w.DeletedAt == null)
+            .Where(w => channels.Contains(w.BroadcasterId) && w.DeletedAt == null)
             .Select(w => new WindowSpan(w.Platform, w.Trigger, w.StartedAt, w.ExpiresAt))
             .ToListAsync(ct);
         await _cache.SetAsync(key, spans, SpansLifetime, ct);
         return spans;
     }
 
-    // Every change to a window clears the entry; Redis is shared, so blue and green both see it at once.
+    // Every change to a window clears the entry of each channel on the stream; Redis is shared, so blue and
+    // green both see it at once.
     private async Task ForgetSpansAsync(Guid broadcasterId, CancellationToken ct)
     {
         try
         {
-            await _cache.RemoveAsync(SpansKey(broadcasterId), ct);
+            foreach (
+                Guid channel in await ConfigOwner.ChannelsOnStreamAsync(_db, broadcasterId, ct)
+            )
+                await _cache.RemoveAsync(SpansKey(channel), ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -519,6 +526,10 @@ public sealed class LockdownService : ILockdownService
             false => engaged,
         };
 
+        // Before the platform calls, and at the first try only: a retry has already given the output back.
+        if (leftBehind.Count == 0)
+            await GiveOutputBackAsync(window, ct);
+
         List<LockdownControl> failed = [];
         foreach (EngagedControl control in toRestore)
         {
@@ -546,22 +557,6 @@ public sealed class LockdownService : ILockdownService
         if (failed.Count == 0)
             window.RestoredAt = now;
         await _db.SaveChangesAsync(ct);
-        await ForgetSpansAsync(window.BroadcasterId, ct);
-        // Output is back at the first try, even when a room setting still waits. A window on another
-        // platform can still hold it.
-        if (
-            leftBehind.Count == 0
-            && !await WasOutputSilencedAsync(
-                window.BroadcasterId,
-                LockdownOutput.Widgets,
-                _time.GetUtcNow(),
-                ct
-            )
-        )
-            await TellStreamAsync(
-                window.BroadcasterId,
-                stream => stream.RefreshAsync(window.BroadcasterId, ct)
-            );
 
         if (failed.Count == 0)
             await _events.PublishAsync(
@@ -588,6 +583,27 @@ public sealed class LockdownService : ILockdownService
                 },
                 ct
             );
+    }
+
+    // Saves the end of the window first, because the output check reads it. A window on another platform can
+    // still hold the stream.
+    private async Task GiveOutputBackAsync(LockdownWindowRecord window, CancellationToken ct)
+    {
+        await _db.SaveChangesAsync(ct);
+        await ForgetSpansAsync(window.BroadcasterId, ct);
+        bool isStillHeld = await WasOutputSilencedAsync(
+            window.BroadcasterId,
+            LockdownOutput.Widgets,
+            _time.GetUtcNow(),
+            ct
+        );
+        if (isStillHeld)
+            return;
+
+        await TellStreamAsync(
+            window.BroadcasterId,
+            stream => stream.RefreshAsync(window.BroadcasterId, ct)
+        );
     }
 
     private async Task<Result> TryAsync(Func<Task<Result>> call)

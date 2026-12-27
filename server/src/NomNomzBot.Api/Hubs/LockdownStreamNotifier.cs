@@ -15,6 +15,7 @@ using NomNomzBot.Application.MediaShare.Services;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Infrastructure.MediaShare.Playback;
 using NomNomzBot.Infrastructure.Platform;
 
@@ -26,6 +27,7 @@ namespace NomNomzBot.Api.Hubs;
 internal sealed class LockdownStreamNotifier(
     WidgetNotifier notifier,
     IOverlayAudioLane lane,
+    IMusicDuckScheduler ducks,
     IServiceScopeFactory scopes
 ) : ILockdownStreamNotifier
 {
@@ -38,15 +40,24 @@ internal sealed class LockdownStreamNotifier(
     public async Task ClearAsync(Guid broadcasterId, CancellationToken ct = default)
     {
         await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-        Guid overlayChannelId = await OverlayChannelAsync(scope, broadcasterId, ct);
+        List<Guid> channels = await ConfigOwner.ChannelsOnStreamAsync(
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
+            broadcasterId,
+            ct
+        );
+        Guid overlayChannelId = channels[0];
 
-        lane.Clear(broadcasterId);
-        lane.Clear(overlayChannelId);
         await notifier.RetractAsync(
             overlayChannelId.ToString(),
             new(overlayChannelId, SourceMessageId: null, AuthorUserId: null, ClearReason),
             ct
         );
+        // A line takes its place in the lane, and turns the music down, under the chat it came from.
+        foreach (Guid channelId in channels)
+        {
+            lane.Clear(channelId);
+            await ducks.ReleaseAsync(channelId);
+        }
         await scope
             .ServiceProvider.GetRequiredService<IMediaSharePlaybackService>()
             .HoldForLockdownAsync(overlayChannelId, ct);

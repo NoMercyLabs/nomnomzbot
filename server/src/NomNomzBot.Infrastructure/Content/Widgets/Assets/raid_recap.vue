@@ -277,6 +277,8 @@ const motionQuery = typeof matchMedia === 'function'
   ? matchMedia(REDUCED_MOTION)
   : undefined;
 let hideTimer: number | undefined;
+/** Goes up with each show and each lockdown, so a slow older read knows it is too late. */
+let showCount = 0;
 
 /** An empty or unknown time zone is the time zone of the computer. */
 const zone = computed(() => {
@@ -790,7 +792,14 @@ function hide(): void {
 async function onShow(data: Recap): Promise<void> {
   if (!data) return;
 
-  recap.value = await read(data);
+  showCount += 1;
+
+  const showNumber = showCount;
+  const loaded = await read(data);
+
+  if (showNumber !== showCount) return;
+
+  recap.value = loaded;
   isVisible.value = true;
   window.clearTimeout(hideTimer);
 
@@ -799,6 +808,15 @@ async function onShow(data: Recap): Promise<void> {
     : DEFAULT_HOLD_SECONDS;
 
   hideTimer = window.setTimeout(hide, seconds * 1000);
+}
+
+/** A lockdown started: the recap leaves, also one that is still being read. */
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  if (data?.reason !== 'lockdown') return;
+
+  showCount += 1;
+  window.clearTimeout(hideTimer);
+  hide();
 }
 
 function syncMotion(): void {
@@ -812,6 +830,7 @@ onMounted(() => {
   motionQuery?.addEventListener('change', syncMotion);
   window.addEventListener('resize', refit);
   NomNomz.on('raid_recap.show', onShow);
+  NomNomz.on('retract', onRetract);
 });
 
 onUnmounted(() => {
@@ -819,6 +838,7 @@ onUnmounted(() => {
   motionQuery?.removeEventListener('change', syncMotion);
   window.removeEventListener('resize', refit);
   NomNomz.off('raid_recap.show', onShow);
+  NomNomz.off('retract', onRetract);
 });
 </script>
 

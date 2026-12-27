@@ -138,12 +138,27 @@ function onShow(event: NnzWidgetEventMap['media_pop_show']): void {
   later(() => leave(pop), event.durationMs);
 }
 
+function stopTimers(): void {
+  timers.forEach((timer) => window.clearTimeout(timer));
+  timers.clear();
+}
+
+/** A lockdown started: every pop leaves at once. */
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  if (data?.reason !== 'lockdown') return;
+
+  stopTimers();
+  pops.value = [];
+}
+
 onMounted(() => {
   NomNomz.on('media_pop_show', onShow);
+  NomNomz.on('retract', onRetract);
 });
 
 onUnmounted(() => {
-  timers.forEach((timer) => window.clearTimeout(timer));
+  stopTimers();
+  NomNomz.off('retract', onRetract);
   NomNomz.off('media_pop_show', onShow);
 });
 </script>

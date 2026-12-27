@@ -36,14 +36,23 @@ internal sealed class RecentFollowersSeedProvider(IApplicationDbContext db) : IW
         CancellationToken cancellationToken
     )
     {
-        List<RenderedAlertCapture> newest = await db
+        LockdownHeldTimes held = await LockdownHeldTimes.LoadAsync(
+            db,
+            broadcasterId,
+            cancellationToken
+        );
+        // All of them, not just the count: a name from a lockdown must not cost an older follower a place.
+        List<RenderedAlertCapture> captures = await db
             .RenderedAlertCaptures.AsNoTracking()
             .Where(c => c.BroadcasterId == broadcasterId && c.EventType == FollowEvent)
             .OrderByDescending(c => c.CreatedAt)
             .ThenByDescending(c => c.Id)
-            .Take(Count(widget))
             .ToListAsync(cancellationToken);
 
+        List<RenderedAlertCapture> newest =
+        [
+            .. captures.Where(c => !held.Covers(c.CreatedAt)).Take(Count(widget)),
+        ];
         newest.Reverse();
         return
         [

@@ -105,7 +105,16 @@ const settings = NomNomz.defineSettings({
   }),
 });
 
-const followers = ref<string[]>([]);
+interface Follower {
+  name: string;
+  /** When the follow happened, in milliseconds since 1970. */
+  cameInAt: number;
+}
+
+/** A raid comes in before its lockdown starts. The bot leaves out the same minute after a reload. */
+const RAID_LEAD_MS = 60_000;
+
+const followers = ref<Follower[]>([]);
 
 const shown = computed(() => followers.value.slice(0, Math.max(1, settings.count)));
 const emptyRows = computed(() => Math.max(0, settings.count - Math.max(1, shown.value.length)));
@@ -116,14 +125,30 @@ function onFollow(follow: NnzWidgetEventMap['follow'], _type: string, meta?: Nnz
 
   if (meta?.test || !name) return;
 
-  followers.value = [name, ...followers.value.filter((other) => other !== name)];
+  const cameInAt = meta?.occurredAt
+    ? Date.parse(meta.occurredAt)
+    : Date.now();
+  const others = followers.value.filter((other) => other.name !== name);
+
+  followers.value = [{ name, cameInAt }, ...others];
+}
+
+/** A lockdown started: the names of the last minute can be from the raid, so they go. Older ones stay. */
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  if (data?.reason !== 'lockdown') return;
+
+  const raidStart = Date.now() - RAID_LEAD_MS;
+
+  followers.value = followers.value.filter((follower) => follower.cameInAt < raidStart);
 }
 
 onMounted(() => {
   NomNomz.on('follow', onFollow);
+  NomNomz.on('retract', onRetract);
 });
 
 onUnmounted(() => {
+  NomNomz.off('retract', onRetract);
   NomNomz.off('follow', onFollow);
 });
 </script>
@@ -132,7 +157,7 @@ onUnmounted(() => {
   <div class="nnz-widget nnz-card nnz-placed panel" :data-anchor="settings.anchor">
     <div class="nnz-chip">{{ settings.title }}</div>
     <div>
-      <div v-for="(name, i) in shown" :key="name" class="nnz-row" :class="{ 'is-first': i === 0 }">
+      <div v-for="({ name }, i) in shown" :key="name" class="nnz-row" :class="{ 'is-first': i === 0 }">
         <span class="nnz-num">{{ i + 1 }}</span>
         <span class="nnz-grow">{{ name }}</span>
       </div>

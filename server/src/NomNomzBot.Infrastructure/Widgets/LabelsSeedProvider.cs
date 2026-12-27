@@ -189,24 +189,29 @@ internal sealed class LabelsSeedProvider(
         return [.. board.Select(c => Frame("cheer", c))];
     }
 
-    private Task<ChannelEvent?> NewestAsync(
+    // A name from a lockdown stays off the label, so the newest one outside it is shown.
+    private async Task<ChannelEvent?> NewestAsync(
         Guid broadcasterId,
         string[] types,
         CancellationToken cancellationToken
-    ) =>
-        db
+    )
+    {
+        LockdownHeldTimes held = await LockdownHeldTimes.LoadAsync(
+            db,
+            broadcasterId,
+            cancellationToken
+        );
+        IAsyncEnumerable<ChannelEvent> newestFirst = db
             .ChannelEvents.AsNoTracking()
             .Where(e => e.ChannelId == broadcasterId && types.Contains(e.Type))
-            // A name from inside a lockdown stays off the label, so the newest one outside it is shown.
-            .Where(e =>
-                !db.LockdownWindows.Any(window =>
-                    window.BroadcasterId == broadcasterId
-                    && window.StartedAt <= e.CreatedAt
-                    && window.ExpiresAt > e.CreatedAt
-                )
-            )
             .OrderByDescending(e => e.CreatedAt)
-            .FirstOrDefaultAsync(cancellationToken);
+            .AsAsyncEnumerable();
+        await foreach (ChannelEvent row in newestFirst.WithCancellation(cancellationToken))
+            if (!held.Covers(row.CreatedAt))
+                return row;
+
+        return null;
+    }
 
     private static JsonElement? ReadVariables(ChannelEvent row)
     {

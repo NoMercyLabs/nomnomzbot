@@ -175,11 +175,21 @@ async function onPlay(clip: ClipPlay): Promise<void> {
   }
 }
 
+/** A lockdown started: the clip stops, also one that still loads. */
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  if (data?.reason !== 'lockdown') return;
+
+  playCount += 1;
+  hide();
+}
+
 onMounted(() => {
   NomNomz.on('shoutout_clip_play', onPlay);
+  NomNomz.on('retract', onRetract);
 });
 
 onUnmounted(() => {
+  NomNomz.off('retract', onRetract);
   NomNomz.off('shoutout_clip_play', onPlay);
 });
 </script>

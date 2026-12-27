@@ -128,12 +128,22 @@ function onSpeak(speech: NnzWidgetEventMap['tts_speak']): void {
   hideTimer = window.setTimeout(hide, Number(speech.durationMs) || readTime());
 }
 
+/** A lockdown started: the audio stops, so its caption goes too. */
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  if (data?.reason !== 'lockdown') return;
+
+  window.clearTimeout(hideTimer);
+  hide();
+}
+
 onMounted(() => {
   NomNomz.on('tts_speak', onSpeak);
+  NomNomz.on('retract', onRetract);
 });
 
 onUnmounted(() => {
   window.clearTimeout(hideTimer);
+  NomNomz.off('retract', onRetract);
   NomNomz.off('tts_speak', onSpeak);
 });
 </script>
