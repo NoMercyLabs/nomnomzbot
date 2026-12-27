@@ -9,8 +9,8 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The list above the send box while a word is being completed. It has its own place under the feed, so it covers no
-// chat line. A press keeps the cursor in the box.
+// The list above the send box while a word is being completed. It floats over the feed, so the chat stays where it is
+// (Stoney 2026-12-27: "the whole chat is pushed away when opening this"). A press keeps the cursor in the box.
 import { watch } from 'vue';
 
 import LiveChannelRow from '@/components/layout/LiveChannelRow.vue';
@@ -38,7 +38,7 @@ watch(() => props.suggestions[props.active]?.insert, () => {
     data-suggestions
     role="listbox"
     :aria-label="$t('dashboard.chat.composer.suggestions')"
-    class="w-full sm:w-80 max-h-[min(--spacing(77),40dvh)] overflow-y-auto rounded-md border border-input bg-popover p-1 text-popover-foreground"
+    class="absolute inset-s-0 bottom-full z-20 mb-2 w-full sm:w-80 max-h-[min(--spacing(77),40dvh)] overflow-y-auto rounded-md border border-input bg-popover p-1 text-popover-foreground shadow-md"
   >
     <!-- Keyed by place: two providers may hold the same emote code, and equal keys leave old rows behind. -->
     <li

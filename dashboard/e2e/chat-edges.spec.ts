@@ -145,12 +145,24 @@ for (const width of WIDE) {
 }
 
 for (const width of WIDTHS) {
-  test(`chat ${width}px: the suggestion list covers no chat line`, async ({ page }) => {
+  // Stoney 2026-12-27: "the whole chat is pushed away when opening this".
+  test(`chat ${width}px: the suggestion list opens over the chat and moves nothing`, async ({ page }) => {
     await open(page, width);
-    await page.locator('[data-composer]').pressSequentially('/ti');
-    await page.locator('[data-suggestions]').waitFor();
+    const list = page.locator('[data-suggestions]');
+    const field = page.locator('[data-composer-box]');
+    const parts = [page.locator('[data-virtual-scroll]'), page.locator('[data-line-id]').last(), field];
+    const places = () => Promise.all(parts.map((part) => part.boundingBox()));
+    const before = await places();
 
-    await expect.poll(() => page.evaluate(coveredWords, '[data-suggestions]')).toEqual([]);
+    await page.locator('[data-composer]').pressSequentially('!');
+    await list.waitFor();
+
+    expect(await places()).toEqual(before);
+    await expect(list).toBeInViewport({ ratio: 1 });
+
+    const [box, below] = await Promise.all([list.boundingBox(), field.boundingBox()]);
+
+    expect(box!.y + box!.height).toBeLessThanOrEqual(below!.y);
   });
 
   test(`chat ${width}px: no line is cut under the header`, async ({ page }) => {
