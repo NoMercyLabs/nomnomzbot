@@ -702,12 +702,12 @@ public partial class CommunityController : BaseController
                     new(After: cursor, PageSize: request.Take),
                     ct
                 );
-            IReadOnlyList<TwitchBroadcasterSubscription> subs = subPage.IsSuccess switch
-            {
-                true => subPage.Value.Items,
-                false => [],
-            };
-            string? subNextCursor = subPage.IsSuccess ? subPage.Value.NextCursor : null;
+            // A Twitch failure is an error the dashboard can retry, never a list with nobody in it.
+            if (subPage.IsFailure)
+                return ResultResponse(subPage);
+
+            IReadOnlyList<TwitchBroadcasterSubscription> subs = subPage.Value.Items;
+            string? subNextCursor = subPage.Value.NextCursor;
             PeopleHere subscribers = await LoadTwitchPeopleAsync(
                 broadcasterId,
                 subs.Select(s => s.UserId),
@@ -736,13 +736,13 @@ public partial class CommunityController : BaseController
                     HasMore = subNextCursor is not null,
                     NextPage = subNextCursor is not null ? request.Page + 1 : null,
                     NextCursor = subNextCursor,
-                    Total = subPage.IsSuccess ? subPage.Value.Total : 0,
+                    Total = subPage.Value.Total,
                 }
             );
         }
 
         // Followers tab: cursor-based pagination directly from Twitch (the sub-client resolves the tenant
-        // Guid → Twitch id internally; a missing token / scope degrades to an empty page).
+        // Guid → Twitch id internally).
         if (string.Equals(role, "follower", StringComparison.OrdinalIgnoreCase))
         {
             Result<TwitchPage<TwitchChannelFollower>> followerPage =
@@ -751,13 +751,12 @@ public partial class CommunityController : BaseController
                     new(After: cursor, PageSize: request.Take),
                     ct
                 );
-            IReadOnlyList<TwitchChannelFollower> followers = followerPage.IsSuccess switch
-            {
-                true => followerPage.Value.Items,
-                false => [],
-            };
-            string? nextCursor = followerPage.IsSuccess ? followerPage.Value.NextCursor : null;
-            int total = followerPage.IsSuccess ? followerPage.Value.Total : 0;
+            if (followerPage.IsFailure)
+                return ResultResponse(followerPage);
+
+            IReadOnlyList<TwitchChannelFollower> followers = followerPage.Value.Items;
+            string? nextCursor = followerPage.Value.NextCursor;
+            int total = followerPage.Value.Total;
 
             PeopleHere followingPeople = await LoadTwitchPeopleAsync(
                 broadcasterId,
@@ -809,8 +808,11 @@ public partial class CommunityController : BaseController
                     ct
                 ),
             };
-            IReadOnlyList<TwitchVip> pagedVips = vipPage.IsSuccess ? vipPage.Value.Items : [];
-            string? vipNextCursor = vipPage.IsSuccess ? vipPage.Value.NextCursor : null;
+            if (vipPage.IsFailure)
+                return ResultResponse(vipPage);
+
+            IReadOnlyList<TwitchVip> pagedVips = vipPage.Value.Items;
+            string? vipNextCursor = vipPage.Value.NextCursor;
             int vipTotal = await CountVipsAsync(broadcasterId, ct);
 
             PeopleHere vips = await LoadTwitchPeopleAsync(

@@ -975,6 +975,13 @@ describe('PeopleView', () => {
     );
   });
 
+  it('says nobody matches a search miss on the Subscribers tab, not that Twitch lists none', async () => {
+    await open('/app/people?view=subscriber');
+    await typeSearch('zzz');
+
+    expect(text()).toContain('Nobody matches "zzz".');
+  });
+
   it('opens the Subscribers tab on the people Twitch lists and marks a gifted sub without naming the gifter in the row', async () => {
     listAnswer = (role) =>
       role === 'subscriber'

@@ -29,6 +29,7 @@ import {
 } from '@/api/community';
 import { useShoutout, useTimeout, useUnban, useViewerProfile } from '@/api/people';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
 import ProfileHeader, { type ProfilePreview } from '@/components/layout/profile/ProfileHeader.vue';
@@ -365,7 +366,18 @@ async function banNow(): Promise<void> {
         <!-- minmax(0,1fr): one long chat link in a panel stretched every panel in the shared cell past the edge. -->
         <div class="grid flex-1 grid-cols-[minmax(0,1fr)] px-6 py-4" :class="[inner, scroll]">
           <TabsContent value="overview" force-mount :class="PANEL_CLASS">
+            <!-- A failed read is not "nothing stored": it says so and offers a retry. -->
+            <InlineNotice
+              v-if="viewer.isError.value"
+              data-profile-read-error
+              tone="error"
+              compact
+              :on-retry="() => void viewer.refetch()"
+            >
+              {{ $t("profile.error") }}
+            </InlineNotice>
             <ProfileOverview
+              v-else
               :platform="who.platform"
               :profile="viewerProfile"
               :pending="viewer.isPending.value"

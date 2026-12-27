@@ -809,6 +809,26 @@ public sealed class CommunityControllerTests
         );
 
     [Fact]
+    public async Task ListMembers_subscriber_role_answers_an_error_when_twitch_cannot_answer()
+    {
+        // Build's default subscriptions fake fails with "no token".
+        CommunityController controller = Build(
+            CommunityControllerTestDbContext.New(),
+            Substitute.For<ITwitchChannelsApi>()
+        );
+
+        IActionResult result = await controller.ListMembers(
+            Broadcaster.ToString(),
+            new() { Take = 25 },
+            role: "subscriber",
+            cursor: null,
+            CancellationToken.None
+        );
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().BeGreaterThan(399);
+    }
+
+    [Fact]
     public async Task ListMembers_subscriber_role_lists_twitch_subscribers_with_gifted_flag_and_gifter()
     {
         CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();

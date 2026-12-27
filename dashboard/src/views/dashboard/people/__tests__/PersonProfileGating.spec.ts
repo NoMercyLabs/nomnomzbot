@@ -28,6 +28,7 @@ const held = vi.hoisted(() => ({
   platform: 'twitch',
   // The platform of the open channel; undefined is a channel list that did not say it.
   channel: 'twitch' as string | undefined,
+  profileFails: false,
 }));
 
 const member = () =>
@@ -72,18 +73,26 @@ vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
     // The voice read answers 404: this person speaks with the channel voice.
-    GET: async (path: string) =>
-      path.endsWith('/voice')
-        ? {
-            data: undefined,
-            response: { status: 404, ok: false },
-          }
-        : {
-            data: { data: path.endsWith('/community/{userId}')
-              ? member()
-              : null },
-            response: { status: 200, ok: true },
-          },
+    GET: async (path: string) => {
+      if (path.endsWith('/voice'))
+        return {
+          data: undefined,
+          response: { status: 404, ok: false },
+        };
+
+      if (held.profileFails && path.endsWith('/profile'))
+        return {
+          error: { message: 'The bot could not answer.' },
+          response: { status: 500, ok: false },
+        };
+
+      return {
+        data: { data: path.endsWith('/community/{userId}')
+          ? member()
+          : null },
+        response: { status: 200, ok: true },
+      };
+    },
   },
 }));
 
@@ -94,6 +103,7 @@ beforeEach(() => {
   held.banned = false;
   held.platform = 'twitch';
   held.channel = 'twitch';
+  held.profileFails = false;
   setActivePinia(createPinia());
   i18n.global.mergeLocaleMessage('en', en);
 
@@ -274,6 +284,17 @@ describe('The profile on the People page in a short window', () => {
 // Stage C 2026-10-19: with no stored profile yet (still loading, or none) the Overview panel was an empty box
 // under the tab strip. It now says what it waits for or why it is empty.
 describe('The Overview tab without a stored profile', () => {
+  it('shows a failed profile read as an error to retry, not as nothing stored', async () => {
+    held.profileFails = true;
+    const view = await open([]);
+
+    expect(view.find('[data-profile-read-error]').text()).toContain(
+      i18n.global.t('common.flow.retry'),
+    );
+
+    expect(view.find('[data-profile-overview-empty]').exists()).toBe(false);
+  });
+
   it('says so instead of leaving an empty panel', async () => {
     const view = await open([]);
     const panel = view.get('[data-slot="profile-overview"]');
