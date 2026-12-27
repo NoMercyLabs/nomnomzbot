@@ -265,7 +265,10 @@ public sealed class ObsControlServiceTests
             {
                 "GetInputAudioSyncOffset" => new(
                     true,
-                    new Dictionary<string, object?> { ["inputAudioSyncOffset"] = (double)currentMs },
+                    new Dictionary<string, object?>
+                    {
+                        ["inputAudioSyncOffset"] = (double)currentMs,
+                    },
                     null
                 ),
                 _ => new(true, null, null),

@@ -524,6 +524,7 @@
             "play_tts": "spreek, voorlezen, tts, stem",
             "tts_playback": "spraak stoppen, tts stoppen, tts dempen, tts hervatten, spraak overslaan",
             "shoutout": "shout, so, promoot, geef een shoutout",
+            "obs_input_sync": "audio sync, lipsync, geluid loopt niet gelijk, geluid vertragen",
             "start_raid": "raid, kijkers sturen",
             "cancel_raid": "raid stoppen, unraid",
             "run_ad": "reclame, reclameblok, advertentie",

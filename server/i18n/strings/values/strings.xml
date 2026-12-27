@@ -3095,6 +3095,14 @@
     <string name="pipelines_block_obs_filter">OBS: turn filter on or off</string>
     <string name="pipelines_block_obs_input_mute">OBS: mute input</string>
     <string name="pipelines_block_obs_input_volume">OBS: set input volume</string>
+    <string name="pipelines_block_obs_input_sync">OBS: set sound delay</string>
+    <string name="pipelines_field_delay_ms">Delay (ms)</string>
+    <string name="pipelines_option_set">Set</string>
+    <string name="pipelines_option_subtract">Subtract</string>
+    <string name="pipeline_obs_input_sync_description">Set or change the sound delay of an OBS audio input</string>
+    <string name="pipeline_obs_input_sync_input_help">The audio input whose sound comes too early or too late.</string>
+    <string name="pipeline_obs_input_sync_mode_help">Set gives the input exactly this delay. Add makes the sound later than it is now. Subtract makes it earlier.</string>
+    <string name="pipeline_obs_input_sync_delay_ms_help">Milliseconds; 1000 is one second. OBS takes -950 to 20000, and the step stops at those limits. Above 0 plays the sound later, below 0 plays it earlier.</string>
     <string name="pipelines_block_obs_media">OBS: control media source</string>
     <string name="pipelines_block_obs_refresh_browser">OBS: refresh browser source</string>
     <string name="pipelines_block_obs_hotkey">OBS: press hotkey</string>

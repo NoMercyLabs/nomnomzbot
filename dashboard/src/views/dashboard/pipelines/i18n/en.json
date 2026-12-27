@@ -524,6 +524,7 @@
             "play_tts": "speak, read aloud, tts, voice",
             "tts_playback": "stop speech, stop tts, mute tts, resume tts, skip speech",
             "shoutout": "shout, so, promote, give a shoutout",
+            "obs_input_sync": "audio sync, sync offset, desync, lip sync, audio delay",
             "start_raid": "raid, send viewers",
             "cancel_raid": "stop raid, unraid",
             "run_ad": "commercial, ad break, start ad",
