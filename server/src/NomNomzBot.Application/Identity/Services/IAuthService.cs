@@ -58,13 +58,16 @@ public interface IAuthService
     /// except when the sign-in started from a live session of the SAME person on a channel
     /// (<paramref name="arrivingUserId"/> equals the Twitch account that signed in): then it keeps that
     /// <paramref name="arrivingChannelId"/>. A session of another person never lends its channel.
+    /// With <see cref="TwitchLoginRole.Person"/> it stores no token, and the owner of an onboarded Twitch
+    /// channel gets a session on that channel.
     /// </summary>
     Task<Result<AuthResultDto>> HandleTwitchViewerCallbackAsync(
         OAuthCallbackDto callback,
         AuthContextDto context,
         CancellationToken cancellationToken = default,
         Guid? arrivingUserId = null,
-        Guid? arrivingChannelId = null
+        Guid? arrivingChannelId = null,
+        TwitchLoginRole role = TwitchLoginRole.Viewer
     );
 
     // ── Device Code Flow login (no client secret) ────────────────────────────
@@ -73,9 +76,10 @@ public interface IAuthService
     // operator approves (or it expires). On approval the streamer poll opens a session exactly like the
     // callback path; the bot poll vaults the shared-bot tokens.
 
-    /// <summary>Begin a streamer device login: mint a user/device code for the streamer login scopes.</summary>
+    /// <summary>Begin a device login: mint a user/device code for the login scopes of <paramref name="role"/>.</summary>
     Task<Result<DeviceCodeStartDto>> StartTwitchDeviceLoginAsync(
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        TwitchLoginRole role = TwitchLoginRole.Broadcaster
     );
 
     /// <summary>
@@ -91,13 +95,15 @@ public interface IAuthService
     );
 
     /// <summary>
-    /// Poll a streamer device login once. On <c>authorized</c> the tokens are vaulted, the user/channel are
-    /// upserted, and a session is opened — the result carries the auth tokens; otherwise just the poll status.
+    /// Poll a device login once. On <c>authorized</c> a session is opened and the result carries the auth
+    /// tokens; otherwise just the poll status. A broadcaster login vaults the tokens and upserts the channel;
+    /// every other <paramref name="role"/> does what its browser callback does.
     /// </summary>
     Task<Result<DeviceLoginPollDto>> PollTwitchDeviceLoginAsync(
         string deviceCode,
         AuthContextDto context,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        TwitchLoginRole role = TwitchLoginRole.Broadcaster
     );
 
     /// <summary>Begin a bot-account device login: mint a user/device code for the bot chat scopes.</summary>

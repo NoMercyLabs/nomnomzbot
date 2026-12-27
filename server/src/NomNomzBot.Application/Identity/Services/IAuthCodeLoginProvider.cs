@@ -36,7 +36,7 @@ public interface IAuthCodeLoginProvider
 
     /// <summary>
     /// Exchange the returned authorization code (proving possession via <paramref name="codeVerifier"/>) for
-    /// tokens, vault them as a user-level login connection, and surface the proven identity.
+    /// tokens and surface the proven identity.
     /// </summary>
     Task<Result<ExternalIdentityProof>> ExchangeCodeAsync(
         string code,

@@ -11,6 +11,7 @@
 
 using System.Security.Cryptography;
 using NomNomzBot.Application.Abstractions.Caching;
+using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 
 namespace NomNomzBot.Infrastructure.Identity;
@@ -28,6 +29,10 @@ public sealed class TwitchOAuthStateService : ITwitchOAuthStateService
     // A login handed to another dashboard origin is redeemed by that page's first script run, seconds later.
     private const string HandoffPrefix = "auth:web:handoff:";
     private static readonly TimeSpan HandoffTtl = TimeSpan.FromSeconds(60);
+
+    // Twitch keeps a device code for 30 minutes.
+    private const string DeviceRolePrefix = "twitch:device:role:";
+    private static readonly TimeSpan DeviceRoleTtl = TimeSpan.FromMinutes(35);
 
     private readonly ICacheService _cache;
 
@@ -54,6 +59,19 @@ public sealed class TwitchOAuthStateService : ITwitchOAuthStateService
             await _cache.RemoveAsync(key, ct); // single-use
         return state;
     }
+
+    public Task RememberDeviceRoleAsync(
+        string deviceCode,
+        TwitchLoginRole role,
+        CancellationToken ct = default
+    ) => _cache.SetAsync(DeviceRolePrefix + deviceCode, new DeviceRole(role), DeviceRoleTtl, ct);
+
+    public async Task<TwitchLoginRole?> FindDeviceRoleAsync(
+        string deviceCode,
+        CancellationToken ct = default
+    ) => (await _cache.GetAsync<DeviceRole>(DeviceRolePrefix + deviceCode, ct))?.Role;
+
+    private sealed record DeviceRole(TwitchLoginRole Role);
 
     public async Task<string> IssueLoginHandoffAsync(
         WebLoginHandoff handoff,

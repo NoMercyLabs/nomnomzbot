@@ -22,10 +22,9 @@ namespace NomNomzBot.Infrastructure.Identity.Login;
 
 /// <summary>
 /// The Kick auth-code + PKCE login provider (platform-identity §10.3): builds Kick's authorize URL with an
-/// S256 challenge, exchanges the returned code (proving possession via the verifier) for tokens, then proves
-/// the Kick identity from <c>GET /public/v1/users</c> after vaulting the issued tokens through
-/// <see cref="IIntegrationTokenVault"/>. Dispatched by the generic <c>auth/kick/authorize</c> +
-/// <c>auth/kick/callback</c> routes like every non-device provider.
+/// S256 challenge, exchanges the returned code (proving possession via the verifier), then proves the Kick
+/// identity from <c>GET /public/v1/users</c> and drops the token: a sign-in reads nothing later. Dispatched by
+/// the generic <c>auth/kick/authorize</c> + <c>auth/kick/callback</c> routes like every non-device provider.
 /// </summary>
 public sealed class KickLoginProvider : IAuthCodeLoginProvider
 {
@@ -37,20 +36,14 @@ public sealed class KickLoginProvider : IAuthCodeLoginProvider
 
     private readonly HttpClient _http;
     private readonly ISystemCredentialsProvider _credentials;
-    private readonly IIntegrationTokenVault _vault;
-    private readonly TimeProvider _clock;
 
     public KickLoginProvider(
         IHttpClientFactory httpClientFactory,
-        ISystemCredentialsProvider credentials,
-        IIntegrationTokenVault vault,
-        TimeProvider clock
+        ISystemCredentialsProvider credentials
     )
     {
         _http = httpClientFactory.CreateClient("integration-oauth");
         _credentials = credentials;
-        _vault = vault;
-        _clock = clock;
     }
 
     public string Key => AuthEnums.LoginProvider.Kick;
@@ -69,23 +62,16 @@ public sealed class KickLoginProvider : IAuthCodeLoginProvider
         if (clientId is null)
             return Result.Failure<Uri>("Kick login is not configured.", "SERVICE_UNAVAILABLE");
 
-        Dictionary<string, string> parameters = new()
-        {
-            ["client_id"] = clientId,
-            ["redirect_uri"] = redirectUri,
-            ["response_type"] = "code",
-            ["scope"] = string.Join(' ', LoginScopes),
-            ["state"] = state,
-            ["code_challenge"] = codeChallenge,
-            ["code_challenge_method"] = "S256",
-        };
-        string query = string.Join(
-            '&',
-            parameters.Select(pair =>
-                $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value)}"
+        return Result.Success(
+            PkceAuthorizeUrl.Build(
+                AuthorizeEndpoint,
+                clientId,
+                redirectUri,
+                LoginScopes,
+                state,
+                codeChallenge
             )
         );
-        return Result.Success(new Uri($"{AuthorizeEndpoint}?{query}"));
     }
 
     public async Task<Result<ExternalIdentityProof>> ExchangeCodeAsync(
@@ -146,37 +132,6 @@ public sealed class KickLoginProvider : IAuthCodeLoginProvider
         string providerUserId = identity.UserId.Value.ToString(CultureInfo.InvariantCulture);
         string username = identity.Name ?? providerUserId;
 
-        Result<IntegrationConnectionDto> connection = await _vault.UpsertConnectionAsync(
-            new(
-                BroadcasterId: null,
-                Provider: AuthEnums.LoginProvider.Kick,
-                ProviderAccountId: providerUserId,
-                ProviderAccountName: identity.Name,
-                Scopes: LoginScopes,
-                ClientId: app.ClientId,
-                IsByok: false,
-                ConnectedByUserId: null,
-                SettingsJson: null
-            ),
-            cancellationToken
-        );
-        if (connection.IsFailure)
-            return connection.WithValue<ExternalIdentityProof>(null!);
-
-        Result store = await _vault.StoreTokensAsync(
-            connection.Value.Id,
-            new(
-                token.AccessToken,
-                token.RefreshToken,
-                AppToken: null,
-                AccessExpiresAt: _clock.GetUtcNow().UtcDateTime.AddSeconds(token.ExpiresIn)
-            ),
-            LoginScopes,
-            cancellationToken
-        );
-        if (store.IsFailure)
-            return store.WithValue<ExternalIdentityProof>(null!);
-
         return Result.Success(
             new ExternalIdentityProof(
                 AuthEnums.LoginProvider.Kick,
@@ -184,7 +139,7 @@ public sealed class KickLoginProvider : IAuthCodeLoginProvider
                 username,
                 identity.Name,
                 identity.ProfilePicture,
-                connection.Value.Id
+                ConnectionId: null
             )
         );
     }
@@ -210,12 +165,6 @@ public sealed class KickLoginProvider : IAuthCodeLoginProvider
     {
         [JsonPropertyName("access_token")]
         public string? AccessToken { get; set; }
-
-        [JsonPropertyName("refresh_token")]
-        public string? RefreshToken { get; set; }
-
-        [JsonPropertyName("expires_in")]
-        public int ExpiresIn { get; set; }
     }
 
     private sealed class UsersResponse

@@ -39,6 +39,16 @@ public interface ITwitchOAuthStateService
 
     /// <summary>Looks up and removes (single-use) the login held under <paramref name="code"/>; null when absent, used, or expired.</summary>
     Task<WebLoginHandoff?> ConsumeLoginHandoffAsync(string? code, CancellationToken ct = default);
+
+    /// <summary>Remembers the role a device sign-in started with, as long as Twitch keeps the code alive.</summary>
+    Task RememberDeviceRoleAsync(
+        string deviceCode,
+        TwitchLoginRole role,
+        CancellationToken ct = default
+    );
+
+    /// <summary>The role remembered for <paramref name="deviceCode"/>; null when it started without one.</summary>
+    Task<TwitchLoginRole?> FindDeviceRoleAsync(string deviceCode, CancellationToken ct = default);
 }
 
 /// <summary>

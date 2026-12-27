@@ -12,7 +12,6 @@
 using System.Net;
 using System.Text;
 using FluentAssertions;
-using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
@@ -26,14 +25,10 @@ namespace NomNomzBot.Infrastructure.Tests.Identity;
 /// <summary>
 /// Behavioural proof for <see cref="KickLoginProvider"/> (platform-identity §10.3): the authorize URL carries the
 /// resolved client id, the caller's state, and the PKCE S256 challenge; a code exchange parses Kick's token +
-/// <c>/public/v1/users</c> envelope, proves the identity, and vaults the issued tokens before returning the
-/// <see cref="ExternalIdentityProof"/>.
+/// <c>/public/v1/users</c> envelope, and proves the identity as an <see cref="ExternalIdentityProof"/>.
 /// </summary>
 public sealed class KickLoginProviderTests
 {
-    private static readonly DateTimeOffset FixedNow = new(2026, 7, 9, 12, 0, 0, TimeSpan.Zero);
-    private static readonly Guid ConnectionId = Guid.Parse("0192a000-0000-7000-8000-00000000cc01");
-
     private const string RedirectUri = "https://api.nomnomz.bot/api/v1/auth/kick/callback";
 
     private const string TokenJson =
@@ -46,7 +41,7 @@ public sealed class KickLoginProviderTests
     public async Task BuildAuthorizeUrlAsync_carries_the_client_id_state_and_pkce_challenge()
     {
         StubHandler handler = new();
-        KickLoginProvider provider = Build(handler, out _);
+        KickLoginProvider provider = Build(handler);
 
         Result<Uri> result = await provider.BuildAuthorizeUrlAsync(
             state: "state-xyz",
@@ -67,12 +62,12 @@ public sealed class KickLoginProviderTests
     }
 
     [Fact]
-    public async Task ExchangeCodeAsync_when_approved_proves_the_identity_and_vaults_the_tokens()
+    public async Task ExchangeCodeAsync_when_approved_proves_the_identity_and_stores_no_token()
     {
         StubHandler handler = new();
         handler.When(TokenEndpoint, HttpStatusCode.OK, TokenJson);
         handler.When(UserInfoEndpoint, HttpStatusCode.OK, UsersJson);
-        KickLoginProvider provider = Build(handler, out IIntegrationTokenVault vault);
+        KickLoginProvider provider = Build(handler);
 
         Result<ExternalIdentityProof> result = await provider.ExchangeCodeAsync(
             code: "auth-code-1",
@@ -87,21 +82,7 @@ public sealed class KickLoginProviderTests
         proof.Username.Should().Be("kickstreamer");
         proof.DisplayName.Should().Be("kickstreamer");
         proof.AvatarUrl.Should().Be("https://cdn.kick/p.png");
-        proof.ConnectionId.Should().Be(ConnectionId);
-
-        // The issued access token is sealed into the vaulted connection with the login scope set + expiry.
-        await vault
-            .Received(1)
-            .StoreTokensAsync(
-                ConnectionId,
-                Arg.Is<StoreTokensDto>(t =>
-                    t.AccessToken == "kick-access"
-                    && t.RefreshToken == "kick-refresh"
-                    && t.AccessExpiresAt == FixedNow.UtcDateTime.AddSeconds(3600)
-                ),
-                Arg.Is<IReadOnlyList<string>>(s => s.Contains("user:read")),
-                Arg.Any<CancellationToken>()
-            );
+        proof.ConnectionId.Should().BeNull();
 
         // The identity call carried the freshly issued bearer token.
         handler.LastAuthorization(UserInfoEndpoint).Should().Be("Bearer kick-access");
@@ -112,7 +93,7 @@ public sealed class KickLoginProviderTests
     private const string TokenEndpoint = "https://id.kick.com/oauth/token";
     private const string UserInfoEndpoint = "https://api.kick.com/public/v1/users";
 
-    private static KickLoginProvider Build(StubHandler handler, out IIntegrationTokenVault vault)
+    private static KickLoginProvider Build(StubHandler handler)
     {
         ISystemCredentialsProvider credentials = Substitute.For<ISystemCredentialsProvider>();
         credentials
@@ -122,41 +103,7 @@ public sealed class KickLoginProviderTests
             .GetAsync(AuthEnums.LoginProvider.Kick, Arg.Any<CancellationToken>())
             .Returns(new SystemAppCredentials("kick-client-id", "kick-client-secret"));
 
-        vault = Substitute.For<IIntegrationTokenVault>();
-        vault
-            .UpsertConnectionAsync(Arg.Any<UpsertConnectionDto>(), Arg.Any<CancellationToken>())
-            .Returns(
-                Result.Success(
-                    new IntegrationConnectionDto(
-                        Id: ConnectionId,
-                        BroadcasterId: null,
-                        Provider: AuthEnums.LoginProvider.Kick,
-                        ProviderAccountId: "778",
-                        ProviderAccountName: "kickstreamer",
-                        Status: AuthEnums.IntegrationStatus.Connected,
-                        Scopes: ["user:read"],
-                        IsByok: false,
-                        ConnectedAt: FixedNow.UtcDateTime,
-                        LastRefreshedAt: null,
-                        ConsecutiveFailureCount: 0
-                    )
-                )
-            );
-        vault
-            .StoreTokensAsync(
-                Arg.Any<Guid>(),
-                Arg.Any<StoreTokensDto>(),
-                Arg.Any<IReadOnlyList<string>?>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(Result.Success());
-
-        return new(
-            new SingleClientFactory(handler),
-            credentials,
-            vault,
-            new FakeTimeProvider(FixedNow)
-        );
+        return new(new SingleClientFactory(handler), credentials);
     }
 
     /// <summary>Routes each request to the canned response registered for its endpoint, recording what was sent.</summary>

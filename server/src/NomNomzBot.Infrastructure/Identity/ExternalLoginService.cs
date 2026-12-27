@@ -62,7 +62,7 @@ public sealed class ExternalLoginService : IExternalLoginService
         Guid userId = resolved.Value;
 
         // 2. Enrich the identity (real profile + the vaulted login connection).
-        await PrimaryIdentityWriter.EnsureAsync(
+        UserIdentity identity = await PrimaryIdentityWriter.EnsureAsync(
             _db,
             _clock,
             userId,
@@ -90,6 +90,7 @@ public sealed class ExternalLoginService : IExternalLoginService
         if (proof.AvatarUrl is not null && user.ProfileImageUrl != proof.AvatarUrl)
             user.ProfileImageUrl = proof.AvatarUrl;
         user.LastSeenAt = _clock.GetUtcNow().UtcDateTime;
+        identity.LastLoginAt = user.LastSeenAt;
         await _db.SaveChangesAsync(cancellationToken);
 
         // 3. Tenant-less session: a brand-new non-Twitch user has no channel — they land on the picker.

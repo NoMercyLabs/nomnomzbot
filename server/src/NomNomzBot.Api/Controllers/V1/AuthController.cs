@@ -425,11 +425,7 @@ public class AuthController : BaseController
         if (!ClientRedirectPolicy.IsAllowed(redirect_uri))
             return BadRequest("Disallowed redirect_uri.");
 
-        TwitchLoginRole loginRole = Enum.TryParse(role, true, out TwitchLoginRole parsed) switch
-        {
-            true => parsed,
-            false => TwitchLoginRole.Broadcaster,
-        };
+        TwitchLoginRole loginRole = ParseLoginRole(role);
         // Only a broadcaster sign-in opens a channel; a viewer or moderator runs the identity-only callback.
         bool viewer = loginRole != TwitchLoginRole.Broadcaster;
         AuthSessionDto? arriving = await PeekArrivingSessionAsync(ct);
@@ -441,7 +437,12 @@ public class AuthController : BaseController
         // or moderator flow also holds the arriving session's person and channel, so the callback can keep it.
         string state = await _oauthState.IssueAsync(
             new(
-                viewer ? "viewer" : "user",
+                loginRole switch
+                {
+                    TwitchLoginRole.Broadcaster => "user",
+                    TwitchLoginRole.Person => "person",
+                    _ => "viewer",
+                },
                 redirect_uri,
                 Client: client,
                 ReturnTo: ReturnPathPolicy.Normalize(return_to),
@@ -572,16 +573,17 @@ public class AuthController : BaseController
             State = state,
             RedirectUri = callbackUri,
         };
-        Result<AuthResultDto> result = (flow == "viewer") switch
+        Result<AuthResultDto> result = flow switch
         {
-            true => await _authService.HandleTwitchViewerCallbackAsync(
+            "viewer" or "person" => await _authService.HandleTwitchViewerCallbackAsync(
                 callback,
                 BuildAuthContext(),
                 ct,
                 flowState.ArrivingUserId,
-                flowState.ArrivingChannelId
+                flowState.ArrivingChannelId,
+                flow == "person" ? TwitchLoginRole.Person : TwitchLoginRole.Viewer
             ),
-            false => await _authService.HandleTwitchCallbackAsync(callback, BuildAuthContext(), ct),
+            _ => await _authService.HandleTwitchCallbackAsync(callback, BuildAuthContext(), ct),
         };
 
         if (result.IsFailure)
@@ -905,19 +907,37 @@ public class AuthController : BaseController
     }
 
     /// <summary>
-    /// Begin the no-secret streamer login (Device Code Flow). Returns a short user code + the
-    /// twitch.tv/activate URL to show the operator, plus the device code the client polls with. No Twitch app
-    /// registration and no client secret — NomNomzBot's shipped public client id drives it.
+    /// Begin the no-secret login (Device Code Flow). Returns a short user code + the twitch.tv/activate URL to
+    /// show the operator, plus the device code the client polls with. No Twitch app registration and no client
+    /// secret — NomNomzBot's shipped public client id drives it. <c>role</c> works as in the browser start and
+    /// is remembered with the device code; without it this is a streamer login.
     /// </summary>
     [HttpPost("twitch/device")]
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
     [ProducesResponseType<StatusResponseDto<DeviceCodeStartDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> StartTwitchDeviceLogin(CancellationToken ct)
+    public async Task<IActionResult> StartTwitchDeviceLogin(
+        CancellationToken ct,
+        [FromQuery] string? role = null
+    )
     {
-        Result<DeviceCodeStartDto> result = await _authService.StartTwitchDeviceLoginAsync(ct);
+        TwitchLoginRole loginRole = ParseLoginRole(role);
+        Result<DeviceCodeStartDto> result = await _authService.StartTwitchDeviceLoginAsync(
+            ct,
+            loginRole
+        );
+        if (result.IsSuccess && loginRole != TwitchLoginRole.Broadcaster)
+            await _oauthState.RememberDeviceRoleAsync(result.Value.DeviceCode, loginRole, ct);
+
         return ResultResponse(result);
     }
+
+    private static TwitchLoginRole ParseLoginRole(string? role) =>
+        Enum.TryParse(role, true, out TwitchLoginRole parsed) switch
+        {
+            true => parsed,
+            false => TwitchLoginRole.Broadcaster,
+        };
 
     /// <summary>
     /// Poll a streamer device login once. Until the operator approves, the status is <c>pending</c> /
@@ -934,10 +954,12 @@ public class AuthController : BaseController
         CancellationToken ct
     )
     {
+        TwitchLoginRole? role = await _oauthState.FindDeviceRoleAsync(body.DeviceCode, ct);
         Result<DeviceLoginPollDto> result = await _authService.PollTwitchDeviceLoginAsync(
             body.DeviceCode,
             BuildAuthContext(),
-            ct
+            ct,
+            role ?? TwitchLoginRole.Broadcaster
         );
 
         if (result.IsFailure)
@@ -1005,14 +1027,18 @@ public class AuthController : BaseController
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
     [ProducesResponseType<StatusResponseDto<DeviceCodeStartDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> StartDeviceLogin(string provider, CancellationToken ct)
+    public async Task<IActionResult> StartDeviceLogin(
+        string provider,
+        CancellationToken ct,
+        [FromQuery] string? role = null
+    )
     {
         IActionResult? gate = await ValidateEnabledProviderAsync(provider, ct);
         if (gate is not null)
             return gate;
 
         if (string.Equals(provider, AuthEnums.Platform.Twitch, StringComparison.OrdinalIgnoreCase))
-            return ResultResponse(await _authService.StartTwitchDeviceLoginAsync(ct));
+            return await StartTwitchDeviceLogin(ct, role);
 
         ILoginIdentityProvider? impl = FindLoginImpl(provider);
         if (impl is null)

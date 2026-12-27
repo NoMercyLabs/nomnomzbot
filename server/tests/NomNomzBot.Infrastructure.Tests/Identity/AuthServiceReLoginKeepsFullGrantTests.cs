@@ -109,6 +109,33 @@ public sealed class AuthServiceReLoginKeepsFullGrantTests
             );
     }
 
+    // Even a grant that no longer works keeps its list of permissions: a plain sign-in stores nothing.
+    [Theory]
+    [InlineData(AuthEnums.IntegrationStatus.Connected)]
+    [InlineData(AuthEnums.IntegrationStatus.Revoked)]
+    public async Task A_plain_sign_in_stores_no_token_over_the_grant(string status)
+    {
+        AuthDbContext db = await SeedAsync(status, ["raids"]);
+        IIntegrationTokenVault vault = NewVault();
+        AuthService service = Build(db, vault, []);
+
+        Result<AuthResultDto> result = await service.HandleTwitchViewerCallbackAsync(
+            new() { Code = "auth-code" },
+            new("web", "127.0.0.1", "test-agent"),
+            role: TwitchLoginRole.Person
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        await vault
+            .DidNotReceive()
+            .UpsertConnectionAsync(Arg.Any<UpsertConnectionDto>(), Arg.Any<CancellationToken>());
+        IntegrationConnection stored = await db
+            .IntegrationConnections.IgnoreQueryFilters()
+            .AsNoTracking()
+            .SingleAsync();
+        stored.Scopes.Should().Equal("raids");
+    }
+
     [Fact]
     public async Task A_relogin_over_a_revoked_grant_stores_the_new_token_with_only_the_scopes_it_carries()
     {
