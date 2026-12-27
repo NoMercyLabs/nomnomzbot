@@ -33,6 +33,8 @@ const END = String.fromCharCode(30);
 // An address that OBS opens must stay small: a stream PC loads every browser source at once.
 const MOST_REQUESTS = 40;
 const FEWEST_ADDRESSES = 3;
+// The files a browser fetches in the background after each release, on every address of the bot.
+const MOST_AHEAD = 20;
 
 function sourceFiles(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -120,6 +122,14 @@ async function faultsOf(browser, address) {
   return { requests, faults };
 }
 
+// The service worker of the dashboard names those files in a list; on 2026-12-27 it held every page file (586).
+async function filesFetchedAhead() {
+  const answer = await fetch(`${base}/sw.js`);
+  const worker = await answer.text();
+
+  return [...worker.matchAll(/\{url:"[^"]+",revision:/g)].length;
+}
+
 const addresses = handedOutAddresses();
 const browser = await chromium.launch();
 let bad = 0;
@@ -135,6 +145,16 @@ for (const address of addresses) {
 }
 
 await browser.close();
+
+const ahead = await filesFetchedAhead();
+
+// None at all means that the list was not found, so the count proves nothing.
+if (ahead === 0 || ahead > MOST_AHEAD) {
+  console.log(`FAIL  a release makes a browser fetch ${ahead} files ahead, 1 to ${MOST_AHEAD} expected`);
+  bad += 1;
+} else {
+  console.log(`ok    a release makes a browser fetch ${ahead} files ahead`);
+}
 
 if (addresses.length < FEWEST_ADDRESSES) {
   console.log(`FAIL  found ${addresses.length} addresses in the source, ${FEWEST_ADDRESSES} at least`);
