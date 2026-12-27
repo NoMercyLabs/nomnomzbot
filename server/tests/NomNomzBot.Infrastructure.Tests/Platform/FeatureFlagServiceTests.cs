@@ -15,6 +15,8 @@ using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Platform;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Billing;
+using NomNomzBot.Application.Contracts.Gdpr;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -45,6 +47,67 @@ public sealed class FeatureFlagServiceTests
             .IsTierAtLeastAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success(tierMet));
         return (new(db, tenant, cache, tiers, new FakeTimeProvider(Now)), db);
+    }
+
+    [Theory]
+    [InlineData(null, null, false)]
+    [InlineData("granted", null, true)]
+    [InlineData("granted", "withdrawn", false)]
+    [InlineData("withdrawn", "granted", true)]
+    public async Task A_flag_with_a_consent_follows_the_owners_answer_and_the_channel_answer_wins(
+        string? platformAnswer,
+        string? channelAnswer,
+        bool expected
+    )
+    {
+        (FeatureFlagService sut, AuthDbContext db) = Build();
+        Guid owner = Guid.Parse("0192a000-0000-7000-8000-0000000070aa");
+        FeatureFlag flag = await SeedFlagAsync(db, global: true, rollout: 100);
+        flag.RequiresConsent = ConsentTypes.Age18Gambling;
+        db.Channels.Add(
+            new()
+            {
+                Id = Channel,
+                OwnerUserId = owner,
+                Provider = AuthEnums.Platform.Twitch,
+                ExternalChannelId = "owner-ext",
+                Name = "owner",
+                NameNormalized = "owner",
+                Status = AuthEnums.ChannelStatus.Active,
+            }
+        );
+        AddAnswer(db, owner, null, platformAnswer);
+        AddAnswer(db, owner, Channel, channelAnswer);
+        // A viewer's consent on this channel is not the owner's.
+        AddAnswer(db, Guid.NewGuid(), Channel, "granted");
+        await db.SaveChangesAsync();
+
+        (await sut.IsEnabledForAsync("feat", Channel)).Should().Be(expected);
+    }
+
+    private static void AddAnswer(
+        AuthDbContext db,
+        Guid subject,
+        Guid? broadcasterId,
+        string? status
+    )
+    {
+        if (status is null)
+            return;
+
+        db.ConsentRecords.Add(
+            new()
+            {
+                BroadcasterId = broadcasterId,
+                SubjectUserId = subject,
+                SubjectIdHash = subject.ToString("N"),
+                ConsentType = ConsentTypes.Age18Gambling,
+                Status = status,
+                LawfulBasis = "consent",
+                GrantedAt = Now.UtcDateTime,
+                WithdrawnAt = status == "withdrawn" ? Now.UtcDateTime : null,
+            }
+        );
     }
 
     private static async Task<FeatureFlag> SeedFlagAsync(

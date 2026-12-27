@@ -72,13 +72,24 @@ export function useAdminFeatureFlagOverrides(): UseQueryReturnType<FeatureFlagOv
   });
 }
 
-// The counted number of channels a flag change reaches, read before the change is saved.
+// The counted number of channels the new definition turns on or off, read before it is saved.
 export function useFlagBlastRadius() {
   return useMutation({
-    mutationFn: async (flagKey: string): Promise<FeatureFlagBlastRadius> => {
+    mutationFn: async (change: SetFeatureFlagRequest): Promise<FeatureFlagBlastRadius> => {
       const { data, error, response } = await client.GET(
         '/api/v{version}/admin/feature-flags/{flagKey}/blast-radius',
-        { params: { path: { version, flagKey } } },
+        {
+          params: {
+            path: { version, flagKey: change.key },
+            query: {
+              isEnabledGlobally: change.isEnabledGlobally,
+              rolloutPercentage: change.rolloutPercentage,
+              minTierKey: change.minTierKey ?? undefined,
+              requiresConsent: change.requiresConsent ?? undefined,
+              deploymentMode: change.deploymentMode ?? undefined,
+            },
+          },
+        },
       );
 
       if (error !== undefined)

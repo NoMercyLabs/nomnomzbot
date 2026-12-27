@@ -23,11 +23,17 @@ import {
 import FormDialog from '@/components/layout/FormDialog.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
+import OptionSelect from '@/components/layout/OptionSelect.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useTime } from '@/composables/useTime';
+import { ensureWords } from '@/i18n';
 import { sortedByText } from '@/lib/order';
+import {
+  limitedResources,
+  limitWords,
+} from '@/views/dashboard/settings/resource-limits/limitedResources';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -44,6 +50,17 @@ const clear = useClearTenantLimit();
 const state = usePanelState(limits, (rows) =>
   rows.length === 0);
 const orderedLimits = computed(() => sortedByText(limits.data.value ?? [], (row) => row.limitKey));
+
+void ensureWords(limitWords);
+
+const limitChoices = computed(() => {
+  const choices = limitedResources.map((value) => ({
+    value,
+    label: t(`dashboard.settings.resourceLimits.limits.names.${value}`),
+  }));
+
+  return sortedByText(choices, (choice) => choice.label);
+});
 
 const open = ref(false);
 const key = ref('');
@@ -147,7 +164,13 @@ function expiry(at: string | null | undefined): string {
   >
     <Field>
       <FieldLabel for="limit-key">{{ t('dashboard.admin.tenants.limits.key') }}</FieldLabel>
-      <Input id="limit-key" v-model="key" data-limit-key />
+      <OptionSelect
+        id="limit-key"
+        v-model="key"
+        data-limit-key
+        :options="limitChoices"
+        :placeholder="t('dashboard.admin.tenants.limits.choose')"
+      />
     </Field>
     <Field>
       <FieldLabel for="limit-value">{{ t('dashboard.admin.tenants.limits.value') }}</FieldLabel>

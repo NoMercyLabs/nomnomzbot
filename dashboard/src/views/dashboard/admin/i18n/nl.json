@@ -438,11 +438,12 @@
           "add": "Limiet toevoegen",
           "clear": "De aanpassing {key} wissen",
           "noExpiry": "geen einddatum",
-          "invalid": "Vul een sleutel en een geheel getal in.",
+          "invalid": "Kies een limiet en vul een geheel getal in.",
+          "choose": "Kies een limiet",
           "dialogTitle": "Limietaanpassing instellen",
           "dialogDescription": "Vervangt de aanpassing voor deze sleutel als die bestaat.",
           "save": "Limiet opslaan",
-          "key": "Limietsleutel",
+          "key": "Limiet",
           "value": "Waarde",
           "reason": "Reden",
           "expires": "Verloopt op"
@@ -1636,9 +1637,20 @@
           "requiresConsent": "Toestemming die het kanaal eerst geeft",
           "deploymentMode": "Alleen in deze hostmodus"
         },
+        "choices": {
+          "requiresConsent": {
+            "none": "Geen toestemming nodig",
+            "age_18_gambling": "De eigenaar bevestigde 18 jaar of ouder te zijn"
+          },
+          "deploymentMode": {
+            "none": "Elke hostmodus",
+            "saas": "Gehost (SaaS)",
+            "self_host": "Zelf gehost"
+          }
+        },
         "rolloutRange": "Vul een waarde in van 0 tot 100.",
         "confirmTitle": "Wie dit raakt",
-        "blastCount": "{count} actief kanaal volgt deze vlag en merkt de wijziging. Kanalen met een override houden hun eigen stand. | {count} actieve kanalen volgen deze vlag en merken de wijziging. Kanalen met een override houden hun eigen stand.",
+        "blastCount": "De vlag gaat aan of uit voor {count} actief kanaal. Kanalen met een override houden hun eigen stand. | De vlag gaat aan of uit voor {count} actieve kanalen. Kanalen met een override houden hun eigen stand.",
         "blastNames": "Bijvoorbeeld: {names}",
         "confirm": "Vlagwijziging opslaan",
         "overridesTitle": "Kanaaloverrides",

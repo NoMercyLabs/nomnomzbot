@@ -33,20 +33,26 @@ public class ChannelResetPreviewTests
     private static readonly Guid Channel = Guid.Parse("55555555-5555-5555-5555-555555555555");
     private static readonly Guid OtherChannel = Guid.Parse("66666666-6666-6666-6666-666666666666");
 
-    // One key per area, two for chat, plus keys no area claims (the remainder).
-    private static readonly string[] OwnKeys =
+    private static readonly string[] SettingKeys =
     [
-        "chat.settings",
-        "render.chat",
-        "tts:config",
-        "ban:123",
-        "shield.mode",
+        "moderation.purge_content_on_timeout",
+        "music.request.titleBlocklist",
         "music:config",
-        "spotify.premium",
+        "music:player-buttons",
+        "overlay.themeColor",
         "raids:scoring-rules",
-        "youtube.api_key",
-        "feather.holder",
+    ];
+
+    // Not settings: people, app credentials, and the mark that stops a second payout of the same history.
+    private static readonly string[] KeptKeys =
+    [
+        "ban:123",
+        "chat:relay-accounts",
+        "economy:earning-history:v1",
         "something.unknown",
+        "spotify.client_id",
+        "spotify.client_secret",
+        "trust:123",
     ];
 
     private static Channel NewChannel(Guid id, string name) =>
@@ -80,8 +86,8 @@ public class ChannelResetPreviewTests
     {
         await using BlastRadiusTestDbContext db = database.NewContext();
         db.Channels.AddRange(NewChannel(Channel, "mine"), NewChannel(OtherChannel, "theirs"));
-        db.Configurations.AddRange(OwnKeys.Select(key => NewConfig(Channel, key)));
-        db.Configurations.Add(NewConfig(OtherChannel, "chat.settings"));
+        foreach (string key in SettingKeys.Concat(KeptKeys))
+            db.Configurations.AddRange(NewConfig(Channel, key), NewConfig(OtherChannel, key));
         db.Configurations.Add(NewConfig(null, "platform:support_contact_url"));
         db.Commands.Add(
             new Command
@@ -110,17 +116,14 @@ public class ChannelResetPreviewTests
         Assert.False(result.Value.BlastRadius.IsMinimum);
         Assert.Equal(
             [
-                (BlastRadiusCategoryKeys.ResetChat, 2),
-                (BlastRadiusCategoryKeys.ResetTts, 1),
-                (BlastRadiusCategoryKeys.ResetModeration, 2),
-                (BlastRadiusCategoryKeys.ResetMusic, 2),
+                (BlastRadiusCategoryKeys.ResetModeration, 1),
+                (BlastRadiusCategoryKeys.ResetMusic, 3),
                 (BlastRadiusCategoryKeys.ResetRaids, 1),
-                (BlastRadiusCategoryKeys.ResetCredentials, 1),
-                (BlastRadiusCategoryKeys.ResetOther, 2),
+                (BlastRadiusCategoryKeys.ResetOverlays, 1),
             ],
             result.Value.BlastRadius.Categories.Select(c => (c.CategoryKey, c.Count)).ToList()
         );
-        Assert.Equal(OwnKeys.Length, result.Value.BlastRadius.TotalReferences);
+        Assert.Equal(SettingKeys.Length, result.Value.BlastRadius.TotalReferences);
     }
 
     [Fact]
@@ -129,48 +132,24 @@ public class ChannelResetPreviewTests
         using BlastRadiusSqliteTestDatabase database = BlastRadiusSqliteTestDatabase.Open();
         await SeedAsync(database);
 
-        Dictionary<string, int> previewed;
-        await using (BlastRadiusTestDbContext read = database.NewContext())
-        {
-            Result<ChannelResetPreviewDto> preview = await NewService(read)
-                .PreviewResetAsync(Channel.ToString());
-            previewed = preview.Value.BlastRadius.Categories.ToDictionary(
-                c => c.CategoryKey,
-                c => c.Count
-            );
-        }
-
-        List<string> removedKeys;
         await using (BlastRadiusTestDbContext write = database.NewContext())
         {
-            removedKeys = await ChannelResetScope
-                .Rows(write, Channel)
-                .Select(c => c.Key)
-                .ToListAsync();
+            Result<ChannelResetPreviewDto> preview = await NewService(write)
+                .PreviewResetAsync(Channel.ToString());
             int removed = await ChannelResetScope.RemoveAsync(
                 write,
                 Channel,
                 CancellationToken.None
             );
 
-            Assert.Equal(previewed.Values.Sum(), removed);
+            Assert.Equal(preview.Value.BlastRadius.TotalReferences, removed);
         }
 
-        Dictionary<string, int> removedByArea = removedKeys
-            .GroupBy(ChannelResetScope.CategoryOf)
-            .ToDictionary(g => g.Key, g => g.Count());
-        Assert.Equal(previewed, removedByArea);
-
         await using BlastRadiusTestDbContext after = database.NewContext();
-        Assert.Empty(
-            await after.Configurations.Where(c => c.BroadcasterId == Channel).ToListAsync()
-        );
+        Assert.Equal(KeptKeys, await KeysOfAsync(after, Channel));
         Assert.Equal(
-            ["chat.settings"],
-            await after
-                .Configurations.Where(c => c.BroadcasterId == OtherChannel)
-                .Select(c => c.Key)
-                .ToListAsync()
+            SettingKeys.Concat(KeptKeys).Order(StringComparer.Ordinal),
+            await KeysOfAsync(after, OtherChannel)
         );
         Assert.Equal(1, await after.Configurations.CountAsync(c => c.BroadcasterId == null));
         Assert.Equal(1, await after.Commands.CountAsync(c => c.BroadcasterId == Channel));
@@ -206,18 +185,12 @@ public class ChannelResetPreviewTests
         Assert.True(result.IsFailure);
     }
 
-    [Fact]
-    public void EveryReportedArea_IsADeclaredBlastRadiusCategory_AndOtherComesLast()
+    private static async Task<List<string>> KeysOfAsync(BlastRadiusTestDbContext db, Guid channel)
     {
-        Assert.Equal(BlastRadiusCategoryKeys.ResetOther, ChannelResetScope.CategoryOrder[^1]);
-        Assert.Equal(
-            ChannelResetScope.CategoryOrder.Count,
-            ChannelResetScope.CategoryOrder.Distinct().Count()
-        );
-        Assert.All(
-            OwnKeys,
-            key =>
-                Assert.Contains(ChannelResetScope.CategoryOf(key), ChannelResetScope.CategoryOrder)
-        );
+        List<string> keys = await db
+            .Configurations.Where(c => c.BroadcasterId == channel)
+            .Select(c => c.Key)
+            .ToListAsync();
+        return [.. keys.Order(StringComparer.Ordinal)];
     }
 }

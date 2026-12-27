@@ -60,7 +60,7 @@ async function review(): Promise<void> {
   if (!isRolloutValid(form.value)) return;
 
   await attempt(async () => {
-    reach.value = reachLines(await blast.mutateAsync(props.flag.key));
+    reach.value = reachLines(await blast.mutateAsync(flagRequest(form.value)));
     confirmOpen.value = true;
   });
 }

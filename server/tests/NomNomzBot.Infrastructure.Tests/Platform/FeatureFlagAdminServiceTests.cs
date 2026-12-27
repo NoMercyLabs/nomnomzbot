@@ -14,6 +14,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Platform;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Events;
@@ -43,15 +44,21 @@ public sealed class FeatureFlagAdminServiceTests
         AuthDbContext db = AuthTestBuilder.NewContext();
         ICacheService cache = Substitute.For<ICacheService>();
         RecordingEventBus bus = new();
-        return (new(db, bus, cache, new FakeTimeProvider(Now)), db, cache, bus);
+        IBillingTierService tiers = Substitute.For<IBillingTierService>();
+        return (new(db, bus, cache, tiers, new FakeTimeProvider(Now)), db, cache, bus);
     }
 
-    private static async Task SeedFlagAsync(AuthDbContext db, string key = "feat")
+    private static async Task SeedFlagAsync(
+        AuthDbContext db,
+        string key = "feat",
+        int rollout = 100
+    )
     {
         db.FeatureFlags.Add(
             new()
             {
                 Key = key,
+                RolloutPercentage = rollout,
                 CreatedAt = Now.UtcDateTime,
                 UpdatedAt = Now.UtcDateTime,
             }
@@ -294,6 +301,38 @@ public sealed class FeatureFlagAdminServiceTests
         // not an active channel — only the un-overridden active channel actually feels a global flip.
         result.Value.TenantsAffected.Should().Be(1);
         result.Value.SampleChannelNames.Should().ContainSingle().Which.Should().Be("affected");
+    }
+
+    [Fact]
+    public async Task PreviewGlobalToggle_counts_nobody_at_zero_rollout_and_everybody_when_the_change_raises_it()
+    {
+        (FeatureFlagAdminService sut, AuthDbContext db, _, _) = Build();
+        await SeedFlagAsync(db, rollout: 0);
+        await SeedChannelAsync(db, Channel, "first");
+        await SeedChannelAsync(db, Guid.NewGuid(), "second");
+
+        FeatureFlagBlastRadiusDto flipped = (await sut.PreviewGlobalToggleAsync("feat")).Value;
+        FeatureFlagBlastRadiusDto raised = (
+            await sut.PreviewGlobalToggleAsync("feat", new("feat", null, true, 100))
+        ).Value;
+
+        flipped.TenantsAffected.Should().Be(0);
+        raised.TenantsAffected.Should().Be(2);
+        raised.SampleChannelNames.Should().Equal("first", "second");
+    }
+
+    [Fact]
+    public async Task SetFlag_refuses_a_consent_nobody_can_give_and_stores_nothing()
+    {
+        (FeatureFlagAdminService sut, AuthDbContext db, _, _) = Build();
+
+        Result<FeatureFlagDto> result = await sut.SetFlagAsync(
+            new("feat", null, true, 100, RequiresConsent: "tracking"),
+            null
+        );
+
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        db.FeatureFlags.Should().BeEmpty();
     }
 
     [Fact]

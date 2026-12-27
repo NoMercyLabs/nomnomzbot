@@ -438,11 +438,12 @@
           "add": "Add limit",
           "clear": "Clear the {key} override",
           "noExpiry": "no expiry",
-          "invalid": "Enter a key and a whole number.",
+          "invalid": "Pick a limit and enter a whole number.",
+          "choose": "Pick a limit",
           "dialogTitle": "Set a limit override",
           "dialogDescription": "Replaces the override for this key if one exists.",
           "save": "Save limit",
-          "key": "Limit key",
+          "key": "Limit",
           "value": "Value",
           "reason": "Reason",
           "expires": "Expires at"
@@ -1636,9 +1637,20 @@
           "requiresConsent": "Consent the channel must give first",
           "deploymentMode": "Only in this deployment mode"
         },
+        "choices": {
+          "requiresConsent": {
+            "none": "No consent needed",
+            "age_18_gambling": "The owner confirmed they are 18 or older"
+          },
+          "deploymentMode": {
+            "none": "Every deployment mode",
+            "saas": "Hosted (SaaS)",
+            "self_host": "Self-hosted"
+          }
+        },
         "rolloutRange": "Enter a value from 0 to 100.",
         "confirmTitle": "Who this reaches",
-        "blastCount": "{count} active channel follows this flag and will feel the change. Channels with an override keep their own state. | {count} active channels follow this flag and will feel the change. Channels with an override keep their own state.",
+        "blastCount": "The flag turns on or off for {count} active channel. Channels with an override keep their own state. | The flag turns on or off for {count} active channels. Channels with an override keep their own state.",
         "blastNames": "For example: {names}",
         "confirm": "Save flag change",
         "overridesTitle": "Channel overrides",

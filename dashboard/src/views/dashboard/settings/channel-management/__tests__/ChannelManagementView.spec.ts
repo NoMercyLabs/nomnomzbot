@@ -98,9 +98,9 @@ const resetPreview = {
   blastRadius: {
     categories: [
       {
-        categoryKey: 'blast_radius_category_reset_chat',
+        categoryKey: 'blast_radius_category_reset_raids',
         count: 4,
-        sample: ['chat.settings'],
+        sample: [],
       },
       {
         categoryKey: 'blast_radius_category_reset_music',
@@ -439,7 +439,7 @@ describe('Channel management', () => {
 
     const text = document.body.textContent;
 
-    expect(text).toContain('4 chat settings');
+    expect(text).toContain('4 raid settings');
     expect(text).not.toContain('music settings');
 
     await type(q<HTMLInputElement>('[data-confirm-typed]'), 'stoney_eagle');
