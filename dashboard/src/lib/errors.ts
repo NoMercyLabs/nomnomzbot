@@ -24,6 +24,7 @@ const translatedCodes = new Map<string, string>([
   ['LAST_PLATFORM', 'errors.lastPlatform'],
   ['FEATURE_DISABLED', 'errors.featureDisabled'],
   ['DISCORD_PUBLIC_KEY_NOT_CONFIGURED', 'errors.discordNoPublicKey'],
+  ['LOCKDOWN_AT_MAXIMUM', 'errors.lockdownAtMaximum'],
 ]);
 
 // Errors a screen has put into words. The default failure toast skips them, so one failure says one thing.

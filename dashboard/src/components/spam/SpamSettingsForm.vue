@@ -238,15 +238,17 @@ function capBelowFloor(setting: SpamSetting): boolean {
   return typeof value === 'number' && typeof floor === 'number' && value < floor;
 }
 
-const thresholdBlank = computed<boolean>(() =>
-  Object.values(thresholds.value).some((value) => value === '' || Number(value) < 0),
-);
+function thresholdInvalid(field: string): boolean {
+  const value = thresholds.value[field];
+
+  return value === '' || Number(value) < 0;
+}
 
 const invalid = computed<boolean>(
   () =>
     catalog.value.some((setting) => outOfRange(setting) || capBelowFloor(setting)) ||
     exonerationAboveCampaign.value ||
-    thresholdBlank.value,
+    THRESHOLD_FIELDS.some((field) => thresholdInvalid(field)),
 );
 
 const copy = (key: string): string => t(`dashboard.admin.spamDefaults.${key}`);
@@ -295,11 +297,19 @@ function invalidTextOf(setting: SpamSetting): string | undefined {
   return joinedLines(merge(local, refused));
 }
 
+function thresholdInvalidTextOf(field: string): string | undefined {
+  const local = thresholdInvalid(field)
+    ? [copy('spam.policy.error.belowZero')]
+    : [];
+
+  return joinedLines(merge(local, linesFor(field)));
+}
+
 function inactiveReasonOf(setting: SpamSetting): string | undefined {
   if (!setting.pendingSlice)
     return undefined;
 
-  return t('dashboard.admin.spamDefaults.inactiveArrives', { slice: setting.pendingSlice });
+  return `${copy(`settings.${camel(setting.key)}.inactive`)} ${copy('inactiveSaved')}`;
 }
 
 function body(): SpamSettings {
@@ -398,7 +408,7 @@ watch(
             :label="copy(`trustFields.${field}`)"
             explanation=""
             cost=""
-            :invalid-text="joinedLines(linesFor(field))"
+            :invalid-text="thresholdInvalidTextOf(field)"
           >
             <Input
               :model-value="shown(thresholds[field])"
@@ -407,7 +417,7 @@ watch(
               min="0"
               :disabled="!writable"
               :aria-label="copy(`trustFields.${field}`)"
-              :aria-invalid="thresholds[field] === ''"
+              :aria-invalid="thresholdInvalid(field)"
             />
           </SpamSettingRow>
         </template>

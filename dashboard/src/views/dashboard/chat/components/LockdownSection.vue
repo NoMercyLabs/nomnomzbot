@@ -14,7 +14,13 @@ import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
 import { useChannelAccess } from '@/api/access';
-import { openWindows, useEndLockdown, useLockdown, useStartLockdown } from '@/api/lockdown';
+import {
+  openWindows,
+  useEndLockdown,
+  useExtendLockdown,
+  useLockdown,
+  useStartLockdown,
+} from '@/api/lockdown';
 import { Button } from '@/components/ui/button';
 import { errorText } from '@/lib/errors';
 import { formatTime } from '@/lib/time';
@@ -32,6 +38,7 @@ const windows = useLockdown(() =>
     : null);
 const start = useStartLockdown(() => props.channelId);
 const end = useEndLockdown(() => props.channelId);
+const extend = useExtendLockdown(() => props.channelId);
 const active = computed(() =>
   openWindows(windows.data.value).find((item) => item.platform === platform));
 const until = computed(() =>
@@ -64,17 +71,26 @@ async function run(call: () => Promise<void>): Promise<void> {
         ? $t('dashboard.chat.modTools.lockdown.active', { time: until })
         : $t('dashboard.chat.modTools.lockdown.idle') }}
     </p>
-    <Button
-      v-if="canManage && active"
-      variant="outline"
-      size="sm"
-      class="justify-self-start"
-      data-lockdown-end
-      :disabled="end.isPending.value"
-      @click="run(() => end.mutateAsync(platform))"
-    >
-      {{ $t('dashboard.chat.modTools.lockdown.end') }}
-    </Button>
+    <div v-if="canManage && active" class="flex flex-wrap gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        data-lockdown-end
+        :disabled="end.isPending.value"
+        @click="run(() => end.mutateAsync(platform))"
+      >
+        {{ $t('dashboard.chat.modTools.lockdown.end') }}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        data-lockdown-extend
+        :disabled="extend.isPending.value"
+        @click="run(() => extend.mutateAsync(platform))"
+      >
+        {{ $t('dashboard.chat.modTools.lockdown.extend') }}
+      </Button>
+    </div>
     <Button
       v-else-if="canManage"
       variant="destructive"

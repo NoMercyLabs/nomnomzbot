@@ -722,10 +722,11 @@
         },
         "lockdown": {
           "title": "Lockdown",
-          "idle": "De chat is open. Een lockdown knijpt de chat dicht tot je hem beeindigt.",
+          "idle": "De chat is open. Een lockdown maakt de chat een tijd strenger en opent hem daarna vanzelf weer.",
           "active": "Lockdown staat aan tot {time}.",
           "start": "Start lockdown",
-          "end": "Beeindig lockdown"
+          "end": "Beeindig lockdown",
+          "extend": "Tijd toevoegen"
         },
         "modes": "Chatmodi",
         "loading": "Chatmodi laden...",

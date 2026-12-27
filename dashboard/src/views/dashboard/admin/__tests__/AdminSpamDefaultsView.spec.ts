@@ -55,6 +55,7 @@ const policy = {
     windowSeconds: 300,
     maxWindowSeconds: 900,
     lockdownMaxMinutes: 120,
+    networkSubscribe: true,
     trustThresholds: {
       establishedDays: 30,
       establishedMessages: 100,
@@ -73,10 +74,11 @@ const policy = {
     descriptor('WindowSeconds', 'campaign', { minimum: 30, maximum: 3600 }),
     descriptor('MaxWindowSeconds', 'campaign', { minimum: 60, maximum: 7200 }),
     descriptor('LockdownMaxMinutes', 'lockdown', { minimum: 1, maximum: 1440 }),
-    descriptor('LockdownMinutes', 'lockdown', {
-      minimum: 1,
-      maximum: 240,
-      pendingSlice: 'S-SPAM-LOCKDOWN-WIRE',
+    descriptor('LockdownMinutes', 'lockdown', { minimum: 1, maximum: 240 }),
+    descriptor('NetworkSubscribe', 'network', {
+      isToggle: true,
+      pendingSlice: 'S-SPAM-NETWORK',
+      inactiveReasonKey: 'spam_setting_network_subscribe_inactive',
     }),
   ],
   invariants: [{ decision: 'SD8', guaranteeKey: 'spam_invariant_sd8_guarantee' }],
@@ -180,7 +182,7 @@ describe('AdminSpamDefaultsView', () => {
   it('renders one control per catalog entry, grouped, with the saas restriction and the guarantees', async () => {
     await open();
 
-    expect(document.body.querySelectorAll('[data-group]')).toHaveLength(5);
+    expect(document.body.querySelectorAll('[data-group]')).toHaveLength(6);
     expect(field('accountAgeGateDays').value).toBe('7');
     expect(field('establishedDays').value).toBe('30');
 
@@ -188,7 +190,9 @@ describe('AdminSpamDefaultsView', () => {
       'true',
     );
 
-    expect(row('lockdownMinutes').querySelector('[data-inactive]')).not.toBeNull();
+    expect(row('networkSubscribe').querySelector('[data-inactive]')).not.toBeNull();
+    expect(row('networkSubscribe').textContent).toContain('does not exist yet');
+    expect(row('networkSubscribe').textContent).not.toContain('S-SPAM');
     expect(row('accountAgeGateDays').querySelector('[data-inactive]')).toBeNull();
 
     expect(document.body.querySelector('[data-restricted]')?.textContent).toContain(
@@ -279,6 +283,21 @@ describe('AdminSpamDefaultsView', () => {
     expect(saveButton().disabled).toBe(true);
     expect(row('accountAgeGateDays').textContent).toContain('0 to 365');
     expect(puts).toHaveLength(0);
+  });
+
+  it.each(['', '-1'])('names the trust field that keeps Save off when it holds "%s"', async (value) => {
+    await open();
+    await type('establishedDays', value);
+
+    expect(saveButton().disabled).toBe(true);
+    expect(row('establishedDays').textContent).toContain('Enter 0 or a higher number.');
+    expect(field('establishedDays').getAttribute('aria-invalid')).toBe('true');
+    expect(row('establishedMessages').querySelector('[data-invalid]')).toBeNull();
+
+    await type('establishedDays', '45');
+
+    expect(saveButton().disabled).toBe(false);
+    expect(row('establishedDays').querySelector('[data-invalid]')).toBeNull();
   });
 
   it('refuses an exoneration share that is not below the campaign share', async () => {

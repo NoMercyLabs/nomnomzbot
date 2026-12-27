@@ -722,10 +722,11 @@
         },
         "lockdown": {
           "title": "Lockdown",
-          "idle": "Chat is open. A lockdown tightens the room until you end it.",
+          "idle": "Chat is open. A lockdown tightens the chat for a while and then opens it again by itself.",
           "active": "Lockdown is on until {time}.",
           "start": "Start lockdown",
-          "end": "End lockdown"
+          "end": "End lockdown",
+          "extend": "Add time"
         },
         "modes": "Chat modes",
         "loading": "Loading chat modes...",

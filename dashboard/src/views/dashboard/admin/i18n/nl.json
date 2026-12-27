@@ -609,6 +609,7 @@
           "policy": {
             "error": {
               "outOfRange": "Vul een waarde in van {min} tot {max}.",
+              "belowZero": "Vul 0 of een hoger getal in.",
               "dequalifyNotBelowQualify": "Het vrijpleitaandeel moet onder het campagne-aandeel blijven, zodat een groep op de grens niet heen en weer kan schieten.",
               "maxWindowBelowWindow": "De langste tijd dat een groep open blijft moet minstens zo lang zijn als hoe lang een groep wordt gevolgd, anders wint altijd de kortere grens.",
               "lockdownMaxBelowLockdown": "De langste tijd dat de chat beperkt blijft moet minstens zo lang zijn als hoe lang hij beperkt blijft, anders wint altijd de kortere grens."
@@ -616,7 +617,7 @@
           }
         },
         "inactiveBadge": "Nog niet actief",
-        "inactiveArrives": "Dit gaat werken met werkitem {slice}. Je waarde is opgeslagen en wordt vanaf dan gebruikt.",
+        "inactiveSaved": "Je keuze is opgeslagen.",
         "explain": "Dit zijn de waarden waarmee elk nieuw kanaal begint. Een kanaal dat nooit een instelling heeft gewijzigd blijft deze volgen, dus hier iets aanpassen verplaatst ze allemaal tegelijk.",
         "groups": {
           "master": "Hoofdschakelaars",
@@ -665,7 +666,7 @@
             "cost": "Lager riskeert dat korte woorden zoals gg en lol tegen de gedeelde lijst matchen, wat ze overal tegelijk zou verwijderen. Hoger laat korte spam door."
           },
           "nonLatinScriptGate": {
-            "label": "Andere alfabetten beperken tot gevestigde kijkers",
+            "label": "Andere alfabetten beperken tot vaste kijkers",
             "explanation": "Beperkt Japanse, Koreaanse, Cyrillische, Arabische en andere niet-Latijnse berichten tot kijkers die er al even zijn.",
             "cost": "Standaard uit, en dat zou het voor bijna iedereen moeten blijven: echte kijkers schrijven elke dag in deze alfabetten. Het bestaat voor een kanaal onder een actieve aanval die ze gebruikt, en het legt eerlijke internationale kijkers het zwijgen op zolang het aanstaat."
           },
@@ -759,7 +760,8 @@
           "requiredCorroborations": {
             "label": "Meldingen nodig voordat een gedeeld patroon ingrijpt",
             "explanation": "Een patroon van een onbewezen bron markeert alleen, totdat dit aantal onafhankelijke servers het ook heeft gezien.",
-            "cost": "Lager grijpt eerder in op gedeelde patronen en vertrouwt vreemden meer. Hoger is de bescherming tegen een enkele slechte bijdrager die overal massale verwijderingen veroorzaakt."
+            "cost": "Lager grijpt eerder in op gedeelde patronen en vertrouwt vreemden meer. Hoger is de bescherming tegen een enkele slechte bijdrager die overal massale verwijderingen veroorzaakt.",
+            "inactive": "De dienst voor de gedeelde spamlijst bestaat nog niet, dus er zijn geen meldingen om te tellen."
           }
         },
         "invariants": {

@@ -182,7 +182,7 @@ These viewers are not held:
 | --- | --- | --- |
 | **How similar counts as the same spam** | 0.6 | 0 to 1 |
 | **Shortest message that can be matched** | 8 characters | 2 to 50 |
-| **Restrict other alphabets to established viewers** | Off | On or off |
+| **Restrict other alphabets to regular viewers** | Off | On or off |
 
 A lower similarity catches more variations of a known spam text, but also more ordinary messages with the same phrasing.
 A higher one catches only near copies, and 0 switches this comparison off, so only exact copies count.
@@ -261,7 +261,7 @@ A lead moderator or higher can start one:
 1. Open **Chat**, then **Chat settings**.
 2. Under **Lockdown**, choose **Start lockdown**.
    The panel shows until when the lockdown is on.
-3. Choose **End lockdown** to stop early.
+3. Choose **Add time** to keep the lockdown on longer, or **End lockdown** to stop early.
 
 | Setting | Default | Allowed values |
 | --- | --- | --- |
@@ -271,7 +271,8 @@ A lead moderator or higher can start one:
 
 **How long the room stays tightened** decides when a lockdown ends by itself.
 With **Keep it tightened while the attack continues** on, each minute with too many new chatters moves that end further away, up to **Longest the room can stay tightened**.
-The dashboard has no button to add time by hand.
+**Add time** moves the end further away by **How long the room stays tightened**, up to the same limit.
+It also works with **Keep it tightened while the attack continues** off.
 
 **Longest the room can stay tightened** must be at least **How long the room stays tightened**, or **Save** stays inactive.
 
@@ -299,16 +300,14 @@ The defaults listed under [Settings and defaults](#settings-and-defaults) are th
 
 ## Settings marked Not yet active
 
-The dashboard puts the badge **Not yet active** on two settings.
+The dashboard puts the badge **Not yet active** on three settings.
 The bot stores your choice and does not act on it:
 
 - **Use the shared spam list**
 - **Share what you catch**
+- **Reports needed before a shared pattern acts**
 
-Two settings have no badge but change nothing either:
-
-- **Strike-free days before a viewer counts as established**, as described under [Trust](#trust).
-- **Reports needed before a shared pattern acts**.
+**Strike-free days before a viewer counts as established** has no badge but changes nothing either, as described under [Trust](#trust).
 
 ## Text outside chat
 
