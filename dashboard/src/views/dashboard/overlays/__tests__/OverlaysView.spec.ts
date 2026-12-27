@@ -902,7 +902,7 @@ describe('OverlaysView', () => {
     const confirm = (): string => document.body.querySelector('[role="alertdialog"]')?.textContent ?? '';
 
     expect(confirm()).toContain('Make a new overlay key?');
-    expect(confirm()).toContain('Every overlay address stops working');
+    expect(confirm()).toContain('Every overlay address and the voice listener link stop working');
     expect(calls.some((call) => call.path.endsWith('/overlay-token/rotate'))).toBe(false);
 
     button('Make new key').click();
