@@ -172,44 +172,28 @@ describe('a channel switch to a page the person may not open there', () => {
 });
 
 describe('a page that names an action', () => {
-  it('shows the forbidden page, leading back home when they may read the dashboard', async () => {
+  it('keeps its address in the dashboard, where the frame explains the refusal', async () => {
     seedAccess('c1', ['dashboard:read', 'stream:read']);
     const router = makeRouter();
 
     await router.push('/app/commands');
 
-    expect(router.currentRoute.value.name).toBe('forbidden');
-    expect(router.currentRoute.value.query).toEqual({ from: '/app/commands', back: '/app' });
+    expect(router.currentRoute.value.fullPath).toBe('/app/commands');
   });
 
-  it('leads a person without home to the viewer chat', async () => {
-    seedAccess('c1', ['chat:viewer:read', 'stream:read']);
+  it.each([
+    [['chat:viewer:read', 'stream:read'], '/app/u/friend/viewer-chat'],
+    [['stream:read'], '/app/u/friend/stream'],
+  ])('gives way to the first page a person holding %s may open on a switch', async (keys, landing) => {
+    seedAccess('c2', keys);
     const router = makeRouter();
 
-    await router.push('/app/commands');
+    const target = await switchTarget(router, {
+      name: 'u:dashboard-commands',
+      params: { channelName: 'friend' },
+    });
 
-    expect(router.currentRoute.value.name).toBe('forbidden');
-    expect(router.currentRoute.value.query.back).toBe('/app/viewer-chat');
-  });
-
-  it('leads a person with neither home nor viewer chat to the first sidebar page they may read', async () => {
-    seedAccess('c1', ['stream:read']);
-    const router = makeRouter();
-
-    await router.push('/app/commands');
-
-    expect(router.currentRoute.value.name).toBe('forbidden');
-    expect(router.currentRoute.value.query.back).toBe('/app/stream');
-  });
-
-  it('carries no back address when no page is open to the person', async () => {
-    seedAccess('c1', []);
-    const router = makeRouter();
-
-    await router.push('/app/commands');
-
-    expect(router.currentRoute.value.name).toBe('forbidden');
-    expect(router.currentRoute.value.query).toEqual({ from: '/app/commands' });
+    expect(router.resolve(target).fullPath).toBe(landing);
   });
 
   it('opens the page for a person who holds the key', async () => {
@@ -219,17 +203,6 @@ describe('a page that names an action', () => {
     await router.push('/app/commands');
 
     expect(router.currentRoute.value.name).toBe('dashboard-commands');
-  });
-
-  it('checks the channel named in the address, not the one being managed', async () => {
-    seedAccess('c1', ['commands:read', 'dashboard:read']);
-    seedAccess('c2', ['dashboard:read']);
-    const router = makeRouter();
-
-    await router.push('/app/u/friend/commands');
-
-    expect(router.currentRoute.value.name).toBe('forbidden');
-    expect(router.currentRoute.value.query.back).toBe('/app/u/friend');
   });
 
   it('keeps the page when the access cannot be read', async () => {

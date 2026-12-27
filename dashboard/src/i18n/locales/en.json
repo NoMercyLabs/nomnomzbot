@@ -1064,6 +1064,7 @@
       "viewerChat": "Viewer chat",
       "stream": "Stream",
       "analytics": "Analytics",
+      "events": "Events",
       "polls": "Polls",
       "obs": "OBS",
       "vtubeStudio": "VTube Studio",
@@ -1227,6 +1228,10 @@
       "restored": "Your channel is back.",
       "ownBot": "your own bot account",
       "dismiss": "Got it"
+    },
+    "pageNoAccess": {
+      "title": "You cannot open this page",
+      "description": "Your role in this channel does not have the permission for this page. Ask the channel owner if you need it."
     },
     "channel": {
       "switch": "Switch channel",

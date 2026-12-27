@@ -17,6 +17,7 @@ export const settingsAdSchedulerRoute = {
   path: 'settings/ad-scheduler',
   name: 'dashboard-settings-ad-scheduler',
   meta: {
+    navMode: 'settings',
     // The policy can start ads on the channel, so only the broadcaster sees the page.
     action: 'ads:policy:manage',
     titleKey: 'frame.nav.settingsPages.adScheduler',

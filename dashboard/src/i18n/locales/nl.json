@@ -1064,6 +1064,7 @@
       "viewerChat": "Kijkerchat",
       "stream": "Stream",
       "analytics": "Statistieken",
+      "events": "Gebeurtenissen",
       "polls": "Polls",
       "obs": "OBS",
       "vtubeStudio": "VTube Studio",
@@ -1228,6 +1229,10 @@
       "restored": "Je kanaal is terug.",
       "ownBot": "je eigen botaccount",
       "dismiss": "Begrepen"
+    },
+    "pageNoAccess": {
+      "title": "Je kunt deze pagina niet openen",
+      "description": "Je rol in dit kanaal heeft geen recht voor deze pagina. Vraag het de kanaaleigenaar als je het nodig hebt."
     },
     "channel": {
       "switch": "Kanaal wisselen",

@@ -82,6 +82,7 @@ const beyondMockup: ReadonlySet<string> = new Set(['moderation']);
 // Single pages the owner asked for that the mockup ledger does not list (all polls and predictions, 2026-10-15;
 // the viewer chat, 2026-10-16; the quotes, 2026-10-18).
 const pagesBeyondMockup: ReadonlySet<string> = new Set([
+  'dashboard-events',
   'dashboard-pick-lists',
   'dashboard-polls',
   'dashboard-quotes',

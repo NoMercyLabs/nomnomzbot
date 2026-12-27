@@ -11,7 +11,7 @@
 
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { computed, defineComponent, h, ref } from 'vue';
+import { computed, defineComponent, h, reactive, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { queryPlugin } from '@/__tests__/queryPlugin';
@@ -24,7 +24,7 @@ import ProfileMenu from '../ProfileMenu.vue';
 import { useReadableRedirect } from '../useReadableRedirect';
 
 // What the bot says the person may do; null means it has not answered yet.
-const held = vi.hoisted(() => ({ keys: null as string[] | null }));
+const held = reactive<{ keys: string[] | null }>({ keys: null });
 
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({
@@ -147,8 +147,8 @@ describe('View as is a full identity swap', () => {
     expect(moderator.find('[data-slot="inbox"]').exists()).toBe(true);
   });
 
-  it('sends a page the person may not read to the first page they may', async () => {
-    held.keys = ['chat:read'];
+  it('sends a person who loses the open page to the first page they may read', async () => {
+    held.keys = ['dashboard:read', 'chat:read'];
     const router = makeRouter(['dashboard-home', 'dashboard-chat']);
 
     await router.push('/dashboard-home');
@@ -161,6 +161,9 @@ describe('View as is a full identity swap', () => {
     });
 
     mount(host, { global: { plugins: [router, queryPlugin('c1')] } });
+    await flushPromises();
+
+    held.keys = ['chat:read'];
     await flushPromises();
 
     expect(router.currentRoute.value.name).toBe('dashboard-chat');

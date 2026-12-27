@@ -18,7 +18,7 @@ import { channelChoices, chosenChannelId, pickCurrent } from '@/composables/useC
 import { landingOrder } from '@/layouts/dashboard/navigation';
 import { forbiddenRoute } from '@/views/site/forbidden/route';
 
-import { channelParam, type switchLocation } from './channelRoutes';
+import { channelParam, isDashboardPage, type switchLocation } from './channelRoutes';
 
 const variantMark = 'u:';
 const viewerChannelParam = 'channel';
@@ -147,13 +147,14 @@ async function keysLacking(to: RouteLocationNormalized): Promise<ReadonlySet<str
   }
 }
 
-// A page that names meta.action opens only for a person who holds that action key in the target
-// channel; anyone else sees the forbidden page, which leads back to the first page they may open.
+// A page that names meta.action opens only for a person who holds that action key in the target channel. A
+// dashboard page keeps its address: the frame reads the same access and explains the refusal in place of the
+// page (PageNoAccess). Elsewhere the forbidden page says it, and leads back to the first page they may open.
 export function accessGuard(router: Router): NavigationGuard {
   return async (to) => {
     const held = await keysLacking(to);
 
-    if (held === null)
+    if (held === null || isDashboardPage(to))
       return true;
 
     return forbiddenPage(router, to, held);

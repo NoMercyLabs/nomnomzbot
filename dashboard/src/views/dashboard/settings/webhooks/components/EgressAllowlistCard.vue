@@ -24,6 +24,7 @@ import {
   type AllowedHost,
 } from '@/api/egressAllowlist';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import EmptyState from '@/components/layout/EmptyState.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -48,8 +49,9 @@ const flip = useSwitchAllowedHost(channelId);
 const remove = useRemoveAllowedHost(channelId);
 
 const canWrite = computed<boolean>(() => can('egress:allowlist:write'));
-const state = usePanelState(hosts, (list: AllowedHost[]) =>
-  list.length === 0);
+// Never the empty state: the panel would then drop the form that adds the first host.
+const state = usePanelState(hosts);
+const hasHosts = computed<boolean>(() => (hosts.data.value ?? []).length > 0);
 
 const draft = ref('');
 const trimmed = computed<string>(() => draft.value.trim());
@@ -115,7 +117,6 @@ function confirmRemove(): void {
     :title="$t('dashboard.settings.webhooks.allowlist.title')"
     :description="$t('dashboard.settings.webhooks.allowlist.description')"
     :state="state"
-    :empty-text="$t('dashboard.settings.webhooks.allowlist.empty')"
     :error-text="$t('dashboard.settings.webhooks.allowlist.loadFailed')"
     @retry="hosts.refetch()"
   >
@@ -135,7 +136,12 @@ function confirmRemove(): void {
         {{ $t("dashboard.settings.webhooks.allowlist.add") }}
       </Button>
     </form>
-    <RowGroup>
+    <EmptyState
+      v-if="!hasHosts"
+      :icon="false"
+      :description="$t('dashboard.settings.webhooks.allowlist.empty')"
+    />
+    <RowGroup v-else>
       <SummaryRow
         v-for="host in hosts.data.value"
         :key="host.id"

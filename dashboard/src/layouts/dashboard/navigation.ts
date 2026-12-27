@@ -30,6 +30,7 @@ import Mic from '~icons/nnz/mic';
 import MovieClap from '~icons/nnz/movie-clap';
 import NoteEighthPair from '~icons/nnz/note-eighth-pair';
 import PictureInPicture from '~icons/nnz/picture-in-picture';
+import Pulse from '~icons/nnz/pulse';
 import Books from '~icons/nnz/books';
 import BulletList from '~icons/nnz/bullet-list';
 import Quotes from '~icons/nnz/quotes';
@@ -142,6 +143,12 @@ export const dashboardNav: readonly NavGroup[] = [
         label: 'polls',
         icon: BarChart,
         action: 'live-ops:polls:read',
+      },
+      {
+        route: 'dashboard-events',
+        label: 'events',
+        icon: Pulse,
+        action: 'dashboard:read',
       },
       {
         route: 'dashboard-obs',

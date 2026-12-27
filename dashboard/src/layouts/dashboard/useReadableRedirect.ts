@@ -12,37 +12,26 @@
 import { watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
-import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { routeChannel } from '@/router/channelRoutes';
-
 import { navByMode } from './navModes';
 import { useNavigation } from './useNavigation';
+import { useChannelSwitching } from './usePageRefused';
 
-// A page whose read action the person does not hold shows failing panels. The person lands on the first
-// page the sidebar offers instead, so a previewed role never meets a page it cannot read.
+// A person who loses a page while it is open (a previewed role, a changed permission) goes to the first page the
+// sidebar offers. A page that was never theirs stays at its address: the frame explains it there (PageNoAccess).
 export function useReadableRedirect(): void {
   const router = useRouter();
   const route = useRoute();
   const navigation = useNavigation();
-  const { current } = useCurrentChannel();
-
-  // True between a channel pick and its page: the address still names the old channel while the sidebar
-  // already reads the new one. A redirect then would fight the switch.
-  function isSwitching(): boolean {
-    const named = routeChannel(route);
-
-    if (named === null) return false;
-
-    const login = current.value?.login;
-
-    return login !== undefined && named.toLowerCase() !== login.toLowerCase();
-  }
+  // A redirect during a channel switch would fight the switch.
+  const isSwitching = useChannelSwitching();
+  // The open page, once the person was seen to hold it.
+  let heldPage: string | null = null;
 
   watch(
     () => [
       route.name,
       navigation.entries.value.map((entry) => entry.route),
-      isSwitching(),
+      isSwitching.value,
     ] as const,
     ([name, readableRoutes, switching]) => {
       if (switching) return;
@@ -55,7 +44,9 @@ export function useReadableRedirect(): void {
 
       if (typeof name !== 'string' || owner === undefined || first === undefined) return;
 
-      if (!readableRoutes.includes(owner.route)) {
+      if (readableRoutes.includes(owner.route)) {
+        heldPage = name;
+      } else if (heldPage === name) {
         void router.replace({ name: first });
       }
     },

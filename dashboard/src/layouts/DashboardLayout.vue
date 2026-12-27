@@ -39,9 +39,11 @@ import DeletedChannelRows from './dashboard/DeletedChannelRows.vue';
 import FrameActions from './dashboard/FrameActions.vue';
 import NavRail from './dashboard/NavRail.vue';
 import NoChannel from './dashboard/NoChannel.vue';
+import PageNoAccess from './dashboard/PageNoAccess.vue';
 import ProfileMenu from './dashboard/ProfileMenu.vue';
 import ShortcutsDialog from './dashboard/ShortcutsDialog.vue';
 import { useBotGuideOpener } from './dashboard/useBotGuideOpener';
+import { usePageRefused } from './dashboard/usePageRefused';
 import { useReadableRedirect } from './dashboard/useReadableRedirect';
 import ViewAsBanner from './dashboard/ViewAsBanner.vue';
 
@@ -54,6 +56,7 @@ const { name: channelName, denied } = useRouteChannel();
 
 // A suspended channel closes the whole frame: no navigation leads anywhere while it lasts.
 const suspension = computed(() => current.value?.suspension ?? null);
+const pageRefused = usePageRefused();
 const canSwitch = computed(() => channels.value.length > 1);
 
 // Without any channel the offer is the whole page; a page that needs no channel, or a moderated one, stays open
@@ -126,6 +129,7 @@ useBotGuideOpener();
           <DeletedChannelOffer v-else-if="fillsPage" :offer="offer" />
           <ChannelNoAccess v-else-if="denied && channelName" :name="channelName" />
           <NoChannel v-else-if="lacksChannel && offer.isNothingLeft.value" />
+          <PageNoAccess v-else-if="pageRefused" />
           <!-- Keyed by channel: a page starts fresh on a channel change, so nothing typed for one channel is saved to the next. -->
           <RouterView v-else :key="channelId ?? ''" />
         </main>
