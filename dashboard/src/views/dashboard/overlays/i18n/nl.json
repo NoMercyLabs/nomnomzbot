@@ -140,8 +140,7 @@
         },
         "audio": {
           "label": "Control audio via OBS",
-          "on": "Vink het aan",
-          "off": "Laat het uit"
+          "on": "Vink het aan"
         },
         "shutdown": {
           "label": "Shutdown source when not visible",
@@ -152,7 +151,7 @@
         "steps": {
           "copy": "Kopieer hieronder het adres.",
           "add": "Voeg in OBS een bron van het type Browser toe en plak het adres.",
-          "set": "Vul de breedte en hoogte in en zet de twee vakjes zoals hierboven staat."
+          "set": "Vul de breedte en hoogte in en zet elk vakje van hierboven zoals het er staat."
         },
         "copy": "Adres kopiëren",
         "copied": "Gekopieerd"

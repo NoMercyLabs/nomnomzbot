@@ -62,7 +62,7 @@ The dialog gives the values for the overlay you chose.
 | Line in the dialog | What to do in OBS |
 | --- | --- |
 | **Width and height** | Enter these two numbers. "full screen" marks 1920 x 1080. "it draws nothing" marks a 1 x 1 source that works without a picture. |
-| **Control audio via OBS** | **Tick it** for an overlay that plays sound, so you get a volume slider in the OBS mixer. **Leave it off** for the others. |
+| **Control audio via OBS** | **Tick it**, so you get a volume slider in the OBS mixer. The dialog shows this line only for an overlay that plays sound. |
 | **Shutdown source when not visible** | "Leave it off, or the overlay misses events while hidden". |
 
 ## Check that it shows
@@ -192,7 +192,8 @@ A VIP can do the same on the **Overlays** page when the broadcaster [lets VIPs s
 ## Set up an overlay you made yourself
 
 The dialog shows the setup lines for your own overlay only when its code [sets a canvas size](/reference/code/sdk-widgets-actions-templates#fonts-and-canvas-size).
-The audio line then always says **Leave it off**, so tick **Control audio via OBS** yourself if the overlay plays sound.
+The dialog shows the **Control audio via OBS** line only when that code also declares sound with `audio: true`.
+Tick **Control audio via OBS** yourself if the overlay plays sound and the line is missing.
 
 When the dialog has no lines for the size and the two boxes, use these values:
 

@@ -982,7 +982,7 @@ interface NnzOverlaySdk {
   onAny(handler: (...event: NnzWidgetAnyEvent) => void): NnzOverlaySdk;
   onSettings(handler: (settings: Record<string, NnzOpenSettingValue>) => void): NnzOverlaySdk;
   defineSettings<const F extends NnzSettingsForm>(form: F & NnzCheckedForm<F>): NnzDeclaredSettings<F>;
-  defineCanvas(size: { width: number; height: number }): void;
+  defineCanvas(size: { width: number; height: number; audio?: boolean }): void;
   reportError(message: string): void;
   asset(path: string): string;
   font(family: string): string;

@@ -126,7 +126,6 @@ describe('ObsSetupAction', () => {
     await openDialog();
 
     expect(fact('size')).toContain('1920 x 1080, full screen');
-    expect(fact('audio')).toContain(en.dashboard.overlays.setup.audio.off);
     expect(fact('shutdown')).toContain(en.dashboard.overlays.setup.shutdown.off);
   });
 
@@ -136,6 +135,14 @@ describe('ObsSetupAction', () => {
 
     expect(fact('size')).toContain('1 x 1, it draws nothing');
     expect(fact('audio')).toContain(en.dashboard.overlays.setup.audio.on);
+  });
+
+  it('says nothing about audio control for an overlay that declares no sound', async () => {
+    show(FULL, false);
+    await openDialog();
+
+    expect(document.querySelector('[data-obs-setup-fact="audio"]')).toBeNull();
+    expect(fact('size')).toContain('1920 x 1080');
   });
 
   it('warns loudly when an overlay that is switched on has no connection and the bot cannot repair it', () => {

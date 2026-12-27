@@ -140,8 +140,7 @@
         },
         "audio": {
           "label": "Control audio via OBS",
-          "on": "Tick it",
-          "off": "Leave it off"
+          "on": "Tick it"
         },
         "shutdown": {
           "label": "Shutdown source when not visible",
@@ -152,7 +151,7 @@
         "steps": {
           "copy": "Copy the address below.",
           "add": "In OBS, add a source of the type Browser and paste the address.",
-          "set": "Enter the width and height and set the two boxes as shown above."
+          "set": "Enter the width and height, then set each box listed above as shown."
         },
         "copy": "Copy address",
         "copied": "Copied"

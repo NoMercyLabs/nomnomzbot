@@ -40,6 +40,15 @@ public sealed class WidgetCanvasDeclarationTests
     }
 
     [Theory]
+    [InlineData("NomNomz.defineCanvas({ width: 800, height: 300, audio: true });", true)]
+    [InlineData("NomNomz.defineCanvas({ audio: true, width: 800, height: 300 });", true)]
+    [InlineData("NomNomz.defineCanvas({ width: 800, height: 300, audio: false });", false)]
+    public void A_widget_that_declares_sound_has_obs_control_its_audio(string script, bool audio)
+    {
+        Read(script).Value.Should().Be(new ObsBrowserSource(800, 300, audio, false));
+    }
+
+    [Theory]
     [InlineData("const a = 1;")]
     [InlineData("// NomNomz.defineCanvas({ width: 800, height: 300 });")]
     [InlineData("/* NomNomz.defineCanvas({ width: 800, height: 300 }); */")]
