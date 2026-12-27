@@ -122,6 +122,7 @@ async function flip(feature: ChannelFeature): Promise<void> {
       :state="state"
       :error-text="$t('dashboard.settings.features.loadFailed')"
       :empty-text="$t('dashboard.settings.features.empty')"
+      :error="features.error.value"
       @retry="features.refetch()"
     >
       <div class="flex flex-col gap-4">

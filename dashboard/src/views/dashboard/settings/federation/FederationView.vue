@@ -147,6 +147,7 @@ function confirmTurnOff(): void {
       :description="$t('dashboard.settings.federation.description')"
       :state="state"
       :error-text="$t('dashboard.settings.federation.loadFailed')"
+      :error="optIns.error.value"
       @retry="optIns.refetch()"
     >
       <RowGroup>

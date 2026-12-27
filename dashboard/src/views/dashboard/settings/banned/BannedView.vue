@@ -79,6 +79,7 @@ function unban(ban: BannedUser): void {
         ? 'none'
         : 'noMatch'"
       :error-text="$t('dashboard.settings.banned.loadError')"
+      :error="bans.error.value"
       @retry="bans.refetch()"
     >
       <SummaryRow

@@ -57,6 +57,7 @@ async function change(on: boolean): Promise<void> {
     :description="$t(`${scope}.description`)"
     :state="state"
     :error-text="$t(`${scope}.loadFailed`)"
+    :error="optIn.error.value"
     @retry="optIn.refetch()"
   >
     <RowGroup>

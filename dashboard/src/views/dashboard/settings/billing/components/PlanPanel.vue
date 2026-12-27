@@ -189,6 +189,7 @@ function confirmCancel(): void {
     :description="$t('dashboard.settings.billing.plan.description')"
     :state="state"
     :error-text="$t('dashboard.settings.billing.plan.error')"
+    :error="subscription.error.value"
     @retry="subscription.refetch()"
   >
     <div v-if="plan" class="grid gap-3">

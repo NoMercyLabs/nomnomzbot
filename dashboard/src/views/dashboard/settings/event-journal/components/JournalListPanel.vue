@@ -202,6 +202,7 @@ function clear(): void {
     :state="panelState"
     :empty-text="$t('dashboard.settings.eventJournal.list.empty')"
     :error-text="$t('dashboard.settings.eventJournal.list.error')"
+    :error="journal.error.value"
     @retry="journal.refetch()"
   >
     <template v-if="filtered" #actions>

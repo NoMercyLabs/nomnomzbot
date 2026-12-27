@@ -140,6 +140,7 @@ async function send(form: EscalationDraft): Promise<void> {
         pad
         :state="state"
         :error-text="$t('dashboard.settings.escalation.loadError')"
+        :error="policy.error.value"
         @retry="policy.refetch()"
       />
       <ReadOnlyScope v-else-if="draft && shipped && limits" :read-only="!canManage">

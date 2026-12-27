@@ -272,6 +272,7 @@ const blockedRetry = computed<(() => void) | undefined>(() =>
       :title="$t('frame.nav.settingsPages.adScheduler')"
       :state="panelState"
       :error-text="$t('dashboard.settings.adScheduler.loadError')"
+      :error="status.error.value"
       @retry="status.refetch()"
     />
   </SettingsPageFrame>

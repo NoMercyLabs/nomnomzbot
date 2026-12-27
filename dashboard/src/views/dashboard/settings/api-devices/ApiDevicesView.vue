@@ -136,6 +136,7 @@ async function confirmRevoke(): Promise<void> {
         :state="state"
         :empty-text="$t('dashboard.settings.apiDevices.tokens.empty')"
         :error-text="$t('dashboard.settings.apiDevices.tokens.error')"
+        :error="tokens.error.value"
         @retry="tokens.refetch()"
       >
         <template v-if="can('automation:tokens:write')" #actions>

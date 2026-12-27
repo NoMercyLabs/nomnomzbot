@@ -120,6 +120,7 @@ function removeFilter(filter: ChatFilter, close: () => void): void {
       :is-off="(filter) => !filter.isEnabled && can('moderation:filter:write')"
       :can-create="can('moderation:filter:write')"
       @create="createOpen = true"
+      :error="filters.error.value"
       @retry="filters.refetch()"
     >
       <template #trailing="{ row }">

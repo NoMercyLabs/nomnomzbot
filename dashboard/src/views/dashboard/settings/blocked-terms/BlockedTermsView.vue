@@ -113,6 +113,7 @@ function drop(term: string): void {
         ? 'none'
         : 'noMatch'"
       :error-text="$t('dashboard.settings.blockedTerms.loadError')"
+      :error="terms.error.value"
       @retry="terms.refetch()"
     >
       <OwnPermissionNotice v-if="missing" :permission="missing" />

@@ -110,6 +110,7 @@ function makeNewLinks(): void {
     :state="state"
     :error-text="$t('dashboard.settings.guestStar.loadError')"
     data-panel="settings"
+    :error="settings.error.value"
     @retry="settings.refetch()"
   >
     <RowGroup>

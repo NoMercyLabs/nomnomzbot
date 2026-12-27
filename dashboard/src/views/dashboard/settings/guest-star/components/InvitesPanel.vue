@@ -65,6 +65,7 @@ function detailOf(invite: GuestStarInvite): string {
     :empty-text="$t('dashboard.settings.guestStar.invites.empty')"
     :error-text="$t('dashboard.settings.guestStar.invites.loadError')"
     data-panel="invites"
+    :error="invites.error.value"
     @retry="invites.refetch()"
   >
     <template v-if="canWrite" #actions>

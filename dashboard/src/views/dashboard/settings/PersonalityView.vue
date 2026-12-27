@@ -79,6 +79,7 @@ function pick(value: AcceptableValue): void {
     :title="$t('dashboard.settings.personality.title')"
     :description="$t('dashboard.settings.personality.description')"
     :error-text="$t('dashboard.settings.personality.error')"
+    :error="personality.error.value"
     @retry="personality.refetch()"
   >
     <RadioGroup

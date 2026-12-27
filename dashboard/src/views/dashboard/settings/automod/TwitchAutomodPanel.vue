@@ -89,6 +89,7 @@ async function send(form: TwitchAutomodLevels): Promise<void> {
     :description="$t('dashboard.settings.automod.twitch.description')"
     :state="state"
     :error-text="$t('dashboard.settings.automod.twitch.loadError')"
+    :error="settings.error.value"
     @retry="settings.refetch()"
   >
     <RowGroup v-if="levels">

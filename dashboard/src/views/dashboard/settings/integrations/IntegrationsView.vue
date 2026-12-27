@@ -411,6 +411,7 @@ async function confirmRevokeAll(): Promise<void> {
       :state="state"
       :error-text="$t('dashboard.settings.integrations.loadFailed')"
       :empty-text="$t('dashboard.settings.integrations.empty')"
+      :error="integrations.error.value"
       @retry="integrations.refetch()"
     >
       <div class="flex flex-col gap-4">
