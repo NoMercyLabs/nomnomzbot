@@ -594,6 +594,7 @@ export const apiOperations = {
   'my identities': 'viewer',
   'unlink identity': 'viewer',
   'link identity': 'viewer',
+  'sign-in providers': 'viewer',
   'set main sign-in': 'viewer',
   'my standing': 'viewer',
   'my voice': 'viewer',
@@ -969,6 +970,15 @@ function messageKeyOf(status: number | undefined, detail: string | undefined): s
   return status >= 500
     ? 'errors.server'
     : 'errors.failed';
+}
+
+// The bot gave no answer: no internet, or the bot is down. A screen shows errors.unreachable.
+export class UnreachableError extends Error {
+  override readonly name = 'UnreachableError';
+
+  constructor(cause: Error) {
+    super('The bot did not answer.', { cause });
+  }
 }
 
 export class ApiError extends Error {

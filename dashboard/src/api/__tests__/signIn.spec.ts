@@ -91,6 +91,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// A broken bot used to read as "no sign-in is set up", and the page showed no buttons and no reason.
+describe('the list of sign-ins', () => {
+  it('is an error when the bot fails, not an empty list', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })));
+    const [signIn] = await load();
+    const cache = new QueryClient();
+    const read = cache.query({ ...signIn.providersQuery, retry: false });
+
+    await expect(read).rejects.toMatchObject({ status: 500, operation: 'sign-in providers' });
+  });
+});
+
 describe('redirect sign-in', () => {
   it('sends Twitch to its own route and comes back to the page asked for', async () => {
     const [signIn] = await load();

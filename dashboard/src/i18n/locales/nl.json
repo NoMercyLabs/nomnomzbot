@@ -94,6 +94,7 @@
     "rateLimited": "Te veel pogingen. Wacht even.",
     "invalid": "Een deel van de invoer klopt niet.",
     "server": "De bot had een probleem. Probeer het zo opnieuw.",
+    "unreachable": "De bot gaf geen antwoord. Controleer je internetverbinding en probeer het opnieuw.",
     "next": {
       "invalid": "Controleer het en probeer het opnieuw.",
       "refused": "Los dat eerst op en probeer het dan opnieuw.",

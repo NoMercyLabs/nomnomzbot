@@ -20,6 +20,7 @@ import { deviceApprovalQuery, providersQuery, type DeviceCode, type LoginProvide
 import { myIdentitiesKey, pollLink, useStartLink, type LinkStart } from '@/api/viewerAccount';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
+import { describeError } from '@/lib/errors';
 
 type Outcome = 'linked' | 'expired' | 'denied' | 'taken' | 'failed';
 type Pending = { provider: string; code: DeviceCode };
@@ -123,6 +124,15 @@ function link(provider: string): void {
       data-link-outcome
     >
       {{ $t(`viewer.account.accounts.link.${outcome}`) }}
+    </InlineNotice>
+
+    <InlineNotice
+      v-if="providers.isError.value"
+      tone="error"
+      data-link-providers-failed
+      @retry="providers.refetch()"
+    >
+      {{ describeError(providers.error.value, $t) }}
     </InlineNotice>
 
     <div v-if="waiting && pending" class="flex flex-col gap-3" data-link-code>

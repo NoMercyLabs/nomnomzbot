@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { ApiError, type ApiFieldProblem } from '@/api/errors';
+import { ApiError, UnreachableError, type ApiFieldProblem } from '@/api/errors';
 
 type Translate = (key: string) => string;
 
@@ -95,6 +95,9 @@ export function errorText(error: unknown, t: Translate): string {
 export function describeError(error: unknown, t: Translate): string {
   if (ownPermissionOf(error) !== undefined)
     return t('errors.ownPermission');
+
+  if (error instanceof UnreachableError)
+    return t('errors.unreachable');
 
   if (error instanceof ApiError) {
     const ownWords = translatedCodes.get(error.serverCode ?? '');

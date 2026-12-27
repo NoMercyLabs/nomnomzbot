@@ -14,6 +14,7 @@ import type { paths } from './schema';
 
 import { activeBot } from './activeBot';
 import { activeChannelId, channelHeader } from './activeChannel';
+import { UnreachableError } from './errors';
 import { viewAs, viewAsHeader } from './viewAs';
 
 import { servedOrigin } from '@/lib/botAddress';
@@ -36,6 +37,15 @@ client.use({
       statusText: response.statusText,
       headers,
     });
+  },
+});
+
+// A call that got no answer at all: the browser says "Failed to fetch", in English and with no next step.
+client.use({
+  onError({ error }) {
+    return error instanceof TypeError
+      ? new UnreachableError(error)
+      : undefined;
   },
 });
 

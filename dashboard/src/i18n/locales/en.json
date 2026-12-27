@@ -94,6 +94,7 @@
     "rateLimited": "Too many tries. Wait a moment.",
     "invalid": "Some of the input is not valid.",
     "server": "The bot had a problem. Try again in a moment.",
+    "unreachable": "The bot did not answer. Check your internet connection and try again.",
     "next": {
       "invalid": "Check it and try again.",
       "refused": "Solve that first, then try again.",

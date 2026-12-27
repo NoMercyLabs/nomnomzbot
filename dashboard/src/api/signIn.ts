@@ -15,6 +15,7 @@ import type { components } from './schema';
 import { activeBot } from './activeBot';
 import { acceptAccessToken } from './auth';
 import { client } from './client';
+import { failed } from './errors';
 
 export type LoginProvider = components['schemas']['LoginProvider'];
 export type DeviceCode = components['schemas']['DeviceCodeStart'];
@@ -65,12 +66,15 @@ function retryAfterSeconds(response: Response): number {
 }
 
 async function fetchProviders(): Promise<LoginProvider[]> {
-  const { data, response } = await client.GET('/api/v{version}/auth/providers', {
+  const { data, error, response } = await client.GET('/api/v{version}/auth/providers', {
     params: { path: version },
   });
 
   if (response.status === 429)
     throw new RateLimitedError(retryAfterSeconds(response));
+
+  if (error !== undefined)
+    throw failed('sign-in providers', response.status, error);
 
   return data?.data ?? [];
 }

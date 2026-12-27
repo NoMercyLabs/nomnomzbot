@@ -13,6 +13,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { activeChannelId, channelHeader } from '../activeChannel';
 import { client } from '../client';
+import { UnreachableError } from '../errors';
+
+import { errorText } from '@/lib/errors';
 
 const version = '1';
 
@@ -26,6 +29,28 @@ const restore = (fetcher: typeof fetch) =>
 
 afterEach(() => {
   activeChannelId.value = null;
+});
+
+describe('a call without an answer', () => {
+  it('says that the bot did not answer, not the browser\'s own "Failed to fetch"', async () => {
+    const lost = vi.fn<typeof fetch>(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+
+    const error = await restore(lost).catch((reason: Error) => reason);
+
+    expect(error).toBeInstanceOf(UnreachableError);
+    expect(errorText(error, (key) => key)).toBe('errors.unreachable');
+  });
+
+  it('leaves a call that the page itself stopped as it is', async () => {
+    const stopped = new DOMException('stopped', 'AbortError');
+    const aborted = vi.fn<typeof fetch>(async () => {
+      throw stopped;
+    });
+
+    await expect(restore(aborted)).rejects.toBe(stopped);
+  });
 });
 
 // The bot refuses some calls with a bare status. Every caller asks "is there an error", so a refusal without a
