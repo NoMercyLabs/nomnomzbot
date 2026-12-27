@@ -667,12 +667,7 @@ public class ChatController : BaseController
                     "The message was not deleted: the channel has no usable token or the platform refused.",
                     TwitchErrorCodes.Conflict
                 );
-            await _operatorDeleter.RecordDeletionAsync(
-                operatorUserId,
-                broadcasterId,
-                messageId,
-                ct
-            );
+            await _operatorDeleter.RecordHistoryAsync(operatorUserId, broadcasterId, messageId, ct);
             return Ok(new StatusResponseDto<bool> { Data = true });
         }
 

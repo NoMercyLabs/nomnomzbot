@@ -20,8 +20,7 @@ namespace NomNomzBot.Infrastructure.Moderation.EventHandlers;
 /// <summary>
 /// Feed the J.4/J.5 projections (moderation.md §3.8) from the moderation facts the bus already carries —
 /// EventSub-translated, so EVERY Twitch-side action counts, not only bot-issued ones. Heat deltas per §3.8:
-/// ban +40, timeout +15, AutoMod +5; warns shape the rollup only. (The filter-hit and validated-report
-/// deltas wire in the same way once their events exist.)
+/// ban +40, timeout +15, AutoMod +5; warns, deletes, filter hits and validated reports add no heat.
 /// An action the bot took on its own carries no moderator name, so the history reads it as automatic.
 /// </summary>
 public sealed class UserBannedProjectionHandler(

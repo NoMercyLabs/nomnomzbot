@@ -147,11 +147,11 @@ public sealed class OperatorMessageDeleter : IOperatorMessageDeleter
         return result;
     }
 
-    public async Task RecordDeletionAsync(
+    private async Task RecordDeletionAsync(
         Guid operatorUserId,
         Guid broadcasterId,
         string messageId,
-        CancellationToken ct = default
+        CancellationToken ct
     )
     {
         _db.Records.Add(
@@ -165,7 +165,16 @@ public sealed class OperatorMessageDeleter : IOperatorMessageDeleter
             }
         );
         await _db.SaveChangesAsync(ct);
+        await RecordHistoryAsync(operatorUserId, broadcasterId, messageId, ct);
+    }
 
+    public async Task RecordHistoryAsync(
+        Guid operatorUserId,
+        Guid broadcasterId,
+        string messageId,
+        CancellationToken ct = default
+    )
+    {
         ModeratorActor actor = await ModeratorActor.ReadAsync(_db, operatorUserId, ct);
         await _history.ApplyDeletionAsync(
             broadcasterId,

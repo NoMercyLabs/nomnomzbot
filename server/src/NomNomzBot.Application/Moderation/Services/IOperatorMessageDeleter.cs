@@ -36,10 +36,11 @@ public interface IOperatorMessageDeleter
     );
 
     /// <summary>
-    /// Records a deletion the platform accepted: the audit trail and the author's moderation history.
-    /// <see cref="DeleteAsUserAsync"/> calls this itself; a caller that deleted on another path calls it too.
+    /// Writes a deletion the platform accepted to the author's moderation history, under the operator's name.
+    /// <see cref="DeleteAsUserAsync"/> does this itself; a caller that deleted on another path calls it too.
+    /// It adds no audit record, so it counts as no strike.
     /// </summary>
-    Task RecordDeletionAsync(
+    Task RecordHistoryAsync(
         Guid operatorUserId,
         Guid broadcasterId,
         string messageId,

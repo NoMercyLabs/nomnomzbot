@@ -745,4 +745,28 @@ public sealed class ModerationProjectionServiceTests
         stored.ModeratorDisplayName.Should().BeNull();
         stored.ModeratorTwitchUserId.Should().Be("9000");
     }
+
+    [Fact]
+    public async Task A_recorded_filter_hit_leaves_the_heat_of_the_person_as_it_was()
+    {
+        (ModerationProjectionService sut, ModerationServiceTestDbContext db, _) = Build();
+        await SeedSubjectAsync(db);
+        await sut.ApplyActionAsync(
+            Channel,
+            SubjectTwitchId,
+            ModerationHistoryEntryKinds.Timeout,
+            T0
+        );
+        decimal before = (await db.UserTrustScores.SingleAsync()).HeatScore;
+
+        await sut.ApplyActionAsync(
+            Channel,
+            SubjectTwitchId,
+            ModerationHistoryEntryKinds.FilterHit,
+            T0
+        );
+
+        (await db.UserTrustScores.SingleAsync()).HeatScore.Should().Be(before);
+        (await db.ModerationHistoryEntries.CountAsync()).Should().Be(2);
+    }
 }
