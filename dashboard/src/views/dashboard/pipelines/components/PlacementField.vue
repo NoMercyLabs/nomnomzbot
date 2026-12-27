@@ -222,7 +222,7 @@ function handleStyle(handle: Handle): Record<string, string> {
         tabindex="0"
         role="application"
         :aria-label="$t('dashboard.pipelines.workbench.inspector.placementBox', { ...box })"
-        class="absolute cursor-move rounded-sm border-2 border-primary bg-primary/20 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        class="absolute cursor-move rounded-sm border-2 border-primary bg-primary/20 -outline-offset-4!"
         :style="boxStyle"
         @pointerdown="press($event, null)"
         @pointermove="gesture.move"

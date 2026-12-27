@@ -117,7 +117,7 @@ const lockouts = computed<Lockout[]>(() => {
       <CollapsibleTrigger
         v-if="topics.length > 0"
         data-details-toggle
-        class="group ml-auto flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        class="group ml-auto flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground"
       >
         {{ $t('dashboard.admin.eventsubHealth.details') }}
         <ChevronDown

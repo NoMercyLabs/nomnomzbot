@@ -31,7 +31,7 @@ const obs = inObsBrowser();
     target="_blank"
     rel="noopener noreferrer nofollow"
     :title="$t('dashboard.chat.link.opens', { host })"
-    class="text-primary underline underline-offset-4 wrap-anywhere focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    class="text-primary underline underline-offset-4 wrap-anywhere"
   >{{ href }}</a>
   <CopyLinkButton
     v-if="obs"

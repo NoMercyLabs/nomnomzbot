@@ -121,7 +121,7 @@ const addable = computed<Widget[]>(() => sortedByText(props.others, (widget) => 
 
       <Collapsible v-if="others.length > 0 && can('widget:write')" class="flex flex-col gap-0.5" data-ve-add-section>
         <CollapsibleTrigger
-          class="group flex h-9 items-center gap-2 rounded-md px-2 text-left text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          class="group flex h-9 items-center gap-2 rounded-md px-2 text-left text-xs font-medium text-muted-foreground -outline-offset-2! hover:text-foreground"
           data-ve-add-toggle
         >
           <ChevronDown

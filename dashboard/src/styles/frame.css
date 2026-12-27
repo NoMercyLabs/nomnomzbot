@@ -119,14 +119,18 @@
   cursor: not-allowed;
 }
 /* The one focus line of every control. An outline, never a box-shadow ring: high contrast mode drops shadows and
-   keeps outlines. The kit parts carry no focus classes of their own.
+   keeps outlines. The kit parts and the plain buttons carry no focus classes of their own; one in a box that would
+   cut the line sets only its offset (-outline-offset-2!).
    No list options here: a shadcn list item shows focus with its own background, and a ring is clipped by the list.
    An input group and a color chip draw the line for the bare field inside them. */
 :where(
   a,
+  button,
   .group\/button,
   .group\/toggle,
   .group\/select-trigger,
+  [data-virtual-scroll],
+  [data-stage-box],
   [data-slot='input'],
   [data-slot='textarea'],
   [data-slot='tabs-content'],
@@ -148,9 +152,9 @@
 :is([data-slot='tabs-trigger'], [data-slot='tabs-content'], [data-sidebar]):focus-visible {
   outline-offset: -2px;
 }
-/* A control that still draws its own box-shadow ring keeps a line when high contrast mode drops the shadow. */
+/* A focus stop with a look of its own (the split handle) still gets a line in high contrast mode. */
 @media (forced-colors: active) {
-  :where(button, a, [tabindex='0']):focus-visible {
+  :where([tabindex='0']):focus-visible {
     outline: 2px solid Highlight;
   }
 }

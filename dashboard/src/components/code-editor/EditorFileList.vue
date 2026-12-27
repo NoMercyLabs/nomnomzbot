@@ -256,7 +256,7 @@ function confirmDelete(): void {
             :title="row.path"
             :aria-expanded="row.open"
             :style="indent(row.depth)"
-            class="flex min-h-9 w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-sm text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            class="flex min-h-9 w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-sm text-muted-foreground -outline-offset-2! transition-colors hover:bg-muted hover:text-foreground"
             @click="toggleFolder(row.path)"
           >
             <ChevronDownIcon v-if="row.open" class="size-4 shrink-0" aria-hidden="true" />
@@ -289,7 +289,7 @@ function confirmDelete(): void {
               :title="row.path"
               :aria-current="row.path === active ? 'page' : undefined"
               :style="indent(row.depth)"
-              class="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+              class="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-sm text-muted-foreground -outline-offset-2! transition-colors hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
               @click="emit('select', row.path)"
             >
               <!-- The chevron's place, so a file's icon lines up under its sibling folders' icons. -->

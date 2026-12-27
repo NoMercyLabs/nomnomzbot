@@ -47,16 +47,6 @@ async function tokenColor(page: Page, text: string): Promise<string> {
   return token.evaluate((element) => getComputedStyle(element).color);
 }
 
-// The spread of each box-shadow layer: the last length before a comma or the end.
-const SHADOW_SPREAD = /(\d+(?:\.\d+)?)px(?=,|$)/g;
-
-// The widest spread among the box-shadow layers, which is the focus ring's width.
-function ringWidth(shadow: string): number {
-  const spreads = [...shadow.matchAll(SHADOW_SPREAD)].map((match) => Number(match[1]));
-
-  return Math.max(0, ...spreads);
-}
-
 type Sample = {
   file: string;
   source: string;
@@ -151,7 +141,7 @@ export const score: number = 'high';`,
     expect(cursor).toEqual({ path: '/lib/score.ts', line: 2 });
   });
 
-  test('a focused problem shows its whole focus ring inside the scrolling list', async ({ page }) => {
+  test('a focused problem shows its whole focus line inside the scrolling list', async ({ page }) => {
     await openWorkspace(page, 'dark', {
       'index.ts': 'export const score: number = \'high\';',
     }, 'index.ts');
@@ -165,18 +155,23 @@ export const score: number = 'high';`,
       const list = element.closest('ul') as HTMLElement;
       const box = element.getBoundingClientRect();
       const clipTop = list.getBoundingClientRect().top + list.clientTop;
+      const style = getComputedStyle(element);
 
       return {
-        shadow: getComputedStyle(element).boxShadow,
+        line: style.outlineStyle,
+        width: Number.parseFloat(style.outlineWidth),
+        offset: Number.parseFloat(style.outlineOffset),
         spaceAbove: box.top - clipTop,
         spaceBelow: clipTop + list.clientHeight - box.bottom,
       };
     });
-    const ring = ringWidth(geometry.shadow);
+    // How far the line reaches outside the row; a line drawn inside the row reaches 0.
+    const reach = geometry.width + geometry.offset;
 
-    // A ring that is not drawn would always fit, so prove it is drawn first.
-    expect(ring).toBeGreaterThan(0);
-    expect(geometry.spaceAbove).toBeGreaterThanOrEqual(ring);
-    expect(geometry.spaceBelow).toBeGreaterThanOrEqual(ring);
+    // A line that is not drawn would always fit, so prove it is drawn first.
+    expect(geometry.line).toBe('solid');
+    expect(geometry.width).toBeGreaterThan(0);
+    expect(geometry.spaceAbove).toBeGreaterThanOrEqual(reach);
+    expect(geometry.spaceBelow).toBeGreaterThanOrEqual(reach);
   });
 });

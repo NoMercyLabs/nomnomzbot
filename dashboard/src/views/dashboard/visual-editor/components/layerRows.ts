@@ -20,7 +20,7 @@ import type { ObsLayer } from './useSceneLayers';
 /** The look of every clickable row in the layers list. */
 export const ROW_CLASS =
   'flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground ' +
-  'transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring ' +
+  '-outline-offset-2! transition-colors hover:bg-muted hover:text-foreground ' +
   'aria-[current=true]:bg-muted aria-[current=true]:text-foreground';
 
 export function widgetIcon(widget: Widget): Component {

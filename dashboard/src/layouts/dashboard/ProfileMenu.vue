@@ -109,7 +109,7 @@ function startPreview(target: ViewAsRole): Promise<void> {
         type="button"
         data-slot="profile-menu"
         :aria-label="t('frame.profile.menu')"
-        class="group flex min-h-11 min-w-0 items-center gap-2 rounded-md p-2 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
+        class="group flex min-h-11 min-w-0 items-center gap-2 rounded-md p-2 text-left -outline-offset-2! hover:bg-sidebar-accent"
         :class="icon ? '' : 'w-full'"
       >
         <Avatar class="size-8 rounded-lg">

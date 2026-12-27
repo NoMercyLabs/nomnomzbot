@@ -48,7 +48,7 @@ function spoken(name: string): string {
       :aria-label="spoken(named.name)"
       :title="spoken(named.name)"
       :disabled="disabled"
-      class="grid size-11 place-items-center rounded-full border border-border outline-ring transition-shadow focus-visible:outline-2 focus-visible:outline-offset-4 disabled:opacity-50"
+      class="grid size-11 place-items-center rounded-full border border-border outline-offset-4! transition-shadow disabled:opacity-50"
       :class="isCurrent(named.hex) && 'ring-2 ring-foreground ring-offset-2 ring-offset-card'"
       :style="{ backgroundColor: named.hex }"
       :data-test="`swatch-${named.name}`"
