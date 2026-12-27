@@ -70,7 +70,7 @@ defineSlots<{
           type="button"
           variant="outline"
           size="sm"
-          class="rounded-full text-xs font-semibold aria-pressed:border-ring aria-pressed:bg-muted"
+          class="rounded-full text-xs font-semibold aria-pressed:border-primary aria-pressed:bg-muted"
           :aria-pressed="open === true"
           @click="emit('openHead', lane, index)"
         >

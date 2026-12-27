@@ -11,8 +11,7 @@ export const toggleVariants = cva(
         default: 'bg-transparent',
         outline: 'rounded-[12px] border border-(--kit-quiet-edge) bg-(--kit-quiet-bg) font-semibold text-(--kit-quiet-text) hover:bg-(--kit-quiet-bg-hover) hover:text-(--kit-quiet-text-hover) aria-pressed:bg-(--kit-quiet-bg-pressed) aria-pressed:text-(--kit-quiet-text-hover)',
         // A switch with a channel-wide effect (Shield mode): a quiet button with a green icon when off, since off
-        // asks nothing of anyone, and the destructive fill of the chat alarm when on (lilac on kit-danger
-        // measured 3.94:1, under AA).
+        // asks nothing of anyone, and the destructive fill of the chat alarm when on.
         danger: 'rounded-[12px] border border-(--kit-quiet-edge) bg-(--kit-quiet-bg) font-semibold text-(--kit-quiet-text) [&_svg]:text-success hover:bg-(--kit-quiet-bg-hover) hover:text-(--kit-quiet-text-hover) aria-pressed:[&_svg]:text-current aria-pressed:border-destructive aria-pressed:bg-destructive aria-pressed:text-destructive-foreground aria-pressed:hover:bg-destructive aria-pressed:hover:text-destructive-foreground',
       },
       size: {

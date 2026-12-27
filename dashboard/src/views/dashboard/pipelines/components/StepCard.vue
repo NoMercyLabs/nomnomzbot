@@ -218,7 +218,7 @@ function addTo(lane: StepLane, index: number): void {
         class="flex min-w-0 flex-1 items-start gap-3 rounded-lg border p-3 text-left -outline-offset-2! transition-colors"
         :class="[
           selected
-            ? 'border-ring bg-sidebar-accent text-sidebar-accent-foreground'
+            ? 'border-primary bg-sidebar-accent text-sidebar-accent-foreground'
             : 'bg-card hover:bg-muted/50',
           run?.state === 'skipped' && 'border-dashed border-input',
         ]"
@@ -378,7 +378,7 @@ function addTo(lane: StepLane, index: number): void {
   block-size: 0.25rem;
   overflow: hidden;
   border-radius: 9999px;
-  background: var(--ring);
+  background: var(--primary);
 }
 
 .step-ghost > * {

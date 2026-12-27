@@ -28,13 +28,13 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       data-slot="slider-track"
       :data-horizontal="props.orientation !== 'vertical' ? '' : undefined"
       :data-vertical="props.orientation === 'vertical' ? '' : undefined"
-      class="bg-(--kit-surface-hover) rounded-full data-horizontal:h-1.5 data-vertical:w-1.5 relative grow overflow-hidden data-horizontal:w-full data-vertical:h-full"
+      class="bg-(--kit-range-track) rounded-full data-horizontal:h-1.5 data-vertical:w-1.5 relative grow overflow-hidden data-horizontal:w-full data-vertical:h-full"
     >
       <SliderRange
         data-slot="slider-range"
         :data-horizontal="props.orientation !== 'vertical' ? '' : undefined"
         :data-vertical="props.orientation === 'vertical' ? '' : undefined"
-        class="bg-(--kit-danger) absolute select-none data-horizontal:h-full data-vertical:w-full"
+        class="bg-(--kit-range-fill) absolute select-none data-horizontal:h-full data-vertical:w-full"
       />
     </SliderTrack>
 
@@ -44,7 +44,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       data-slot="slider-thumb"
       :aria-label="props.thumbLabel"
       :data-vertical="props.orientation === 'vertical' ? '' : undefined"
-      class="border-(--kit-pill-from) bg-(--kit-ink) ring-ring/50 size-4 rounded-full border shadow-sm transition-[color,box-shadow] hover:ring-4 block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
+      class="border-(--kit-range-fill) bg-(--kit-range-thumb) ring-(--kit-range-fill)/25 size-4 rounded-full border shadow-sm transition-[color,box-shadow] hover:ring-4 block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
     />
   </SliderRoot>
 </template>

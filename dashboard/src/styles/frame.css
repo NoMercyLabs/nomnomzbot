@@ -284,7 +284,9 @@
   border-radius: var(--radius-sm);
   box-shadow: none;
 }
-/* The one error edge of every control. Below the input rule, which sets the edge at rest. */
+/* The one error edge of every control. Below the input rule, which sets the edge at rest.
+   Error and focus differ in shape, not only in color: a wrong field has one thick edge of its own (the border and
+   1px inside it, so nothing moves); a focused one has a second line around it, with a gap. */
 :is(
   .group\/button,
   .group\/toggle,
@@ -297,6 +299,7 @@
 )[aria-invalid='true'],
 [data-slot='input-group']:has([data-slot][aria-invalid='true']) {
   border-color: var(--destructive);
+  box-shadow: inset 0 0 0 1px var(--destructive);
 }
 
 a:not([data-slot]) {

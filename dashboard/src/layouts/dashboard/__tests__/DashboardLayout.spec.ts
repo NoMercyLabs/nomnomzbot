@@ -178,9 +178,8 @@ describe('the theme of the frame', () => {
 
     expect(document.documentElement.style.getPropertyValue('--primary')).not.toBe('rgb(224 90 0)');
 
-    expect(document.documentElement.style.getPropertyValue('--ring')).toBe(
-      document.documentElement.style.getPropertyValue('--primary'),
-    );
+    // The focus line keeps its own color: a red channel color would make it look like the edge of a wrong field.
+    expect(document.documentElement.style.getPropertyValue('--ring')).toBe('');
   });
 
   it('keeps the approved pink for a channel without a color', async () => {

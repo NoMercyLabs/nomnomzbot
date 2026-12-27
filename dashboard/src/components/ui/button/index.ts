@@ -12,7 +12,7 @@ export const buttonVariants = cva(
         outline: 'rounded-[12px] border-(--kit-quiet-edge) bg-(--kit-quiet-bg) font-semibold text-(--kit-quiet-text) hover:bg-(--kit-quiet-bg-hover) hover:text-(--kit-quiet-text-hover) active:bg-(--kit-quiet-bg-pressed) aria-expanded:bg-(--kit-quiet-bg-hover) aria-expanded:text-(--kit-quiet-text-hover)',
         secondary: 'rounded-full border-black/20 bg-(--kit-surface) font-semibold text-(--kit-lilac) hover:bg-(--kit-surface-hover) active:border-(--kit-surface) active:bg-(--kit-surface-pressed) aria-expanded:bg-(--kit-surface-hover)',
         ghost: 'text-foreground underline underline-offset-4 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
-        destructive: 'rounded-full border-black/20 bg-(--kit-danger) font-extrabold text-(--kit-lilac) shadow-[inset_0_0_0_999px_rgb(0_0_0/0.16)] hover:shadow-none active:shadow-[inset_0_0_0_999px_rgb(0_0_0/0.32)]',
+        destructive: 'rounded-full border-black/20 bg-(--kit-danger) font-extrabold text-(--kit-lilac) hover:bg-(--kit-danger-hover) active:bg-(--kit-danger-pressed)',
         link: 'text-primary underline underline-offset-4',
         // Something waits for this person (the notices button in the header): the one filled amber control.
         attention: 'rounded-full bg-clip-border bg-warning font-extrabold text-warning-foreground hover:bg-warning/90 active:bg-warning/80',

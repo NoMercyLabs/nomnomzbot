@@ -26,7 +26,6 @@ describe('accent from a channel color', () => {
       'primary-foreground': 'rgb(250 250 250)',
       accent: 'rgb(78 27 43)',
       'accent-foreground': 'rgb(238 238 238)',
-      ring: 'rgb(255 1 79)',
       'sidebar-primary': 'rgb(219 4 70)',
       'sidebar-accent': 'rgb(58 12 27)',
     });
