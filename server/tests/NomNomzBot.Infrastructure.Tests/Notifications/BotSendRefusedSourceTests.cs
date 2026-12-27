@@ -15,6 +15,7 @@ using Newtonsoft.Json;
 using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.EventStore.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.Notifications;
 using NomNomzBot.Infrastructure.Notifications.Sources;
@@ -139,6 +140,37 @@ public sealed class BotSendRefusedSourceTests
         item.DeepLinkRoute.Should().Be("people/overview");
         item.DetectedAt.Should().Be(T0);
         item.Count.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_refusal_by_kick_has_its_own_words_and_leads_to_the_connections()
+    {
+        await using ActionRequiredInboxServiceTestDbContext db = await SeedAsync(
+            Refused(OtherChannelId, 1, T0, "NomNomzBot")
+        );
+        db.Channels.Add(
+            new()
+            {
+                Id = OtherChannelId,
+                Provider = AuthEnums.Platform.Kick,
+                ExternalChannelId = "12345",
+                Name = "KickStreamer",
+                NameNormalized = "kickstreamer",
+                IsOnboarded = true,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        ActionRequiredItemDto item = (await ItemsAsync(db, TimeSpan.FromMinutes(1), OtherChannelId))
+            .Should()
+            .ContainSingle()
+            .Subject;
+
+        item.TitleKey.Should().Be("attention_bot_send_refused_kick_title");
+        item.MessageKey.Should().Be("attention_bot_send_refused_kick_message");
+        item.Parameters.Should().Contain("botName", "NomNomzBot");
+        item.Parameters.Should().Contain("channelName", "KickStreamer");
+        item.DeepLinkRoute.Should().Be("integrations");
     }
 
     [Fact]

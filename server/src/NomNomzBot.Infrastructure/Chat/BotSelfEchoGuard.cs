@@ -15,6 +15,9 @@ using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Infrastructure.Chat.Kick;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Chat;
 
@@ -22,8 +25,9 @@ namespace NomNomzBot.Infrastructure.Chat;
 /// <see cref="IBotSelfEchoGuard"/>: singleton so the accounts the bot sends from survive across the scoped
 /// DbContext each ingest call runs under (mirrors <c>ChannelRegistry</c>'s scope-factory pattern).
 /// The accounts of one tenant are its own custom bots (a <c>ChannelBotAuthorization</c> or a Kick bot
-/// connection), the shared bot of each platform, and the channel's own account. Cached once per tenant and
-/// evicted by <see cref="InvalidateTenant"/> / <see cref="InvalidateAll"/> when a bot connects or disconnects.
+/// connection), the shared bot of each platform, the bot of the Kick app once it was seen
+/// (<see cref="KickBotLines"/>), and the channel's own account. Cached once per tenant and evicted by
+/// <see cref="InvalidateTenant"/> / <see cref="InvalidateAll"/> when one of them changes.
 /// </summary>
 public sealed class BotSelfEchoGuard : IBotSelfEchoGuard, IBotIdentityCacheInvalidation
 {
@@ -73,10 +77,18 @@ public sealed class BotSelfEchoGuard : IBotSelfEchoGuard, IBotIdentityCacheInval
             customPlatforms.Contains(account.Provider)
         );
 
+        // The maker of the Kick app may chat from the account its bot uses.
+        string? kickAppBotId = await KickBotLines.AppBotAccountAsync(db, tenantId, ct);
+        List<Account> kickAppBot = kickAppBotId switch
+        {
+            null => [],
+            _ => [Account.Of(AuthEnums.Platform.Kick, kickAppBotId)],
+        };
+
         // The streamer types from the own account, so it never counts as a bot account.
         SigningAccounts resolved = new(
             Bots: [.. custom.Concat(sharedByRole[false]).Except(own)],
-            SharedWithPeople: [.. own.Concat(sharedByRole[true])]
+            SharedWithPeople: [.. own.Concat(sharedByRole[true]).Concat(kickAppBot)]
         );
 
         _perTenant[tenantId] = resolved;
@@ -128,24 +140,11 @@ public sealed class BotSelfEchoGuard : IBotSelfEchoGuard, IBotIdentityCacheInval
             .Select(x => new { x.Platform, x.BotUserId })
             .ToListAsync(ct);
 
-        List<string?> kickBots = await db
-            .IntegrationConnections.IgnoreQueryFilters()
-            .Where(c =>
-                c.BroadcasterId == tenantId
-                && c.Provider == AuthEnums.IntegrationProvider.KickBot
-                && c.Status != AuthEnums.IntegrationStatus.Revoked
-                && c.DeletedAt == null
-            )
-            .Select(c => c.ProviderAccountId)
-            .ToListAsync(ct);
-
-        return
-        [
-            .. bots.Select(bot => Account.Of(bot.Platform, bot.BotUserId)),
-            .. kickBots
-                .OfType<string>()
-                .Select(accountId => Account.Of(AuthEnums.Platform.Kick, accountId)),
-        ];
+        List<Account> accounts = [.. bots.Select(bot => Account.Of(bot.Platform, bot.BotUserId))];
+        IntegrationConnection? kickBot = await KickConnections.OwnBotAsync(db, tenantId, ct);
+        if (kickBot is { ProviderAccountId: { } kickBotId })
+            accounts.Add(Account.Of(AuthEnums.Platform.Kick, kickBotId));
+        return accounts;
     }
 
     private static async Task<List<Account>> SharedBotsAsync(

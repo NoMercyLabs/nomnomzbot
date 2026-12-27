@@ -356,6 +356,45 @@ public sealed class IntegrationOAuthServiceTests
         Uri.UnescapeDataString(authorizeUrl.Split("scope=")[1].Split('&')[0]).Split(' ');
 
     [Fact]
+    public async Task StartConnect_Kick_AsksToReadAndChangeTheChannel()
+    {
+        (await KickScopesAsync(AuthEnums.IntegrationProvider.Kick, "kick.chat"))
+            .Should()
+            .BeEquivalentTo(
+                "user:read",
+                "chat:write",
+                "channel:read",
+                "channel:write",
+                "moderation:ban",
+                "moderation:chat_message:manage",
+                "events:subscribe"
+            );
+    }
+
+    [Fact]
+    public async Task StartConnect_KickBot_AsksOnlyToChat()
+    {
+        (await KickScopesAsync(AuthEnums.IntegrationProvider.KickBot, "kick_bot.chat"))
+            .Should()
+            .BeEquivalentTo("user:read", "chat:write");
+    }
+
+    private static async Task<string[]> KickScopesAsync(string provider, string scopeSet)
+    {
+        (IntegrationOAuthService service, _, _, _) = Build(new());
+        Result<OAuthStartDto> start = await service.StartConnectAsync(
+            Tenant,
+            provider,
+            scopeSet,
+            null,
+            Actor,
+            publicOrigin: "https://bot-dev.nomercy.tv"
+        );
+        start.IsSuccess.Should().BeTrue(start.ErrorMessage);
+        return ScopesOf(start.Value.AuthorizeUrl);
+    }
+
+    [Fact]
     public async Task StartConnect_CompositeScopeSetKey_WithOneUnknownMember_Fails()
     {
         (IntegrationOAuthService service, _, _, _) = Build(new());
@@ -2118,9 +2157,15 @@ public sealed class IntegrationOAuthServiceTests
         public Task<Result<string>> SendMessageAsync(
             string accessToken,
             long broadcasterUserId,
+            KickChatSender sender,
             string content,
             string? replyToMessageId = null,
-            bool isBotAccount = false,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<Result<KickCategoryMatch>> FindCategoryAsync(
+            string accessToken,
+            string name,
             CancellationToken cancellationToken = default
         ) => throw new NotSupportedException();
 

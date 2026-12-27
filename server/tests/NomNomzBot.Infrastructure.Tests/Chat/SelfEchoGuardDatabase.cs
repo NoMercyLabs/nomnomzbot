@@ -36,7 +36,7 @@ internal sealed class SelfEchoGuardDatabase : IDisposable
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection));
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         _provider = services.BuildServiceProvider();
-        Guard = new(_provider.GetRequiredService<IServiceScopeFactory>());
+        Guard = NewGuard();
 
         using AppDbContext db = NewContext();
         db.Database.EnsureCreated();
@@ -46,17 +46,25 @@ internal sealed class SelfEchoGuardDatabase : IDisposable
 
     public BotSelfEchoGuard Guard { get; }
 
+    /// <summary>A guard that remembers nothing yet, as after a restart of the bot.</summary>
+    public BotSelfEchoGuard NewGuard() => new(_provider.GetRequiredService<IServiceScopeFactory>());
+
     public AppDbContext NewContext() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
 
     /// <summary>A tenant channel; <paramref name="accountId"/> is the channel's own account on that platform.</summary>
-    public void AddChannel(Guid tenantId, string provider, string accountId) =>
+    public void AddChannel(
+        Guid tenantId,
+        string provider,
+        string accountId,
+        Guid? ownerId = null
+    ) =>
         Save(db =>
             db.Channels.Add(
                 new()
                 {
                     Id = tenantId,
-                    OwnerUserId = Guid.NewGuid(),
+                    OwnerUserId = ownerId ?? Guid.NewGuid(),
                     Provider = provider,
                     ExternalChannelId = accountId,
                     Name = accountId,

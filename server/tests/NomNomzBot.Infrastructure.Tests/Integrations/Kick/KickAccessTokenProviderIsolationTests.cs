@@ -10,207 +10,115 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Time.Testing;
-using NomNomzBot.Application.Common.Interfaces;
-using NomNomzBot.Application.Common.Interfaces.Crypto;
-using NomNomzBot.Application.Common.Models;
+using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Contracts.Kick;
-using NomNomzBot.Application.Identity.Dtos;
-using NomNomzBot.Application.Identity.Services;
-using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Identity.Enums;
-using NomNomzBot.Infrastructure.Identity;
-using NomNomzBot.Infrastructure.Integrations.Kick;
-using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Domain.Integrations.Entities;
 
 namespace NomNomzBot.Infrastructure.Tests.Integrations.Kick;
 
 /// <summary>
-/// Tenant isolation for the Kick streamer-account fallback: the vaulted <c>kick</c> connection is looked up
-/// by the channel's own numeric account id, and that lookup must stay inside the channel — a row carrying
-/// the same account id under ANOTHER channel is never returned. The identity-plane login row
-/// (<c>BroadcasterId</c> null) remains an allowed fallback, ranked below the channel-scoped grant.
+/// Which stored <c>kick</c> connection may act for a Kick channel: its own row, the row on the same
+/// streamer's main channel, or the sign-in row, and only for the channel's own Kick account. A row of
+/// another streamer never qualifies, even for the same account.
 /// </summary>
 public sealed class KickAccessTokenProviderIsolationTests
 {
-    private static readonly Guid ChannelA = Guid.Parse("0199d000-0000-7000-8000-0000000000a1");
-    private static readonly Guid ChannelB = Guid.Parse("0199d000-0000-7000-8000-0000000000b2");
-    private const string SharedExternalId = "554433002";
+    private const string Account = "554433002";
+    private static readonly Guid Owner = Guid.CreateVersion7();
+
+    private readonly KickTokenProviderFixture _fixture = new();
+
+    private Task<Guid> AddKickChannelAsync() =>
+        _fixture.AddChannelAsync(AuthEnums.Platform.Kick, Account, Owner);
+
+    private Task<Guid> AddMainChannelAsync(Guid ownerId) =>
+        _fixture.AddChannelAsync(AuthEnums.Platform.Twitch, "twitch-1", ownerId);
 
     [Fact]
-    public async Task GetAsync_NeverReturnsTheSameAccountsRowVaultedUnderAnotherChannel()
+    public async Task A_connection_on_another_streamers_kick_channel_is_never_used()
     {
-        FakeTimeProvider clock = new(DateTimeOffset.UtcNow);
-        (KickAccessTokenProvider provider, IntegrationTokenVault vault) = await BuildAsync(clock);
-        Guid otherChannelsRow = await UpsertAsync(vault, ChannelB);
-        await vault.StoreTokensAsync(
-            otherChannelsRow,
-            new(
-                "channel-b-access-token",
-                "channel-b-refresh-token",
-                null,
-                clock.GetUtcNow().UtcDateTime.AddHours(1)
-            )
+        Guid kick = await AddKickChannelAsync();
+        Guid other = await _fixture.AddChannelAsync(
+            AuthEnums.Platform.Kick,
+            Account,
+            Guid.CreateVersion7()
         );
+        await _fixture.ConnectStreamerAsync(other, Account, "other-token");
 
-        KickAccess? access = await provider.GetAsync(ChannelA);
-
-        access
-            .Should()
-            .BeNull("channel A has no Kick grant of its own; channel B's row is not A's");
+        (await _fixture.Provider.GetAsync(kick)).Should().BeNull();
     }
 
     [Fact]
-    public async Task GetAsync_PrefersTheChannelScopedRow_OverTheLoginOnlyRow()
+    public async Task The_channels_own_row_wins_over_the_main_channel_and_the_sign_in_row()
     {
-        FakeTimeProvider clock = new(DateTimeOffset.UtcNow);
-        (KickAccessTokenProvider provider, IntegrationTokenVault vault) = await BuildAsync(clock);
-        Guid loginRow = await UpsertAsync(vault, null);
-        Guid scopedRow = await UpsertAsync(vault, ChannelA);
-        DateTime expires = clock.GetUtcNow().UtcDateTime.AddHours(1);
-        await vault.StoreTokensAsync(
-            loginRow,
-            new("login-access-token", "login-refresh", null, expires)
-        );
-        await vault.StoreTokensAsync(
-            scopedRow,
-            new("scoped-access-token", "scoped-refresh", null, expires)
-        );
+        Guid kick = await AddKickChannelAsync();
+        Guid main = await AddMainChannelAsync(Owner);
+        await _fixture.ConnectStreamerAsync(channelId: null, Account, "login-token");
+        await _fixture.ConnectStreamerAsync(main, Account, "main-token");
+        await _fixture.ConnectStreamerAsync(kick, Account, "kick-token");
 
-        KickAccess? access = await provider.GetAsync(ChannelA);
+        KickAccess? access = await _fixture.Provider.GetAsync(kick);
 
-        access.Should().NotBeNull();
-        access.AccessToken.Should().Be("scoped-access-token");
-        access.IsBotAccount.Should().BeFalse();
+        access.Should().Be(new KickAccess("kick-token", long.Parse(Account)));
     }
 
     [Fact]
-    public async Task GetAsync_FallsBackToTheLoginOnlyRow_WhenTheChannelHasNoScopedGrant()
+    public async Task The_sign_in_row_is_used_when_no_channel_has_a_connection()
     {
-        FakeTimeProvider clock = new(DateTimeOffset.UtcNow);
-        (KickAccessTokenProvider provider, IntegrationTokenVault vault) = await BuildAsync(clock);
-        Guid loginRow = await UpsertAsync(vault, null);
-        await vault.StoreTokensAsync(
-            loginRow,
-            new(
-                "login-access-token",
-                "login-refresh",
-                null,
-                clock.GetUtcNow().UtcDateTime.AddHours(1)
-            )
-        );
+        Guid kick = await AddKickChannelAsync();
+        await _fixture.ConnectStreamerAsync(channelId: null, Account, "login-token");
 
-        KickAccess? access = await provider.GetAsync(ChannelA);
+        KickAccess? access = await _fixture.Provider.GetAsync(kick);
 
-        access.Should().NotBeNull();
-        access.AccessToken.Should().Be("login-access-token");
+        access.Should().Be(new KickAccess("login-token", long.Parse(Account)));
     }
 
-    private static async Task<Guid> UpsertAsync(IntegrationTokenVault vault, Guid? broadcasterId)
+    [Fact]
+    public async Task A_connection_on_the_streamers_main_channel_is_found_before_the_sign_in_row()
     {
-        Result<IntegrationConnectionDto> upsert = await vault.UpsertConnectionAsync(
-            new(
-                BroadcasterId: broadcasterId,
-                Provider: AuthEnums.IntegrationProvider.Kick,
-                ProviderAccountId: SharedExternalId,
-                ProviderAccountName: "kick-streamer",
-                Scopes: ["chat:write"],
-                ClientId: null,
-                IsByok: false,
-                ConnectedByUserId: null,
-                SettingsJson: null
-            )
-        );
-        upsert.IsSuccess.Should().BeTrue(upsert.ErrorMessage);
-        return upsert.Value.Id;
+        Guid kick = await AddKickChannelAsync();
+        Guid main = await AddMainChannelAsync(Owner);
+        await _fixture.ConnectStreamerAsync(channelId: null, Account, "login-token");
+        await _fixture.ConnectStreamerAsync(main, Account, "main-token");
+
+        KickAccess? access = await _fixture.Provider.GetAsync(kick);
+
+        access.Should().Be(new KickAccess("main-token", long.Parse(Account)));
     }
 
-    private static async Task<(
-        KickAccessTokenProvider Provider,
-        IntegrationTokenVault Vault
-    )> BuildAsync(TimeProvider clock)
+    [Fact]
+    public async Task A_connection_on_another_streamers_main_channel_is_never_used()
     {
-        AuthDbContext db = AuthTestBuilder.NewContext(Guid.NewGuid().ToString());
-        ITokenProtector protector = AuthTestBuilder.RealTokenProtector(
-            db,
-            out ISubjectKeyService keys
-        );
+        Guid kick = await AddKickChannelAsync();
+        Guid main = await AddMainChannelAsync(Guid.CreateVersion7());
+        await _fixture.ConnectStreamerAsync(main, Account, "other-token");
 
-        foreach ((Guid id, string name) in new[] { (ChannelA, "kick-a"), (ChannelB, "kick-b") })
-        {
-            db.Channels.Add(
-                new()
-                {
-                    Id = id,
-                    Provider = AuthEnums.Platform.Kick,
-                    ExternalChannelId = SharedExternalId,
-                    Name = name,
-                    NameNormalized = name,
-                    OwnerUserId = Guid.NewGuid(),
-                }
-            );
-        }
-        await db.SaveChangesAsync();
-
-        IntegrationTokenVault vault = new(
-            db,
-            protector,
-            keys,
-            new PassthroughScopeGrant(),
-            new RecordingEventBus(),
-            clock,
-            NullLogger<IntegrationTokenVault>.Instance
-        );
-        ISystemCredentialsProvider credentials = AuthTestBuilder.CredentialsProvider(
-            db,
-            protector,
-            new ConfigurationBuilder().Build()
-        );
-        KickAccessTokenProvider provider = new(
-            db,
-            vault,
-            credentials,
-            clock,
-            new NeverCalledClientFactory(),
-            NullLogger<KickAccessTokenProvider>.Instance,
-            new ConnectionRefreshGate(),
-            NSubstitute.Substitute.For<IProviderTokenRejections>()
-        );
-        return (provider, vault);
+        (await _fixture.Provider.GetAsync(kick)).Should().BeNull();
     }
 
-    private sealed class PassthroughScopeGrant : IScopeGrantService
+    [Fact]
+    public async Task Another_kick_account_on_the_main_channel_is_never_used()
     {
-        public IReadOnlyList<string> RequiredScopesFor(string featureKey) => [];
+        Guid kick = await AddKickChannelAsync();
+        Guid main = await AddMainChannelAsync(Owner);
+        await _fixture.ConnectStreamerAsync(main, "777", "second-account-token");
 
-        public Task<Result<ScopeGrantState>> EnsureFeatureScopesAsync(
-            Guid broadcasterId,
-            string featureKey,
-            string? baseUrl = null,
-            CancellationToken cancellationToken = default
-        ) => Task.FromResult(Result.Success(new ScopeGrantState(true, null, [])));
-
-        public Task<Result<IReadOnlyList<string>>> ReconcileGrantedScopesAsync(
-            Guid connectionId,
-            IReadOnlyList<string> actualScopes,
-            CancellationToken cancellationToken = default
-        ) => Task.FromResult(Result.Success<IReadOnlyList<string>>([]));
+        (await _fixture.Provider.GetAsync(kick)).Should().BeNull();
     }
 
-    /// <summary>No token in this suite is near expiry, so a refresh call is a test failure by itself.</summary>
-    private sealed class NeverCalledClientFactory : IHttpClientFactory
+    [Fact]
+    public async Task A_removed_connection_on_the_main_channel_is_never_used()
     {
-        public HttpClient CreateClient(string name) =>
-            new(new ThrowingHandler(), disposeHandler: false);
+        Guid kick = await AddKickChannelAsync();
+        Guid main = await AddMainChannelAsync(Owner);
+        Guid connectionId = await _fixture.ConnectStreamerAsync(main, Account, "main-token");
+        IntegrationConnection connection = await _fixture.Db.IntegrationConnections.SingleAsync(
+            row => row.Id == connectionId
+        );
+        connection.DeletedAt = DateTime.UtcNow;
+        await _fixture.Db.SaveChangesAsync();
 
-        private sealed class ThrowingHandler : HttpMessageHandler
-        {
-            protected override Task<HttpResponseMessage> SendAsync(
-                HttpRequestMessage request,
-                CancellationToken cancellationToken
-            ) => throw new InvalidOperationException("No Kick refresh is expected in this suite.");
-        }
+        (await _fixture.Provider.GetAsync(kick)).Should().BeNull();
     }
 }

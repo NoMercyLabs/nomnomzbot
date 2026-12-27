@@ -19,12 +19,14 @@ using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.EventStore.Entities;
+using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Notifications.Sources;
 
 /// <summary>
-/// Twitch refused the bot's chat message in this channel (<see cref="BotChatSendRefusedEvent"/>): the bot is
+/// Twitch or Kick refused the bot's chat message in this channel (<see cref="BotChatSendRefusedEvent"/>): the bot is
 /// not a moderator there, or the channel did not grant <c>channel:bot</c>. Without this item the bot would stay
 /// silent and nobody would know why. The refusals are read back from the journal over the last
 /// <see cref="Window"/>. All refusals since the last <see cref="BotChatSendRecoveredEvent"/> are ONE item per
@@ -92,15 +94,11 @@ public sealed class BotSendRefusedSource(IApplicationDbContext db, TimeProvider 
         if (access.IsBotSilenced)
             return Result.Success<List<ActionRequiredItemDto>>([]);
 
-        string? channelName = await db
+        Channel? channel = await db
             .Channels.AsNoTracking()
-            .Where(c => c.Id == channelId)
-            .Select(c => c.Name)
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(row => row.Id == channelId, cancellationToken);
 
-        return Result.Success<List<ActionRequiredItemDto>>([
-            ToItem(key, refusals[^1], channelName ?? string.Empty),
-        ]);
+        return Result.Success<List<ActionRequiredItemDto>>([ToItem(key, refusals[^1], channel)]);
     }
 
     public Task<Result<List<string>>> ResolveDismissalKeysAsync(
@@ -109,8 +107,22 @@ public sealed class BotSendRefusedSource(IApplicationDbContext db, TimeProvider 
         CancellationToken cancellationToken = default
     ) => Task.FromResult(Result.Success<List<string>>([itemId]));
 
-    private static ActionRequiredItemDto ToItem(string key, EventJournal latest, string channelName)
+    private static ActionRequiredItemDto ToItem(string key, EventJournal latest, Channel? channel)
     {
+        // Kick has no moderator step: the fix there is a new connection.
+        (string titleKey, string messageKey, string route) = channel?.Provider switch
+        {
+            AuthEnums.Platform.Kick => (
+                "attention_bot_send_refused_kick_title",
+                "attention_bot_send_refused_kick_message",
+                DeepLinkRoutes.Integrations
+            ),
+            _ => (
+                "attention_bot_send_refused_title",
+                "attention_bot_send_refused_message",
+                DeepLinkRoutes.PeopleOverview
+            ),
+        };
         JObject? payload = latest.PayloadIsEncrypted ? null : ParsePayload(latest.Payload);
         string botName =
             payload?.Value<string>(nameof(BotChatSendRefusedEvent.BotUsername)) ?? string.Empty;
@@ -119,11 +131,15 @@ public sealed class BotSendRefusedSource(IApplicationDbContext db, TimeProvider 
             Id: key,
             Kind: "bot_send_refused",
             Severity: "warning",
-            TitleKey: "attention_bot_send_refused_title",
-            MessageKey: "attention_bot_send_refused_message",
-            Parameters: new() { ["botName"] = botName, ["channelName"] = channelName },
+            TitleKey: titleKey,
+            MessageKey: messageKey,
+            Parameters: new()
+            {
+                ["botName"] = botName,
+                ["channelName"] = channel?.Name ?? string.Empty,
+            },
             DetectedAt: latest.OccurredAt,
-            DeepLinkRoute: DeepLinkRoutes.PeopleOverview,
+            DeepLinkRoute: route,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

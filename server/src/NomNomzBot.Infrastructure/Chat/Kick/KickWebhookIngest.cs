@@ -53,7 +53,7 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
     private readonly IChannelRegistry _registry;
     private readonly TimeProvider _clock;
     private readonly ILogger<KickWebhookIngest> _logger;
-    private readonly IBotSelfEchoGuard _selfEchoGuard;
+    private readonly KickBotLines _botLines;
     private readonly NomNomzBot.Application.Chat.Services.IChatColorAssignmentService _colors;
     private readonly NomNomzBot.Application.Chat.Services.IChatRelayAccountService? _relays;
 
@@ -63,7 +63,7 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
         IChannelRegistry registry,
         TimeProvider clock,
         ILogger<KickWebhookIngest> logger,
-        IBotSelfEchoGuard selfEchoGuard,
+        KickBotLines botLines,
         NomNomzBot.Application.Chat.Services.IChatColorAssignmentService colors,
         NomNomzBot.Application.Chat.Services.IChatRelayAccountService? relays = null
     )
@@ -75,7 +75,7 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
         _registry = registry;
         _clock = clock;
         _logger = logger;
-        _selfEchoGuard = selfEchoGuard;
+        _botLines = botLines;
     }
 
     /// <summary>Idempotency scope for non-chat Kick webhook redeliveries (follows/subs/gifts/bans/redemptions).
@@ -245,12 +245,11 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
         if (seen)
             return;
 
-        // S009 — a line the bot itself typed (a dedicated bot account, or a marked line on the self-host
-        // owner account) must never re-enter as a fresh command trigger.
+        // S009 — a line the bot itself sent must never re-enter as a fresh command trigger.
         string content = payload.Content ?? string.Empty;
-        bool isBotLine = await _selfEchoGuard.ShouldSuppressAsync(
+        bool isBotLine = await _botLines.IsBotLineAsync(
             tenantId,
-            AuthEnums.Platform.Kick,
+            messageId,
             senderKickIdText,
             content,
             ct

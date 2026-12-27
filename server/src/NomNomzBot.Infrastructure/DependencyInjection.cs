@@ -576,6 +576,7 @@ public static class DependencyInjection
         // Who may send as the bot from the dashboard: the broadcaster, with the channel's own custom bot only.
         services.AddScoped<Application.Chat.Services.IChatSenderPolicy, ChatSenderPolicy>();
         services.AddScoped<ChannelChatReader>();
+        services.AddScoped<Identity.KickBotSetup>();
         // Operator message deleter (scoped — deletes AS the operator so Twitch attributes it to them; chat-client.md §3.5).
         // Not an I<X>Service, so it is registered explicitly rather than by AddServicesByConvention.
         services.AddScoped<IOperatorMessageDeleter, OperatorMessageDeleter>();
@@ -2252,6 +2253,9 @@ public static class DependencyInjection
         // canonical ChatMessageReceivedEvent (scoped: DbContext + bus). The subscription reconcile
         // worker (KickEventSubscriptionWorker) rides the AddHostedWorkers assembly scan.
         services.AddSingleton<IKickWebhookVerifier, KickWebhookVerifier>();
+        // Shared by the send and the webhook, so the bot knows its own lines when they come back.
+        services.AddSingleton<KickSentLines>();
+        services.AddScoped<KickBotLines>();
         services.AddScoped<IKickWebhookIngest, KickWebhookIngest>();
 
         // Giveaways (giveaways.md §7): IGiveawayService / IGiveawayCodePoolService bind by the

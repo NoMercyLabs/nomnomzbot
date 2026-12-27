@@ -49,7 +49,12 @@ public sealed class KickApiClientTests
         );
         KickApiClient sut = Build(handler);
 
-        Result<string> result = await sut.SendMessageAsync(Token, 12345, "hello kick");
+        Result<string> result = await sut.SendMessageAsync(
+            Token,
+            12345,
+            KickChatSender.Account,
+            "hello kick"
+        );
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be("a1b2");
@@ -71,6 +76,7 @@ public sealed class KickApiClientTests
         Result<string> result = await sut.SendMessageAsync(
             Token,
             12345,
+            KickChatSender.Account,
             "threaded",
             replyToMessageId: "parent-9"
         );
@@ -88,14 +94,14 @@ public sealed class KickApiClientTests
         );
         KickApiClient sut = Build(handler);
 
-        await sut.SendMessageAsync(Token, 12345, "hello kick", isBotAccount: false);
+        await sut.SendMessageAsync(Token, 12345, KickChatSender.Account, "hello kick");
 
         string body = await handler.LastRequest!.Content!.ReadAsStringAsync();
         body.Should().Contain("\"type\":\"user\"").And.Contain("\"broadcaster_user_id\":12345");
     }
 
     [Fact]
-    public async Task Send_as_the_dedicated_bot_account_uses_type_bot_and_omits_the_broadcaster_id()
+    public async Task Send_as_the_bot_of_the_app_uses_type_bot_and_omits_the_broadcaster_id()
     {
         StubHttpMessageHandler handler = new(
             (HttpStatusCode.OK, """{"data":{"message_id":"a1b5","is_sent":true}}""")
@@ -105,8 +111,8 @@ public sealed class KickApiClientTests
         Result<string> result = await sut.SendMessageAsync(
             Token,
             12345,
-            "hello kick",
-            isBotAccount: true
+            KickChatSender.AppBot,
+            "hello kick"
         );
 
         result.IsSuccess.Should().BeTrue();
@@ -120,7 +126,12 @@ public sealed class KickApiClientTests
         StubHttpMessageHandler handler = new((HttpStatusCode.OK, "{}"));
         KickApiClient sut = Build(handler);
 
-        Result<string> result = await sut.SendMessageAsync(Token, 12345, new('k', 501));
+        Result<string> result = await sut.SendMessageAsync(
+            Token,
+            12345,
+            KickChatSender.Account,
+            new('k', 501)
+        );
 
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be("VALIDATION_FAILED");
@@ -321,10 +332,66 @@ public sealed class KickApiClientTests
         StubHttpMessageHandler handler = new((HttpStatusCode.Forbidden, "{}"));
         KickApiClient sut = Build(handler);
 
-        Result<string> result = await sut.SendMessageAsync(Token, 12345, "hi");
+        Result<string> result = await sut.SendMessageAsync(
+            Token,
+            12345,
+            KickChatSender.Account,
+            "hi"
+        );
 
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be("MISSING_SCOPE");
+    }
+
+    [Fact]
+    public async Task A_category_is_found_by_its_exact_name_whatever_the_case()
+    {
+        StubHttpMessageHandler handler = new(
+            (
+                HttpStatusCode.OK,
+                """{"data":[{"id":7,"name":"Chess Variants"},{"id":9,"name":"Chess"}]}"""
+            )
+        );
+        KickApiClient sut = Build(handler);
+
+        Result<KickCategoryMatch> result = await sut.FindCategoryAsync(Token, "chess");
+
+        result.Value.Should().Be(new KickCategoryMatch(9, "Chess"));
+        handler.LastRequest!.Method.Should().Be(HttpMethod.Get);
+        handler
+            .LastRequest.RequestUri!.AbsoluteUri.Should()
+            .Be("https://api.kick.com/public/v2/categories?name=chess&limit=1000");
+        handler.LastRequest.Headers.Authorization!.Parameter.Should().Be(Token);
+    }
+
+    [Theory]
+    [InlineData("Chess & Go", "Chess%20%26%20Go")]
+    [InlineData("Chess", "Chess")]
+    public async Task A_category_that_only_looks_alike_is_not_found(string name, string inAddress)
+    {
+        StubHttpMessageHandler handler = new(
+            (HttpStatusCode.OK, """{"data":[{"id":7,"name":"Chess Variants"}]}""")
+        );
+        KickApiClient sut = Build(handler);
+
+        Result<KickCategoryMatch> result = await sut.FindCategoryAsync(Token, name);
+
+        result.ErrorCode.Should().Be("NOT_FOUND");
+        handler.LastRequest!.RequestUri!.AbsoluteUri.Should().Contain($"name={inAddress}&");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(101)]
+    public async Task A_category_name_kick_cannot_look_up_is_not_found_without_a_call(int length)
+    {
+        StubHttpMessageHandler handler = new((HttpStatusCode.BadRequest, "{}"));
+        KickApiClient sut = Build(handler);
+
+        Result<KickCategoryMatch> result = await sut.FindCategoryAsync(Token, new('k', length));
+
+        result.ErrorCode.Should().Be("NOT_FOUND");
+        handler.LastRequest.Should().BeNull();
     }
 
     /// <summary>Sequential scripted responses + the last request captured (content pre-buffered so body

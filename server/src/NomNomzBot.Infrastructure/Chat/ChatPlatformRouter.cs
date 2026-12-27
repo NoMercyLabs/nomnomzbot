@@ -74,7 +74,7 @@ public sealed class ChatPlatformRouter
     private readonly IReadOnlyDictionary<string, IPlatformModeratorAdder> _moderatorAdders;
     private readonly IRetractedChatRegistry? _retracted;
     private readonly Dictionary<Guid, string> _providerByTenant = [];
-    private readonly Dictionary<Guid, string?> _botLinePrefixByTenant = [];
+    private readonly Dictionary<(Guid Tenant, string Provider), string?> _botLinePrefixes = [];
 
     public ChatPlatformRouter(
         IEnumerable<IChatPlatform> platforms,
@@ -273,8 +273,8 @@ public sealed class ChatPlatformRouter
     }
 
     /// <summary>
-    /// The account the streamer picked to speak in this Twitch channel, or null while nothing is picked: then
-    /// no line goes out. The other platforms have one bot voice, so nothing is asked there.
+    /// The account the streamer picked to speak on Twitch or Kick, or null while nothing is picked: then no
+    /// line goes out. The other platforms have one bot voice, so nothing is asked there.
     /// </summary>
     private async Task<string?> VoiceAsync(
         IChatPlatform platform,
@@ -282,10 +282,12 @@ public sealed class ChatPlatformRouter
         CancellationToken ct
     )
     {
-        if (platform.Provider != AuthEnums.Platform.Twitch)
-            return AuthEnums.BotChoice.Shared;
-
-        string? voice = await ChannelVoices.ReadAsync(_db, broadcasterId, ct);
+        string? voice = platform.Provider switch
+        {
+            AuthEnums.Platform.Twitch => await ChannelVoices.ReadAsync(_db, broadcasterId, ct),
+            AuthEnums.Platform.Kick => await ChannelVoices.ReadOnKickAsync(_db, broadcasterId, ct),
+            _ => AuthEnums.BotChoice.Shared,
+        };
         if (voice is null)
             _logger.LogInformation(
                 "Channel {BroadcasterId} did not pick who speaks in chat yet - nothing was sent",
@@ -317,7 +319,12 @@ public sealed class ChatPlatformRouter
         string? botLinePrefix = asBroadcaster switch
         {
             true => null,
-            false => await ResolveBotLinePrefixAsync(broadcasterId, voice, cancellationToken),
+            false => await ResolveBotLinePrefixAsync(
+                broadcasterId,
+                provider,
+                voice,
+                cancellationToken
+            ),
         };
         bool fromStreamerAccount = asBroadcaster || voice == AuthEnums.BotChoice.Streamer;
 
@@ -390,6 +397,7 @@ public sealed class ChatPlatformRouter
         string coalesceKey = $"{queueKey}|reply|{replyToMessageId}|{message}";
         string? botLinePrefix = await ResolveBotLinePrefixAsync(
             broadcasterId,
+            provider,
             voice,
             cancellationToken
         );
@@ -770,15 +778,16 @@ public sealed class ChatPlatformRouter
     /// The visible bot-line prefix (D5) to apply for this tenant, or null when there is nothing to prepend —
     /// either no prefix is configured, or a dedicated bot account is connected (its own username already
     /// distinguishes it from the streamer, so the courtesy prefix would be redundant). Resolved once per
-    /// tenant and cached for the scope's lifetime, mirroring <see cref="ResolveAsync"/>'s provider cache.
+    /// tenant and platform and cached for the scope's lifetime, mirroring <see cref="ResolveAsync"/>'s provider cache.
     /// </summary>
     private async Task<string?> ResolveBotLinePrefixAsync(
         Guid broadcasterId,
+        string provider,
         string voice,
         CancellationToken ct
     )
     {
-        if (_botLinePrefixByTenant.TryGetValue(broadcasterId, out string? cached))
+        if (_botLinePrefixes.TryGetValue((broadcasterId, provider), out string? cached))
             return cached;
 
         string? configuredPrefix = await _db
@@ -786,11 +795,16 @@ public sealed class ChatPlatformRouter
             .Select(c => c.BotLinePrefix)
             .FirstOrDefaultAsync(ct);
 
+        // On Kick the shared bot has its own name without a stored bot account.
         bool speaksAsStreamer =
-            voice == AuthEnums.BotChoice.Streamer || !await HasDedicatedBotAsync(broadcasterId, ct);
+            voice == AuthEnums.BotChoice.Streamer
+            || (
+                provider != AuthEnums.Platform.Kick
+                && !await HasDedicatedBotAsync(broadcasterId, ct)
+            );
         string? resolved = speaksAsStreamer ? configuredPrefix : null;
 
-        _botLinePrefixByTenant[broadcasterId] = resolved;
+        _botLinePrefixes[(broadcasterId, provider)] = resolved;
         return resolved;
     }
 

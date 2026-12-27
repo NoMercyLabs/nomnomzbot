@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
@@ -96,8 +97,8 @@ public sealed class ProviderTokenRejectionTests
             rig.Rejections
         );
 
-        await client.SendMessageAsync(KickToken, 12345, "hello");
-        await client.SendMessageAsync(KickToken, 12345, "hello again");
+        await client.SendMessageAsync(KickToken, 12345, KickChatSender.Account, "hello");
+        await client.SendMessageAsync(KickToken, 12345, KickChatSender.Account, "hello again");
 
         (await StoredAsync(rig)).Status.Should().Be(AuthEnums.IntegrationStatus.NeedsReauth);
         rig.Bus.Published.OfType<IntegrationNeedsReauthEvent>()
@@ -116,7 +117,7 @@ public sealed class ProviderTokenRejectionTests
             rig.Rejections
         );
 
-        await client.SendMessageAsync(KickToken, 12345, "hello");
+        await client.SendMessageAsync(KickToken, 12345, KickChatSender.Account, "hello");
 
         (await StoredAsync(rig)).Status.Should().NotBe(AuthEnums.IntegrationStatus.NeedsReauth);
         rig.Bus.Published.OfType<IntegrationNeedsReauthEvent>().Should().BeEmpty();
@@ -175,7 +176,7 @@ public sealed class ProviderTokenRejectionTests
             rig.Rejections
         );
 
-        await client.SendMessageAsync("some-other-token", 12345, "hello");
+        await client.SendMessageAsync("some-other-token", 12345, KickChatSender.Account, "hello");
 
         (await StoredAsync(rig)).Status.Should().NotBe(AuthEnums.IntegrationStatus.NeedsReauth);
     }

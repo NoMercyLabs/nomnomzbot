@@ -221,6 +221,41 @@ public sealed class BotSelfEchoGuardTests : IDisposable
     }
 
     [Fact]
+    public async Task A_kick_bot_connected_on_the_main_channel_is_known_on_the_kick_channel_at_once()
+    {
+        Guid owner = Guid.CreateVersion7();
+        Guid main = Guid.CreateVersion7();
+        Guid kick = Guid.CreateVersion7();
+        _database.AddChannel(main, AuthEnums.Platform.Twitch, "second-twitch", owner);
+        _database.AddChannel(kick, AuthEnums.Platform.Kick, "second-kick", owner);
+        (await IsKickBotLineAsync(kick)).Should().BeFalse();
+
+        _database.AddKickBotConnection(main, "kick-bot-1");
+        await new BotIdentityCacheInvalidationHandler(_database.Guard).HandleAsync(
+            new IntegrationConnectedEvent
+            {
+                BroadcasterId = main,
+                ConnectionId = Guid.NewGuid(),
+                Provider = AuthEnums.IntegrationProvider.KickBot,
+                ProviderAccountId = "kick-bot-1",
+            }
+        );
+
+        (await IsKickBotLineAsync(kick)).Should().BeTrue();
+        (await IsKickBotLineAsync(Kick))
+            .Should()
+            .BeFalse("the bot of another streamer is a viewer here");
+    }
+
+    private Task<bool> IsKickBotLineAsync(Guid kickChannelId) =>
+        _database.Guard.ShouldSuppressAsync(
+            kickChannelId,
+            AuthEnums.Platform.Kick,
+            "kick-bot-1",
+            "x"
+        );
+
+    [Fact]
     public async Task A_custom_bot_that_disconnects_becomes_a_viewer_at_once()
     {
         _database.AddCustomBot(Twitch, AuthEnums.Platform.Twitch, "custom-bot");
