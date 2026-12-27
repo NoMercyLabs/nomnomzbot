@@ -457,6 +457,13 @@ describe('MusicView', () => {
     expect(panel('Request queue').querySelector('[aria-label="Remove Video"]')).toBeNull();
   });
 
+  // The switch refuses new requests; what already plays or waits keeps playing (MusicService).
+  it('says the Playback switch stops new song requests, not the music', () => {
+    expect(en.dashboard.music.playback.help).toBe(
+      'Turn this off to stop new song requests. The music and the queue keep playing.',
+    );
+  });
+
   it('pauses a playing track and offers Play for a paused one', async () => {
     await open();
 

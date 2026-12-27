@@ -87,7 +87,7 @@
       },
       "playback": {
         "label": "Playback",
-        "help": "Turn this off to stop all playback."
+        "help": "Turn this off to stop new song requests. The music and the queue keep playing."
       },
       "queue": {
         "title": "Request queue",

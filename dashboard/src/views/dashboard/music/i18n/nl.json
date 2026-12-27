@@ -87,7 +87,7 @@
       },
       "playback": {
         "label": "Afspelen",
-        "help": "Zet dit uit om al het afspelen te stoppen."
+        "help": "Zet dit uit om nieuwe verzoeknummers te weigeren. De muziek en de wachtrij spelen door."
       },
       "queue": {
         "title": "Aanvraagwachtrij",
