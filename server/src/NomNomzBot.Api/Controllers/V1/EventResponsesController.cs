@@ -226,14 +226,14 @@ public class EventResponsesController : BaseController
     }
 
     /// <summary>
-    /// Reset the configured response for an event type back to its seeded default (disabled, chat_message,
-    /// no message/pipeline). The row is a fixed catalogue entry keyed by event type — this never deletes it.
+    /// Reset the configured response for an event type back to its seeded default (the platform default line,
+    /// or the supplied pipeline of a cheer or raid event). The row is a fixed catalogue entry keyed by event type — this never deletes it.
     /// A row bound to a pipeline, command or action is refused (400 <c>CONFIRMATION_REQUIRED</c>, naming the
     /// binding that would be lost) unless the request carries <c>confirm=true</c>.
     /// </summary>
     [RequireAction("eventresponses:write")]
     [NotDestructive(
-        "Resets one EventResponse row to its seeded default (disabled, no message/pipeline) - the row itself is never removed; EventResponse REFERENCES a pipeline (PipelineId) but no entity carries an EventResponseId FK, so the pipeline it pointed at is untouched."
+        "Resets one EventResponse row to its seeded default (the platform line or the supplied pipeline) - the row itself is never removed; EventResponse REFERENCES a pipeline (PipelineId) but no entity carries an EventResponseId FK, so the pipeline it pointed at is untouched."
     )]
     [HttpPost("{eventType}/reset")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

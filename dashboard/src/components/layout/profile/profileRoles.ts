@@ -17,7 +17,7 @@ import type { CommunityMember } from '@/api/community';
 import type { PersonProfile } from '@/api/people';
 import { trustTiers, type TrustTier } from '@/api/vocabulary';
 import { lookup } from '@/lib/array';
-import type { PersonRef } from '@/lib/person';
+import { personOn, type PersonRef } from '@/lib/person';
 
 export type RoleKey = 'broadcaster' | 'moderator' | 'vip' | 'subscriber' | 'artist';
 
@@ -48,13 +48,18 @@ export function tierNumber(code: string | number | null | undefined): number | n
   return lookup(tierNumbers, String(digits)) ?? null;
 }
 
-// The broadcaster is the channel's own account (a Twitch login is unique); a stored role row never makes
-// someone else the broadcaster.
-export function isChannelOwner(
-  person: CommunityMember,
-  channelLogin: string | null | undefined,
-): boolean {
-  return Boolean(channelLogin) && person.username.toLowerCase() === channelLogin?.toLowerCase();
+export type ChannelAccount = {
+  login?: string | null;
+  provider?: string | null;
+};
+
+// The broadcaster is the channel's own account; a stored role row never makes someone else the broadcaster.
+// A login is unique on one platform only, so a Kick person with the login of a Twitch channel is not its owner.
+export function isChannelOwner(person: CommunityMember, channel: ChannelAccount | null): boolean {
+  return (
+    sameLogin(person.username, channel?.login) &&
+    channelReaches(channel?.provider, personOn(person.platform, person.id))
+  );
 }
 
 // The roles the bot can prove for a person: the channel's own account, Twitch's own answers (isVip,
@@ -63,12 +68,12 @@ export function isChannelOwner(
 export function roleKeys(
   person: CommunityMember,
   profile: PersonProfile | null,
-  channelLogin: string | null | undefined,
+  channel: ChannelAccount | null,
 ): RoleKey[] {
   const stored = profile?.identity.managementRole?.toLowerCase();
   const roles: RoleKey[] = [];
 
-  if (isChannelOwner(person, channelLogin)) {
+  if (isChannelOwner(person, channel)) {
     roles.push('broadcaster');
   }
 

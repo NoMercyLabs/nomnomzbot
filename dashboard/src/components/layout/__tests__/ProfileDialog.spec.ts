@@ -2866,6 +2866,20 @@ describe('two people who share the number 55, one on Twitch and one on Kick', ()
     expect(calls.some((call) => call.path.endsWith('/moderation/moderators'))).toBe(false);
   });
 
+  it('keeps the actions of a Kick person who has the login of the Twitch channel', async () => {
+    held = [...held, 'roles:manage'];
+    channelLogin.value = 'ada';
+
+    await openPage(SharedNumberPage);
+    await openNamed('Kai');
+    expect(header().textContent).not.toContain('Broadcaster');
+    expect(document.body.querySelector('[data-profile-moderator]')).not.toBeNull();
+
+    await openNamed('Tia');
+    expect(header().textContent).toContain('Broadcaster');
+    expect(document.body.querySelector('[data-profile-moderator]')).toBeNull();
+  });
+
   it('puts the logo of the person\'s own platform on the moderator badge', async () => {
     people['kick:55']!.isModerator = true;
     people['55']!.isModerator = true;

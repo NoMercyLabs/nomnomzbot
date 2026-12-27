@@ -136,8 +136,8 @@ public sealed class MembershipService(
             cancellationToken
         );
 
-        string? username = await LookupUsernameAsync(userId, cancellationToken);
-        return Result.Success(ToDto(existing, username, false));
+        User? user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        return Result.Success(ToDto(existing, user, false));
     }
 
     // A membership that opens a closed channel raises the onboarding event once, so the default content seeds.
@@ -390,18 +390,14 @@ public sealed class MembershipService(
 
         Guid? ownerUserId = await OwnerUserIdAsync(broadcasterId, cancellationToken);
         List<Guid> userIds = [.. rows.Select(m => m.UserId)];
-        Dictionary<Guid, string> usernames = await db
+        Dictionary<Guid, User> users = await db
             .Users.Where(u => userIds.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id, u => u.Username, cancellationToken);
+            .ToDictionaryAsync(u => u.Id, cancellationToken);
 
         List<ChannelMembershipDto> dtos =
         [
             .. rows.Select(m =>
-                ToDto(
-                    m,
-                    usernames.TryGetValue(m.UserId, out string? name) ? name : null,
-                    m.UserId == ownerUserId
-                )
+                ToDto(m, users.GetValueOrDefault(m.UserId), m.UserId == ownerUserId)
             ),
         ];
         return Result.Success(new PagedList<ChannelMembershipDto>(dtos, page, pageSize, total));
@@ -425,9 +421,6 @@ public sealed class MembershipService(
                 ct
             );
 
-    private async Task<string?> LookupUsernameAsync(Guid userId, CancellationToken ct) =>
-        await db.Users.Where(u => u.Id == userId).Select(u => u.Username).FirstOrDefaultAsync(ct);
-
     private async Task PublishRoleChangedAsync(
         Guid broadcasterId,
         Guid userId,
@@ -450,15 +443,12 @@ public sealed class MembershipService(
             ct
         );
 
-    private static ChannelMembershipDto ToDto(
-        ChannelMembership m,
-        string? username,
-        bool isOwner
-    ) =>
+    private static ChannelMembershipDto ToDto(ChannelMembership m, User? user, bool isOwner) =>
         new(
             m.Id,
             m.UserId,
-            username,
+            user?.Username,
+            user?.Platform ?? AuthEnums.Platform.Twitch,
             m.ManagementRole,
             m.LevelValue,
             m.Source,

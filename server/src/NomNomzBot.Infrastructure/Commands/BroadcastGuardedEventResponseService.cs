@@ -9,10 +9,13 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Infrastructure.Content.Commands;
 using NomNomzBot.Infrastructure.Obs;
 
 namespace NomNomzBot.Infrastructure.Commands;
@@ -58,10 +61,56 @@ public sealed class BroadcastGuardedEventResponseService(
         CancellationToken cancellationToken = default
     ) => inner.GetByEventTypeAsync(broadcasterId, eventType, cancellationToken);
 
-    public Task<Result> ResetToDefaultAsync(
+    public async Task<Result> ResetToDefaultAsync(
         string broadcasterId,
         string eventType,
         bool confirmed = false,
         CancellationToken cancellationToken = default
-    ) => inner.ResetToDefaultAsync(broadcasterId, eventType, confirmed, cancellationToken);
+    )
+    {
+        Guid channel = BroadcastPipelineGuard.ChannelOf(broadcasterId);
+        Result allowed = await CheckSuppliedFlowAsync(channel, eventType, cancellationToken);
+        return allowed.IsSuccess switch
+        {
+            true => await inner.ResetToDefaultAsync(
+                broadcasterId,
+                eventType,
+                confirmed,
+                cancellationToken
+            ),
+            false => allowed,
+        };
+    }
+
+    /// <summary>A reset switches the supplied flow on, so it needs the right when that flow ends the stream.</summary>
+    private async Task<Result> CheckSuppliedFlowAsync(
+        Guid channel,
+        string eventType,
+        CancellationToken ct
+    )
+    {
+        if (SuppliedEventFlow.For(eventType) is not { } flow)
+            return Result.Success();
+
+        EventResponse? response = await db
+            .EventResponses.AsNoTracking()
+            .FirstOrDefaultAsync(
+                row => row.BroadcasterId == channel && row.EventType == eventType,
+                ct
+            );
+        if (response is null)
+            return Result.Success();
+
+        Result steps = await guard.CheckStepsAsync(
+            channel,
+            SavedSteps.OfGraph(flow.GraphJson()),
+            flow.PipelineName,
+            ct
+        );
+        if (steps.IsFailure)
+            return steps;
+
+        Pipeline? existing = await flow.FindPipelineAsync(db, response, ct);
+        return await guard.CheckNewAsync(channel, target: null, existing?.Id, ct);
+    }
 }

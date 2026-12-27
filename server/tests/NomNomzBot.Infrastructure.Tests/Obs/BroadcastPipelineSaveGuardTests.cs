@@ -185,6 +185,35 @@ public sealed class BroadcastPipelineSaveGuardTests : IDisposable
     }
 
     [Fact]
+    public async Task Only_a_person_with_the_right_resets_the_event_whose_supplied_flow_ends_the_stream()
+    {
+        const string raidOut = "channel.raid.out";
+        ShouldBeSaved(
+            await _rig.RunAsync(async services =>
+                (Result)
+                    await services
+                        .GetRequiredService<IEventResponseService>()
+                        .UpsertAsync(Channel, raidOut, new() { IsEnabled = false })
+            )
+        );
+        Task<Result> ResetAsync() =>
+            _rig.RunAsHelperAsync(services =>
+                services
+                    .GetRequiredService<IEventResponseService>()
+                    .ResetToDefaultAsync(Channel, raidOut, confirmed: true)
+            );
+
+        Result refused = await ResetAsync();
+
+        refused.ErrorCode.Should().Be("FORBIDDEN");
+        _rig.Column(typeof(EventResponse), "IsEnabled").Should().Be("0");
+
+        _rig.MayBroadcast = true;
+        ShouldBeSaved(await ResetAsync());
+        _rig.Column(typeof(EventResponse), "IsEnabled").Should().Be("1");
+    }
+
+    [Fact]
     public async Task A_helper_changes_the_name_and_the_description()
     {
         BindingTarget target = EndStream();

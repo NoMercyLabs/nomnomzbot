@@ -130,87 +130,24 @@ public sealed class RaidStartFlowSeeder : ISeeder
             if (!response.FollowsPlatformDefault)
                 continue;
 
-            Guid channelId = response.BroadcasterId;
-            Guid pipelineId = Guid.CreateVersion7();
-
-            // Materialized BEFORE insert: EventResponseExecutor's "pipeline" ResponseType executes
-            // Pipeline.GraphJsonCache (unlike the flat !raid chat-command path, which reads
-            // PipelineSteps directly) — an empty cache falls back to "{}" and the pipeline runs no
-            // steps at all. PipelineGraphBuilder needs each step's real Id, so build the rows first.
-            int order = 0;
-            List<PipelineStep> steps =
-            [
-                .. BuildSteps()
-                    .Select(step => new PipelineStep
-                    {
-                        Id = Guid.CreateVersion7(),
-                        PipelineId = pipelineId,
-                        BroadcasterId = channelId,
-                        ActionType = step.ActionType,
-                        ConfigJson = step.ConfigJson,
-                        ContinueOnError = step.ContinueOnError,
-                        Order = order++,
-                        IsEnabled = true,
-                    }),
-            ];
-
-            Pipeline pipeline = new()
-            {
-                Id = pipelineId,
-                BroadcasterId = channelId,
-                Name = "Raid starting",
-                Description =
-                    "Switches to the ending scene and calls the raid out in chat, once Twitch confirms "
-                    + "the raid has started. Every step is an ordinary block.",
-                TriggerKind = "event",
-                IsEnabled = true,
-                GraphJsonCache = PipelineGraphBuilder.BuildGraphJson(steps),
-            };
-            _db.Pipelines.Add(pipeline);
-            _db.PipelineSteps.AddRange(steps);
-
-            response.ResponseType = "pipeline";
-            response.PipelineId = pipeline.Id;
-            // Message is left as-is (only null/whitespace can reach this point — the non-empty branch
-            // above already `continue`d) rather than reassigned, so this write path carries no
-            // TemplatedUserContent content and the guard has nothing to validate here.
-            response.IsEnabled = true;
+            await Flow.BindAsync(_db, response, ct);
             response.FollowsPlatformDefault = !activate;
         }
 
         await _db.SaveChangesAsync(ct);
     }
 
-    /// <summary>The wire-shape action graph (<c>PipelineGraphBuilder</c>'s <c>steps[].action</c> shape) for
-    /// THIS flow, exactly as seeded onto a fresh channel — the v1 payload
-    /// <c>PipelinePlatformContentSeeder</c> (S-ADMIN-2d) publishes as the <c>pipeline</c>-kind platform
-    /// content definition keyed <c>raid_start</c>. Built from fresh, unpersisted <see cref="PipelineStep"/>
-    /// rows (never touches the DB) so both the tenant-seeding path above and the platform-content payload
-    /// come from the SAME step list — they can never drift apart.</summary>
-    internal static string BuildPlatformContentPayloadJson()
-    {
-        int order = 0;
-        List<PipelineStep> steps =
-        [
-            .. BuildSteps()
-                .Select(step => new PipelineStep
-                {
-                    Id = Guid.NewGuid(),
-                    ActionType = step.ActionType,
-                    ConfigJson = step.ConfigJson,
-                    ContinueOnError = step.ContinueOnError,
-                    Order = order++,
-                    IsEnabled = true,
-                }),
-        ];
-        return PipelineGraphBuilder.BuildGraphJson(steps);
-    }
-
-    private sealed record SeedStep(
-        string ActionType,
-        string ConfigJson,
-        bool ContinueOnError = false
+    internal static readonly SuppliedEventFlow Flow = new(
+        EventType,
+        "Raid starting",
+        "Switches to the ending scene and calls the raid out in chat, once Twitch confirms "
+            + "the raid has started. Every step is an ordinary block.",
+        (pipelineId, channelId, _) => SuppliedEventFlow.Rows(pipelineId, channelId, BuildSteps())
     );
+
+    /// <summary>The action graph of THIS flow, built from the same step list a channel gets: the payload
+    /// <c>PipelinePlatformContentSeeder</c> publishes as the <c>raid_start</c> pipeline definition.</summary>
+    internal static string BuildPlatformContentPayloadJson() => Flow.GraphJson();
 
     private const string RecapActionType = "show_raid_recap";
     private const string SceneConfig = """{"scene":"Ending"}""";
@@ -270,7 +207,7 @@ public sealed class RaidStartFlowSeeder : ISeeder
                 },
             ];
 
-    private static IEnumerable<SeedStep> BuildSteps()
+    private static IEnumerable<SuppliedStep> BuildSteps()
     {
         // The recap covers the stream from its start to the moment of the !raid command, so it fires here,
         // when the raid starts, and not at the raid-out signal. ContinueOnError: a widget nobody has open

@@ -13,7 +13,6 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Content;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Commands.Entities;
-using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Infrastructure.Content.Commands;
 
@@ -115,92 +114,30 @@ public sealed class RaidCommitFlowSeeder : ISeeder
             if (!response.FollowsPlatformDefault)
                 continue;
 
-            Guid channelId = response.BroadcasterId;
-            Guid pipelineId = Guid.CreateVersion7();
-
-            // Materialized BEFORE insert: EventResponseExecutor's "pipeline" ResponseType executes
-            // Pipeline.GraphJsonCache (unlike the flat !raid chat-command path, which reads
-            // PipelineSteps directly) — an empty cache falls back to "{}" and the pipeline runs no
-            // steps at all. PipelineGraphBuilder needs each step's real Id, so build the rows first.
-            int order = 0;
-            List<PipelineStep> steps =
-            [
-                .. BuildSteps()
-                    .Select(step => new PipelineStep
-                    {
-                        Id = Guid.CreateVersion7(),
-                        PipelineId = pipelineId,
-                        BroadcasterId = channelId,
-                        ActionType = step.ActionType,
-                        ConfigJson = step.ConfigJson,
-                        ContinueOnError = step.ContinueOnError,
-                        Order = order++,
-                        IsEnabled = true,
-                    }),
-            ];
-
-            Pipeline pipeline = new()
-            {
-                Id = pipelineId,
-                BroadcasterId = channelId,
-                Name = "Raid committed",
-                Description =
-                    "Stops the stream, pauses the music, and confirms the raid in chat once Twitch "
-                    + "reports the raid as under way. Every step is an ordinary block.",
-                TriggerKind = "event",
-                IsEnabled = true,
-                GraphJsonCache = PipelineGraphBuilder.BuildGraphJson(steps),
-            };
-            _db.Pipelines.Add(pipeline);
-            _db.PipelineSteps.AddRange(steps);
-
-            response.ResponseType = "pipeline";
-            response.PipelineId = pipeline.Id;
-            // Message is left as-is (only null/whitespace can reach this point — the non-empty branch
-            // above already `continue`d) rather than reassigned, so this write path carries no
-            // TemplatedUserContent content and the guard has nothing to validate here.
-            response.IsEnabled = true;
+            await Flow.BindAsync(_db, response, ct);
             response.FollowsPlatformDefault = !activate;
         }
 
         await _db.SaveChangesAsync(ct);
     }
 
-    /// <summary>The wire-shape action graph for THIS flow, exactly as seeded onto a fresh channel — the v1
-    /// payload <c>PipelinePlatformContentSeeder</c> (S-ADMIN-2d) publishes as the <c>pipeline</c>-kind
-    /// platform content definition keyed <c>raid_commit</c>. See
-    /// <c>RaidStartFlowSeeder.BuildPlatformContentPayloadJson</c> for why this reuses <see cref="BuildSteps"/>
-    /// rather than a second, hand-duplicated step list.</summary>
-    internal static string BuildPlatformContentPayloadJson()
-    {
-        int order = 0;
-        List<PipelineStep> steps =
-        [
-            .. BuildSteps()
-                .Select(step => new PipelineStep
-                {
-                    Id = Guid.NewGuid(),
-                    ActionType = step.ActionType,
-                    ConfigJson = step.ConfigJson,
-                    ContinueOnError = step.ContinueOnError,
-                    Order = order++,
-                    IsEnabled = true,
-                }),
-        ];
-        return PipelineGraphBuilder.BuildGraphJson(steps);
-    }
-
-    private sealed record SeedStep(
-        string ActionType,
-        string ConfigJson,
-        bool ContinueOnError = false
+    internal static readonly SuppliedEventFlow Flow = new(
+        EventType,
+        "Raid committed",
+        "Stops the stream, pauses the music, and confirms the raid in chat once Twitch "
+            + "reports the raid as under way. Every step is an ordinary block.",
+        (pipelineId, channelId, _) => SuppliedEventFlow.Rows(pipelineId, channelId, BuildSteps())
     );
+
+    /// <summary>The action graph of THIS flow, built from the same step list a channel gets: the payload
+    /// <c>PipelinePlatformContentSeeder</c> publishes as the <c>raid_commit</c> pipeline definition.</summary>
+    internal static string BuildPlatformContentPayloadJson() => Flow.GraphJson();
 
     private const string StopConfig = """{"action":"stop"}""";
     private const string AnnounceConfig =
         """{"message":"We have raided out to https://twitch.tv/{user.name}, See you there!"}""";
 
-    private static IEnumerable<SeedStep> BuildSteps()
+    private static IEnumerable<SuppliedStep> BuildSteps()
     {
         // ContinueOnError on both — one failing (a flaky OBS bridge, say) must never stop the other,
         // matching the legacy bot's two separate try/catches around StopStreaming and PauseSpotify.

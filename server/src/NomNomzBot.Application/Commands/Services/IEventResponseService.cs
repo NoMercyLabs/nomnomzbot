@@ -37,7 +37,8 @@ public interface IEventResponseService
     );
 
     /// <summary>
-    /// Resets one event-response row back to its seeded default (disabled, chat_message, no message/pipeline).
+    /// Resets one event-response row back to its seeded default: the platform default line, or the supplied
+    /// pipeline, switched on, for an event that has one (a cheer and the raid events).
     /// Never removes the row — rows are a fixed, seeded catalogue keyed by event type
     /// (S-EVENTRESPONSE-NO-CREATE), not user-created/deletable. A row bound to a pipeline, command or
     /// action is only reset when <paramref name="confirmed"/> is true; otherwise the call fails with

@@ -60,6 +60,7 @@ const members = team.map((member) => ({
   id: `sample-member-${member.name}`,
   userId: `sample-viewer-${member.name}`,
   username: member.name,
+  platform: 'twitch',
   role: member.role,
   levelValue: member.level,
   source: member.source,

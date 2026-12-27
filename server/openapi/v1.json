@@ -45588,7 +45588,7 @@
         "tags": [
           "EventResponses"
         ],
-        "summary": "Reset the configured response for an event type back to its seeded default (disabled, chat_message,\nno message/pipeline). The row is a fixed catalogue entry keyed by event type — this never deletes it.\nA row bound to a pipeline, command or action is refused (400 `CONFIRMATION_REQUIRED`, naming the\nbinding that would be lost) unless the request carries `confirm=true`.",
+        "summary": "Reset the configured response for an event type back to its seeded default (the platform default line,\nor the supplied pipeline of a cheer or raid event). The row is a fixed catalogue entry keyed by event type — this never deletes it.\nA row bound to a pipeline, command or action is refused (400 `CONFIRMATION_REQUIRED`, naming the\nbinding that would be lost) unless the request carries `confirm=true`.",
         "parameters": [
           {
             "name": "channelId",
@@ -122806,6 +122806,7 @@
         "required": [
           "id",
           "userId",
+          "platform",
           "role",
           "levelValue",
           "source",
@@ -122829,6 +122830,9 @@
               "null",
               "string"
             ]
+          },
+          "platform": {
+            "type": "string"
           },
           "role": {
             "$ref": "#/components/schemas/ManagementRole"

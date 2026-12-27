@@ -13,10 +13,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { CommunityMember } from '@/api/community';
 
-import { roleKeys } from '../profile/profileRoles';
+import { roleKeys, type ChannelAccount } from '../profile/profileRoles';
 
 function person(flags: Partial<CommunityMember>): CommunityMember {
   return {
+    platform: 'twitch',
     id: '1',
     username: 'ada',
     displayName: 'Ada',
@@ -31,13 +32,15 @@ function person(flags: Partial<CommunityMember>): CommunityMember {
   } as CommunityMember;
 }
 
+const channel = { login: 'streamer', provider: 'twitch' } as const satisfies ChannelAccount;
+
 describe('roleKeys artist', () => {
   it('shows the artist role when Twitch says isArtist', () => {
-    expect(roleKeys(person({ isArtist: true }), null, 'streamer')).toEqual(['artist']);
+    expect(roleKeys(person({ isArtist: true }), null, channel)).toEqual(['artist']);
   });
 
   it('shows no artist role when Twitch says false or has no answer', () => {
-    expect(roleKeys(person({ isArtist: false }), null, 'streamer')).toEqual([]);
-    expect(roleKeys(person({ isArtist: null }), null, 'streamer')).toEqual([]);
+    expect(roleKeys(person({ isArtist: false }), null, channel)).toEqual([]);
+    expect(roleKeys(person({ isArtist: null }), null, channel)).toEqual([]);
   });
 });

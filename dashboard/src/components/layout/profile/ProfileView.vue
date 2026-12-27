@@ -137,7 +137,7 @@ const tier = computed(() => trustTier(viewerProfile.value));
 const trustScore = computed(() => viewerProfile.value?.trust?.trustScore);
 const roles = computed<RoleKey[]>(() =>
   person.value
-    ? roleKeys(person.value, viewerProfile.value, current.value?.login)
+    ? roleKeys(person.value, viewerProfile.value, current.value)
     : [],
 );
 // Twitch refuses a ban or VIP on the channel's own account, so the view does not offer them.

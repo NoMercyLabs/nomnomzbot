@@ -23,15 +23,18 @@ import {
   useMembers,
   useRemoveMember,
   useSetMemberRole,
+  type Membership,
   type TeamRole,
 } from '@/api/permissions';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import PlatformMark from '@/components/layout/PlatformMark.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { useProviderName } from '@/composables/useProviderName';
 import { errorText } from '@/lib/errors';
 
 import OptionSelect, { type Option } from './OptionSelect.vue';
@@ -40,6 +43,7 @@ import PersonPicker from './PersonPicker.vue';
 defineProps<{ canManage: boolean }>();
 
 const { t } = useI18n();
+const platformName = useProviderName();
 const { channelId } = useCurrentChannel();
 const members = useMembers(channelId);
 const setRole = useSetMemberRole(channelId);
@@ -53,6 +57,10 @@ const newRole = ref<TeamRole>('Moderator');
 const error = ref<string | undefined>(undefined);
 
 const roleLabel = (role: string): string => t(`dashboard.settings.permissions.role.${role}`);
+
+// The logo is not in a control's label, and two people can share a name: a screen reader hears the platform too.
+const spokenName = (member: Membership): string =>
+  `${member.username ?? member.userId} (${platformName(member.platform)})`;
 
 const grantable = teamRoles.filter((role) => role !== 'Broadcaster');
 const toOption = (role: TeamRole): Option => ({ value: role, label: roleLabel(role) });
@@ -105,10 +113,16 @@ async function add(): Promise<void> {
         :data-member="member.username ?? member.userId"
         :title="member.username ?? member.userId"
       >
+        <template #title>
+          <span class="flex min-w-0 items-center gap-1.5">
+            <span class="truncate">{{ member.username ?? member.userId }}</span>
+            <PlatformMark :platform="member.platform" />
+          </span>
+        </template>
         <template #trailing>
           <OptionSelect
             data-member-role
-            :label="$t('dashboard.settings.permissions.team.roleOf', { name: member.username ?? member.userId })"
+            :label="$t('dashboard.settings.permissions.team.roleOf', { name: spokenName(member) })"
             :model-value="teamRoleOf(member.role)"
             :options="rowOptions"
             :disabled="!canManage || member.isOwner"
@@ -120,7 +134,7 @@ async function add(): Promise<void> {
             size="icon"
             data-member-remove
             :disabled="member.isOwner"
-            :aria-label="$t('dashboard.settings.permissions.team.remove', { name: member.username ?? member.userId })"
+            :aria-label="$t('dashboard.settings.permissions.team.remove', { name: spokenName(member) })"
             @click="run(remove.mutateAsync(member.userId))"
           >
             <Trash class="size-5" />

@@ -38048,8 +38048,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reset the configured response for an event type back to its seeded default (disabled, chat_message,
-         *     no message/pipeline). The row is a fixed catalogue entry keyed by event type — this never deletes it.
+         * Reset the configured response for an event type back to its seeded default (the platform default line,
+         *     or the supplied pipeline of a cheer or raid event). The row is a fixed catalogue entry keyed by event type — this never deletes it.
          *     A row bound to a pipeline, command or action is refused (400 `CONFIRMATION_REQUIRED`, naming the
          *     binding that would be lost) unless the request carries `confirm=true`.
          */
@@ -99495,6 +99495,7 @@ export interface components {
              */
             userId: string;
             username?: null | string;
+            platform: string;
             role: components["schemas"]["ManagementRole"];
             /** Format: int32 */
             levelValue: number | string;
