@@ -14,14 +14,14 @@ using System.Diagnostics.CodeAnalysis;
 namespace NomNomzBot.Infrastructure.Chat;
 
 /// <summary>
-/// Tells a GIF page (a Tenor or Giphy web page that names a GIF) from a media file. A page is HTML, so a browser
-/// cannot draw it as an image; only the page's own media address can be.
+/// Tells a GIF page (a Tenor, Giphy or Klipy web page that names a GIF) from a media file. A page is HTML, so a
+/// browser cannot draw it as an image; only the page's own media address can be.
 /// </summary>
 internal static class GifPageAddress
 {
-    // The hosts of the GIF pickers that serve pages. Their media hosts (media.tenor.com, media.giphy.com) are
+    // The hosts of the GIF pickers that serve pages. Their media hosts (media.tenor.com, static2.klipy.com) are
     // subdomains other than www and are never pages.
-    private static readonly string[] PageHosts = ["tenor.com", "giphy.com"];
+    private static readonly string[] PageHosts = ["tenor.com", "giphy.com", "klipy.com"];
 
     private static readonly string[] MediaExtensions =
     [

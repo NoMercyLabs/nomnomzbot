@@ -164,6 +164,14 @@ jobs:
         working-directory: server
         run: dotnet build ${{ matrix.target }} -c Debug
 
+      # The rate limit counter is a Redis script, so only a real Redis proves it.
+      - name: Start a Redis for the tests
+        if: matrix.part == 'infrastructure 1'
+        run: |
+          docker run -d --name test-redis -p 6379:6379 redis:7-alpine
+          timeout 30 sh -c 'until docker exec test-redis redis-cli ping | grep -q PONG; do sleep 1; done'
+          echo "NNZ_TEST_REDIS_CONNECTION=localhost:6379" >> "$GITHUB_ENV"
+
       - name: Test
         working-directory: server
         # A test that never ends hung a job for 50 minutes without a name (2026-12-24): this stops it and names it.
@@ -308,6 +316,9 @@ jobs:
           - { part: unit, shard: 3/3 }
           - { part: browser, shard: 1/2 }
           - { part: browser, shard: 2/2 }
+          - { part: press, shard: 1/3 }
+          - { part: press, shard: 2/3 }
+          - { part: press, shard: 3/3 }
     defaults:
       run:
         working-directory: dashboard
@@ -349,7 +360,7 @@ jobs:
       # files in a real browser. Unit tests cannot reach those web workers. E2E_BUILT builds the test pages as a
       # release: the type checks once crashed on the live site only, while the dev server was fine.
       - name: Install the Playwright browser
-        if: matrix.part == 'browser'
+        if: matrix.part == 'browser' || matrix.part == 'press'
         # Three tries: the install reads the runner's package mirrors, and one refused answer there
         # (403 on 2026-12-20) stopped the whole run.
         run: |
@@ -369,7 +380,13 @@ jobs:
       # Board layout in a real browser: jsdom measures no boxes, so a panel cut off by a short window shows only here.
       - name: Layout browser tests
         if: matrix.part == 'browser' && matrix.shard == '1/2'
-        run: npx playwright test e2e/board-fit.spec.ts e2e/stream-player.spec.ts e2e/output-row-fit.spec.ts e2e/back-history.spec.ts e2e/phone-width.spec.ts e2e/summary-row-fit.spec.ts e2e/chat-layout.spec.ts e2e/chat-composer-phone.spec.ts e2e/chat-edges.spec.ts e2e/chat-people.spec.ts e2e/recap-export.spec.ts e2e/overlay-corners.spec.ts e2e/bot-guide.spec.ts e2e/dialog-fit.spec.ts --project=chromium --reporter=line
+        run: npx playwright test e2e/board-fit.spec.ts e2e/stream-player.spec.ts e2e/output-row-fit.spec.ts e2e/back-history.spec.ts e2e/phone-width.spec.ts e2e/summary-row-fit.spec.ts e2e/chat-layout.spec.ts e2e/chat-composer-phone.spec.ts e2e/chat-edges.spec.ts e2e/chat-people.spec.ts e2e/recap-export.spec.ts e2e/overlay-corners.spec.ts e2e/bot-guide.spec.ts --project=chromium --reporter=line
+
+      # Presses the buttons of every page and measures what opens or changes, at a low window and at a phone.
+      - name: Press every page
+        if: matrix.part == 'press'
+        timeout-minutes: 25
+        run: npx playwright test e2e/dialog-fit.spec.ts --project=chromium --reporter=line --shard=${{ matrix.shard }}
 
       # No production build here: the image build runs the same `npm run build-only` in its Node stage, next to
       # this job, so a second build would be the same work twice.
@@ -490,7 +507,7 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 14
     permissions:
       contents: read
       packages: read
@@ -547,6 +564,18 @@ jobs:
           # A saved secret is encrypted under the generated key; "ready_redirect" means it was stored and read back.
           echo "$body" | grep -q 'ready_redirect'
           docker compose -f docker-compose.lite.yml exec -T api test -s /app/data/keys/root-kek.key
+
+      # The addresses a streamer pastes into OBS, opened in a real browser on the image that goes live. A page that
+      # does not find the key in its own address shipped on 2026-12-27; a red step here stops the release.
+      - name: Every handed-out address finds its key
+        run: |
+          set -eu
+          version=$(node -p "require('./dashboard/package-lock.json').packages['node_modules/playwright'].version")
+          mkdir -p "$RUNNER_TEMP/browser"
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund "playwright@${version}"
+          ln -s "$RUNNER_TEMP/browser/node_modules" dashboard/node_modules
+          dashboard/node_modules/.bin/playwright install --with-deps --only-shell chromium
+          node dashboard/scripts/check-handed-out-addresses.mjs http://localhost:5080
 
       - name: Restart the container
         run: |

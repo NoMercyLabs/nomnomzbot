@@ -11,21 +11,25 @@
 <script setup lang="ts">
 // One settings page. The sidebar entry picks which one (the route passes `view`); the page is its own screen,
 // with no menu inside it.
-import { computed, defineAsyncComponent } from 'vue';
+import { computed } from 'vue';
 
+import BasicsView from './BasicsView.vue';
 import SettingsPageFrame from './components/SettingsPageFrame.vue';
+import EngagementView from './EngagementView.vue';
+import PersonalityView from './PersonalityView.vue';
 import ReadabilityView from './ReadabilityView.vue';
 
 type SettingsPageKey = 'readability' | 'basics' | 'personality' | 'engagement';
 
 const props = defineProps<{ view: SettingsPageKey }>();
 
-// The page title is the sidebar entry's own word; each route names it in its meta.titleKey.
+// The page title is the sidebar entry's own word; each route names it in its meta.titleKey. The router waits for this
+// file with all four in it: loaded one by one, a page stayed blank until its own code arrived.
 const pages = {
   readability: ReadabilityView,
-  basics: defineAsyncComponent(() => import('./BasicsView.vue')),
-  personality: defineAsyncComponent(() => import('./PersonalityView.vue')),
-  engagement: defineAsyncComponent(() => import('./EngagementView.vue')),
+  basics: BasicsView,
+  personality: PersonalityView,
+  engagement: EngagementView,
 } as const;
 
 const page = computed(() => pages[props.view]);

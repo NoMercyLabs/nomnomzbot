@@ -16,13 +16,25 @@ namespace NomNomzBot.Infrastructure.Platform.Deployment;
 
 /// <summary>
 /// The full/SaaS rate-limiter counter store (platform-conventions §3.7): an atomic fixed-window counter in Redis
-/// (<c>INCR</c> + first-hit <c>EXPIRE</c>) so the per-user / per-IP budgets hold cluster-wide across the stateless
-/// replica pool. The window TTL is set only on the first increment, so the bucket expires exactly one window after
-/// it opens.
+/// so the per-user / per-IP budgets hold cluster-wide across the stateless replica pool. The hit and its end time are
+/// one script: as two calls, a bot that stopped between them left a counter that never ended, and the Stream Deck of
+/// a live channel stayed refused for 299,643 requests (2026-12-27). A counter that has no end time gets one at its
+/// next hit, so it also frees one that is stuck already.
 /// </summary>
 public sealed class RedisRateLimiterPartitionStore : IRateLimiterPartitionStore
 {
-    private const string KeyPrefix = "nomnomzbot:ratelimit:";
+    internal const string KeyPrefix = "nomnomzbot:ratelimit:";
+
+    // Answers the count and the milliseconds until the window ends.
+    private const string HitScript = """
+        local count = redis.call('INCR', KEYS[1])
+        local left = redis.call('PTTL', KEYS[1])
+        if left < 0 then
+          redis.call('PEXPIRE', KEYS[1], ARGV[1])
+          left = tonumber(ARGV[1])
+        end
+        return { count, left }
+        """;
 
     private readonly IConnectionMultiplexer _redis;
 
@@ -41,19 +53,17 @@ public sealed class RedisRateLimiterPartitionStore : IRateLimiterPartitionStore
         IDatabase db = _redis.GetDatabase();
         RedisKey key = KeyPrefix + partitionKey;
 
-        long count = await db.StringIncrementAsync(key);
-        if (count == 1)
-            await db.KeyExpireAsync(key, window);
+        RedisResult answer = await db.ScriptEvaluateAsync(
+            HitScript,
+            [key],
+            [(long)window.TotalMilliseconds]
+        );
+        long[] hit = ((long[]?)answer)!;
+        long count = hit[0];
 
         bool acquired = count <= permitLimit;
         int remaining = (int)Math.Max(0, permitLimit - count);
-
-        TimeSpan retryAfter = TimeSpan.Zero;
-        if (!acquired)
-        {
-            TimeSpan? ttl = await db.KeyTimeToLiveAsync(key);
-            retryAfter = ttl ?? window;
-        }
+        TimeSpan retryAfter = acquired ? TimeSpan.Zero : TimeSpan.FromMilliseconds(hit[1]);
 
         return new(acquired, remaining, retryAfter);
     }

@@ -77,7 +77,8 @@ public sealed class ShoutoutActionTests
         );
 
     private static (ShoutoutAction Sut, ITwitchChatApi Chat, ITwitchUsersApi Users) Build(
-        AuthDbContext? db = null
+        AuthDbContext? db = null,
+        ITtsDispatchService? tts = null
     )
     {
         ITwitchChatApi chat = Substitute.For<ITwitchChatApi>();
@@ -106,10 +107,73 @@ public sealed class ShoutoutActionTests
             Substitute.For<IChannelRegistry>(),
             db ?? AuthTestBuilder.NewContext(),
             TestTemplateResolver.Create(),
-            Substitute.For<ITtsDispatchService>(),
+            tts ?? Substitute.For<ITtsDispatchService>(),
             TimeProvider.System
         );
         return (sut, chat, users);
+    }
+
+    /// <summary>
+    /// Stoney, 2026-12-27: "i did not get a tts" on a replayed moderator anniversary. A replay still announces and
+    /// speaks; only the native Twitch shoutout, which Twitch rate-limits, is left out.
+    /// </summary>
+    [Fact]
+    public async Task A_replay_announces_and_speaks_but_never_calls_the_native_shoutout()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        db.Channels.Add(
+            new()
+            {
+                Id = Channel,
+                Name = "stoney",
+                NameNormalized = "stoney",
+                OwnerUserId = Guid.NewGuid(),
+            }
+        );
+        await db.SaveChangesAsync();
+        ITtsDispatchService tts = Substitute.For<ITtsDispatchService>();
+        tts.RequestSpeakAsync(Arg.Any<TtsSpeakRequest>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new TtsDispatchOutcome(TtsDispatchDisposition.Dispatched, "v", "p", 0, 0, null)
+                )
+            );
+        (ShoutoutAction sut, ITwitchChatApi chat, ITwitchUsersApi _) = Build(db, tts);
+        PipelineExecutionContext ctx = new()
+        {
+            BroadcasterId = Channel,
+            TriggeredByUserId = "tw-1",
+            TriggeredByDisplayName = "Viewer",
+            MessageId = "m1",
+            RawMessage = "!so target",
+            IsReplay = true,
+        };
+        ActionDefinition step = new()
+        {
+            Type = "shoutout",
+            Parameters = new()
+            {
+                ["user_id"] = JsonSerializer.SerializeToElement("123456"),
+                ["tts"] = JsonSerializer.SerializeToElement(value: true),
+            },
+        };
+
+        ActionResult result = await sut.ExecuteAsync(ctx, step);
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        await tts.Received(1)
+            .RequestSpeakAsync(
+                Arg.Is<TtsSpeakRequest>(r => r.RequestedByTwitchUserId == "123456"),
+                Arg.Any<CancellationToken>()
+            );
+        await chat.DidNotReceiveWithAnyArgs().SendShoutoutAsync(default, default!);
+        await chat.Received(1)
+            .SendAnnouncementAsync(
+                Channel,
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]

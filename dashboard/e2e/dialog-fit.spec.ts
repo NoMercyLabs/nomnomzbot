@@ -19,6 +19,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { expect, type Page, test } from '@playwright/test';
 
+import { pageSettled } from './page-settled';
 import { HEADER_LIMIT, measurePhoneRules, type PhoneFinding } from './phone-width-rules';
 
 const PAGE_URL = '/e2e/fixtures/phone-width.html';
@@ -34,7 +35,12 @@ const DIALOG = '[role="dialog"][data-state="open"], [role="alertdialog"][data-st
 // A button that says it opens a panel, or whose word opens one by habit.
 const OPENING_WORD = '^(?:new|add|create|edit|rename|delete|remove|reset|import|invite|connect|start)\\b';
 const MOST_PER_PAGE = 6;
+// One walk over all pages took longer than its limit on GitHub, so the pages are dealt out over these parts, and
+// each part can run on a machine of its own.
+const PARTS = [0, 1, 2, 3, 4, 5] as const;
 const shots = process.env.DIALOG_FIT_SHOTS;
+
+test.describe.configure({ mode: 'parallel', retries: 1 });
 
 // Where the buttons that may open something stand in the list of all buttons of the page.
 function openersOf(source: string): number[] {
@@ -99,9 +105,19 @@ async function picture(page: Page, name: string): Promise<void> {
   });
 }
 
+// An earlier press can leave typed work behind, and then the page asks before it goes: the walk discards it. Without
+// an answer the move waits forever, which hung this check on GitHub.
 async function visit(page: Page, path: string): Promise<void> {
-  await page.evaluate((target) => window.phoneWidth.go(target), path);
-  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  const moved = page.evaluate((target) => window.phoneWidth.go(target), path).then(() => true);
+  const discard = page.locator('[data-unsaved-discard]');
+  const asked = discard.waitFor({ timeout: 30_000 }).then(() => false, () => true);
+
+  if (!await Promise.race([moved, asked])) {
+    await discard.click();
+  }
+
+  await moved;
+  await pageSettled(page);
 }
 
 // The parts of the page itself that are covered, cut or squeezed now, in words.
@@ -114,6 +130,7 @@ async function inPlaceFaults(page: Page): Promise<string[]> {
 }
 
 type Pressed = {
+  what: string;
   opened: boolean;
   faults: string[];
 };
@@ -129,7 +146,7 @@ async function press(page: Page, path: string, index: number): Promise<Pressed |
     return null;
 
   const words = await opener.innerText();
-  const name = words.trim() || `button ${index + 1}`;
+  const name = words.trim().replace(/\s+/g, ' ') || `button ${index + 1}`;
   const shot = `${path}-${name}-${index}`.replace(/[^a-z0-9]+/gi, '-');
   const before = await inPlaceFaults(page);
 
@@ -153,7 +170,13 @@ async function press(page: Page, path: string, index: number): Promise<Pressed |
     await expect(page.locator(DIALOG)).toHaveCount(0);
   }
 
-  return { opened, faults: found.map((fault) => `${path} "${name}": ${fault}`) };
+  const what = `${path} "${name}"`;
+
+  return {
+    what,
+    opened,
+    faults: found.map((fault) => `${what}: ${fault}`),
+  };
 }
 
 async function pressAll(page: Page, path: string): Promise<Pressed[]> {
@@ -194,18 +217,26 @@ for (const size of [LOW, PHONE]) {
     expect(pressed.flatMap((outcome) => outcome.faults)).toEqual([]);
   });
 
-  test(`what a press opens or changes fits a window of ${size.width} by ${size.height}`, async ({ page }) => {
-    test.setTimeout(900_000);
-    await openApp(page, size);
-    const paths = await page.evaluate(() => window.phoneWidth.paths);
-    const pressed: Pressed[] = [];
+  for (const part of PARTS) {
+    const name = `part ${part + 1}: what a press opens or changes fits ${size.width} by ${size.height}`;
 
-    for (const path of paths) {
-      pressed.push(...await pressAll(page, path));
-    }
+    test(name, async ({ page }) => {
+      test.setTimeout(600_000);
+      await openApp(page, size);
+      const all = await page.evaluate(() => window.phoneWidth.paths);
+      const pressed: Pressed[] = [];
 
-    // The walk must really open panels, or a page that changed its buttons would pass unseen.
-    expect(pressed.filter((outcome) => outcome.opened).length).toBeGreaterThan(30);
-    expect(pressed.flatMap((outcome) => outcome.faults)).toEqual([]);
-  });
+      for (const path of all.filter((_, at) => at % PARTS.length === part)) {
+        pressed.push(...await pressAll(page, path));
+      }
+
+      // The walk must really open panels, or a page that changed its buttons would pass unseen. A part holds a sixth
+      // of the pages, and some of those open few.
+      const walk = `walk: ${pressed.map((outcome) => `${outcome.what} opened ${outcome.opened}`).join(', ')}`;
+
+      expect(pressed.length, walk).toBeGreaterThan(3);
+      expect(pressed.filter((outcome) => outcome.opened).length, walk).toBeGreaterThan(0);
+      expect(pressed.flatMap((outcome) => outcome.faults)).toEqual([]);
+    });
+  }
 }

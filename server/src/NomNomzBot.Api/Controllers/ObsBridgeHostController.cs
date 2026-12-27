@@ -84,7 +84,8 @@ public sealed class ObsBridgeHostController : ControllerBase
               var RS = String.fromCharCode(30); // SignalR JSON hub protocol record separator (0x1e)
               // The address carries the token in its fragment (#token=), which the browser never sends to a server.
               // An address from before carries it in the query (?token=); the hub accepts that form for a while.
-              var fragmentToken = new URLSearchParams(location.hash || "").get("token");
+              // slice(1): URLSearchParams drops a leading "?" but keeps a "#", and then the key reads "#token".
+              var fragmentToken = new URLSearchParams((location.hash || "").slice(1)).get("token");
               var queryToken = new URLSearchParams(location.search || "").get("token");
               var token = fragmentToken || queryToken;
               var byQuery = !fragmentToken;

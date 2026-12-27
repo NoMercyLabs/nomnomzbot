@@ -33,7 +33,8 @@ public sealed class ObsBridgeScriptBehaviorTests
         WebSocket.prototype.send = function (d) { this.sent.push(String(d)); };
         WebSocket.prototype.close = function () { this.readyState = 3; if (this.onclose) this.onclose({ code: 1006 }); };
         var location = { search: "", hash: "#token=t", protocol: "http:", host: "bot.test" };
-        function URLSearchParams(q) { this.q = String(q || "").replace(/^[?#]/, ""); }
+        // As in a browser: only a leading "?" goes, a "#" stays part of the first key.
+        function URLSearchParams(q) { this.q = String(q || "").replace(/^[?]/, ""); }
         URLSearchParams.prototype.get = function (k) {
           var m = ("&" + this.q).match(new RegExp("&" + k + "=([^&]*)"));
           return m ? decodeURIComponent(m[1]) : null;

@@ -142,8 +142,14 @@ public sealed class ModeratorAnniversaryFlowSeeder(IApplicationDbContext db) : I
                 ).ContinueOnError = true;
             }
 
-            Add(top, "shoutout", ("user_id", "{user.id}"), ("priority", true)).ContinueOnError =
-                true;
+            // The old bot spoke every shoutout.
+            Add(
+                top,
+                "shoutout",
+                ("user_id", "{user.id}"),
+                ("priority", true),
+                ("tts", true)
+            ).ContinueOnError = true;
             return _steps;
         }
 

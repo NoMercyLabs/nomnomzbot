@@ -262,6 +262,26 @@ public sealed class ShoutoutAction : ICommandAction
 
         await PlayClipAsync(ctx, action, target);
 
+        // A replay shows the past event again: the announcement and speech still happen, but the native Twitch
+        // shoutout is skipped, because Twitch limits how often it may run (Stoney, 2026-12-27: "i did not get a tts"
+        // on a replayed moderator anniversary).
+        if (ctx.IsReplay)
+        {
+            ShoutoutReply replay = await ComposeAnnouncementAsync(ctx, action, target);
+            return await _sender.SendAsync(
+                new(
+                    ctx.BroadcasterId,
+                    target,
+                    replay.Announcement,
+                    action.GetBool("tts"),
+                    SkipNative: true,
+                    Response: replay.Response,
+                    ResponseVariables: replay.Variables
+                ),
+                ctx.CancellationToken
+            );
+        }
+
         int perUserMinutes = action.GetInt("cooldown_minutes", 60);
         int globalMinutes = action.GetInt("global_cooldown_minutes", 2);
         TimeSpan perUserCooldown = TimeSpan.FromMinutes(perUserMinutes);

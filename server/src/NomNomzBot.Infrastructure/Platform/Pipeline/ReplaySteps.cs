@@ -35,10 +35,13 @@ internal static class ReplaySteps
     private const string VoiceStep = "play_tts";
 
     // The favorite song of a celebration is part of the show: it costs nothing and adds no request to the viewer's
-    // history (Stoney, 2026-12-27, on a replayed moderator anniversary that said the song was refused).
+    // history (Stoney, 2026-12-27, on a replayed moderator anniversary that said the song was refused). The shoutout
+    // step decides on its own (ShoutoutAction reads ctx.IsReplay): it still announces and speaks, and only skips the
+    // native call that Twitch rate-limits (Stoney, 2026-12-27: "i did not get a tts").
     private static readonly HashSet<string> StageSteps = new(StringComparer.OrdinalIgnoreCase)
     {
         "song_request_favorite",
+        "shoutout",
         "widget_event",
         "stage_effect",
         "play_sound",

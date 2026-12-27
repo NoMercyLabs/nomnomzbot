@@ -40,6 +40,11 @@ public sealed class GifPageImageAdapterTests
     private const string GiphyPage = "https://giphy.com/gifs/cat-dance-l0HlBO7eyXzSZkJri";
     private const string GiphyMedia = "https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif";
 
+    // Stoney, 2026-12-27: the message a viewer typed, whose img kept the page address and showed nothing.
+    private const string KlipyPage = "https://klipy.com/gifs/coming-to-america-arseniohall-2";
+    private const string KlipyMedia =
+        "https://static2.klipy.com/ii/935d7ab9d8c6202580a668421940ec81/ce/b7/G3kzNLoX.webp";
+
     private static string Img(string source) => $"<img src=\"{source}\" />";
 
     private static ILinkPreviewService PreviewServing(string page, LinkPreview? preview)
@@ -151,6 +156,18 @@ public sealed class GifPageImageAdapterTests
             .Fragments.Select(fragment => fragment.Text)
             .Should()
             .Equal(live.Fragments.Select(fragment => fragment.Text));
+    }
+
+    [Fact]
+    public async Task A_klipy_page_resolves_to_its_media_file()
+    {
+        ChatDecorationContext context = HtmlContext(Img(KlipyPage), mayLinkExternally: true);
+
+        await new GifPageImageAdapter(
+            PreviewServing(KlipyPage, PageNaming("klipy.com", KlipyMedia))
+        ).DecorateAsync(context);
+
+        OnlyHtml(context).Should().Contain($"src=\"{KlipyMedia}\"");
     }
 
     [Fact]

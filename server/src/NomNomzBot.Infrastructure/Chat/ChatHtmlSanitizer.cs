@@ -160,6 +160,7 @@ public static class ChatHtmlSanitizer
         "cdn.7tv.app",
         "cdn.frankerfacez.com",
         "giphy.com",
+        "klipy.com",
         "tenor.com",
         "nomnomz.bot",
         "nomercy.tv",
