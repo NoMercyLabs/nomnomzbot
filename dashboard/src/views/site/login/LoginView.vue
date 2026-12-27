@@ -10,13 +10,13 @@
 -->
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query';
-import { useEventListener, useIntervalFn } from '@vueuse/core';
+import { useIntervalFn } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 import { activeBot } from '@/api/activeBot';
-import { providersQuery, RateLimitedError, signInUrl, type LoginProvider, type LoginRole } from '@/api/signIn';
+import { providersQuery, RateLimitedError, type LoginProvider } from '@/api/signIn';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -24,20 +24,31 @@ import PlatformLogo from '@/components/layout/PlatformLogo.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useBackLayer } from '@/composables/useBackCloses';
 import { officialOrigin, servedOrigin } from '@/lib/botAddress';
 import { returnPath } from '@/router/guard';
 
 import BotChooser from './components/BotChooser.vue';
 import DeviceCodePanel from './components/DeviceCodePanel.vue';
+import PlatformButtons from './components/PlatformButtons.vue';
+import RefusalNotice from './components/RefusalNotice.vue';
+import { isPlainReturn, welcomePath } from './returnAddress';
+import { refusalOf, rememberedStart, useSignInStart, type SignInAsk } from './signInStart';
 import ConsentNotice from '../components/ConsentNotice.vue';
 import PublicTaskShell from '../components/PublicTaskShell.vue';
 import PublicWait from '../components/PublicWait.vue';
 import TaskActions from '../components/TaskActions.vue';
 
 const route = useRoute();
+const router = useRouter();
 const { t, locale } = useI18n();
+const {
+  codeOnly,
+  leaving,
+  otherBot,
+  remember,
+  start,
+} = useSignInStart();
 const providers = useQuery(providersQuery);
 const mode = ref<'options' | 'device' | 'bots'>('options');
 
@@ -57,10 +68,6 @@ const botDetail = computed<string>(() => {
     ? 'site.login.thisBot'
     : 'site.login.used';
 });
-// A browser sign-in comes back to the bot's own site, so for another bot this page uses a code.
-// Platforms return only to https or localhost (a secure context), so a plain http network address uses one too.
-const otherBot = computed(() => activeBot.value !== servedOrigin);
-const codeOnly = computed(() => otherBot.value || !window.isSecureContext);
 
 // A 429 is "not now", so the page counts the wait down and enables the retry at 0.
 const waitSeconds = ref(0);
@@ -96,7 +103,35 @@ const problemLine = computed<string>(() => {
     : 'site.login.noProviders');
 });
 
-const returnTo = computed(() => returnPath(route.query.return_to));
+// What the sign-in is for: the address says it. After a refusal the address is bare, so the tab says it.
+const before = refusalOf(route.query.error) === null
+  ? null
+  : rememberedStart();
+const target = computed(() => returnPath(route.query.return_to ?? before?.returnTo));
+const toWelcome = computed(() => isPlainReturn(target.value));
+const ask = computed<SignInAsk>(() => ({
+  returnTo: toWelcome.value
+    ? welcomePath
+    : target.value,
+  role: (route.query.role ?? before?.role) === 'broadcaster'
+    ? 'broadcaster'
+    : 'person',
+}));
+
+const heading = computed<{ title: string; subtitle: string }>(() => {
+  if (ask.value.role === 'broadcaster')
+    return { title: t('site.login.streamerTitle'), subtitle: t('site.login.streamerSubtitle') };
+
+  if (toWelcome.value)
+    return { title: t('site.login.title'), subtitle: t('site.login.subtitle') };
+
+  // The address without its query: that is what a person can recognize.
+  return {
+    title: t('site.login.returnTitle'),
+    subtitle: t('site.login.returnSubtitle', { page: target.value.split(/[?#]/)[0] ?? target.value }),
+  };
+});
+
 const enabled = computed<LoginProvider[]>(() =>
   (providers.data.value ?? []).filter((p) => p.enabled),
 );
@@ -114,50 +149,42 @@ const switchedOffLine = computed<string>(() =>
 const codeProviders = computed(() => enabled.value.filter((p) => p.flows.includes('device_code')));
 const deviceProvider = ref<LoginProvider | null>(null);
 
-function useCode(): void {
-  deviceProvider.value = codeProviders.value.length === 1
-    ? codeProviders.value[0]!
-    : null;
-
-  mode.value = 'device';
-}
-
 const shown = computed(() =>
   codeOnly.value
     ? codeProviders.value
     : enabled.value);
 
-// Twitch offers three roles; each asks Twitch for only the scopes that role uses.
-const roles: LoginRole[] = ['broadcaster', 'moderator', 'viewer'];
-
-function hasRoles(provider: LoginProvider): boolean {
-  return provider.key === 'twitch' && !codeOnly.value;
+function showCode(provider: LoginProvider): void {
+  deviceProvider.value = provider;
+  mode.value = 'device';
 }
 
-// The browser leaves for the platform: the pressed button holds the spinner and every sign-in button stays
-// disabled until the page is gone, so a second press cannot start a second sign-in.
-const leaving = ref<string | null>(null);
-
-// Back from the platform restores this page from memory; it must not stay locked.
-useEventListener(window, 'pageshow', () => {
-  leaving.value = null;
-});
-
-function signInAs(provider: LoginProvider, role: LoginRole): void {
-  leaving.value = `${provider.key}:${role}`;
-  window.location.assign(signInUrl(provider.key, returnTo.value, role));
+function pickCode(provider: LoginProvider): void {
+  remember(provider, ask.value);
+  showCode(provider);
 }
 
-function signIn(provider: LoginProvider): void {
-  if (!codeOnly.value) {
-    leaving.value = provider.key;
-    window.location.assign(signInUrl(provider.key, returnTo.value));
+function useCode(): void {
+  const [only, ...others] = codeProviders.value;
+
+  if (only && others.length === 0) {
+    pickCode(only);
 
     return;
   }
 
-  deviceProvider.value = provider;
+  deviceProvider.value = null;
   mode.value = 'device';
+}
+
+function signIn(provider: LoginProvider): void {
+  if (start(provider, ask.value) === 'code') {
+    showCode(provider);
+  }
+}
+
+function goOn(): void {
+  void router.replace(ask.value.returnTo);
 }
 </script>
 
@@ -167,8 +194,8 @@ function signIn(provider: LoginProvider): void {
     <BotChooser v-if="mode === 'bots'" class="w-full" @back="mode = 'options'" />
     <PanelCard
       v-else
-      :title="$t('site.login.title')"
-      :description="$t('site.login.subtitle')"
+      :title="heading.title"
+      :description="heading.subtitle"
       heading="h1"
       tier="lead"
       pad
@@ -178,17 +205,26 @@ function signIn(provider: LoginProvider): void {
         <RowGroup>
           <SummaryRow :title="botHost" :detail="$t(botDetail)">
             <template #end>
-              <Button v-if="mode === 'options'" variant="outline" size="sm" @click="mode = 'bots'">
+              <Button
+                v-if="mode === 'options'"
+                variant="outline"
+                size="sm"
+                :disabled="leaving !== null"
+                @click="mode = 'bots'"
+              >
                 {{ $t('site.login.change') }}
               </Button>
             </template>
           </SummaryRow>
         </RowGroup>
 
+        <RefusalNotice v-if="mode === 'options'" :providers="providers.data.value ?? []" />
+
         <DeviceCodePanel
           v-if="mode === 'device' && deviceProvider"
           :provider="deviceProvider"
-          :return-to="returnTo"
+          :role="ask.role"
+          @approved="goOn"
           @cancel="mode = 'options'"
         />
         <TaskActions v-else-if="mode === 'device'">
@@ -197,7 +233,7 @@ function signIn(provider: LoginProvider): void {
             v-for="provider in codeProviders"
             :key="provider.key"
             variant="outline"
-            @click="deviceProvider = provider"
+            @click="pickCode(provider)"
           >
             <PlatformLogo :platform="provider.key" />
             {{ $t('site.login.codeWith', { provider: provider.displayName }) }}
@@ -229,34 +265,11 @@ function signIn(provider: LoginProvider): void {
                 : $t('site.login.codeInsecure')
             }}
           </p>
-          <template v-for="provider in shown" :key="provider.key">
-            <template v-if="hasRoles(provider)">
-              <Button
-                v-for="role in roles"
-                :key="role"
-                :variant="role === 'broadcaster' ? 'default' : 'outline'"
-                :disabled="leaving !== null"
-                @click="signInAs(provider, role)"
-              >
-                <Spinner v-if="leaving === `${provider.key}:${role}`" />
-                <PlatformLogo v-else :platform="provider.key" :mono="role === 'broadcaster'" />
-                {{ $t(`site.login.role.${role}`) }}
-              </Button>
-            </template>
-            <Button
-              v-else
-              :variant="shown.length === 1 ? 'default' : 'outline'"
-              :disabled="leaving !== null"
-              @click="signIn(provider)"
-            >
-              <Spinner v-if="leaving === provider.key" />
-              <PlatformLogo v-else :platform="provider.key" :mono="shown.length === 1" />
-              {{ $t('site.login.with', { provider: provider.displayName }) }}
-            </Button>
-          </template>
+          <PlatformButtons :providers="shown" :leaving="leaving" @pick="signIn" />
           <Button
             v-if="!codeOnly && codeProviders.length > 0"
             variant="ghost"
+            :disabled="leaving !== null"
             @click="useCode"
           >
             {{ $t('site.login.useCode') }}

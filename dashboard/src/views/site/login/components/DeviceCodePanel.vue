@@ -11,7 +11,6 @@
 <script setup lang="ts">
 import { useMutation, useQuery } from '@tanstack/vue-query';
 import { computed, onMounted, watch } from 'vue';
-import { useRouter } from 'vue-router';
 
 import {
   deviceApprovalQuery,
@@ -19,6 +18,7 @@ import {
   type DeviceCode,
   type DeviceOutcome,
   type LoginProvider,
+  type LoginRole,
 } from '@/api/signIn';
 import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -26,11 +26,15 @@ import { Button } from '@/components/ui/button';
 
 import PublicWait from '../../components/PublicWait.vue';
 
-const props = defineProps<{ provider: LoginProvider; returnTo: string }>();
-const emit = defineEmits<{ cancel: [] }>();
+const props = defineProps<{
+  provider: LoginProvider;
+  role: LoginRole;
+}>();
+const emit = defineEmits<{ cancel: []; approved: [] }>();
 
-const router = useRouter();
-const start = useMutation({ mutationFn: () => startDeviceSignIn(props.provider.key) });
+const start = useMutation({
+  mutationFn: () => startDeviceSignIn(props.provider.key, props.role),
+});
 const code = computed<DeviceCode | null>(() => start.data.value ?? null);
 const site = computed(() =>
   code.value
@@ -56,9 +60,9 @@ const outcome = computed<DeviceOutcome | 'failed' | null>(() => {
     : null;
 });
 
-watch(outcome, async (now) => {
+watch(outcome, (now) => {
   if (now === 'authorized') {
-    await router.replace(props.returnTo);
+    emit('approved');
   }
 });
 

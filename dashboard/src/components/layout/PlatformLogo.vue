@@ -24,6 +24,7 @@ import buymeacoffee from '@/assets/brands/buymeacoffee.png';
 import donordrive from '@/assets/brands/donordrive.svg';
 import fourthwallBlack from '@/assets/brands/fourthwall-black.svg';
 import fourthwallWhite from '@/assets/brands/fourthwall-white.svg';
+import google from '@/assets/brands/google.svg';
 import kick from '@/assets/brands/kick.svg';
 import kofi from '@/assets/brands/kofi.png';
 import obs from '@/assets/brands/obs.svg';
@@ -48,11 +49,13 @@ interface Artwork {
 // mono: on a filled button the brand color fights the button color, so the logo takes the text color.
 const props = defineProps<{ platform: string; mono?: boolean }>();
 
-// The brands' own files, never edited. Spotify allows its green only on pure black or white.
+// The brands' own files, never edited; Google's is cropped to the G, without the button around it.
+// Spotify allows its green only on pure black or white.
 const artworks: Readonly<Record<string, Artwork>> = {
   twitch: { file: twitch },
   kick: { file: kick },
   youtube: { file: youtube },
+  google: { file: google },
   spotify: { file: spotifyWhite, light: spotifyBlack },
   obs: { file: obs },
   shopify: { file: shopify },

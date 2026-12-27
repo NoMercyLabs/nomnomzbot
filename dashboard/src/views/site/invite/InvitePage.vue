@@ -94,7 +94,7 @@ useEventListener(window, 'pageshow', () => {
 function signIn(): void {
   leaving.value = true;
   rememberInviteGift(gift.value);
-  window.location.assign(signInUrl('twitch', '/app', 'broadcaster', code.value));
+  window.location.assign(signInUrl('twitch', '/app', 'broadcaster', { invite: code.value }));
 }
 </script>
 

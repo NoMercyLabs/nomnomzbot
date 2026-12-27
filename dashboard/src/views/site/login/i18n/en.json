@@ -20,10 +20,20 @@
       "loading": "Loading the sign-in options…",
       "with": "Continue with {provider}",
       "useCode": "Sign in with a code instead",
-      "role": {
-        "broadcaster": "Continue as broadcaster",
-        "moderator": "Continue as moderator",
-        "viewer": "Continue as viewer"
+      "streamerTitle": "Add NomNomz to your channel",
+      "streamerSubtitle": "Sign in with the platform you stream on. It asks you once for the permissions the bot needs.",
+      "returnTitle": "Sign in to go on",
+      "returnSubtitle": "After it you go back to {page}.",
+      "lastUsed": "Last used",
+      "googleIsYouTube": "Your YouTube account is a Google account.",
+      "thePlatform": "the platform",
+      "refusal": {
+        "refused": "You did not allow NomNomz on {provider}. Nothing changed. You can try again.",
+        "blocked": "This {provider} account is blocked on this bot. Ask the person who runs the bot.",
+        "expired": "The sign-in with {provider} took too long. Try again.",
+        "not_set_up": "Sign-in with {provider} is not set up on this bot. Ask the person who runs the bot.",
+        "failed": "The sign-in with {provider} did not work. Try again.",
+        "two_accounts": "This account already belongs to another NomNomz account."
       },
       "codeWith": "Get a {provider} code",
       "codeChoose": "Which account do you want a code for?",
