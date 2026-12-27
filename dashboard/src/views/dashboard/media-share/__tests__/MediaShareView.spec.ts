@@ -374,7 +374,8 @@ describe('Media share page', () => {
     const history = Array.from({ length: 130 }, (_entry, index) =>
       item(`h${index}`, 'played'));
 
-    queue = merge([item('a', 'pending')], history);
+    // slice(): merge returns a readonly tuple and the queue is a list the fake reads.
+    queue = merge([item('a', 'pending')], history).slice();
     await open();
 
     const shown = (): number => document.body.querySelectorAll('[data-media-share-row]').length;
