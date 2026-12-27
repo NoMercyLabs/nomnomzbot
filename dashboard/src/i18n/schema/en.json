@@ -4208,6 +4208,7 @@
     "pick_variable": "Store pick in variable (optional)",
     "pipeline": "Pipeline",
     "playlist_id": "Playlist ID",
+    "positionSeconds": "Position (seconds)",
     "query": "Query",
     "quote_number": "Quote number",
     "reason": "Reason",
@@ -4260,11 +4261,14 @@
     "SexualThemes": "Sexual themes",
     "ViolentGraphic": "Violent or graphic scenes",
     "contain": "Whole picture",
+    "context": "Playlist or album",
     "cover": "Fill and crop",
     "fade": "Fade",
     "fill": "Stretch",
     "none": "None",
+    "off": "Off",
     "pop": "Pop",
-    "slide_up": "Slide up"
+    "slide_up": "Slide up",
+    "track": "This song"
   }
 }
