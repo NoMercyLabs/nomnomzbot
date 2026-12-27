@@ -55,8 +55,7 @@ Each change goes to Twitch the moment you make it, so there is no save button he
 
 To move a guest, choose **Move** on their row, and a dialog with their name in the title opens.
 Type the new slot number in **Destination slot**, which starts empty each time, and choose **Move guest**.
-If you leave **Destination slot** empty, the guest leaves their slot and does not take another one.
-The dialog calls this moving them to "the empty interface".
+**Move guest** stays off until you fill in a slot.
 If another guest holds that slot, the two swap places.
 
 Removing a guest takes them off the stream and out of the session, not only out of the slot.
@@ -85,14 +84,19 @@ They see no buttons, and each switch shows as an on or off badge.
 
 ::Troubleshooting
 
-**"Twitch could not do this. Try again in a moment." shows.**
-Twitch or the bot refused the change, and the message is the same whatever the cause.
-Check these in order:
+**"Twitch has not allowed this yet." or "Your Twitch connection is not active." shows.**
+Your Twitch connection lacks a Guest Star permission, or is no longer active.
+[Before you start](#before-you-start) shows how to fix both.
 
-1. Check the Twitch user id. To assign a guest, they must also be ready in the waiting room.
-2. Your Twitch connection may lack a Guest Star permission, or may no longer be active. [Before you start](#before-you-start) shows how to fix both.
-3. Twitch may not know the session or the guest, for example because the session ended. Reopen the page.
-4. Twitch may be limiting how often it accepts changes. Wait a minute and try again.
+**"Twitch does not know this session or guest." shows.**
+The session may have ended, or the Twitch user id is wrong. Check the id and reload the page.
+
+**"Twitch asked to slow down." shows.**
+Wait a minute and try again.
+
+**"Twitch could not do this. Try again in a moment." shows.**
+Twitch refused the change for another reason.
+Check the Twitch user id. To assign a guest, they must also be ready in the waiting room.
 
 **The message shows in a dialog, or pops up after one closed.**
 In **Invite a guest**, **Assign a guest to a slot** and the **Move** dialog, the message shows inside the dialog.
@@ -101,8 +105,8 @@ After **End session** and **Remove guest**, the confirmation closes first and th
 Every other refused change pops up there too.
 
 **The invite row does not change after the guest accepts.**
-The row shows the invite's status as Twitch reports it, and it does not update by itself.
-Make your next change on the page, or switch to another tab for half a minute and come back, and the row shows the new status.
+The page updates by itself when Twitch reports a change.
+If the row stays the same, reload the page.
 
 **"Guest Star could not be loaded." shows in a card.**
 The bot could not read the settings or the session from Twitch.
@@ -115,8 +119,8 @@ The session runs, but its invite list could not be read.
 Choose the retry button in the card.
 
 **The Session card says "No session is running." while you are sure one runs.**
-A session started or ended outside the dashboard shows the next time the page reads Twitch.
-Come back to the tab after half a minute, or reopen the page.
+A session started or ended outside the dashboard shows by itself when Twitch reports it.
+If it does not, reload the page.
 
 ::
 

@@ -9,7 +9,7 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Move the guest of one slot to another slot. No destination moves the guest to the empty interface.
+// Move the guest of one slot to another slot. A taken destination swaps the two guests.
 import { computed, ref, watch } from 'vue';
 
 import { useMoveGuestStarSlot, type GuestStarGuest } from '@/api/guestStar';
@@ -42,15 +42,11 @@ watch(() => props.guest, () => {
 function submit(): void {
   if (props.guest === null) return;
 
-  const target = destination.value.trim();
-
   move.mutate(
     {
       sessionId: props.sessionId,
       slotId: props.guest.slotId,
-      destinationSlotId: target === ''
-        ? null
-        : target,
+      destinationSlotId: destination.value.trim(),
     },
     { onSuccess: () => emit('close') },
   );
@@ -64,6 +60,7 @@ function submit(): void {
     :description="$t('dashboard.settings.guestStar.slots.moveDescription')"
     :action="$t('dashboard.settings.guestStar.slots.moveAction')"
     :pending="move.isPending.value"
+    :disabled="destination.trim() === ''"
     :error="error"
     @update:open="emit('close')"
     @submit="submit"

@@ -508,18 +508,21 @@ public abstract class BaseController : ControllerBase
     private IActionResult MapTwitchError(string? code, string? message) =>
         code switch
         {
-            TwitchErrorCodes.MissingScope => UnauthorizedResponse(message),
-            TwitchErrorCodes.Unauthorized => UnauthenticatedResponse(message),
-            TwitchErrorCodes.NoToken => ConflictResponse(message),
-            TwitchErrorCodes.NotFound => NotFoundResponse(message),
-            TwitchErrorCodes.RateLimited => TooManyRequestsResponse(message),
-            TwitchErrorCodes.AutoModHeld => ConflictResponse(message, code),
+            TwitchErrorCodes.MissingScope => UnauthorizedResponse(message, code),
+            TwitchErrorCodes.Unauthorized => UnauthenticatedResponse(message, code),
+            TwitchErrorCodes.NoToken or TwitchErrorCodes.AutoModHeld => ConflictResponse(
+                message,
+                code
+            ),
+            TwitchErrorCodes.NotFound => NotFoundResponse(message, code),
+            TwitchErrorCodes.RateLimited => TooManyRequestsResponse(message, code),
             _ => StatusCode(
                 StatusCodes.Status502BadGateway,
                 new StatusResponseDto<object>
                 {
                     Status = "error",
                     Message = message ?? "Twitch request failed.",
+                    Code = code,
                 }
             ),
         };
