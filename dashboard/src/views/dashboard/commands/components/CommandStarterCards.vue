@@ -11,8 +11,8 @@
 <script setup lang="ts">
 // Six starter commands for a channel with none. One click saves the card's command through the same create
 // call as the New command dialog; the reply is plain text the streamer edits afterwards. Sorted by word.
-// A card whose reply carries a link asks for the streamer's own link first: a command goes live at once,
-// so it never carries a made-up one.
+// A card whose reply carries a link asks for the streamer's own link first: a command goes live at
+// once, so it never carries a made-up one.
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -137,7 +137,9 @@ function setAsked(open: boolean): void {
       @submit="addWithLink"
     >
       <Field>
-        <FieldLabel for="starter-link">{{ $t("dashboard.commands.starters.link.label") }}</FieldLabel>
+        <FieldLabel for="starter-link">
+          {{ $t("dashboard.commands.starters.link.label") }}
+        </FieldLabel>
         <Input
           id="starter-link"
           v-model="link"
