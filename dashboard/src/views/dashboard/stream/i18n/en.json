@@ -64,7 +64,6 @@
         "connected": "Connected",
         "notConnected": "Not connected",
         "connect": "Connect",
-        "connectAsk": "Open {platform} to connect?",
         "connectLabel": "Connect {platform}",
         "connectFailed": "Could not start the connection.",
         "disconnect": "Disconnect",

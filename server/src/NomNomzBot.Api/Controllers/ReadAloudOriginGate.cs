@@ -28,7 +28,7 @@ namespace NomNomzBot.Api.Controllers;
 public sealed class ReadAloudOriginGate(IConfiguration configuration)
 {
     // The bot's own pages (the dashboard) call it from the site named in App:BaseUrl.
-    private readonly HashSet<string> allowed = new(
+    private readonly HashSet<string> _allowed = new(
         [
             .. ReadAloudCors.AllowedOrigins(configuration),
             .. new[] { configuration["App:BaseUrl"]?.TrimEnd('/') }.OfType<string>(),
@@ -36,5 +36,5 @@ public sealed class ReadAloudOriginGate(IConfiguration configuration)
         StringComparer.OrdinalIgnoreCase
     );
 
-    public bool Allows(HttpRequest request) => allowed.Contains(request.Headers.Origin.ToString());
+    public bool Allows(HttpRequest request) => _allowed.Contains(request.Headers.Origin.ToString());
 }

@@ -20,6 +20,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -39,7 +40,7 @@ public sealed class SpamDefenseLockdownControllerTests
             Substitute.For<ISpamDefenseService>(),
             Substitute.For<ICurrentUserService>(),
             _lockdown,
-            Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IEventBus>()
+            Substitute.For<IEventBus>()
         );
 
     private static LockdownWindowStatus Window(string platform, params LockdownControl[] engaged) =>

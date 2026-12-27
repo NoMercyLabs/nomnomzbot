@@ -121,7 +121,7 @@ public static class RetriableTransaction
         Func<CancellationToken, Task> operation,
         CancellationToken cancellationToken = default
     ) =>
-        db.ExecuteInTransactionAsync<bool>(
+        db.ExecuteInTransactionAsync(
             async token =>
             {
                 await operation(token);

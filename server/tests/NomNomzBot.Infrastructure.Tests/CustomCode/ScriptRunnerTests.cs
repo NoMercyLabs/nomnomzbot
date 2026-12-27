@@ -285,9 +285,7 @@ public sealed class ScriptRunnerTests
         ScriptRunResult r = (await sut.RunAsync(id, Channel, Invocation())).Value;
 
         r.Outcome.Should().Be(ScriptExecutionOutcome.Faulted);
-        NomNomzBot.Domain.CustomCode.Entities.CodeScript stored = db.CodeScripts.Single(s =>
-            s.Id == id
-        );
+        CodeScript stored = db.CodeScripts.Single(s => s.Id == id);
         stored.LastRuntimeError.Should().Be("Script is disabled.");
         stored.LastRanAt.Should().NotBeNull();
     }

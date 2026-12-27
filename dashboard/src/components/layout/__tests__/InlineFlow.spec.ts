@@ -70,11 +70,14 @@ function box(): HTMLElement | null {
 }
 
 describe('the inline flow', () => {
-  it('grows from the left edge, or from the right edge for a group at the end of a row', async () => {
+  // Stoney, 2026-12-27: the question lay over the Kick row on Home. The browser check is e2e/dialog-fit.spec.ts.
+  it('takes the place of the opener, lined up left or at the end of a row', async () => {
     flow({ kind: 'note', text: 'Opens Spotify.' });
     opener().click();
     await flushPromises();
-    expect(box()?.classList.contains('left-0')).toBe(true);
+    expect(box()?.classList.contains('justify-start')).toBe(true);
+    expect(box()?.classList.contains('absolute')).toBe(false);
+    expect(opener().parentElement?.style.display).toBe('none');
     mounted?.unmount();
 
     flow({
@@ -85,8 +88,7 @@ describe('the inline flow', () => {
 
     opener().click();
     await flushPromises();
-    expect(box()?.classList.contains('right-0')).toBe(true);
-    expect(box()?.classList.contains('left-0')).toBe(false);
+    expect(box()?.classList.contains('justify-end')).toBe(true);
   });
 
   it('confirm asks first and runs the action only on the second press', async () => {
@@ -224,7 +226,7 @@ describe('the inline flow', () => {
     expect(revert).toHaveBeenCalledTimes(1);
     expect(step()).toBe('idle');
     expect(box()).toBeNull();
-    expect(opener().closest('[data-slot="inline-flow-opener"]')?.hasAttribute('inert')).toBe(false);
+    expect(opener().parentElement?.style.display).toBe('');
   });
 
   it('the Undo window ends: after undoMs the result and Undo are gone and the handler can no longer run', async () => {

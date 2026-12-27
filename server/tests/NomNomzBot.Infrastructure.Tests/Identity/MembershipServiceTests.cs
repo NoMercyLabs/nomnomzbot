@@ -12,6 +12,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Domain.Identity.Entities;
@@ -46,7 +47,7 @@ public sealed class MembershipServiceTests
                 db,
                 clock,
                 Substitute.For<IActAsMembershipOverlay>(),
-                Substitute.For<NomNomzBot.Application.Abstractions.Auth.IViewAsScope>()
+                Substitute.For<IViewAsScope>()
             ),
             bus,
             clock
@@ -358,7 +359,7 @@ public sealed class MembershipServiceTests
             db,
             clock,
             Substitute.For<IActAsMembershipOverlay>(),
-            Substitute.For<NomNomzBot.Application.Abstractions.Auth.IViewAsScope>()
+            Substitute.For<IViewAsScope>()
         );
         SeedChannelOwnedBy(db, Grantor);
         SeedMembership(db, Target, ManagementRole.Broadcaster, MembershipSource.BotGrant);

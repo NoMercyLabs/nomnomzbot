@@ -253,7 +253,6 @@ describe('ConnectionsPanel', () => {
     expect(services.contains(row('bot'))).toBe(true);
     expect(row('bot').textContent).toContain('NoMercyBot_');
     expect(services.contains(row('spotify'))).toBe(true);
-    expect(services.contains(row('discord'))).toBe(true);
     expect(services.querySelector('[data-connection="twitch"]')).toBeNull();
     expect(services.querySelector('[data-connection="kick"]')).toBeNull();
   });
@@ -304,8 +303,6 @@ describe('ConnectionsPanel', () => {
 
     buttonIn(row('kick'), 'Connect').click();
     await settle();
-    document.body.querySelector<HTMLElement>('[data-flow-act="ok"]')?.click();
-    await settle();
 
     const post = calls.find((call) => call.method === 'POST');
 
@@ -322,8 +319,6 @@ describe('ConnectionsPanel', () => {
 
     buttonIn(row('kick'), 'Connect').click();
     await settle();
-    document.body.querySelector<HTMLElement>('[data-flow-act="ok"]')?.click();
-    await settle();
 
     expect(opener).toHaveBeenCalledWith(
       'https://id.kick.com/oauth/authorize?x=1',
@@ -334,12 +329,32 @@ describe('ConnectionsPanel', () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it('links a service that is off to the page that connects it', async () => {
+  // Stoney, 2026-12-27: rows that say "Not connected" with nothing to press ("why do i always have to point things out").
+  it('leaves out a service that is off and links once to the page that adds one', async () => {
     await open();
 
-    expect(row('discord').textContent).toContain('Not connected');
-    expect(row('discord').querySelector('a')?.getAttribute('href')).toBe('/app/settings/integrations');
+    expect(row('discord')).toBeNull();
     expect(row('spotify').querySelector('a')).toBeNull();
+
+    const more = document.body.querySelector('[data-connections-more]');
+
+    expect(more?.textContent?.trim()).toBe('Add a service');
+    expect(more?.getAttribute('href')).toBe('/app/settings/integrations');
+  });
+
+  it('puts a service that needs a new sign-in above the ones that run', async () => {
+    answers['/integrations/status'] = () =>
+      ok([
+        integration('discord', true, 'NoMercy'),
+        { ...integration('spotify', false, 'stoney'), needsReauth: true },
+      ]);
+
+    await open();
+
+    const order = [...group('services').querySelectorAll<HTMLElement>('[data-connection]')]
+      .map((item) => item.dataset.connection);
+
+    expect(order).toEqual(['bot', 'spotify', 'discord']);
   });
 
   it('says Sign in again for a dead sign-in, Twitch too, and links to the page that renews it', async () => {
@@ -360,7 +375,7 @@ describe('ConnectionsPanel', () => {
     denied.keys = ['integration:write'];
     await open();
 
-    expect(row('discord').querySelector('a')).toBeNull();
+    expect(document.body.querySelector('[data-connections-more]')).toBeNull();
     expect(buttonIn(row('kick'), 'Connect')).toBeUndefined();
   });
 });

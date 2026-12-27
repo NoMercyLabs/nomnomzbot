@@ -125,8 +125,7 @@ public sealed class DiscordRestBotGateway : IDiscordBotGateway
         DiscordMessagePayload payload = new(
             BuildContent(content, pingRoleId),
             null,
-            BuildAllowedMentions(pingRoleId),
-            null
+            BuildAllowedMentions(pingRoleId)
         );
         using HttpRequestMessage request = new(
             HttpMethod.Patch,

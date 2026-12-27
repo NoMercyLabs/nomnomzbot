@@ -11,14 +11,25 @@
 
 // Every dialog and every pick list that a page opens fits a window of 500 high: it stays inside the window, and a
 // dialog keeps its title and its last button (Save, Close or Cancel) in view. The pages hold sample data and no bot
-// is behind them, so the walk may press New, Delete and the like. DIALOG_FIT_SHOTS names a folder for the pictures.
+// is behind them, so the walk may press New, Delete and the like. A press that opens no panel changes the page itself:
+// then nothing may be covered, cut or squeezed that was not before (Stoney, 2026-12-27: the connect question lay over
+// the Kick row on Home). DIALOG_FIT_SHOTS names a folder for the pictures.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { expect, type Page, test } from '@playwright/test';
 
+import { HEADER_LIMIT, measurePhoneRules, type PhoneFinding } from './phone-width-rules';
+
 const PAGE_URL = '/e2e/fixtures/phone-width.html';
 const LOW = { width: 1280, height: 500 } as const;
+const PHONE = { width: 390, height: 844 } as const;
+const IN_PLACE_RULES = new Set<PhoneFinding['rule']>([
+  'a-wider',
+  'e-cut-control',
+  'f-covered-text',
+  'g-squeezed-text',
+]);
 const DIALOG = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]';
 // A button that says it opens a panel, or whose word opens one by habit.
 const OPENING_WORD = '^(?:new|add|create|edit|rename|delete|remove|reset|import|invite|connect|start)\\b';
@@ -93,8 +104,23 @@ async function visit(page: Page, path: string): Promise<void> {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
-// Presses one button and measures what it opened; null when it opened nothing.
-async function press(page: Page, path: string, index: number): Promise<string[] | null> {
+// The parts of the page itself that are covered, cut or squeezed now, in words.
+async function inPlaceFaults(page: Page): Promise<string[]> {
+  const findings = await page.evaluate(measurePhoneRules, HEADER_LIMIT);
+
+  return findings
+    .filter((finding) => IN_PLACE_RULES.has(finding.rule))
+    .map((finding) => `${finding.rule} ${finding.part}: ${finding.measured}`);
+}
+
+type Pressed = {
+  opened: boolean;
+  faults: string[];
+};
+
+// Presses one button and measures what it opened, or the page itself when it opened nothing; null when the button
+// is gone.
+async function press(page: Page, path: string, index: number): Promise<Pressed | null> {
   await visit(page, path);
   const opener = page.locator('main button').nth(index);
 
@@ -104,53 +130,77 @@ async function press(page: Page, path: string, index: number): Promise<string[] 
 
   const words = await opener.innerText();
   const name = words.trim() || `button ${index + 1}`;
+  const shot = `${path}-${name}-${index}`.replace(/[^a-z0-9]+/gi, '-');
+  const before = await inPlaceFaults(page);
 
   await opener.click();
   const dialog = page.locator(DIALOG).last();
-  const shown = await dialog.waitFor({ timeout: 1000 }).then(() => true, () => false);
+  const opened = await dialog.waitFor({ timeout: 1000 }).then(() => true, () => false);
 
-  if (!shown)
-    return null;
+  await picture(page, shot);
 
-  const found = await page.evaluate(measure, DIALOG);
+  const found = opened
+    ? await page.evaluate(measure, DIALOG)
+    : (await inPlaceFaults(page)).filter((fault) => !before.includes(fault));
 
-  await picture(page, `${path}-${name}`.replace(/[^a-z0-9]+/gi, '-'));
-  await page.keyboard.press('Escape');
-  await expect(page.locator(DIALOG)).toHaveCount(0);
+  if (opened) {
+    await page.keyboard.press('Escape');
+    await expect(page.locator(DIALOG)).toHaveCount(0);
+  }
 
-  return found.map((fault) => `${path} "${name}": ${fault}`);
+  return { opened, faults: found.map((fault) => `${path} "${name}": ${fault}`) };
 }
 
-async function pressAll(page: Page, path: string): Promise<string[][]> {
+async function pressAll(page: Page, path: string): Promise<Pressed[]> {
   await visit(page, path);
   const openers = await page.evaluate(openersOf, OPENING_WORD);
-  const opened: string[][] = [];
+  const pressed: Pressed[] = [];
 
   for (const index of openers.slice(0, MOST_PER_PAGE)) {
-    const found = await press(page, path, index);
+    const outcome = await press(page, path, index);
 
-    if (found !== null) {
-      opened.push(found);
+    if (outcome !== null) {
+      pressed.push(outcome);
     }
   }
 
-  return opened;
+  return pressed;
 }
 
-test('every dialog and pick list a page opens fits a window of 500 high', async ({ page }) => {
-  test.setTimeout(900_000);
-  await page.setViewportSize(LOW);
-  await page.goto(PAGE_URL, { timeout: 300_000 });
+async function openApp(page: Page, size: typeof LOW | typeof PHONE, query = ''): Promise<void> {
+  await page.setViewportSize(size);
+  await page.goto(`${PAGE_URL}${query}`, { timeout: 300_000 });
   await page.locator('body[data-ready="true"]').waitFor({ timeout: 120_000 });
+}
 
-  const paths = await page.evaluate(() => window.phoneWidth.paths);
-  const opened: string[][] = [];
+for (const size of [LOW, PHONE]) {
+  // The sample channel has everything connected, so the Connect buttons show only on this one.
+  test(`pressing Connect covers nothing at ${size.width} by ${size.height}`, async ({ page }) => {
+    test.setTimeout(300_000);
+    await openApp(page, size, '?connections=mixed');
+    const pressed: Pressed[] = [];
 
-  for (const path of paths) {
-    opened.push(...await pressAll(page, path));
-  }
+    for (const path of ['/app', '/app/stream']) {
+      await visit(page, path);
+      await expect(page.locator('main button', { hasText: /^\s*Connect\s*$/ }).first()).toBeVisible();
+      pressed.push(...await pressAll(page, path));
+    }
 
-  // The walk must really open panels, or a page that changed its buttons would pass unseen.
-  expect(opened.length).toBeGreaterThan(30);
-  expect(opened.flat()).toEqual([]);
-});
+    expect(pressed.flatMap((outcome) => outcome.faults)).toEqual([]);
+  });
+
+  test(`what a press opens or changes fits a window of ${size.width} by ${size.height}`, async ({ page }) => {
+    test.setTimeout(900_000);
+    await openApp(page, size);
+    const paths = await page.evaluate(() => window.phoneWidth.paths);
+    const pressed: Pressed[] = [];
+
+    for (const path of paths) {
+      pressed.push(...await pressAll(page, path));
+    }
+
+    // The walk must really open panels, or a page that changed its buttons would pass unseen.
+    expect(pressed.filter((outcome) => outcome.opened).length).toBeGreaterThan(30);
+    expect(pressed.flatMap((outcome) => outcome.faults)).toEqual([]);
+  });
+}

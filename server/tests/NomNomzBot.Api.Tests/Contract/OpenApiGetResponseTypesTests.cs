@@ -31,6 +31,7 @@ public sealed class OpenApiGetResponseTypesTests
         // OAuth browser navigations: the success answer is a 302 redirect (or an HTML page), never a JSON body.
         ["/auth/twitch"] = "302 redirect to the Twitch authorize page",
         ["/auth/twitch/callback"] = "302 redirect, or an HTML page, after the Twitch code exchange",
+        ["/auth/{provider}"] = "302 redirect to the provider authorize page",
         ["/auth/{provider}/authorize"] = "302 redirect to the provider authorize page",
         ["/auth/{provider}/callback"] = "302 redirect after the provider code exchange",
         ["/integrations/{provider}/callback"] =

@@ -416,7 +416,7 @@ public sealed class GiveawayCodeCustodyTests
                     ViewerUserId = Guid.CreateVersion7(),
                     ViewerTwitchUserId = $"{i}",
                     Amount = -50,
-                    EntryType = NomNomzBot.Domain.Economy.Enums.CurrencyEntryType.SpendGiveaway,
+                    EntryType = Domain.Economy.Enums.CurrencyEntryType.SpendGiveaway,
                     SourceId = giveaway.Id,
                     CreatedAt = DateTime.UtcNow,
                 }

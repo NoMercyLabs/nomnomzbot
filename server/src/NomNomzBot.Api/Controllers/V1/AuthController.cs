@@ -1457,7 +1457,7 @@ public class AuthController : BaseController
             };
         }
 
-        if (flowState.Flow == JoinFlow && flowState.LinkUserId is { } joiningUserId)
+        if (flowState is { Flow: JoinFlow, LinkUserId: { } joiningUserId })
             return await FinishJoinAsync(joins, joiningUserId, proof.Value, flowState, ct);
 
         // A LINK flow attaches the proven identity to the already-authenticated user carried in the state; a

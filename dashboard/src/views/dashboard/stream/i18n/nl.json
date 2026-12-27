@@ -64,7 +64,6 @@
         "connected": "Gekoppeld",
         "notConnected": "Niet gekoppeld",
         "connect": "Koppel",
-        "connectAsk": "{platform} openen om te koppelen?",
         "connectLabel": "Koppel {platform}",
         "connectFailed": "De koppeling kon niet starten.",
         "disconnect": "Ontkoppel",

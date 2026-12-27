@@ -117,7 +117,7 @@ public sealed class RolesControllerTests
     {
         (RolesController controller, _) = Build();
 
-        IActionResult result = await controller.List("not-a-guid", 1, 25, default);
+        IActionResult result = await controller.List("not-a-guid");
 
         result.Should().BeOfType<BadRequestObjectResult>();
     }
@@ -143,7 +143,7 @@ public sealed class RolesControllerTests
             .ListMembershipsAsync(Channel, 1, 100, Arg.Any<CancellationToken>())
             .Returns(Result.Success(new PagedList<ChannelMembershipDto>([member], 1, 100, 1)));
 
-        IActionResult result = await controller.List(Channel.ToString(), 1, 100, default);
+        IActionResult result = await controller.List(Channel.ToString(), 1, 100);
 
         // The dashboard's PaginatedEnvelope reads `data` as the array, so the body MUST be the flat
         // PaginatedResponse ({ data: [...] }) — NOT StatusResponseDto<PagedList> ({ data: { items: [...] } }),

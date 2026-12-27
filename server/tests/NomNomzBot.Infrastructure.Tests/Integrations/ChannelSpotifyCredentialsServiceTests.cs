@@ -74,7 +74,7 @@ public sealed class ChannelSpotifyCredentialsServiceTests
         Result<ChannelSpotifyCredentialsDto> result = await service.GetAsync(Channel);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value!.HasSharedApp.Should().BeFalse();
+        result.Value.HasSharedApp.Should().BeFalse();
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class ChannelSpotifyCredentialsServiceTests
 
         Result<ChannelSpotifyCredentialsDto> result = await service.GetAsync(Channel);
 
-        result.Value!.HasSharedApp.Should().BeFalse();
+        result.Value.HasSharedApp.Should().BeFalse();
     }
 
     [Fact]
@@ -98,8 +98,8 @@ public sealed class ChannelSpotifyCredentialsServiceTests
         );
         Result<ChannelSpotifyCredentialsDto> cleared = await service.ClearAsync(Channel);
 
-        saved.Value!.Should().Be(new ChannelSpotifyCredentialsDto("my-id", true, false));
-        cleared.Value!.Should().Be(new ChannelSpotifyCredentialsDto(null, false, false));
+        saved.Value.Should().Be(new ChannelSpotifyCredentialsDto("my-id", true, false));
+        cleared.Value.Should().Be(new ChannelSpotifyCredentialsDto(null, false, false));
     }
 
     private sealed class FakePlatformCredentials(bool configured) : ISystemCredentialsProvider
@@ -112,7 +112,7 @@ public sealed class ChannelSpotifyCredentialsServiceTests
         public Task<string?> GetClientIdAsync(
             string provider,
             CancellationToken cancellationToken = default
-        ) => Task.FromResult<string?>(configured ? "id" : null);
+        ) => Task.FromResult(configured ? "id" : null);
 
         public Task<string?> GetValueAsync(
             string provider,

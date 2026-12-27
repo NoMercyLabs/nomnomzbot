@@ -344,8 +344,11 @@ internal sealed class SoundClipService : ISoundClipService
         [
             .. widgets
                 .Where(w =>
-                    w.Settings.TryGetValue("soundClipId", out object? value)
-                    && tokens.Contains(value?.ToString(), StringComparer.OrdinalIgnoreCase)
+                    // A stored "soundClipId": null loads as a null value.
+                    tokens.Contains(
+                        w.Settings.GetValueOrDefault("soundClipId")?.ToString(),
+                        StringComparer.OrdinalIgnoreCase
+                    )
                 )
                 .Select(w => w.Name)
                 .Order(StringComparer.OrdinalIgnoreCase),

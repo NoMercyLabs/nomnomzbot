@@ -635,7 +635,7 @@ public sealed class OutboundWebhookEndpointServiceTests
         Result<PagedList<OutboundWebhookDeliveryDto>> result = await sut.ListDeliveriesAsync(
             Channel,
             endpointId,
-            new(1, 10, null, null)
+            new(1, 10)
         );
 
         result.IsSuccess.Should().BeTrue();
@@ -679,7 +679,7 @@ public sealed class OutboundWebhookEndpointServiceTests
         Result<PagedList<OutboundWebhookDeliveryDto>> result = await sut.ListDeliveriesAsync(
             Channel,
             endpointId,
-            new(1, 10, null, null)
+            new(1, 10)
         );
 
         result.IsSuccess.Should().BeTrue();
@@ -711,7 +711,7 @@ public sealed class OutboundWebhookEndpointServiceTests
         Result<PagedList<OutboundWebhookDeliveryDto>> result = await sut.ListDeliveriesAsync(
             Channel,
             Guid.NewGuid(),
-            new(1, 10, null, null)
+            new(1, 10)
         );
 
         result.ErrorCode.Should().Be("NOT_FOUND");
