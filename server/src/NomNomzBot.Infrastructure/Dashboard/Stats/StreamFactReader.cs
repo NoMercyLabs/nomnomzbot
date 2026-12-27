@@ -125,7 +125,8 @@ public sealed class StreamFactReader(IApplicationDbContext db, StreamBanFilter b
         var rows = await db
             .ChannelEvents.AsNoTracking()
             .Where(e =>
-                channelIds.Contains(e.ChannelId)
+                e.ChannelId != null
+                && channelIds.Contains(e.ChannelId.Value)
                 && FactTypes.Contains(e.Type)
                 && e.CreatedAt >= from
             )
