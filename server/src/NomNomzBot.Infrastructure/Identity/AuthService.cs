@@ -600,6 +600,10 @@ public sealed class AuthService : IAuthService
                 ExternalChannelId = twitchUser.Id,
                 Name = twitchUser.Login,
                 NameNormalized = twitchUser.Login.ToLowerInvariant(),
+                DeploymentMode = await _db.ModeForNewChannelAsync(
+                    _deploymentMode,
+                    cancellationToken
+                ),
             };
             _db.Channels.Add(channel);
         }

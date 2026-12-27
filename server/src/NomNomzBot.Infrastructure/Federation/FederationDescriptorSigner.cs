@@ -49,7 +49,7 @@ public sealed class FederationDescriptorSigner(
             instanceId,
             configuration["Federation:DisplayName"],
             configuration["Federation:PublicBaseUrl"],
-            DeploymentModeName(deployment.Mode),
+            DeploymentModeKeys.KeyOf(deployment.Mode),
             key.Value.KeyId,
             FederationKeyAlgorithm.RsaSha256,
             FederationRsa.PublicKeyPemOf(key.Value.PrivateKeyPem)
@@ -91,15 +91,6 @@ public sealed class FederationDescriptorSigner(
             false => Result.Failure("Descriptor signature does not verify.", "signature_invalid"),
         };
     }
-
-    private static string DeploymentModeName(DeploymentMode mode) =>
-        mode switch
-        {
-            DeploymentMode.Saas => "saas",
-            DeploymentMode.SelfHostFull => "self_host_full",
-            DeploymentMode.SelfHostLite => "self_host_lite",
-            _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
-        };
 
     private static byte[] CanonicalBytes(
         FederationDescriptor descriptor,
