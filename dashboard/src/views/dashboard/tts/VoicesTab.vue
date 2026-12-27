@@ -346,7 +346,7 @@ const panels = computed(
             data-voice-more
             variant="outline"
             size="sm"
-            :disabled="catalog.isFetchingNextPage.value"
+            :loading="catalog.isFetchingNextPage.value"
             @click="catalog.fetchNextPage()"
           >
             {{ $t("dashboard.tts.voices.more") }}

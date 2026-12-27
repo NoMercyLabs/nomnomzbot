@@ -195,6 +195,18 @@ const consequences = ref<string[]>([]);
 const deleteError = ref<string | undefined>(undefined);
 
 // The copy is a script of its own: it starts switched off and unshared.
+const copyOff = computed<string | undefined>(() => {
+  if (planGate.blocked.value)
+    return planGate.reason.value;
+
+  if (!script.value)
+    return t('common.off.waitForData');
+
+  return script.value.currentVersion
+    ? undefined
+    : t('common.off.saveVersion');
+});
+
 async function copyScript(): Promise<void> {
   const original = script.value;
 
@@ -408,8 +420,8 @@ function confirmDelete(): void {
             data-slot="script-duplicate"
             variant="outline"
             size="sm"
-            :disabled="copying.pending.value || !script?.currentVersion || planGate.blocked.value"
-            :title="planGate.reason.value"
+            :loading="copying.pending.value"
+            :disabled-reason="copyOff"
             @click="copyScript"
           >
             <Copy aria-hidden="true" />

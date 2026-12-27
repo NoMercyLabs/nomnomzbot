@@ -87,7 +87,7 @@ function popOut(): void {
       type="button"
       variant="outline"
       size="sm"
-      :disabled="!link"
+      :disabled-reason="link ? undefined : t('common.off.waitForData')"
       @click="popOut"
     >
       <ArrowUpRight class="size-4" aria-hidden="true" />

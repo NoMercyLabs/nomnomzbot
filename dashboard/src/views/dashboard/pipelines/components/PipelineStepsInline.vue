@@ -324,7 +324,7 @@ const inForm = joinPendingSaves({
           data-steps-save
           type="button"
           size="sm"
-          :disabled="saving.isPending.value"
+          :loading="saving.isPending.value"
           @click="saveAlone"
         >
           {{ $t(`${page}.save`) }}

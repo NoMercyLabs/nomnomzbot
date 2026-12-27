@@ -99,7 +99,7 @@ function commitRaw(): void {
       <Button type="button"
               variant="ghost"
               size="sm"
-              :disabled="blocks === null"
+              :disabled-reason="blocks === null ? t('common.off.fixFields') : undefined"
               @click="rawMode = !rawMode"
       >
         {{ t(rawMode ? `${page}.editBlocks` : `${page}.editJson`) }}

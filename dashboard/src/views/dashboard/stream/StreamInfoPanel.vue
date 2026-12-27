@@ -382,9 +382,11 @@ useUnsavedGuard({
 
       <PageActionFooter v-if="canEdit">
         <div class="flex flex-1 items-center justify-end gap-2">
-          <Button variant="ghost" :disabled="!dirty" @click="discard">{{
-            t("dashboard.stream.info.discard")
-          }}</Button>
+          <Button
+            variant="ghost"
+            :disabled-reason="dirty ? undefined : $t('common.off.nothingToUndo')"
+            @click="discard"
+          >{{ t("dashboard.stream.info.discard") }}</Button>
           <Button
             :loading="save.isPending.value"
             :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"

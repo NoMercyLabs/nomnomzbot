@@ -63,7 +63,7 @@ function run(): void {
       type="button"
       variant="outline"
       size="sm"
-      :disabled="test.isPending.value"
+      :loading="test.isPending.value"
       @click="run"
     >
       {{ $t('dashboard.pipelines.dryRun.button') }}

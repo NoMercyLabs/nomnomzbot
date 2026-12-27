@@ -213,7 +213,7 @@ async function add(): Promise<void> {
             size="sm"
             data-list-add
             class="self-start"
-            :disabled="full"
+            :disabled-reason="full ? $t('common.off.listFull') : undefined"
             @click="add"
     >
       <Add aria-hidden="true" />

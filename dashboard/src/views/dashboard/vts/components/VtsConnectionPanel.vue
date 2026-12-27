@@ -25,7 +25,6 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -259,17 +258,16 @@ function authorizeNow(): void {
           data-vts-authorize
           type="button"
           variant="outline"
-          :disabled="authorize.isPending.value"
+          :loading="authorize.isPending.value"
           @click="authorizeNow"
         >
-          <Spinner v-if="authorize.isPending.value" />
           {{
             authorize.isPending.value
               ? $t("dashboard.vts.connection.waiting")
               : $t("dashboard.vts.connection.authorize")
           }}
         </Button>
-        <Button data-vts-save type="submit" :disabled="save.isPending.value">
+        <Button data-vts-save type="submit" :loading="save.isPending.value">
           {{ $t("dashboard.vts.connection.save") }}
         </Button>
       </div>

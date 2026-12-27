@@ -128,7 +128,9 @@ function setStoppingOpen(open: boolean): void {
             data-vts-load-model
             type="button"
             variant="outline"
-            :disabled="modelId === '' || control.isPending.value"
+            :disabled="control.isPending.value"
+            :loading="control.isPending.value && control.variables.value?.requestType === 'ModelLoadRequest'"
+            :disabled-reason="modelId === '' ? $t('common.off.pick') : undefined"
             @click="loadModel"
           >
             {{ $t("dashboard.vts.hotkeys.load") }}
@@ -156,7 +158,9 @@ function setStoppingOpen(open: boolean): void {
             v-if="can('vts:control')"
             data-vts-trigger
             type="button"
-            :disabled="hotkeyId === '' || control.isPending.value"
+            :disabled="control.isPending.value"
+            :loading="control.isPending.value && control.variables.value?.requestType === 'HotkeyTriggerRequest'"
+            :disabled-reason="hotkeyId === '' ? $t('common.off.pick') : undefined"
             @click="trigger"
           >
             {{ $t("dashboard.vts.hotkeys.trigger") }}

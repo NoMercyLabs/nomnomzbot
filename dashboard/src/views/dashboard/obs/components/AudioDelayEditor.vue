@@ -187,7 +187,7 @@ const field = useNumberField({
               variant="outline"
               class="max-md:[--button-height:44px]!"
               data-obs-delay-reset
-              :disabled="delay === 0"
+              :disabled-reason="delay === 0 ? $t('common.off.atDefaults') : undefined"
               @click="change(0)"
             >
               {{ $t('dashboard.obs.audio.delay.reset') }}

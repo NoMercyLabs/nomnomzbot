@@ -111,7 +111,8 @@ async function run(): Promise<void> {
           </Field>
           <Button
             variant="outline"
-            :disabled="tester.running.value || tester.limited.value || triggers.isPending.value"
+            :disabled="tester.limited.value || triggers.isPending.value"
+            :loading="tester.running.value"
             @click="run"
           >
             <Play aria-hidden="true" />

@@ -309,7 +309,7 @@ const testRow = computed(() =>
           type="button"
           variant="outline"
           size="sm"
-          :disabled="testing"
+          :loading="testing"
           @click="$emit('test')"
         >
           <Play aria-hidden="true" />
@@ -339,7 +339,7 @@ const testRow = computed(() =>
           type="button"
           variant="outline"
           size="sm"
-          :disabled="!canPaste"
+          :disabled-reason="canPaste ? undefined : $t('common.off.copyStep')"
           @click="$emit('paste')"
         >
           {{ $t("dashboard.pipelines.workbench.inspector.paste") }}

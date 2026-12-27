@@ -117,6 +117,15 @@ const spelling = computed<string>({
   },
 });
 
+const spellingOff = computed<string | undefined>(() => {
+  if (!writable.value)
+    return t('common.readOnly');
+
+  return storedSpelling.value === null
+    ? t('common.off.waitForData')
+    : undefined;
+});
+
 const spokenName = computed(
   () => spelling.value.trim() || (pronunciation.data.value?.channelName ?? ''),
 );
@@ -253,7 +262,9 @@ async function submitSpelling(): Promise<void> {
             </Button>
             <Button
               type="submit"
-              :disabled="keys[provider].trim() === '' || saveKey.isPending.value"
+              :disabled="saveKey.isPending.value"
+              :loading="saveKey.isPending.value && saveKey.variables.value?.provider === provider"
+              :disabled-reason="keys[provider].trim() === '' ? $t('common.off.fillIn') : undefined"
             >
               {{ $t("dashboard.tts.keys.save") }}
             </Button>
@@ -309,7 +320,8 @@ async function submitSpelling(): Promise<void> {
           />
           <Button
             type="submit"
-            :disabled="!writable || storedSpelling === null || savePronunciation.isPending.value"
+            :disabled-reason="spellingOff"
+            :loading="savePronunciation.isPending.value"
           >
             {{ $t("dashboard.tts.keys.spellingSave") }}
           </Button>

@@ -139,7 +139,11 @@
       "nothingToUndo": "Change something first, then you can undo it.",
       "nothingToRedo": "Undo something first, then you can redo it.",
       "addStep": "Add a step first.",
-      "typeToConfirm": "Type {words} in the field first."
+      "typeToConfirm": "Type {words} in the field first.",
+      "fillIn": "Fill in the empty field first.",
+      "listFull": "This list is full. Remove one first.",
+      "copyStep": "Copy a step first.",
+      "saveVersion": "Save a version of this script first."
     },
     "missingSources": {
       "titleOne": "One thing is missing",
