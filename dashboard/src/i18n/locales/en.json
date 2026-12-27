@@ -1184,6 +1184,7 @@
     },
     "notice": {
       "lostPin": "The channel you had open is no longer available.",
+      "notLive": "This page no longer updates by itself, because the bot refused your sign-in. Sign in again to see changes as they happen.",
       "hosted": "Billing exists only on the hosted bot. This bot runs on your own server, so there is no billing page.",
       "viewerChat": "Viewer chat is for people without the full chat. You have the full chat, so it opened instead.",
       "reconnect": "Your channel is back. Connect these accounts again: {names}.",

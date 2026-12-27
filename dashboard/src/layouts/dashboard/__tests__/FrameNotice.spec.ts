@@ -15,6 +15,7 @@ import { ref } from 'vue';
 
 import { restoredChannel } from '@/composables/restoredChannel';
 import { i18n } from '@/i18n';
+import { adminHubStatus, dashboardHubStatus } from '@/realtime/hubStatus';
 import { closedReason } from '@/router/closedAddress';
 
 import FrameNotice from '../FrameNotice.vue';
@@ -34,6 +35,8 @@ function mountNotice() {
 }
 
 beforeEach(() => {
+  dashboardHubStatus.value = 'offline';
+  adminHubStatus.value = 'offline';
   lostPin.value = false;
   closedReason.value = null;
   restoredChannel.value = null;
@@ -42,6 +45,24 @@ beforeEach(() => {
 describe('the notice of the frame', () => {
   it('shows nothing while nothing was refused or lost', () => {
     expect(mountNotice().find('[data-slot="frame-notice"]').exists()).toBe(false);
+  });
+
+  it.each([dashboardHubStatus, adminHubStatus])(
+    'says the page is not live when the bot refused a live link',
+    (status) => {
+      status.value = 'refused';
+
+      expect(mountNotice().get('[data-slot="frame-not-live"]').text()).toBe(
+        'This page no longer updates by itself, because the bot refused your sign-in. ' +
+        'Sign in again to see changes as they happen.',
+      );
+    },
+  );
+
+  it('says nothing about live updates while the link only reconnects', () => {
+    dashboardHubStatus.value = 'reconnecting';
+
+    expect(mountNotice().find('[data-slot="frame-not-live"]').exists()).toBe(false);
   });
 
   it('explains a saved channel that is gone, and Dismiss clears it', async () => {

@@ -20,12 +20,14 @@ import { restoredChannel } from '@/composables/restoredChannel';
 import { loadAccountNames, useAccountName } from '@/composables/useAccountName';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePaidPlanText } from '@/composables/usePaidPlanText';
+import { useLiveRefused } from '@/realtime/hubStatus';
 import { closedReason } from '@/router/closedAddress';
 
 const { t, locale } = useI18n();
 const { lostPin, dismissLostPin } = useCurrentChannel();
 const accountName = useAccountName();
 const paidPlanText = usePaidPlanText();
+const liveRefused = useLiveRefused();
 
 // The own bot has a title for a name, with a capital; inside a sentence it reads as a phrase.
 function nameInSentence(id: string): string {
@@ -74,6 +76,16 @@ function dismiss(): void {
 </script>
 
 <template>
+  <!-- No dismiss: it stands for as long as the page does not follow what happens. -->
+  <InlineNotice
+    v-if="liveRefused"
+    tone="warning"
+    role="status"
+    data-slot="frame-not-live"
+    class="m-3"
+  >
+    <p class="m-0 text-balance">{{ t('frame.notice.notLive') }}</p>
+  </InlineNotice>
   <InlineNotice
     v-if="reason"
     tone="warning"

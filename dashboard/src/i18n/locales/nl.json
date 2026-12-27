@@ -1185,6 +1185,7 @@
     },
     "notice": {
       "lostPin": "Het kanaal dat je open had is niet meer beschikbaar.",
+      "notLive": "Deze pagina werkt zichzelf niet meer bij, omdat de bot je aanmelding weigerde. Log opnieuw in om wijzigingen meteen te zien.",
       "hosted": "Facturatie bestaat alleen op de gehoste bot. Deze bot draait op je eigen server, dus er is geen facturatiepagina.",
       "viewerChat": "De kijkerschat is voor mensen zonder de volledige chat. Jij hebt de volledige chat, dus die opende in plaats daarvan.",
       "reconnect": "Je kanaal is terug. Koppel deze accounts opnieuw: {names}.",

@@ -20,7 +20,7 @@ const hubPath = '/hubs/admin';
 
 let link: HubLink | null = null;
 
-// A caller without the operator right is refused at the handshake; the hub then stays offline.
+// A failed only try leaves the hub offline. A refusal keeps the link, so the page can say it is not live.
 export async function startAdminHub(queries: QueryClient): Promise<void> {
   if (link) return;
 
@@ -30,7 +30,7 @@ export async function startAdminHub(queries: QueryClient): Promise<void> {
 
   link = opening;
 
-  if (await opening.open('once')) return;
+  if (await opening.open('once') || adminHubStatus.value === 'refused') return;
 
   await opening.close();
 

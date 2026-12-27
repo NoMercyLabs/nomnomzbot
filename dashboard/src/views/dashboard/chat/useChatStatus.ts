@@ -50,7 +50,9 @@ function useHubDown(): Ref<boolean> {
   });
 
   const down = computed(() =>
-    status.value === 'reconnecting' || (wasConnected.value && status.value === 'offline'));
+    status.value === 'reconnecting' ||
+    status.value === 'refused' ||
+    (wasConnected.value && status.value === 'offline'));
 
   watch(() => down.value && visibility.value !== 'hidden', (seenDown) => {
     lost.value = false;
