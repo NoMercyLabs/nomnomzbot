@@ -18,6 +18,7 @@
         "unreachable": "Gekoppeld, maar OBS antwoordde niet",
         "connected": "Verbonden",
         "loadError": "De OBS-verbinding kon niet laden.",
+        "stale": "De statuscontrole is mislukt. Laatst gelezen:",
         "edit": "Verbinding bewerken",
         "link": "OBS koppelen"
       },
@@ -221,6 +222,8 @@
         "description": "Druk hier op een OBS-sneltoets, alsof je hem in OBS indrukt.",
         "search": "Zoek sneltoetsen",
         "noMatch": "Geen sneltoets past bij je zoekopdracht.",
+        "fired": "“{name}” is naar OBS gestuurd.",
+        "stopStream": "De sneltoets “{name}” beëindigt de uitzending op elk platform waarnaar OBS streamt.",
         "other": "Overig ({count})",
         "otherNote": "OBS zegt niet op welke bron deze werken, dus ze zijn hier niet uit elkaar te houden. Sceneonderdelen die OBS niet plaatst worden geteld maar niet getoond.",
         "inScene": "Scene: {scene}",

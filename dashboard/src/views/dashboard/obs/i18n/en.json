@@ -18,6 +18,7 @@
         "unreachable": "Linked, but OBS did not answer",
         "connected": "Connected",
         "loadError": "The OBS connection could not load.",
+        "stale": "The status check failed. Last read:",
         "edit": "Edit connection",
         "link": "Link OBS"
       },
@@ -221,6 +222,8 @@
         "description": "Press an OBS hotkey from here, as if you pressed it in OBS.",
         "search": "Search hotkeys",
         "noMatch": "No hotkey matches your search.",
+        "fired": "Sent “{name}” to OBS.",
+        "stopStream": "The hotkey “{name}” ends the broadcast on every platform OBS streams to.",
         "other": "Other ({count})",
         "otherNote": "OBS does not say which source these act on, so they cannot be told apart here. Scene items OBS does not place are counted but not listed.",
         "inScene": "Scene: {scene}",

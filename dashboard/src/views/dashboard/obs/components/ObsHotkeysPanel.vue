@@ -16,15 +16,17 @@ import ChevronDown from '~icons/nnz/chevron-down';
 
 import { useObsHotkeys, useObsTriggerHotkey } from '@/api/obsControl';
 import { useObsSceneItemPlaces } from '@/api/obsSources';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
+import { toastSuccess } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { sortedByText } from '@/lib/order';
 
-import { describeObsHotkey, groupObsHotkeys } from '../obsHotkeyNames';
+import { describeObsHotkey, groupObsHotkeys, obsHotkeyEndsStream } from '../obsHotkeyNames';
 import { toastObsError } from '../obsToast';
 
 const { t } = useI18n();
@@ -126,8 +128,34 @@ const byScene = computed(() => {
 const other = computed(() => unresolved.value.filter((name) => sceneItemOf(name) === null));
 const otherButtons = computed(() => other.value.filter((name) => !isSceneItem(name)));
 
-function fire(hotkeyName: string): void {
-  trigger.mutate(hotkeyName, { onError: toastObsError });
+// The words of the pressed button, so the question and the toast name what the person clicked.
+type Press = { name: string; text: string };
+
+const stopping = ref<Press | null>(null);
+
+function send(press: Press): void {
+  trigger.mutate(press.name, {
+    onSuccess: () => toastSuccess(t('dashboard.obs.hotkeys.fired', { name: press.text })),
+    onError: toastObsError,
+    onSettled: () => {
+      stopping.value = null;
+    },
+  });
+}
+
+// A press is immediate; only a hotkey that ends the stream asks first.
+function fire(name: string, text: string = label(name)): void {
+  if (obsHotkeyEndsStream(name)) {
+    stopping.value = { name, text };
+  } else {
+    send({ name, text });
+  }
+}
+
+function setStoppingOpen(open: boolean): void {
+  if (!open) {
+    stopping.value = null;
+  }
 }
 </script>
 
@@ -188,7 +216,7 @@ function fire(hotkeyName: string): void {
             :key="hotkey.name"
             variant="outline"
             :data-obs-hotkey="hotkey.name"
-            @click="fire(hotkey.name)"
+            @click="fire(hotkey.name, hotkey.text)"
           >
             {{ hotkey.text }}
           </Button>
@@ -224,4 +252,18 @@ function fire(hotkeyName: string): void {
       </Collapsible>
     </div>
   </PanelCard>
+
+  <ConfirmDialog
+    :open="stopping !== null"
+    :title="$t('dashboard.obs.outputs.stopStream.title')"
+    :description="$t('dashboard.obs.hotkeys.stopStream', { name: stopping?.text ?? '' })"
+    :consequences="[
+      $t('dashboard.obs.outputs.stopStream.viewers'),
+      $t('dashboard.obs.outputs.stopStream.recording'),
+    ]"
+    :action="$t('dashboard.obs.outputs.stopStream.action')"
+    :pending="trigger.isPending.value"
+    @update:open="setStoppingOpen"
+    @confirm="stopping && send(stopping)"
+  />
 </template>

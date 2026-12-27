@@ -11,8 +11,10 @@
 <script setup lang="ts">
 // Load a model, or fire one hotkey of the loaded model. Trigger is the one primary action; Load is outline.
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useVtsControl, type VtsModelInventory } from '@/api/vts';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import { Button } from '@/components/ui/button';
@@ -23,12 +25,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { toastSuccess } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { namesStopStream } from '@/lib/stopStreamName';
 
 import { toastVtsError } from '../vtsToast';
 
-defineProps<{
+const props = defineProps<{
   inventory: VtsModelInventory | null | undefined;
   panelState: PanelState;
   offline: boolean;
@@ -36,6 +40,7 @@ defineProps<{
 
 defineEmits<{ retry: [] }>();
 
+const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const control = useVtsControl(channelId);
@@ -50,11 +55,43 @@ function loadModel(): void {
   );
 }
 
-function trigger(): void {
+type Press = { id: string; name: string };
+
+const stopping = ref<Press | null>(null);
+
+function send(press: Press): void {
   control.mutate(
-    { requestType: 'HotkeyTriggerRequest', payload: { hotkeyID: hotkeyId.value } },
-    { onError: toastVtsError },
+    { requestType: 'HotkeyTriggerRequest', payload: { hotkeyID: press.id } },
+    {
+      onSuccess: () => toastSuccess(t('dashboard.vts.hotkeys.fired', { name: press.name })),
+      onError: toastVtsError,
+      onSettled: () => {
+        stopping.value = null;
+      },
+    },
   );
+}
+
+// A press is immediate; only a hotkey whose name says it ends the stream asks first.
+function trigger(): void {
+  const found = props.inventory?.hotkeys.find((hotkey) => hotkey.id === hotkeyId.value);
+
+  if (!found)
+    return;
+
+  const press: Press = { id: found.id, name: found.name };
+
+  if (namesStopStream(press.name)) {
+    stopping.value = press;
+  } else {
+    send(press);
+  }
+}
+
+function setStoppingOpen(open: boolean): void {
+  if (!open) {
+    stopping.value = null;
+  }
 }
 </script>
 
@@ -127,4 +164,14 @@ function trigger(): void {
       </div>
     </div>
   </PanelCard>
+
+  <ConfirmDialog
+    :open="stopping !== null"
+    :title="$t('dashboard.vts.hotkeys.stopStream.title')"
+    :description="$t('dashboard.vts.hotkeys.stopStream.description', { name: stopping?.name ?? '' })"
+    :action="$t('dashboard.vts.hotkeys.stopStream.action')"
+    :pending="control.isPending.value"
+    @update:open="setStoppingOpen"
+    @confirm="stopping && send(stopping)"
+  />
 </template>

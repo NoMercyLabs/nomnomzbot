@@ -61,7 +61,13 @@
         "load": "Load model",
         "hotkey": "Hotkey",
         "pickHotkey": "Pick a hotkey",
-        "trigger": "Trigger"
+        "trigger": "Trigger",
+        "fired": "Sent “{name}” to VTube Studio.",
+        "stopStream": {
+          "title": "Stop the stream?",
+          "description": "The name of the hotkey “{name}” says it ends the stream.",
+          "action": "Trigger hotkey"
+        }
       },
       "expressions": {
         "title": "Expressions",

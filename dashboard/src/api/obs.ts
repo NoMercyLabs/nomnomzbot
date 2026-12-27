@@ -200,6 +200,8 @@ export function useObsProbe(
     },
     enabled: computed(() => toValue(channelId) !== null && toValue(wanted)),
     retry: false,
+    // OBS can close without telling anyone, so the answer is asked again while a page shows it.
+    refetchInterval: 15_000,
   });
 }
 

@@ -19,14 +19,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import { useChannelAccess } from '@/api/access';
-import {
-  useObsBridge,
-  useObsConnection,
-  useObsConnectionStatus,
-  useObsProbe,
-  useObsScenes,
-  useObsState,
-} from '@/api/obs';
+import { useObsScenes, useObsState } from '@/api/obs';
 import { useObsStats, useObsVirtualCam } from '@/api/obsOutputs';
 import { useRequiredOverlays, useWidgets, withoutRequired, type Widget } from '@/api/widgets';
 import { boardColumns } from '@/components/layout/board';
@@ -57,6 +50,7 @@ import SourcesPanel from './components/SourcesPanel.vue';
 import StudioPanel from './components/StudioPanel.vue';
 import { useObsClocks } from './obsClocks';
 import { bridgeHealth, connectionHealth, overallWords, worstDot } from './obsHealth';
+import { useObsLink } from './useObsLink';
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -108,17 +102,17 @@ onMounted(async () => {
   document.getElementById('required-overlays')?.scrollIntoView({ block: 'start' });
 });
 
-// The configuration and the bridge need the configuration key; the status needs only the control key.
-const configChannelId = computed<string | null>(() =>
-  canSeeConnection.value
-    ? channelId.value
-    : null,
-);
-const connection = useObsConnection(configChannelId);
-const bridge = useObsBridge(configChannelId);
-const status = useObsConnectionStatus(channelId);
-const summary = computed(() => connection.data.value ?? status.data.value);
-const enabled = computed<boolean>(() => summary.value?.isEnabled === true);
+// The same link facts Integrations shows: the saved connection, whether OBS answers, and the bridge.
+const {
+  connection,
+  bridge,
+  summary,
+  enabled,
+  answers,
+  notAnswering,
+  staleSince,
+  retry: retryLink,
+} = useObsLink(channelId);
 const state = useObsState(channelId, enabled);
 const scenes = useObsScenes(channelId, enabled);
 const widgets = useWidgets(channelId);
@@ -129,9 +123,7 @@ const requiredPanel = usePanelState(required);
 const installing = ref<boolean>(false);
 // The button always shows to someone who may use it; while OBS does not answer it waits and says why.
 const canOfferInstall = computed<boolean>(() => canControl.value && canSeeSources.value);
-const asksObs = computed<boolean>(() => enabled.value && canOfferInstall.value);
-const probe = useObsProbe(channelId, asksObs);
-const canInstall = computed<boolean>(() => asksObs.value && probe.data.value?.connected === true);
+const canInstall = computed<boolean>(() => enabled.value && canOfferInstall.value && answers.value);
 
 // The required overlays have their own panel; the browser sources are the user's own.
 const ownSources = computed<Widget[] | undefined>(() =>
@@ -165,9 +157,9 @@ const connectionPanel = usePanelState(connection);
 const sourcesPanel = usePanelState(widgets);
 const scenesPanel = usePanelState(scenes);
 
-// OBS is switched on but a live read was refused: it is not reachable.
+// OBS is switched on but does not answer, or a live read was refused: it is not reachable.
 const refused = computed<boolean>(() => state.isError.value || scenes.isError.value);
-const unreachable = computed<boolean>(() => enabled.value && refused.value);
+const unreachable = computed<boolean>(() => (enabled.value && refused.value) || notAnswering.value);
 
 // The full widget list already holds the required overlays, so the header dot covers both panels.
 const overall = computed<HealthDot>(() => {
@@ -197,15 +189,9 @@ const overallText = computed<string>(() => {
 });
 
 function retry(): void {
-  void status.refetch();
-  void connection.refetch();
-  void bridge.refetch();
+  retryLink();
   void state.refetch();
   void scenes.refetch();
-
-  if (asksObs.value) {
-    void probe.refetch();
-  }
 }
 </script>
 
@@ -246,6 +232,7 @@ function retry(): void {
         :bridge="bridge.data.value"
         :unreachable="unreachable"
         :panel-state="connectionPanel"
+        :stale-since="staleSince"
         @retry="retry"
       />
       <template v-if="view !== 'overlays' && canRead">
