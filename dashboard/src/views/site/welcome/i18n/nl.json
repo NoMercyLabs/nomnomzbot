@@ -19,6 +19,9 @@
       "back": "Terug",
       "failed": "Dat is niet gelukt. Er is niets veranderd. Probeer het opnieuw.",
       "noPermissions": "{platform} heeft de rechten die een kanaal nodig heeft niet gegeven. Kies “Mijn kanaal instellen” om het opnieuw te proberen.",
+      "twoAccounts": "Dit kanaal hoort al bij een ander NomNomz-account. Log uit en log daarna in bij dat account.",
+      "channelDeleted": "Je kanaal is verwijderd, dus het is niet opnieuw ingesteld. Tot de hersteltermijn voorbij is, kun je het herstellen op je dashboard.",
+      "openDashboard": "Naar het dashboard",
       "unreachable": "De bot reageert niet, dus deze pagina kan niet zien waar je bij hoort.",
       "helper": {
         "explain": "Een streamer voegt je toe op de pagina Mensen van het eigen dashboard. Kopieer deze zin en stuur hem naar de streamer.",

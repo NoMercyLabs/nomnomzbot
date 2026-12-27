@@ -124,6 +124,26 @@ export function needsStreamerPermissions(error: Error | null): boolean {
   return error instanceof ApiError && error.serverCode === 'STREAMER_PERMISSIONS_NEEDED';
 }
 
+// The other ways the bot refuses to make a channel; asking again changes nothing for these.
+const channelRefusals = {
+  TWO_ACCOUNTS: 'twoAccounts',
+  CHANNEL_DELETED: 'channelDeleted',
+} as const;
+
+function isChannelRefusal(code: string): code is keyof typeof channelRefusals {
+  return Object.hasOwn(channelRefusals, code);
+}
+
+export function channelRefusalOf(error: Error) {
+  const code = error instanceof ApiError
+    ? error.serverCode ?? ''
+    : '';
+
+  return isChannelRefusal(code)
+    ? channelRefusals[code]
+    : undefined;
+}
+
 // The router reads the channel lists from the cache without asking again, so a new channel drops them.
 export function forgetChannelLists(): void {
   queryClient.removeQueries({ queryKey: myChannelsQuery.queryKey });

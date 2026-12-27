@@ -208,6 +208,40 @@ describe('a new person', () => {
     expect(leftFor().searchParams.get('return_to')).toBe('/welcome');
   });
 
+  it('offers sign out when another account owns the channel', async () => {
+    answers({
+      'GET arrival': data(newcomer),
+      'POST arrival/channel': () => Response.json({ code: 'TWO_ACCOUNTS' }, { status: 409 }),
+      'POST logout': () => Response.json({}),
+    });
+    const { page, router } = await open();
+
+    await action(page, 'set-up').trigger('click');
+    await flushPromises();
+    expect(page.get('[role="alert"]').text()).toContain(text.twoAccounts);
+
+    await action(page, 'sign-out').trigger('click');
+    await flushPromises();
+    expect(count('POST logout')).toBe(1);
+    expect(router.currentRoute.value.path).toBe('/login');
+  });
+
+  it('sends a person with a deleted channel to the dashboard, where the restore is', async () => {
+    answers({
+      'GET arrival': data(newcomer),
+      'POST arrival/channel': () => Response.json({ code: 'CHANNEL_DELETED' }, { status: 409 }),
+    });
+    const { page, router } = await open();
+
+    await action(page, 'set-up').trigger('click');
+    await flushPromises();
+    expect(page.get('[role="alert"]').text()).toContain(text.channelDeleted);
+
+    await action(page, 'open-dashboard').trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe('/app');
+  });
+
   it('makes one channel for a double click', async () => {
     answers({ 'GET arrival': data(newcomer) });
     const { page } = await open();

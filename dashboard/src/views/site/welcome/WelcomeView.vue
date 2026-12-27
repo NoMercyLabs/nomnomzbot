@@ -17,13 +17,14 @@ import { useRoute, useRouter } from 'vue-router';
 
 import {
   arrivalQuery,
+  channelRefusalOf,
   createOwnChannel,
   forgetChannelLists,
   needsStreamerPermissions,
   saveArrivalIntent,
   type Arrival,
 } from '@/api/arrival';
-import { takeOAuthLanding } from '@/api/auth';
+import { signOut, takeOAuthLanding } from '@/api/auth';
 import { ApiError } from '@/api/errors';
 import { providersQuery, type LoginProvider } from '@/api/signIn';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -92,7 +93,7 @@ const wantedChannel = before?.role === 'broadcaster';
 // False until the first answer says that the person stays here.
 const stays = ref(false);
 const busy = ref<'set-up' | 'watch' | null>(null);
-const problem = ref<'failed' | 'noPermissions' | null>(null);
+const problem = ref<'failed' | 'noPermissions' | 'twoAccounts' | 'channelDeleted' | null>(null);
 const locked = computed(() => busy.value !== null || leaving.value !== null);
 
 const choicesShown = computed(() =>
@@ -146,7 +147,18 @@ async function makeChannel(asked: boolean): Promise<void> {
   try {
     await createOwnChannel();
   } catch (error) {
-    if (!(error instanceof Error) || !needsStreamerPermissions(error))
+    if (!(error instanceof Error))
+      throw error;
+
+    const refused = channelRefusalOf(error);
+
+    if (refused) {
+      problem.value = refused;
+
+      return;
+    }
+
+    if (!needsStreamerPermissions(error))
       throw error;
 
     if (asked) {
@@ -172,6 +184,11 @@ async function makeChannelAfterSignIn(): Promise<void> {
 async function watchOnly(): Promise<void> {
   await saveArrivalIntent('watch');
   await goTo(dashboardPath);
+}
+
+async function signOutHere(): Promise<void> {
+  await signOut();
+  await goTo('/login');
 }
 
 function codeApproved(): void {
@@ -275,6 +292,20 @@ const title = computed<string>(() =>
       <div v-else ref="choices" class="flex flex-col gap-4">
         <InlineNotice v-if="problem" tone="error">
           {{ $t(`site.welcome.${problem}`, { platform: platformName }) }}
+          <template v-if="problem === 'twoAccounts'" #action>
+            <Button variant="outline" size="sm" data-action="sign-out" @click="signOutHere">
+              {{ $t('frame.channel.deleted.signOut') }}
+            </Button>
+          </template>
+          <template v-else-if="problem === 'channelDeleted'" #action>
+            <Button variant="outline"
+                    size="sm"
+                    data-action="open-dashboard"
+                    @click="goTo(dashboardPath)"
+            >
+              {{ $t('site.welcome.openDashboard') }}
+            </Button>
+          </template>
         </InlineNotice>
         <RefusalNotice v-else :providers="allProviders" />
         <TaskActions>
