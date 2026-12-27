@@ -42,7 +42,8 @@ public static class BotChannelAccessRules
     {
         bool disconnected = await IsDisconnectedAsync(db, broadcasterId, cancellationToken);
         BotChannelBan? ban = await FindBanAsync(db, broadcasterId, cancellationToken);
-        return new BotChannelAccess(disconnected, ban);
+        bool hasLeft = await ChannelOpenness.HasLeftAsync(db, broadcasterId, cancellationToken);
+        return new BotChannelAccess(disconnected, ban, hasLeft);
     }
 
     /// <summary>True when the streamer signed in once and that sign-in no longer works.</summary>

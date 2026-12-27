@@ -51,7 +51,7 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
             .Channels.IgnoreQueryFilters()
             .Where(c => c.DeletedAt == null)
             .OwnedBy(ownerUserId)
-            .Select(c => new ChannelProfile(c.DeploymentMode, c.BillingTierKey))
+            .Select(c => new ChannelProfile(c.DeploymentMode, c.BillingTierKey, c.Enabled))
             .FirstOrDefaultAsync(cancellationToken);
 
         string name = Truncate(displayName, MaxNameLength);
@@ -66,6 +66,8 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
             IsOnboarded = true,
             DeploymentMode = profile?.DeploymentMode ?? AuthEnums.DeploymentMode.Saas,
             BillingTierKey = profile?.BillingTierKey ?? "free",
+            // The bot is out of all the streamer's platforms or of none.
+            Enabled = profile?.Enabled ?? true,
         };
         db.Channels.Add(channel);
 
@@ -132,5 +134,9 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
     private static string Truncate(string value, int max) =>
         string.IsNullOrEmpty(value) || value.Length <= max ? value : value[..max];
 
-    private sealed record ChannelProfile(string DeploymentMode, string BillingTierKey);
+    private sealed record ChannelProfile(
+        string DeploymentMode,
+        string BillingTierKey,
+        bool Enabled
+    );
 }

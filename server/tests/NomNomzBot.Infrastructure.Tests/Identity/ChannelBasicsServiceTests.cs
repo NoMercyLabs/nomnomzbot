@@ -464,4 +464,39 @@ public sealed class ChannelBasicsServiceTests
         result.IsSuccess.Should().BeTrue();
         await eventSub.Received(1).UnsubscribeAllAsync(ChannelId, Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task LeaveAsync_takes_the_bot_out_of_every_platform_until_a_join_brings_it_back()
+    {
+        AuthDbContext db = SeededDb();
+        Guid youTubeId = Guid.CreateVersion7();
+        db.Channels.Add(
+            new()
+            {
+                Id = youTubeId,
+                OwnerUserId = OwnerId,
+                Provider = "youtube",
+                ExternalChannelId = "yt-owner",
+                Name = "stoney",
+                NameNormalized = "stoney",
+            }
+        );
+        await db.SaveChangesAsync();
+        (ChannelService sut, _, _, _, _) = Build(db);
+
+        await sut.JoinAsync(ChannelId.ToString());
+        await sut.LeaveAsync(ChannelId.ToString());
+
+        (await db.Channels.Where(c => c.OwnerUserId == OwnerId).ToListAsync())
+            .Should()
+            .HaveCount(2)
+            .And.OnlyContain(c => !c.Enabled);
+        (await sut.GetAsync(ChannelId.ToString())).Value.BotJoinedAt.Should().BeNull();
+        (await sut.GetAsync(youTubeId.ToString())).Value.BotJoinedAt.Should().BeNull();
+
+        await sut.JoinAsync(ChannelId.ToString());
+
+        (await sut.GetAsync(ChannelId.ToString())).Value.BotJoinedAt.Should().NotBeNull();
+        (await sut.GetAsync(youTubeId.ToString())).Value.BotJoinedAt.Should().NotBeNull();
+    }
 }

@@ -63,7 +63,7 @@ public sealed class WhisperCommandHandler(
         }
 
         List<string> args = [.. words.Skip(1)];
-        ChannelContext? channel = PickChannel(registry.GetAll(), args, @event.FromUserId);
+        ChannelContext? channel = PickChannel(PresentChannels(), args, @event.FromUserId);
         if (channel is null)
         {
             await ReplyAsync(
@@ -179,6 +179,10 @@ public sealed class WhisperCommandHandler(
         return shared.Count == 1 ? shared[0] : null;
     }
 
+    /// <summary>The channels the bot is in: a whisper never acts for a channel it left.</summary>
+    private List<ChannelContext> PresentChannels() =>
+        [.. registry.GetAll().Where(c => !c.HasLeft)];
+
     private static IEnumerable<ChannelContext> ChannelsWithChatter(
         IReadOnlyCollection<ChannelContext> channels,
         string userId
@@ -197,7 +201,7 @@ public sealed class WhisperCommandHandler(
         {
             ChannelContext? where =
                 channel
-                ?? ChannelsWithChatter(registry.GetAll(), @event.FromUserId).FirstOrDefault();
+                ?? ChannelsWithChatter(PresentChannels(), @event.FromUserId).FirstOrDefault();
             if (where is not null)
                 await chat.SendMessageAsync(
                     where.BroadcasterId,

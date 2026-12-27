@@ -179,6 +179,12 @@ public class ChannelContext
     /// <summary>The <see cref="BuiltinReplyOverrides"/> key for one reply slot.</summary>
     public static string BuiltinReplyKey(string replyGroup, string slot) => replyGroup + "|" + slot;
 
+    /// <summary>
+    /// True while the bot is out of the channel. <see cref="IChannelRegistry.GetLiveChannels"/> skips such a
+    /// channel; refresh via <see cref="IChannelRegistry.InvalidateSettingsAsync"/>.
+    /// </summary>
+    public bool HasLeft { get; set; }
+
     public bool IsLive { get; set; }
     public string? CurrentStreamId { get; set; }
     public string? CurrentTitle { get; set; }

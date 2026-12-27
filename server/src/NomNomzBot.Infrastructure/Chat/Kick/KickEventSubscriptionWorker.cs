@@ -166,7 +166,7 @@ public sealed class KickEventSubscriptionWorker : BackgroundService
     {
         IApplicationDbContext db = services.GetRequiredService<IApplicationDbContext>();
         Channel? primary = await db.Channels.FirstOrDefaultAsync(c => c.Id == primaryChannelId, ct);
-        if (primary is null)
+        if (primary is not { Enabled: true })
             return;
 
         // The stable tenant every persisted Kick message and hub push rides under — provisioned BEFORE
