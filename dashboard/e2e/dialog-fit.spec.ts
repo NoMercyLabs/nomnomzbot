@@ -19,6 +19,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { expect, type Page, test } from '@playwright/test';
 
+import { pageSettled } from './page-settled';
 import { HEADER_LIMIT, measurePhoneRules, type PhoneFinding } from './phone-width-rules';
 
 const PAGE_URL = '/e2e/fixtures/phone-width.html';
@@ -116,7 +117,7 @@ async function visit(page: Page, path: string): Promise<void> {
   }
 
   await moved;
-  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  await pageSettled(page);
 }
 
 // The parts of the page itself that are covered, cut or squeezed now, in words.
@@ -129,6 +130,7 @@ async function inPlaceFaults(page: Page): Promise<string[]> {
 }
 
 type Pressed = {
+  what: string;
   opened: boolean;
   faults: string[];
 };
@@ -144,7 +146,7 @@ async function press(page: Page, path: string, index: number): Promise<Pressed |
     return null;
 
   const words = await opener.innerText();
-  const name = words.trim() || `button ${index + 1}`;
+  const name = words.trim().replace(/\s+/g, ' ') || `button ${index + 1}`;
   const shot = `${path}-${name}-${index}`.replace(/[^a-z0-9]+/gi, '-');
   const before = await inPlaceFaults(page);
 
@@ -168,7 +170,13 @@ async function press(page: Page, path: string, index: number): Promise<Pressed |
     await expect(page.locator(DIALOG)).toHaveCount(0);
   }
 
-  return { opened, faults: found.map((fault) => `${path} "${name}": ${fault}`) };
+  const what = `${path} "${name}"`;
+
+  return {
+    what,
+    opened,
+    faults: found.map((fault) => `${what}: ${fault}`),
+  };
 }
 
 async function pressAll(page: Page, path: string): Promise<Pressed[]> {
@@ -224,8 +232,10 @@ for (const size of [LOW, PHONE]) {
 
       // The walk must really open panels, or a page that changed its buttons would pass unseen. A part holds a sixth
       // of the pages, and some of those open few.
-      expect(pressed.length).toBeGreaterThan(3);
-      expect(pressed.filter((outcome) => outcome.opened).length).toBeGreaterThan(0);
+      const walk = `walk: ${pressed.map((outcome) => `${outcome.what} opened ${outcome.opened}`).join(', ')}`;
+
+      expect(pressed.length, walk).toBeGreaterThan(3);
+      expect(pressed.filter((outcome) => outcome.opened).length, walk).toBeGreaterThan(0);
       expect(pressed.flatMap((outcome) => outcome.faults)).toEqual([]);
     });
   }

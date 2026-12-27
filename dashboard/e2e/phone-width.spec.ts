@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { expect, type Page, test } from '@playwright/test';
 
+import { pageSettled } from './page-settled';
 import { stillOpen } from './phone-width-open';
 import { HEADER_LIMIT, measurePhoneRules, type PhoneFinding } from './phone-width-rules';
 
@@ -57,23 +58,10 @@ async function openApp(page: Page, locale = 'en'): Promise<readonly string[]> {
   return page.evaluate(() => window.phoneWidth.paths);
 }
 
-// Two frames: the page has laid out what its answers drew.
-function nextFrames(): Promise<void> {
-  return new Promise((resolve) => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        resolve();
-      });
-    });
-  });
-}
-
 async function visit(page: Page, path: string): Promise<PageReport> {
   const { route, landed } = await page.evaluate((target) => window.phoneWidth.go(target), path);
 
-  // The sample answers land in a few frames; a loading panel says so with aria-busy until they have.
-  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-  await page.evaluate(nextFrames);
+  await pageSettled(page);
   const findings = await page.evaluate(measurePhoneRules, HEADER_LIMIT);
 
   return {
