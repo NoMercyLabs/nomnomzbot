@@ -33,6 +33,7 @@
           "connections": "Connections",
           "moderation": "Moderation",
           "dispatch": "Dispatch",
+          "eventsub": "Twitch events",
           "billing": "Billing",
           "people": "People",
           "notices": "Notices",
@@ -162,6 +163,28 @@
             "outcome": "Outcome",
             "reason": "Reason",
             "note": "Note"
+          }
+        },
+        "eventsub": {
+          "title": "Twitch event subscriptions",
+          "description": "The events this channel asks Twitch to send to the bot, and the state of each one.",
+          "empty": "This channel has no event subscription yet.",
+          "error": "The event subscriptions could not load.",
+          "none": "-",
+          "columns": {
+            "event": "Event",
+            "state": "State",
+            "transport": "Transport",
+            "error": "Error",
+            "updated": "Last change"
+          },
+          "state": {
+            "pending": "Waiting",
+            "enabled": "On",
+            "active": "On",
+            "failed": "Failed",
+            "revoked": "Revoked by Twitch",
+            "off": "Off"
           }
         },
         "dispatch": {
@@ -1306,6 +1329,10 @@
           "bot": {
             "name": "Twitch bot account",
             "meaning": "Whether the bot account is signed in and can speak in chat."
+          },
+          "disk": {
+            "name": "Disk space",
+            "meaning": "Whether the disk that holds the bot's data has enough free space left."
           }
         },
         "process": {
@@ -1685,8 +1712,8 @@
         "error": "The platform numbers could not load.",
         "channels": "Channels",
         "channelsContext": "All channels on this deployment",
-        "active": "Active channels",
-        "activeContext": "Channels in good standing",
+        "active": "Live channels",
+        "activeContext": "Streaming right now",
         "users": "Users",
         "usersContext": "Everyone the bot has met",
         "system": "System",

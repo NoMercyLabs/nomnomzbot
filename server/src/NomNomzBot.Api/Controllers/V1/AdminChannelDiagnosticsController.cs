@@ -47,8 +47,9 @@ public class AdminChannelDiagnosticsController(
 {
     /// <summary>
     /// The requested sections of one channel. <paramref name="sections"/> is a comma-separated list of section
-    /// keys (<c>summary</c>, <c>runs</c>; all when omitted); an unknown key is a 400 naming it. The run list
-    /// takes the channel run history's options: <c>page</c>, <c>pageSize</c>, <c>failuresOnly</c> and
+    /// keys (<c>connections</c>, <c>dispatch</c>, <c>eventsub</c>, <c>moderation</c>, <c>runs</c>,
+    /// <c>summary</c>, <c>tts</c>; all when omitted); an unknown key is a 400 naming it. The run list takes
+    /// the channel run history's options: <c>page</c>, <c>pageSize</c>, <c>failuresOnly</c> and
     /// <c>pipelineId</c>.
     /// </summary>
     [HttpGet]

@@ -2524,7 +2524,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "The requested sections of one channel. sections is a comma-separated list of section\nkeys (`summary`, `runs`; all when omitted); an unknown key is a 400 naming it. The run list\ntakes the channel run history's options: `page`, `pageSize`, `failuresOnly` and\n`pipelineId`.",
+        "summary": "The requested sections of one channel. sections is a comma-separated list of section\nkeys (`connections`, `dispatch`, `eventsub`, `moderation`, `runs`,\n`summary`, `tts`; all when omitted); an unknown key is a 400 naming it. The run list takes\nthe channel run history's options: `page`, `pageSize`, `failuresOnly` and\n`pipelineId`.",
         "parameters": [
           {
             "name": "broadcasterId",

@@ -30,6 +30,7 @@ export type ChannelTtsWindow = components['schemas']['ChannelDiagnosticTtsWindow
 export type ChannelConnection = components['schemas']['ChannelDiagnosticConnection'];
 export type ChannelDispatch = components['schemas']['ChannelDiagnosticDispatch'];
 export type ChannelModeration = components['schemas']['ChannelDiagnosticModeration'];
+export type ChannelEventSub = components['schemas']['ChannelDiagnosticEventSub'];
 
 // The sections the bot can answer. One read takes any of them, so a new tab asks for its section here
 // and never adds a second call.
@@ -39,7 +40,8 @@ export type DiagnosticSection =
   'tts' |
   'connections' |
   'dispatch' |
-  'moderation';
+  'moderation' |
+  'eventsub';
 
 // What the runs section is narrowed by: one page, failed runs only, one pipeline ('' means every pipeline).
 export type DiagnosticRunsQuery = {

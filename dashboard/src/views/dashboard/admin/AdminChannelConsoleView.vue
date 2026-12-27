@@ -30,6 +30,7 @@ import ChannelAuditPanel from './components/ChannelAuditPanel.vue';
 import ChannelConnectionsPanel from './components/ChannelConnectionsPanel.vue';
 import ChannelConsoleHeader from './components/ChannelConsoleHeader.vue';
 import ChannelDispatchPanel from './components/ChannelDispatchPanel.vue';
+import ChannelEventSubPanel from './components/ChannelEventSubPanel.vue';
 import ChannelModerationPanel from './components/ChannelModerationPanel.vue';
 import ChannelNoticesPanel from './components/ChannelNoticesPanel.vue';
 import ChannelRunsPanel from './components/ChannelRunsPanel.vue';
@@ -47,6 +48,7 @@ const TABS = [
   'connections',
   'moderation',
   'dispatch',
+  'eventsub',
   'billing',
   'people',
   'notices',
@@ -123,6 +125,9 @@ function openTab(tab: string | number): void {
         </TabsContent>
         <TabsContent value="dispatch">
           <ChannelDispatchPanel :channel-id="channelId" />
+        </TabsContent>
+        <TabsContent value="eventsub">
+          <ChannelEventSubPanel :channel-id="channelId" />
         </TabsContent>
         <TabsContent value="billing">
           <BillingChannelPanel :channel="channelId" />

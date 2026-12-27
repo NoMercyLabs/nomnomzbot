@@ -68,6 +68,27 @@ vi.mock('@/api/client', () => {
                 error: null,
               },
             ],
+            eventSub: [
+              {
+                id: 'e1',
+                eventType: 'channel.ban',
+                version: '1',
+                transport: 'conduit',
+                status: 'failed',
+                enabled: true,
+                lastError: 'subscription missing proper authorization',
+                updatedAt: '2026-10-30T10:00:00Z',
+              },
+              {
+                id: 'e2',
+                eventType: 'channel.follow',
+                version: '2',
+                transport: 'conduit',
+                status: 'enabled',
+                enabled: true,
+                updatedAt: '2026-10-30T09:00:00Z',
+              },
+            ],
             moderation: [
               {
                 detectedAt: '2026-10-30T10:00:00Z',
@@ -182,6 +203,17 @@ describe('Dispatch tab', () => {
     expect(rows('dispatch')[0]!.textContent).toContain('Failed');
     expect(rows('dispatch')[1]!.textContent).toContain('Sent');
     expect(document.body.querySelectorAll('[data-dispatch-row] [data-tone="bad"]')).toHaveLength(1);
+  });
+});
+
+describe('Twitch events tab', () => {
+  it('asks for the eventsub section and marks only the failed subscription with its error', async () => {
+    await open('/app/admin/channels/t1/eventsub');
+
+    expect(sections).toContain('eventsub');
+    expect(rows('eventsub')).toHaveLength(2);
+    expect(rows('eventsub')[0]!.textContent).toContain('subscription missing proper authorization');
+    expect(document.body.querySelectorAll('[data-eventsub-row] [data-tone="bad"]')).toHaveLength(1);
   });
 });
 

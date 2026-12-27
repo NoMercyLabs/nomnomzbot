@@ -431,6 +431,7 @@ describe('Connections tab in the console', () => {
       'Connections',
       'Moderation',
       'Dispatch',
+      'Twitch events',
       'Billing',
       'People',
       'Notices',

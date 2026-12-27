@@ -106,11 +106,13 @@ public sealed class AdminService : IAdminService
                 _timeProvider.GetUtcNow().UtcDateTime - process.StartTime.ToUniversalTime()
             ).TotalSeconds;
 
+        (string systemStatus, _) = await ProbeServicesAsync(ct);
+
         AdminStatsDto dto = new(
             totalChannels,
             activeChannels,
             totalUsers,
-            "healthy",
+            systemStatus,
             uptimeSeconds,
             eventsToday
         );
@@ -190,6 +192,18 @@ public sealed class AdminService : IAdminService
             ?? assembly.GetName().Version?.ToString()
             ?? "0.0.0";
 
+        (string overall, List<ServiceHealthDto> services) = await ProbeServicesAsync(ct);
+
+        AdminSystemDto dto = new(overall, services, version, memoryMb, _cpu.SamplePercent());
+        return Result.Success(dto);
+    }
+
+    /// <summary>Every service's state and the verdict over all of them. The overview and the system page
+    /// read the same one, so they can never disagree.</summary>
+    private async Task<(string Overall, List<ServiceHealthDto> Services)> ProbeServicesAsync(
+        CancellationToken ct
+    )
+    {
         // REAL probes — the same registered health checks the public /health endpoint runs (per profile:
         // postgres+redis on the durable tier, the lite checks on SQLite), never a canned "healthy" list.
         HealthReport report = await _healthChecks.CheckHealthAsync(ct);
@@ -213,8 +227,7 @@ public sealed class AdminService : IAdminService
             : services.Any(s => s.Status == "degraded") ? "degraded"
             : "healthy";
 
-        AdminSystemDto dto = new(overall, services, version, memoryMb, _cpu.SamplePercent());
-        return Result.Success(dto);
+        return (overall, services);
     }
 
     private static string ToStatus(HealthStatus status) =>
