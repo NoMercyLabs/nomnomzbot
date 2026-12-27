@@ -15,7 +15,10 @@ namespace NomNomzBot.Application.DTOs.Billing;
 
 // ── Responses (monetization-billing.md §4). Money is integer cents. ──
 
-/// <summary>A channel's subscription view.</summary>
+/// <summary>
+/// A channel's subscription view. <see cref="IsGift"/> says the tier shown comes from a live gift;
+/// <see cref="GiftEndsAt"/> is null for a gift with no end.
+/// </summary>
 public sealed record SubscriptionDto(
     Guid Id,
     Guid BroadcasterId,
@@ -28,7 +31,9 @@ public sealed record SubscriptionDto(
     DateTimeOffset? GracePeriodEndsAt,
     bool IsInviteOnlyGrant,
     bool AllowsCustomBotName,
-    bool PrioritySupport
+    bool PrioritySupport,
+    bool IsGift,
+    DateTimeOffset? GiftEndsAt
 );
 
 /// <summary>One quota lever for a tier (<c>-1</c> = unlimited).</summary>
@@ -187,7 +192,10 @@ public sealed record PublicInviteDto(
 /// <summary>Start a Stripe Checkout for a tier.</summary>
 public sealed record StartCheckoutRequest(string TierKey, string? SuccessUrl, string? CancelUrl);
 
-/// <summary>Change the active tier (upgrade/downgrade).</summary>
+/// <summary>
+/// Change the active tier (upgrade/downgrade). The plan changes now; <c>AtPeriodEnd</c> only says that the
+/// price difference is not settled, so the new price is first charged at the next renewal.
+/// </summary>
 public sealed record ChangeTierRequest(string TierKey, bool AtPeriodEnd);
 
 /// <summary>Cancel the subscription (immediate or at period end).</summary>

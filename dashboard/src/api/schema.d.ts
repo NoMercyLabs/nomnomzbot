@@ -98086,7 +98086,7 @@ export interface components {
             name: string;
             boxArtUrl?: null | string;
         };
-        /** @description Change the active tier (upgrade/downgrade). */
+        /** @description Change the active tier (upgrade/downgrade). The plan changes now; AtPeriodEnd only says that the price difference is not settled, so the new price is first charged at the next renewal. */
         ChangeTierRequest: {
             tierKey: string;
             atPeriodEnd: boolean;
@@ -113365,7 +113365,7 @@ export interface components {
             pinnedTag?: null | string;
             description?: null | string;
         };
-        /** @description A channel's subscription view. */
+        /** @description A channel's subscription view. IsGift says the tier shown comes from a live gift; GiftEndsAt is null for a gift with no end. */
         Subscription: {
             /**
              * Format: ulid
@@ -113390,6 +113390,9 @@ export interface components {
             isInviteOnlyGrant: boolean;
             allowsCustomBotName: boolean;
             prioritySupport: boolean;
+            isGift: boolean;
+            /** Format: date-time */
+            giftEndsAt?: null | string;
         };
         /** @description The support contact URL a suspended channel shows. Null means none is set. */
         SupportContact: {

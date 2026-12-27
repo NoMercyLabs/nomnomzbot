@@ -120036,7 +120036,7 @@
             "type": "boolean"
           }
         },
-        "description": "Change the active tier (upgrade/downgrade)."
+        "description": "Change the active tier (upgrade/downgrade). The plan changes now; AtPeriodEnd only says that the price difference is not settled, so the new price is first charged at the next renewal."
       },
       "Channel": {
         "required": [
@@ -164701,7 +164701,8 @@
           "cancelAtPeriodEnd",
           "isInviteOnlyGrant",
           "allowsCustomBotName",
-          "prioritySupport"
+          "prioritySupport",
+          "isGift"
         ],
         "type": "object",
         "properties": {
@@ -164756,9 +164757,19 @@
           },
           "prioritySupport": {
             "type": "boolean"
+          },
+          "isGift": {
+            "type": "boolean"
+          },
+          "giftEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         },
-        "description": "A channel's subscription view."
+        "description": "A channel's subscription view. IsGift says the tier shown comes from a live gift; GiftEndsAt is null for a gift with no end."
       },
       "SupportContact": {
         "type": "object",

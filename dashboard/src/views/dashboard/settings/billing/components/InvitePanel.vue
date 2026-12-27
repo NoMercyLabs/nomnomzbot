@@ -63,6 +63,21 @@ function tierLine(prefix: 'grantsTier' | 'redeemedTier', key: string): string {
   return t(`dashboard.settings.billing.invite.${prefix}`, { tier: name });
 }
 
+// The API leaves an empty value out: no months and no expiry both mean the plan does not end.
+function monthsLine(months: number | string | null | undefined): string {
+  if (!months)
+    return t('dashboard.settings.billing.invite.noEnd');
+
+  return t('dashboard.settings.billing.invite.lasts', { count: Number(months) });
+}
+
+function untilLine(expiresAt: string | null | undefined): string {
+  if (!expiresAt)
+    return t('dashboard.settings.billing.invite.noEnd');
+
+  return t('dashboard.settings.billing.invite.lastsUntil', { date: dateOf(expiresAt) });
+}
+
 const badgeLine = computed(() => {
   const found = badge.data.value;
 
@@ -102,6 +117,7 @@ const checkLines = computed<string[]>(() => {
 
   if (result.grantsTierKey) {
     lines.push(tierLine('grantsTier', result.grantsTierKey));
+    lines.push(monthsLine(result.grantsMonths));
   }
 
   if (result.grantsFoundersBadge) {
@@ -127,6 +143,7 @@ const redeemedLines = computed<string[]>(() => {
 
   if (result.grantedTierKey) {
     lines.push(tierLine('redeemedTier', result.grantedTierKey));
+    lines.push(untilLine(result.grantedTierExpiresAt));
   }
 
   if (result.grantedFoundersBadge) {

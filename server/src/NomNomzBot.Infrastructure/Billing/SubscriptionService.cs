@@ -143,9 +143,9 @@ public sealed class SubscriptionService(
         if (sub.TierId == tier.Id)
             return Result.Success(await ToDtoAsync(broadcasterId, sub, ct)); // already there — no-op
 
-        // Stripe first (the money side), local second: AtPeriodEnd=false bills the prorated difference
-        // now; true switches without proration (charged from the next renewal). The webhook remains the
-        // authoritative converger; the local switch below just keeps the dashboard immediate.
+        // Stripe first (the money side), local second. The plan changes now either way: AtPeriodEnd=false
+        // puts the prorated difference on the next invoice; true only charges the new price from the next
+        // renewal. The webhook remains the authoritative converger.
         Result switched = await stripe.ChangeSubscriptionPriceAsync(
             sub.StripeSubscriptionId,
             tier.StripePriceId,
@@ -202,13 +202,16 @@ public sealed class SubscriptionService(
         sub.Follow(stopped.Value, clock.GetUtcNow().UtcDateTime);
         await db.SaveChangesAsync(ct);
 
-        if (before != (sub.Status, sub.CancelAtPeriodEnd))
+        // The event journal keeps the reason, so a reason given on a repeated cancel is published too.
+        string? reason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
+        if (before != (sub.Status, sub.CancelAtPeriodEnd) || reason is not null)
             await eventBus.PublishAsync(
                 new SubscriptionCanceledEvent
                 {
                     BroadcasterId = broadcasterId,
                     SubscriptionId = sub.Id,
                     AtPeriodEnd = sub.CancelAtPeriodEnd,
+                    Reason = reason,
                     EffectiveAt = ToOffset(
                         sub.CancelAtPeriodEnd ? sub.CurrentPeriodEnd : sub.CanceledAt
                     ),
@@ -589,7 +592,7 @@ public sealed class SubscriptionService(
                 t => t.Id == sub.TierId,
                 ct
             );
-            return new(
+            SubscriptionDto billed = new(
                 sub.Id,
                 broadcasterId,
                 tier?.Key ?? "",
@@ -601,8 +604,11 @@ public sealed class SubscriptionService(
                 ToOffset(sub.GracePeriodEndsAt),
                 sub.IsInviteOnlyGrant,
                 tier?.AllowsCustomBotName ?? false,
-                tier?.PrioritySupport ?? false
+                tier?.PrioritySupport ?? false,
+                IsGift: false,
+                GiftEndsAt: null
             );
+            return await WithGiftAsync(billed, sub, ct);
         }
 
         // Synthesized view from the resolved entitlement (free / self-host / unsubscribed base).
@@ -611,7 +617,7 @@ public sealed class SubscriptionService(
             t => t.Key == entitlement.TierKey,
             ct
         );
-        return new(
+        SubscriptionDto unsubscribed = new(
             Guid.Empty,
             broadcasterId,
             entitlement.TierKey,
@@ -623,8 +629,72 @@ public sealed class SubscriptionService(
             null,
             false,
             entitlement.AllowsCustomBotName,
-            entitlement.PrioritySupport
+            entitlement.PrioritySupport,
+            IsGift: false,
+            GiftEndsAt: null
         );
+        return await WithGiftAsync(unsubscribed, sub: null, ct);
+    }
+
+    // A live gift that lifts the channel above what it pays for: the plan shown is the one the entitlement
+    // resolved to. With no running paid plan under it, nothing is billed, so it reads as an unbilled grant.
+    private async Task<SubscriptionDto> WithGiftAsync(
+        SubscriptionDto billed,
+        Subscription? sub,
+        CancellationToken ct
+    )
+    {
+        Result<EntitlementDto> resolved = await tiers.GetEntitlementAsync(billed.BroadcasterId, ct);
+        if (resolved.IsFailure)
+            return billed;
+
+        BillingTier? tier = await db.BillingTiers.FirstOrDefaultAsync(
+            t => t.Key == resolved.Value.TierKey,
+            ct
+        );
+        if (tier is null)
+            return billed;
+
+        bool running = sub is { Status: SubscriptionStatus.Active or SubscriptionStatus.Trialing };
+        if (running && sub!.TierId == tier.Id)
+            return billed;
+
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        List<EntitlementGrant> gifts = await db
+            .EntitlementGrants.WhereLive(now)
+            .Where(g => g.BroadcasterId == billed.BroadcasterId && g.GrantedTierId == tier.Id)
+            .ToListAsync(ct);
+        if (gifts.Count == 0)
+            return billed;
+
+        SubscriptionDto gifted = billed with
+        {
+            TierKey = tier.Key,
+            TierDisplayName = tier.DisplayName,
+            AllowsCustomBotName = resolved.Value.AllowsCustomBotName,
+            PrioritySupport = resolved.Value.PrioritySupport,
+            IsGift = true,
+            GiftEndsAt = gifts.Any(g => g.ExpiresAt is null) switch
+            {
+                true => null,
+                false => ToOffset(gifts.Max(g => g.ExpiresAt)),
+            },
+        };
+        bool ended =
+            sub is null
+            || sub.Status is SubscriptionStatus.Canceled or SubscriptionStatus.Incomplete;
+        if (!ended)
+            return gifted;
+
+        return gifted with
+        {
+            Status = "active",
+            CancelAtPeriodEnd = false,
+            CurrentPeriodEnd = null,
+            TrialEndsAt = null,
+            GracePeriodEndsAt = null,
+            IsInviteOnlyGrant = true,
+        };
     }
 
     private InvoiceDto ToInvoiceDto(Invoice i) =>

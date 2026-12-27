@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { centsAsMoney } from '@/lib/number';
 
-const { t, d, locale } = useI18n();
+const { t, te, d, locale } = useI18n();
 const { channelId } = useCurrentChannel();
 
 const page = ref(1);
@@ -47,6 +47,15 @@ const state = computed<PanelState>(() => {
 
 function dateOf(value: string): string {
   return d(new Date(value), { dateStyle: 'medium' });
+}
+
+// A status the dictionary does not know yet shows as the server sends it.
+function statusOf(status: string): string {
+  const key = `dashboard.settings.billing.invoices.statuses.${status}`;
+
+  return te(key)
+    ? t(key)
+    : status;
 }
 
 function moneyOf(cents: number | string, invoice: ChannelInvoice): string {
@@ -102,7 +111,7 @@ function detailsOf(invoice: ChannelInvoice): string {
             <span class="flex flex-wrap items-baseline gap-x-3">
               <span>{{ invoice.number ?? $t('dashboard.settings.billing.invoices.number') }}</span>
               <span data-invoice-amount class="font-normal">{{ moneyOf(invoice.amountDueCents, invoice) }}</span>
-              <span data-invoice-status class="font-normal text-muted-foreground">{{ invoice.status }}</span>
+              <span data-invoice-status class="font-normal text-muted-foreground">{{ statusOf(invoice.status) }}</span>
             </span>
           </template>
           <template v-if="invoice.hostedInvoiceUrl" #trailing>

@@ -60,7 +60,10 @@ const currentKey = computed(() => subscription.data.value?.tierKey);
 const hasPaidPlan = computed(() => {
   const current = rows.value.find((tier) => tier.key === currentKey.value);
 
-  return current !== undefined && Number(current.priceCents) > 0;
+  // A granted plan has nothing to switch: paying starts at the payment page.
+  return current !== undefined &&
+    Number(current.priceCents) > 0 &&
+    !subscription.data.value?.isInviteOnlyGrant;
 });
 
 const state = computed<PanelState>(() => {

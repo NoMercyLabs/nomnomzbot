@@ -113,6 +113,45 @@ public sealed class SubscriptionServiceTests
     }
 
     [Fact]
+    public async Task Cancel_keeps_the_reason_the_streamer_gave_on_the_journaled_event()
+    {
+        (SubscriptionService sut, AuthDbContext db, RecordingEventBus bus) = Build();
+        await SeedAsync(db);
+        BillingTier pro = await db.BillingTiers.FirstAsync(t => t.Key == "pro");
+        await sut.GrantTierAsync(Channel, pro.Id, isInviteOnlyGrant: false);
+
+        await sut.CancelAsync(Channel, new(AtPeriodEnd: true, "  too pricey "));
+
+        bus.Published.OfType<SubscriptionCanceledEvent>()
+            .Should()
+            .ContainSingle(e => e.Reason == "too pricey");
+    }
+
+    [Fact]
+    public async Task GetSubscription_shows_the_tier_a_live_gift_grants()
+    {
+        (SubscriptionService sut, AuthDbContext db, _) = Build();
+        await SeedAsync(db);
+        BillingTier pro = await db.BillingTiers.FirstAsync(t => t.Key == "pro");
+        db.EntitlementGrants.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                GrantedTierId = pro.Id,
+                Reason = "test gift",
+                IssuedAt = Now.UtcDateTime,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        Result<SubscriptionDto> result = await sut.GetSubscriptionAsync(Channel);
+
+        result.Value.TierKey.Should().Be("pro");
+        result.Value.IsGift.Should().BeTrue();
+        result.Value.GiftEndsAt.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Cancel_at_period_end_then_resume_toggles_the_flag()
     {
         (SubscriptionService sut, AuthDbContext db, RecordingEventBus bus) = Build();

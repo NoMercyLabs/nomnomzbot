@@ -71,11 +71,11 @@ public static class Errors
     public static Result AlreadyExists(string entityName, string identifier) =>
         Result.Failure($"A {entityName} named '{identifier}' already exists.", "ALREADY_EXISTS");
 
-    /// <summary>A billing-tier quota refused the write (monetization-billing.md §3.3) — the plan caps this
-    /// resource at <paramref name="limit"/>. Matches the metered path's <c>UsageQuotaExceededEvent</c> naming.</summary>
+    /// <summary>A count limit refused the write (monetization-billing.md §3.3): this resource is capped at
+    /// <paramref name="limit"/>. These caps are the same on every plan, so the text names no plan.</summary>
     public static Result QuotaExceeded(string what, long limit) =>
         Result.Failure(
-            $"Your plan allows up to {limit} {what}. Upgrade your tier or remove one first.",
+            $"A channel can have up to {limit} {what}. Remove one first to add another.",
             "QUOTA_EXCEEDED"
         );
 
