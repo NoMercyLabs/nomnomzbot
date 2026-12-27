@@ -12,6 +12,23 @@
         "browserFailed": "The Twitch sign-in could not be started.",
         "browserBlocked": "Your browser blocked the Twitch window. Allow pop-ups for this page and try again.",
         "openGuide": "Open the guide",
+        "kick": {
+          "title": "Who speaks on Kick",
+          "description": "Viewers see this name on every line NomNomz sends on Kick.",
+          "shared": "NomNomz speaks on Kick",
+          "streamer": "Your own account speaks on Kick",
+          "speaks": "It answers commands and sends your timers and alerts.",
+          "change": "Change who speaks",
+          "none": {
+            "title": "Nobody speaks on Kick yet",
+            "description": "NomNomz is silent on Kick until you choose who speaks.",
+            "action": "Choose who speaks"
+          },
+          "broken": {
+            "description": "NomNomz may not write in your Kick chat. Connect Kick again in the guide.",
+            "action": "Connect Kick again"
+          }
+        },
         "shared": {
           "titleNamed": "Your channel uses the shared bot {login}",
           "description": "It answers commands and sends your timers and alerts."

@@ -9,9 +9,24 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The way back to the guide after "Later". The page shows it only while nobody was picked to speak in chat.
+// The way back to the guide after "Later". The page shows it only while nobody was picked to speak in that chat.
+import { computed } from 'vue';
+
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
+
+const props = defineProps<{ platform: 'twitch' | 'kick' }>();
+
+const words = computed(() =>
+  props.platform === 'kick'
+    ? 'dashboard.home.botGuide.kick'
+    : 'dashboard.home.botGuide');
+const guide = computed(() => ({
+  name: 'dashboard-bot-guide',
+  query: props.platform === 'kick'
+    ? { on: 'kick' }
+    : {},
+}));
 </script>
 
 <template>
@@ -20,13 +35,13 @@ import { Button } from '@/components/ui/button';
     tone="info"
     data-slot="bot-guide-card"
     class="max-sm:flex-col max-sm:items-start"
-    :title="$t('dashboard.home.botGuide.title')"
+    :title="$t(`${words}.title`)"
   >
-    {{ $t('dashboard.home.botGuide.description') }}
+    {{ $t(`${words}.description`) }}
     <template #action>
       <Button as-child>
-        <RouterLink :to="{ name: 'dashboard-bot-guide' }">
-          {{ $t('dashboard.home.botGuide.action') }}
+        <RouterLink :to="guide">
+          {{ $t(`${words}.action`) }}
         </RouterLink>
       </Button>
     </template>

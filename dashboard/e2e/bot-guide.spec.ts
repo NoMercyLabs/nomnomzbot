@@ -164,6 +164,74 @@ for (const width of [1280, 360]) {
   });
 }
 
+const account = 'dashboard-settings-white-label-bot';
+const openAccountPage = (page: Page): Promise<void> =>
+  page.evaluate((name) => window.botGuide.open(name), account);
+
+for (const width of [1280, 360]) {
+  test(`at ${width}px the Kick chat gets its own answer from the home card`, async ({ page }) => {
+    await open(page, width, '?twitch=done&kick=none');
+    const card = page.locator('[data-slot="bot-guide-card"]');
+
+    await expect(card).toContainText('Kick');
+    await picture(page, width, 'k1-home-card');
+
+    await openAccountPage(page);
+    await expect(page.locator('[data-view="kick-voice"]')).toContainText('silent');
+    await picture(page, width, 'k2-account-silent');
+
+    await page.locator('[data-view="kick-voice"] a').click();
+    await expect(step(page, 'who')).toBeVisible();
+    await look(page, width, 'k3-who');
+
+    await page.locator('[data-choice="shared"] label').click();
+    await press(page, 'guide-next');
+    await expect(page.getByText('NomNomz speaks in your Kick chat')).toBeVisible();
+    await look(page, width, 'k4-result-shared');
+
+    await openAccountPage(page);
+    await expect(page.locator('[data-view="kick-voice"]')).toContainText('NomNomz');
+    await picture(page, width, 'k5-account-shared');
+  });
+
+  test(`at ${width}px an own Kick bot is connected, and leaving it asks first`, async ({ page }) => {
+    await open(page, width, '?twitch=done&kick=none');
+    await page.locator('[data-slot="bot-guide-card"] a').click();
+    await page.locator('[data-choice="own"] label').click();
+    await press(page, 'guide-next');
+    await expect(step(page, 'connect')).toBeVisible();
+    await look(page, width, 'k6-connect');
+
+    await open(page, width, '?twitch=done&kick=own');
+    await openAccountPage(page);
+    await expect(page.locator('[data-view="kick-voice"]')).toContainText('crumb_helper');
+    await picture(page, width, 'k7-account-own');
+
+    await page.locator('[data-view="kick-voice"] a').click();
+    await expect(page.getByText('crumb_helper speaks in your Kick chat')).toBeVisible();
+    await look(page, width, 'k8-result-own');
+
+    await press(page, 'guide-again');
+    await page.locator('[data-choice="streamer"] label').click();
+    await press(page, 'guide-next');
+    await press(page, 'guide-confirm-name');
+
+    await expect(page.getByText('Sign out crumb_helper?')).toBeVisible();
+    await picture(page, width, 'k9-sign-out');
+  });
+
+  test(`at ${width}px a Kick sign-in that may not write is renewed first`, async ({ page }) => {
+    await open(page, width, '?twitch=done&kick=shared&kickChat=refused');
+    await openAccountPage(page);
+    await expect(page.locator('[data-view="kick-voice"]')).toContainText('Connect Kick again');
+    await picture(page, width, 'k10-account-broken');
+
+    await page.locator('[data-view="kick-voice"] a').click();
+    await expect(page.locator('[data-action="guide-sign-in-again"]')).toBeVisible();
+    await look(page, width, 'k11-sign-in-again');
+  });
+}
+
 // The card on home shows that the open choice is known, so the guide had its chance to open.
 test('while live the guide stays closed and only the card asks', async ({ page }) => {
   await open(page, 1280, '?live=yes');

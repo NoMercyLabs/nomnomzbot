@@ -12,6 +12,23 @@
         "browserFailed": "De Twitch-aanmelding kon niet worden gestart.",
         "browserBlocked": "Je browser hield het Twitch-venster tegen. Sta pop-ups toe voor deze pagina en probeer het opnieuw.",
         "openGuide": "Open de uitleg",
+        "kick": {
+          "title": "Wie praat er op Kick",
+          "description": "Kijkers zien deze naam bij elke regel die NomNomz op Kick stuurt.",
+          "shared": "NomNomz praat op Kick",
+          "streamer": "Je eigen account praat op Kick",
+          "speaks": "Die beantwoordt commando's en stuurt je timers en meldingen.",
+          "change": "Wijzig wie er praat",
+          "none": {
+            "title": "Op Kick praat nog niemand",
+            "description": "NomNomz zegt niets op Kick tot je kiest wie er praat.",
+            "action": "Kies wie er praat"
+          },
+          "broken": {
+            "description": "NomNomz mag niet in je Kick-chat schrijven. Verbind Kick opnieuw via de uitleg.",
+            "action": "Verbind Kick opnieuw"
+          }
+        },
         "shared": {
           "titleNamed": "Je kanaal gebruikt de gedeelde bot {login}",
           "description": "Die beantwoordt commando's en stuurt je timers en meldingen."

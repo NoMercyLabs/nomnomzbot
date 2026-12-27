@@ -16,7 +16,12 @@
       "botGuide": {
         "title": "Kies wie er in je chat praat",
         "description": "Commando's, timers en meldingen zeggen niets in de chat tot je kiest.",
-        "action": "Stel je bot in"
+        "action": "Stel je bot in",
+        "kick": {
+          "title": "Kies wie er in je Kick-chat praat",
+          "description": "NomNomz zegt niets op Kick tot je kiest.",
+          "action": "Stel je Kick-bot in"
+        }
       },
       "queue": {
         "title": "Te beoordelen",

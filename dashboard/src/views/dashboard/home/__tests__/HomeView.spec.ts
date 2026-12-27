@@ -149,6 +149,9 @@ function answer(
     body: options?.body,
   });
 
+  if (path.endsWith('/bot/setup') && options?.params?.path?.channelId === 'k1')
+    return ok({ choice: kick.choice });
+
   const match = Object.keys(answers).find((suffix) => path.endsWith(suffix));
 
   return match
@@ -179,8 +182,30 @@ vi.mock('@/api/client', () => ({
   },
 }));
 
+// The Kick channel beside the Twitch one: null while the person has none.
+const kick = vi.hoisted(() => ({ choice: undefined as string | null | undefined }));
+
 vi.mock('@/composables/useCurrentChannel', () => ({
-  useCurrentChannel: () => ({ channelId: ref('c1'), current: ref({ kind: 'own' }) }),
+  useCurrentChannel: () => {
+    const twitchRow = {
+      kind: 'own',
+      provider: 'twitch',
+      channelId: 'c1',
+    };
+    const kickRow = {
+      kind: 'own',
+      provider: 'kick',
+      channelId: 'k1',
+    };
+
+    return {
+      channelId: ref('c1'),
+      current: ref(twitchRow),
+      channels: ref(kick.choice === undefined
+        ? [twitchRow]
+        : [twitchRow, kickRow]),
+    };
+  },
 }));
 
 // The held action keys; null holds every key but replay (its tooltip needs the app's provider).
@@ -201,6 +226,7 @@ let pinia: Pinia;
 
 beforeEach(() => {
   access.held = null;
+  kick.choice = undefined;
   calls.length = 0;
 
   queue = [
@@ -324,6 +350,35 @@ describe('HomeView: who speaks in chat', () => {
   it('shows no card to a person who may not choose the bot', async () => {
     access.held = ['dashboard:read', 'channelbot:read'];
     answers['/bot/setup'] = botSetup(null);
+
+    await open();
+
+    expect(guideCard()).toBeNull();
+  });
+
+  it('asks who speaks on Kick once Twitch has a choice', async () => {
+    answers['/bot/setup'] = botSetup('own');
+    kick.choice = null;
+
+    await open();
+
+    expect(guideCard()?.textContent).toContain('Pick who speaks in your Kick chat');
+    expect(guideCard()?.querySelector('a')?.getAttribute('href')).toBe('/app/bot-guide?on=kick');
+  });
+
+  it('asks for Twitch first while neither has a choice', async () => {
+    answers['/bot/setup'] = botSetup(null);
+    kick.choice = null;
+
+    await open();
+
+    expect(document.body.querySelectorAll('[data-slot="bot-guide-card"]')).toHaveLength(1);
+    expect(guideCard()?.querySelector('a')?.getAttribute('href')).toBe('/app/bot-guide');
+  });
+
+  it('shows no Kick card once Kick has a choice', async () => {
+    answers['/bot/setup'] = botSetup('own');
+    kick.choice = 'shared';
 
     await open();
 

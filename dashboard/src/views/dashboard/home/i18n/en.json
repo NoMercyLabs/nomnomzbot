@@ -16,7 +16,12 @@
       "botGuide": {
         "title": "Pick who speaks in your chat",
         "description": "Commands, timers and alerts say nothing in chat until you pick.",
-        "action": "Set up your bot"
+        "action": "Set up your bot",
+        "kick": {
+          "title": "Pick who speaks in your Kick chat",
+          "description": "NomNomz is silent on Kick until you pick.",
+          "action": "Set up your Kick bot"
+        }
       },
       "queue": {
         "title": "Review queue",

@@ -41,8 +41,32 @@ const http = vi.hoisted(() => ({
 
 vi.mock('@/api/client', () => ({ client: http }));
 
+// setup: what the Kick channel answers, undefined while the person has no Kick channel. open: the channel shown.
+const kick = vi.hoisted(() => ({
+  setup: undefined as unknown,
+  open: 'twitch' as 'twitch' | 'kick',
+}));
+
 vi.mock('@/composables/useCurrentChannel', () => ({
-  useCurrentChannel: () => ({ channelId: computed(() => 'c1') }),
+  useCurrentChannel: () => {
+    const rows = ['twitch', 'kick'].map((provider) => ({
+      kind: 'own',
+      provider,
+      channelId: provider === 'kick'
+        ? 'k1'
+        : 'c1',
+    }));
+    const current = rows.find((row) => row.provider === kick.open)!;
+
+    return {
+      channelId: computed(() => current.channelId),
+      current: computed(() => current),
+      channels: computed(() =>
+        kick.setup === undefined
+          ? rows.slice(0, 1)
+          : rows),
+    };
+  },
 }));
 
 const statusPath = '/api/v{version}/channels/{channelId}/bot/status';
@@ -80,7 +104,12 @@ const now = (status: unknown): unknown =>
 
 // Every other path answers with the authorize URL, so a page that reads a setup without its fields still works.
 async function open(status: unknown, setup?: unknown): Promise<void> {
-  http.GET.mockImplementation(async (path: string) => {
+  http.GET.mockImplementation(async (path: string, init: unknown) => {
+    const asked = (init as { params?: { path?: { channelId?: string } } })?.params?.path?.channelId;
+
+    if (path === setupPath && asked === 'k1')
+      return ok(kick.setup);
+
     if (path === statusPath)
       return ok(now(status));
 
@@ -111,6 +140,8 @@ const button = (label: string): HTMLButtonElement | undefined =>
 
 beforeEach(() => {
   i18n.global.mergeLocaleMessage('en', en);
+  kick.setup = undefined;
+  kick.open = 'twitch';
   held = ['channelbot:read', 'channelbot:connect', 'channelbot:disconnect', 'integration:write'];
   http.GET.mockReset();
   http.POST.mockReset();
@@ -490,6 +521,69 @@ describe('Bot account page: who speaks', () => {
       .find((item) => item.text() === 'Open the guide');
 
     expect(link?.props('to')).toEqual({ name: 'dashboard-bot-guide' });
+  });
+});
+
+describe('Bot account page: who speaks on Kick', () => {
+  const kickPanel = (): HTMLElement | null =>
+    document.body.querySelector<HTMLElement>('[data-view="kick-voice"]');
+  const kickSetup = (choice: string | null, more: Record<string, unknown> = {}) => ({
+    choice,
+    ownBotAllowed: true,
+    ownAccountCanChat: true,
+    ...more,
+  });
+
+  it('says under the Twitch panel that NomNomz is silent on Kick, with the way to choose', async () => {
+    kick.setup = kickSetup(null);
+
+    await open(connectedBot);
+
+    expect(document.body.textContent).toContain('NomNomz Helper');
+    expect(kickPanel()?.textContent).toContain('silent on Kick until you choose who speaks');
+
+    const link = mounted!.findAllComponents(RouterLinkStub)
+      .find((item) => item.text() === 'Choose who speaks');
+
+    expect(link?.props('to')).toEqual({ name: 'dashboard-bot-guide', query: { on: 'kick' } });
+  });
+
+  it.each([
+    ['own', { speakingBot: { twitchUserId: '51', login: 'kick_helper' } }, 'kick_helper'],
+    ['shared', {}, 'NomNomz speaks on Kick'],
+    ['streamer', {}, 'Your own account speaks on Kick'],
+  ])('names who speaks on Kick for the choice %s', async (choice, more, name) => {
+    kick.setup = kickSetup(choice, more);
+
+    await open(connectedBot);
+
+    expect(kickPanel()?.textContent).toContain(name);
+    expect(kickPanel()?.textContent).not.toContain('silent on Kick');
+  });
+
+  it('says so when NomNomz may not write in the Kick chat', async () => {
+    kick.setup = kickSetup('shared', { ownAccountCanChat: false });
+
+    await open(connectedBot);
+
+    expect(kickPanel()?.textContent).toContain('Connect Kick again');
+    expect(kickPanel()?.querySelector('[data-state="attention"]')).not.toBeNull();
+  });
+
+  it('shows only the Kick panel while the Kick channel is open', async () => {
+    kick.setup = kickSetup(null);
+    kick.open = 'kick';
+
+    await open(connectedBot);
+
+    expect(kickPanel()).not.toBeNull();
+    expect(document.body.querySelector('[data-view="white-label-bot"]')).toBeNull();
+  });
+
+  it('shows no Kick panel to a person without a Kick channel', async () => {
+    await open(connectedBot);
+
+    expect(kickPanel()).toBeNull();
   });
 });
 
