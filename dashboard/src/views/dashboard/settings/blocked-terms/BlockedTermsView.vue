@@ -9,23 +9,26 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The words Twitch holds back from the channel's chat. Twitch owns the list, so the page reads it live and each
-// change answers with the new list. Add is the one primary action; Remove is outline, and it has no confirm
-// because adding the term again undoes it.
+// The words Twitch holds back from the channel's chat. Twitch owns the list, so the page reads it live and reads
+// it again after each change. Add is the one primary action; Remove is outline, and it has no confirm because
+// adding the term again undoes it.
+import { refDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
 import { useAddBlockedTerm, useBlockedTerms, useRemoveBlockedTerm } from '@/api/blockedTerms';
+import ListPanel from '@/components/layout/ListPanel.vue';
 import OwnPermissionNotice from '@/components/layout/OwnPermissionNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
+import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { usePanelState } from '@/composables/usePanelState';
+import { usePagedRows } from '@/composables/usePagedRows';
 import { describeError, ownPermissionOf } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
@@ -34,13 +37,14 @@ const { t } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
 
-const terms = useBlockedTerms(channelId);
+const search = ref('');
+const typed = refDebounced(search, 300);
+const terms = useBlockedTerms(channelId, typed);
+const { rows, total, state } = usePagedRows(terms);
 const add = useAddBlockedTerm(channelId);
 const remove = useRemoveBlockedTerm(channelId);
 
 const draft = ref('');
-const state = usePanelState(terms, (list: string[]) =>
-  list.length === 0);
 const missing = computed(() =>
   ownPermissionOf(terms.error.value));
 const canEdit = computed<boolean>(() => can('moderation:blocklist:write'));
@@ -91,16 +95,30 @@ function drop(term: string): void {
         </Button>
       </form>
     </PanelCard>
-    <PanelCard
+    <ListPanel
+      v-model="search"
       :title="$t('dashboard.settings.blockedTerms.listTitle')"
-      :state="missing ? 'ready' : state"
-      :empty-text="$t('dashboard.settings.blockedTerms.empty')"
+      :placeholder="missing
+        ? undefined
+        : $t('dashboard.settings.blockedTerms.search')"
+      :count="missing
+        ? undefined
+        : $t('dashboard.settings.blockedTerms.count', { count: total })"
+      :state="missing
+        ? 'ready'
+        : state"
+      :empty-text="typed === ''
+        ? $t('dashboard.settings.blockedTerms.empty')
+        : $t('dashboard.settings.blockedTerms.noMatch')"
+      :empty-kind="typed === ''
+        ? 'none'
+        : 'noMatch'"
       :error-text="$t('dashboard.settings.blockedTerms.loadError')"
       @retry="terms.refetch()"
     >
       <OwnPermissionNotice v-if="missing" :permission="missing" />
       <RowGroup v-else>
-        <SummaryRow v-for="term in terms.data.value" :key="term" :data-term="term" :title="term">
+        <SummaryRow v-for="term in rows" :key="term" :data-term="term" :title="term">
           <template v-if="canEdit" #trailing>
             <Button
               variant="outline"
@@ -114,6 +132,9 @@ function drop(term: string): void {
           </template>
         </SummaryRow>
       </RowGroup>
-    </PanelCard>
+      <template v-if="!missing && terms.hasNextPage.value" #footer>
+        <ShowMoreFooter :remaining="total - rows.length" @more="terms.fetchNextPage()" />
+      </template>
+    </ListPanel>
   </SettingsPageFrame>
 </template>

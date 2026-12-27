@@ -227,7 +227,7 @@ const bans = bannedViewers.map((viewer) => ({
 }));
 
 export const moderationListReplies: FakeReply[] = [
-  get(`${channelPath}/moderation/blocked-terms`, one([...blockedTerms])),
+  get(`${channelPath}/moderation/blocked-terms`, list(blockedTerms)),
   get(`${channelPath}/moderation/chat-filters`, list(chatFilters)),
   get(`${channelPath}/moderation/bans`, list(bans)),
   get(`${channelPath}/moderation/reports`, (url) => {

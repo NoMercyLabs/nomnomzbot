@@ -48,10 +48,23 @@ const ban = (userId: string, username: string, reason: string | null): Record<st
 vi.mock('@/api/client', () => ({
   client: {
     use: (): undefined => undefined,
-    GET: async (): Promise<Answer> => ({
-      data: { data: store.bans },
-      response: { ok: true, status: 200 },
-    }),
+    GET: async (
+      _path: string,
+      init: { params: { query: { search?: string; page: number; pageSize: number } } },
+    ): Promise<Answer> => {
+      const { search, page, pageSize } = init.params.query;
+      const hits = store.bans.filter((row) => String(row.username).includes(search ?? ''));
+      const end = page * pageSize;
+
+      return {
+        data: {
+          data: hits.slice(end - pageSize, end),
+          total: hits.length,
+          hasMore: end < hits.length,
+        },
+        response: { ok: true, status: 200 },
+      };
+    },
     DELETE: async (
       path: string,
       init: { params: { path: { userId: string }; query: { platform: string } } },
@@ -189,6 +202,26 @@ describe('BannedView', () => {
 
     expect(page.findAll('[data-ban]')).toHaveLength(2);
     expect(page.find('[data-ban-lift]').exists()).toBe(false);
+  });
+
+  it('counts every ban, loads the next rows on request and lets the bot search all of them', async () => {
+    store.bans = Array.from({ length: 120 }, (_, index) => ban(`u${index}`, `name${index}`, null));
+    const page = await open();
+
+    expect(page.text()).toContain('120 people');
+    expect(page.findAll('[data-ban]')).toHaveLength(50);
+
+    await page.get('[data-slot="show-more"]').trigger('click');
+    await flushPromises();
+
+    expect(page.findAll('[data-ban]')).toHaveLength(100);
+
+    // A person past the loaded rows: only the bot can find them.
+    await page.get('[data-slot="search-field"] input').setValue('name119');
+    await vi.waitFor(() =>
+      expect(page.findAll('[data-ban]').map((row) => row.attributes('data-ban'))).toEqual([
+        'twitch:u119',
+      ]));
   });
 
   it('says so when nobody is banned', async () => {

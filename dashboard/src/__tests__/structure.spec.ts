@@ -609,7 +609,14 @@ function pageWithParts(path: string, seen: Set<string> = new Set<string>()): str
 
 // Pages that hold a list panel but are not list pages. The design catalog shows list panels as demos (its list
 // recipe demo carries the sort); the channel console is one channel's page, its tabs are that channel's parts.
-const NOT_LIST_PAGES = new Set<string>(['CatalogView.vue', 'AdminChannelConsoleView.vue']);
+// Banned people and Blocked terms are settings pages: the platform holds the list and pages it in its own
+// order, so a sort here would only order the rows already loaded.
+const NOT_LIST_PAGES = new Set<string>([
+  'CatalogView.vue',
+  'AdminChannelConsoleView.vue',
+  'BannedView.vue',
+  'BlockedTermsView.vue',
+]);
 
 const listPages = (): string[] =>
   allPaths(join(src, 'views', 'dashboard'))
