@@ -153,7 +153,7 @@ public sealed class EndPredictionActionTests
         result.ErrorMessage.Should().Contain("1. Yes, 2. No");
         await twitch
             .DidNotReceiveWithAnyArgs()
-            .EndPredictionAsync(default, default!, default!, default, default);
+            .EndPredictionAsync(default, default!, default!, default);
     }
 
     [Fact]
@@ -169,6 +169,6 @@ public sealed class EndPredictionActionTests
         result.Succeeded.Should().BeFalse();
         await twitch
             .DidNotReceiveWithAnyArgs()
-            .EndPredictionAsync(default, default!, default!, default, default);
+            .EndPredictionAsync(default, default!, default!, default);
     }
 }

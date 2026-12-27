@@ -48230,8 +48230,53 @@ export interface paths {
                         "application/json": components["schemas"]["StatusResponseOfOutgoingRaid"];
                     };
                 };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
                 /** @description Forbidden */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -70134,7 +70179,7 @@ export interface paths {
         };
         /**
          * The option list for one resource-picker kind (`reward`, `widget`, `voice`,
-         *     `sound_clip`, `discord_server`, `discord_channel`, `discord_role`, `twitch_user`, `asset`, `script`, `music_playlist`, `twitch_reward`, `obs_audio_input`, `obs_scene`, `obs_nested_scene`, `obs_scene_item`, `obs_filter`, `obs_transition`, `obs_input`, `obs_hotkey`, `discord_user`, `vts_model`, `vts_hotkey`, `vts_expression`, `game_type`, `live_game_type`, `pronoun`, `music_device`, `music_track`, `pipeline`, `pipeline_name`, `command_name`, `action_type`, `savings_jar`, `giveaway`, `quote`, `webhook_endpoint`, `counter_key`, `viewer_data_key`, `permit_token`, `event_name`, `widget_event_type`, `webhook_event_type`, `vts_request_type`, `vts_art_mesh_tag`, `tts_speaker`), paged
+         *     `sound_clip`, `discord_server`, `discord_channel`, `discord_role`, `twitch_user`, `asset`, `script`, `music_playlist`, `twitch_reward`, `obs_audio_input`, `obs_scene`, `obs_nested_scene`, `obs_scene_item`, `obs_filter`, `obs_transition`, `obs_input`, `obs_hotkey`, `discord_user`, `vts_model`, `vts_hotkey`, `vts_expression`, `game_type`, `live_game_type`, `pronoun`, `music_device`, `music_track`, `pipeline`, `pipeline_name`, `command_name`, `timer`, `chat_trigger`, `builtin_command`, `feature`, `action_type`, `savings_jar`, `giveaway`, `quote`, `webhook_endpoint`, `counter_key`, `viewer_data_key`, `permit_token`, `event_name`, `widget_event_type`, `webhook_event_type`, `vts_request_type`, `vts_art_mesh_tag`, `tts_speaker`), paged
          *     and optionally search-filtered. The OBS kinds list what the channel's connected OBS reports; a sibling
          *     setting sent in the query context narrows them (`scene` for `obs_scene_item`, `source` for `obs_filter`). With `value` set, only the option whose stored value equals it
          *     exactly comes back (search is ignored), so the dashboard can label a saved value that is not on the
@@ -105079,6 +105124,37 @@ export interface components {
             labelKey: string;
             categoryKey: string;
         };
+        /** @description The raid that is going out of the channel, or how it just ended. */
+        OutgoingRaid: {
+            /** @description "started", "cancelled" or "gone". */
+            status: string;
+            /** @description The Twitch user id of the channel that gets the raid. */
+            toUserId: string;
+            /** @description The name of that channel, as shown in chat. */
+            toDisplayName: string;
+            /** @description Its picture. Null when none is known. */
+            toAvatarUrl?: null | string;
+            /**
+             * Format: int32
+             * @description How many viewers go along. Null until Twitch gives a number.
+             */
+            viewerCount?: null | number | string;
+            /**
+             * Format: date-time
+             * @description When the countdown began.
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description When the countdown ends. The raid can leave a little later.
+             */
+            leavesAt: string;
+            /**
+             * Format: date-time
+             * @description After this moment there is nothing to show any more.
+             */
+            showUntil: string;
+        };
         /**
          * @description What a chat widget needs to draw a bot overlay line beyond its text: the viewer who asked for it (drawn as
          *     "requested by ...", like the song request card; the line is never shown under the viewer's name) and the look
@@ -112447,6 +112523,19 @@ export interface components {
             code?: null | string;
             args?: null | unknown[];
         };
+        StatusResponseOfOutgoingRaid: {
+            status?: string;
+            data?: null | components["schemas"]["OutgoingRaid"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
         StatusResponseOfOverlayManifest: {
             status?: string;
             data?: null | components["schemas"]["OverlayManifest"];
@@ -112912,27 +113001,6 @@ export interface components {
              *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
              *     generic error toast) reads this field.
              */
-            code?: null | string;
-            args?: null | unknown[];
-        };
-        OutgoingRaid: {
-            status: string;
-            toUserId: string;
-            toDisplayName: string;
-            toAvatarUrl: null | string;
-            /** Format: int32 */
-            viewerCount: null | number | string;
-            /** Format: date-time */
-            startedAt: string;
-            /** Format: date-time */
-            leavesAt: string;
-            /** Format: date-time */
-            showUntil: string;
-        };
-        StatusResponseOfOutgoingRaid: {
-            status?: string;
-            data?: null | components["schemas"]["OutgoingRaid"];
-            message?: null | string;
             code?: null | string;
             args?: null | unknown[];
         };

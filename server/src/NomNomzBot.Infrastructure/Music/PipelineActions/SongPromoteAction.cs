@@ -12,7 +12,6 @@
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;

@@ -40,8 +40,8 @@ public static class CapabilityContainer
     public static IReadOnlyList<Assembly> ProductAssemblies { get; } =
     [
         typeof(IDomainEvent).Assembly,
-        typeof(global::NomNomzBot.Application.DependencyInjection).Assembly,
-        typeof(global::NomNomzBot.Infrastructure.DependencyInjection).Assembly,
+        typeof(Application.DependencyInjection).Assembly,
+        typeof(Infrastructure.DependencyInjection).Assembly,
         typeof(Api.Controllers.BaseController).Assembly,
     ];
 

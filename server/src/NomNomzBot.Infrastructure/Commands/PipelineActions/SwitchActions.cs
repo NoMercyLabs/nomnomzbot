@@ -26,9 +26,12 @@ namespace NomNomzBot.Infrastructure.Commands.PipelineActions;
 /// Usage example: { "type": "switch_timer", "timer": "&lt;timer id&gt;", "state": "off" }
 /// </summary>
 public sealed class SwitchTimerAction(IChannelRegistry channels, ITimerManagementService timers)
-    : SwitchActionBase(channels, "timer", "timer", PipelineActionFieldKind.Timer)
+    : SwitchActionBase(channels)
 {
     public override string ActionType => "switch_timer";
+    protected override string Noun => "timer";
+    protected override string TargetField => "timer";
+    protected override PipelineActionFieldKind TargetKind => PipelineActionFieldKind.Timer;
 
     protected override async Task<Result<SwitchReading>> ReadAsync(
         Guid channel,
@@ -67,9 +70,12 @@ public sealed class SwitchTimerAction(IChannelRegistry channels, ITimerManagemen
 /// Usage example: { "type": "switch_command", "command": "hug", "state": "toggle" }
 /// </summary>
 public sealed class SwitchCommandAction(IChannelRegistry channels, ICommandService commands)
-    : SwitchActionBase(channels, "command", "command", PipelineActionFieldKind.CommandName)
+    : SwitchActionBase(channels)
 {
     public override string ActionType => "switch_command";
+    protected override string Noun => "command";
+    protected override string TargetField => "command";
+    protected override PipelineActionFieldKind TargetKind => PipelineActionFieldKind.CommandName;
 
     protected override async Task<Result<SwitchReading>> ReadAsync(
         Guid channel,
@@ -104,9 +110,12 @@ public sealed class SwitchCommandAction(IChannelRegistry channels, ICommandServi
 /// Usage example: { "type": "switch_chat_trigger", "trigger": "&lt;trigger id&gt;", "state": "on" }
 /// </summary>
 public sealed class SwitchChatTriggerAction(IChannelRegistry channels, IChatTriggerService triggers)
-    : SwitchActionBase(channels, "chat trigger", "trigger", PipelineActionFieldKind.ChatTrigger)
+    : SwitchActionBase(channels)
 {
     public override string ActionType => "switch_chat_trigger";
+    protected override string Noun => "chat trigger";
+    protected override string TargetField => "trigger";
+    protected override PipelineActionFieldKind TargetKind => PipelineActionFieldKind.ChatTrigger;
 
     protected override async Task<Result<SwitchReading>> ReadAsync(
         Guid channel,
@@ -151,18 +160,16 @@ public sealed class SwitchChatTriggerAction(IChannelRegistry channels, IChatTrig
 /// Usage example: { "type": "switch_builtin", "builtin": "sr", "state": "off" }
 /// </summary>
 public sealed class SwitchBuiltinAction(IChannelRegistry channels, IServiceProvider services)
-    : SwitchActionBase(
-        channels,
-        "built-in command",
-        "builtin",
-        PipelineActionFieldKind.BuiltinCommand
-    )
+    : SwitchActionBase(channels)
 {
     // Found when the step runs: the built-ins themselves are made from every ICommandAction, this one included.
     private IBuiltinCommandService Builtins =>
         services.GetRequiredService<IBuiltinCommandService>();
 
     public override string ActionType => "switch_builtin";
+    protected override string Noun => "built-in command";
+    protected override string TargetField => "builtin";
+    protected override PipelineActionFieldKind TargetKind => PipelineActionFieldKind.BuiltinCommand;
 
     protected override async Task<Result<SwitchReading>> ReadAsync(
         Guid channel,
@@ -192,9 +199,12 @@ public sealed class SwitchBuiltinAction(IChannelRegistry channels, IServiceProvi
 /// Usage example: { "type": "switch_feature", "feature": "use_link_preview", "state": "on" }
 /// </summary>
 public sealed class SwitchFeatureAction(IChannelRegistry channels, IFeatureService features)
-    : SwitchActionBase(channels, "feature", "feature", PipelineActionFieldKind.Feature)
+    : SwitchActionBase(channels)
 {
     public override string ActionType => "switch_feature";
+    protected override string Noun => "feature";
+    protected override string TargetField => "feature";
+    protected override PipelineActionFieldKind TargetKind => PipelineActionFieldKind.Feature;
 
     protected override async Task<Result<SwitchReading>> ReadAsync(
         Guid channel,

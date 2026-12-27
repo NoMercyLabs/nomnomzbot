@@ -27,15 +27,7 @@ public sealed record SwitchReading(string Name, bool IsOn);
 /// of the main channel, also when the run started in a linked Kick or YouTube chat.
 /// </summary>
 /// <param name="channels">Finds the main channel of the run.</param>
-/// <param name="noun">What the step switches, in the words of its messages ("timer").</param>
-/// <param name="targetField">The parameter that names the thing to switch.</param>
-/// <param name="targetKind">The picker of that parameter.</param>
-public abstract class SwitchActionBase(
-    IChannelRegistry channels,
-    string noun,
-    string targetField,
-    PipelineActionFieldKind targetKind
-) : ICommandAction
+public abstract class SwitchActionBase(IChannelRegistry channels) : ICommandAction
 {
     private const string NameVariable = "switch.name";
     private const string StateVariable = "switch.state";
@@ -47,6 +39,17 @@ public abstract class SwitchActionBase(
 
     public abstract string ActionType { get; }
 
+    // Properties and not constructor arguments: the script typings read the fields of a step that was never built.
+
+    /// <summary>What the step switches, in the words of its messages ("timer").</summary>
+    protected abstract string Noun { get; }
+
+    /// <summary>The parameter that names the thing to switch.</summary>
+    protected abstract string TargetField { get; }
+
+    /// <summary>The picker of that parameter.</summary>
+    protected abstract PipelineActionFieldKind TargetKind { get; }
+
     public LocalizedText Category => new("pipeline.category.switches");
 
     public LocalizedText Description => new($"pipeline.{ActionType}.description");
@@ -56,10 +59,10 @@ public abstract class SwitchActionBase(
     public IReadOnlyList<PipelineActionFieldDescriptor> Fields =>
         [
             new(
-                targetField,
-                targetKind,
+                TargetField,
+                TargetKind,
                 Required: true,
-                Description: new($"pipeline.{ActionType}.{targetField}.help")
+                Description: new($"pipeline.{ActionType}.{TargetField}.help")
             ),
             new(
                 "state",
@@ -75,14 +78,14 @@ public abstract class SwitchActionBase(
         ActionDefinition action
     )
     {
-        string target = (action.GetString(targetField) ?? string.Empty).Trim();
+        string target = (action.GetString(TargetField) ?? string.Empty).Trim();
         if (target.Length == 0)
-            return ActionResult.Failure($"This step has no {noun} yet. Choose one in the step.");
+            return ActionResult.Failure($"This step has no {Noun} yet. Choose one in the step.");
 
         string state = (action.GetString("state") ?? string.Empty).Trim().ToLowerInvariant();
         if (!States.Contains(state))
             return ActionResult.Failure(
-                $"This step does not say what to do with the {noun}. Choose on, off or toggle in the step."
+                $"This step does not say what to do with the {Noun}. Choose on, off or toggle in the step."
             );
 
         Guid channel = PipelineConfigChannel.Of(channels, ctx);
@@ -107,7 +110,7 @@ public abstract class SwitchActionBase(
         string now = wanted ? On : Off;
         ctx.Variables[NameVariable] = current.Name;
         ctx.Variables[StateVariable] = now;
-        return ActionResult.Success($"{noun} '{current.Name}' is {now}");
+        return ActionResult.Success($"{Noun} '{current.Name}' is {now}");
     }
 
     /// <summary>Finds the thing to switch in <paramref name="channel"/>.</summary>
@@ -133,11 +136,11 @@ public abstract class SwitchActionBase(
         result.ErrorCode switch
         {
             "NOT_FOUND" => ActionResult.Failure(
-                $"The {noun} of this step no longer exists. Choose another one in the step.",
+                $"The {Noun} of this step no longer exists. Choose another one in the step.",
                 result.ErrorCode
             ),
             _ => ActionResult.Failure(
-                result.ErrorMessage ?? $"The {noun} could not be switched.",
+                result.ErrorMessage ?? $"The {Noun} could not be switched.",
                 result.ErrorCode
             ),
         };

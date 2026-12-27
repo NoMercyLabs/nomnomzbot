@@ -14,15 +14,6 @@ namespace NomNomzBot.Api.Tests.Capability;
 /// <summary>The plan rows that add missing pipeline steps. The number is the WP-DOC number.</summary>
 public enum StepPlanRow
 {
-    /// <summary>WP-DOC-205: polls, predictions, ads, clips, markers, canceling a raid.</summary>
-    LiveTools = 205,
-
-    /// <summary>WP-DOC-206: unban, chat modes, shield, lockdown, moderators, VIPs, blocked terms.</summary>
-    Moderation = 206,
-
-    /// <summary>WP-DOC-207: speech playback, rewards, on and off switches, the order of the song queue.</summary>
-    SpeechRewardsSwitches = 207,
-
     /// <summary>WP-DOC-208: everything that is left.</summary>
     Rest = 208,
 }

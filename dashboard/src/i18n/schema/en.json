@@ -1899,6 +1899,9 @@
     "cancel_live_game": {
       "description": "Cancel the currently running live game"
     },
+    "cancel_raid": {
+      "description": "Cancel a raid that has not left yet"
+    },
     "category": {
       "billing": "Billing",
       "chat": "Chat",
@@ -1919,6 +1922,7 @@
       "rewards": "Rewards",
       "sound": "Sound",
       "stream": "Stream",
+      "switches": "Switches",
       "tts": "Text-to-Speech",
       "viewer_data": "Viewer Data",
       "vts": "VTube Studio",
@@ -1934,6 +1938,9 @@
         "help": "The variable name the viewer's currency balance is stored in, for later steps to read (e.g. {'{'}balance{'}'})."
       }
     },
+    "clear_chat": {
+      "description": "Remove every message from your Twitch chat"
+    },
     "clear_viewer_data": {
       "description": "Clear a stored value for every viewer in the channel",
       "key": {
@@ -1942,6 +1949,15 @@
     },
     "continue": {
       "description": "Skip to the next iteration of the enclosing loop"
+    },
+    "create_clip": {
+      "description": "Clip the last moments of your Twitch stream and pass on the link"
+    },
+    "create_marker": {
+      "description": "Mark this moment in the stream, to find it back in the saved video",
+      "note": {
+        "help": "A short note for the marker, at most 140 characters. Leave blank for a marker without a note."
+      }
     },
     "deduct_currency": {
       "amount": {
@@ -1962,6 +1978,27 @@
       "description": "Draw a winner from an open giveaway",
       "giveaway_id": {
         "help": "Which giveaway to draw a winner from. Blank uses the channel's currently active giveaway."
+      }
+    },
+    "end_chat_poll": {
+      "description": "End the chat poll and pass on the result"
+    },
+    "end_lockdown": {
+      "description": "End the lockdown and put your chat settings back"
+    },
+    "end_poll": {
+      "description": "End the running poll now and give its result to the next steps",
+      "hide_result": {
+        "help": "Turn on to take the poll off the channel at once. Leave off to show viewers the result."
+      }
+    },
+    "end_prediction": {
+      "description": "Pay out, cancel or lock the open prediction",
+      "result": {
+        "help": "A payout cannot be undone. Cancel gives every viewer their points back. Lock stops new points and keeps the prediction open."
+      },
+      "winner": {
+        "help": "The name or the number of the outcome that won. Needed to pay out. When it matches no outcome, the step fails and nobody is paid."
       }
     },
     "enter_giveaway": {
@@ -2440,6 +2477,24 @@
         "help": "The value this pipeline hands back to whatever called it (available as {'{'}call.result{'}'} to the caller)."
       }
     },
+    "reward_update": {
+      "cost": {
+        "help": "The new price in channel points, from 1. Leave blank to keep the price."
+      },
+      "description": "Switch a channel point reward on or off, pause it, or change its price",
+      "reward": {
+        "help": "The reward to change. Only a reward the bot made can be changed. Take control of another one on the Rewards page first."
+      },
+      "state": {
+        "help": "Off hides the reward from viewers. Paused keeps it in the list, but nobody can redeem it until it is resumed. Leave blank to change only the price."
+      }
+    },
+    "run_ad": {
+      "description": "Run an ad on your Twitch channel",
+      "length_seconds": {
+        "help": "How long the ad runs. You have to choose, so an unfinished step never starts an ad. Twitch may run a shorter one."
+      }
+    },
     "run_code": {
       "code_script_id": {
         "help": "The saved code script to run."
@@ -2572,6 +2627,30 @@
         "help": "Who gets the whisper: a Twitch login, an {'@'}mention or a Twitch user id. Supports template variables. Use {'{'}user.name{'}'} to whisper the person who triggered this."
       }
     },
+    "set_blocked_term": {
+      "change": {
+        "help": "Add blocks the word. Remove allows it again."
+      },
+      "description": "Add a word to Twitch's blocked terms, or remove it",
+      "term": {
+        "help": "The word or phrase that Twitch blocks in your chat. The step does nothing when it is empty."
+      }
+    },
+    "set_chat_mode": {
+      "description": "Turn slow mode, followers only, subscribers only or emotes only on or off in your Twitch chat",
+      "follow_minutes": {
+        "help": "Only for followers only: how long somebody must follow before they can chat, from 0 to 129600 minutes (3 months). Blank lets every follower chat."
+      },
+      "mode": {
+        "help": "The chat mode to change. The other modes stay as they are."
+      },
+      "slow_seconds": {
+        "help": "Only for slow mode: how long a viewer waits between two messages, from 3 to 120 seconds. Blank uses Twitch's own default."
+      },
+      "state": {
+        "help": "Turn the mode on or off."
+      }
+    },
     "set_counter": {
       "description": "Set a named counter to a fixed value",
       "key": {
@@ -2581,6 +2660,15 @@
         "help": "The exact value to set the counter to, replacing whatever it held before."
       }
     },
+    "set_moderator": {
+      "description": "Make a viewer a moderator, or take the role away",
+      "state": {
+        "help": "On makes the viewer a moderator. Off takes the role away."
+      },
+      "user_id": {
+        "help": "The viewer who gets or loses the moderator role. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command. You and the bot cannot be chosen."
+      }
+    },
     "set_pronoun": {
       "description": "Set a viewer's pronouns",
       "pronoun": {
@@ -2588,6 +2676,12 @@
       },
       "username": {
         "help": "The viewer whose pronouns are being set."
+      }
+    },
+    "set_shield_mode": {
+      "description": "Turn Twitch's Shield Mode on or off",
+      "state": {
+        "help": "On uses the Shield Mode settings you chose on Twitch, for everyone in chat, until you turn it off."
       }
     },
     "set_stream_info": {
@@ -2633,6 +2727,15 @@
       },
       "value": {
         "help": "The value stored for this viewer. Supports template variables (e.g. {'{'}user.name{'}'})."
+      }
+    },
+    "set_vip": {
+      "description": "Make a viewer a VIP on Twitch, or take the role away",
+      "state": {
+        "help": "On makes the viewer a VIP. Off takes the role away."
+      },
+      "user_id": {
+        "help": "The viewer who gets or loses the VIP role. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command. You and the bot cannot be chosen."
       }
     },
     "shoutout": {
@@ -2699,6 +2802,9 @@
     "show_raid_recap": {
       "description": "Show the stream recap on the raid recap widget"
     },
+    "snooze_ad": {
+      "description": "Move the next scheduled Twitch ad back by 5 minutes"
+    },
     "song_ban": {
       "description": "Block the currently playing track from requests and skip it",
       "reason": {
@@ -2714,11 +2820,26 @@
     "song_current": {
       "description": "Show the currently playing track"
     },
+    "song_move": {
+      "description": "Move a song to another place in the song queue",
+      "position": {
+        "help": "The new number of the song in the queue. 1 plays next. A number past the end puts the song last."
+      },
+      "song": {
+        "help": "The song code, or the number !queue shows. Supports template variables (e.g. {'{'}args.1{'}'})."
+      }
+    },
     "song_pause": {
       "description": "Pause music playback"
     },
     "song_previous": {
       "description": "Jump back to the previous track"
+    },
+    "song_promote": {
+      "description": "Make a song in the queue the next one to play",
+      "song": {
+        "help": "The song code, or the number !queue shows. Supports template variables (e.g. {'{'}args.1{'}'})."
+      }
     },
     "song_queue": {
       "description": "Show the current song request queue",
@@ -2742,6 +2863,12 @@
       "description": "Queue a viewer’s most-requested song",
       "user_id": {
         "help": "Whose request history to read. Leave empty for the viewer who triggered this."
+      }
+    },
+    "song_restore": {
+      "description": "Put songs back that were taken out of the queue in the last two minutes",
+      "song": {
+        "help": "The code of one removed song. Blank puts back everything the last removal took out, for example all songs of a cleared viewer. A paid song that was refunded comes back free, so let only moderators use this step."
       }
     },
     "song_resume": {
@@ -2777,10 +2904,61 @@
         "help": "The words or emoji to show. Only the run-across effect uses it. Template variables work here."
       }
     },
+    "start_chat_poll": {
+      "description": "Start a poll that viewers answer by typing a number in chat",
+      "duration_seconds": {
+        "help": "How many seconds viewers can vote, up to 86400 (one day). Leave blank to keep the poll open until you end it."
+      },
+      "options": {
+        "help": "The answers, from 2 to 10. Viewers vote by typing the number of an answer in chat. An answer such as {'{'}args.4{'}'} is left out when the viewer did not type that word."
+      },
+      "question": {
+        "help": "What you ask your viewers, up to 200 characters. Supports template variables (e.g. {'{'}args{'}'})."
+      },
+      "skip_announcement": {
+        "help": "Starts the poll without a chat message. Tell your viewers how to vote in another way."
+      }
+    },
     "start_live_game": {
       "description": "Start a live interactive game for viewers",
       "game_type": {
         "help": "Which live game to start."
+      }
+    },
+    "start_lockdown": {
+      "controls": {
+        "help": "What to tighten. Choose at least one. Each setting goes back to how it was when the lockdown ends."
+      },
+      "description": "Tighten your Twitch chat for a while, and keep alerts quiet until it ends",
+      "reason": {
+        "help": "Why you start the lockdown. It is kept in the log, and the step does nothing without it. For a command, a fixed text such as \"Raid\" works best."
+      }
+    },
+    "start_poll": {
+      "choices": {
+        "help": "Two to five answers, each at most 25 characters. An answer that stays empty is left out."
+      },
+      "description": "Start a Twitch poll. Add Wait for event with \"Poll ends\" after it to use the result.",
+      "duration_seconds": {
+        "help": "How long people can vote, from 15 to 1800 seconds. Leave blank for 2 minutes."
+      },
+      "points_per_vote": {
+        "help": "How many channel points an extra vote costs. Leave blank to allow no extra votes."
+      },
+      "title": {
+        "help": "The question of the poll, at most 60 characters."
+      }
+    },
+    "start_prediction": {
+      "description": "Start a Twitch prediction. It stays open until you pick the winner or cancel it, for example with End prediction.",
+      "outcomes": {
+        "help": "Two to ten outcomes, each at most 25 characters. An outcome that stays empty is left out."
+      },
+      "title": {
+        "help": "The question of the prediction, at most 45 characters."
+      },
+      "window_seconds": {
+        "help": "How long viewers can put in points, from 1 to 1800 seconds. Leave blank for 2 minutes."
       }
     },
     "start_raid": {
@@ -2813,6 +2991,51 @@
         "help": "The media URL submitted for review. Supports template variables (e.g. {'{'}args.1{'}'})."
       }
     },
+    "switch_builtin": {
+      "builtin": {
+        "help": "The built-in command to switch. One that a timer, reward or trigger still uses cannot go off."
+      },
+      "description": "Switch a built-in command on or off",
+      "state": {
+        "help": "On, off, or the other way: on becomes off, and off becomes on."
+      }
+    },
+    "switch_chat_trigger": {
+      "description": "Switch a chat trigger on or off",
+      "state": {
+        "help": "On, off, or the other way: on becomes off, and off becomes on."
+      },
+      "trigger": {
+        "help": "The chat trigger to switch."
+      }
+    },
+    "switch_command": {
+      "command": {
+        "help": "The command to switch. A command that a timer, reward or trigger still uses cannot go off."
+      },
+      "description": "Switch one of your commands on or off",
+      "state": {
+        "help": "On, off, or the other way: on becomes off, and off becomes on."
+      }
+    },
+    "switch_feature": {
+      "description": "Switch an optional part of the bot on or off",
+      "feature": {
+        "help": "The part of the bot to switch, such as an emote set or link previews."
+      },
+      "state": {
+        "help": "On, off, or the other way: on becomes off, and off becomes on."
+      }
+    },
+    "switch_timer": {
+      "description": "Switch a timer on or off",
+      "state": {
+        "help": "On, off, or the other way: on becomes off, and off becomes on."
+      },
+      "timer": {
+        "help": "The timer to switch."
+      }
+    },
     "timeout": {
       "description": "Time out a viewer in chat",
       "duration": {
@@ -2830,6 +3053,12 @@
       "target_variable": {
         "help": "The variable holding the target viewer's platform user id. Blank clears the voice of the user who triggered this pipeline."
       }
+    },
+    "tts_playback": {
+      "command": {
+        "help": "Pause holds all speech until Resume. Skip stops the line that plays now. Clear also drops every line that waits, and gives the points of paid lines that did not play back. The TTS Caption page must be open in OBS."
+      },
+      "description": "Pause, resume, skip or clear the speech on stream"
     },
     "tts_set_voice": {
       "description": "Assign a viewer's TTS voice",
@@ -2856,6 +3085,12 @@
       },
       "voice": {
         "help": "The TTS voice to use. Leave blank to use the channel's default voice."
+      }
+    },
+    "unban": {
+      "description": "Lift the ban or timeout of a viewer",
+      "user_id": {
+        "help": "The viewer who may chat again. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command."
       }
     },
     "unpermit": {
@@ -3076,6 +3311,7 @@
       "poll_choices": "Every poll choice, separated by commas",
       "poll_duration": "How long the poll runs, as text (e.g. \"5 minutes\")",
       "poll_id": "The poll ID",
+      "poll_outcome": "How the vote went: winner, tie or no_votes",
       "poll_results": "Every choice with its votes and share, separated by {'|'}",
       "poll_status": "How the poll ended (completed, terminated or archived)",
       "poll_title": "The poll question",
@@ -4140,6 +4376,7 @@
     "ban": "Ban",
     "break": "Break out of the loop",
     "cancel_live_game": "Cancel live game",
+    "cancel_raid": "Cancel raid",
     "case_add": "Add case",
     "case_add_title": "Add case",
     "case_default_label": "Default (catch-all)",
@@ -4148,11 +4385,18 @@
     "case_operator_label": "Operator",
     "case_weight_label": "Weight",
     "check_balance": "Check balance",
+    "clear_chat": "Clear chat",
     "clear_viewer_data": "Clear viewer data",
     "continue": "Skip to the next round",
+    "create_clip": "Create clip",
+    "create_marker": "Set stream marker",
     "deduct_currency": "Deduct currency",
     "delete_message": "Delete message",
     "draw_giveaway": "Draw giveaway winner",
+    "end_chat_poll": "End chat poll",
+    "end_lockdown": "End lockdown",
+    "end_poll": "End poll",
+    "end_prediction": "End prediction",
     "enter_giveaway": "Enter giveaway",
     "grant_currency": "Grant currency",
     "if_title": "Add If / Else block",
@@ -4242,6 +4486,8 @@
     "redemption_refund": "Refund redemption",
     "require_tier": "Require tier",
     "return_value": "Return a value",
+    "reward_update": "Change reward",
+    "run_ad": "Run an ad",
     "run_code": "Run script",
     "run_pipeline": "Run pipeline",
     "scene_release": "Release scene",
@@ -4253,41 +4499,61 @@
     "send_reply": "Send reply",
     "send_webhook": "Send webhook",
     "send_whisper": "Send whisper",
+    "set_blocked_term": "Set blocked term",
+    "set_chat_mode": "Set chat mode",
     "set_counter": "Set counter",
+    "set_moderator": "Give or take moderator",
     "set_pronoun": "Set pronoun",
+    "set_shield_mode": "Set Shield Mode",
     "set_stream_info": "Set stream info",
     "set_variable": "Set variable",
     "set_viewer_data": "Set viewer data",
+    "set_vip": "Give or take VIP",
     "shoutout": "Shoutout",
     "show_media": "Show media",
+    "snooze_ad": "Snooze next ad",
     "song_ban": "Ban song",
     "song_clear_requester": "Clear a viewer's song requests",
     "song_current": "Now playing",
+    "song_move": "Move a queued song",
     "song_pause": "Pause song",
     "song_previous": "Previous song",
+    "song_promote": "Play a queued song next",
     "song_queue": "Song queue",
     "song_queue_close": "Close song queue",
     "song_queue_open": "Open song queue",
     "song_request": "Request song",
     "song_request_favorite": "Request a favorite song",
+    "song_restore": "Put removed songs back",
     "song_resume": "Resume song",
     "song_skip": "Skip song",
     "song_volume": "Set song volume",
     "song_wrong": "Wrong song (remove own)",
     "stage_effect": "Stage effect",
+    "start_chat_poll": "Start chat poll",
     "start_live_game": "Start live game",
+    "start_lockdown": "Start lockdown",
+    "start_poll": "Start poll",
+    "start_prediction": "Start prediction",
     "start_raid": "Start raid",
     "stop": "Stop",
     "stop_sound": "Stop sound",
     "submit_media": "Submit media",
+    "switch_builtin": "Switch built-in command",
+    "switch_chat_trigger": "Switch chat trigger",
+    "switch_command": "Switch command",
     "switch_edit_title": "Edit Switch value",
+    "switch_feature": "Switch feature",
+    "switch_timer": "Switch timer",
     "switch_title": "Add Switch block",
     "switch_value_label": "Switch value",
     "timeout": "Time out",
     "try_summary": "Try / Catch",
     "tts_clear_voice": "TTS: clear viewer voice",
+    "tts_playback": "TTS: pause, skip or clear",
     "tts_set_voice": "TTS: set viewer voice",
     "tts_synthesize": "TTS: make audio",
+    "unban": "Unban",
     "unpermit": "Take back individual permission",
     "unwhitelist": "Remove from allow list",
     "user_role": "User role",
@@ -4313,17 +4579,23 @@
     "art_mesh_tag": "Art mesh tag",
     "asset": "Uploaded file",
     "bet_amount": "Bet amount",
+    "builtin": "Built-in command",
     "category": "Category",
+    "change": "Add or remove",
+    "choices": "Choices",
     "clip": "Clip",
     "code_script_id": "Script ID",
     "color_a": "Alpha",
     "color_b": "Blue",
     "color_g": "Green",
     "color_r": "Red",
+    "command": "Command",
     "compare_left": "Left value (e.g. {'{'}user{'}'})",
     "compare_operator": "How to compare",
     "compare_right": "Right value",
+    "controls": "Room settings",
     "cooldown_minutes": "Cooldown (minutes)",
+    "cost": "Price in points",
     "data": "Data (JSON)",
     "dedupe_key": "Dedup key",
     "delay_seconds": "Delay (seconds)",
@@ -4337,20 +4609,24 @@
     "event_type": "Event type",
     "execution": "Execution mode",
     "expression": "Expression",
+    "feature": "Feature",
     "filter": "Filter",
     "fit": "Fit",
+    "follow_minutes": "Minutes a viewer must follow",
     "game_type": "Game type",
     "giveaway_id": "Giveaway ID",
     "global_cooldown_minutes": "Channel-wide cooldown (minutes)",
     "halt_on_failure": "Halt on failure",
     "handle": "Handle",
     "height": "Height",
+    "hide_result": "Hide the result",
     "hotkey": "Hotkey",
     "hotkey_name": "Hotkey name",
     "image_format": "Image format",
     "input": "Input",
     "jar_id": "Jar ID",
     "key": "Key",
+    "length_seconds": "Length",
     "list": "Random response",
     "message": "Message",
     "message_id": "Message ID",
@@ -4363,38 +4639,53 @@
     "move_y": "Y",
     "muted": "Muted",
     "named_args": "Arguments by name",
+    "note": "Note",
+    "options": "Answers",
+    "outcomes": "Outcomes",
     "payload_json": "Payload (JSON)",
     "percent": "Percent",
     "pick_variable": "Store pick in variable (optional)",
     "pipeline": "Pipeline",
     "playlist_id": "Playlist ID",
+    "points_per_vote": "Channel points per extra vote",
+    "position": "New place",
     "positionSeconds": "Position (seconds)",
     "priority": "Priority",
     "query": "Query",
+    "question": "Question",
     "quote_number": "Quote number",
     "reason": "Reason",
     "relative": "Relative",
     "request_data": "Request data (JSON)",
     "request_type": "Request type",
     "requests": "Requests (JSON array)",
+    "result": "What to do",
+    "reward": "Reward",
     "role_or_capability": "Role or capability",
     "rotation": "Rotation",
     "scene": "Scene",
     "set_var": "Store in variable",
     "size": "Size",
+    "skip_announcement": "Do not announce in chat",
+    "slow_seconds": "Seconds between messages",
+    "song": "Song",
     "song_queue_max": "Max songs to show",
     "source": "Source",
+    "state": "State",
     "studio": "Studio transition",
     "tags": "Tags",
     "target": "Target",
     "target_variable": "Target variable",
     "template": "Message template",
+    "term": "Word or phrase",
     "text": "Text to read (e.g. {'{'}args{'}'})",
     "time_seconds": "Time (seconds)",
+    "timer": "Timer",
     "title": "Title",
     "toggle": "Toggle",
     "track_uri": "Track URI (optional)",
     "transition": "Transition",
+    "trigger": "Chat trigger",
     "trigger_type": "Trigger type",
     "tts": "Read out loud",
     "urls": "Links",
@@ -4413,25 +4704,56 @@
     "wait_seconds": "Wait (seconds)",
     "widget_id": "Widget",
     "width": "Width",
+    "window_seconds": "Time to predict (seconds)",
+    "winner": "Winner",
     "x": "X position",
     "y": "Y position"
   },
   "pipelineOption": {
+    "30": "30 seconds",
+    "60": "60 seconds",
+    "90": "90 seconds",
+    "120": "2 minutes",
+    "150": "2 minutes 30 seconds",
+    "180": "3 minutes",
     "DebatedSocialIssuesAndPolitics": "Politics and sensitive social issues",
     "DrugsIntoxication": "Drugs or alcohol",
+    "FollowersOnly": "Followers only",
     "Gambling": "Gambling",
     "ProfanityVulgarity": "Strong language",
     "SexualThemes": "Sexual themes",
+    "ShieldMode": "Shield Mode",
+    "SlowMode": "Slow mode",
+    "StrictAutoMod": "Strict AutoMod",
+    "SubscribersOnly": "Subscribers only",
+    "UniqueChat": "Unique messages only",
     "ViolentGraphic": "Violent or graphic scenes",
+    "add": "Add",
+    "cancel": "Cancel and give the points back",
+    "clear": "Clear",
     "contain": "Whole picture",
     "context": "Playlist or album",
     "cover": "Fill and crop",
+    "emotes": "Emotes only",
     "fade": "Fade",
     "fill": "Stretch",
+    "followers": "Followers only",
+    "lock": "Lock: no new points",
     "none": "None",
     "off": "Off",
+    "on": "On",
+    "pause": "Pause",
+    "paused": "Paused",
     "pop": "Pop",
+    "remove": "Remove",
+    "resolve": "Pay out the winner",
+    "resume": "Resume",
+    "resumed": "Resumed",
+    "skip": "Skip",
     "slide_up": "Slide up",
+    "slow": "Slow mode",
+    "subscribers": "Subscribers only",
+    "toggle": "The other way",
     "track": "This song"
   }
 }

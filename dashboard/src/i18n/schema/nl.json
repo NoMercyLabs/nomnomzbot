@@ -1899,6 +1899,9 @@
     "cancel_live_game": {
       "description": "Annuleer het momenteel lopende live spel"
     },
+    "cancel_raid": {
+      "description": "Annuleer een raid die nog niet is vertrokken"
+    },
     "category": {
       "billing": "Facturering",
       "chat": "Chat",
@@ -1919,6 +1922,7 @@
       "rewards": "Beloningen",
       "sound": "Geluid",
       "stream": "Stream",
+      "switches": "Schakelaars",
       "tts": "Tekst-naar-spraak",
       "viewer_data": "Kijkersgegevens",
       "vts": "VTube Studio",
@@ -1934,6 +1938,9 @@
         "help": "De variabelenaam waarin het valutasaldo van de kijker wordt opgeslagen, zodat latere stappen deze kunnen lezen (bijv. {'{'}balance{'}'})."
       }
     },
+    "clear_chat": {
+      "description": "Verwijder alle berichten uit je Twitch-chat"
+    },
     "clear_viewer_data": {
       "description": "Wis een opgeslagen waarde voor alle kijkers in het kanaal",
       "key": {
@@ -1942,6 +1949,15 @@
     },
     "continue": {
       "description": "Ga door naar de volgende iteratie van de omsluitende lus"
+    },
+    "create_clip": {
+      "description": "Maak een clip van de laatste momenten van je Twitch-stream en geef de link door"
+    },
+    "create_marker": {
+      "description": "Markeer dit moment in de stream, om het terug te vinden in de opgeslagen video",
+      "note": {
+        "help": "Een korte notitie bij de markering, hooguit 140 tekens. Leeg laten voor een markering zonder notitie."
+      }
     },
     "deduct_currency": {
       "amount": {
@@ -1962,6 +1978,27 @@
       "description": "Trek een winnaar uit een open weggeefactie",
       "giveaway_id": {
         "help": "Van welke giveaway een winnaar wordt getrokken. Leeg gebruikt de momenteel actieve giveaway van het kanaal."
+      }
+    },
+    "end_chat_poll": {
+      "description": "Beëindig de chatpoll en geef de uitslag door"
+    },
+    "end_lockdown": {
+      "description": "Stop de lockdown en zet je chatinstellingen terug"
+    },
+    "end_poll": {
+      "description": "Beëindig de lopende poll nu en geef de uitslag aan de volgende stappen",
+      "hide_result": {
+        "help": "Zet aan om de poll meteen van het kanaal te halen. Laat uit om kijkers de uitslag te tonen."
+      }
+    },
+    "end_prediction": {
+      "description": "Betaal de open voorspelling uit, annuleer of vergrendel die",
+      "result": {
+        "help": "Uitbetalen kan niet ongedaan worden gemaakt. Annuleren geeft elke kijker de punten terug. Vergrendelen stopt nieuwe punten en houdt de voorspelling open."
+      },
+      "winner": {
+        "help": "De naam of het nummer van de uitkomst die won. Nodig om uit te betalen. Past die bij geen uitkomst, dan mislukt de stap en krijgt niemand punten."
       }
     },
     "enter_giveaway": {
@@ -2440,6 +2477,24 @@
         "help": "De waarde die deze pipeline teruggeeft aan wat hem heeft aangeroepen (beschikbaar als {'{'}call.result{'}'} voor de aanroeper)."
       }
     },
+    "reward_update": {
+      "cost": {
+        "help": "De nieuwe prijs in kanaalpunten, vanaf 1. Laat leeg om de prijs te houden."
+      },
+      "description": "Zet een kanaalpuntenbeloning aan of uit, pauzeer die, of verander de prijs",
+      "reward": {
+        "help": "De beloning die verandert. Alleen een beloning die de bot heeft gemaakt kan veranderen. Neem een andere eerst over op de pagina Beloningen."
+      },
+      "state": {
+        "help": "Uit verbergt de beloning voor kijkers. Gepauzeerd laat die in de lijst staan, maar niemand kan inwisselen tot de beloning is hervat. Laat leeg om alleen de prijs te veranderen."
+      }
+    },
+    "run_ad": {
+      "description": "Start een advertentie op je Twitch-kanaal",
+      "length_seconds": {
+        "help": "Hoe lang de advertentie duurt. Je moet kiezen, zodat een stap die niet af is nooit een advertentie start. Twitch kan een kortere tonen."
+      }
+    },
     "run_code": {
       "code_script_id": {
         "help": "Het opgeslagen codescript dat wordt uitgevoerd."
@@ -2572,6 +2627,30 @@
         "help": "Wie de fluistering krijgt: een Twitch-login, een {'@'}vermelding of een Twitch-gebruikers-id. Ondersteunt sjabloonvariabelen. Gebruik {'{'}user.name{'}'} om de persoon te fluisteren die dit heeft gestart."
       }
     },
+    "set_blocked_term": {
+      "change": {
+        "help": "Toevoegen blokkeert het woord. Verwijderen staat het weer toe."
+      },
+      "description": "Voeg een woord toe aan de geblokkeerde termen van Twitch, of verwijder het",
+      "term": {
+        "help": "Het woord of de zin die Twitch in je chat blokkeert. Leeg doet de stap niets."
+      }
+    },
+    "set_chat_mode": {
+      "description": "Zet langzame modus, alleen volgers, alleen abonnees of alleen emotes aan of uit in je Twitch-chat",
+      "follow_minutes": {
+        "help": "Alleen voor alleen volgers: hoe lang iemand moet volgen om te kunnen chatten, van 0 tot 129600 minuten (3 maanden). Leeg laat elke volger chatten."
+      },
+      "mode": {
+        "help": "De chatmodus die verandert. De andere modi blijven zoals ze zijn."
+      },
+      "slow_seconds": {
+        "help": "Alleen voor de langzame modus: hoe lang een kijker wacht tussen twee berichten, van 3 tot 120 seconden. Leeg gebruikt de standaard van Twitch."
+      },
+      "state": {
+        "help": "Zet de modus aan of uit."
+      }
+    },
     "set_counter": {
       "description": "Zet een benoemde teller op een vaste waarde",
       "key": {
@@ -2581,6 +2660,15 @@
         "help": "De exacte waarde waarop de teller wordt ingesteld, ter vervanging van de vorige waarde."
       }
     },
+    "set_moderator": {
+      "description": "Maak een kijker moderator, of neem de rol af",
+      "state": {
+        "help": "Aan maakt de kijker moderator. Uit neemt de rol af."
+      },
+      "user_id": {
+        "help": "De kijker die de moderatorrol krijgt of verliest. Kies een kijker, of gebruik {'{'}args.1{'}'} voor de naam die achter het commando is getypt. Jijzelf en de bot kunnen niet worden gekozen."
+      }
+    },
     "set_pronoun": {
       "description": "Stel de voornaamwoorden van een kijker in",
       "pronoun": {
@@ -2588,6 +2676,12 @@
       },
       "username": {
         "help": "De kijker van wie de voornaamwoorden worden ingesteld."
+      }
+    },
+    "set_shield_mode": {
+      "description": "Zet Shield Mode van Twitch aan of uit",
+      "state": {
+        "help": "Aan gebruikt de Shield Mode-instellingen die je op Twitch koos, voor iedereen in de chat, tot je het uitzet."
       }
     },
     "set_stream_info": {
@@ -2633,6 +2727,15 @@
       },
       "value": {
         "help": "De waarde die voor deze kijker wordt opgeslagen. Ondersteunt sjabloonvariabelen (bijv. {'{'}user.name{'}'})."
+      }
+    },
+    "set_vip": {
+      "description": "Maak een kijker VIP op Twitch, of neem de rol af",
+      "state": {
+        "help": "Aan maakt de kijker VIP. Uit neemt de rol af."
+      },
+      "user_id": {
+        "help": "De kijker die de VIP-rol krijgt of verliest. Kies een kijker, of gebruik {'{'}args.1{'}'} voor de naam die achter het commando is getypt. Jijzelf en de bot kunnen niet worden gekozen."
       }
     },
     "shoutout": {
@@ -2699,6 +2802,9 @@
     "show_raid_recap": {
       "description": "Toon het streamoverzicht op de raid-recap-widget"
     },
+    "snooze_ad": {
+      "description": "Stel de volgende geplande Twitch-advertentie 5 minuten uit"
+    },
     "song_ban": {
       "description": "Blokkeer het nu afgespeelde nummer voor verzoeken en sla het over",
       "reason": {
@@ -2714,11 +2820,26 @@
     "song_current": {
       "description": "Toon het nu afgespeelde nummer"
     },
+    "song_move": {
+      "description": "Verplaats een nummer naar een andere plek in de wachtrij",
+      "position": {
+        "help": "De nieuwe plek van het nummer in de wachtrij. 1 speelt als volgende. Een getal voorbij het einde zet het nummer achteraan."
+      },
+      "song": {
+        "help": "De code van het nummer, of het getal dat !queue toont. Ondersteunt sjabloonvariabelen (bijv. {'{'}args.1{'}'})."
+      }
+    },
     "song_pause": {
       "description": "Pauzeer het afspelen van muziek"
     },
     "song_previous": {
       "description": "Spring terug naar het vorige nummer"
+    },
+    "song_promote": {
+      "description": "Laat een nummer uit de wachtrij als volgende spelen",
+      "song": {
+        "help": "De code van het nummer, of het getal dat !queue toont. Ondersteunt sjabloonvariabelen (bijv. {'{'}args.1{'}'})."
+      }
     },
     "song_queue": {
       "description": "Toon de huidige wachtrij van nummerverzoeken",
@@ -2742,6 +2863,12 @@
       "description": "Zet het meest aangevraagde nummer van een kijker in de wachtrij",
       "user_id": {
         "help": "Van wie de aanvraaggeschiedenis wordt gelezen. Laat leeg voor de kijker die dit activeerde."
+      }
+    },
+    "song_restore": {
+      "description": "Zet nummers terug die in de laatste twee minuten uit de wachtrij zijn gehaald",
+      "song": {
+        "help": "De code van één verwijderd nummer. Leeg zet alles terug wat de laatste verwijdering weghaalde, bijvoorbeeld alle nummers van een gewiste kijker. Een betaald nummer waarvan de punten zijn teruggegeven komt gratis terug, dus laat alleen moderators deze stap gebruiken."
       }
     },
     "song_resume": {
@@ -2777,10 +2904,61 @@
         "help": "De woorden of emoji die getoond worden. Alleen het effect over het scherm rennen gebruikt dit. Sjabloonvariabelen werken hier."
       }
     },
+    "start_chat_poll": {
+      "description": "Start een poll waarop kijkers stemmen door een nummer in de chat te typen",
+      "duration_seconds": {
+        "help": "Hoeveel seconden kijkers kunnen stemmen, maximaal 86400 (een dag). Laat leeg om de poll open te houden tot je hem beëindigt."
+      },
+      "options": {
+        "help": "De antwoorden, van 2 tot 10. Kijkers stemmen door het nummer van een antwoord in de chat te typen. Een antwoord zoals {'{'}args.4{'}'} valt weg als de kijker dat woord niet typte."
+      },
+      "question": {
+        "help": "Wat je je kijkers vraagt, maximaal 200 tekens. Ondersteunt sjabloonvariabelen (bijv. {'{'}args{'}'})."
+      },
+      "skip_announcement": {
+        "help": "Start de poll zonder chatbericht. Vertel je kijkers dan op een andere manier hoe ze stemmen."
+      }
+    },
     "start_live_game": {
       "description": "Start een live interactief spel voor kijkers",
       "game_type": {
         "help": "Welk live spel wordt gestart."
+      }
+    },
+    "start_lockdown": {
+      "controls": {
+        "help": "Wat er strenger wordt. Kies er minstens één. Elke instelling gaat terug naar hoe hij was als de lockdown stopt."
+      },
+      "description": "Maak je Twitch-chat een tijdje strenger, en houd meldingen stil tot het stopt",
+      "reason": {
+        "help": "Waarom je de lockdown start. Dit komt in het logboek, en zonder reden doet de stap niets. Voor een commando werkt een vaste tekst zoals \"Raid\" het best."
+      }
+    },
+    "start_poll": {
+      "choices": {
+        "help": "Twee tot vijf antwoorden, elk hooguit 25 tekens. Een antwoord dat leeg blijft, wordt weggelaten."
+      },
+      "description": "Start een Twitch-poll. Zet er een wachtstap op het einde van de poll achter om de uitslag te gebruiken.",
+      "duration_seconds": {
+        "help": "Hoe lang kijkers kunnen stemmen, van 15 tot 1800 seconden. Leeg laten voor 2 minuten."
+      },
+      "points_per_vote": {
+        "help": "Hoeveel kanaalpunten een extra stem kost. Leeg laten om geen extra stemmen toe te staan."
+      },
+      "title": {
+        "help": "De vraag van de poll, hooguit 60 tekens."
+      }
+    },
+    "start_prediction": {
+      "description": "Start een Twitch-voorspelling. Die blijft open tot je de winnaar kiest of annuleert, bijvoorbeeld met Voorspelling beëindigen.",
+      "outcomes": {
+        "help": "Twee tot tien uitkomsten, elk hooguit 25 tekens. Een uitkomst die leeg blijft, wordt weggelaten."
+      },
+      "title": {
+        "help": "De vraag van de voorspelling, hooguit 45 tekens."
+      },
+      "window_seconds": {
+        "help": "Hoe lang kijkers punten kunnen inzetten, van 1 tot 1800 seconden. Leeg laten voor 2 minuten."
       }
     },
     "start_raid": {
@@ -2813,6 +2991,51 @@
         "help": "De media-URL die ter beoordeling wordt ingediend. Ondersteunt sjabloonvariabelen (bijv. {'{'}args.1{'}'})."
       }
     },
+    "switch_builtin": {
+      "builtin": {
+        "help": "Het ingebouwde commando dat je schakelt. Een commando dat een timer, beloning of trigger nog gebruikt, kan niet uit."
+      },
+      "description": "Zet een ingebouwd commando aan of uit",
+      "state": {
+        "help": "Aan, uit, of andersom: aan wordt uit, en uit wordt aan."
+      }
+    },
+    "switch_chat_trigger": {
+      "description": "Zet een chattrigger aan of uit",
+      "state": {
+        "help": "Aan, uit, of andersom: aan wordt uit, en uit wordt aan."
+      },
+      "trigger": {
+        "help": "De chattrigger die je schakelt."
+      }
+    },
+    "switch_command": {
+      "command": {
+        "help": "Het commando dat je schakelt. Een commando dat een timer, beloning of trigger nog gebruikt, kan niet uit."
+      },
+      "description": "Zet een van je commando's aan of uit",
+      "state": {
+        "help": "Aan, uit, of andersom: aan wordt uit, en uit wordt aan."
+      }
+    },
+    "switch_feature": {
+      "description": "Zet een extra onderdeel van de bot aan of uit",
+      "feature": {
+        "help": "Het onderdeel dat je schakelt, zoals een set emotes of linkvoorbeelden."
+      },
+      "state": {
+        "help": "Aan, uit, of andersom: aan wordt uit, en uit wordt aan."
+      }
+    },
+    "switch_timer": {
+      "description": "Zet een timer aan of uit",
+      "state": {
+        "help": "Aan, uit, of andersom: aan wordt uit, en uit wordt aan."
+      },
+      "timer": {
+        "help": "De timer die je schakelt."
+      }
+    },
     "timeout": {
       "description": "Zet een kijker tijdelijk in de timeout",
       "duration": {
@@ -2830,6 +3053,12 @@
       "target_variable": {
         "help": "De variabele met het platform-gebruikers-id van de doelkijker. Leeg wist de stem van de gebruiker die deze pipeline activeerde."
       }
+    },
+    "tts_playback": {
+      "command": {
+        "help": "Pauzeren houdt alle spraak tegen tot Hervatten. Overslaan stopt de regel die nu speelt. Wissen haalt ook alle wachtende regels weg en geeft de punten terug van betaalde regels die niet zijn afgespeeld. De TTS Caption-pagina moet open zijn in OBS."
+      },
+      "description": "Pauzeer, hervat, sla over of wis de spraak op stream"
     },
     "tts_set_voice": {
       "description": "Wijs een TTS-stem toe aan een kijker",
@@ -2856,6 +3085,12 @@
       },
       "voice": {
         "help": "De TTS-stem die wordt gebruikt. Leeg laten om de standaardstem van het kanaal te gebruiken."
+      }
+    },
+    "unban": {
+      "description": "Hef de ban of timeout van een kijker op",
+      "user_id": {
+        "help": "De kijker die weer mag chatten. Kies een kijker, of gebruik {'{'}args.1{'}'} voor de naam die achter het commando is getypt."
       }
     },
     "unpermit": {
@@ -3076,6 +3311,7 @@
       "poll_choices": "Alle keuzes van de poll, gescheiden door komma's",
       "poll_duration": "Hoe lang de poll loopt, als tekst (bijv. \"5 minuten\")",
       "poll_id": "Het poll-ID",
+      "poll_outcome": "Hoe de stemming afliep: winner, tie (gelijk) of no_votes (geen stemmen)",
       "poll_results": "Elke keuze met stemmen en aandeel, gescheiden door {'|'}",
       "poll_status": "Hoe de poll eindigde (completed, terminated of archived)",
       "poll_title": "De vraag van de poll",
@@ -4140,6 +4376,7 @@
     "ban": "Verbannen",
     "break": "Uit de herhaling stappen",
     "cancel_live_game": "Live game annuleren",
+    "cancel_raid": "Raid annuleren",
     "case_add": "Case toevoegen",
     "case_add_title": "Case toevoegen",
     "case_default_label": "Standaard (opvang-case)",
@@ -4148,11 +4385,18 @@
     "case_operator_label": "Operator",
     "case_weight_label": "Gewicht",
     "check_balance": "Saldo controleren",
+    "clear_chat": "Chat leegmaken",
     "clear_viewer_data": "Kijkergegevens wissen",
     "continue": "Naar de volgende ronde",
+    "create_clip": "Clip maken",
+    "create_marker": "Streammarkering zetten",
     "deduct_currency": "Valuta aftrekken",
     "delete_message": "Bericht verwijderen",
     "draw_giveaway": "Winnaar van winactie trekken",
+    "end_chat_poll": "Chatpoll beëindigen",
+    "end_lockdown": "Lockdown stoppen",
+    "end_poll": "Poll beëindigen",
+    "end_prediction": "Voorspelling beëindigen",
     "enter_giveaway": "Meedoen aan winactie",
     "grant_currency": "Valuta toekennen",
     "if_title": "Als/Anders-blok toevoegen",
@@ -4242,6 +4486,8 @@
     "redemption_refund": "Inwisseling terugbetalen",
     "require_tier": "Tier vereisen",
     "return_value": "Waarde teruggeven",
+    "reward_update": "Beloning aanpassen",
+    "run_ad": "Advertentie starten",
     "run_code": "Script uitvoeren",
     "run_pipeline": "Pipeline uitvoeren",
     "scene_release": "Scène vrijgeven",
@@ -4253,41 +4499,61 @@
     "send_reply": "Antwoord versturen",
     "send_webhook": "Webhook versturen",
     "send_whisper": "Fluisterbericht sturen",
+    "set_blocked_term": "Geblokkeerde term instellen",
+    "set_chat_mode": "Chatmodus instellen",
     "set_counter": "Teller instellen",
+    "set_moderator": "Moderator geven of afnemen",
     "set_pronoun": "Voornaamwoord instellen",
+    "set_shield_mode": "Shield Mode instellen",
     "set_stream_info": "Streaminfo instellen",
     "set_variable": "Variabele instellen",
     "set_viewer_data": "Kijkergegevens instellen",
+    "set_vip": "VIP geven of afnemen",
     "shoutout": "Shoutout",
     "show_media": "Media tonen",
+    "snooze_ad": "Volgende advertentie uitstellen",
     "song_ban": "Nummer verbannen",
     "song_clear_requester": "Verzoeken van een kijker wissen",
     "song_current": "Nu bezig",
+    "song_move": "Nummer in de wachtrij verplaatsen",
     "song_pause": "Nummer pauzeren",
     "song_previous": "Vorig nummer",
+    "song_promote": "Nummer als volgende afspelen",
     "song_queue": "Nummerwachtrij",
     "song_queue_close": "Verzoekwachtrij sluiten",
     "song_queue_open": "Verzoekwachtrij openen",
     "song_request": "Nummer aanvragen",
     "song_request_favorite": "Favoriet nummer aanvragen",
+    "song_restore": "Verwijderde nummers terugzetten",
     "song_resume": "Nummer hervatten",
     "song_skip": "Nummer overslaan",
     "song_volume": "Volume instellen",
     "song_wrong": "Verkeerd nummer (eigen verwijderen)",
     "stage_effect": "Podiumeffect",
+    "start_chat_poll": "Chatpoll starten",
     "start_live_game": "Live game starten",
+    "start_lockdown": "Lockdown starten",
+    "start_poll": "Poll starten",
+    "start_prediction": "Voorspelling starten",
     "start_raid": "Raid starten",
     "stop": "Stoppen",
     "stop_sound": "Geluid stoppen",
     "submit_media": "Media insturen",
+    "switch_builtin": "Ingebouwd commando schakelen",
+    "switch_chat_trigger": "Chattrigger schakelen",
+    "switch_command": "Commando schakelen",
     "switch_edit_title": "Switch-waarde bewerken",
+    "switch_feature": "Functie schakelen",
+    "switch_timer": "Timer schakelen",
     "switch_title": "Switch-blok toevoegen",
     "switch_value_label": "Switch-waarde",
     "timeout": "Time-out geven",
     "try_summary": "Try / Catch",
     "tts_clear_voice": "TTS: kijkerstem wissen",
+    "tts_playback": "TTS: pauzeren, overslaan of wissen",
     "tts_set_voice": "TTS: kijkerstem instellen",
     "tts_synthesize": "TTS: audio maken",
+    "unban": "Ban opheffen",
     "unpermit": "Persoonlijke toestemming intrekken",
     "unwhitelist": "Van toegestane lijst halen",
     "user_role": "Gebruikersrol",
@@ -4313,17 +4579,23 @@
     "art_mesh_tag": "Art-mesh-tag",
     "asset": "Geüpload bestand",
     "bet_amount": "Inzetbedrag",
+    "builtin": "Ingebouwd commando",
     "category": "Categorie",
+    "change": "Toevoegen of verwijderen",
+    "choices": "Keuzes",
     "clip": "Clip",
     "code_script_id": "Script-ID",
     "color_a": "Alfa",
     "color_b": "Blauw",
     "color_g": "Groen",
     "color_r": "Rood",
+    "command": "Commando",
     "compare_left": "Linkerwaarde (bijv. {'{'}user{'}'})",
     "compare_operator": "Hoe vergelijken",
     "compare_right": "Rechterwaarde",
+    "controls": "Chatinstellingen",
     "cooldown_minutes": "Afkoeltijd (minuten)",
+    "cost": "Prijs in punten",
     "data": "Data (JSON)",
     "dedupe_key": "Deduplicatiesleutel",
     "delay_seconds": "Vertraging (seconden)",
@@ -4337,20 +4609,24 @@
     "event_type": "Gebeurtenistype",
     "execution": "Uitvoeringsmodus",
     "expression": "Expressie",
+    "feature": "Functie",
     "filter": "Filter",
     "fit": "Passing",
+    "follow_minutes": "Minuten dat een kijker moet volgen",
     "game_type": "Speltype",
     "giveaway_id": "Weggeefactie-ID",
     "global_cooldown_minutes": "Afkoeltijd hele kanaal (minuten)",
     "halt_on_failure": "Stoppen bij fout",
     "handle": "Handle",
     "height": "Hoogte",
+    "hide_result": "Uitslag verbergen",
     "hotkey": "Sneltoets",
     "hotkey_name": "Sneltoetsnaam",
     "image_format": "Beeldformaat",
     "input": "Ingang",
     "jar_id": "Pot-ID",
     "key": "Sleutel",
+    "length_seconds": "Lengte",
     "list": "Keuzelijst",
     "message": "Bericht",
     "message_id": "Bericht-ID",
@@ -4363,38 +4639,53 @@
     "move_y": "Y",
     "muted": "Gedempt",
     "named_args": "Argumenten op naam",
+    "note": "Notitie",
+    "options": "Antwoorden",
+    "outcomes": "Uitkomsten",
     "payload_json": "Payload (JSON)",
     "percent": "Percentage",
     "pick_variable": "Keuze opslaan in variabele (optioneel)",
     "pipeline": "Pijplijn",
     "playlist_id": "Afspeellijst-ID",
+    "points_per_vote": "Kanaalpunten per extra stem",
+    "position": "Nieuwe plek",
     "positionSeconds": "Positie (seconden)",
     "priority": "Voorrang",
     "query": "Zoekopdracht",
+    "question": "Vraag",
     "quote_number": "Citaatnummer",
     "reason": "Reden",
     "relative": "Relatief",
     "request_data": "Verzoekdata (JSON)",
     "request_type": "Verzoektype",
     "requests": "Verzoeken (JSON-array)",
+    "result": "Wat er gebeurt",
+    "reward": "Beloning",
     "role_or_capability": "Rol of rechten",
     "rotation": "Rotatie",
     "scene": "Scène",
     "set_var": "Opslaan in variabele",
     "size": "Grootte",
+    "skip_announcement": "Niet aankondigen in de chat",
+    "slow_seconds": "Seconden tussen berichten",
+    "song": "Nummer",
     "song_queue_max": "Max. nummers weergeven",
     "source": "Bron",
+    "state": "Stand",
     "studio": "Studio-overgang",
     "tags": "Tags",
     "target": "Doel",
     "target_variable": "Doelvariabele",
     "template": "Berichtsjabloon",
+    "term": "Woord of zin",
     "text": "Voor te lezen tekst (bijv. {'{'}args{'}'})",
     "time_seconds": "Tijd (seconden)",
+    "timer": "Timer",
     "title": "Titel",
     "toggle": "Wisselen",
     "track_uri": "Track-URI (optioneel)",
     "transition": "Overgang",
+    "trigger": "Chattrigger",
     "trigger_type": "Triggertype",
     "tts": "Voorlezen",
     "urls": "Links",
@@ -4413,25 +4704,56 @@
     "wait_seconds": "Wachten (seconden)",
     "widget_id": "Widget",
     "width": "Breedte",
+    "window_seconds": "Tijd om te voorspellen (seconden)",
+    "winner": "Winnaar",
     "x": "X-positie",
     "y": "Y-positie"
   },
   "pipelineOption": {
+    "30": "30 seconden",
+    "60": "60 seconden",
+    "90": "90 seconden",
+    "120": "2 minuten",
+    "150": "2 minuten 30 seconden",
+    "180": "3 minuten",
     "DebatedSocialIssuesAndPolitics": "Politiek en gevoelige maatschappelijke thema's",
     "DrugsIntoxication": "Drugs of alcohol",
+    "FollowersOnly": "Alleen volgers",
     "Gambling": "Gokken",
     "ProfanityVulgarity": "Grof taalgebruik",
     "SexualThemes": "Seksuele thema's",
+    "ShieldMode": "Shield Mode",
+    "SlowMode": "Langzame modus",
+    "StrictAutoMod": "Strenge AutoMod",
+    "SubscribersOnly": "Alleen abonnees",
+    "UniqueChat": "Alleen unieke berichten",
     "ViolentGraphic": "Gewelddadige of schokkende scènes",
+    "add": "Toevoegen",
+    "cancel": "Annuleren en punten teruggeven",
+    "clear": "Wissen",
     "contain": "Heel plaatje",
     "context": "Afspeellijst of album",
     "cover": "Vullen en bijsnijden",
+    "emotes": "Alleen emotes",
     "fade": "Vervagen",
     "fill": "Uitrekken",
+    "followers": "Alleen volgers",
+    "lock": "Vergrendelen: geen nieuwe punten",
     "none": "Geen",
     "off": "Uit",
+    "on": "Aan",
+    "pause": "Pauzeren",
+    "paused": "Gepauzeerd",
     "pop": "Pop",
+    "remove": "Verwijderen",
+    "resolve": "Winnaar uitbetalen",
+    "resume": "Hervatten",
+    "resumed": "Hervat",
+    "skip": "Overslaan",
     "slide_up": "Omhoog schuiven",
+    "slow": "Langzame modus",
+    "subscribers": "Alleen abonnees",
+    "toggle": "Andersom",
     "track": "Dit nummer"
   }
 }

@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
-using NomNomzBot.Domain.Community.Events;
 using NomNomzBot.Infrastructure.Community;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 

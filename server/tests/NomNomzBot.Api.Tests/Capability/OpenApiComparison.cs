@@ -48,10 +48,7 @@ public static partial class OpenApiComparison
             string path = Normalize(endpoint.RoutePattern.RawText ?? string.Empty);
             string[] verbs =
             [
-                .. endpoint
-                    .Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IHttpMethodMetadata>()
-                    ?.HttpMethods
-                    ?? [],
+                .. endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [],
             ];
             foreach (string verb in verbs.Where(v => v != "HEAD"))
                 rest.Add($"{verb.ToUpperInvariant()} {path}");
