@@ -582,7 +582,10 @@ public sealed class ModerationProjectionServiceTests
         (ModerationProjectionService sut, ModerationServiceTestDbContext db, _) = Build();
         await SeedSubjectAsync(db);
 
-        await new WarningSentProjectionHandler(sut).HandleAsync(SentWarning(T0));
+        await new WarningSentProjectionHandler(
+            sut,
+            Substitute.For<IBotModerationMarks>()
+        ).HandleAsync(SentWarning(T0));
         ModerationHistoryEntry beforeAck = await db.ModerationHistoryEntries.SingleAsync();
         beforeAck.AcknowledgedAt.Should().BeNull("a warning starts unacknowledged");
 
@@ -614,7 +617,10 @@ public sealed class ModerationProjectionServiceTests
             Substitute.For<ILowTrustStatusService>()
         );
 
-        await new WarningSentProjectionHandler(sut).HandleAsync(SentWarning(T0));
+        await new WarningSentProjectionHandler(
+            sut,
+            Substitute.For<IBotModerationMarks>()
+        ).HandleAsync(SentWarning(T0));
         Result<UserModerationContextDto> warned = await moderation.GetUserContextAsync(
             Channel.ToString(),
             SubjectTwitchId
@@ -683,5 +689,84 @@ public sealed class ModerationProjectionServiceTests
         await new WarningAcknowledgedProjectionHandler(sut).HandleAsync(Acknowledged(T0));
 
         (await db.ModerationHistoryEntries.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task A_deleted_line_is_counted_once_and_keeps_the_moderator_a_later_report_names()
+    {
+        (ModerationProjectionService sut, ModerationServiceTestDbContext db, _) = Build();
+        await SeedSubjectAsync(db);
+        db.ChatMessages.Add(
+            new()
+            {
+                Id = "msg-1",
+                BroadcasterId = Channel,
+                UserId = SubjectTwitchId,
+                Username = "viewer42",
+                DisplayName = "Viewer42",
+                UserType = "viewer",
+                Message = "rude line",
+            }
+        );
+        await db.SaveChangesAsync();
+
+        await sut.ApplyDeletionAsync(Channel, "msg-1", T0);
+        await sut.ApplyDeletionAsync(Channel, "msg-1", T0.AddSeconds(1), "9000", "ModAlice");
+        await sut.ApplyDeletionAsync(Channel, "msg-1", T0.AddSeconds(2));
+
+        ModerationHistoryEntry stored = await db.ModerationHistoryEntries.SingleAsync();
+        stored.ActionType.Should().Be(ModerationHistoryEntryKinds.DeleteMessage);
+        stored.ModeratorDisplayName.Should().Be("ModAlice");
+        (await db.UserModerationHistories.SingleAsync()).MessagesDeletedCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_timeout_the_bot_made_on_its_own_names_no_moderator()
+    {
+        (ModerationProjectionService sut, ModerationServiceTestDbContext db, _) = Build();
+        await SeedSubjectAsync(db);
+        BotModerationMarks marks = new(new FakeTimeProvider(new(T0)));
+        marks.Mark(SubjectTwitchId, BotModerationActions.Timeout);
+
+        await new UserTimedOutProjectionHandler(sut, marks).HandleAsync(
+            new()
+            {
+                BroadcasterId = Channel,
+                OccurredAt = new(T0),
+                TargetUserId = SubjectTwitchId,
+                TargetDisplayName = "Viewer42",
+                ModeratorUserId = "9000",
+                ModeratorDisplayName = "Streamer",
+                DurationSeconds = 60,
+            }
+        );
+
+        ModerationHistoryEntry stored = await db.ModerationHistoryEntries.SingleAsync();
+        stored.ModeratorDisplayName.Should().BeNull();
+        stored.ModeratorTwitchUserId.Should().Be("9000");
+    }
+
+    [Fact]
+    public async Task A_recorded_filter_hit_leaves_the_heat_of_the_person_as_it_was()
+    {
+        (ModerationProjectionService sut, ModerationServiceTestDbContext db, _) = Build();
+        await SeedSubjectAsync(db);
+        await sut.ApplyActionAsync(
+            Channel,
+            SubjectTwitchId,
+            ModerationHistoryEntryKinds.Timeout,
+            T0
+        );
+        decimal before = (await db.UserTrustScores.SingleAsync()).HeatScore;
+
+        await sut.ApplyActionAsync(
+            Channel,
+            SubjectTwitchId,
+            ModerationHistoryEntryKinds.FilterHit,
+            T0
+        );
+
+        (await db.UserTrustScores.SingleAsync()).HeatScore.Should().Be(before);
+        (await db.ModerationHistoryEntries.CountAsync()).Should().Be(2);
     }
 }

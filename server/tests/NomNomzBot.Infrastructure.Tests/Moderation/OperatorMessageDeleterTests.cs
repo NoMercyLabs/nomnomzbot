@@ -60,7 +60,9 @@ public sealed class OperatorMessageDeleterTests
             identity,
             db,
             NullLogger<OperatorMessageDeleter>.Instance,
-            Substitute.For<IChannelPlatformModerator>()
+            Substitute.For<IChannelPlatformModerator>(),
+            Substitute.For<IModerationProjectionService>(),
+            TimeProvider.System
         );
 
         Result result = await deleter.DeleteAsUserAsync(Operator, Broadcaster, "msg-9");
@@ -100,7 +102,9 @@ public sealed class OperatorMessageDeleterTests
             identity,
             db,
             NullLogger<OperatorMessageDeleter>.Instance,
-            Substitute.For<IChannelPlatformModerator>()
+            Substitute.For<IChannelPlatformModerator>(),
+            Substitute.For<IModerationProjectionService>(),
+            TimeProvider.System
         );
 
         Result result = await deleter.DeleteAsUserAsync(Operator, Broadcaster, "msg-9");
@@ -131,7 +135,9 @@ public sealed class OperatorMessageDeleterTests
             identity,
             db,
             NullLogger<OperatorMessageDeleter>.Instance,
-            Substitute.For<IChannelPlatformModerator>()
+            Substitute.For<IChannelPlatformModerator>(),
+            Substitute.For<IModerationProjectionService>(),
+            TimeProvider.System
         );
 
         Result result = await deleter.DeleteAsUserAsync(Operator, Broadcaster, "msg-9");
@@ -176,7 +182,9 @@ public sealed class OperatorMessageDeleterTests
             identity,
             db,
             NullLogger<OperatorMessageDeleter>.Instance,
-            Substitute.For<IChannelPlatformModerator>()
+            Substitute.For<IChannelPlatformModerator>(),
+            Substitute.For<IModerationProjectionService>(),
+            TimeProvider.System
         );
 
         Result result = await deleter.DeleteAsUserAsync(Operator, Broadcaster, "msg-9");
@@ -217,7 +225,9 @@ public sealed class OperatorMessageDeleterTests
             identity,
             db,
             NullLogger<OperatorMessageDeleter>.Instance,
-            platform
+            platform,
+            Substitute.For<IModerationProjectionService>(),
+            TimeProvider.System
         );
 
         Result result = await deleter.DeleteAsUserAsync(Operator, Broadcaster, "yt-msg-1");

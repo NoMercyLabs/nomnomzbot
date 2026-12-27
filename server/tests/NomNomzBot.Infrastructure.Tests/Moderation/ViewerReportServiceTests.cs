@@ -15,6 +15,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Moderation;
@@ -82,7 +83,8 @@ public sealed class ViewerReportServiceTests
             db,
             users,
             Substitute.For<IEventBus>(),
-            TimeProvider.System
+            TimeProvider.System,
+            Substitute.For<IModerationProjectionService>()
         );
         return (service, db, users);
     }
