@@ -105,7 +105,8 @@ const dates = computed(() => {
   if (current === undefined)
     return [] as const satisfies readonly DateRow[];
 
-  const periodLabel = current.cancelAtPeriodEnd
+  const ends = current.cancelAtPeriodEnd || current.status === 'canceled';
+  const periodLabel = ends
     ? 'dashboard.settings.billing.plan.endsOn'
     : 'dashboard.settings.billing.plan.renews';
 
