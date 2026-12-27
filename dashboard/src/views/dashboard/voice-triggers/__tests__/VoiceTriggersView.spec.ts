@@ -560,6 +560,10 @@ describe('Voice triggers typed work', () => {
 
     expect(input.accept).toBe('image/*');
 
+    expect(document.body.querySelector('[data-asset-upload]')?.textContent?.trim()).toBe(
+      'Upload a picture',
+    );
+
     Object.defineProperty(input, 'files', {
       value: [new File(['x'], 'nom.png', { type: 'image/png' })],
     });
