@@ -30,6 +30,8 @@ public class PipelineExecutionQueryService : IPipelineExecutionQueryService
         "partially_failed",
         "timed_out",
         "cancelled",
+        "limit_reached",
+        "unknown",
     ];
 
     public PipelineExecutionQueryService(IApplicationDbContext db)
@@ -209,7 +211,8 @@ public class PipelineExecutionQueryService : IPipelineExecutionQueryService
         bool Succeeded,
         int DurationMs,
         string? ErrorMessage,
-        List<HostCallJson>? HostCalls = null
+        List<HostCallJson>? HostCalls = null,
+        bool Skipped = false
     );
 
     private sealed record HostCallJson(string Name, int DurationMs, bool Ok, string? Error);
@@ -238,7 +241,10 @@ public class PipelineExecutionQueryService : IPipelineExecutionQueryService
                         h.Error
                     )),
                 ]
-            )),
+            )
+            {
+                Skipped = s.Skipped,
+            }),
         ];
 
         return new(

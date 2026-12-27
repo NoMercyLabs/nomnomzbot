@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -16,6 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
@@ -302,6 +304,33 @@ public sealed class PipelineExecutionPersistenceTests : IDisposable
 
         row.PipelineId.Should().Be(pipelineId);
         row.TriggerKind.Should().Be("pipeline");
+    }
+
+    [Fact]
+    public async Task RunRefusedForAMissingRequiredInput_IsStoredAsFailedWithTheReason()
+    {
+        using PipelineTreeExecutionTestDbContext db = PipelineTreeExecutionTestDbContext.New();
+        Guid pipelineId = Guid.NewGuid();
+        List<PipelineInputDefinition> inputs = [new("target", "text", true, null, "")];
+        db.Pipelines.Add(
+            new()
+            {
+                Id = pipelineId,
+                BroadcasterId = TestChannel,
+                Name = "needs a target",
+                ParameterNamesJson = JsonSerializer.Serialize(inputs),
+            }
+        );
+        await db.SaveChangesAsync();
+        PipelineEngine engine = CreateEngine(db, new(DateTimeOffset.Parse("2026-08-25T12:00:00Z")));
+
+        await engine.ExecuteAsync(BuildRequest("{}", pipelineId: pipelineId));
+
+        PipelineExecution row = await db.PipelineExecutions.SingleAsync(e =>
+            e.BroadcasterId == TestChannel
+        );
+        row.Status.Should().Be("failed");
+        row.ErrorMessage.Should().Be("Missing required pipeline input 'target'.");
     }
 
     [Fact]

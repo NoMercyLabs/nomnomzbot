@@ -1517,6 +1517,7 @@ public sealed class PipelineEngineTreeExecutionTests
         result
             .StepsExecuted.Should()
             .Be(0, "the innermost leaf must never run — a clean abort, not a crash");
+        db.PipelineExecutions.Single().Status.Should().Be("limit_reached");
     }
 
     // ─── flat DB pipelines: zero behaviour change ──────────────────────────────

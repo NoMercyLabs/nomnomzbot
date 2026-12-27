@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { lookup } from '@/lib/array';
+import { statusKey } from '@/lib/text';
 import { agoText, durationText } from '@/lib/time';
 
 import RunSteps from './RunSteps.vue';
@@ -34,12 +35,18 @@ const props = defineProps<{
 
 const page = 'dashboard.pipelines.workbench';
 
-// The bot stores one of these four outcomes (PipelineExecution.Status); a refusal is not a failure of the steps.
+// The outcomes the bot stores (PipelineExecution.Status). "unknown" is what a run stopped at a limit was
+// stored as before "limit_reached".
 const TONES = {
-  success: 'ok',
+  completed: 'ok',
+  stopped: 'ok',
   failed: 'bad',
-  timeout: 'bad',
-  denied: 'off',
+  partially_failed: 'bad',
+  timed_out: 'bad',
+  canceled: 'off',
+  suspended: 'attention',
+  limit_reached: 'bad',
+  unknown: 'bad',
 } as const satisfies Record<string, StatusTone>;
 
 const { t, te, locale } = useI18n();
@@ -63,12 +70,12 @@ const state = computed<PanelState>(() => {
 });
 
 function toneOf(run: PipelineRun): StatusTone {
-  return lookup(TONES, run.status) ?? 'off';
+  return lookup(TONES, statusKey(run.status)) ?? 'off';
 }
 
 // An outcome the bot adds later shows as the bot names it, never as a missing word.
 function statusText(run: PipelineRun): string {
-  const key = `${page}.runs.status.${run.status}`;
+  const key = `${page}.runs.status.${statusKey(run.status)}`;
 
   return te(key)
     ? t(key)

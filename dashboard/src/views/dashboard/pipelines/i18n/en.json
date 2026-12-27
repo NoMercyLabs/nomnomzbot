@@ -271,11 +271,11 @@
           },
           "max_iterations": {
             "label": "At most this many rounds",
-            "help": "Empty uses the bot's limit. It can only be lower."
+            "help": "Empty uses the bot's limit. It can only be lower. A repeat that needs more ends the whole run."
           },
           "max_loop_runtime_seconds": {
             "label": "At most this many seconds",
-            "help": "Stops the repeat when it runs longer."
+            "help": "A repeat that runs longer ends the whole run. Later steps do not run."
           },
           "weight": {
             "label": "Weight",
@@ -478,10 +478,15 @@
           "stepsError": "The steps of this run could not load.",
           "step": "Step {number}: {name}",
           "status": {
-            "success": "Done",
+            "completed": "Done",
+            "stopped": "Stopped",
             "failed": "Failed",
-            "timeout": "Took too long",
-            "denied": "Not allowed"
+            "partially_failed": "Failed partway",
+            "timed_out": "Took too long",
+            "canceled": "Canceled",
+            "suspended": "Waiting",
+            "limit_reached": "Stopped at a limit",
+            "unknown": "Stopped at a limit"
           }
         },
         "list": {

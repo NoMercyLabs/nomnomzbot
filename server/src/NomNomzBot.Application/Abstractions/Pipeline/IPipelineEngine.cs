@@ -222,6 +222,10 @@ public class StepExecutionLog
     public required int StepIndex { get; init; }
     public required string ActionType { get; init; }
     public required bool Succeeded { get; init; }
+
+    /// <summary>True when the step's own check was false, so it did not run.</summary>
+    public bool Skipped { get; init; }
+
     public required TimeSpan Duration { get; init; }
     public string? ErrorMessage { get; init; }
     public string? Output { get; init; }

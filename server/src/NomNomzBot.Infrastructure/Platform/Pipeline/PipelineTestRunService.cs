@@ -240,6 +240,9 @@ public sealed class PipelineTestRunService(
             }),
         ];
 
+        // A step its own check skipped did not run for real, so it warns about nothing.
+        List<StepExecutionLog> ran = [.. result.StepLogs.Where(log => !log.Skipped)];
+
         return Result.Success(
             new TestRunResultDto(
                 success,
@@ -255,11 +258,11 @@ public sealed class PipelineTestRunService(
             {
                 Trace = result.Trace,
                 Mode = mode,
-                RealSteps = live ? [.. result.StepLogs.Select(l => l.ActionType)] : [],
+                RealSteps = live ? [.. ran.Select(log => log.ActionType)] : [],
                 Warnings = live switch
                 {
                     true => LiveRunOverlayWarnings.For(
-                        result.StepLogs,
+                        ran,
                         overlays.IsOverlayConnected(broadcasterId)
                     ),
                     false => [],

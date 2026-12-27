@@ -141220,6 +141220,10 @@
             "items": {
               "$ref": "#/components/schemas/PipelineExecutionHostCall"
             }
+          },
+          "skipped": {
+            "type": "boolean",
+            "description": "True when the step's own check was false, so it did not run."
           }
         },
         "description": "One step's outcome within a run, so the FAILING step is identifiable in the detail read."
@@ -141659,6 +141663,10 @@
               "null",
               "string"
             ]
+          },
+          "skipped": {
+            "type": "boolean",
+            "description": "True when the step's own check was false, so it did not run."
           }
         },
         "description": "One row of a pipeline test-run trace: what one executed step did. `Branch` names the arm an `if` took\n(`then`/`else`); `Iterations` is the pass count of a `loop`; `VariableChanges` lists only the\nauthor's variables whose value changed; `Output` is what the step produced (e.g. the chat text it would send);\n`Error` is set when the step failed. Rows are in the order the steps ran."

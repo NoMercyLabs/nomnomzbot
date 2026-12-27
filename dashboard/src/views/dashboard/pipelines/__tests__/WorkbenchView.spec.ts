@@ -364,7 +364,7 @@ const stored = vi.hoisted(() => ({
       id: 6,
       pipelineId: 'p1',
       triggerKind: 'test_run',
-      status: 'success',
+      status: 'completed',
       hostCallCount: 1,
       durationMs: 340,
       errorMessage: null,
@@ -1510,6 +1510,39 @@ describe('the Runs view', () => {
     expect(rows[1]).toContain('took 340 ms');
   });
 
+  it('gives every stored outcome a word, never the raw status', async () => {
+    const words = {
+      completed: 'Done',
+      stopped: 'Stopped',
+      failed: 'Failed',
+      partially_failed: 'Failed partway',
+      timed_out: 'Took too long',
+      // cspell:disable-next-line -- the server's status word
+      cancelled: 'Canceled',
+      suspended: 'Waiting',
+      limit_reached: 'Stopped at a limit',
+      unknown: 'Stopped at a limit',
+    };
+    const before = [...stored.runs];
+    const runs = Object.keys(words).map((status, index) => ({
+      ...before[0]!,
+      id: 100 + index,
+      status,
+    }));
+    stored.runs.splice(0, stored.runs.length, ...runs);
+
+    try {
+      await openRuns();
+
+      const rows = runRows().map((row) => row.textContent ?? '');
+      const unnamed = Object.values(words).filter((word, index) => !rows[index]?.includes(word));
+
+      expect(unnamed).toEqual([]);
+    } finally {
+      stored.runs.splice(0, stored.runs.length, ...before);
+    }
+  });
+
   it('marks a test run, and only a test run', async () => {
     await openRuns();
 
@@ -1844,7 +1877,7 @@ describe('the Runs view, live runs', () => {
       id: 8,
       pipelineId: 'p1',
       triggerKind: 'manual_live',
-      status: 'success',
+      status: 'completed',
       hostCallCount: 1,
       durationMs: 100,
       errorMessage: null,

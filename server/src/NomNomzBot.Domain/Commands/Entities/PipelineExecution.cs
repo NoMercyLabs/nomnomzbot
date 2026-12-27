@@ -34,7 +34,8 @@ public class PipelineExecution : BaseEntity, ITenantScoped
     [MaxLength(30)]
     public string TriggerKind { get; set; } = null!;
 
-    /// <summary>Run outcome: success | failed | timeout | denied.</summary>
+    /// <summary>Run outcome: completed | stopped | failed | partially_failed | timed_out | cancelled |
+    /// suspended | limit_reached.</summary>
     [MaxLength(20)]
     public string Status { get; set; } = null!;
 

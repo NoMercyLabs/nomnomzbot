@@ -51,7 +51,11 @@ public sealed record PipelineExecutionStepLogDto(
     int DurationMs,
     string? ErrorMessage,
     IReadOnlyList<PipelineExecutionHostCallDto> HostCalls
-);
+)
+{
+    /// <summary>True when the step's own check was false, so it did not run.</summary>
+    public bool Skipped { get; init; }
+}
 
 /// <summary>Full run detail — the summary fields plus its ordered per-step logs.</summary>
 public sealed record PipelineExecutionDetailDto(

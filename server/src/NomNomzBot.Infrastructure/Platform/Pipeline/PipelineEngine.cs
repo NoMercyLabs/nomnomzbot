@@ -211,13 +211,17 @@ public sealed class PipelineEngine : IPipelineEngine
                 request.InitialVariables
             );
             if (binding.IsFailure)
-                return new PipelineExecutionResult
+            {
+                PipelineExecutionResult refused = new()
                 {
                     ExecutionId = Guid.NewGuid().ToString("N")[..12],
                     Outcome = PipelineOutcome.Failed,
                     Duration = _timeProvider.GetUtcNow() - startedAt,
                     ErrorMessage = binding.ErrorMessage,
                 };
+                await PersistExecutionAsync(request, null, startedAt, refused);
+                return refused;
+            }
             boundInputs = binding.Value;
         }
 
@@ -910,6 +914,7 @@ public sealed class PipelineEngine : IPipelineEngine
                         StepIndex = i,
                         ActionType = step.Action.Type,
                         Succeeded = true,
+                        Skipped = true,
                         Duration = _timeProvider.GetUtcNow() - stepStart,
                         Output = "Condition not met — step skipped",
                     }
@@ -1758,6 +1763,7 @@ public sealed class PipelineEngine : IPipelineEngine
                     StepIndex = stepIndex,
                     ActionType = step.ActionType,
                     Succeeded = true,
+                    Skipped = true,
                     Duration = _timeProvider.GetUtcNow() - stepStart,
                     Output = "Condition not met — step skipped",
                 }
@@ -2555,6 +2561,7 @@ public sealed class PipelineEngine : IPipelineEngine
                     l.StepIndex,
                     l.ActionType,
                     l.Succeeded,
+                    l.Skipped,
                     DurationMs = (int)l.Duration.TotalMilliseconds,
                     l.ErrorMessage,
                     HostCalls = l.HostCalls.Select(h => new
@@ -2643,15 +2650,19 @@ public sealed class PipelineEngine : IPipelineEngine
             PipelineOutcome.TimedOut => "timed_out",
             PipelineOutcome.Cancelled => "cancelled",
             PipelineOutcome.Suspended => "suspended",
+            PipelineOutcome.AbortedBudget => "limit_reached",
             _ => "unknown",
         };
 
+    // "unknown" is what a run stopped at a limit was stored as before "limit_reached".
     private static readonly HashSet<string> FailureStatuses =
     [
         "failed",
         "partially_failed",
         "timed_out",
         "cancelled",
+        "limit_reached",
+        "unknown",
     ];
 
     /// <summary>

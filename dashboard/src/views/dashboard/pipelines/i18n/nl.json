@@ -271,11 +271,11 @@
           },
           "max_iterations": {
             "label": "Hooguit zoveel rondes",
-            "help": "Leeg gebruikt de grens van de bot. Hij kan alleen lager."
+            "help": "Leeg gebruikt de grens van de bot. Hij kan alleen lager. Een herhaling die meer nodig heeft, beëindigt de hele run."
           },
           "max_loop_runtime_seconds": {
             "label": "Hooguit zoveel seconden",
-            "help": "Stopt het herhalen als het langer duurt."
+            "help": "Een herhaling die langer duurt, beëindigt de hele run. Latere stappen draaien niet."
           },
           "weight": {
             "label": "Gewicht",
@@ -478,10 +478,15 @@
           "stepsError": "De stappen van deze run konden niet laden.",
           "step": "Stap {number}: {name}",
           "status": {
-            "success": "Klaar",
+            "completed": "Klaar",
+            "stopped": "Gestopt",
             "failed": "Mislukt",
-            "timeout": "Duurde te lang",
-            "denied": "Niet toegestaan"
+            "partially_failed": "Deels mislukt",
+            "timed_out": "Duurde te lang",
+            "canceled": "Geannuleerd",
+            "suspended": "Wacht",
+            "limit_reached": "Gestopt bij een grens",
+            "unknown": "Gestopt bij een grens"
           }
         },
         "list": {

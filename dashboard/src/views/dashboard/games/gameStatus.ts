@@ -19,12 +19,6 @@ export function gameName(
   return catalog?.find((entry) => entry.gameKey === gameType)?.displayName ?? gameType;
 }
 
-// The server may spell the end state either way; the translation table has one key for it.
-export function statusKey(status: string): string {
-  // cspell:disable-next-line -- the server's status word
-  return status.toLowerCase().replace('cancelled', 'canceled');
-}
-
 // A lobby or a running game reads live, a game that ended normally reads ok, a canceled one reads off.
 export function sessionTone(status: string): StatusTone {
   const normalized = status.toLowerCase();

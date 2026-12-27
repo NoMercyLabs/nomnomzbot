@@ -104912,6 +104912,8 @@ export interface components {
             durationMs: number | string;
             errorMessage?: null | string;
             hostCalls: components["schemas"]["PipelineExecutionHostCall"][];
+            /** @description True when the step's own check was false, so it did not run. */
+            skipped?: boolean;
         };
         /**
          * @description Lightweight run summary for the execution-history list view (H.4 PipelineExecution).
@@ -105079,6 +105081,8 @@ export interface components {
             variableChanges?: components["schemas"]["PipelineTraceVariableChange"][];
             output?: null | string;
             error?: null | string;
+            /** @description True when the step's own check was false, so it did not run. */
+            skipped?: boolean;
         };
         /** @description One variable a traced step changed: the value before the step ran and the value after (null = unset). */
         PipelineTraceVariableChange: {

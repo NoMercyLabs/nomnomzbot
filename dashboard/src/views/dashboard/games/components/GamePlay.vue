@@ -35,8 +35,9 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { newestFirst, sortedByText } from '@/lib/order';
+import { statusKey } from '@/lib/text';
 
-import { gameName, sessionTone, statusKey } from '../gameStatus';
+import { gameName, sessionTone } from '../gameStatus';
 
 const { t, n } = useI18n();
 const { channelId } = useCurrentChannel();

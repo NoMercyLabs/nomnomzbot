@@ -29,4 +29,7 @@ public sealed class PipelineTraceStepDto
     public IReadOnlyList<PipelineTraceVariableChangeDto> VariableChanges { get; init; } = [];
     public string? Output { get; init; }
     public string? Error { get; init; }
+
+    /// <summary>True when the step's own check was false, so it did not run.</summary>
+    public bool Skipped { get; init; }
 }

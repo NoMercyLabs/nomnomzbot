@@ -38,11 +38,18 @@ const skipped: StepRun = {
   changes: [],
 };
 
+function stateOf(row: PipelineTraceStep): StepRunState {
+  if (row.error)
+    return 'failed';
+
+  return row.skipped
+    ? 'skipped'
+    : 'done';
+}
+
 function stepRun(row: PipelineTraceStep) {
   return {
-    state: row.error
-      ? 'failed'
-      : 'done',
+    state: stateOf(row),
     output: row.output ?? null,
     error: row.error ?? null,
     branch: row.branch ?? null,
@@ -68,7 +75,8 @@ export function runOf(marks: RunMarks, stepId: string | null): StepRun {
 export type RunSummary = { ran: number; failed: number };
 
 export function runSummary(run: PipelineTestRun) {
-  const marks = [...runMarks(run).values()];
+  const marks = [...runMarks(run).values()].filter((mark) =>
+    mark.state !== 'skipped');
 
   return {
     ran: marks.length,
