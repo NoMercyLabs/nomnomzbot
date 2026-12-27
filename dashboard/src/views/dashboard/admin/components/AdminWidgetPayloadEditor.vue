@@ -20,12 +20,8 @@ import { useI18n } from 'vue-i18n';
 
 import { fetchWidgetSamples } from '@/api/widgetCode';
 import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
+import UnsavedAskDialog from '@/components/layout/UnsavedAskDialog.vue';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import type { CompileFeedback, EditorFiles } from '@/composables/useEditorBridge';
 import { ensureWords } from '@/i18n';
@@ -33,6 +29,8 @@ import type { JsonObject } from '@/lib/json';
 import StringListEditor from '@/views/dashboard/overlays/components/StringListEditor.vue';
 import { overlayWords } from '@/views/dashboard/overlays/words';
 
+import AdminPayloadDialog from './AdminPayloadDialog.vue';
+import { usePayloadDraft, type KeepPayload } from './usePayloadDraft';
 import {
   readSettingsText,
   settingsText,
@@ -41,20 +39,18 @@ import {
   writeWidgetPayload,
   type WidgetPayload,
 } from './widgetPayload';
-import AdminPayloadDialogHeader from './AdminPayloadDialogHeader.vue';
 
 const props = defineProps<{
   title: string;
   draftKey?: string;
   payload: WidgetPayload;
-  // Keeps the payload; resolves to the message shown after Save.
-  keep: (payloadJson: string) => Promise<string>;
+  keep: KeepPayload;
 }>();
 
 const emit = defineEmits<{
   close: [];
-  // Hands the draft over as JSON for the raw editor.
-  editJson: [payloadJson: string];
+  // Hands the draft over for the raw editor, with the payload that was kept last.
+  editJson: [payloadJson: string, savedJson: string];
 }>();
 
 const { t } = useI18n();
@@ -66,8 +62,6 @@ const events = ref(props.payload.defaultEventSubscriptions);
 
 const wordsReady = ref(false);
 const coding = ref(false);
-const message = ref('');
-const saving = ref(false);
 const samples = ref<JsonObject>({});
 const samplesError = ref<string>();
 
@@ -95,51 +89,63 @@ function currentJson(): string {
   });
 }
 
-async function save(): Promise<void> {
-  saving.value = true;
-  message.value = await props.keep(currentJson());
-  saving.value = false;
-}
+const payloadDraft = usePayloadDraft({ json: currentJson, keep: props.keep });
 
-// The code editor's Save keeps the source and the settings it holds together with the events of the form.
+// The code editor's Save keeps the source and the settings it holds together with the events of the form. After a
+// refusal the form goes back to its own copy: the code editor still holds the refused files, as unsaved work.
 async function saveFiles(files: EditorFiles): Promise<CompileFeedback> {
   const edited = readSettingsText(files[WIDGET_SETTINGS] ?? '');
 
   if (edited === null)
     return { ok: false, message: t('dashboard.admin.content.widgetEditor.invalidSettings') };
 
+  const before = { source: sourceCode.value, settings: settings.value };
+
   sourceCode.value = files[WIDGET_ENTRY] ?? '';
   settings.value = edited;
 
-  return { ok: true, message: await props.keep(currentJson()) };
+  const answer = await payloadDraft.save();
+
+  if (!answer.ok) {
+    sourceCode.value = before.source;
+    settings.value = before.settings;
+  }
+
+  return answer;
 }
 </script>
 
 <template>
-  <CodeEditor
-    v-if="coding"
+  <template v-if="coding">
+    <CodeEditor
+      :title="title"
+      :draft-key="draftKey"
+      :entry="WIDGET_ENTRY"
+      :files="{ [WIDGET_ENTRY]: sourceCode, [WIDGET_SETTINGS]: settingsText(settings) }"
+      language="vue"
+      :event-subscriptions="events"
+      :fire-samples="samples"
+      :fire-samples-error="samplesError"
+      :save="saveFiles"
+      @close="coding = false"
+    />
+    <!-- The form is not drawn now, but its unsaved events still ask before another page opens. -->
+    <UnsavedAskDialog :guard="payloadDraft.guard" />
+  </template>
+  <AdminPayloadDialog
+    v-else
+    data-widget-payload-editor
+    class="sm:max-w-xl"
+    hook="widget"
     :title="title"
-    :draft-key="draftKey"
-    :entry="WIDGET_ENTRY"
-    :files="{ [WIDGET_ENTRY]: sourceCode, [WIDGET_SETTINGS]: settingsText(settings) }"
-    language="vue"
-    :event-subscriptions="events"
-    :fire-samples="samples"
-    :fire-samples-error="samplesError"
-    :save="saveFiles"
-    @close="coding = false"
-  />
-  <Dialog v-else :open="true" @update:open="emit('close')">
-    <DialogContent
-      data-widget-payload-editor
-      :show-close-button="false"
-      class="flex max-h-[90vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
-    >
-      <AdminPayloadDialogHeader
-        :title="title"
-        :description="$t('dashboard.admin.content.widgetEditor.description')"
-      />
-      <div v-if="wordsReady" class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-4">
+    :description="$t('dashboard.admin.content.widgetEditor.description')"
+    :edit-json-text="$t('dashboard.admin.content.widgetEditor.editJson')"
+    :ready="wordsReady"
+    :draft="payloadDraft"
+    @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
+    @close="emit('close')"
+  >
+      <div class="flex flex-col gap-6">
         <section class="grid gap-2">
           <h3 class="text-sm font-medium">
             {{ $t("dashboard.admin.content.widgetEditor.events") }}
@@ -167,33 +173,5 @@ async function saveFiles(files: EditorFiles): Promise<CompileFeedback> {
           </Button>
         </section>
       </div>
-      <p
-        v-if="message"
-        data-widget-message
-        class="flex-none px-6 pb-4 text-sm text-muted-foreground"
-        role="status"
-      >
-        {{ message }}
-      </p>
-      <DialogFooter class="flex-none border-t border-border px-6 py-4">
-        <Button
-          data-widget-edit-json
-          type="button"
-          variant="outline"
-          class="sm:mr-auto"
-          @click="emit('editJson', currentJson())"
-        >
-          {{ $t("dashboard.admin.content.widgetEditor.editJson") }}
-        </Button>
-        <Button
-          data-widget-save
-          type="button"
-          :disabled="saving"
-          @click="save"
-        >
-          {{ $t("dashboard.admin.content.draft.save") }}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+  </AdminPayloadDialog>
 </template>

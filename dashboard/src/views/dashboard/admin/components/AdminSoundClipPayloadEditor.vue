@@ -21,12 +21,6 @@ import { useAudioAssets } from '@/api/adminContent';
 import { rungNames } from '@/api/permissions';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
@@ -45,19 +39,19 @@ import {
   writeSoundClipPayload,
   type SoundClipPayloadForm,
 } from './soundClipPayload';
-import AdminPayloadDialogHeader from './AdminPayloadDialogHeader.vue';
+import AdminPayloadDialog from './AdminPayloadDialog.vue';
+import { usePayloadDraft, type KeepPayload } from './usePayloadDraft';
 
 const props = defineProps<{
   title: string;
   payload: SoundClipPayloadForm;
-  // Keeps the payload; resolves to the message shown after Save.
-  keep: (payloadJson: string) => Promise<string>;
+  keep: KeepPayload;
 }>();
 
 const emit = defineEmits<{
   close: [];
-  // Hands the draft over as JSON for the raw editor.
-  editJson: [payloadJson: string];
+  // Hands the draft over for the raw editor, with the payload that was kept last.
+  editJson: [payloadJson: string, savedJson: string];
 }>();
 
 const { t } = useI18n();
@@ -76,8 +70,6 @@ const draft = ref<SoundClipPayloadForm>({ ...props.payload });
 const assets = useAudioAssets();
 
 const wordsReady = ref(false);
-const message = ref('');
-const saving = ref(false);
 
 void ensureWords(soundClipWords).then(() => {
   wordsReady.value = true;
@@ -100,25 +92,27 @@ function currentJson(): string {
   return writeSoundClipPayload(draft.value);
 }
 
-async function save(): Promise<void> {
-  saving.value = true;
-  message.value = await props.keep(currentJson());
-  saving.value = false;
-}
+const payloadDraft = usePayloadDraft({
+  json: currentJson,
+  keep: props.keep,
+  blocked: () => problem.value !== null,
+});
 </script>
 
 <template>
-  <Dialog :open="true" @update:open="emit('close')">
-    <DialogContent
-      data-soundclip-payload-editor
-      :show-close-button="false"
-      class="flex max-h-[90vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
-    >
-      <AdminPayloadDialogHeader
-        :title="title"
-        :description="$t('dashboard.admin.content.soundClipEditor.description')"
-      />
-      <div v-if="wordsReady" class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
+  <AdminPayloadDialog
+    data-soundclip-payload-editor
+    class="sm:max-w-2xl"
+    hook="soundclip"
+    :title="title"
+    :description="$t('dashboard.admin.content.soundClipEditor.description')"
+    :edit-json-text="$t('dashboard.admin.content.soundClipEditor.editJson')"
+    :ready="wordsReady"
+    :draft="payloadDraft"
+    @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
+    @close="emit('close')"
+  >
+      <div class="flex flex-col gap-5">
         <div class="grid grid-cols-2 gap-3">
           <Field>
             <div class="flex items-center gap-1.5">
@@ -219,33 +213,5 @@ async function save(): Promise<void> {
           {{ problemText }}
         </InlineNotice>
       </div>
-      <p
-        v-if="message"
-        data-soundclip-message
-        class="flex-none px-6 pb-4 text-sm text-muted-foreground"
-        role="status"
-      >
-        {{ message }}
-      </p>
-      <DialogFooter class="flex-none border-t border-border px-6 py-4">
-        <Button
-          data-soundclip-edit-json
-          type="button"
-          variant="outline"
-          class="sm:mr-auto"
-          @click="emit('editJson', currentJson())"
-        >
-          {{ $t("dashboard.admin.content.soundClipEditor.editJson") }}
-        </Button>
-        <Button
-          data-soundclip-save
-          type="button"
-          :disabled="saving || problem !== null"
-          @click="save"
-        >
-          {{ $t("dashboard.admin.content.draft.save") }}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+  </AdminPayloadDialog>
 </template>

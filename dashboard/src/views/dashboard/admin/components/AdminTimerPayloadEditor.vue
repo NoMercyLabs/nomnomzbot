@@ -14,22 +14,12 @@
 // A timer definition's draft with the fields of the channel's timer editor: the name, the lines it posts, how often
 // and how busy chat must be, and the Post once and Enabled switches. Save keeps the whole payload as a new version
 // and is the one primary action; Edit JSON is the raw fallback.
-import Cross from '~icons/nnz/cross';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ensureWords } from '@/i18n';
@@ -39,24 +29,25 @@ import {
   timerLimits,
 } from '@/views/dashboard/timers/components/timerDraft';
 
+import AdminPayloadDialog from './AdminPayloadDialog.vue';
 import {
   timerPayloadProblem,
   timerWords,
   writeTimerPayload,
   type TimerPayload,
 } from './timerPayload';
+import { usePayloadDraft, type KeepPayload } from './usePayloadDraft';
 
 const props = defineProps<{
   title: string;
   payload: TimerPayload;
-  // Keeps the payload; resolves to the message shown after Save.
-  keep: (payloadJson: string) => Promise<string>;
+  keep: KeepPayload;
 }>();
 
 const emit = defineEmits<{
   close: [];
-  // Hands the draft over as JSON for the raw editor.
-  editJson: [payloadJson: string];
+  // Hands the draft over for the raw editor, with the payload that was kept last.
+  editJson: [payloadJson: string, savedJson: string];
 }>();
 
 const { t } = useI18n();
@@ -64,8 +55,6 @@ const { t } = useI18n();
 const draft = ref<TimerPayload>({ ...props.payload });
 
 const wordsReady = ref(false);
-const message = ref('');
-const saving = ref(false);
 
 void ensureWords(timerWords).then(() => {
   wordsReady.value = true;
@@ -93,39 +82,27 @@ function currentJson(): string {
   return writeTimerPayload(draft.value);
 }
 
-async function save(): Promise<void> {
-  saving.value = true;
-  message.value = await props.keep(currentJson());
-  saving.value = false;
-}
+const payloadDraft = usePayloadDraft({
+  json: currentJson,
+  keep: props.keep,
+  blocked: () => problem.value !== null,
+});
 </script>
 
 <template>
-  <Dialog :open="true" @update:open="emit('close')">
-    <DialogContent
-      data-timer-payload-editor
-      :show-close-button="false"
-      class="flex max-h-[90vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
-    >
-      <div class="flex flex-none items-start justify-between gap-4 px-6 pt-6 pb-4">
-        <div class="grid gap-1.5">
-          <DialogTitle class="text-lg font-semibold">{{ title }}</DialogTitle>
-          <DialogDescription class="text-sm text-muted-foreground">
-            {{ $t("dashboard.admin.content.timerEditor.description") }}
-          </DialogDescription>
-        </div>
-        <DialogClose as-child>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            :aria-label="$t('common.close')"
-          >
-            <Cross class="size-5" aria-hidden="true" />
-          </Button>
-        </DialogClose>
-      </div>
-      <div v-if="wordsReady" class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
+  <AdminPayloadDialog
+    data-timer-payload-editor
+    class="sm:max-w-xl"
+    hook="timer"
+    :title="title"
+    :description="$t('dashboard.admin.content.timerEditor.description')"
+    :edit-json-text="$t('dashboard.admin.content.timerEditor.editJson')"
+    :ready="wordsReady"
+    :draft="payloadDraft"
+    @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
+    @close="emit('close')"
+  >
+      <div class="flex flex-col gap-5">
         <Field>
           <FieldLabel for="timer-name">{{ $t("dashboard.timers.editor.name") }}</FieldLabel>
           <Input
@@ -210,33 +187,5 @@ async function save(): Promise<void> {
           {{ problemText }}
         </InlineNotice>
       </div>
-      <p
-        v-if="message"
-        data-timer-message
-        class="flex-none px-6 pb-4 text-sm text-muted-foreground"
-        role="status"
-      >
-        {{ message }}
-      </p>
-      <DialogFooter class="flex-none border-t border-border px-6 py-4">
-        <Button
-          data-timer-edit-json
-          type="button"
-          variant="outline"
-          class="sm:mr-auto"
-          @click="emit('editJson', currentJson())"
-        >
-          {{ $t("dashboard.admin.content.timerEditor.editJson") }}
-        </Button>
-        <Button
-          data-timer-save
-          type="button"
-          :disabled="saving || problem !== null"
-          @click="save"
-        >
-          {{ $t("dashboard.admin.content.draft.save") }}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+  </AdminPayloadDialog>
 </template>

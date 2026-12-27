@@ -20,13 +20,13 @@ import CodeEditor from '@/components/code-editor/CodeEditorWindow.vue';
 import type { CompileFeedback, EditorFiles } from '@/composables/useEditorBridge';
 
 import { SCRIPT_ENTRY, writeScriptPayload } from './scriptPayload';
+import type { KeepPayload } from './usePayloadDraft';
 
 const props = defineProps<{
   title: string;
   draftKey?: string;
   sourceCode: string;
-  // Keeps the payload; resolves to the message shown after Save.
-  keep: (payloadJson: string) => Promise<string>;
+  keep: KeepPayload;
 }>();
 
 const emit = defineEmits<{ close: [] }>();
@@ -42,10 +42,8 @@ void fetchScriptSdkTypes()
     ready.value = true;
   });
 
-async function save(files: EditorFiles): Promise<CompileFeedback> {
-  const payloadJson = writeScriptPayload(files[SCRIPT_ENTRY] ?? '');
-
-  return { ok: true, message: await props.keep(payloadJson) };
+function save(files: EditorFiles): Promise<CompileFeedback> {
+  return props.keep(writeScriptPayload(files[SCRIPT_ENTRY] ?? ''));
 }
 </script>
 

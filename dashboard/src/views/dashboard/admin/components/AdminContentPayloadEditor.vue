@@ -40,6 +40,7 @@ import AdminWidgetPayloadEditor from './AdminWidgetPayloadEditor.vue';
 import { readScriptPayload } from './scriptPayload';
 import { readSoundClipPayload } from './soundClipPayload';
 import { readTimerPayload } from './timerPayload';
+import type { KeepPayload } from './usePayloadDraft';
 import { readWidgetPayload } from './widgetPayload';
 
 const ENTRY = 'payload.json';
@@ -51,8 +52,7 @@ const props = defineProps<{
   // The key of the definition: a command draft shows the defaults of the built-in with this key.
   commandKey: string;
   initial: string;
-  // Keeps a valid payload; resolves to the message the editor shows after Save.
-  keep: (payloadJson: string) => Promise<string>;
+  keep: KeepPayload;
 }>();
 
 const emit = defineEmits<{ close: [] }>();
@@ -106,6 +106,13 @@ const soundClip = computed(() =>
     : null);
 // Set when the operator leaves a form: the raw editor then starts from the draft as it stood.
 const rawSeed = ref<string | null>(null);
+// The payload that was kept last, so changes made in the form still count as unsaved in the raw editor.
+const rawSaved = ref<string>(props.initial);
+
+function editRaw(payloadJson: string, savedJson: string): void {
+  rawSaved.value = savedJson;
+  rawSeed.value = payloadJson;
+}
 
 function isJson(value: string): boolean {
   try {
@@ -123,7 +130,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
   if (!isJson(payloadJson))
     return { ok: false, message: t('dashboard.admin.content.invalidPayload') };
 
-  return { ok: true, message: await props.keep(payloadJson) };
+  return props.keep(payloadJson);
 }
 </script>
 
@@ -133,7 +140,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
     :title="title"
     :graph="graph"
     :keep="keep"
-    @edit-json="rawSeed = $event"
+    @edit-json="editRaw"
     @close="emit('close')"
   />
   <AdminScriptPayloadEditor
@@ -150,7 +157,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
     :draft-key="`admin.${kind}.${commandKey}`"
     :payload="widget"
     :keep="keep"
-    @edit-json="rawSeed = $event"
+    @edit-json="editRaw"
     @close="emit('close')"
   />
   <AdminCommandPayloadEditor
@@ -159,7 +166,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
     :command-key="commandKey"
     :payload="command"
     :keep="keep"
-    @edit-json="rawSeed = $event"
+    @edit-json="editRaw"
     @close="emit('close')"
   />
   <AdminEventResponsePayloadEditor
@@ -167,7 +174,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
     :title="title"
     :payload="eventResponse"
     :keep="keep"
-    @edit-json="rawSeed = $event"
+    @edit-json="editRaw"
     @close="emit('close')"
   />
   <AdminTimerPayloadEditor
@@ -175,7 +182,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
     :title="title"
     :payload="timer"
     :keep="keep"
-    @edit-json="rawSeed = $event"
+    @edit-json="editRaw"
     @close="emit('close')"
   />
   <AdminRewardPayloadEditor
@@ -183,7 +190,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
     :title="title"
     :payload="reward"
     :keep="keep"
-    @edit-json="rawSeed = $event"
+    @edit-json="editRaw"
     @close="emit('close')"
   />
   <AdminPickListPayloadEditor
@@ -191,7 +198,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
     :title="title"
     :payload="pickList"
     :keep="keep"
-    @edit-json="rawSeed = $event"
+    @edit-json="editRaw"
     @close="emit('close')"
   />
   <AdminSoundClipPayloadEditor
@@ -199,7 +206,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
     :title="title"
     :payload="soundClip"
     :keep="keep"
-    @edit-json="rawSeed = $event"
+    @edit-json="editRaw"
     @close="emit('close')"
   />
   <CodeEditor
@@ -208,6 +215,7 @@ async function save(files: EditorFiles): Promise<CompileFeedback> {
     :draft-key="`admin-json.${kind}.${commandKey}`"
     :entry="ENTRY"
     :files="{ [ENTRY]: rawSeed ?? initial }"
+    :saved-files="{ [ENTRY]: rawSaved }"
     language="json"
     :save="save"
     @close="emit('close')"

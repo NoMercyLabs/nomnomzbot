@@ -24,14 +24,23 @@ const props = withDefaults(defineProps<{
   min?: number;
   max?: number;
   bare?: 'minutes' | 'seconds';
+  // An empty field is allowed: the value is then NaN and the field does not flag itself.
+  optional?: boolean;
 }>(), {
   min: 0,
   max: Number.POSITIVE_INFINITY,
   bare: 'minutes',
+  optional: false,
 });
 
 const seconds = defineModel<number>({ required: true });
-const text = ref(formatClock(seconds.value));
+const text = ref(shown(seconds.value));
+
+function shown(value: number): string {
+  return Number.isNaN(value)
+    ? ''
+    : formatClock(value);
+}
 
 function parsed(value: string): number {
   return parseClock(value, props.bare === 'seconds'
@@ -41,8 +50,8 @@ function parsed(value: string): number {
 
 // The field keeps what the person is typing; a value that arrives from outside rewrites it.
 watch(seconds, (next: number) => {
-  if (parsed(text.value) !== next) {
-    text.value = formatClock(next);
+  if (!Object.is(parsed(text.value), next)) {
+    text.value = shown(next);
   }
 });
 
@@ -51,8 +60,12 @@ function typed(value: string | number): void {
   seconds.value = parsed(text.value);
 }
 
-const invalid = computed<boolean>(() =>
-  !(seconds.value >= props.min && seconds.value <= props.max));
+const invalid = computed<boolean>(() => {
+  if (props.optional && text.value.trim() === '')
+    return false;
+
+  return !(seconds.value >= props.min && seconds.value <= props.max);
+});
 </script>
 
 <template>

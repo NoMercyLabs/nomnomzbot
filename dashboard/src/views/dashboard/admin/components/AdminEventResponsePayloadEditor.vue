@@ -21,12 +21,6 @@ import { useI18n } from 'vue-i18n';
 import { useEventPresets } from '@/api/eventResponses';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
@@ -46,19 +40,19 @@ import {
   type EventResponsePayload,
   type ResponseType,
 } from './eventResponsePayload';
-import AdminPayloadDialogHeader from './AdminPayloadDialogHeader.vue';
+import AdminPayloadDialog from './AdminPayloadDialog.vue';
+import { usePayloadDraft, type KeepPayload } from './usePayloadDraft';
 
 const props = defineProps<{
   title: string;
   payload: EventResponsePayload;
-  // Keeps the payload; resolves to the message shown after Save.
-  keep: (payloadJson: string) => Promise<string>;
+  keep: KeepPayload;
 }>();
 
 const emit = defineEmits<{
   close: [];
-  // Hands the draft over as JSON for the raw editor.
-  editJson: [payloadJson: string];
+  // Hands the draft over for the raw editor, with the payload that was kept last.
+  editJson: [payloadJson: string, savedJson: string];
 }>();
 
 const { t } = useI18n();
@@ -71,8 +65,7 @@ const text = ref(props.payload.message);
 const enabled = ref(props.payload.isEnabled);
 
 const wordsReady = ref(false);
-const message = ref('');
-const saving = ref(false);
+const payloadDraft = usePayloadDraft({ json: currentJson, keep: props.keep });
 
 void ensureWords(eventResponseWords).then(() => {
   wordsReady.value = true;
@@ -96,26 +89,22 @@ function currentJson(): string {
     isEnabled: enabled.value,
   });
 }
-
-async function save(): Promise<void> {
-  saving.value = true;
-  message.value = await props.keep(currentJson());
-  saving.value = false;
-}
 </script>
 
 <template>
-  <Dialog :open="true" @update:open="emit('close')">
-    <DialogContent
-      data-event-response-payload-editor
-      :show-close-button="false"
-      class="flex max-h-[90vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
-    >
-      <AdminPayloadDialogHeader
-        :title="title"
-        :description="$t('dashboard.admin.content.eventResponseEditor.description')"
-      />
-      <div v-if="wordsReady" class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
+  <AdminPayloadDialog
+    data-event-response-payload-editor
+    class="sm:max-w-xl"
+    hook="event-response"
+    :title="title"
+    :description="$t('dashboard.admin.content.eventResponseEditor.description')"
+    :edit-json-text="$t('dashboard.admin.content.eventResponseEditor.editJson')"
+    :ready="wordsReady"
+    :draft="payloadDraft"
+    @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
+    @close="emit('close')"
+  >
+      <div class="flex flex-col gap-5">
         <p class="text-sm text-muted-foreground">
           {{ $t("dashboard.admin.content.eventResponseEditor.event") }}
           <span class="font-medium text-foreground">{{ eventName(payload.eventType) }}</span>
@@ -153,33 +142,5 @@ async function save(): Promise<void> {
           :label="$t('dashboard.admin.content.eventResponseEditor.enabled')"
         />
       </div>
-      <p
-        v-if="message"
-        data-event-response-message
-        class="flex-none px-6 pb-4 text-sm text-muted-foreground"
-        role="status"
-      >
-        {{ message }}
-      </p>
-      <DialogFooter class="flex-none border-t border-border px-6 py-4">
-        <Button
-          data-event-response-edit-json
-          type="button"
-          variant="outline"
-          class="sm:mr-auto"
-          @click="emit('editJson', currentJson())"
-        >
-          {{ $t("dashboard.admin.content.eventResponseEditor.editJson") }}
-        </Button>
-        <Button
-          data-event-response-save
-          type="button"
-          :disabled="saving"
-          @click="save"
-        >
-          {{ $t("dashboard.admin.content.draft.save") }}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+  </AdminPayloadDialog>
 </template>

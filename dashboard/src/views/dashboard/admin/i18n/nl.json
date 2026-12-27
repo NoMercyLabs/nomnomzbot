@@ -1036,6 +1036,8 @@
         },
         "commandEditor": {
           "description": "Bewerk het commando zoals een kanaal dat doet. Een veld dat je met rust laat houdt de standaardwaarde van de catalogus. Opslaan bewaart het als nieuwe conceptversie.",
+          "defaultsFailed": "De standaardwaarden van dit commando konden niet laden.",
+          "noDefault": "Geen standaardwaarde: deze sleutel is geen ingebouwd commando.",
           "editJson": "JSON bewerken"
         },
         "eventResponseEditor": {
@@ -1105,7 +1107,6 @@
           "invalidSettings": "Het instellingenbestand moet een JSON-object zijn."
         },
         "error": "De catalogus kon niet laden.",
-        "failed": "De wijziging is mislukt. Er is niets opgeslagen.",
         "invalidPayload": "De payload moet geldige JSON zijn.",
         "retired": "Ingetrokken",
         "published": "Gepubliceerd",
