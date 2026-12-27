@@ -107,11 +107,12 @@ function ruleWords(rule: CheckRule, words: Words): string {
   }
 }
 
-export function conditionSentence(condition: PipelineCondition, words: Words): string {
+// The rules of a check joined with "and" or "or"; null when it has none.
+export function ruleList(condition: PipelineCondition, words: Words): string | null {
   const check = checkOf(condition);
 
   if (check.rules.length === 0)
-    return words.t(`${page}.check.noRules`);
+    return null;
 
   const joiner = words.t(`${page}.check.${check.match === 'any'
     ? 'or'
@@ -119,7 +120,22 @@ export function conditionSentence(condition: PipelineCondition, words: Words): s
   const rules = check.rules.map((rule) =>
     ruleWords(rule, words));
 
-  return words.t(`${page}.check.sentence`, { rules: rules.join(` ${joiner} `) });
+  return rules.join(` ${joiner} `);
+}
+
+export function conditionSentence(condition: PipelineCondition, words: Words): string {
+  const rules = ruleList(condition, words);
+
+  return rules === null
+    ? words.t(`${page}.check.noRules`)
+    : words.t(`${page}.check.sentence`, { rules });
+}
+
+// A switch case that names no value yet.
+export function isUnnamedCase(lane: StepLane): boolean {
+  return lane.kind === 'case' &&
+    lane.head?.block_config?.is_default !== true &&
+    valueText(lane.head?.block_config?.match) === null;
 }
 
 export function isEmpty(value: JsonValue | undefined): boolean {
@@ -199,6 +215,9 @@ export function valueText(value: JsonValue | undefined): string | null {
 }
 
 export function laneTitle(lane: StepLane, index: number, { t }: Words): string {
+  if (isUnnamedCase(lane))
+    return t(`${page}.lane.caseEmpty`);
+
   if (lane.kind === 'case') {
     return lane.head?.block_config?.is_default === true
       ? t(`${page}.lane.otherwise`)
