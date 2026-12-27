@@ -619,6 +619,37 @@ public static class EventResponseToneCatalog
             chill: ["ads are done. thanks for waiting.", "we're back. thanks for hanging on."]
         );
 
+        // A moderator anniversary ships off. These lines speak when a streamer switches it on without a text.
+        Add(
+            catalog,
+            "engagement.modiversary",
+            informative:
+            [
+                "{user} has been a moderator here for {engagement.months} months. Thank you!",
+                "Moderator anniversary: {user}, {engagement.months} months.",
+            ],
+            friendly:
+            [
+                "{user} has been helping us for {engagement.months} months now. Thank you so much!",
+                "Happy mod anniversary, {user}! {engagement.months} months already!",
+            ],
+            sassy:
+            [
+                "{user} has been a mod for {engagement.months} months. Nobody took the sword away yet.",
+                "{engagement.months} months of modding, {user}. And still no pay.",
+            ],
+            hype:
+            [
+                "{engagement.months} MONTHS AS A MOD! LET'S HEAR IT FOR {user}!",
+                "HAPPY MOD ANNIVERSARY {user}! {engagement.months} MONTHS! LET'S GOOO!",
+            ],
+            chill:
+            [
+                "{engagement.months} months as a mod, {user}. thanks for being here.",
+                "happy mod anniversary, {user}. {engagement.months} months.",
+            ]
+        );
+
         // The stream just went live: the bot wishes the streamer a good stream. Only {broadcaster} is used, so
         // a line never shows an empty title or game.
         Add(

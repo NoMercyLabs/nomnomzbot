@@ -31,7 +31,8 @@ public sealed class EventResponseToneCatalogTests
     {
         EventResponseToneCatalog
             .EventTypes.Should()
-            .HaveCount(19)
+            .HaveCount(20)
+            .And.Contain("engagement.modiversary")
             .And.Contain("channel.clip.created")
             .And.Contain("stream.online")
             .And.Contain("channel.poll.end")
