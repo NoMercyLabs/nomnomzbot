@@ -45,8 +45,6 @@ public sealed class OpenApiGetResponseTypesTests
         ["/oauth-relay.js"] =
             "text/javascript: the relay page's script, served apart from the page",
         ["/channels/{channelId}/live-ops/schedule/icalendar"] = "text/calendar feed (RFC 5545)",
-        ["/channels/{channelId}/live-ops/schedule/icalendar/subscribe"] =
-            "text/calendar feed (RFC 5545)",
         ["/assets/file/{channelId}/{name}"] =
             "binary asset file served with its sniffed media type",
         ["/overlay/bundle/{widgetId}"] = "text/html or application/javascript widget bundle",

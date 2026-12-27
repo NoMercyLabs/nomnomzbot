@@ -142,9 +142,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   ],
   'live-ops/clips': ['POST /channels/{channelId}/live-ops/clips'],
   'live-ops/schedule/icalendar': ['GET /channels/{channelId}/live-ops/schedule/icalendar'],
-  'live-ops/schedule/icalendar/subscribe': [
-    'GET /channels/{channelId}/live-ops/schedule/icalendar/subscribe',
-  ],
   'marketplace/items': [
     'GET /channels/{channelId}/marketplace/items',
     'GET /channels/{channelId}/marketplace/items/{itemId}',
