@@ -104,6 +104,8 @@ export const permissionAllowlist = [
       'pipelines/components/PlacementField.vue': 1,
       'pipelines/components/StepField.vue': 5,
       'pipelines/components/StepInspector.vue': 6,
+      // Opens the file choice of the browser; the page opens this dialog only with sounds:write.
+      'sounds/SoundClipAddDialog.vue': 1,
       'stream/CategoryPicker.vue': 4,
       'pipelines/components/TtsSegmentsField.vue': 5,
       'settings/custom-event-feeds/components/FieldMapEditor.vue': 2,
