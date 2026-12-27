@@ -68,18 +68,20 @@ public sealed class RedisRateLimiterPartitionStoreTests
             Connection!
         );
         RedisRateLimiterPartitionStore store = new(redis);
+        IDatabase db = redis.GetDatabase();
         string partition = $"test:{Guid.NewGuid()}";
-        TimeSpan window = TimeSpan.FromMilliseconds(700);
+        string key = RedisRateLimiterPartitionStore.KeyPrefix + partition;
 
-        List<bool> answers = [];
-        for (int hit = 0; hit < 3; hit++)
-        {
-            answers.Add((await store.AcquireAsync(partition, 2, window)).IsAcquired);
-            await Task.Delay(100);
-        }
-        await Task.Delay(700);
-        answers.Add((await store.AcquireAsync(partition, 2, window)).IsAcquired);
+        List<bool> answers = [(await store.AcquireAsync(partition, 2, Window)).IsAcquired];
+        TimeSpan? leftAfterFirst = await db.KeyTimeToLiveAsync(key);
+        await Task.Delay(50);
+        for (int hit = 0; hit < 2; hit++)
+            answers.Add((await store.AcquireAsync(partition, 2, Window)).IsAcquired);
+        TimeSpan? leftAfterLast = await db.KeyTimeToLiveAsync(key);
 
-        answers.Should().Equal(true, true, false, true);
+        answers.Should().Equal(true, true, false);
+        leftAfterFirst.Should().NotBeNull();
+        leftAfterLast.Should().BeLessThan(leftAfterFirst!.Value, "only the first hit sets the end");
+        await db.KeyDeleteAsync(key);
     }
 }
