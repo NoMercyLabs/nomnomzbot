@@ -90,7 +90,7 @@ internal sealed class MusicData
         IViewerDirectory directory
     )
     {
-        if (scope.BroadcasterId is not { } broadcasterId)
+        if (scope.MainBroadcasterId is not { } broadcasterId)
             return null;
 
         if (scope.Items.TryGetValue(ItemKey, out object? kept) && kept is MusicData data)

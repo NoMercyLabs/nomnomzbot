@@ -38,6 +38,7 @@ namespace NomNomzBot.Infrastructure.Tests.Platform.Templating;
 public sealed class TemplateResolverViewerDataTests
 {
     private static readonly Guid Channel = Guid.Parse("0192b400-0000-7000-8000-00000000c001");
+    private static readonly Guid KickChannel = Guid.Parse("0192b400-0000-7000-8000-00000000c002");
     private static readonly Guid Alice = Guid.Parse("0192b400-0000-7000-8000-00000000a001");
     private static readonly Guid Bob = Guid.Parse("0192b400-0000-7000-8000-00000000a002");
     private static readonly Guid YtViewer = Guid.Parse("0192b400-0000-7000-8000-00000000a003");
@@ -136,9 +137,21 @@ public sealed class TemplateResolverViewerDataTests
         services.AddSingleton(_analytics);
         ServiceProvider provider = services.BuildServiceProvider();
 
+        IChannelRegistry channels = Substitute.For<IChannelRegistry>();
+        channels
+            .Get(KickChannel)
+            .Returns(
+                new ChannelContext
+                {
+                    BroadcasterId = KickChannel,
+                    ConfigBroadcasterId = Channel,
+                    TwitchChannelId = "654321",
+                    ChannelName = "sample-on-kick",
+                }
+            );
         _resolver = new(
             provider.GetRequiredService<IServiceScopeFactory>(),
-            Substitute.For<IChannelRegistry>(),
+            channels,
             NullLogger<TemplateResolver>.Instance,
             TimeProvider.System
         );
@@ -223,6 +236,18 @@ public sealed class TemplateResolverViewerDataTests
         );
 
         resolved.Should().Be("wins 7, losses 0");
+    }
+
+    [Fact]
+    public async Task A_counter_in_a_kick_line_is_the_counter_of_the_main_channel()
+    {
+        string resolved = await _resolver.ResolveAsync(
+            "wins {count.wins}",
+            TwitchSeeds(),
+            KickChannel
+        );
+
+        resolved.Should().Be("wins 7");
     }
 
     [Fact]

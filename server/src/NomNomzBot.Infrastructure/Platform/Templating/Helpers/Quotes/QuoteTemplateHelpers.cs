@@ -53,7 +53,7 @@ public sealed class QuoteTemplateHelpers(IServiceScopeFactory scopes) : ITemplat
         CancellationToken cancellationToken
     )
     {
-        if (scope.BroadcasterId is not { } broadcasterId)
+        if (scope.MainBroadcasterId is not { } broadcasterId)
             return null;
 
         QuoteReader reader = new(scopes, broadcasterId);

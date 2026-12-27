@@ -66,7 +66,7 @@ public sealed class FunTemplateHelpers : ITemplateHelperProvider
                     node.Arguments,
                     scope,
                     _random,
-                    new ListSource(_scopes, scope.BroadcasterId),
+                    new ListSource(_scopes, scope.MainBroadcasterId),
                     cancellationToken
                 )
             ),

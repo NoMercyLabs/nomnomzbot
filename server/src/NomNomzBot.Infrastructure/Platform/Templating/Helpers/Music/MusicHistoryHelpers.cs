@@ -102,7 +102,7 @@ internal sealed class MusicHistoryHelpers()
         IReadOnlyList<SongHistoryItemDto> history,
         MusicCall call
     ) =>
-        call.Scope.Channel is { IsLive: true, WentLiveAt: { } since }
+        call.Scope.StreamChannel is { IsLive: true, WentLiveAt: { } since }
             ?
             [
                 .. history.Where(item =>

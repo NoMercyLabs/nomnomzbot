@@ -52,10 +52,20 @@ internal sealed class EmoteUsageHelpers()
     /// <summary>The most used emote and its count among the lines of the span; null when none was used.</summary>
     private static async Task<KeyValuePair<string, int>?> TopAsync(EmoteCall call, UsageSpan span)
     {
-        IEnumerable<EmoteChatLine> lines = await call.Data.LinesAsync();
+        // A viewer's own lines stand in the chat they typed in, this stream's lines in the chat of that stream.
+        Guid? channelId = span switch
+        {
+            UsageSpan.Viewer => call.Scope.BroadcasterId,
+            UsageSpan.Stream => call.Scope.StreamChannel?.BroadcasterId,
+            _ => call.Scope.MainBroadcasterId,
+        };
+        if (channelId is not { } chat)
+            return null;
+
+        IEnumerable<EmoteChatLine> lines = await call.Data.LinesAsync(chat);
         if (span == UsageSpan.Stream)
         {
-            string? stream = call.Scope.Channel?.CurrentStreamId;
+            string? stream = call.Scope.StreamChannel?.CurrentStreamId;
             lines = stream is null ? [] : lines.Where(line => line.StreamId == stream);
         }
         else if (span == UsageSpan.Viewer)

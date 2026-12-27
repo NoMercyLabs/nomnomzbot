@@ -14,15 +14,27 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Commands.PipelineActions;
+
+/// <summary>
+/// The channel that holds the counters of a run: the streamer's main channel, where <c>{count.&lt;key&gt;}</c>
+/// reads them, also when the run started in Kick or YouTube chat.
+/// </summary>
+internal static class CounterChannel
+{
+    internal static Guid Of(IChannelRegistry channels, PipelineExecutionContext ctx) =>
+        channels.Get(ctx.BroadcasterId)?.ConfigBroadcasterId ?? ctx.BroadcasterId;
+}
 
 /// <summary>
 /// Pipeline action <c>set_counter</c> (commands-pipelines.md, G.4): upserts a per-channel named counter
 /// to an absolute value. Params: <c>key</c> (slug), <c>value</c> (whole number). The value lands in
 /// <c>{count.&lt;key&gt;}</c> for the rest of the run.
 /// </summary>
-public sealed class SetCounterAction(INamedCounterService counters) : ICommandAction
+public sealed class SetCounterAction(INamedCounterService counters, IChannelRegistry channels)
+    : ICommandAction
 {
     public string ActionType => "set_counter";
 
@@ -63,7 +75,12 @@ public sealed class SetCounterAction(INamedCounterService counters) : ICommandAc
         )
             return ActionResult.Failure("set_counter 'value' must be a whole number.");
 
-        Result set = await counters.SetAsync(ctx.BroadcasterId, key, value, ctx.CancellationToken);
+        Result set = await counters.SetAsync(
+            CounterChannel.Of(channels, ctx),
+            key,
+            value,
+            ctx.CancellationToken
+        );
         if (set.IsFailure)
             return ActionResult.Failure(set.ErrorMessage ?? "set_counter failed.");
 
@@ -78,7 +95,8 @@ public sealed class SetCounterAction(INamedCounterService counters) : ICommandAc
 /// named counter (unset starts at the delta). Params: <c>key</c>, <c>delta</c> (default 1). The new
 /// value lands in <c>{count.&lt;key&gt;}</c> for the rest of the run.
 /// </summary>
-public sealed class AdjustCounterAction(INamedCounterService counters) : ICommandAction
+public sealed class AdjustCounterAction(INamedCounterService counters, IChannelRegistry channels)
+    : ICommandAction
 {
     public string ActionType => "adjust_counter";
 
@@ -123,7 +141,7 @@ public sealed class AdjustCounterAction(INamedCounterService counters) : IComman
             return ActionResult.Failure("adjust_counter 'delta' must be a whole number.");
 
         Result<long> adjusted = await counters.AdjustAsync(
-            ctx.BroadcasterId,
+            CounterChannel.Of(channels, ctx),
             key,
             delta,
             ctx.CancellationToken

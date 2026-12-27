@@ -88,7 +88,7 @@ public sealed class IncludeTemplateHelpers(IServiceScopeFactory scopes) : ITempl
         )
             return null;
 
-        ListSource lists = new(scopes, scope.BroadcasterId);
+        ListSource lists = new(scopes, scope.MainBroadcasterId);
         IReadOnlyList<string> items = await lists.ItemsAsync(
             ParsedArgument.Word(node.Arguments[0]),
             cancellationToken

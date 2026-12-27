@@ -15,9 +15,11 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Commands.PipelineActions;
 using NomNomzBot.Infrastructure.Tests.ViewerData;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Commands;
 
@@ -56,7 +58,7 @@ public sealed class CounterActionsTests
     public async Task SetCounter_PersistsTheAbsoluteValue_AndSeedsTheCountVariable()
     {
         ViewerDataTestDbContext db = ViewerDataTestDbContext.New();
-        SetCounterAction sut = new(new NamedCounterService(db));
+        SetCounterAction sut = new(new NamedCounterService(db), Substitute.For<IChannelRegistry>());
         PipelineExecutionContext ctx = Context();
 
         ActionResult result = await sut.ExecuteAsync(
@@ -76,7 +78,10 @@ public sealed class CounterActionsTests
     public async Task AdjustCounter_FromUnsetStartsAtDelta_AndSequentialAdjustsSum()
     {
         ViewerDataTestDbContext db = ViewerDataTestDbContext.New();
-        AdjustCounterAction sut = new(new NamedCounterService(db));
+        AdjustCounterAction sut = new(
+            new NamedCounterService(db),
+            Substitute.For<IChannelRegistry>()
+        );
         PipelineExecutionContext ctx = Context();
         ActionDefinition plusOne = Action("adjust_counter", ("key", "wins"));
 
@@ -90,6 +95,34 @@ public sealed class CounterActionsTests
         second.Output.Should().Be("5");
         ctx.Variables["count.wins"].Should().Be("5");
         (await db.NamedCounters.SingleAsync(c => c.Key == "wins")).Value.Should().Be(5);
+    }
+
+    [Fact]
+    public async Task A_counter_raised_in_kick_chat_is_the_counter_of_the_main_channel()
+    {
+        Guid main = Guid.Parse("0192b200-0000-7000-8000-00000000c0aa");
+        IChannelRegistry channels = Substitute.For<IChannelRegistry>();
+        channels
+            .Get(Channel)
+            .Returns(
+                new ChannelContext
+                {
+                    BroadcasterId = Channel,
+                    ConfigBroadcasterId = main,
+                    TwitchChannelId = "654321",
+                    ChannelName = "sample-on-kick",
+                }
+            );
+        ViewerDataTestDbContext db = ViewerDataTestDbContext.New();
+        NamedCounterService counters = new(db);
+        await counters.SetAsync(main, "deaths", 7);
+        AdjustCounterAction sut = new(counters, channels);
+
+        await sut.ExecuteAsync(Context(), Action("adjust_counter", ("key", "deaths")));
+
+        NamedCounter row = await db.NamedCounters.SingleAsync();
+        row.BroadcasterId.Should().Be(main);
+        row.Value.Should().Be(8);
     }
 
     [Fact]
@@ -118,7 +151,7 @@ public sealed class CounterActionsTests
     public async Task SetCounter_NonNumericValue_FailsWithoutWriting()
     {
         ViewerDataTestDbContext db = ViewerDataTestDbContext.New();
-        SetCounterAction sut = new(new NamedCounterService(db));
+        SetCounterAction sut = new(new NamedCounterService(db), Substitute.For<IChannelRegistry>());
 
         ActionResult result = await sut.ExecuteAsync(
             Context(),
