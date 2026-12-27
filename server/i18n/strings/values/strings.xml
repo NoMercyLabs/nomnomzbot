@@ -3008,6 +3008,9 @@
     <string name="pipelines_block_send_reply">Send reply</string>
     <string name="pipelines_block_timeout">Time out</string>
     <string name="pipelines_block_ban">Ban</string>
+    <string name="pipelines_block_unban">Unban</string>
+    <string name="pipelines_block_set_moderator">Give or take moderator</string>
+    <string name="pipelines_block_set_vip">Give or take VIP</string>
     <string name="pipelines_block_delete_message">Delete message</string>
     <string name="pipelines_block_shoutout">Shoutout</string>
     <string name="pipelines_block_song_request">Request song</string>
@@ -3140,6 +3143,7 @@
     <string name="pipelines_field_category">Category</string>
     <string name="pipelines_field_tags">Tags</string>
     <string name="pipelines_field_user_id">User ID</string>
+    <string name="pipelines_field_state">On or off</string>
     <string name="pipelines_field_duration_seconds">Duration (seconds)</string>
     <string name="pipelines_field_reason">Reason</string>
     <string name="pipelines_field_message_id">Message ID</string>
@@ -3230,6 +3234,7 @@
     <string name="pipelines_option_contain">Whole picture</string>
     <string name="pipelines_option_cover">Fill and crop</string>
     <string name="pipelines_option_fill">Stretch</string>
+    <string name="pipelines_option_on">On</string>
     <string name="pipelines_option_off">Off</string>
     <string name="pipelines_option_track">This song</string>
     <string name="pipelines_option_context">Playlist or album</string>
@@ -5500,6 +5505,11 @@
     <string name="pipeline_grant_currency_reason_help">Shown on the viewer's transaction history.</string>
     <string name="pipeline_ban_user_id_help">The viewer to ban. Blank targets the user who triggered this pipeline.</string>
     <string name="pipeline_ban_reason_help">Shown to the viewer and logged in the moderation history.</string>
+    <string name="pipeline_unban_user_id_help">The viewer who may chat again. Pick a viewer, or use {args.1} for the name typed after the command.</string>
+    <string name="pipeline_set_moderator_user_id_help">The viewer who gets or loses the moderator role. Pick a viewer, or use {args.1} for the name typed after the command. You and the bot cannot be chosen.</string>
+    <string name="pipeline_set_moderator_state_help">On makes the viewer a moderator. Off takes the role away.</string>
+    <string name="pipeline_set_vip_user_id_help">The viewer who gets or loses the VIP role. Pick a viewer, or use {args.1} for the name typed after the command. You and the bot cannot be chosen.</string>
+    <string name="pipeline_set_vip_state_help">On makes the viewer a VIP. Off takes the role away.</string>
     <string name="pipeline_timeout_user_id_help">The viewer to time out. Blank targets the user who triggered this pipeline.</string>
     <string name="pipeline_timeout_duration_help">How long the timeout lasts, in seconds.</string>
     <string name="pipeline_timeout_reason_help">Shown to the viewer and logged in the moderation history.</string>
@@ -6004,6 +6014,9 @@
     <string name="pipeline_adjust_viewer_data_description">Increase or decrease a stored numeric value on a viewer&apos;s profile</string>
     <string name="pipeline_announce_description">Post a highlighted chat announcement</string>
     <string name="pipeline_ban_description">Ban a viewer from chat</string>
+    <string name="pipeline_unban_description">Lift the ban or timeout of a viewer</string>
+    <string name="pipeline_set_moderator_description">Make a viewer a moderator, or take the role away</string>
+    <string name="pipeline_set_vip_description">Make a viewer a VIP on Twitch, or take the role away</string>
     <string name="pipeline_break_description">Break out of the enclosing loop</string>
     <string name="pipeline_cancel_live_game_description">Cancel the currently running live game</string>
     <string name="pipeline_check_balance_description">Check a viewer&apos;s currency balance against a minimum</string>

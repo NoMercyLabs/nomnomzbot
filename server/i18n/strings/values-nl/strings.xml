@@ -3003,6 +3003,9 @@
     <string name="pipelines_block_send_reply">Antwoord versturen</string>
     <string name="pipelines_block_timeout">Time-out geven</string>
     <string name="pipelines_block_ban">Verbannen</string>
+    <string name="pipelines_block_unban">Ban opheffen</string>
+    <string name="pipelines_block_set_moderator">Moderator geven of afnemen</string>
+    <string name="pipelines_block_set_vip">VIP geven of afnemen</string>
     <string name="pipelines_block_delete_message">Bericht verwijderen</string>
     <string name="pipelines_block_shoutout">Shoutout</string>
     <string name="pipelines_block_song_request">Nummer aanvragen</string>
@@ -3135,6 +3138,7 @@
     <string name="pipelines_field_category">Categorie</string>
     <string name="pipelines_field_tags">Tags</string>
     <string name="pipelines_field_user_id">Gebruikers-ID</string>
+    <string name="pipelines_field_state">Aan of uit</string>
     <string name="pipelines_field_duration_seconds">Duur (seconden)</string>
     <string name="pipelines_field_reason">Reden</string>
     <string name="pipelines_field_message_id">Bericht-ID</string>
@@ -3225,6 +3229,7 @@
     <string name="pipelines_option_contain">Heel plaatje</string>
     <string name="pipelines_option_cover">Vullen en bijsnijden</string>
     <string name="pipelines_option_fill">Uitrekken</string>
+    <string name="pipelines_option_on">Aan</string>
     <string name="pipelines_option_off">Uit</string>
     <string name="pipelines_option_track">Dit nummer</string>
     <string name="pipelines_option_context">Afspeellijst of album</string>
@@ -5484,6 +5489,11 @@
     <string name="pipeline_grant_currency_reason_help">Wordt getoond in de transactiegeschiedenis van de kijker.</string>
     <string name="pipeline_ban_user_id_help">De kijker die verbannen wordt. Leeg richt zich op de gebruiker die deze pipeline activeerde.</string>
     <string name="pipeline_ban_reason_help">Wordt aan de kijker getoond en vastgelegd in de moderatiegeschiedenis.</string>
+    <string name="pipeline_unban_user_id_help">De kijker die weer mag chatten. Kies een kijker, of gebruik {args.1} voor de naam die achter het commando is getypt.</string>
+    <string name="pipeline_set_moderator_user_id_help">De kijker die de moderatorrol krijgt of verliest. Kies een kijker, of gebruik {args.1} voor de naam die achter het commando is getypt. Jijzelf en de bot kunnen niet worden gekozen.</string>
+    <string name="pipeline_set_moderator_state_help">Aan maakt de kijker moderator. Uit neemt de rol af.</string>
+    <string name="pipeline_set_vip_user_id_help">De kijker die de VIP-rol krijgt of verliest. Kies een kijker, of gebruik {args.1} voor de naam die achter het commando is getypt. Jijzelf en de bot kunnen niet worden gekozen.</string>
+    <string name="pipeline_set_vip_state_help">Aan maakt de kijker VIP. Uit neemt de rol af.</string>
     <string name="pipeline_timeout_user_id_help">De kijker die een timeout krijgt. Leeg richt zich op de gebruiker die deze pipeline activeerde.</string>
     <string name="pipeline_timeout_duration_help">Hoe lang de timeout duurt, in seconden.</string>
     <string name="pipeline_timeout_reason_help">Wordt aan de kijker getoond en vastgelegd in de moderatiegeschiedenis.</string>
@@ -5988,6 +5998,9 @@
     <string name="pipeline_adjust_viewer_data_description">Verhoog of verlaag een opgeslagen numerieke waarde op het profiel van een kijker</string>
     <string name="pipeline_announce_description">Plaats een uitgelichte chataankondiging</string>
     <string name="pipeline_ban_description">Ban een kijker uit de chat</string>
+    <string name="pipeline_unban_description">Hef de ban of timeout van een kijker op</string>
+    <string name="pipeline_set_moderator_description">Maak een kijker moderator, of neem de rol af</string>
+    <string name="pipeline_set_vip_description">Maak een kijker VIP op Twitch, of neem de rol af</string>
     <string name="pipeline_break_description">Breek uit de omsluitende lus</string>
     <string name="pipeline_cancel_live_game_description">Annuleer het momenteel lopende live spel</string>
     <string name="pipeline_check_balance_description">Controleer het valutasaldo van een kijker tegen een minimum</string>
