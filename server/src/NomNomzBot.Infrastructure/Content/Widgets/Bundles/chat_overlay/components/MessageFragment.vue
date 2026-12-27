@@ -47,7 +47,7 @@ function fragColor(c: unknown): Record<string, string> {
     <img v-if="emoteSupport && cheermoteUrl(fragment)" class="emote" :src="cheermoteUrl(fragment)" :alt="fragment.text">
     <span class="cheer-bits" :style="fragColor(fragment.cheermote.colorHex)">{{ fragment.cheermote.bits }}</span>
   </template>
-  <span v-else-if="fragment.type === 'mention' && fragment.mention" class="mention" :style="fragColor(fragment.mention.color)">{{ '@' + (fragment.mention.displayName || fragment.mention.username || '') }}</span>
+  <span v-else-if="fragment.type === 'mention' && fragment.mention" class="mention" :style="fragColor(fragment.mention.color)">{{ fragment.text || '@' + (fragment.mention.displayName || fragment.mention.username || '') }}</span>
   <a v-else-if="fragment.type === 'link' && fragment.linkUrl" class="link" :href="fragment.linkUrl" target="_blank" rel="noopener noreferrer">{{ fragment.text || fragment.linkUrl }}</a>
   <span v-else>{{ fragment.text || '' }}</span>
 </template>

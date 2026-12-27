@@ -124,6 +124,8 @@ public sealed partial class ModeratorAnniversaryFlowSeederTests
                     BroadcasterId = Tenant,
                     TriggeredByUserId = "100000007",
                     TriggeredByDisplayName = "Maya",
+                    // As the event response executor runs it: with the id, so the branches count.
+                    PipelineId = pipeline.Id,
                     PipelineJson = pipeline.GraphJsonCache!,
                     MessageId = "m1",
                     RawMessage = "",
@@ -191,7 +193,12 @@ public sealed partial class ModeratorAnniversaryFlowSeederTests
                 Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(call => Fill(call.Arg<string>(), call.Arg<IDictionary<string, string>>()));
+            .Returns(call =>
+                Fill(
+                    call.Arg<string>(),
+                    new Dictionary<string, string>(call.Arg<IDictionary<string, string>>())
+                )
+            );
         IPickListService lists = Substitute.For<IPickListService>();
         lists
             .PickRandomAsync(Tenant, Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -221,12 +228,18 @@ public sealed partial class ModeratorAnniversaryFlowSeederTests
                 ),
                 new FakeStep(
                     "announce",
-                    (_, step) =>
-                        done.Add($"announce {step.GetString("color")} {step.GetString("message")}")
+                    (ctx, step) =>
+                        done.Add(
+                            Fill(
+                                $"announce {step.GetString("color")} {step.GetString("message")}",
+                                ctx.Variables
+                            )
+                        )
                 ),
                 new FakeStep(
                     "shoutout",
-                    (_, step) => done.Add($"shoutout {step.GetString("user_id")}")
+                    (ctx, step) =>
+                        done.Add(Fill($"shoutout {step.GetString("user_id")}", ctx.Variables))
                 ),
             ],
             [new ComparisonCondition(resolver)],
@@ -236,16 +249,11 @@ public sealed partial class ModeratorAnniversaryFlowSeederTests
         );
     }
 
-    private static string Fill(string template, IDictionary<string, string> variables) =>
+    private static string Fill(string template, Dictionary<string, string> variables) =>
         Placeholder()
             .Replace(
                 template,
-                match =>
-                    variables.TryGetValue(match.Groups[1].Value, out string? value) switch
-                    {
-                        true => value!,
-                        false => match.Value,
-                    }
+                match => variables.GetValueOrDefault(match.Groups[1].Value, match.Value)
             );
 
     [GeneratedRegex(@"\{([a-z_.]+)\}")]

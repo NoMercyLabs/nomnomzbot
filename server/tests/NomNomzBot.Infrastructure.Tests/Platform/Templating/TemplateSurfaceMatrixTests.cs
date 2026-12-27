@@ -425,7 +425,7 @@ public sealed class TemplateSurfaceMatrixTests
 
             case TemplateHelperContext.Discord:
                 // DiscordGoLiveNotificationHandler seeds these keys in a private method (not callable from a
-                // test); DiscordChannelLinks adds the five link keys for every trigger.
+                // test); DiscordChannelLinks adds the link keys and the platform for every trigger.
                 return new(StringComparer.OrdinalIgnoreCase)
                 {
                     ["broadcaster"] = "SampleStreamer",
@@ -438,6 +438,7 @@ public sealed class TemplateSurfaceMatrixTests
                     [DiscordChannelLinks.ChannelUrl] = "https://www.twitch.tv/samplestreamer",
                     [DiscordChannelLinks.StreamUrl] = "https://www.twitch.tv/samplestreamer",
                     [DiscordChannelLinks.ChannelLogin] = "samplestreamer",
+                    [DiscordChannelLinks.ChannelPlatform] = "Twitch",
                     [DiscordChannelLinks.ChannelAvatar] = string.Empty,
                     [DiscordChannelLinks.StreamThumbnail] = "https://static.example/thumb.jpg",
                 };

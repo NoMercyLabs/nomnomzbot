@@ -69,7 +69,7 @@ public sealed class ModeratorAnniversaryFlowSeeder(IApplicationDbContext db) : I
                 response.EventType == EventType
                 && response.IsEnabled
                 && response.PipelineId == null
-                && (response.Message == null || response.Message == "")
+                && string.IsNullOrEmpty(response.Message)
                 && db.PickLists.Count(list =>
                     list.BroadcasterId == response.BroadcasterId && NeededLists.Contains(list.Name)
                 ) == NeededLists.Count

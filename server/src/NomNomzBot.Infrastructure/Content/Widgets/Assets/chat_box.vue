@@ -1205,9 +1205,10 @@ onUnmounted(() => {
                  directly-fetchable url, so it renders inline like an emote — just at GIF scale, since it IS
                  the message's content rather than a small inline glyph. fr.text is Twitch's own caption/alt. -->
             <img v-else-if="fr.type === 'gif' && gifUrl(fr)" class="chat-gif" :src="sized(gifUrl(fr), 420)" :alt="fr.text">
-            <!-- @mention: a highlighted chip always, additionally tinted with the mentioned user's chat colour
-                 when known — a mention must stand out even with no known colour. -->
-            <span v-else-if="fr.type === 'mention' && fr.mention" class="mention" :style="mentionStyle(fr.mention.color)">{{ '@' + (fr.mention.displayName || fr.mention.username || '') }}</span>
+            <!-- A mention: a highlighted chip always, additionally tinted with the mentioned user's chat colour
+                 when known — a mention must stand out even with no known colour. The text is what was typed, so a
+                 name without the @ gets none. -->
+            <span v-else-if="fr.type === 'mention' && fr.mention" class="mention" :style="mentionStyle(fr.mention.color)">{{ fr.text || '@' + (fr.mention.displayName || fr.mention.username || '') }}</span>
             <!-- Shared link. With an OpenGraph preview resolved it renders as a card rather than a bare url —
                  that preview was already being fetched and attached by the backend and then thrown away here,
                  so a pasted link showed as raw text no matter what the server had learned about it. -->

@@ -426,6 +426,8 @@ public static class DependencyInjection
         >();
         // Per-channel chat-colour memory backing the mention-colour step (cache-only). Stateless → singleton.
         services.AddSingleton<Application.Chat.Services.IChatColorMemory, ChatColorMemory>();
+        // Holds the names per channel in the process, so it must be one instance.
+        services.AddSingleton<Application.Chat.Services.IChatterNameMemory, ChatterNameMemory>();
         services.AddSingleton<
             Application.Chat.Services.IChatColorAssignmentService,
             ChatColorAssignmentService
