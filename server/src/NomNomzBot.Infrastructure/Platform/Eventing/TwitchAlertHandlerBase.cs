@@ -78,6 +78,17 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
     protected virtual string? HeldViewerText(TEvent @event) => null;
 
     /// <summary>
+    /// Lets a handler fill the keys that need a service to read. Runs for a live event and a replay, before the
+    /// held-text rule, so a held viewer's words are still emptied.
+    /// </summary>
+    protected virtual Task CompleteVariablesAsync(
+        IServiceProvider services,
+        TEvent @event,
+        Dictionary<string, string> variables,
+        CancellationToken ct
+    ) => Task.CompletedTask;
+
+    /// <summary>
     /// Runs the shared spam gate on the viewer's own text before anything else of a live event runs. A replay
     /// never calls it: the live event was already judged.
     /// </summary>
@@ -121,6 +132,7 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
     )
     {
         Dictionary<string, string> variables = ComposeVariables(@event);
+        await CompleteVariablesAsync(scope.ServiceProvider, @event, variables, ct);
         string? viewerText = HeldViewerText(@event);
         string? userId = GetUserId(@event);
         IHeldTextService? heldText = scope.ServiceProvider.GetService<IHeldTextService>();

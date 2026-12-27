@@ -20,6 +20,12 @@ namespace NomNomzBot.Application.Chat.Services;
 /// </summary>
 public interface ICheermoteResolver
 {
+    /// <summary>
+    /// Every cheermote prefix that works in the channel (Twitch's own and the channel's). Empty when the channel's
+    /// cheermotes are not cached.
+    /// </summary>
+    Task<IReadOnlyList<string>> PrefixesAsync(Guid broadcasterId, CancellationToken ct = default);
+
     Task<CheermoteImage?> ResolveAsync(
         Guid broadcasterId,
         string prefix,

@@ -12,6 +12,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Events;
@@ -47,7 +48,7 @@ public sealed class CheerEventHandler
         // Only Twitch has cheermotes: a Super Chat or a Kicks message is the viewer's own words.
         string message = (e.Provider == AuthEnums.Platform.Twitch) switch
         {
-            true => CheermoteText.Strip(e.Message, e.Bits),
+            true => CheermoteText.Strip(e.Message, e.Bits, []),
             false => e.Message,
         };
         return new(StringComparer.OrdinalIgnoreCase)
@@ -64,6 +65,25 @@ public sealed class CheerEventHandler
             ["amount"] = e.AmountDisplay ?? $"{e.Bits} bits",
             ["currency"] = e.Currency ?? string.Empty,
         };
+    }
+
+    protected override async Task CompleteVariablesAsync(
+        IServiceProvider services,
+        CheerEvent e,
+        Dictionary<string, string> variables,
+        CancellationToken ct
+    )
+    {
+        if (
+            e.Provider != AuthEnums.Platform.Twitch
+            || services.GetService<ICheermoteResolver>() is not { } cheermotes
+        )
+            return;
+
+        IReadOnlyList<string> prefixes = await cheermotes.PrefixesAsync(e.BroadcasterId, ct);
+        string message = CheermoteText.Strip(e.Message, e.Bits, prefixes);
+        variables["message"] = message;
+        variables["also_said"] = AlsoSaidClause.From(message);
     }
 
     protected override CheerEvent SampleEvent(DateTimeOffset now) =>

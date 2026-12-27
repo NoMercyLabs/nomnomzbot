@@ -12,11 +12,16 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
+using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Rewards.EventHandlers;
+using NomNomzBot.Infrastructure.Tests.Chat;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 using NSubstitute.Core;
@@ -35,7 +40,8 @@ public sealed class CheerEventHandlerTests
         string message,
         bool held = false,
         string? currency = null,
-        string? amountDisplay = null
+        string? amountDisplay = null,
+        IReadOnlyList<string>? channelCheermotes = null
     )
     {
         IEventResponseExecutor executor = Substitute.For<IEventResponseExecutor>();
@@ -49,10 +55,18 @@ public sealed class CheerEventHandlerTests
                 Arg.Any<DateTimeOffset?>()
             )
             .Returns(held);
+        ICacheService cache = Substitute.For<ICacheService>();
+        cache
+            .GetAsync<IReadOnlyList<TwitchCheermote>>(
+                ChatCheermoteCacheKeys.Channel(Channel),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns([.. (channelCheermotes ?? []).Select(Cheermote)]);
         ServiceProvider provider = new ServiceCollection()
             .AddSingleton<IApplicationDbContext>(AuthTestBuilder.NewContext())
             .AddSingleton(executor)
             .AddSingleton(heldText)
+            .AddSingleton<ICheermoteResolver>(new ChatCheermoteResolver(ChatTestSets.Over(cache)))
             .BuildServiceProvider();
         CheerEventHandler handler = new(
             provider.GetRequiredService<IServiceScopeFactory>(),
@@ -76,6 +90,22 @@ public sealed class CheerEventHandlerTests
 
         ICall call = executor.ReceivedCalls().Single();
         return (Dictionary<string, string>)call.GetArguments()[4]!;
+    }
+
+    private static TwitchCheermote Cheermote(string prefix) =>
+        new(prefix, [], "channel_custom", 1, DateTimeOffset.UnixEpoch, IsCharitable: false);
+
+    [Fact]
+    public async Task The_channels_own_cheer_emotes_from_Twitch_leave_only_the_words()
+    {
+        // Two own emotes: neither alone pays the unpaid 50 bits, so only the list from Twitch names them.
+        Dictionary<string, string> variables = await VariablesForAsync(
+            "Cheer50 stoneyHype25 nice run stoneyParty25",
+            channelCheermotes: ["Cheer", "stoneyHype", "stoneyParty"]
+        );
+
+        variables["message"].Should().Be("nice run");
+        variables["also_said"].Should().Be(" They also said: \"nice run\"");
     }
 
     [Theory]
