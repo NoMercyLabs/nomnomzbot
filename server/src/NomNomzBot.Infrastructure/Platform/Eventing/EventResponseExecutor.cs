@@ -97,7 +97,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
     )
     {
         // The response to a live event is the channel's own setup, whoever caused the event. A test or a replay
-        // is a person's act, so ReplayAsync leaves that person in force.
+        // is a person's act, so RunByHandAsync leaves that person in force.
         using IDisposable sanction = _sanctions.Begin(
             OutboundSanction.ChannelConfiguration($"event_response:{eventTypeKey}")
         );
@@ -113,14 +113,15 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         );
     }
 
-    // A replay is the same response, minus waking parked runs and minus every step that pays, takes or bans:
-    // the event is not happening again.
-    public Task<EventResponseOutcome> ReplayAsync(
+    // By hand is the same response, minus waking parked runs. Only a replay also skips every step that pays,
+    // takes or bans: that event happened once already.
+    public Task<EventResponseOutcome> RunByHandAsync(
         Guid broadcasterId,
         string eventTypeKey,
         string? userId,
         string? userDisplayName,
         Dictionary<string, string> variables,
+        EventResponseRun run,
         CancellationToken cancellationToken = default
     ) =>
         RespondAsync(
@@ -129,7 +130,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
             userId,
             userDisplayName,
             variables,
-            replay: true,
+            replay: run == EventResponseRun.Replay,
             cancellationToken
         );
 

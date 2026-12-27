@@ -103,7 +103,8 @@ public class DashboardController : BaseController
         int ChatMessagesSent,
         int TtsQueued,
         int OverlaysShown,
-        int WidgetsNotified
+        int WidgetsNotified,
+        int StepsSkipped = 0
     );
 
     /// <summary>
@@ -536,7 +537,8 @@ public class DashboardController : BaseController
                 r.ChatMessagesSent,
                 r.TtsQueued,
                 r.OverlaysShown,
-                r.WidgetsNotified
+                r.WidgetsNotified,
+                r.StepsSkipped
             ))
         );
     }

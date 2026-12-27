@@ -498,7 +498,17 @@ public sealed class CommandInvoker(
     }
 
     private static Result<InvocationOutcome> SkippedOnReplay() =>
-        Result.Success(new InvocationOutcome(true, null, null, Shown: EventResponseOutcome.None));
+        Result.Success(
+            new InvocationOutcome(
+                true,
+                null,
+                null,
+                Shown: EventResponseOutcome.None with
+                {
+                    StepsSkipped = 1,
+                }
+            )
+        );
 
     // Bot-authored speech: the bot identity is the speaker, never the human who triggered the run.
     private async Task ReadAloudAsync(

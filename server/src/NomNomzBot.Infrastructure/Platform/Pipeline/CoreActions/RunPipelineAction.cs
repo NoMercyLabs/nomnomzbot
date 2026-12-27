@@ -223,9 +223,15 @@ public sealed class RunPipelineAction : ICommandAction
         );
         bool succeeded =
             detachedResult.Outcome is PipelineOutcome.Completed or PipelineOutcome.Stopped;
+        // The child's step logs stay in the child, so the parent's step carries the mark for the replay.
+        bool leftStepsOut = detachedResult.StepLogs.Any(step =>
+            step.Output == ReplaySteps.SkippedOutput
+        );
         return succeeded switch
         {
-            true => ActionResult.Success($"detached run {detachedResult.Outcome}"),
+            true => ActionResult.Success(
+                leftStepsOut ? ReplaySteps.SkippedOutput : $"detached run {detachedResult.Outcome}"
+            ),
             false => ActionResult.Failure(
                 detachedResult.ErrorMessage ?? $"detached run {detachedResult.Outcome}"
             ),

@@ -107,6 +107,8 @@ public sealed class ActivityReplayService : IActivityReplayService
                 + responses.TtsQueued
                 + responses.OverlaysShown
                 + widgetsNotified
+                // Steps left out mean a response exists, so the answer says "partial", not "nothing set up".
+                + responses.StepsSkipped
             == 0
         )
             return Result.Failure<ActivityReplayResult>(
@@ -120,7 +122,8 @@ public sealed class ActivityReplayService : IActivityReplayService
                 responses.ChatMessagesSent,
                 responses.TtsQueued,
                 responses.OverlaysShown,
-                widgetsNotified
+                widgetsNotified,
+                responses.StepsSkipped
             )
         );
     }

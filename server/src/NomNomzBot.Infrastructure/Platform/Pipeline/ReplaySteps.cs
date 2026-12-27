@@ -29,6 +29,9 @@ internal static class ReplaySteps
         "announce",
     };
 
+    /// <summary>The step output that marks a step a replay left out.</summary>
+    public const string SkippedOutput = "Skipped on replay";
+
     private const string VoiceStep = "play_tts";
 
     private static readonly HashSet<string> StageSteps = new(StringComparer.OrdinalIgnoreCase)
@@ -66,7 +69,14 @@ internal static class ReplaySteps
             .StepLogs.Where(step => step.Succeeded)
             .Aggregate(
                 EventResponseOutcome.None,
-                (total, step) => total.Plus(Tally(step.ActionType))
+                (total, step) =>
+                    total.Plus(
+                        step.Output switch
+                        {
+                            SkippedOutput => EventResponseOutcome.None with { StepsSkipped = 1 },
+                            _ => Tally(step.ActionType),
+                        }
+                    )
             );
 
     /// <summary>What one action that ran put in front of viewers; nothing for a quiet or skipped one.</summary>

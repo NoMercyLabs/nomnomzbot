@@ -36,18 +36,19 @@ public interface IEventResponseExecutor
     );
 
     /// <summary>
-    /// Runs the SAME configured response as <see cref="ExecuteAsync"/> for a past event, as a dashboard replay.
-    /// Presentation only: it never resumes a pipeline run parked on a <c>wait_for_event</c> step, because the
-    /// event is not happening again, and a step that pays, takes, bans or changes anything is skipped. Parameters
-    /// match <see cref="ExecuteAsync"/>.
+    /// Runs the SAME configured response as <see cref="ExecuteAsync"/> when a person asks for it: a test or a
+    /// replay of a past event. It never resumes a pipeline run parked on a <c>wait_for_event</c> step, because the
+    /// event is not happening. <paramref name="run"/> says whether a step that changes something runs. The other
+    /// parameters match <see cref="ExecuteAsync"/>.
     /// </summary>
     /// <returns>What the response put in front of viewers (chat lines, TTS, overlay pushes).</returns>
-    Task<EventResponseOutcome> ReplayAsync(
+    Task<EventResponseOutcome> RunByHandAsync(
         Guid broadcasterId,
         string eventTypeKey,
         string? userId,
         string? userDisplayName,
         Dictionary<string, string> variables,
+        EventResponseRun run,
         CancellationToken cancellationToken = default
     );
 }

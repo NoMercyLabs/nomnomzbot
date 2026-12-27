@@ -106336,6 +106336,8 @@ export interface components {
             overlaysShown: number | string;
             /** Format: int32 */
             widgetsNotified: number | string;
+            /** Format: int32 */
+            stepsSkipped: number | string;
         };
         /**
          * @description How a channel-authored reply is delivered. bool ReplyDelivery.Html makes the overlay line render the authored

@@ -105,12 +105,13 @@ public sealed class RewardRedemptionReplayTests
             );
         IEventResponseExecutor executor = Substitute.For<IEventResponseExecutor>();
         executor
-            .ReplayAsync(
+            .RunByHandAsync(
                 Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
                 Arg.Any<Dictionary<string, string>>(),
+                EventResponseRun.Replay,
                 Arg.Any<CancellationToken>()
             )
             .Returns(new EventResponseOutcome(1, 0, 0));
@@ -498,12 +499,13 @@ public sealed class RewardRedemptionReplayTests
         result.Value.ChatMessagesSent.Should().Be(1);
         await h
             .Executor.Received(1)
-            .ReplayAsync(
+            .RunByHandAsync(
                 Channel,
                 RewardRedeemedSampleSource.ResponseKey,
                 ViewerTwitchId,
                 "Viewer",
                 Arg.Is<Dictionary<string, string>>(v => v["reward"] == "BSOD"),
+                EventResponseRun.Replay,
                 Arg.Any<CancellationToken>()
             );
         // A replay is not a new redemption: it never wakes a run parked on the event.

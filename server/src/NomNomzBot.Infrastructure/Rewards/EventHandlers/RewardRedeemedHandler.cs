@@ -602,12 +602,13 @@ public sealed class RewardRedeemedHandler
         IEventResponseExecutor executor =
             scope.ServiceProvider.GetRequiredService<IEventResponseExecutor>();
         if (replay)
-            return await executor.ReplayAsync(
+            return await executor.RunByHandAsync(
                 broadcasterId,
                 RewardRedeemedSampleSource.ResponseKey,
                 @event.UserId,
                 @event.UserDisplayName,
                 variables,
+                EventResponseRun.Replay,
                 ct
             );
 

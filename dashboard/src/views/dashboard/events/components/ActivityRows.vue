@@ -52,6 +52,12 @@ async function replayEvent(eventId: string): Promise<void> {
       widgets: result.widgetsNotified,
     });
 
+    if (Number(result.stepsSkipped) > 0) {
+      toast.warning(`${message} ${t('dashboard.home.activity.replayPartly', { steps: result.stepsSkipped })}`);
+
+      return;
+    }
+
     toast.success(message);
   } catch (error) {
     claimError(error);

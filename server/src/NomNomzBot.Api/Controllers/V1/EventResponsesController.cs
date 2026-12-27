@@ -194,8 +194,8 @@ public class EventResponsesController : BaseController
     /// <summary>
     /// Fires a sample event of this type through the channel's response and its pipeline, with the caller as the
     /// acting user and the viewers and other fields from the sample tables, and reports what was presented: the chat
-    /// line, the speech, the overlay alerts and the pipeline steps. Presentation-only like an activity replay: it
-    /// never grants currency or loyalty, moves a counter, stat or hype state, or writes an activity or journal row.
+    /// line, the speech, the overlay alerts and the pipeline steps. A live test behaves like the real event: every
+    /// step of the response runs. It publishes no event and writes no activity or journal row.
     /// Warns (codes) when the response is disabled, has no pipeline, or no overlay browser source is attached.
     /// Without <c>live=true</c> it is a preview: what would be sent and run, with nothing sent anywhere.
     /// </summary>

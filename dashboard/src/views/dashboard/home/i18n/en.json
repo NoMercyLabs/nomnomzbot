@@ -168,6 +168,7 @@
         "replayTip": "Replays the chat line, voice, and overlay alerts viewers saw. Grants nothing.",
         "replayResultOne": "Replayed {events} event: {chat} chat messages, {voice} voice, {overlays} overlays, {widgets} widgets.",
         "replayResult": "Replayed {events} events: {chat} chat messages, {voice} voice, {overlays} overlays, {widgets} widgets.",
+        "replayPartly": "This was not a full replay. Steps left out because they change something: {steps}.",
         "replayNotFound": "Nothing to replay for this event.",
         "replayFailed": "Could not replay this event.",
         "replayNothing": "Found the event, but there was nothing to show again: no response is set up for it and no alert was saved.",

@@ -58,14 +58,15 @@ public sealed class CustomDataTriggerHandler : IEventHandler<CustomDataReceivedE
 
         try
         {
-            // A sample from the Test button is a person's act: the replay entry point keeps that person in force.
+            // A sample from the Test button is a person's act: running by hand keeps that person in force.
             if (@event.IsTest)
-                await _eventResponses.ReplayAsync(
+                await _eventResponses.RunByHandAsync(
                     @event.BroadcasterId,
                     eventTypeKey,
                     userId: null,
                     userDisplayName: @event.SourceName,
                     variables,
+                    EventResponseRun.Test,
                     cancellationToken
                 );
             else

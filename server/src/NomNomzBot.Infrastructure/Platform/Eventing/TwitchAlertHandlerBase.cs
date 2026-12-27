@@ -277,12 +277,13 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
             scope.ServiceProvider.GetRequiredService<IEventResponseExecutor>();
         Dictionary<string, string> variables = await OutputVariablesAsync(scope, typed, ct);
         ResponseTrigger trigger = TriggerFor(typed, variables);
-        return await executor.ReplayAsync(
+        return await executor.RunByHandAsync(
             typed.BroadcasterId,
             trigger.ResponseKey,
             trigger.UserId,
             trigger.UserDisplayName,
             trigger.Variables,
+            EventResponseRun.Replay,
             ct
         );
     }

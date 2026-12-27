@@ -73,6 +73,38 @@ public sealed class CustomDataTriggerHandlerTests
     }
 
     [Fact]
+    public async Task The_test_button_runs_the_response_as_a_test_not_as_a_replay()
+    {
+        (CustomDataTriggerHandler sut, IEventResponseExecutor responses) = Build();
+
+        await sut.HandleAsync(
+            new CustomDataReceivedEvent
+            {
+                BroadcasterId = Channel,
+                SourceName = "heartrate",
+                Fields = new Dictionary<string, string> { ["bpm"] = "128" },
+                RawPayload = "{}",
+                IsTest = true,
+            }
+        );
+
+        await responses
+            .Received(1)
+            .RunByHandAsync(
+                Channel,
+                "custom.heartrate",
+                null,
+                "heartrate",
+                Arg.Any<Dictionary<string, string>>(),
+                EventResponseRun.Test,
+                Arg.Any<CancellationToken>()
+            );
+        await responses
+            .DidNotReceiveWithAnyArgs()
+            .ExecuteAsync(default, default!, default, default, default!);
+    }
+
+    [Fact]
     public async Task A_tenant_less_event_drives_nothing()
     {
         (CustomDataTriggerHandler sut, IEventResponseExecutor responses) = Build();

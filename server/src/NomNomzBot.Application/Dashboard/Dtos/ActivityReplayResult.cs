@@ -20,10 +20,13 @@ namespace NomNomzBot.Application.Dashboard.Dtos;
 /// <param name="TtsQueued">TTS utterances the replayed responses queued.</param>
 /// <param name="OverlaysShown">Overlay-type event responses pushed to the overlay.</param>
 /// <param name="WidgetsNotified">Widget pushes of the captured alert payloads.</param>
+/// <param name="StepsSkipped">Response steps left out because they change something; above zero the replay
+/// was partial.</param>
 public sealed record ActivityReplayResult(
     int EventsReplayed,
     int ChatMessagesSent,
     int TtsQueued,
     int OverlaysShown,
-    int WidgetsNotified
+    int WidgetsNotified,
+    int StepsSkipped = 0
 );

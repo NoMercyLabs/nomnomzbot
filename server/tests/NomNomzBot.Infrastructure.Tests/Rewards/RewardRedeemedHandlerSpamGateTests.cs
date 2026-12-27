@@ -37,12 +37,13 @@ public sealed class RewardRedeemedHandlerSpamGateTests
         RewardRedeemedHandlerTests.Harness h = RewardRedeemedHandlerTests.Build(
             configure: services => services.AddSingleton(gate)
         );
-        h.Executor.ReplayAsync(
+        h.Executor.RunByHandAsync(
                 Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
                 Arg.Any<Dictionary<string, string>>(),
+                EventResponseRun.Replay,
                 Arg.Any<CancellationToken>()
             )
             .Returns(EventResponseOutcome.None);

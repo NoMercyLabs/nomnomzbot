@@ -180,8 +180,7 @@ public sealed class WhisperCommandHandler(
     }
 
     /// <summary>The channels the bot is in: a whisper never acts for a channel it left.</summary>
-    private List<ChannelContext> PresentChannels() =>
-        [.. registry.GetAll().Where(c => !c.HasLeft)];
+    private List<ChannelContext> PresentChannels() => [.. registry.GetAll().Where(c => !c.HasLeft)];
 
     private static IEnumerable<ChannelContext> ChannelsWithChatter(
         IReadOnlyCollection<ChannelContext> channels,

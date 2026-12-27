@@ -32,8 +32,7 @@ public static class ChannelOpenness
         db
             .Channels.IgnoreQueryFilters()
             .AnyAsync(
-                c =>
-                    c.Id == broadcasterId && (!c.IsOnboarded || !c.Enabled || c.DeletedAt != null),
+                c => c.Id == broadcasterId && (!c.IsOnboarded || !c.Enabled || c.DeletedAt != null),
                 cancellationToken
             );
 

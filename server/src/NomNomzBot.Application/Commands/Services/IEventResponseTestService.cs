@@ -16,9 +16,8 @@ namespace NomNomzBot.Application.Commands.Services;
 
 /// <summary>
 /// Fires a sample event of one type through the channel's event response and its pipeline, so the operator sees
-/// what viewers would get without waiting for the real event. Presentation only, like an activity replay: the
-/// chat line, the speech, the overlay alerts and the pipeline run; it never grants currency or loyalty, moves a
-/// counter, stat or hype state, publishes the event, or writes an activity or journal row.
+/// what viewers would get without waiting for the real event. A test behaves like the real event: every step of
+/// the response runs. It publishes no event and writes no activity or journal row.
 /// </summary>
 public interface IEventResponseTestService
 {

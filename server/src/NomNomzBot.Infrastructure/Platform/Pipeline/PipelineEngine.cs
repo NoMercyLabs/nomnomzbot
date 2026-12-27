@@ -1181,7 +1181,7 @@ public sealed class PipelineEngine : IPipelineEngine
 
         // Every step of every block passes here, so this one line keeps a replay from paying or banning.
         if (ctx.IsReplay && !ReplaySteps.Runs(action.Type))
-            return ActionResult.Success("Skipped on replay");
+            return ActionResult.Success(ReplaySteps.SkippedOutput);
 
         ActionDefinition resolvedAction = await ResolveTemplatedFieldsAsync(executor, ctx, action);
         ActionResult result =

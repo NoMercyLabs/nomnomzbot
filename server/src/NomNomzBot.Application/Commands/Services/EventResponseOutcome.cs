@@ -23,6 +23,9 @@ public sealed record EventResponseOutcome(int ChatMessagesSent, int TtsQueued, i
     /// <summary>The command or action the response ran directly; null when it ran none.</summary>
     public EventResponseBoundRun? BoundRun { get; init; }
 
+    /// <summary>Steps a replay left out because they change something; zero on a live run or a test.</summary>
+    public int StepsSkipped { get; init; }
+
     public EventResponseOutcome Plus(EventResponseOutcome other) =>
         new(
             ChatMessagesSent + other.ChatMessagesSent,
@@ -31,6 +34,7 @@ public sealed record EventResponseOutcome(int ChatMessagesSent, int TtsQueued, i
         )
         {
             BoundRun = BoundRun ?? other.BoundRun,
+            StepsSkipped = StepsSkipped + other.StepsSkipped,
         };
 }
 

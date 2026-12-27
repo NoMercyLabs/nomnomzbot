@@ -168,6 +168,7 @@
         "replayTip": "Speelt de chatregel, stem en overlaymeldingen opnieuw af. Geeft niets.",
         "replayResultOne": "{events} gebeurtenis opnieuw afgespeeld: {chat} chatberichten, {voice} stemmen, {overlays} overlays, {widgets} widgets.",
         "replayResult": "{events} gebeurtenissen opnieuw afgespeeld: {chat} chatberichten, {voice} stemmen, {overlays} overlays, {widgets} widgets.",
+        "replayPartly": "Dit is niet alles opnieuw afgespeeld. Stappen overgeslagen omdat ze iets veranderen: {steps}.",
         "replayNotFound": "Niets om opnieuw af te spelen voor deze gebeurtenis.",
         "replayFailed": "Kan deze gebeurtenis niet opnieuw afspelen.",
         "replayNothing": "De gebeurtenis is gevonden, maar er was niets om opnieuw te tonen: er is geen reactie voor ingesteld en er is geen melding bewaard.",

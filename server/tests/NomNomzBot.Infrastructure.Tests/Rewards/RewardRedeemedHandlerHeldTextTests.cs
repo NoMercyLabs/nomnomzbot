@@ -52,12 +52,13 @@ public sealed class RewardRedeemedHandlerHeldTextTests
         RewardRedeemedHandlerTests.Harness h = RewardRedeemedHandlerTests.Build(
             configure: services => services.AddSingleton(heldText)
         );
-        h.Executor.ReplayAsync(
+        h.Executor.RunByHandAsync(
                 Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
                 Arg.Any<Dictionary<string, string>>(),
+                EventResponseRun.Replay,
                 Arg.Any<CancellationToken>()
             )
             .Returns(EventResponseOutcome.None);
@@ -162,7 +163,7 @@ public sealed class RewardRedeemedHandlerHeldTextTests
 
         await h
             .Executor.Received(1)
-            .ReplayAsync(
+            .RunByHandAsync(
                 RewardRedeemedHandlerTests.Channel,
                 Arg.Any<string>(),
                 Arg.Any<string?>(),
@@ -170,6 +171,7 @@ public sealed class RewardRedeemedHandlerHeldTextTests
                 Arg.Is<Dictionary<string, string>>(variables =>
                     variables["input"] == string.Empty && variables["input.held"] == "true"
                 ),
+                EventResponseRun.Replay,
                 Arg.Any<CancellationToken>()
             );
     }
@@ -183,7 +185,7 @@ public sealed class RewardRedeemedHandlerHeldTextTests
 
         await h
             .Executor.Received(1)
-            .ReplayAsync(
+            .RunByHandAsync(
                 RewardRedeemedHandlerTests.Channel,
                 Arg.Any<string>(),
                 Arg.Any<string?>(),
@@ -191,6 +193,7 @@ public sealed class RewardRedeemedHandlerHeldTextTests
                 Arg.Is<Dictionary<string, string>>(variables =>
                     variables["input"] == Typed && variables["input.held"] == "false"
                 ),
+                EventResponseRun.Replay,
                 Arg.Any<CancellationToken>()
             );
     }

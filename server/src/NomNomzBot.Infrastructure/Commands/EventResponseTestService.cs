@@ -35,11 +35,10 @@ namespace NomNomzBot.Infrastructure.Commands;
 
 /// <summary>
 /// <see cref="IEventResponseTestService"/>: builds the sample event, then runs it through the REAL
-/// <see cref="EventResponseExecutor"/> by its replay entry point (<see cref="IEventResponseExecutor.ReplayAsync"/>),
-/// the same presentation-only path an activity replay uses. The executor's chat, overlay and pipeline seams are
-/// wrapped by recorders so the result can say what was presented. A preview runs the same way with outlets
-/// that send nothing and start nothing. This type reaches no currency, loyalty, reward, counter, stats,
-/// hype-train, event-bus or journal service, so a test fire cannot move any of them.
+/// <see cref="EventResponseExecutor"/> as a test (<see cref="EventResponseRun.Test"/>): every step runs, as for
+/// the real event. The executor's chat, overlay and pipeline seams are wrapped by recorders so the result can
+/// say what was presented. A preview runs the same way with outlets that send nothing and start nothing. This
+/// type itself publishes no event and writes no activity or journal row.
 /// </summary>
 public sealed class EventResponseTestService : IEventResponseTestService
 {
@@ -189,12 +188,13 @@ public sealed class EventResponseTestService : IEventResponseTestService
             _botIdentity
         );
 
-        EventResponseOutcome outcome = await executor.ReplayAsync(
+        EventResponseOutcome outcome = await executor.RunByHandAsync(
             broadcasterId,
             eventType,
             actor.UserId,
             actor.DisplayName,
             sample,
+            EventResponseRun.Test,
             ct
         );
 
