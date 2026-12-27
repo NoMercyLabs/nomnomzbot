@@ -214,12 +214,7 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
             )
             {
                 await PublishDispatchedAsync(request, config, dispatch, ct);
-                return new(
-                    dispatch.Id,
-                    dispatch.Status,
-                    dispatch.PostedMessageId,
-                    dispatch.Error
-                );
+                return new(dispatch.Id, dispatch.Status, dispatch.PostedMessageId, dispatch.Error);
             }
         }
 

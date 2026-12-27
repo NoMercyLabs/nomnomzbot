@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Discord.Entities;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Discord;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -219,6 +220,61 @@ public sealed class DiscordLiveRoleServiceTests
         gateway
             .RoleAdds.Should()
             .BeEmpty("a failed hierarchy/permission check must block the add call");
+
+        await using DiscordTestDbContext verify = database.NewContext();
+        DiscordLiveRoleConfig config = await verify.DiscordLiveRoleConfigs.SingleAsync();
+        config.IsCurrentlyApplied.Should().BeFalse();
+        config.LastErrorCode.Should().Be("DISCORD_MISSING_MANAGE_ROLES");
+        config.LastError.Should().StartWith("The bot needs the Manage Roles permission");
+        config.LastErrorAt.Should().Be(Clock.GetUtcNow().UtcDateTime);
+
+        gateway.ValidationResultsByRole.Clear();
+        await service.ApplyForOnlineAsync(owner, DedupeKey);
+
+        await using DiscordTestDbContext afterSuccess = database.NewContext();
+        DiscordLiveRoleConfig healed = await afterSuccess.DiscordLiveRoleConfigs.SingleAsync();
+        healed.IsCurrentlyApplied.Should().BeTrue();
+        healed.LastErrorCode.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task AKickStream_GivesTheRole_AndItStaysUntilTheLastPlatformEnds()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid twitch = await SeedChannelAsync(database, isLive: false);
+        Guid connectionId = await SeedActiveConnectionAsync(database, twitch, "guild-1");
+        await SeedLiveRoleConfigAsync(database, twitch, connectionId, "role-live", "member-owner");
+        Guid kick = Guid.CreateVersion7();
+
+        await using DiscordTestDbContext db = database.NewContext();
+        Channel twitchChannel = await db.Channels.SingleAsync(c => c.Id == twitch);
+        Channel kickChannel = new()
+        {
+            Id = kick,
+            OwnerUserId = twitchChannel.OwnerUserId,
+            Provider = "kick",
+            ExternalChannelId = "kick-1",
+            Name = "teststreamer",
+            NameNormalized = "teststreamer",
+            IsLive = true,
+        };
+        db.Channels.Add(kickChannel);
+        await db.SaveChangesAsync();
+        RecordingGateway gateway = new();
+        DiscordLiveRoleService service = NewService(db, gateway);
+
+        await service.ApplyForOnlineAsync(kick, DedupeKey);
+        gateway.RoleAdds.Should().Equal(("guild-1", "member-owner", "role-live"));
+
+        twitchChannel.IsLive = true;
+        await db.SaveChangesAsync();
+        await service.RemoveForOfflineAsync(kick);
+        gateway.RoleRemoves.Should().BeEmpty("Twitch is still live");
+
+        kickChannel.IsLive = false;
+        await db.SaveChangesAsync();
+        await service.RemoveForOfflineAsync(twitch);
+        gateway.RoleRemoves.Should().Equal(("guild-1", "member-owner", "role-live"));
     }
 
     private static DiscordLiveRoleService NewService(
@@ -239,6 +295,8 @@ public sealed class DiscordLiveRoleServiceTests
                 NullLogger<DiscordGuildService>.Instance
             ),
             gateway,
+            new RecordingEventBus(),
+            Clock,
             NullLogger<DiscordLiveRoleService>.Instance
         );
 

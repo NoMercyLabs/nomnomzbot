@@ -12,6 +12,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Contracts.Discord;
+using NomNomzBot.Domain.Discord;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Stream.Events;
 using NomNomzBot.Infrastructure.Discord.EventHandlers;
@@ -91,6 +92,27 @@ public sealed class DiscordGoLiveLinkTests
             .Gateway.Posts[0]
             .Message.Content.Should()
             .Be("https://kick.com/stoney_eagle stoney_eagle");
+    }
+
+    [Fact]
+    public async Task TheReadyMessage_OnKick_NamesKickAndLinksKick_ThroughTheMainChannelsRule()
+    {
+        using DiscordTriggerHandlerHarness harness =
+            await DiscordTriggerHandlerHarness.WithRuleAsync(
+                "go_live",
+                DiscordConfigDefaults.GoLiveMessage
+            );
+        Guid kick = await harness.AddPresenceAsync(AuthEnums.Platform.Kick);
+
+        await harness.RaiseAsync(Handler, LiveEvent(kick, AuthEnums.Platform.Kick));
+
+        harness
+            .Gateway.Posts.Should()
+            .ContainSingle()
+            .Which.Message.Content.Should()
+            .Be(
+                "Stoney_Eagle is live on Kick streaming Just Chatting, blame the lag. Come hang out: https://kick.com/teststreamer"
+            );
     }
 
     [Fact]

@@ -92,6 +92,7 @@ public sealed partial class TemplateHelperCoverageTests
         "channel.name",
         "channel.title",
         "channel.game",
+        "channel.platform",
         "channel.url",
         "stream.url",
         "channel.login",

@@ -4223,6 +4223,7 @@ type TemplateHelperName =
   | 'channel.mods.count'
   | 'channel.name'
   | 'channel.personality'
+  | 'channel.platform'
   | 'channel.prefix'
   | 'channel.raids.inCount'
   | 'channel.raids.lastIn.at'
@@ -5151,7 +5152,8 @@ interface NnzTemplateHelperMap {
   'channel.mods.count': 'How many moderators the channel has';
   'channel.name': 'The channel display name (Discord seed alias)';
   'channel.personality': 'The personality the bot uses in this channel';
-  'channel.prefix': 'The command prefix of the channel';
+  'channel.platform': 'The platform the stream runs on, for example Twitch (Discord seed alias)';
+  'channel.prefix':'The command prefix of the channel';
   'channel.raids.inCount': 'How many times a given channel raided this channel';
   'channel.raids.lastIn.at': 'The date another channel raided this channel last';
   'channel.raids.lastOut': 'The channel this channel raided last';

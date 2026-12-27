@@ -833,6 +833,7 @@ public static class TemplateHelperRegistry
             Literal("channel.name", DiscordOnly, "template.helper.channel_name"),
             Literal("channel.title", DiscordOnly, "template.helper.channel_title"),
             Literal("channel.game", DiscordOnly, "template.helper.channel_game"),
+            Literal("channel.platform", DiscordOnly, "template.helper.channel_platform"),
             Literal("channel.url", DiscordOnly, "template.helper.channel_url"),
             Literal("stream.url", DiscordOnly, "template.helper.stream_url"),
             Literal("channel.login", DiscordOnly, "template.helper.channel_login"),

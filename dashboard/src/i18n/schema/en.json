@@ -3019,6 +3019,7 @@
       "channel_id": "The channel platform ID",
       "channel_login": "The channel login name used in links (Discord seed alias)",
       "channel_name": "The channel display name (Discord seed alias)",
+      "channel_platform": "The platform the stream runs on, for example Twitch (Discord seed alias)",
       "channel_title": "The stream current title (Discord seed alias)",
       "channel_url": "The link to the channel on its platform (Discord seed alias)",
       "clip_creator": "The name of the person who made the clip (e.g. \"ViewerOne\")",

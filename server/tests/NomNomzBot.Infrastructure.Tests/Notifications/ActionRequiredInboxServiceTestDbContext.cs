@@ -212,6 +212,12 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
             e.Ignore(d => d.Channel);
             e.Ignore(d => d.NotificationConfig);
         });
+        b.Entity<DiscordLiveRoleConfig>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Ignore(c => c.Channel);
+            e.Ignore(c => c.GuildConnection);
+        });
         b.ApplyConfiguration(new Infrastructure.Commands.Persistence.PipelineConfiguration());
         b.Entity<Pipeline>(e =>
         {
@@ -274,6 +280,7 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
         typeof(ChannelMembership),
         typeof(NomNomzBot.Domain.Moderation.Entities.ModeratorMassBanOptIn),
         typeof(DiscordNotificationDispatch),
+        typeof(DiscordLiveRoleConfig),
         typeof(Pipeline),
         typeof(PipelineStep),
         typeof(PipelineStepCondition),
@@ -397,7 +404,7 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
     public DbSet<DiscordNotificationRole> DiscordNotificationRoles =>
         throw new NotSupportedException();
     public DbSet<DiscordMemberOptIn> DiscordMemberOptIns => throw new NotSupportedException();
-    public DbSet<DiscordLiveRoleConfig> DiscordLiveRoleConfigs => throw new NotSupportedException();
+    public DbSet<DiscordLiveRoleConfig> DiscordLiveRoleConfigs => Set<DiscordLiveRoleConfig>();
     public DbSet<DiscordNotificationDispatch> DiscordNotificationDispatches =>
         Set<DiscordNotificationDispatch>();
     public DbSet<ChannelSubscription> ChannelSubscriptions => throw new NotSupportedException();

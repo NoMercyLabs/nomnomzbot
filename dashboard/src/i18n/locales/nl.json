@@ -606,6 +606,7 @@
       "user_verb": "Een werkwoord dat overeenkomt met de gebruiker (bijv. {'{'}user.verb:speelt{'|'}spelen{'}'})",
       "target_verb": "Een werkwoord dat overeenkomt met het {'@'}vermelde doel (bijv. {'{'}target.verb:speelt{'|'}spelen{'}'})",
       "channel_name": "De weergavenaam van het kanaal (Discord seed-alias)",
+      "channel_platform": "Het platform waarop de stream draait, bijvoorbeeld Twitch (Discord seed-alias)",
       "channel_title": "De huidige titel van de stream (Discord seed-alias)",
       "channel_game": "De huidige game/categorie van de stream (Discord seed-alias)",
       "channel_url": "De link naar het kanaal op zijn platform (Discord seed-alias)",

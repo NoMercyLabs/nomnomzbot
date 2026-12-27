@@ -3341,6 +3341,16 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<bool>("IsCurrentlyApplied")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("LastError")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastErrorAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("RoleId")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -3530,6 +3540,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<Guid>("NotificationConfigId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
+
+                    b.Property<string>("PostedContent")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("PostedMessageId")
                         .HasMaxLength(50)

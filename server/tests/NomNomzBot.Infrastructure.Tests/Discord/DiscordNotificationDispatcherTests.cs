@@ -240,6 +240,69 @@ public sealed class DiscordNotificationDispatcherTests
     }
 
     [Fact]
+    public async Task ASecondPlatform_JoinsTheGoLivePost_AndSendsNoSecondDm()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        Guid connectionId = await SeedActiveConnectionAsync(database, channel);
+        Guid roleId = await SeedNotifyRoleAsync(database, channel, connectionId, dmEnabled: true);
+        await SeedOptInAsync(database, channel, roleId, "member-1");
+        await SeedConfigAsync(database, channel, connectionId, "{title}", "chan-1", roleId);
+        RecordingGateway gateway = new();
+        Guid kickChannel = Guid.CreateVersion7();
+
+        await using DiscordTestDbContext db = database.NewContext();
+        Guid ownerUserId = await db
+            .Channels.Where(c => c.Id == channel)
+            .Select(c => c.OwnerUserId)
+            .SingleAsync();
+        db.Channels.Add(
+            new()
+            {
+                Id = kickChannel,
+                OwnerUserId = ownerUserId,
+                Provider = "kick",
+                ExternalChannelId = "kick-1",
+                Name = "teststreamer",
+                NameNormalized = "teststreamer",
+            }
+        );
+        await db.SaveChangesAsync();
+        Dictionary<string, string> variables = new() { ["title"] = "live now" };
+
+        await NewDispatcher(db, gateway, new())
+            .DispatchAsync(
+                new(
+                    channel,
+                    "go_live",
+                    "go_live:twitch:s1",
+                    null,
+                    variables,
+                    LiveProvider: "twitch"
+                )
+            );
+        Result<DiscordDispatchOutcomeDto> second = await NewDispatcher(db, gateway, new())
+            .DispatchAsync(
+                new(
+                    kickChannel,
+                    "go_live",
+                    "go_live:kick:s1",
+                    null,
+                    variables,
+                    LiveProvider: "kick"
+                )
+            );
+
+        second.Value.Status.Should().Be("sent");
+        gateway.Posts.Select(post => post.ChannelId).Should().Equal("chan-1", "dm-member-1");
+        gateway
+            .Edits.Should()
+            .Equal(
+                ("chan-1", "posted-msg-id", "live now\nKick: https://kick.com/teststreamer")
+            );
+    }
+
+    [Fact]
     public async Task DispatchAsync_DmFanOut_SkipsOptedOutMembers()
     {
         using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();

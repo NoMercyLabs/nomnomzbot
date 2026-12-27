@@ -84,7 +84,8 @@ public sealed class GoLiveEmbedHealSeederTests
         rule.EmbedConfig.Should().NotBeNull();
         rule.EmbedConfig!.Title.Should().Be("{title}");
         rule.EmbedConfig.TitleUrl.Should().Be("{channel.url}");
-        rule.EmbedConfig.AuthorName.Should().Be("{channel.name} is now live on Twitch!");
+        rule.EmbedConfig.AuthorName.Should()
+            .Be("{channel.name} is now live on {channel.platform}!");
         rule.EmbedConfig.ImageUrl.Should().Be("{stream.thumbnail}");
         rule.EmbedConfig.ButtonLabel.Should().Be("Watch Stream");
         rule.EmbedConfig.Fields.Should().ContainSingle().Which.Value.Should().Be("{game}");
@@ -116,6 +117,35 @@ public sealed class GoLiveEmbedHealSeederTests
         DiscordNotificationConfig rule = await OnlyRuleAsync(database);
         rule.MessageTemplate.Should().Be(Own);
         rule.EmbedConfig.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_ready_text_that_says_Twitch_names_the_live_platform_and_own_words_stay()
+    {
+        DiscordEmbedConfig embed = new(
+            "Live on Twitch tonight",
+            null,
+            "#FF0000",
+            null,
+            null,
+            null,
+            null,
+            AuthorName: "{channel.name} is nu live op Twitch!"
+        );
+        using DiscordSqliteTestDatabase database = await SeedAsync(
+            "go_live",
+            "{channel.name} is live on Twitch streaming {game}, {title}. Come hang out: {channel.url}",
+            embed
+        );
+
+        await HealAsync(database);
+
+        DiscordNotificationConfig rule = await OnlyRuleAsync(database);
+        rule.MessageTemplate.Should().Be(DiscordConfigDefaults.GoLiveMessage);
+        rule.EmbedConfig!.AuthorName.Should()
+            .Be("{channel.name} is nu live op {channel.platform}!");
+        rule.EmbedConfig.Title.Should().Be("Live on Twitch tonight");
+        rule.EmbedConfig.Color.Should().Be("#FF0000");
     }
 
     [Fact]

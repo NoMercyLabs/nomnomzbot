@@ -353,7 +353,9 @@ public sealed class DiscordEmbedModelTests
         DiscordNotificationConfig stored = await db.DiscordNotificationConfigs.SingleAsync();
         stored.MessageTemplate.Should().Be(DiscordConfigDefaults.GoLiveMessage);
         stored.EmbedConfig.Should().BeEquivalentTo(DiscordConfigDefaults.GoLiveEmbed);
-        stored.EmbedConfig!.AuthorName.Should().Be("{channel.name} is now live on Twitch!");
+        stored
+            .EmbedConfig!.AuthorName.Should()
+            .Be("{channel.name} is now live on {channel.platform}!");
         stored.EmbedConfig.ImageUrl.Should().Be("{stream.thumbnail}");
         stored.EmbedConfig.ShowTimestamp.Should().BeTrue();
         stored.EmbedConfig.ButtonLabel.Should().Be("Watch Stream");

@@ -27,7 +27,8 @@ public interface IDiscordLiveRoleService
     Task ApplyForOnlineAsync(Guid broadcasterId, string dedupeKey, CancellationToken ct = default);
 
     /// <summary>Removes the role for every currently-applied live-role rule of the channel that just went
-    /// offline, regardless of its current Enabled flag (a disabled-mid-stream rule still gets cleaned up).</summary>
+    /// offline, regardless of its current Enabled flag (a disabled-mid-stream rule still gets cleaned up). A
+    /// streamer who is still live on another platform keeps the role until the last one ends.</summary>
     Task RemoveForOfflineAsync(Guid broadcasterId, CancellationToken ct = default);
 
     /// <summary>Startup self-heal: clears (removes the Discord role + resets state for) every rule whose

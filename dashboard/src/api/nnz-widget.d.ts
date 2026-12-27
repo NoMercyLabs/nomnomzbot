@@ -1292,6 +1292,7 @@ type TemplateHelperName =
   | 'channel.id'
   | 'channel.login'
   | 'channel.name'
+  | 'channel.platform'
   | 'channel.title'
   | 'channel.url'
   | 'clip.creator'
@@ -1493,7 +1494,8 @@ interface NnzTemplateHelperMap {
   'channel.id': 'The channel platform ID';
   'channel.login': 'The channel login name used in links (Discord seed alias)';
   'channel.name': 'The channel display name (Discord seed alias)';
-  'channel.title': 'The stream current title (Discord seed alias)';
+  'channel.platform': 'The platform the stream runs on, for example Twitch (Discord seed alias)';
+  'channel.title':'The stream current title (Discord seed alias)';
   'channel.url': 'The link to the channel on its platform (Discord seed alias)';
   'clip.creator': 'The name of the person who made the clip (e.g. "ViewerOne")';
   'clip.title': 'The title of the new clip (e.g. "Insane clutch")';

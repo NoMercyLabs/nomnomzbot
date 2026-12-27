@@ -5687,6 +5687,7 @@
     <string name="template_helper_channel_avatar">The link to the streamer profile picture (Discord seed alias)</string>
     <string name="template_helper_stream_thumbnail">The link to the live stream preview picture, empty when the platform has none (Discord seed alias)</string>
     <string name="template_helper_channel_name">The channel display name (Discord seed alias)</string>
+    <string name="template_helper_channel_platform">The platform the stream runs on, for example Twitch (Discord seed alias)</string>
     <string name="template_helper_channel_title">The stream current title (Discord seed alias)</string>
     <string name="template_helper_channel_game">The stream current game/category (Discord seed alias)</string>
     <string name="template_helper_count">A named counter current value (e.g. {count.deaths})</string>
