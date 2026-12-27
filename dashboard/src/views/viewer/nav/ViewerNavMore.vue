@@ -12,7 +12,7 @@
 <script setup lang="ts">
 // The More tab of the viewer phone bar: the pages the bar has no room for open in a bottom drawer, one full-width
 // row each, as the dashboard bottom bar does. The viewer has one flat list, so there are no group headings.
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ChevronRight from '~icons/nnz/chevron-right';
 import Cross from '~icons/nnz/cross';
@@ -31,7 +31,7 @@ import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from 
 
 import type { ViewerNavEntry } from './viewerNavigation';
 
-defineProps<{
+const props = defineProps<{
   entries: readonly ViewerNavEntry[];
   channel: string;
   current: string;
@@ -39,12 +39,19 @@ defineProps<{
 
 const { t } = useI18n();
 const open = ref(false);
+
+// The open page can sit under More, so the tab is marked for it.
+const holdsCurrent = computed<boolean>(() => props.entries.some((entry) => entry.route === props.current));
 </script>
 
 <template>
   <Drawer v-model:open="open">
     <DrawerTrigger as-child>
-      <Button variant="ghost" class="flex-1 h-auto! min-h-11 min-w-0 flex-col gap-1! px-1! py-1.5 text-xs no-underline!">
+      <Button
+        :variant="holdsCurrent ? 'secondary' : 'ghost'"
+        :aria-current="holdsCurrent ? 'true' : undefined"
+        class="flex-1 h-auto! min-h-11 min-w-0 flex-col gap-1! px-1! py-1.5 text-xs no-underline!"
+      >
         <MenuDotsHorizontal class="size-5" aria-hidden="true" />
         <span class="min-w-0 max-w-full truncate text-center leading-tight">{{ t('frame.nav.more') }}</span>
       </Button>
