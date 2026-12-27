@@ -382,7 +382,7 @@ public sealed class AuthService : IAuthService
 
         (User user, _) = await UpsertTwitchUserAsync(twitchUser, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
-        await VaultTwitchTokenAsync(null, user, twitchUser, tokens, cancellationToken);
+        await KeepLoginTokenAsync(null, user, twitchUser, tokens, cancellationToken);
 
         // A channel is kept only for the same person: a cookie of someone else never lends its channel.
         Result<SessionTokensDto> session = await _sessions.CreateSessionAsync(

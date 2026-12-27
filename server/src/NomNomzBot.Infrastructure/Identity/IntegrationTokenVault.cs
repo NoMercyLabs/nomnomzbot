@@ -76,11 +76,16 @@ public sealed class IntegrationTokenVault : IIntegrationTokenVault
     }
 
     /// <summary>
-    /// A viewer's or moderator's own Twitch grant: no channel, so many such rows share
-    /// <c>(null, twitch)</c> and only the account id tells them apart.
+    /// A person's own sign-in: no channel, so many such rows share <c>(null, provider)</c> and only the
+    /// account id tells them apart. A platform bot has its own provider key and keeps one row.
     /// </summary>
-    private static bool IsPersonalTwitchConnection(UpsertConnectionDto request) =>
-        request.BroadcasterId is null && request.Provider == AuthEnums.IntegrationProvider.Twitch;
+    private static bool IsPersonalConnection(UpsertConnectionDto request) =>
+        request.BroadcasterId is null
+        && request.Provider
+            is AuthEnums.LoginProvider.Twitch
+                or AuthEnums.LoginProvider.Kick
+                or AuthEnums.LoginProvider.YouTube
+                or AuthEnums.LoginProvider.Twitter;
 
     public async Task<Result<IntegrationConnectionDto>> UpsertConnectionAsync(
         UpsertConnectionDto request,
@@ -104,7 +109,7 @@ public sealed class IntegrationTokenVault : IIntegrationTokenVault
                     && c.Provider == request.Provider
                     && c.DeletedAt == null
                     && (
-                        !IsPersonalTwitchConnection(request)
+                        !IsPersonalConnection(request)
                         || c.ProviderAccountId == request.ProviderAccountId
                     ),
                 cancellationToken

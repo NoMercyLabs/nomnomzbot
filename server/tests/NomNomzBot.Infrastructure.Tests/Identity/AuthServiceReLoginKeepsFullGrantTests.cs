@@ -70,6 +70,45 @@ public sealed class AuthServiceReLoginKeepsFullGrantTests
             .UpsertConnectionAsync(Arg.Any<UpsertConnectionDto>(), Arg.Any<CancellationToken>());
     }
 
+    // A browser without the session cookie asks the viewer's permissions only, also for a known moderator.
+    [Fact]
+    public async Task A_viewer_sign_in_keeps_the_moderator_permissions_the_person_gave_before()
+    {
+        AuthDbContext db = await SeedAsync(AuthEnums.IntegrationStatus.Connected, ["raids"]);
+        string[] moderator = TwitchLoginScopes.For(TwitchLoginRole.Moderator);
+        db.IntegrationConnections.Add(
+            new()
+            {
+                BroadcasterId = null,
+                Provider = AuthEnums.IntegrationProvider.Twitch,
+                ProviderAccountId = TwitchUserId,
+                Status = AuthEnums.IntegrationStatus.Connected,
+                Scopes = [.. moderator],
+            }
+        );
+        await db.SaveChangesAsync();
+        IIntegrationTokenVault vault = NewVault();
+        AuthService service = Build(db, vault, TwitchLoginScopes.For(TwitchLoginRole.Viewer));
+
+        Result<AuthResultDto> result = await service.HandleTwitchViewerCallbackAsync(
+            new() { Code = "auth-code" },
+            new("web", "127.0.0.1", "test-agent")
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        await vault
+            .DidNotReceive()
+            .UpsertConnectionAsync(Arg.Any<UpsertConnectionDto>(), Arg.Any<CancellationToken>());
+        await vault
+            .DidNotReceive()
+            .StoreTokensAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<StoreTokensDto>(),
+                Arg.Any<IReadOnlyList<string>>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     [Fact]
     public async Task A_relogin_over_a_revoked_grant_stores_the_new_token_with_only_the_scopes_it_carries()
     {
