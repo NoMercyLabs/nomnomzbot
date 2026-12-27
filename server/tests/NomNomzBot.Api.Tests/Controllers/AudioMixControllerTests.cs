@@ -12,10 +12,12 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Controllers.V1;
+using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.Tests.Hubs;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Infrastructure.Sound;
 using NSubstitute;
 
@@ -30,7 +32,38 @@ public sealed class AudioMixControllerTests
     {
         ICurrentTenantService tenant = Substitute.For<ICurrentTenantService>();
         tenant.BroadcasterId.Returns(Channel);
-        return new(new ChannelAudioMixService(db), tenant);
+        IWidgetService widgets = Substitute.For<IWidgetService>();
+        widgets
+            .GetChannelVolumeWidgetSettingsAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, Dictionary<string, object>>());
+        return new(
+            new ChannelAudioMixService(db),
+            tenant,
+            widgets,
+            Substitute.For<IWidgetNotifier>()
+        );
+    }
+
+    [Fact]
+    public async Task A_mute_silences_clips_and_speech_and_an_unmute_brings_the_chosen_volume_back()
+    {
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        AudioMixController controller = Build(db);
+
+        await controller.Update(new(55, 35, IsMuted: true), CancellationToken.None);
+        ChannelAudioMixDto muted = Body(await controller.Get(CancellationToken.None));
+        ChannelAudioMixDto moved = Body(
+            await controller.Update(new(60, 35), CancellationToken.None)
+        );
+        await controller.Update(new(60, 35, IsMuted: false), CancellationToken.None);
+        ChannelAudioMixDto back = Body(await controller.Get(CancellationToken.None));
+
+        muted.MasterVolume.Should().Be(55, "the chosen volume is kept");
+        muted.ApplyToClipVolume(100).Should().Be(0);
+        muted.TtsPlaybackVolume.Should().Be(0);
+        moved.IsMuted.Should().BeTrue("a write that does not name the mute keeps it");
+        back.IsMuted.Should().BeFalse();
+        back.ApplyToClipVolume(100).Should().Be(60);
     }
 
     private static ChannelAudioMixDto Body(IActionResult result) =>

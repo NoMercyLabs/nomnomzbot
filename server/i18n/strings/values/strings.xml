@@ -5354,6 +5354,8 @@
     <string name="widget_labels_formatString_help">Optional; use {value} as the placeholder.</string>
     <string name="widget_labels_accentColor_label">Accent color</string>
     <string name="widget_drop_game_hideAfterMs_label">Hide after (ms)</string>
+    <string name="widget_drop_game_soundVolume_label">Sound volume (%)</string>
+    <string name="widget_drop_game_soundVolume_help">How loud the sounds of the theme pack play. 0 is silent. The master volume and the mute of the channel also apply.</string>
     <string name="widget_drop_game_accentColor_label">Accent color</string>
     <string name="widget_drop_game_pack_id_label">Theme pack</string>
     <string name="widget_drop_game_pack_id_help">The art of the game: what falls, where it lands and what grows there.</string>

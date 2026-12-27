@@ -17,6 +17,15 @@ namespace NomNomzBot.Application.Sound.Services;
 /// <summary>The channel's overlay audio balance: a master volume and a text-to-speech volume, each 0..100.</summary>
 public interface IChannelAudioMixService
 {
+    /// <summary>The per-channel configuration key that exists while the channel's bot sounds are muted.</summary>
+    public const string MutedConfigKey = "overlay.audioMuted";
+
+    /// <summary>
+    /// The setting (0..100) for a widget that plays its own sounds: the master volume, or 0 while muted. A widget
+    /// whose code names it receives it when it is below full volume; without it the widget plays at full volume.
+    /// </summary>
+    public const string MasterVolumeSettingKey = "channelMasterVolume";
+
     /// <summary>The channel's mix; a channel with no stored row gets the defaults and nothing is written.</summary>
     Task<Result<ChannelAudioMixDto>> GetAsync(Guid broadcasterId, CancellationToken ct = default);
 
@@ -33,20 +42,25 @@ public interface IChannelAudioMixService
 
 /// <summary>
 /// <paramref name="MusicDuckPercent"/> left out keeps the stored value, so a client that predates ducking
-/// never resets it.
+/// never resets it. <paramref name="IsMuted"/> left out keeps the stored mute the same way.
 /// </summary>
 public sealed record UpdateChannelAudioMixRequest(
     int MasterVolume,
     int TtsVolume,
-    int? MusicDuckPercent = null
+    int? MusicDuckPercent = null,
+    bool? IsMuted = null
 );
 
 public sealed record ChannelAudioMixDto(
     int MasterVolume,
     int TtsVolume,
-    int MusicDuckPercent = AudioMixDefaults.MusicDuckPercent
+    int MusicDuckPercent = AudioMixDefaults.MusicDuckPercent,
+    bool IsMuted = false
 )
 {
+    /// <summary>The master volume that plays now: 0 while muted, else <see cref="MasterVolume"/>.</summary>
+    public int EffectiveMasterVolume => IsMuted ? AudioMixDefaults.MinVolume : MasterVolume;
+
     /// <summary>The music duck share a channel with no saved mix gets (100 = no ducking).</summary>
     public int DefaultMusicDuckPercent => AudioMixDefaults.MusicDuckPercent;
 
@@ -62,10 +76,10 @@ public sealed record ChannelAudioMixDto(
     /// <summary>Highest accepted volume.</summary>
     public int MaxVolume => AudioMixDefaults.MaxVolume;
 
-    /// <summary>A clip's own 0..100 volume scaled by the master volume.</summary>
+    /// <summary>A clip's own 0..100 volume scaled by the master volume; 0 while muted.</summary>
     public int ApplyToClipVolume(int clipVolume) =>
-        (int)Math.Round(clipVolume * MasterVolume / 100.0, MidpointRounding.AwayFromZero);
+        (int)Math.Round(clipVolume * EffectiveMasterVolume / 100.0, MidpointRounding.AwayFromZero);
 
-    /// <summary>The 0..1 gain for text-to-speech playback: tts volume times master volume.</summary>
-    public double TtsPlaybackVolume => TtsVolume * MasterVolume / 10000.0;
+    /// <summary>The 0..1 gain for text-to-speech playback: tts volume times master volume; 0 while muted.</summary>
+    public double TtsPlaybackVolume => TtsVolume * EffectiveMasterVolume / 10000.0;
 }

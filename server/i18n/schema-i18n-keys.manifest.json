@@ -1668,6 +1668,8 @@
     "widget.drop_game.seedlingdrop_pack_id.label",
     "widget.drop_game.seedlingdrop_pack_id.option.parachute",
     "widget.drop_game.seedlingdrop_pack_id.option.seedlingdrop",
+    "widget.drop_game.soundVolume.help",
+    "widget.drop_game.soundVolume.label",
     "widget.emote_wall.animation.label",
     "widget.emote_wall.animation.option.bounce",
     "widget.emote_wall.animation.option.burst",

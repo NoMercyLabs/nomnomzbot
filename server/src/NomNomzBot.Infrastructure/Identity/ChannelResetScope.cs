@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Consequences;
+using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
@@ -39,7 +40,10 @@ public static class ChannelResetScope
             ]
         ),
         (BlastRadiusCategoryKeys.ResetRaids, [RaidScoringRulesStore.ConfigKey]),
-        (BlastRadiusCategoryKeys.ResetOverlays, [IOverlayThemeColorService.ConfigKey]),
+        (
+            BlastRadiusCategoryKeys.ResetOverlays,
+            [IOverlayThemeColorService.ConfigKey, IChannelAudioMixService.MutedConfigKey]
+        ),
     ];
 
     private static readonly List<string> SettingKeys = [.. Areas.SelectMany(area => area.Keys)];

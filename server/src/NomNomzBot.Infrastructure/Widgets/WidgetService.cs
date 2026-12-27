@@ -22,6 +22,7 @@ using NomNomzBot.Application.DevPlatform.Dtos;
 using NomNomzBot.Application.DevPlatform.Projects;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Identity.Entities;
@@ -30,11 +31,13 @@ using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.PlatformContent.Entities;
+using NomNomzBot.Domain.Sound.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.Content.PlatformContent;
 using NomNomzBot.Infrastructure.Content.Widgets;
 using NomNomzBot.Infrastructure.CustomCode;
+using NomNomzBot.Infrastructure.Sound;
 
 namespace NomNomzBot.Infrastructure.Widgets;
 
@@ -1026,7 +1029,46 @@ public class WidgetService : IWidgetService
         );
         if (globalAccent is not null)
             effective[IOverlayThemeColorService.SettingKey] = globalAccent;
+
+        // Only a widget that plays its own sounds reads the channel's volume; the audio page scales the rest.
+        if (filesJson?.Contains(IChannelAudioMixService.MasterVolumeSettingKey) == true)
+        {
+            ChannelAudioMixDto mix = await ChannelAudioMixService.ReadAsync(
+                _db,
+                widget.BroadcasterId,
+                cancellationToken
+            );
+            if (mix.EffectiveMasterVolume < AudioMixDefaults.MaxVolume)
+                effective[IChannelAudioMixService.MasterVolumeSettingKey] =
+                    mix.EffectiveMasterVolume;
+        }
         return effective;
+    }
+
+    public async Task<
+        IReadOnlyDictionary<Guid, Dictionary<string, object>>
+    > GetChannelVolumeWidgetSettingsAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        List<Widget> widgets = await _db
+            .Widgets.AsNoTracking()
+            .Where(w =>
+                w.BroadcasterId == broadcasterId
+                && w.IsEnabled
+                && _db.WidgetVersions.Any(v =>
+                    v.Id == w.ActiveVersionId
+                    && v.FilesJson != null
+                    && v.FilesJson.Contains(IChannelAudioMixService.MasterVolumeSettingKey)
+                )
+            )
+            .ToListAsync(cancellationToken);
+
+        Dictionary<Guid, Dictionary<string, object>> settings = [];
+        foreach (Widget widget in widgets)
+            settings[widget.Id] = await EffectiveSettingsAsync(widget, cancellationToken);
+        return settings;
     }
 
     private async Task<string?> GlobalAccentColorAsync(

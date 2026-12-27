@@ -66,6 +66,9 @@
         "description": "Hoe luid de muziek klinkt ten opzichte van de botstem en de geluiden op je overlays, op elke streaming-pc gelijk.",
         "loadError": "De audiomix kon niet laden.",
         "defaultHint": "Standaard {value}",
+        "mute": "Alle botgeluiden dempen",
+        "unmute": "Botgeluiden weer aanzetten",
+        "mutedHint": "Gedempt. Je volume blijft op {value} staan.",
         "master": {
           "title": "Hoofdvolume",
           "description": "Hoe luid de geluidsclips en de stem klinken."

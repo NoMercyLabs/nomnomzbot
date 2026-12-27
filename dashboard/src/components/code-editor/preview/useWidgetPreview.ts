@@ -55,6 +55,8 @@ export type WidgetPreviewOptions = {
   fireSamples?: JsonObject;
   // The channel's real music now; the frame answers data reads with it and the fixture when it is empty.
   live?: () => LiveMusic;
+  // The channel's master volume now, 0 while muted; undefined until the bot answered.
+  channelVolume?: () => number | undefined;
   eventSubscriptions: readonly string[];
   // The widget's saved build from the bot. While the code is still as it opened, the frame runs this build as the
   // OBS source does, so the in-browser compiler loads only on the first edit, or when the build cannot be read.
@@ -137,6 +139,22 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
     log.value = [...log.value, { id: nextLogId, entry }];
   }
 
+  // The settings the frame got last: a changed volume goes out with them, not with the ones it started on.
+  let givenSettings: JsonObject | undefined;
+
+  function currentSettings(): JsonObject {
+    return givenSettings ?? options.widget()?.settings ?? {};
+  }
+
+  /** The bot adds the channel's volume to the settings of a widget that plays its own sounds. */
+  function withChannelVolume(settings: JsonObject): JsonObject {
+    const channelMasterVolume = options.channelVolume?.();
+
+    return channelMasterVolume === undefined
+      ? settings
+      : { ...settings, channelMasterVolume };
+  }
+
   function scripts(files: EditorFiles): FrameScripts {
     const widget = options.widget();
 
@@ -148,7 +166,7 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
         WIDGET_ID: widget?.id ?? 'preview',
         WIDGET_TOKEN: 'preview',
         WIDGET_NAME: widget?.name ?? t('codeEditor.labels.previewWidgetName'),
-        WIDGET_SETTINGS: widget?.settings ?? {},
+        WIDGET_SETTINGS: withChannelVolume(widget?.settings ?? {}),
         WIDGET_EVENT_SUBSCRIPTIONS: subscribedEvents(files, options.eventSubscriptions),
         WIDGET_ASSETS: mediaLinks(files),
       },
@@ -397,7 +415,13 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
 
   /** Gives the running widget new settings, as the bot does after a save; the widget does not restart. */
   function applySettings(settings: JsonObject): void {
-    frameMessages.post({ __nnzSettings: settings });
+    givenSettings = settings;
+    frameMessages.post({ __nnzSettings: withChannelVolume(settings) });
+  }
+
+  // A moved master volume or a mute reaches the running widget as it does on stream.
+  if (options.channelVolume) {
+    watch(options.channelVolume, () => applySettings(currentSettings()));
   }
 
   // A song change reaches the running widget's next read; the widget itself does not restart.

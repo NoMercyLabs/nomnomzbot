@@ -5338,6 +5338,8 @@
     <string name="widget_labels_formatString_help">Optioneel; gebruik {value} als plaatshouder.</string>
     <string name="widget_labels_accentColor_label">Accentkleur</string>
     <string name="widget_drop_game_hideAfterMs_label">Verbergen na (ms)</string>
+    <string name="widget_drop_game_soundVolume_label">Geluidsvolume (%)</string>
+    <string name="widget_drop_game_soundVolume_help">Hoe luid de geluiden van het themapakket klinken. 0 is stil. Het hoofdvolume en het dempen van het kanaal gelden ook.</string>
     <string name="widget_drop_game_accentColor_label">Accentkleur</string>
     <string name="widget_drop_game_pack_id_label">Themapakket</string>
     <string name="widget_drop_game_pack_id_help">De tekeningen van het spel: wat er valt, waar het landt en wat daar groeit.</string>

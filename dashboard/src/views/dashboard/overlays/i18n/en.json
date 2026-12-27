@@ -66,6 +66,9 @@
         "description": "How loud the music plays against the bot voice and sounds on your overlays, the same on every streaming PC.",
         "loadError": "The audio mix could not load.",
         "defaultHint": "Default {value}",
+        "mute": "Mute all bot sounds",
+        "unmute": "Turn the bot sounds back on",
+        "mutedHint": "Muted. Your volume stays at {value}.",
         "master": {
           "title": "Master volume",
           "description": "The loudness of the sound clips and the voice."
