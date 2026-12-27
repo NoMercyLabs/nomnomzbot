@@ -99468,6 +99468,7 @@ export interface components {
             aliases: string[];
             prefixMode: string;
             matchMode: string;
+            replyKind: string;
         };
         CommunityBannedUser: {
             id: string;

@@ -124195,7 +124195,8 @@
           "userCooldownSeconds",
           "aliases",
           "prefixMode",
-          "matchMode"
+          "matchMode",
+          "replyKind"
         ],
         "type": "object",
         "properties": {
@@ -124252,6 +124253,9 @@
             "type": "string"
           },
           "matchMode": {
+            "type": "string"
+          },
+          "replyKind": {
             "type": "string"
           }
         },

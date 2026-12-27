@@ -111,6 +111,10 @@ public sealed class RedemptionNotRunSource(IApplicationDbContext db, TimeProvide
             (_, false) => "attention_redemption_not_refunded_message",
             (RedemptionNotRunEvent.NothingToRun, true) =>
                 "attention_redemption_nothing_to_run_message",
+            (RedemptionNotRunEvent.SpeechAllowanceSpent, true) =>
+                "attention_redemption_speech_allowance_message",
+            (RedemptionNotRunEvent.SpeechRefused, true) =>
+                "attention_redemption_speech_refused_message",
             _ => "attention_redemption_run_failed_message",
         };
 

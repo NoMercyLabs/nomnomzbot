@@ -27,7 +27,8 @@ public sealed record CommandPresetDto(
     int UserCooldownSeconds,
     List<string> Aliases,
     string PrefixMode,
-    string MatchMode
+    string MatchMode,
+    string ReplyKind
 );
 
 /// <summary>What one fun-pack seed pass did for a channel.</summary>

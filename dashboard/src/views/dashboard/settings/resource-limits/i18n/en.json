@@ -57,6 +57,19 @@
           "change": "Change plan",
           "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free."
         },
+        "files": {
+          "title": "Your files",
+          "description": "Images, sounds and videos your overlays and pipelines use.",
+          "empty": "No files uploaded yet.",
+          "error": "The files could not be loaded.",
+          "delete": {
+            "open": "Delete {name}",
+            "title": "Delete {name}?",
+            "description": "This removes the file for good. Its link stops working.",
+            "nothing": "No pipeline or widget uses this file.",
+            "action": "Delete file"
+          }
+        },
         "usage": {
           "title": "Usage this period",
           "description": "Metered use in the current period.",

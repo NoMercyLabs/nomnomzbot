@@ -16,6 +16,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
@@ -44,9 +45,10 @@ public sealed class RewardRedeemedHandlerNotRunTests
         RecordingEventBus Bus
     );
 
-    private static RewardRedeemedEvent Redemption() =>
+    private static RewardRedeemedEvent Redemption(string? input = null) =>
         new()
         {
+            UserInput = input,
             BroadcasterId = Tenant,
             RewardId = "twitch-reward-2",
             RewardTitle = "Hydrate",
@@ -56,7 +58,11 @@ public sealed class RewardRedeemedHandlerNotRunTests
             Cost = 100,
         };
 
-    private static async Task<Harness> RunAsync(Reward reward, Action<IPipelineEngine> arrange)
+    private static async Task<Harness> RunAsync(
+        Reward reward,
+        Action<IPipelineEngine> arrange,
+        ITtsDispatchService? tts = null
+    )
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
         db.Rewards.Add(reward);
@@ -88,6 +94,8 @@ public sealed class RewardRedeemedHandlerNotRunTests
         services.AddSingleton(Substitute.For<IEventResponseExecutor>());
         services.AddSingleton(Substitute.For<IHeldTextService>());
         services.AddSingleton(Substitute.For<IViewerTextSpamGate>());
+        if (tts is not null)
+            services.AddSingleton(tts);
         IPipelineEngine engine = Substitute.For<IPipelineEngine>();
         arrange(engine);
         RecordingEventBus bus = new();
@@ -98,7 +106,7 @@ public sealed class RewardRedeemedHandlerNotRunTests
             NullLogger<RewardRedeemedHandler>.Instance
         );
 
-        await handler.HandleAsync(Redemption());
+        await handler.HandleAsync(Redemption(tts is null ? null : "hello chat"));
         return new Harness(rewards, chat, composer, bus);
     }
 
@@ -189,6 +197,28 @@ public sealed class RewardRedeemedHandlerNotRunTests
         Assert.DoesNotContain(
             harness.Bus.Published,
             published => published is RedemptionNotRunEvent
+        );
+    }
+
+    [Fact]
+    public async Task A_speech_only_reward_over_the_allowance_is_refunded_and_names_the_allowance()
+    {
+        ITtsDispatchService tts = Substitute.For<ITtsDispatchService>();
+        tts.RequestSpeakAsync(Arg.Any<TtsSpeakRequest>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Failure<TtsDispatchOutcome>(
+                    "This channel has used its TTS characters for this month.",
+                    "QUOTA_EXCEEDED"
+                )
+            );
+        Reward reward = RewardWith(response: null);
+        reward.SpeaksViaTts = true;
+
+        Harness harness = await RunAsync(reward, _ => { }, tts);
+
+        await AssertRefundedAnsweredAndRaisedAsync(
+            harness,
+            RedemptionNotRunEvent.SpeechAllowanceSpent
         );
     }
 

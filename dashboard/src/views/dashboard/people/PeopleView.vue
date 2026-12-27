@@ -284,25 +284,25 @@ const listState = computed<PanelState>(() =>
 );
 
 const emptyText = computed<string>(() => {
+  if (searching.value)
+    return t('dashboard.people.noMatch', { query: typed.value });
+
   if (view.value === 'subscriber')
     return t('dashboard.people.list.noSubscribers');
 
   if (view.value === 'regular')
     return t('dashboard.people.list.noRegulars');
 
-  if (searching.value)
-    return t('dashboard.people.noMatch', { query: typed.value });
-
   return t('dashboard.people.list.empty');
 });
 
 // A search that finds nobody is noMatch; a subscriber or regular tab with nobody is filtered; else nobody yet.
 const emptyKind = computed<'none' | 'noMatch' | 'filtered'>(() => {
-  if (view.value === 'subscriber' || view.value === 'regular')
-    return 'filtered';
+  if (searching.value)
+    return 'noMatch';
 
-  return searching.value
-    ? 'noMatch'
+  return view.value === 'subscriber' || view.value === 'regular'
+    ? 'filtered'
     : 'none';
 });
 

@@ -116,7 +116,10 @@
           "userCooldownSeconds": "Per-person cooldown",
           "aliases": "Aliases",
           "prefixMode": "Prefix",
-          "matchMode": "Match mode"
+          "matchMode": "Match mode",
+          "replyKind": "Chat importance",
+          "pipeline": "Link to a pipeline (removed)",
+          "script": "Link to a script (removed)"
         }
       },
       "roles": {

@@ -116,7 +116,10 @@
           "userCooldownSeconds": "Cooldown per persoon",
           "aliases": "Aliassen",
           "prefixMode": "Voorvoegsel",
-          "matchMode": "Herkenning"
+          "matchMode": "Herkenning",
+          "replyKind": "Belang in de chat",
+          "pipeline": "Koppeling met een pipeline (verdwijnt)",
+          "script": "Koppeling met een script (verdwijnt)"
         }
       },
       "roles": {

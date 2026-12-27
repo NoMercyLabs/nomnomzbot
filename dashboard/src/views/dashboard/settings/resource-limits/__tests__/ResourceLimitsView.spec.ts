@@ -31,10 +31,13 @@ type Answer = {
 
 const http = vi.hoisted(() => ({
   GET: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
+  DELETE: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
   use: (): undefined => undefined,
 }));
 
 vi.mock('@/api/client', () => ({ client: http }));
+
+vi.mock('@/composables/useCan', () => ({ useCan: () => ({ can: () => true }) }));
 
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: computed(() => 'c1') }),
@@ -115,7 +118,24 @@ const tiersList: {
   },
 ];
 
+const file = {
+  id: 'a1',
+  name: 'alert',
+  displayName: 'Alert sound',
+  kind: 'audio',
+  mimeType: 'audio/mpeg',
+  sizeBytes: 1024,
+  createdAt: '2026-10-01T00:00:00Z',
+  url: 'https://bot.example/assets/file/c1/alert',
+};
+
 function answer(path: string): Answer {
+  if (path.endsWith('/assets'))
+    return { data: { data: [file], hasMore: false }, response: { ok: true, status: 200 } };
+
+  if (path.endsWith('/blast-radius'))
+    return { data: { data: { categories: [], isMinimum: false } }, response: { ok: true, status: 200 } };
+
   if (path.endsWith('/billing/limits'))
     return { data: { data: limits }, response: { ok: true, status: 200 } };
 
@@ -154,6 +174,8 @@ beforeEach(() => {
   i18n.global.mergeLocaleMessage('en', en);
   http.GET.mockReset();
   http.GET.mockImplementation(async (path: string) => answer(path));
+  http.DELETE.mockReset();
+  http.DELETE.mockResolvedValue({ response: { ok: true, status: 200 } });
 });
 
 afterEach(() => {
@@ -397,6 +419,27 @@ describe('Resource limits page', () => {
     } finally {
       entitlement.tierKey = original;
     }
+  });
+
+  it('deletes a file only after the confirm, then reads the storage again', async () => {
+    await open();
+
+    document.body.querySelector<HTMLButtonElement>('[data-row-delete]')!.click();
+    await flushPromises();
+
+    expect(http.DELETE).not.toHaveBeenCalled();
+
+    const limitReads = (): number =>
+      http.GET.mock.calls.filter(([path]) => path.endsWith('/billing/limits')).length;
+    const before = limitReads();
+
+    document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')!.click();
+    await flushPromises();
+
+    expect(http.DELETE).toHaveBeenCalledWith('/api/v{version}/assets/{id}', {
+      params: { path: { version: '1', id: 'a1' } },
+    });
+    expect(limitReads()).toBeGreaterThan(before);
   });
 
   it('puts the plan before the limits', async () => {

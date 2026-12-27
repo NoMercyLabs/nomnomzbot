@@ -407,6 +407,8 @@ public sealed class ActionRequiredProducerTests
     [InlineData("nothing_to_run", true, "attention_redemption_nothing_to_run_message")]
     [InlineData("run_failed", true, "attention_redemption_run_failed_message")]
     [InlineData("run_failed", false, "attention_redemption_not_refunded_message")]
+    [InlineData("speech_allowance_spent", true, "attention_redemption_speech_allowance_message")]
+    [InlineData("speech_refused", true, "attention_redemption_speech_refused_message")]
     public async Task ARedemptionThatDidNotRun_IsOneItemNamingTheRewardAndViewer(
         string reason,
         bool refunded,

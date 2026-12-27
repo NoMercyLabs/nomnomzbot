@@ -222,13 +222,14 @@ public sealed class RewardRedeemedHandler
 
         // A reward that speaks reads the viewer's text aloud in their own voice. Orthogonal to the response.
         EventResponseOutcome outcome = EventResponseOutcome.None;
+        RunVerdict? speechRefusal = null;
         if (
             reward is { SpeaksViaTts: true }
             && !inputHeld
             && !string.IsNullOrWhiteSpace(@event.UserInput)
         )
         {
-            bool spoken = await SpeakRedemptionTextAsync(
+            (bool spoken, speechRefusal) = await SpeakRedemptionTextAsync(
                 scope,
                 db,
                 broadcasterId,
@@ -330,7 +331,7 @@ public sealed class RewardRedeemedHandler
                 reward,
                 @event,
                 replay,
-                ranSomething ? RunVerdict.Worked : RunVerdict.NothingToRun,
+                ranSomething ? RunVerdict.Worked : speechRefusal ?? RunVerdict.NothingToRun,
                 cancellationToken
             );
             return outcome.Plus(generic);
@@ -374,6 +375,12 @@ public sealed class RewardRedeemedHandler
 
         /// <summary>The reward has no pipeline, command, action, reply or event response to run.</summary>
         NothingToRun,
+
+        /// <summary>Speech was all the reward had, and the channel's characters are used up.</summary>
+        SpeechAllowanceSpent,
+
+        /// <summary>Speech was all the reward had, and the text-to-speech service refused it.</summary>
+        SpeechRefused,
 
         /// <summary>The run settled the redemption itself, or is parked and settles it later.</summary>
         LeaveAlone,
@@ -467,6 +474,8 @@ public sealed class RewardRedeemedHandler
                 Reason = verdict switch
                 {
                     RunVerdict.NothingToRun => RedemptionNotRunEvent.NothingToRun,
+                    RunVerdict.SpeechAllowanceSpent => RedemptionNotRunEvent.SpeechAllowanceSpent,
+                    RunVerdict.SpeechRefused => RedemptionNotRunEvent.SpeechRefused,
                     _ => RedemptionNotRunEvent.RunFailed,
                 },
                 Refunded = refunded,
@@ -612,7 +621,11 @@ public sealed class RewardRedeemedHandler
         return EventResponseOutcome.None;
     }
 
-    private async Task<bool> SpeakRedemptionTextAsync(
+    /// <summary>
+    /// Reads the viewer's text aloud. A refusal comes back as the verdict that names its reason, so a redemption
+    /// that ran nothing else is refunded with that reason.
+    /// </summary>
+    private async Task<(bool Spoken, RunVerdict? Refusal)> SpeakRedemptionTextAsync(
         IServiceScope scope,
         IApplicationDbContext db,
         Guid broadcasterId,
@@ -622,7 +635,7 @@ public sealed class RewardRedeemedHandler
     {
         ITtsDispatchService? tts = scope.ServiceProvider.GetService<ITtsDispatchService>();
         if (tts is null)
-            return false;
+            return (false, null);
 
         if (
             await TtsReadingRules.SkipsBotAccountAsync(
@@ -633,7 +646,7 @@ public sealed class RewardRedeemedHandler
                 cancellationToken
             )
         )
-            return false;
+            return (false, null);
 
         Guid viewerUserId = await db
             .Users.Where(u => u.TwitchUserId == @event.UserId)
@@ -667,15 +680,21 @@ public sealed class RewardRedeemedHandler
             ),
             cancellationToken
         );
-        if (spoken.IsFailure)
-            _logger.LogWarning(
-                "Reward {RewardId} in {Channel} could not speak the redemption text: {Error}",
-                @event.RewardId,
-                broadcasterId,
-                spoken.ErrorMessage
-            );
+        if (spoken.IsSuccess)
+            return (true, null);
 
-        return spoken.IsSuccess;
+        _logger.LogWarning(
+            "Reward {RewardId} in {Channel} could not speak the redemption text: {Error}",
+            @event.RewardId,
+            broadcasterId,
+            spoken.ErrorMessage
+        );
+        RunVerdict refusal = spoken.ErrorCode switch
+        {
+            "QUOTA_EXCEEDED" => RunVerdict.SpeechAllowanceSpent,
+            _ => RunVerdict.SpeechRefused,
+        };
+        return (false, refusal);
     }
 
     /// <summary>Runs the bound command or action; true when it succeeded.</summary>

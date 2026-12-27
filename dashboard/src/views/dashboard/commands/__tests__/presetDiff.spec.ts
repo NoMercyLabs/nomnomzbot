@@ -27,6 +27,7 @@ const preset = {
   aliases: ['cuddle'],
   prefixMode: 'Default',
   matchMode: 'StartsWith',
+  replyKind: 'fun',
 } as const satisfies PresetFields & { key: string; tier: string };
 
 const row = (overrides: Partial<CommandListItem> = {}): CommandListItem =>
@@ -41,6 +42,7 @@ const row = (overrides: Partial<CommandListItem> = {}): CommandListItem =>
     aliases: ['cuddle'],
     prefixMode: 'Default',
     matchMode: 'StartsWith',
+    replyKind: 'fun',
     ...overrides,
   }) as CommandListItem;
 
@@ -61,6 +63,14 @@ describe('presetChanges', () => {
       'minPermissionLevel',
       'cooldownSeconds',
     ]);
+  });
+
+  it('names the pipeline or script link and the chat importance a reset takes away', () => {
+    expect(presetChanges(row({ pipelineId: 'p1', replyKind: 'need_to_know' }), preset)).toEqual([
+      'replyKind',
+      'pipeline',
+    ]);
+    expect(presetChanges(row({ codeScriptId: 's1' }), preset)).toEqual(['script']);
   });
 
   it('compares lists by content and treats a missing list as empty', () => {

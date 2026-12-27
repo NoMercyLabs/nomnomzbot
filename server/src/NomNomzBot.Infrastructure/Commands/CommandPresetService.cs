@@ -235,6 +235,7 @@ public sealed class CommandPresetService(
             preset.UserCooldownSeconds,
             [.. preset.Aliases ?? []],
             preset.PrefixMode,
-            preset.MatchMode
+            preset.MatchMode,
+            preset.ReplyKind
         );
 }
