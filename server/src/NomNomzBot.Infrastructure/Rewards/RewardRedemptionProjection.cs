@@ -63,6 +63,11 @@ public sealed class RewardRedemptionProjection(IApplicationDbContext db) : IProj
             {
                 BroadcasterId = broadcasterId,
                 RedemptionId = redemptionId,
+                // An old journal event can miss any identity field; the columns are NOT NULL.
+                RewardId = string.Empty,
+                RewardTitle = string.Empty,
+                UserId = string.Empty,
+                UserDisplayName = string.Empty,
                 Status = "unfulfilled",
                 RedeemedAt = @event.OccurredAt,
             };
@@ -70,14 +75,12 @@ public sealed class RewardRedemptionProjection(IApplicationDbContext db) : IProj
         }
 
         // The identity fields ride BOTH events — keep them current.
-        row.RewardId = payload!["RewardId"]?.Value<string>() ?? row.RewardId ?? string.Empty;
-        row.RewardTitle =
-            payload["RewardTitle"]?.Value<string>() ?? row.RewardTitle ?? string.Empty;
-        row.UserId = payload["UserId"]?.Value<string>() ?? row.UserId ?? string.Empty;
+        row.RewardId = payload!["RewardId"]?.Value<string>() ?? row.RewardId;
+        row.RewardTitle = payload["RewardTitle"]?.Value<string>() ?? row.RewardTitle;
+        row.UserId = payload["UserId"]?.Value<string>() ?? row.UserId;
         // Only the status update names its platform; the add comes from Twitch alone.
         row.Provider = payload["Provider"]?.Value<string>() ?? row.Provider;
-        row.UserDisplayName =
-            payload["UserDisplayName"]?.Value<string>() ?? row.UserDisplayName ?? string.Empty;
+        row.UserDisplayName = payload["UserDisplayName"]?.Value<string>() ?? row.UserDisplayName;
         row.UpdatedAt = @event.OccurredAt;
 
         switch (@event.EventType)

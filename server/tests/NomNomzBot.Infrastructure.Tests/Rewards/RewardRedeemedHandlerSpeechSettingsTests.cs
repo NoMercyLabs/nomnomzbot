@@ -148,8 +148,8 @@ public sealed class RewardRedeemedHandlerSpeechSettingsTests
 
         await h
             .Rewards.DidNotReceiveWithAnyArgs()
-            .SetRedemptionStatusAsync(default!, default!, default!, default, default);
-        await h.Engine.DidNotReceiveWithAnyArgs().ExecuteAsync(default!, default);
+            .SetRedemptionStatusAsync(default!, default!, default!);
+        await h.Engine.DidNotReceiveWithAnyArgs().ExecuteAsync(default!);
     }
 
     [Fact]

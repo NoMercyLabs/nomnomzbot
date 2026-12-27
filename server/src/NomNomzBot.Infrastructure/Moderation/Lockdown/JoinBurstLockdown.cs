@@ -93,7 +93,7 @@ public sealed class JoinBurstLockdown(
         IReadOnlyList<LockdownWindowStatus> open = await lockdown.GetActiveAsync(broadcasterId, ct);
         foreach (
             LockdownWindowStatus window in open.Where(window =>
-                window.Trigger == Trigger && window.EndedAt is null && window.StartedAt >= since
+                window is { Trigger: Trigger, EndedAt: null } && window.StartedAt >= since
             )
         )
             await lockdown.EndAsync(broadcasterId, window.Platform, ct);

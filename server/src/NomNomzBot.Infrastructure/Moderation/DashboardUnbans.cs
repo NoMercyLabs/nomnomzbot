@@ -61,10 +61,7 @@ internal static class DashboardUnbans
             ModerationActionData? action = JsonSerializer.Deserialize<ModerationActionData>(
                 row.Data
             );
-            if (
-                action?.Action == ModerationHistoryEntryKinds.Unban
-                && action.TargetUserId is { } target
-            )
+            if (action is { Action: ModerationHistoryEntryKinds.Unban, TargetUserId: { } target })
                 unbans.Add(new(PlatformOf(action.Provider, home), target, row.CreatedAt));
         }
 

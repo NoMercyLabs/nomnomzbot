@@ -90,7 +90,7 @@ public sealed class WidgetDtoFieldContractTests
                 typeof(SupporterAlertPayload),
                 // voice_trigger routes through the real VoiceTriggerWidgetEventHandler ->
                 // VoiceTriggerWidgetEventPayload (word/count/stickerImageUrl) — not a guessed shape.
-                typeof(Infrastructure.Widgets.EventHandlers.VoiceTriggerWidgetEventPayload),
+                typeof(VoiceTriggerWidgetEventPayload),
             ]
         ),
         new(

@@ -130,7 +130,7 @@ public sealed class MusicControlActionsTests
         IMusicService music = Substitute.For<IMusicService>();
         music
             .TryGetCachedIsPlayingAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((bool?)true);
+            .Returns(true);
         music
             .PauseAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
@@ -623,7 +623,7 @@ public sealed class MusicControlActionsTests
         IMusicService music = Substitute.For<IMusicService>();
         music
             .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<MusicDeviceDto>)[ActiveDevice(40)]);
+            .Returns([ActiveDevice(40)]);
         music
             .SetVolumeAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
@@ -646,9 +646,7 @@ public sealed class MusicControlActionsTests
             .Returns(
                 new NowPlaying("Song", "Artist", null, null, 200_000, 0, true, 30, null, "youtube")
             );
-        music
-            .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<MusicDeviceDto>)[]);
+        music.GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>()).Returns([]);
         music
             .SetVolumeAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
@@ -667,7 +665,7 @@ public sealed class MusicControlActionsTests
         IMusicService music = Substitute.For<IMusicService>();
         music
             .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<MusicDeviceDto>)[ActiveDevice(95)]);
+            .Returns([ActiveDevice(95)]);
         music
             .SetVolumeAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
@@ -686,7 +684,7 @@ public sealed class MusicControlActionsTests
         IMusicService music = Substitute.For<IMusicService>();
         music
             .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<MusicDeviceDto>)[ActiveDevice(20)]);
+            .Returns([ActiveDevice(20)]);
         music
             .SetVolumeAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
@@ -705,7 +703,7 @@ public sealed class MusicControlActionsTests
         IMusicService music = Substitute.For<IMusicService>();
         music
             .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<MusicDeviceDto>)[ActiveDevice(40)]);
+            .Returns([ActiveDevice(40)]);
         music
             .SetVolumeAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
@@ -724,7 +722,7 @@ public sealed class MusicControlActionsTests
         IMusicService music = Substitute.For<IMusicService>();
         music
             .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<MusicDeviceDto>)[ActiveDevice(5)]);
+            .Returns([ActiveDevice(5)]);
         music
             .SetVolumeAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
@@ -743,7 +741,7 @@ public sealed class MusicControlActionsTests
         IMusicService music = Substitute.For<IMusicService>();
         music
             .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<MusicDeviceDto>)[ActiveDevice(60)]);
+            .Returns([ActiveDevice(60)]);
         music
             .SetVolumeAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
@@ -766,12 +764,12 @@ public sealed class MusicControlActionsTests
         IMusicService music = Substitute.For<IMusicService>();
         music
             .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<MusicDeviceDto>)[ActiveDevice(0)]);
+            .Returns([ActiveDevice(0)]);
         music
             .SetVolumeAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
         IMuteVolumeMemory memory = Substitute.For<IMuteVolumeMemory>();
-        memory.GetAsync(ChannelId, Arg.Any<CancellationToken>()).Returns((int?)73);
+        memory.GetAsync(ChannelId, Arg.Any<CancellationToken>()).Returns(73);
         MusicVolumeMuteAction action = new(music, memory);
 
         await action.ExecuteAsync(Ctx(), Def("music_volume_mute"));
@@ -788,7 +786,7 @@ public sealed class MusicControlActionsTests
         IMusicService music = Substitute.For<IMusicService>();
         music
             .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<MusicDeviceDto>)[ActiveDevice(0)]);
+            .Returns([ActiveDevice(0)]);
         music
             .SetVolumeAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
@@ -809,7 +807,7 @@ public sealed class MusicControlActionsTests
         IMusicService music = Substitute.For<IMusicService>();
         music
             .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<MusicDeviceDto>)[ActiveDevice(0)]);
+            .Returns([ActiveDevice(0)]);
         music
             .SetVolumeAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
@@ -828,9 +826,7 @@ public sealed class MusicControlActionsTests
     public async Task Volume_up_fails_CAPABILITY_UNSUPPORTED_when_no_device_is_connected()
     {
         IMusicService music = Substitute.For<IMusicService>();
-        music
-            .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns((IReadOnlyList<MusicDeviceDto>)[]);
+        music.GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>()).Returns([]);
         MusicVolumeUpAction action = new(music);
 
         ActionResult result = await action.ExecuteAsync(Ctx(), Def("music_volume_up"));

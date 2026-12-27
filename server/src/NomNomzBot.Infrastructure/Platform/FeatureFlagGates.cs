@@ -115,7 +115,7 @@ internal static class FeatureFlagGates
             flag.MinTierKey,
             ct
         );
-        return atLeast.IsSuccess && atLeast.Value;
+        return atLeast is { IsSuccess: true, Value: true };
     }
 
     private static HashSet<string> LiveConsents(

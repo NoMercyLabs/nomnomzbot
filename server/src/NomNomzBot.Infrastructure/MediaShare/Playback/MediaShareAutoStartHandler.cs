@@ -70,11 +70,7 @@ public sealed class MediaShareAutoStartHandler(
         if (!await IsOverlayAttachedAsync(broadcasterId, ct))
             return;
 
-        await playback.SendCommandAsync(
-            broadcasterId,
-            new(MediaPlaybackCommands.Play, null, null, null),
-            ct
-        );
+        await playback.SendCommandAsync(broadcasterId, new(MediaPlaybackCommands.Play), ct);
     }
 
     private async Task<bool> IsPlayingAsync(Guid broadcasterId, CancellationToken ct)
@@ -85,7 +81,7 @@ public sealed class MediaShareAutoStartHandler(
             new(1, 1),
             ct
         );
-        return playing.IsSuccess && playing.Value.Items.Count > 0;
+        return playing is { IsSuccess: true, Value.Items.Count: > 0 };
     }
 
     private async Task<bool> IsOverlayAttachedAsync(Guid broadcasterId, CancellationToken ct)

@@ -135,7 +135,7 @@ public sealed class ChannelEventActorBackfill(IApplicationDbContext db)
         if (platform is not null && platform != AuthEnums.Platform.Twitch)
             return null;
 
-        string display = json!["actorDisplay"]?.Value<string>() ?? twitchId;
+        string display = json["actorDisplay"]?.Value<string>() ?? twitchId;
         string login = json["actorLogin"]?.Value<string>() ?? display.ToLowerInvariant();
         return new ActorSnapshot(twitchId, login, display);
     }

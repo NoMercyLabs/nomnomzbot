@@ -52,7 +52,7 @@ public sealed class DiscordNotificationConfigServiceTests
             Result<DiscordNotificationConfigDto> result = await service.CreateConfigAsync(
                 channel,
                 connectionId,
-                new("go_live", "chan-123", null, "{broadcaster} live", embed, null, null, true)
+                new("go_live", "chan-123", null, "{broadcaster} live", embed, null, null)
             );
             result.IsSuccess.Should().BeTrue(result.ErrorMessage);
             created = result.Value;
@@ -89,8 +89,7 @@ public sealed class DiscordNotificationConfigServiceTests
             "msg",
             null,
             null,
-            null,
-            true
+            null
         );
 
         await using (DiscordTestDbContext db = database.NewContext())
@@ -120,7 +119,7 @@ public sealed class DiscordNotificationConfigServiceTests
                     .CreateConfigAsync(
                         channel,
                         connectionId,
-                        new("go_live", "chan-1", null, "old", null, null, null, true)
+                        new("go_live", "chan-1", null, "old", null, null, null)
                     )
             )
                 .Value
@@ -134,7 +133,7 @@ public sealed class DiscordNotificationConfigServiceTests
                 .CreateConfigAsync(
                     channel,
                     connectionId,
-                    new("go_live", "chan-2", null, "new", null, null, null, true)
+                    new("go_live", "chan-2", null, "new", null, null, null)
                 );
             again.IsSuccess.Should().BeTrue(again.ErrorMessage);
         }
@@ -196,8 +195,7 @@ public sealed class DiscordNotificationConfigServiceTests
                         "{channel.name} playing {channel.game}",
                         null,
                         null,
-                        null,
-                        true
+                        null
                     )
                 );
             configId = created.Value.Id;
@@ -235,7 +233,7 @@ public sealed class DiscordNotificationConfigServiceTests
                     .CreateConfigAsync(
                         channel,
                         connectionId,
-                        new(trigger.Name, "chan-1", null, template, null, null, null, true)
+                        new(trigger.Name, "chan-1", null, template, null, null, null)
                     );
                 created.IsSuccess.Should().BeTrue(created.ErrorMessage);
                 configId = created.Value.Id;

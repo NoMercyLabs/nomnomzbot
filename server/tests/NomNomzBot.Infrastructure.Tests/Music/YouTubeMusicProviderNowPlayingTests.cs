@@ -60,7 +60,7 @@ public sealed class YouTubeMusicProviderNowPlayingTests
         TrackInfo? track = await _provider.GetCurrentTrackAsync(ChannelId);
 
         track.Should().NotBeNull();
-        track!.TrackName.Should().Be("Never Gonna Give You Up");
+        track.TrackName.Should().Be("Never Gonna Give You Up");
         track.Artist.Should().Be("Rick Astley");
         track.Album.Should().BeEmpty();
         track.DurationMs.Should().Be(213_000);
@@ -101,7 +101,7 @@ public sealed class YouTubeMusicProviderNowPlayingTests
         TrackInfo? track = await _provider.GetCurrentTrackAsync(ChannelId);
 
         track.Should().NotBeNull();
-        track!.IsPlaying.Should().BeFalse();
+        track.IsPlaying.Should().BeFalse();
         track.ProgressMs.Should().Be(10_000);
         track.TrackName.Should().Be("Never Gonna Give You Up");
     }
@@ -114,7 +114,7 @@ public sealed class YouTubeMusicProviderNowPlayingTests
         TrackInfo? track = await _provider.GetCurrentTrackAsync(ChannelId);
 
         track.Should().NotBeNull();
-        track!.TrackName.Should().Be("Never Gonna Give You Up");
+        track.TrackName.Should().Be("Never Gonna Give You Up");
         track.Artist.Should().Be("Rick Astley");
         track.DurationMs.Should().Be(213_000);
         track.AlbumArtUrl.Should().Be("https://i.ytimg.com/vi/dQw4w9WgXcQ/maxres.jpg");
@@ -134,7 +134,7 @@ public sealed class YouTubeMusicProviderNowPlayingTests
         TrackInfo? track = await _provider.GetCurrentTrackAsync(ChannelId);
 
         track.Should().NotBeNull();
-        track!.ProviderTrackId.Should().Be(VideoId);
+        track.ProviderTrackId.Should().Be(VideoId);
         track.ProgressMs.Should().Be(0);
     }
 
@@ -146,7 +146,7 @@ public sealed class YouTubeMusicProviderNowPlayingTests
         TrackInfo? track = await _provider.GetCurrentTrackAsync(ChannelId);
 
         track.Should().NotBeNull();
-        track!.ProviderTrackId.Should().Be(OtherVideoId);
+        track.ProviderTrackId.Should().Be(OtherVideoId);
         track.TrackUri.Should().Be($"https://www.youtube.com/watch?v={OtherVideoId}");
         track.Provider.Should().Be("youtube");
         track.AlbumArtUrl.Should().Be($"https://i.ytimg.com/vi/{OtherVideoId}/hqdefault.jpg");
