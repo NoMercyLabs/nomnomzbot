@@ -14,6 +14,7 @@
 // `platform` reads the platform admin keys instead of the channel keys.
 // Other attributes (aria-labelledby, data-*, id) go to the Switch only; the badge has nothing to press.
 import EnabledState from '@/components/layout/EnabledState.vue';
+import { OffReason } from '@/components/ui/off-reason';
 import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
 import { usePlatformCan } from '@/composables/usePlatformCan';
@@ -25,11 +26,14 @@ const props = withDefaults(
     action: string;
     ariaLabel?: string;
     disabled?: boolean;
+    // Why the switch is off limits right now, for a person who may change it otherwise.
+    disabledReason?: string;
     platform?: boolean;
   }>(),
   {
     ariaLabel: undefined,
     disabled: false,
+    disabledReason: undefined,
     platform: false,
   },
 );
@@ -41,12 +45,20 @@ const { can } = props.platform
 </script>
 
 <template>
+  <EnabledState v-if="!can(action)" :enabled="checked" :title="$t('common.readOnly')" />
+  <OffReason v-else-if="disabledReason !== undefined" :reason="disabledReason">
+    <Switch
+      v-bind="$attrs"
+      :model-value="checked"
+      disabled
+      :aria-label="ariaLabel"
+    />
+  </OffReason>
   <Switch
-    v-if="can(action)"
+    v-else
     v-bind="$attrs"
     v-model="checked"
     :disabled="disabled"
     :aria-label="ariaLabel"
   />
-  <EnabledState v-else :enabled="checked" />
 </template>

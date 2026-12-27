@@ -1,4 +1,5 @@
 import { defineComponent, Fragment, h, Text, type VNode } from 'vue'
+import { Spinner } from '@/components/ui/spinner'
 
 // Text nodes do not count in CSS :first-child/:last-child. Give labels an element so an
 // icon beside a plain translated string gets the same geometry as one beside a span.
@@ -17,8 +18,20 @@ function labels(nodes: (VNode | string | number)[]): (VNode | string | number)[]
   })
 }
 
+// The button itself says it is busy (aria-busy), so the spinner stays out of the button's name.
+function spinner(): VNode {
+  return h(Spinner, { 'data-slot': 'button-spinner', 'aria-hidden': 'true' })
+}
+
 export default defineComponent({
-  setup(_, { slots }) {
-    return () => labels(slots.default?.() ?? [])
+  props: { loading: { type: Boolean, default: false } },
+  setup(props, { slots }) {
+    return () => {
+      const content = labels(slots.default?.() ?? [])
+
+      return props.loading
+        ? [spinner(), ...content]
+        : content
+    }
   },
 })
