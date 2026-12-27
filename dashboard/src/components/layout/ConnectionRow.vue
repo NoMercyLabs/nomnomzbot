@@ -43,13 +43,13 @@ defineProps<{
 </script>
 
 <template>
-  <!-- The connection-logo variable is the width of the leading box: a brand logo, or an account picture. Everything
-       that stands under the name starts one gap after it. -->
   <div
     data-slot="connection-row"
     :data-state="state"
     class="[--connection-logo:--spacing(5)] has-data-[slot=avatar]:[--connection-logo:--spacing(10)]"
   >
+    <!-- The connection-logo variable is the width of the leading box: a brand logo, or an account picture. Everything
+         that stands under the name starts one gap after it. -->
     <!-- On a phone the text takes the whole width beside the logo, so the state drops to its own line. -->
     <SummaryRow
       :title="name"

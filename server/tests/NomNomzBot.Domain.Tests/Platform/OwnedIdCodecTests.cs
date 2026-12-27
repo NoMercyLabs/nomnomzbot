@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.RegularExpressions;
+using FluentAssertions;
 using NomNomzBot.Domain.Platform;
 
 namespace NomNomzBot.Domain.Tests.Platform;
