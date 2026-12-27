@@ -20,6 +20,7 @@ import { eventJournalKey, type JournalEntry } from '@/api/eventJournal';
 import { i18n } from '@/i18n';
 import { keysOf } from '@/lib/array';
 import { dashboardSettingsRoutes } from '../../route';
+import { EVENT_KINDS } from '../components/journalWords';
 import EventJournalView from '../EventJournalView.vue';
 import en from '../i18n/en.json';
 
@@ -27,7 +28,7 @@ type Call = {
   method: string;
   path: string;
   options: {
-    params?: Record<string, unknown>;
+    params?: Record<string, unknown> & { query?: { eventType?: readonly string[] } };
     body?: unknown;
     bodySerializer?: (body: unknown) => unknown;
     parseAs?: string;
@@ -139,10 +140,14 @@ vi.mock('@/api/client', () => ({
         };
       }
 
+      // The bot filters by the asked types, so the stand-in does too.
+      const asked = options.params?.query?.eventType;
+      const all: readonly { eventType: string }[] = listed.items ?? journalPage.items;
+
       return {
         data: { data: {
           ...journalPage,
-          items: listed.items ?? journalPage.items,
+          items: all.filter((row) => asked === undefined || asked.includes(row.eventType)),
           totalCount: listed.total ?? journalPage.totalCount,
         } },
         response: { status: 200, ok: true },
@@ -468,7 +473,7 @@ describe('Event journal list', () => {
     expect(calls.filter((call) => call.path.endsWith('/profile'))).toHaveLength(1);
 
     expect(journalCalls()[0]!.options).toMatchObject({
-      params: { path: { channelId: 'c1' }, query: { Page: 1, Take: 100 } },
+      params: { path: { channelId: 'c1' }, query: { Page: 1, Take: 25 } },
     });
   });
 
@@ -482,7 +487,7 @@ describe('Event journal list', () => {
     expect(journalCalls().at(-1)!.options.params).toMatchObject({
       query: {
         Page: 1,
-        eventType: 'FollowEvent',
+        eventType: ['FollowEvent'],
         source: 'eventsub',
       },
     });
@@ -499,7 +504,11 @@ describe('Event journal list', () => {
 
     const last = journalCalls().at(-1)!.options.params as { query: Record<string, unknown> };
 
-    expect(last.query).toEqual({ Page: 1, Take: 100 });
+    expect(last.query).toEqual({
+      Page: 1,
+      Take: 25,
+      eventType: EVENT_KINDS,
+    });
     expect(window.localStorage.getItem('nnz.event-journal.eventType')).toBe('');
   });
 
@@ -537,7 +546,7 @@ describe('Event journal list', () => {
     expect(badges).toEqual(['API key', 'Bot']);
   });
 
-  it('shows only what happened in the channel by default, says how much bot activity it hid, and shows it with the switch', async () => {
+  it('asks the bot for the channel\'s own kinds by default, and for everything with the switch', async () => {
     window.localStorage.clear();
 
     listed.items = [
@@ -557,13 +566,13 @@ describe('Event journal list', () => {
       [...document.body.querySelectorAll('[data-what]')].map((cell) => cell.textContent);
 
     expect(shown()).toEqual(['Chat message', 'New follower']);
-    expect(q('[data-hidden-count]').textContent).toContain('6');
+    expect(journalCalls().at(-1)!.options.params?.query?.eventType).toEqual(EVENT_KINDS);
     expect(q('[data-show-housekeeping]').closest('div')!.textContent).toContain('Show bot activity');
 
     await click(q('[data-show-housekeeping]'));
 
     expect(shown()).toHaveLength(8);
-    expect(journalCalls().at(-1)!.options.params).toMatchObject({ query: { Take: 25 } });
+    expect(journalCalls().at(-1)!.options.params?.query?.eventType).toBeUndefined();
   });
 
   it('never says an event happens in the future when the server clock runs ahead', async () => {
@@ -655,9 +664,7 @@ describe('Event journal list', () => {
     window.localStorage.setItem('nnz.event-journal.eventType', 'chat.message');
     await open();
 
-    const last = journalCalls().at(-1)!.options.params as { query: Record<string, unknown> };
-
-    expect(last.query.eventType).toBeUndefined();
+    expect(journalCalls().at(-1)!.options.params?.query?.eventType).toEqual(EVENT_KINDS);
   });
 
   it('reads the list again when the channel journal changes', async () => {

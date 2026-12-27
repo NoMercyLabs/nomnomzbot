@@ -18,7 +18,6 @@
           "from": "From date",
           "to": "To date",
           "housekeeping": "Show bot activity",
-          "hidden": "{count} bot activity entries hidden on this page",
           "clear": "Clear filters",
           "repeat": "{count} times",
           "actor": {
