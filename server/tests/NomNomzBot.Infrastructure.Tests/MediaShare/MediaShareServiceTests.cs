@@ -215,6 +215,68 @@ public sealed class MediaShareServiceTests
     }
 
     [Fact]
+    public async Task GetQueue_PutsUnfinishedItemsFirst_ThenTheHistoryNewestFirst_AcrossPages()
+    {
+        Harness h = Build();
+        DateTime start = h.Clock.GetUtcNow().UtcDateTime;
+        List<MediaShareRequest> history =
+        [
+            .. Enumerable
+                .Range(0, 100)
+                .Select(i => Row(MediaShareStatus.Played, start.AddMinutes(i))),
+        ];
+        MediaShareRequest playing = Row(MediaShareStatus.Playing, start.AddMinutes(200), 1);
+        MediaShareRequest second = Row(MediaShareStatus.Approved, start.AddMinutes(201), 3);
+        MediaShareRequest first = Row(MediaShareStatus.Approved, start.AddMinutes(202), 2);
+        MediaShareRequest olderPending = Row(MediaShareStatus.Pending, start.AddMinutes(203));
+        MediaShareRequest newPending = Row(MediaShareStatus.Pending, start.AddMinutes(204));
+        h.Db.MediaShareRequests.AddRange(history);
+        h.Db.MediaShareRequests.AddRange(newPending, second, playing, olderPending, first);
+        await h.Db.SaveChangesAsync();
+
+        Result<PagedList<MediaShareRequestDto>> pageOne = await h.Sut.GetQueueAsync(
+            Channel,
+            new(null),
+            new(1, 100)
+        );
+        Result<PagedList<MediaShareRequestDto>> pageTwo = await h.Sut.GetQueueAsync(
+            Channel,
+            new(null),
+            new(2, 100)
+        );
+
+        Guid[] newestFirst = [.. history.AsEnumerable().Reverse().Select(row => row.Id)];
+        pageOne
+            .Value.Items.Take(5)
+            .Select(row => row.Id)
+            .Should()
+            .Equal(playing.Id, first.Id, second.Id, olderPending.Id, newPending.Id);
+        pageOne.Value.Items.Skip(5).Select(row => row.Id).Should().Equal(newestFirst.Take(95));
+        pageTwo.Value.Items.Select(row => row.Id).Should().Equal(newestFirst.Skip(95));
+        pageTwo.Value.TotalCount.Should().Be(105);
+    }
+
+    private static MediaShareRequest Row(
+        string status,
+        DateTime requestedAt,
+        int? position = null
+    ) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(),
+            BroadcasterId = Channel,
+            RequesterUserId = Viewer,
+            RequesterTwitchUserId = "hash",
+            SourceType = MediaShareSourceType.TwitchClip,
+            SourceUrl = "https://clips.twitch.tv/CleverClipSlug",
+            MediaRef = "CleverClipSlug",
+            DurationSeconds = 30,
+            Status = status,
+            QueuePosition = position,
+            RequestedAt = requestedAt,
+        };
+
+    [Fact]
     public async Task Submit_ARequesterWithNoUserRow_FallsBackToAPlaceholderName_NotACrash()
     {
         Harness h = Build();

@@ -22,8 +22,9 @@ import VolumeTwo from '~icons/nnz/volume-two';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
-import type { MediaPlaybackCommand, MediaSharePlayerState, MediaShareRequest } from '@/api/mediaShare';
+import type { MediaPlaybackRequest, MediaSharePlayerState, MediaShareRequest } from '@/api/mediaShare';
 import IconAction from '@/components/layout/IconAction.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -46,7 +47,8 @@ const props = defineProps<{
 const router = useRouter();
 
 const emit = defineEmits<{
-  command: [command: MediaPlaybackCommand, value?: number];
+  command: [request: MediaPlaybackRequest];
+  skip: [];
 }>();
 
 const paused = computed<boolean>(() => props.player?.state === 'paused');
@@ -88,20 +90,22 @@ const time = computed<string>(() =>
   `${clockLength(position.value[0] ?? 0)} / ${clockLength(duration.value)}`);
 
 function commitSeek(value: number[]): void {
-  emit('command', 'seek', value[0] ?? 0);
+  emit('command', { command: 'seek', positionSeconds: value[0] ?? 0 });
 }
 
 const title = computed<string>(() =>
   props.current?.title ?? props.current?.sourceUrl ?? '');
 
 function togglePlay(): void {
-  emit('command', playing.value
+  const command = playing.value
     ? 'pause'
-    : 'play');
+    : 'play';
+
+  emit('command', { command });
 }
 
 function commitVolume(value: number[]): void {
-  emit('command', 'volume', value[0] ?? 0);
+  emit('command', { command: 'volume', volume: value[0] ?? 0 });
 }
 </script>
 
@@ -160,7 +164,11 @@ function commitVolume(value: number[]): void {
         </span>
       </div>
 
-      <div v-if="canControl" data-player-controls class="flex flex-wrap items-center gap-2">
+      <div
+        v-if="canControl"
+        data-player-controls
+        class="flex flex-wrap items-center gap-2"
+      >
         <Button
           data-action="toggle-play"
           :disabled="busy || !canPlay"
@@ -178,7 +186,7 @@ function commitVolume(value: number[]): void {
           v-if="current"
           :label="$t('dashboard.mediaShare.player.skip')"
           data-action="player-skip"
-          @click="emit('command', 'skip')"
+          @click="emit('skip')"
         >
           <Next class="size-5" aria-hidden="true" />
         </IconAction>
@@ -186,11 +194,12 @@ function commitVolume(value: number[]): void {
           v-if="current"
           :label="$t('dashboard.mediaShare.player.stop')"
           data-action="player-stop"
-          @click="emit('command', 'stop')"
+          @click="emit('command', { command: 'stop' })"
         >
           <Stop class="size-5" aria-hidden="true" />
         </IconAction>
-        <div class="ml-auto flex items-center gap-2">
+        <!-- Takes what the keys leave over, so on a phone the slider shrinks and stays beside them. -->
+        <div class="ml-auto flex min-w-24 flex-1 basis-24 items-center justify-end gap-2">
           <VolumeMuted
             v-if="volume[0] === 0"
             class="size-5 flex-none text-muted-foreground"
@@ -200,7 +209,7 @@ function commitVolume(value: number[]): void {
           <Slider
             v-model="volume"
             data-player-volume
-            class="w-28"
+            class="max-w-28 flex-1"
             :max="100"
             :step="1"
             :thumb-label="$t('dashboard.mediaShare.player.volume')"
@@ -211,22 +220,18 @@ function commitVolume(value: number[]): void {
       <p v-if="canControl && !canPlay" data-player-reason class="text-sm text-muted-foreground">
         {{ $t("dashboard.mediaShare.player.nothingToPlay") }}
       </p>
-      <div
-        v-if="!overlayLoaded"
-        data-player-overlay-missing
-        class="flex flex-wrap items-center gap-3 rounded-md border px-3 py-2"
-      >
-        <p class="min-w-0 flex-1 text-sm text-muted-foreground">
-          {{ $t("dashboard.mediaShare.player.overlayMissing") }}
-        </p>
-        <Button
-          variant="outline"
-          data-action="setup-overlay"
-          @click="router.push({ name: 'dashboard-obs', query: { view: 'overlays' }, hash: '#required-overlays' })"
-        >
-          {{ $t("dashboard.mediaShare.player.setupOverlay") }}
-        </Button>
-      </div>
+      <InlineNotice v-if="!overlayLoaded" tone="warning" data-player-overlay-missing>
+        {{ $t("dashboard.mediaShare.player.overlayMissing") }}
+        <template #action>
+          <Button
+            variant="outline"
+            data-action="setup-overlay"
+            @click="router.push({ name: 'dashboard-obs', query: { view: 'overlays' }, hash: '#required-overlays' })"
+          >
+            {{ $t("dashboard.mediaShare.player.setupOverlay") }}
+          </Button>
+        </template>
+      </InlineNotice>
     </div>
   </PanelCard>
 </template>

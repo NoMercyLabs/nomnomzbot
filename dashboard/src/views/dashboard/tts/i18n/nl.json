@@ -191,7 +191,7 @@
         },
         "reset": {
           "label": "Standaardwaarden herstellen",
-          "note": "Sleutels, stem en uitspraak blijven."
+          "note": "Sleutels, stem, uitspraak, budgetten en de volgorde bij uitval blijven."
         }
       },
       "lexicon": {

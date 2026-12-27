@@ -26,6 +26,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { MediaShareAction, MediaShareRequest } from '@/api/mediaShare';
+import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import IconAction from '@/components/layout/IconAction.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
@@ -60,6 +61,8 @@ const { locale, t, te } = useI18n();
 const pending = computed<boolean>(() => props.row.status === 'pending');
 const approved = computed<boolean>(() => props.row.status === 'approved');
 const replayable = computed<boolean>(() => props.row.status === 'played' || props.row.status === 'skipped');
+// The id is only for a pipeline step, so it shows to who may edit pipelines.
+const canCopyId = computed<boolean>(() => can('pipelines:write'));
 const movable = computed<boolean>(() => props.canMoveUp || props.canMoveDown);
 
 const meta = computed<string>(() => {
@@ -98,14 +101,17 @@ const meta = computed<string>(() => {
       />
     </template>
     <template v-if="can('media:moderate') && (pending || approved || replayable)" #trailing>
+      <!-- On a phone only the icon: with both words the last icon of a history row dropped to its own line. -->
       <Button
         v-if="replayable"
         variant="outline"
+        class="max-sm:w-9 max-sm:px-0!"
         data-action="replay"
+        :title="$t('dashboard.mediaShare.queue.replay')"
         @click="$emit('replay')"
       >
         <RotateLeft aria-hidden="true" />
-        {{ $t("dashboard.mediaShare.queue.replay") }}
+        <span class="max-sm:sr-only">{{ $t("dashboard.mediaShare.queue.replay") }}</span>
       </Button>
       <Button v-if="pending" data-action="approve" @click="$emit('decide', 'approve')">
         <Check aria-hidden="true" />
@@ -145,6 +151,13 @@ const meta = computed<string>(() => {
       >
         <Trash class="size-5" aria-hidden="true" />
       </IconAction>
+      <CopyLinkButton
+        v-if="(approved || replayable) && canCopyId"
+        code
+        icon-only
+        :url="row.id"
+        :label="$t('dashboard.mediaShare.queue.copyId')"
+      />
       <DropdownMenu v-if="approved && movable">
         <DropdownMenuTrigger as-child>
           <Button

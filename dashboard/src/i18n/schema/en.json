@@ -1952,7 +1952,7 @@
       },
       "description": "Control the media-share player",
       "value": {
-        "help": "The number for seek (seconds) or volume (0 to 100), or the item id for play_now and replay. Supports template variables."
+        "help": "The number for seek (seconds) or volume (0 to 100), or the item id for play_now and replay. Copy that id with the copy button of the item on the Media share page. Supports template variables."
       }
     },
     "music_add_to_playlist": {

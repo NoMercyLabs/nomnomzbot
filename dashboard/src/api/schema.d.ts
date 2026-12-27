@@ -50510,6 +50510,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/media-share/player/command": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run one player command: play_now, replay, play, pause, stop, seek or volume. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MediaPlaybackCommandRequest"];
+                    "text/json": components["schemas"]["MediaPlaybackCommandRequest"];
+                    "application/*+json": components["schemas"]["MediaPlaybackCommandRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfMediaPlayerState"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/media-share/config": {
         parameters: {
             query?: never;
@@ -102505,6 +102603,22 @@ export interface components {
         };
         /** @description Media-input verbs → `OBS_WEBSOCKET_MEDIA_INPUT_ACTION_*`. */
         MediaAction: number;
+        /**
+         * @description One playback command. PositionSeconds is for seek, Volume (0..100)
+         *     for volume, RequestId for play_now and replay of a finished item.
+         */
+        MediaPlaybackCommandRequest: {
+            command: string;
+            /** Format: int32 */
+            positionSeconds?: null | number | string;
+            /** Format: int32 */
+            volume?: null | number | string;
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            requestId?: null | string;
+        };
         /** @description What the player is doing now, with the item it plays. */
         MediaPlayerState: {
             state: string;

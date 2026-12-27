@@ -375,7 +375,16 @@ public sealed class MediaShareService : IMediaShareService
         if (!string.IsNullOrWhiteSpace(filter.Status))
             query = query.Where(r => r.Status == filter.Status);
 
-        query = query.OrderBy(r => r.QueuePosition ?? int.MaxValue).ThenBy(r => r.RequestedAt);
+        // Unfinished items first in play order, then the history newest first, so a new item is always on page 1.
+        // Pending items go oldest first; every other row gets the same time there and falls to the last key.
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
+        query = query
+            .OrderByDescending(row => row.Status == MediaShareStatus.Playing)
+            .ThenByDescending(row => row.Status == MediaShareStatus.Approved)
+            .ThenByDescending(row => row.Status == MediaShareStatus.Pending)
+            .ThenBy(row => row.QueuePosition ?? int.MaxValue)
+            .ThenBy(row => row.Status == MediaShareStatus.Pending ? row.RequestedAt : now)
+            .ThenByDescending(row => row.RequestedAt);
 
         int total = await query.CountAsync(ct);
         List<MediaShareRequest> rows = await query

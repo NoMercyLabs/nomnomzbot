@@ -31,6 +31,7 @@
         "playNow": "Play now",
         "replay": "Replay",
         "remove": "Remove",
+        "copyId": "Copy the item id for a pipeline step",
         "more": "More actions",
         "moveUp": "Move up",
         "moveDown": "Move down",
@@ -47,9 +48,11 @@
       },
       "remove": {
         "title": "Remove this item?",
-        "description": "It leaves the queue and will not play. Any points the viewer paid are refunded."
+        "description": "It leaves the queue and will not play. Any points the viewer paid are refunded.",
+        "historyDescription": "It is marked as rejected, so nobody can play it again."
       },
       "config": {
+        "tooLow": "Enter a whole number of {min} or more.",
         "title": "Settings",
         "error": "The media share settings could not load.",
         "save": "Save settings",

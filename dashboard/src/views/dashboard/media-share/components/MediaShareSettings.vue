@@ -22,6 +22,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { usePanelState } from '@/composables/usePanelState';
@@ -67,6 +68,22 @@ const numbers = [
   'maxQueueLength',
   'perUserCooldownSeconds',
 ] as const;
+
+// The lowest value the bot takes per field; a cost of 0 is free and a wait of 0 is no wait.
+const minimums = {
+  maxDurationSeconds: 1,
+  entryCost: 0,
+  maxQueueLength: 1,
+  perUserCooldownSeconds: 0,
+} as const satisfies Record<(typeof numbers)[number], number>;
+
+function tooLow(key: (typeof numbers)[number]): boolean {
+  const value = Number(draft.value?.[key] ?? 0);
+
+  return !Number.isInteger(value) || value < minimums[key];
+}
+
+const invalid = computed<boolean>(() => numbers.some(tooLow));
 
 const dirty = computed<boolean>(() => {
   const saved = props.query.data.value;
@@ -135,25 +152,27 @@ function submit(): void {
         />
       </RowGroup>
       <RowGroup>
-        <label
-          v-for="key in numbers"
-          :key="key"
-          class="contents"
-        >
-          <SummaryRow :title="$t(`dashboard.mediaShare.config.${key}`)">
-            <template #end>
-              <Input
-                type="number"
-                min="0"
-                class="w-28"
-                :disabled="!can('media:write')"
-                :model-value="draft[key] ?? 0"
-                :data-field="key"
-                @update:model-value="setNumber(key, $event)"
-              />
-            </template>
-          </SummaryRow>
-        </label>
+        <div v-for="key in numbers" :key="key">
+          <label class="contents">
+            <SummaryRow :title="$t(`dashboard.mediaShare.config.${key}`)">
+              <template #end>
+                <Input
+                  type="number"
+                  :min="minimums[key]"
+                  class="w-28"
+                  :disabled="!can('media:write')"
+                  :model-value="draft[key] ?? 0"
+                  :data-field="key"
+                  :aria-invalid="tooLow(key) ? 'true' : undefined"
+                  @update:model-value="setNumber(key, $event)"
+                />
+              </template>
+            </SummaryRow>
+          </label>
+          <FieldError v-if="tooLow(key)" :data-field-error="key" class="px-3 pb-2">
+            {{ $t("dashboard.mediaShare.config.tooLow", { min: minimums[key] }) }}
+          </FieldError>
+        </div>
       </RowGroup>
       <InlineNotice
         v-if="priceWithoutCurrency"
@@ -170,7 +189,7 @@ function submit(): void {
         </Button>
         <Button
           :variant="dirty ? 'default' : 'outline'"
-          :disabled="!dirty || save.isPending.value"
+          :disabled="!dirty || invalid || save.isPending.value"
           data-action="save"
           @click="submit"
         >

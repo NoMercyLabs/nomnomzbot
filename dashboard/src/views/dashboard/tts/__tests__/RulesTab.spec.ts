@@ -52,6 +52,8 @@ const config = {
   followsPlatformDefaultVoice: true,
 };
 
+const startConfig = { ...config };
+
 const defaults = {
   ...config,
   maxCharacters: 500,
@@ -173,8 +175,7 @@ beforeEach(() => {
     },
   ];
 
-  config.mode = 'all';
-  config.defaultProvider = 'edge';
+  Object.assign(config, startConfig);
   options.providers = ['edge', 'azure'];
   defaults.azureRegion = 'westeurope';
 
@@ -509,6 +510,17 @@ describe('TTS rules panels', () => {
     await open();
 
     expect(document.body.querySelector('[data-region-default]')).toBeNull();
+  });
+
+  it('keeps the reset idle at the defaults, and offers it when only the cooldown differs', async () => {
+    Object.assign(config, defaults);
+    await open();
+    expect(button('Reset to defaults').disabled).toBe(true);
+
+    mounted?.unmount();
+    config.cooldownSeconds = 30;
+    await open();
+    expect(button('Reset to defaults').disabled).toBe(false);
   });
 
   it('resets the rules to the bot defaults through the reset call', async () => {
