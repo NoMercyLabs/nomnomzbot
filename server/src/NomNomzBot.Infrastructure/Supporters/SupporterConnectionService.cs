@@ -17,6 +17,7 @@ using NomNomzBot.Application.Contracts.Webhooks;
 using NomNomzBot.Application.DTOs.Webhooks;
 using NomNomzBot.Application.Supporters.Dtos;
 using NomNomzBot.Application.Supporters.Services;
+using NomNomzBot.Domain.Supporters;
 using NomNomzBot.Domain.Supporters.Entities;
 using NomNomzBot.Domain.Webhooks.Enums;
 
@@ -119,12 +120,21 @@ public sealed class SupporterConnectionService : ISupporterConnectionService
             _db.SupporterConnections.Add(connection);
         }
 
+        // A new credential or a fresh start forgets the old health, and makes the next read history again.
+        bool startsOver =
+            connection.DeletedAt is not null
+            || (!connection.IsEnabled && request.IsEnabled)
+            || !string.IsNullOrWhiteSpace(request.AuthSecret)
+            || request.IntegrationConnectionId is not null;
+        if (startsOver)
+            connection.Status = SupporterConnectionStatus.Idle;
+
         connection.DeletedAt = null;
         connection.ConnectionMode = mode;
-        connection.IntegrationConnectionId = request.IntegrationConnectionId;
+        // A save that names no account keeps the connected one.
+        connection.IntegrationConnectionId =
+            request.IntegrationConnectionId ?? connection.IntegrationConnectionId;
         connection.IsEnabled = request.IsEnabled;
-        if (string.IsNullOrEmpty(connection.Status))
-            connection.Status = "idle";
 
         await DropDeadEndpointLinkAsync(connection, ct);
 
@@ -172,7 +182,7 @@ public sealed class SupporterConnectionService : ISupporterConnectionService
                 if (provisioned.IsFailure)
                 {
                     // The connect stays retryable: the row persists in error so a re-upsert re-provisions.
-                    connection.Status = "error";
+                    connection.Status = SupporterConnectionStatus.Error;
                     await _db.SaveChangesAsync(ct);
                     return Result.Failure<SupporterConnectionDto>(
                         provisioned.ErrorMessage!,
@@ -365,7 +375,8 @@ public sealed class SupporterConnectionService : ISupporterConnectionService
             connection.IsEnabled,
             connection.Status,
             connection.LastEventAt,
-            endpointUrl
+            endpointUrl,
+            connection.IntegrationConnectionId
         );
     }
 

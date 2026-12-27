@@ -149,6 +149,44 @@ public sealed class SupporterConnectionServiceTests
     }
 
     [Fact]
+    public async Task UpsertAsync_TurningASourceOff_KeepsTheConnectedAccount()
+    {
+        (SupporterConnectionService service, SupporterTestDbContext db) = await BuildAsync();
+        Guid account = Guid.CreateVersion7();
+        await service.UpsertAsync(Tenant, Actor, new("patreon", "webhook", null, account, true));
+
+        Result<SupporterConnectionDto> result = await service.UpsertAsync(
+            Tenant,
+            Actor,
+            new("patreon", "webhook", null, null, IsEnabled: false)
+        );
+
+        result.Value.IntegrationConnectionId.Should().Be(account);
+        (await db.SupporterConnections.SingleAsync()).IntegrationConnectionId.Should().Be(account);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_ANewSecret_ForgetsTheOldErrorAndReadsHistoryAgain()
+    {
+        (SupporterConnectionService service, SupporterTestDbContext db) = await BuildAsync();
+        await service.UpsertAsync(
+            Tenant,
+            Actor,
+            new("donordrive", "poll", "https://feed.example.test/a", null, true)
+        );
+        (await db.SupporterConnections.SingleAsync()).Status = "error";
+        await db.SaveChangesAsync();
+
+        Result<SupporterConnectionDto> result = await service.UpsertAsync(
+            Tenant,
+            Actor,
+            new("donordrive", "poll", "https://feed.example.test/b", null, true)
+        );
+
+        result.Value.Status.Should().Be("idle");
+    }
+
+    [Fact]
     public async Task UpsertAsync_WithAWebhookSecret_ProvisionsTheInboundEndpointInOneStep()
     {
         (SupporterConnectionService service, SupporterTestDbContext db) = await BuildAsync();

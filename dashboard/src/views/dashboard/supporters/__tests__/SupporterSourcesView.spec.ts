@@ -39,6 +39,10 @@ const reply = (data: unknown): unknown => ({
   response: { status: 200, ok: true },
 });
 
+// What one test adds on top of the two sources every test has, and the tips the bot returns.
+const extra: object[] = [];
+const events: object[] = [];
+
 const stored = [
   {
     sourceKey: 'kofi',
@@ -71,7 +75,10 @@ vi.mock('@/api/client', () => ({
     use: () => undefined,
     GET: async (path: string): Promise<unknown> => {
       if (path.includes('/supporters/connections'))
-        return reply(stored);
+        return reply([...stored, ...extra]);
+
+      if (path.includes('/supporters/events'))
+        return reply(events);
 
       return path.includes('/connections')
         ? reply(integrations)
@@ -118,6 +125,8 @@ let pinia: Pinia;
 
 beforeEach(() => {
   sent.length = 0;
+  extra.length = 0;
+  events.length = 0;
   held.keys = ['supporters:read', 'supporters:config:write'];
   pinia = createPinia();
   setActivePinia(pinia);
@@ -313,6 +322,96 @@ describe('supporter source dialog', () => {
       integrationConnectionId: null,
       isEnabled: true,
     });
+  });
+});
+
+const broken = (sourceKey: string, status: string): object => ({
+  sourceKey,
+  connectionMode: 'webhook',
+  hasSecret: false,
+  isEnabled: true,
+  status,
+});
+
+const patreonInUse = (status: string): object => ({
+  ...broken('patreon', status),
+  integrationConnectionId: '01JABCDEFGHJKMNPQRSTVWXYZ0',
+});
+
+const tip = (sourceKey: string, more: object): object => ({
+  id: sourceKey,
+  sourceKey,
+  kind: 'tip',
+  supporterDisplayName: 'Viewer',
+  isRecurring: false,
+  receivedAt: '2026-12-01T10:00:00Z',
+  ...more,
+});
+
+describe('a source the bot cannot reach', () => {
+  it('says Not working and what to do, for both failed states', async () => {
+    extra.push(broken('pally', 'error'), broken('donordrive', 'unread_error'));
+    await open();
+
+    for (const key of ['pally', 'donordrive']) {
+      expect(row(key).textContent).toContain(en.dashboard.supporters.sources.state.broken);
+      expect(row(key).textContent).toContain(en.dashboard.supporters.sources.brokenHint);
+      expect(row(key).dataset.state).toBe('attention');
+    }
+  });
+});
+
+describe('the connected account of a stored source', () => {
+  it('stays when only the switch changes', async () => {
+    extra.push(patreonInUse('active'));
+    await open();
+    await openSource('patreon');
+
+    expect(
+      document.body.querySelector('[data-field="integrationConnectionId"]')?.textContent,
+    ).toContain('Streamer');
+    expect(saveButton().disabled).toBe(true);
+
+    document.body.querySelector<HTMLElement>('[role="switch"]')?.click();
+    await flushPromises();
+    await save();
+
+    expect(sent[0]?.body).toMatchObject({ integrationConnectionId: null, isEnabled: false });
+  });
+
+  it('is sent again by Save when the source is not working', async () => {
+    extra.push(patreonInUse('error'));
+    await open();
+    await openSource('patreon');
+
+    expect(saveButton().disabled).toBe(false);
+
+    await save();
+
+    expect(sent[0]?.body).toMatchObject({ integrationConnectionId: '01JABCDEFGHJKMNPQRSTVWXYZ0' });
+  });
+});
+
+describe('the tips list', () => {
+  it('names the service, the amount and the message of a tip', async () => {
+    events.push(
+      tip('kofi', {
+        amountMinor: 500,
+        currency: 'EUR',
+        messageText: 'Great stream',
+      }),
+    );
+    await open(SupportersView);
+
+    expect(document.body.textContent).toContain('Tip · Ko-fi · €5.00');
+    expect(document.body.textContent).toContain('Great stream');
+  });
+
+  it('shows an amount without a currency as a plain number', async () => {
+    events.push(tip('donordrive', { amountMinor: 1250, currency: null }));
+    await open(SupportersView);
+
+    expect(document.body.textContent).toContain('Tip · DonorDrive · 12.50');
   });
 });
 

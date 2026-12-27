@@ -113199,6 +113199,11 @@ export interface components {
             /** Format: date-time */
             lastEventAt?: null | string;
             endpointUrl?: null | string;
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            integrationConnectionId?: null | string;
         };
         /** @description One recorded supporter event for the events list (supporter-events.md §5). */
         SupporterEvent: {

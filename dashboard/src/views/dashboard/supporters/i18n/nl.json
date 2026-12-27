@@ -93,7 +93,9 @@
         "removeAction": "Koppeling verwijderen",
         "lastEvent": "Laatste gebeurtenis {time}",
         "noEvents": "Nog geen gebeurtenissen",
+        "brokenHint": "De bot ontvangt niets van deze dienst. Open Beheren en controleer het geheim of het account.",
         "state": {
+          "broken": "Werkt niet",
           "connected": "Gekoppeld",
           "paused": "Gepauzeerd",
           "none": "Niet ingesteld"

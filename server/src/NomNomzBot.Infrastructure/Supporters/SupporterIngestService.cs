@@ -13,9 +13,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Supporters.Dtos;
 using NomNomzBot.Application.Supporters.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Supporters;
 using NomNomzBot.Domain.Supporters.Entities;
 using NomNomzBot.Domain.Supporters.Events;
 
@@ -33,6 +35,7 @@ public sealed class SupporterIngestService : ISupporterIngestService
     private readonly IApplicationDbContext _db;
     private readonly IReadOnlyDictionary<string, ISupporterSource> _sources;
     private readonly IEventBus _eventBus;
+    private readonly IUserIdentityService _identities;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<SupporterIngestService> _logger;
 
@@ -40,6 +43,7 @@ public sealed class SupporterIngestService : ISupporterIngestService
         IApplicationDbContext db,
         IEnumerable<ISupporterSource> sources,
         IEventBus eventBus,
+        IUserIdentityService identities,
         TimeProvider timeProvider,
         ILogger<SupporterIngestService> logger
     )
@@ -47,15 +51,31 @@ public sealed class SupporterIngestService : ISupporterIngestService
         _db = db;
         _sources = sources.ToDictionary(s => s.SourceKey, StringComparer.OrdinalIgnoreCase);
         _eventBus = eventBus;
+        _identities = identities;
         _timeProvider = timeProvider;
         _logger = logger;
     }
 
-    public async Task<Result> IngestAsync(
+    public Task<Result> IngestAsync(
         Guid broadcasterId,
         string sourceKey,
         string rawPayload,
         CancellationToken ct = default
+    ) => RecordAsync(broadcasterId, sourceKey, rawPayload, isNew: true, ct);
+
+    public Task<Result> RecordBacklogAsync(
+        Guid broadcasterId,
+        string sourceKey,
+        string rawPayload,
+        CancellationToken ct = default
+    ) => RecordAsync(broadcasterId, sourceKey, rawPayload, isNew: false, ct);
+
+    private async Task<Result> RecordAsync(
+        Guid broadcasterId,
+        string sourceKey,
+        string rawPayload,
+        bool isNew,
+        CancellationToken ct
     )
     {
         if (!_sources.TryGetValue(sourceKey, out ISupporterSource? source))
@@ -108,7 +128,7 @@ public sealed class SupporterIngestService : ISupporterIngestService
             SourceKey = sourceKey,
             Kind = draft.Kind,
             SupporterDisplayName = draft.SupporterDisplayName,
-            SupporterUserId = null, // Ko-fi identifies by name/email, not a platform id — no reliable viewer match.
+            SupporterUserId = await FindViewerAsync(draft, ct),
             AmountMinor = draft.AmountMinor,
             Currency = draft.Currency,
             Tier = draft.Tier,
@@ -122,8 +142,14 @@ public sealed class SupporterIngestService : ISupporterIngestService
         };
         _db.SupporterEvents.Add(record);
 
+        if (!isNew)
+        {
+            await _db.SaveChangesAsync(ct);
+            return Result.Success();
+        }
+
         connection.LastEventAt = now;
-        connection.Status = "active";
+        connection.Status = SupporterConnectionStatus.Active;
         await _db.SaveChangesAsync(ct);
 
         await _eventBus.PublishAsync(
@@ -153,5 +179,24 @@ public sealed class SupporterIngestService : ISupporterIngestService
             record.ProviderTransactionId
         );
         return Result.Success();
+    }
+
+    /// <summary>The viewer behind a provider-proven account; null when there is none we already know.</summary>
+    private async Task<Guid?> FindViewerAsync(SupporterEventDraft draft, CancellationToken ct)
+    {
+        if (draft.SupporterPlatform is null || draft.SupporterPlatformUserId is null)
+            return null;
+
+        Result<Guid> viewer = await _identities.ResolveUserAsync(
+            draft.SupporterPlatform,
+            draft.SupporterPlatformUserId,
+            getOrCreate: false,
+            ct
+        );
+        return viewer.IsSuccess switch
+        {
+            true => viewer.Value,
+            false => null,
+        };
     }
 }

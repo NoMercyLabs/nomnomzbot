@@ -18,9 +18,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Supporters.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Supporters.Entities;
+using NomNomzBot.Domain.Supporters.Events;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Supporters;
 using NomNomzBot.Infrastructure.Supporters.Adapters;
@@ -52,7 +54,13 @@ public sealed class SupporterPollHostedServiceTests
         SupporterPollHostedService Service,
         SupporterTestDbContext Db,
         ScriptedHandler Http
-    )> BuildAsync(bool enabled = true, string? secret = FeedUrl, IRunOnceGuard? guard = null)
+    )> BuildAsync(
+        bool enabled = true,
+        string? secret = FeedUrl,
+        IRunOnceGuard? guard = null,
+        IEventBus? bus = null,
+        string status = "idle"
+    )
     {
         SupporterTestDbContext db = SupporterTestDbContext.New();
         db.Channels.Add(
@@ -73,7 +81,7 @@ public sealed class SupporterPollHostedServiceTests
                 SourceKey = "donordrive",
                 ConnectionMode = "poll",
                 IsEnabled = enabled,
-                Status = "idle",
+                Status = status,
                 AuthSecretCipher = secret is null ? null : $"sealed:{secret}",
             }
         );
@@ -82,7 +90,8 @@ public sealed class SupporterPollHostedServiceTests
         SupporterIngestService ingest = new(
             db,
             [new DonordriveSupporterSource()],
-            Substitute.For<IEventBus>(),
+            bus ?? Substitute.For<IEventBus>(),
+            Substitute.For<IUserIdentityService>(),
             TimeProvider.System,
             NullLogger<SupporterIngestService>.Instance
         );
@@ -165,7 +174,72 @@ public sealed class SupporterPollHostedServiceTests
         await service.PollOnceAsync(CancellationToken.None);
 
         http.Requests.Should().BeEmpty();
-        (await db.SupporterConnections.SingleAsync()).Status.Should().Be("error");
+        (await db.SupporterConnections.SingleAsync()).Status.Should().Be("unread_error");
+    }
+
+    private const string ThreeDonations = """
+        [
+          { "displayName": "Fresh", "amount": 20, "donationID": "F-3" },
+          { "displayName": "Newest", "amount": 10, "donationID": "N-2" },
+          { "displayName": "Oldest", "amount": 5, "donationID": "O-1" }
+        ]
+        """;
+
+    [Fact]
+    public async Task PollOnce_FirstReadAnnouncesNothing_AndALaterDonationIsAnnounced()
+    {
+        IEventBus bus = Substitute.For<IEventBus>();
+        (SupporterPollHostedService service, SupporterTestDbContext db, ScriptedHandler http) =
+            await BuildAsync(bus: bus);
+        http.Enqueue(Ok(TwoDonations, etag: "\"v1\""));
+        http.Enqueue(Ok(ThreeDonations, etag: "\"v2\""));
+
+        await service.PollOnceAsync(CancellationToken.None);
+
+        (await db.SupporterEvents.CountAsync()).Should().Be(2);
+        await bus.DidNotReceive()
+            .PublishAsync(Arg.Any<SupporterEventReceived>(), Arg.Any<CancellationToken>());
+
+        await service.PollOnceAsync(CancellationToken.None);
+
+        await bus.Received(1)
+            .PublishAsync(Arg.Any<SupporterEventReceived>(), Arg.Any<CancellationToken>());
+        await bus.Received(1)
+            .PublishAsync(
+                Arg.Is<SupporterEventReceived>(e => e.SupporterDisplayName == "Fresh"),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task PollOnce_FailedFirstRead_StillTreatsTheNextReadAsHistory()
+    {
+        IEventBus bus = Substitute.For<IEventBus>();
+        (SupporterPollHostedService service, SupporterTestDbContext db, ScriptedHandler http) =
+            await BuildAsync(bus: bus);
+        http.Enqueue(new(HttpStatusCode.InternalServerError));
+        http.Enqueue(Ok(TwoDonations, etag: "\"v1\""));
+
+        await service.PollOnceAsync(CancellationToken.None);
+        (await db.SupporterConnections.SingleAsync()).Status.Should().Be("unread_error");
+
+        await service.PollOnceAsync(CancellationToken.None);
+
+        (await db.SupporterConnections.SingleAsync()).Status.Should().Be("active");
+        await bus.DidNotReceive()
+            .PublishAsync(Arg.Any<SupporterEventReceived>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task PollOnce_ASuccessfulReadClearsAnEarlierError()
+    {
+        (SupporterPollHostedService service, SupporterTestDbContext db, ScriptedHandler http) =
+            await BuildAsync(status: "error");
+        http.Enqueue(Ok("[]", etag: "\"v1\""));
+
+        await service.PollOnceAsync(CancellationToken.None);
+
+        (await db.SupporterConnections.SingleAsync()).Status.Should().Be("active");
     }
 
     [Fact]

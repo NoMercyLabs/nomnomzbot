@@ -35,6 +35,14 @@ export function centsAsMoney(cents: number | string, currency: string, locale: s
   return new Intl.NumberFormat(locale, style).format(amount / 100);
 }
 
+// An amount in cents whose currency the provider does not name: 1250 reads "12.50" in English.
+export function centsAsNumber(cents: number | string, locale: string): string {
+  const amount = numberOrNull(cents) ?? 0;
+  const digits = { minimumFractionDigits: 2, maximumFractionDigits: 2 } as const;
+
+  return new Intl.NumberFormat(locale, digits).format(amount / 100);
+}
+
 const BYTES_PER_STEP = 1024;
 
 const BYTE_STEPS = [

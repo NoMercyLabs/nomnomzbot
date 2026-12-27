@@ -15,6 +15,7 @@ using System.Text;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Supporters.Dtos;
 using NomNomzBot.Application.Supporters.Services;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Supporters.Adapters;
 
@@ -30,6 +31,12 @@ namespace NomNomzBot.Infrastructure.Supporters.Adapters;
 public sealed class PatreonSupporterSource : ISupporterSource
 {
     private const string NewPledgeEvent = "members:pledge:create";
+
+    private static readonly string[] ProvablePlatforms =
+    [
+        AuthEnums.Platform.Twitch,
+        AuthEnums.Platform.YouTube,
+    ];
 
     public string SourceKey => "patreon";
 
@@ -62,6 +69,8 @@ public sealed class PatreonSupporterSource : ISupporterSource
         );
         string? tier = ResolveTierTitle(fields);
 
+        (string? platform, string? platformUserId) = ResolvePatronAccount(fields);
+
         SupporterEventDraft draft = new(
             Kind: "membership",
             SupporterDisplayName: SupporterAdapterHelpers.Trimmed(
@@ -77,10 +86,50 @@ public sealed class PatreonSupporterSource : ISupporterSource
             MessageText: null,
             IsRecurring: true,
             ProviderTransactionId: CompositeId(fields),
-            PayloadJson: rawPayload
+            PayloadJson: rawPayload,
+            SupporterPlatform: platform,
+            SupporterPlatformUserId: platformUserId
         );
         return Task.FromResult(Result.Success(draft));
     }
+
+    /// <summary>
+    /// The platform account the patron linked on Patreon (<c>social_connections</c>). Only the included user
+    /// named by the pledge's own <c>user</c> relationship counts: the campaign creator can be included too.
+    /// </summary>
+    private static (string? Platform, string? PlatformUserId) ResolvePatronAccount(
+        Dictionary<string, string> fields
+    )
+    {
+        string? patronId = fields.GetValueOrDefault("data.relationships.user.data.id");
+        if (string.IsNullOrWhiteSpace(patronId))
+            return (null, null);
+
+        foreach (KeyValuePair<string, string> field in fields)
+        {
+            if (!IsIncludedType(field, "user"))
+                continue;
+
+            string entry = field.Key[..^".type".Length];
+            if (fields.GetValueOrDefault($"{entry}.id") != patronId)
+                continue;
+
+            foreach (string platform in ProvablePlatforms)
+            {
+                string? userId = fields.GetValueOrDefault(
+                    $"{entry}.attributes.social_connections.{platform}.user_id"
+                );
+                if (!string.IsNullOrWhiteSpace(userId))
+                    return (platform, userId);
+            }
+        }
+        return (null, null);
+    }
+
+    private static bool IsIncludedType(KeyValuePair<string, string> field, string type) =>
+        field.Key.StartsWith("included.", StringComparison.OrdinalIgnoreCase)
+        && field.Key.EndsWith(".type", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(field.Value, type, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The tier title = the <c>attributes.title</c> of the first <c>included[]</c> entry of type <c>tier</c>.</summary>
     private static string? ResolveTierTitle(Dictionary<string, string> fields)
@@ -88,11 +137,7 @@ public sealed class PatreonSupporterSource : ISupporterSource
         foreach (KeyValuePair<string, string> field in fields)
         {
             // Match keys like "included.2.type" whose value is "tier", then read that entry's title.
-            if (
-                !field.Key.StartsWith("included.", StringComparison.OrdinalIgnoreCase)
-                || !field.Key.EndsWith(".type", StringComparison.OrdinalIgnoreCase)
-                || !string.Equals(field.Value, "tier", StringComparison.OrdinalIgnoreCase)
-            )
+            if (!IsIncludedType(field, "tier"))
                 continue;
 
             string index = field.Key["included.".Length..^".type".Length];
