@@ -43,12 +43,18 @@ defineProps<{
 </script>
 
 <template>
-  <div data-slot="connection-row" :data-state="state">
+  <!-- The connection-logo variable is the width of the leading box: a brand logo, or an account picture. Everything
+       that stands under the name starts one gap after it. -->
+  <div
+    data-slot="connection-row"
+    :data-state="state"
+    class="[--connection-logo:--spacing(5)] has-data-[slot=avatar]:[--connection-logo:--spacing(10)]"
+  >
     <!-- On a phone the text takes the whole width beside the logo, so the state drops to its own line. -->
     <SummaryRow
       :title="name"
       :detail="detail"
-      class="max-sm:flex-wrap max-sm:gap-y-1 max-sm:*:data-[slot=summary-row-text]:basis-[calc(100%-2rem)]"
+      class="max-sm:flex-wrap max-sm:gap-y-1 max-sm:*:data-[slot=summary-row-text]:basis-[calc(100%-var(--connection-logo)-(--spacing(3)))]"
     >
       <template #leading>
         <!-- ProviderMark draws the brand logo or a designer icon. A row with no provider keeps an empty box,
@@ -67,19 +73,31 @@ defineProps<{
         </span>
       </template>
       <!-- The status sits at the end, before the buttons: names read down the left, states down the right. On a
-           phone it stands under the text, on the same start edge (ml-8 = the logo box plus the gap). -->
+           phone it stands under the text, on the same start edge. -->
       <template #end>
-        <StatusBadge :tone="tones[state]" :label="label ?? $t(labelKeys[state])" class="shrink-0 max-sm:ml-8" />
+        <StatusBadge
+          :tone="tones[state]"
+          :label="label ?? $t(labelKeys[state])"
+          class="shrink-0 max-sm:ml-[calc(var(--connection-logo)+(--spacing(3)))]"
+        />
       </template>
       <template v-if="$slots.actions" #trailing>
         <slot name="actions" />
       </template>
     </SummaryRow>
-    <!-- pl-11 = the row padding (12) + the logo box (20) + the gap (12): the lines start under the name. -->
-    <div v-if="$slots.credential" data-slot="connection-credential" class="pr-3 pb-2 pl-11">
+    <!-- The row padding (12) + the logo box + the gap (12): the lines start under the name. -->
+    <div
+      v-if="$slots.credential"
+      data-slot="connection-credential"
+      class="pr-3 pb-2 pl-[calc(var(--connection-logo)+(--spacing(6)))]"
+    >
       <slot name="credential" />
     </div>
-    <div v-if="$slots.detail" data-slot="connection-detail" class="pr-3 pb-2 pl-11">
+    <div
+      v-if="$slots.detail"
+      data-slot="connection-detail"
+      class="pr-3 pb-2 pl-[calc(var(--connection-logo)+(--spacing(6)))]"
+    >
       <slot name="detail" />
     </div>
   </div>
