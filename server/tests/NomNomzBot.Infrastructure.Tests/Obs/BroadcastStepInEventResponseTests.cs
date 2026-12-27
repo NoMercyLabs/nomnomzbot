@@ -32,6 +32,7 @@ using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Contracts.Webhooks;
 using NomNomzBot.Application.CustomEvents.Services;
+using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Giveaways.Dtos;
@@ -75,8 +76,8 @@ namespace NomNomzBot.Infrastructure.Tests.Obs;
 
 /// <summary>
 /// The streamer's own flow has a step that ends the stream. A live event runs it, whoever caused the event. A
-/// person who starts the same flow by hand (Test, Replay) needs the broadcast right. Every test runs under a
-/// helper's dashboard action, with the real engine, the real step and the real guard in front of OBS.
+/// person who tests the same flow needs the broadcast right, and a replay leaves the step out. Every test runs
+/// under a helper's dashboard action, with the real engine, the real step and the real guard in front of OBS.
 /// </summary>
 public sealed class BroadcastStepInEventResponseTests
 {
@@ -297,7 +298,7 @@ public sealed class BroadcastStepInEventResponseTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task The_replay_button_stops_the_stream_only_for_a_person_with_the_right(
+    public async Task The_replay_button_never_stops_the_stream_and_counts_the_step_as_left_out(
         bool mayBroadcast
     )
     {
@@ -337,10 +338,14 @@ public sealed class BroadcastStepInEventResponseTests
         );
 
         using IDisposable acting = Sanctions.Begin(HelperAction());
-        await service.ReplayAsync(Channel, raid.EventId.ToString());
+        Result<ActivityReplayResult> replayed = await service.ReplayAsync(
+            Channel,
+            raid.EventId.ToString()
+        );
 
-        string[] expected = mayBroadcast ? ["StopStream"] : [];
-        rig.Obs.Received.Should().Equal(expected);
+        rig.Obs.Received.Should().BeEmpty("a replay leaves out what changes something");
+        replayed.IsSuccess.Should().BeTrue(replayed.ErrorMessage);
+        replayed.Value.StepsSkipped.Should().Be(1);
     }
 
     [Fact]

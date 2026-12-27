@@ -28,7 +28,7 @@ const shown = {
   chatFilters: 'Spam phrases',
   banned: 'best_viewers_bot',
   reports: 'Keeps pasting a link to a follower shop',
-  shoutouts: '66/500',
+  shoutouts: '66/450',
   adScheduler: 'Chat was quiet',
   greetings: 'Greetings and streaks',
   personality: 'Friendly',

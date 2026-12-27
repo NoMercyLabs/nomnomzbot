@@ -334,9 +334,9 @@ public sealed class SdkTypeEmitterTests
             .Contain(
                 """
                 interface NnzApiTtsNamespace {
-                  /** Leave voiceId, ratePercent or pitchPercent undefined to keep the normal value. The line speaks in the bot's own voice unless asUser is set: 'viewer' reads it in the triggering viewer's saved voice, a login or id in that user's saved voice. Null when TTS refused the line or asUser is unknown. */
+                  /** Leave voiceId, ratePercent or pitchPercent undefined to keep the normal value. The line speaks in the bot's own voice unless asUser is set: 'viewer' reads it in the triggering viewer's saved voice, a login or id in that user's saved voice. Null when TTS refused the line or asUser is unknown. Also null, with no lastError, when the bot account started the script and skip bot messages is on. */
                   speak(text: string, voiceId?: string, ratePercent?: number, pitchPercent?: number, asUser?: string): NnzApiTtsResult | null;
-                  /** Speaks 1 to 20 parts, each in its own voice, as ONE audio clip. Null when a part is invalid or TTS refused the line. */
+                  /** Speaks 1 to 20 parts, each in its own voice, as ONE audio clip. Null when a part is invalid or TTS refused the line. Also null, with no lastError, when the bot account started the script and skip bot messages is on. */
                   speakSequence(segments: (NnzApiTtsSegment | NnzApiTtsPause)[]): NnzApiTtsResult | null;
                   /** The voice assigned to a viewer. userIdOrLogin is optional and defaults to the user who triggered the script. null when the viewer uses the channel default or no viewer matches. */
                   getVoice(userIdOrLogin?: string): NnzApiTtsVoice | null;
@@ -397,7 +397,9 @@ public sealed class SdkTypeEmitterTests
     [Fact]
     public void Widget_dts_declares_the_browser_globals_and_nothing_from_the_script_sandbox()
     {
-        string ts = RealEmitter().EmitTypeScript(SdkContext.Widget);
+        string ts = RealEmitter()
+            .EmitTypeScript(SdkContext.Widget)
+            .ReplaceLineEndings(RawStringNewLine);
 
         // A widget page has exactly one SDK object — window.NomNomz from /overlay/sdk.js — plus the config the
         // host page injects. Signatures, not bare names: every registration returns the SDK so calls chain.

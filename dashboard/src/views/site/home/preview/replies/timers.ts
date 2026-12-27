@@ -145,5 +145,7 @@ export const timerReplies: FakeReply[] = [
   get(`${channelPath}/timers`, list(rows)),
   get(`${channelPath}/timers/*`, (url) =>
     one(details.find((detail) => url.pathname.endsWith(detail.id)) ?? null)),
+  // The sample streamer made every timer, so no timer has a default to go back to.
+  get(`${channelPath}/timers/*/platform-default`, one(null)),
   get(`${channelPath}/chat-triggers`, list(triggerRows)),
 ];

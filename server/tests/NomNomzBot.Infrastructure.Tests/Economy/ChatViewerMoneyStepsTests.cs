@@ -22,6 +22,7 @@ using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.Economy.PipelineActions;
+using NomNomzBot.Infrastructure.Tests.Games;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Economy;
@@ -55,6 +56,7 @@ public sealed class ChatViewerMoneyStepsTests : IDisposable
             services.AddSingleton(roles);
             services.AddSingleton(winningRoll);
             services.AddSingleton(Substitute.For<IAgeConsentService>());
+            services.AddSingleton(ShippedLiveGames.Catalog());
             services.AddScoped<ISavingsJarService, SavingsJarService>();
             services.AddScoped<IGameService, GameService>();
         });
