@@ -117,6 +117,8 @@ public sealed class EndpointAuthorizationInvariantTests
             + "resolved HeldActionKeys clear that surface's Gate-2 floor (feature:read / integration:read / twitch:diagnostics:read)",
         ["PronounsController.GetMe"] =
             "self-scoped: the caller's own pronoun state (subject = JWT sub)",
+        ["PronounsController.PutMe"] =
+            "self-scoped: the caller sets their own pronouns (subject = JWT sub); account-level, no channel needed",
         ["CurrencyController.GetMyAccount"] =
             "self-bound: only ever returns the CALLER's wallet (economy.md §5 accounts/me, community / Everyone)",
         ["ViewerSelfController.GetWatchedChannels"] =

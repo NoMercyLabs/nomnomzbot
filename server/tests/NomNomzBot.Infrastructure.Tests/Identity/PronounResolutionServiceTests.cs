@@ -98,6 +98,25 @@ public sealed class PronounResolutionServiceTests
         user.PronounId.Should().BeNull();
     }
 
+    [Fact]
+    public async Task A_viewers_own_pick_without_a_flag_survives_resolution()
+    {
+        await using Harness harness = await Harness.CreateAsync();
+        Guid userId = await harness.SeedUserAsync("stoney_eagle", manualOverride: false);
+        await harness.SeedPronounAsync("theythem", "they/them", "they", "them");
+        await harness.SeedPronounAsync("sheher", "she/her", "she", "her");
+        await using AppDbContext db = harness.NewDbContext();
+        Pronoun picked = await db.Pronouns.SingleAsync(p => p.Key == "sheher");
+
+        await new PronounSelfService(db).SetAsync(userId, new() { PronounId = picked.Id });
+        CountingProvider provider = new(new("theythem", null));
+        await harness.NewService(provider).ResolveAndApplyAsync(userId, "stoney_eagle");
+
+        await using AppDbContext verify = harness.NewDbContext();
+        User user = await verify.Users.SingleAsync(u => u.Id == userId);
+        user.PronounId.Should().Be(picked.Id);
+    }
+
     private sealed class CountingProvider(ResolvedPronounRef? result) : IPronounProvider
     {
         public int CallCount { get; private set; }

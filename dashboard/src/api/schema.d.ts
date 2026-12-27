@@ -115485,6 +115485,11 @@ export interface components {
          *     live in the vault. Returned by `GET auth/identities`, primary first.
          */
         UserIdentity: {
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            id: string;
             provider: string;
             providerUserId: string;
             providerUsername: string;

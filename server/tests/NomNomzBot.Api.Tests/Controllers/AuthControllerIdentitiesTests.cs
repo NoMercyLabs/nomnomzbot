@@ -56,6 +56,7 @@ public sealed class AuthControllerIdentitiesTests
     {
         Guid userId = Guid.Parse("0192a000-0000-7000-8000-0000000000a1");
         UserIdentityDto identity = new(
+            Guid.Parse("0192a000-0000-7000-8000-0000000000c1"),
             "twitch",
             "12345",
             "streamer",
@@ -132,6 +133,7 @@ public sealed class AuthControllerIdentitiesTests
         Guid userId = Guid.Parse("0192a000-0000-7000-8000-0000000000a1");
         Guid identityId = Guid.Parse("0192a000-0000-7000-8000-0000000000b2");
         UserIdentityDto dto = new(
+            identityId,
             "kick",
             "k-1",
             "kicker",

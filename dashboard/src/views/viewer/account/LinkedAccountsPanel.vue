@@ -13,7 +13,12 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useMyIdentities, useUnlinkIdentity, type LinkedIdentity } from '@/api/viewerAccount';
+import {
+  useMyIdentities,
+  useSetPrimaryIdentity,
+  useUnlinkIdentity,
+  type LinkedIdentity,
+} from '@/api/viewerAccount';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import ConnectionRow from '@/components/layout/ConnectionRow.vue';
 import ListSort from '@/components/layout/ListSort.vue';
@@ -25,11 +30,14 @@ import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
 
+import LinkAccountActions from './LinkAccountActions.vue';
+
 const { t, te } = useI18n();
 const time = useTime();
 
 const identities = useMyIdentities();
 const unlink = useUnlinkIdentity();
+const setPrimary = useSetPrimaryIdentity();
 const state = usePanelState(identities, (rows) =>
   rows.length === 0);
 const target = ref<LinkedIdentity | null>(null);
@@ -67,6 +75,9 @@ const chosen = computed<LinkedIdentity[]>(() =>
 const rows = computed<LinkedIdentity[]>(() =>
   [...chosen.value].sort((left, right) => Number(right.isPrimary) - Number(left.isPrimary)));
 
+const linkedProviders = computed<string[]>(() =>
+  rows.value.map((row) => row.provider));
+
 function confirmUnlink(): void {
   const id = target.value?.id;
 
@@ -96,7 +107,7 @@ function confirmUnlink(): void {
     <RowGroup>
       <ConnectionRow
         v-for="row in rows"
-        :key="row.providerUserId"
+        :key="row.id"
         :provider="row.provider"
         :name="providerName(row.provider)"
         state="connected"
@@ -109,8 +120,15 @@ function confirmUnlink(): void {
             {{ $t('viewer.account.accounts.primary') }}
           </Badge>
         </template>
-        <template v-if="!row.isPrimary && row.id" #actions>
-          <!-- The unlink call needs the row id; a row the bot sends without one offers no button it cannot honor. -->
+        <template v-if="!row.isPrimary" #actions>
+          <Button variant="ghost"
+                  size="sm"
+                  data-make-main
+                  :disabled="setPrimary.isPending.value"
+                  @click="setPrimary.mutate(row.id)"
+          >
+            {{ $t('viewer.account.accounts.makeMain') }}
+          </Button>
           <Button variant="outline"
                   size="sm"
                   data-unlink
@@ -121,6 +139,7 @@ function confirmUnlink(): void {
         </template>
       </ConnectionRow>
     </RowGroup>
+    <LinkAccountActions class="mt-3" :linked="linkedProviders" />
   </PanelCard>
 
   <ConfirmDialog

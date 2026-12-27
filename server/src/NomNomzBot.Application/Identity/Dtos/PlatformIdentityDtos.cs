@@ -16,6 +16,7 @@ namespace NomNomzBot.Application.Identity.Dtos;
 /// live in the vault. Returned by <c>GET auth/identities</c>, primary first.
 /// </summary>
 public sealed record UserIdentityDto(
+    Guid Id,
     string Provider,
     string ProviderUserId,
     string ProviderUsername,

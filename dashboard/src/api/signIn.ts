@@ -143,17 +143,29 @@ function isWaiting(approval: DeviceApproval | undefined): boolean {
   return approval?.status === 'pending' || approval?.status === 'slow_down';
 }
 
+// How one poll is asked: signing in and linking a second account wait the same way on another call.
+export type DevicePoller = {
+  scope: string;
+  poll: (provider: string, deviceCode: string) => Promise<string>;
+};
+
+const signInPoller = { scope: 'device', poll: pollOnce } as const satisfies DevicePoller;
+
 // Polls until the visitor approves the code on the provider's site, or it ends another way.
 // The query stops by itself when the code panel unmounts, and waits while there is no code yet.
-export function deviceApprovalQuery(provider: string, code: DeviceCode | null) {
-  const queryKey = ['auth', 'device', provider, code?.deviceCode ?? null] as const;
+export function deviceApprovalQuery(
+  provider: string,
+  code: DeviceCode | null,
+  poller: DevicePoller = signInPoller,
+) {
+  const queryKey = ['auth', poller.scope, provider, code?.deviceCode ?? null] as const;
 
   return queryOptions({
     queryKey,
     queryFn: code
       ? async ({ client: queries }): Promise<DeviceApproval> => {
         const previous = queries.getQueryData<DeviceApproval>(queryKey);
-        const status = await pollOnce(provider, code.deviceCode);
+        const status = await poller.poll(provider, code.deviceCode);
         const intervalMs: number =
           (previous?.intervalMs ?? 0) + (status === 'slow_down'
             ? slowDownMs

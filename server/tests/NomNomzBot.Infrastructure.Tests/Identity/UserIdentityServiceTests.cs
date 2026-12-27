@@ -211,6 +211,8 @@ public sealed class UserIdentityServiceTests
         list.Value[0].IsPrimary.Should().BeTrue();
         list.Value[0].Provider.Should().Be("twitch");
         list.Value.Select(i => i.Provider).Should().BeEquivalentTo(["twitch", "youtube"]);
+        List<Guid> rowIds = await db.UserIdentities.Select(i => i.Id).ToListAsync();
+        list.Value.Select(i => i.Id).Should().BeEquivalentTo(rowIds);
     }
 
     [Fact]

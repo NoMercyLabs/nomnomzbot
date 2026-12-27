@@ -60,8 +60,11 @@ public sealed class PronounSelfService : IPronounSelfService
             user.PronounId = request.PronounId.Value == 0 ? null : request.PronounId;
         if (request.AltPronounId.HasValue)
             user.AltPronounId = request.AltPronounId.Value == 0 ? null : request.AltPronounId;
+        // A pick without a flag is still the viewer's own choice, so automatic resolution leaves it.
         if (request.ManualOverride.HasValue)
             user.PronounManualOverride = request.ManualOverride.Value;
+        else if (request.PronounId.HasValue || request.AltPronounId.HasValue)
+            user.PronounManualOverride = user.PronounId.HasValue || user.AltPronounId.HasValue;
 
         await _db.SaveChangesAsync(ct);
 

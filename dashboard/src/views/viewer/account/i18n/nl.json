@@ -15,7 +15,7 @@
       },
       "pronouns": {
         "title": "Voornaamwoorden",
-        "description": "Naast je naam te zien waar je chat. Alleen jij past ze aan.",
+        "description": "Naast je naam te zien waar je chat. Kanaalcommando's kunnen ze wijzigen, en alejo.io ook zolang je zelf niets hebt gekozen.",
         "primary": "Jouw voornaamwoorden",
         "alt": "Gebruikt ook",
         "none": "Niet ingesteld",
@@ -33,6 +33,20 @@
         "unlinkTitle": "{name} ontkoppelen?",
         "unlinkDescription": "Je kunt het later opnieuw koppelen.",
         "unlinkConsequence": "Je kunt niet meer aanmelden met dit account.",
+        "makeMain": "Maak hoofdaanmelding",
+        "link": {
+          "action": "{provider} koppelen",
+          "instruction": "Open {site} en voer deze code in.",
+          "codeLabel": "Jouw code",
+          "open": "{site} openen",
+          "waiting": "We wachten tot je de code goedkeurt.",
+          "cancel": "Annuleren",
+          "linked": "Je account is gekoppeld.",
+          "expired": "De code is verlopen. Begin opnieuw.",
+          "denied": "De aanmelding is geweigerd.",
+          "taken": "Dat account kan niet worden gekoppeld, want het is al in gebruik.",
+          "failed": "Koppelen is niet gelukt. Probeer het opnieuw."
+        },
         "provider": {
           "twitch": "Twitch",
           "kick": "Kick",

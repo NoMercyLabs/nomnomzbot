@@ -577,6 +577,8 @@ export const apiOperations = {
   'set my pronouns': 'viewer',
   'my identities': 'viewer',
   'unlink identity': 'viewer',
+  'link identity': 'viewer',
+  'set main sign-in': 'viewer',
   'my standing': 'viewer',
   'my voice': 'viewer',
   'set my voice': 'viewer',

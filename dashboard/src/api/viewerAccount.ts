@@ -24,6 +24,7 @@ import type { KeyParts } from '@/lib/array';
 import { channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
 import type { components } from './schema';
+import type { DeviceCode } from './signIn';
 
 // A person's own account: pronouns, linked sign-ins, standing and TTS voice. Every call acts on the signed-in
 // person only (the bot reads the caller from the sign-in), so no call names another person.
@@ -32,8 +33,11 @@ export type MyPronouns = components['schemas']['UserPronoun'];
 export type MyStanding = components['schemas']['SelfStanding'];
 export type MyVoice = components['schemas']['UserTtsVoice'];
 
-// The bot's list sends no row id yet, which the unlink call needs: a row without one offers no unlink.
-export type LinkedIdentity = components['schemas']['UserIdentity'] & { id?: string | null };
+export type LinkedIdentity = components['schemas']['UserIdentity'];
+
+// A redirect provider answers with the address to open; a code provider with the code to type.
+export type LinkStart = Partial<components['schemas']['OAuthStart'] & DeviceCode>;
+export type LinkRequest = { provider: string; returnTo: string };
 
 export type PronounChange = { pronounId?: number; altPronounId?: number };
 
@@ -161,6 +165,63 @@ export function useUnlinkIdentity(): UseMutationReturnType<void, Error, string, 
       await queries.invalidateQueries({ queryKey: myIdentitiesKey() });
     },
   });
+}
+
+export function useSetPrimaryIdentity(): UseMutationReturnType<void, Error, string, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, string, undefined>({
+    mutationFn: async (identityId: string): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/auth/identities/{identityId}/primary',
+        { params: { path: { version, identityId } } },
+      );
+
+      if (error !== undefined)
+        throw refusal('set main sign-in', error, response.status);
+    },
+    onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: myIdentitiesKey() });
+    },
+  });
+}
+
+export function useStartLink(): UseMutationReturnType<LinkStart, Error, LinkRequest, undefined> {
+  return useMutation<LinkStart, Error, LinkRequest, undefined>({
+    mutationFn: async ({ provider, returnTo }: LinkRequest): Promise<LinkStart> => {
+      const { data, error, response } = await client.POST(
+        '/api/v{version}/auth/identities/{provider}/link',
+        {
+          params: {
+            path: { version, provider },
+            query: { client: 'web', return_to: returnTo },
+          },
+        },
+      );
+
+      if (error !== undefined)
+        throw refusal('link identity', error, response.status);
+
+      // The bot describes no answer body for this call, so it is read here.
+      const envelope = data as { data?: LinkStart } | undefined;
+
+      return envelope?.data ?? {};
+    },
+  });
+}
+
+export async function pollLink(provider: string, deviceCode: string): Promise<string> {
+  const { data, error, response } = await client.POST(
+    '/api/v{version}/auth/identities/{provider}/link/poll',
+    { params: { path: { version, provider } }, body: { deviceCode } },
+  );
+
+  if (error !== undefined)
+    throw refusal('link identity', error, response.status);
+
+  const envelope = data as { data?: { status?: string } } | undefined;
+
+  return envelope?.data?.status ?? 'error';
 }
 
 export function useMyStanding(
