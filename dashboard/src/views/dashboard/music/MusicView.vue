@@ -283,8 +283,12 @@ const span = layout.span;
   <PanelBeside>
     <BoardGrid ref="board" :panels="panels" :board="layout" :rows="2">
       <BoardCell panel="now" :span="span" fit>
+        <!-- On a phone the card is as high as its content, never stretched to the screen with a hole in it, and
+             the actions take a whole row so the Playback switch ends at the card's right edge. -->
         <PanelCard
           tier="lead"
+          class="max-md:flex-none"
+          actions-last-on-phone
           :title="$t('dashboard.music.now.title')"
           :state="nowState"
           :empty-text="$t('dashboard.music.now.nothing')"

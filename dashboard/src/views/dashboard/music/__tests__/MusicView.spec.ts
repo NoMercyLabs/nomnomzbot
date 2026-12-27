@@ -745,6 +745,16 @@ describe('MusicView', () => {
     expect(playback?.classList.contains('max-md:w-full')).toBe(true);
     expect(playback?.classList.contains('max-md:min-h-9')).toBe(true);
     expect(playback?.classList.contains('max-md:*:last:ml-auto')).toBe(true);
+    // Without a whole row of its own the actions block stays as wide as its content, and so does the switch.
+    expect(playback?.parentElement?.classList.contains('max-sm:basis-full')).toBe(true);
+  });
+
+  it('keeps the Now playing card as high as its content on a phone', async () => {
+    await open();
+
+    const card = panel('Now playing')?.closest('[data-slot="panel-card"]');
+
+    expect(card?.classList.contains('max-md:flex-none')).toBe(true);
   });
 
   // Stoney 2026-10-19: "i also don't need the same button twice lol". Music on/off leaves the request rules, worded
