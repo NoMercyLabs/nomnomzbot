@@ -21,6 +21,7 @@ import { platformScopeSets, streamPlatforms } from '@/api/vocabulary';
 import ConnectionRow, { type ConnectionState } from '@/components/layout/ConnectionRow.vue';
 import { connectionReasonKey, connectionState } from '@/components/layout/connectionState';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import ProviderMark from '@/components/layout/ProviderMark.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import type { StatusTone } from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -69,17 +70,17 @@ const allConnections = computed(() => connectionsQuery.data.value ?? []);
 const livePlatforms = computed(() => statsQuery.data.value?.platformsLive ?? []);
 // Home shows what runs and what needs a new sign-in. A service the channel never connected is no news here, and a
 // list of "Not connected" rows helps nobody: one link leads to the page that offers them all.
-const services = computed(() => {
-  const others = allConnections.value.filter(
-    (connection) => !(streamPlatforms as readonly string[]).includes(connection.provider),
-  );
-  const dead = others.filter((connection) => connectionState(connection) === 'attention');
-  const running = others.filter((connection) => connectionState(connection) === 'connected');
-
-  return dead.concat(running);
-});
+const deadServices = computed(() => servicesIn('attention'));
+const runningServices = computed(() => servicesIn('connected'));
 const showsBot = computed(() => can('channelbot:read'));
-const showsServiceRows = computed(() => showsBot.value || services.value.length > 0);
+const showsServiceRows = computed(() =>
+  showsBot.value || deadServices.value.length + runningServices.value.length > 0);
+
+function servicesIn(state: ConnectionState): IntegrationStatus[] {
+  return allConnections.value.filter((connection) =>
+    !(streamPlatforms as readonly string[]).includes(connection.provider) &&
+    connectionState(connection) === state);
+}
 
 function connectionOf(provider: string): IntegrationStatus | undefined {
   return allConnections.value.find((connection) => connection.provider === provider);
@@ -148,12 +149,6 @@ function open(provider: string): void {
   connect.mutate({ provider, scopeSetKey }, { onSuccess: (url) => connectWindow(url) });
 }
 
-function serviceLabel(connection: IntegrationStatus): string | undefined {
-  const reasonKey = connectionReasonKey(connection);
-
-  return reasonKey && t(reasonKey);
-}
-
 // A platform with its own connect flow starts it here; a dead sign-in and Twitch go to the Integrations page.
 function connectsHere(provider: string): boolean {
   return stateOf(provider) === 'disconnected' && scopeSetOf(provider) !== undefined;
@@ -220,23 +215,31 @@ function connectsHere(provider: string): boolean {
             :label="botLabel"
             :detail="botQuery.data.value?.displayName ?? undefined"
           />
+          <!-- The state stands under the name here, so the button keeps its place beside it in this narrow card. -->
+          <div
+            v-for="connection in deadServices"
+            :key="connection.provider"
+            :data-connection="connection.provider"
+          >
+            <SummaryRow
+              :title="platformName(connection.provider)"
+              :detail="t('common.connection.signInAgain')"
+            >
+              <template #leading><ProviderMark :provider="connection.provider" /></template>
+              <template v-if="can('integration:write')" #trailing>
+                <ConnectionLink :name="platformName(connection.provider)" again />
+              </template>
+            </SummaryRow>
+          </div>
           <ConnectionRow
-            v-for="connection in services"
+            v-for="connection in runningServices"
             :key="connection.provider"
             :data-connection="connection.provider"
             :provider="connection.provider"
             :name="platformName(connection.provider)"
-            :state="connectionState(connection)"
-            :label="serviceLabel(connection)"
+            state="connected"
             :detail="connection.accountName ?? undefined"
-          >
-            <template v-if="can('integration:write') && !connection.connected" #actions>
-              <ConnectionLink
-                :name="platformName(connection.provider)"
-                :again="connection.needsReauth"
-              />
-            </template>
-          </ConnectionRow>
+          />
         </RowGroup>
         <Button v-if="can('integration:write')" as-child variant="ghost" class="self-start">
           <RouterLink :to="{ name: 'dashboard-settings-integrations' }" data-connections-more>

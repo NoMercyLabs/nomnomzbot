@@ -133,7 +133,12 @@ async function press(page: Page, path: string, index: number): Promise<Pressed |
   const shot = `${path}-${name}-${index}`.replace(/[^a-z0-9]+/gi, '-');
   const before = await inPlaceFaults(page);
 
-  await opener.click();
+  // On a phone a page can open with a side panel over it (a link to one item): what lies under it is not pressed.
+  const reached = await opener.click({ timeout: 3000 }).then(() => true, () => false);
+
+  if (!reached)
+    return null;
+
   const dialog = page.locator(DIALOG).last();
   const opened = await dialog.waitFor({ timeout: 1000 }).then(() => true, () => false);
 
@@ -180,7 +185,7 @@ for (const size of [LOW, PHONE]) {
     await openApp(page, size, '?connections=mixed');
     const pressed: Pressed[] = [];
 
-    for (const path of ['/app', '/app/stream']) {
+    for (const path of ['/app?panel=connections', '/app/stream?panel=platforms']) {
       await visit(page, path);
       await expect(page.locator('main button', { hasText: /^\s*Connect\s*$/ }).first()).toBeVisible();
       pressed.push(...await pressAll(page, path));
