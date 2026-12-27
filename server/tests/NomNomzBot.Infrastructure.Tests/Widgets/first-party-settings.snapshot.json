@@ -13,7 +13,8 @@
         "supporter.tip",
         "supporter.membership",
         "supporter.merch",
-        "supporter.charity"
+        "supporter.charity",
+        "voice_trigger"
       ],
       "Fields": [
         {
@@ -2233,7 +2234,8 @@
         "supporter.tip",
         "supporter.membership",
         "supporter.merch",
-        "supporter.charity"
+        "supporter.charity",
+        "voice_trigger"
       ],
       "Fields": [
         {

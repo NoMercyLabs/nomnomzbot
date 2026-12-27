@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
@@ -30,8 +31,30 @@ namespace NomNomzBot.Infrastructure.Tests.Platform.Eventing;
 /// await each inbox notification fully, one at a time, before even looking at the next. This proves the fix:
 /// a fast notification queued behind a slow one completes WHILE the slow one is still in flight.
 /// </summary>
-public sealed class TwitchEventSubDrainConcurrencyTests
+public sealed class TwitchEventSubDrainConcurrencyTests : IDisposable
 {
+    // Without a limit, a red test here hangs the whole CI part.
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    // One context per DI scope, because two dispatches run at once. _db keeps the named database alive.
+    private readonly string _dbName = $"drain-{Guid.NewGuid():N}";
+    private readonly EventSubTestDbContext _db;
+    private readonly Dictionary<string, Guid> _tenants = new()
+    {
+        ["twitch-slow"] = Guid.CreateVersion7(),
+        ["twitch-fast"] = Guid.CreateVersion7(),
+        ["twitch-broken"] = Guid.CreateVersion7(),
+    };
+
+    public TwitchEventSubDrainConcurrencyTests()
+    {
+        _db = EventSubTestDbContext.Shared(_dbName);
+        foreach (Guid tenant in _tenants.Values)
+            TwitchEventSubReconnectTests.SeedChannel(_db, tenant, "shared");
+    }
+
+    public void Dispose() => _db.Dispose();
+
     [Fact]
     public async Task FastNotification_QueuedBehindASlowOne_CompletesWhileTheSlowOneIsStillRunning()
     {
@@ -60,8 +83,8 @@ public sealed class TwitchEventSubDrainConcurrencyTests
                 "the fast notification must not be stuck in line behind the still-running slow one"
             );
         slowGate.SetResult();
-        await drain;
-        await inbox.BothRemoved;
+        await drain.WaitAsync(Patience);
+        await inbox.BothRemoved.WaitAsync(Patience);
 
         dispatcher.DispatchedTwitchIds.Should().Contain(["twitch-slow", "twitch-fast"]);
         inbox.RemovedIds.Should().HaveCount(2);
@@ -91,7 +114,7 @@ public sealed class TwitchEventSubDrainConcurrencyTests
         TwitchEventSubHostedService service = BuildService(inbox, dispatcher);
 
         Task firstPoll = service.DrainBatchAsync(CancellationToken.None);
-        await slowStarted.Task;
+        await slowStarted.Task.WaitAsync(Patience);
         Task pollReturned = await Task.WhenAny(firstPoll, Task.Delay(TimeSpan.FromSeconds(5)));
         pollReturned
             .Should()
@@ -103,7 +126,7 @@ public sealed class TwitchEventSubDrainConcurrencyTests
         dispatcher.DispatchedTwitchIds.Should().Equal("twitch-fast");
 
         slowGate.SetResult();
-        await inbox.BothRemoved;
+        await inbox.BothRemoved.WaitAsync(Patience);
 
         dispatcher
             .DispatchedTwitchIds.Should()
@@ -135,6 +158,27 @@ public sealed class TwitchEventSubDrainConcurrencyTests
         inbox.RemovedIds.Should().BeEmpty("a failed notification keeps its row");
     }
 
+    /// <summary>Only a channel the bot left is dropped; a channel with no row is not one of those.</summary>
+    [Fact]
+    public async Task ANotificationOfAChannelTheBotLeft_IsRemovedWithoutADispatch()
+    {
+        _tenants["twitch-left"] = Guid.CreateVersion7();
+        _tenants["twitch-no-row"] = Guid.CreateVersion7();
+        TwitchEventSubReconnectTests.SeedChannel(_db, _tenants["twitch-left"], "shared").Enabled =
+            false;
+        await _db.SaveChangesAsync();
+        ControllableDispatcher dispatcher = new(Task.CompletedTask, new(), new());
+        EventSubInboxMessage left = InboxMessageFor("msg-left", "twitch-left");
+        EventSubInboxMessage noRow = InboxMessageFor("msg-no-row", "twitch-no-row");
+        FakeEventSubInbox inbox = new([left, noRow]);
+
+        await BuildService(inbox, dispatcher).DrainBatchAsync(CancellationToken.None);
+        await inbox.BothRemoved.WaitAsync(Patience);
+
+        dispatcher.DispatchedTwitchIds.Should().Equal("twitch-no-row");
+        inbox.RemovedIds.Should().BeEquivalentTo([left.Id, noRow.Id]);
+    }
+
     private static EventSubInboxMessage InboxMessageFor(
         string messageId,
         string twitchBroadcasterUserId
@@ -150,7 +194,7 @@ public sealed class TwitchEventSubDrainConcurrencyTests
             EventJson = "{}",
         };
 
-    private static TwitchEventSubHostedService BuildService(
+    private TwitchEventSubHostedService BuildService(
         IEventSubInbox inbox,
         INotificationDispatcher dispatcher
     )
@@ -158,15 +202,16 @@ public sealed class TwitchEventSubDrainConcurrencyTests
         ITwitchIdentityResolver resolver = Substitute.For<ITwitchIdentityResolver>();
         resolver
             .GetBroadcasterIdAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<Guid?>(Guid.NewGuid()));
+            .Returns(call => Task.FromResult<Guid?>(_tenants[call.ArgAt<string>(0)]));
 
         IServiceProvider provider = new ServiceCollection()
+            .AddScoped<IApplicationDbContext>(_ => EventSubTestDbContext.Shared(_dbName))
             .AddScoped(_ => resolver)
             .AddScoped<INotificationDispatcher>(_ => dispatcher)
             .BuildServiceProvider();
 
         return new TwitchEventSubHostedService(
-            new RootServiceScopeFactory(provider),
+            provider.GetRequiredService<IServiceScopeFactory>(),
             Substitute.For<IEventSubTransport>(),
             new EventSubConditionBuilder(),
             Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IEventBus>(),
@@ -317,12 +362,5 @@ public sealed class TwitchEventSubDrainConcurrencyTests
                 _removed.Add(id);
             return Task.CompletedTask;
         }
-    }
-
-    /// <summary>A real <see cref="IServiceScopeFactory"/> whose scopes all share one root provider — enough
-    /// for this test, which only resolves stateless fakes per scope.</summary>
-    private sealed class RootServiceScopeFactory(IServiceProvider provider) : IServiceScopeFactory
-    {
-        public IServiceScope CreateScope() => provider.CreateScope();
     }
 }

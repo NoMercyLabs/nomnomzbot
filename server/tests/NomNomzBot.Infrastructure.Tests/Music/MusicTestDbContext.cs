@@ -163,6 +163,17 @@ internal sealed class MusicTestDbContext : DbContext, IApplicationDbContext
             b.HasKey(c => c.Id);
             b.Ignore(c => c.Channel);
         });
+        modelBuilder.Entity<Channel>(b =>
+        {
+            b.HasKey(c => c.Id);
+            b.Ignore(c => c.User);
+            b.Ignore(c => c.Moderators);
+            b.Ignore(c => c.Streams);
+            b.Ignore(c => c.Events);
+            b.Ignore(c => c.PlatformConnections);
+            b.Ignore(c => c.Tags);
+            b.Ignore(c => c.ContentLabels);
+        });
 
         foreach (Type entity in UnmappedEntities)
             modelBuilder.Ignore(entity);
@@ -198,6 +209,8 @@ internal sealed class MusicTestDbContext : DbContext, IApplicationDbContext
                 && t != typeof(ChannelActionOverride)
                 // Mapped for real: a song request reads the channel's title blocklist from it.
                 && t != typeof(Configuration)
+                // Mapped for real: the token lookup asks for the streamer's main channel.
+                && t != typeof(Channel)
             ),
     ];
 
@@ -206,7 +219,7 @@ internal sealed class MusicTestDbContext : DbContext, IApplicationDbContext
     public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();

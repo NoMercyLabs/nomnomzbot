@@ -150,6 +150,8 @@ public sealed partial class TemplateHelperCoverageTests
         "gifter", // supplied by GiftSubscriptionReceivedEventHandler.BuildVariables
         "gifter.id",
         "bits",
+        "amount", // both supplied by CheerEventHandler.BuildVariables
+        "currency",
         "viewers",
         "reward",
         "reward.id",

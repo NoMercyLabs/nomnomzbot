@@ -341,6 +341,11 @@ public sealed partial class SdkHostJsonDriftTests
                 "NnzApiTrack",
                 NowPlayingJson(Track(null, null))
             ),
+            new(
+                "music without a title or artist",
+                "NnzApiTrack",
+                NowPlayingJson(Track(null, null) with { TrackName = null, Artist = null })
+            ),
             new("stats of a known viewer", "NnzApiViewerStats", await StatsJsonAsync(true)),
             new("stats of an unknown viewer", "NnzApiViewerStats", await StatsJsonAsync(false)),
             new("reward with prompt", "NnzApiReward", RewardJson("Steal the feather")),
