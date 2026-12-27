@@ -17,13 +17,15 @@ import { describe, expect, it } from 'vitest';
 // Everything in public/ is readable by anyone without sign-in, in the built app and on the dev server. Design
 // mockups with real viewers' names and chat once sat there (2026-12-14).
 const MEDIA = ['.ico', '.png', '.svg', '.webm', '.webp', '.md'];
+// The one script that must run before the bundle, so the page is painted in the chosen theme. It holds no data.
+const FIRST_PAINT = 'first-paint.js';
 
 function isPage(file: string): boolean {
-  return extname(file) !== '' && !MEDIA.includes(extname(file));
+  return file !== FIRST_PAINT && extname(file) !== '' && !MEDIA.includes(extname(file));
 }
 
 describe('the public folder', () => {
-  it('holds images, videos and their credits only, never a page, a script or data', () => {
+  it('holds images, videos and their credits only, never a page, another script or data', () => {
     const folder = resolve(process.cwd(), 'public');
     const entries = readdirSync(folder, { recursive: true, withFileTypes: true });
     const files = entries.filter((entry) => entry.isFile()).map((entry) => entry.name);

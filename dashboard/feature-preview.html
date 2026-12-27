@@ -10,7 +10,8 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <!-- One real dashboard page on the sample channel, framed by the features page
-     (src/views/site/features/preview/main.ts). Open /feature-preview.html?feature=quotes . -->
+     (src/views/site/features/preview/main.ts). Open /feature-preview.html?feature=quotes ,
+     or /feature-preview.html?feature=quotes&theme=light for the light theme. -->
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
@@ -19,6 +20,10 @@
     <style>
       html {
         background: oklch(0.14 0 0);
+      }
+      html.light {
+        background: oklch(1 0 0);
+        color-scheme: light;
       }
       /* The dev server's own floating button is not part of the product. */
       [id^='vue-devtools'],
@@ -31,6 +36,7 @@
         overflow: hidden;
       }
     </style>
+    <script src="/first-paint.js" data-theme="address"></script>
     <title>NomNomzBot feature preview</title>
   </head>
   <body>

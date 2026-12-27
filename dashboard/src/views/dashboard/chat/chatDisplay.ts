@@ -16,6 +16,7 @@ import type { RemovableRef } from '@vueuse/core';
 
 import type { ChatLine } from '@/api/chat';
 import { readableNameColor } from '@/lib/accent';
+import { shownTheme } from '@/lib/theme';
 
 import type { StatusKind } from './statusStrip';
 
@@ -214,11 +215,7 @@ export function shownNameColor(
   if (nameColors === 'sent')
     return color;
 
-  const theme = document.documentElement.classList.contains('light')
-    ? 'light'
-    : 'dark';
-
-  return readableNameColor(color, theme, 4.5) ?? undefined;
+  return readableNameColor(color, shownTheme.value, 4.5) ?? undefined;
 }
 
 // The name row of a line: inline before the text in one row, a row of its own in two.

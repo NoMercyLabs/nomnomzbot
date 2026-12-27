@@ -293,6 +293,12 @@ describe('folder layout', () => {
 
     expect(head).toMatch(/<meta name="color-scheme" content="dark"\s*\/?>/);
     expect(head).toMatch(new RegExp(`<style>[^<]*html\\s*\\{[^}]*background:\\s*${darkPattern}`));
+
+    const light = /:root\.light\s*\{[^}]*--background:\s*([^;]+);/.exec(tokens)?.[1] ?? 'missing';
+
+    // A script that is deferred or a module runs after the first paint, so only the plain form counts.
+    expect(head).toContain(`html.light {\n        background: ${light};`);
+    expect(head).toContain('<script src="/first-paint.js"></script>');
   });
 
   // Stoney 2026-10-13: "don't border an already bordered icon within a button". A tray of icon buttons is

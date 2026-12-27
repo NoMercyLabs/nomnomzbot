@@ -13,8 +13,8 @@ import { describe, expect, it } from 'vitest';
 
 import { buttonVariants } from '@/components/ui/button';
 import { toggleVariants } from '@/components/ui/toggle';
-import type { Theme } from '@/lib/accent';
 import { contrast, luminance } from '@/lib/accent';
+import type { Theme } from '@/lib/theme';
 
 import { tokenColor, tokenValue } from './tokenColors';
 

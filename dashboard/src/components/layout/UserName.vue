@@ -16,6 +16,7 @@
 import { computed } from 'vue';
 
 import { readableNameColor } from '@/lib/accent';
+import { shownTheme } from '@/lib/theme';
 import { useProfileDialogStore } from '@/stores/profileDialog';
 
 const props = withDefaults(
@@ -38,11 +39,7 @@ const shownColor = computed<string | undefined>(() => {
   if (!props.color)
     return undefined;
 
-  const theme = document.documentElement.classList.contains('light')
-    ? 'light'
-    : 'dark';
-
-  return readableNameColor(props.color, theme, 4.5) ?? undefined;
+  return readableNameColor(props.color, shownTheme.value, 4.5) ?? undefined;
 });
 
 function open(event: MouseEvent): void {

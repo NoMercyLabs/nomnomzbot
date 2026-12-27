@@ -50,6 +50,8 @@
 }
 
 :root {
+  /* The browser's own parts (a date picker, a number field) follow the theme too. */
+  color-scheme: dark;
   /* Twitch's own chat-badge colors, so a role reads as the badge people know (owner 2026-10-14). */
   --role-broadcaster: #e91916;
   --role-vip: #e005b9;
@@ -90,6 +92,11 @@
   /* The switch edge per state. The lilac track needs no edge on a dark page. */
   --kit-switch-off-edge: var(--kit-pill-from);
   --kit-switch-on-edge: transparent;
+  /* A switch that is on: its track is the strongest fill of the theme, and the knob is cut out of it. */
+  --kit-switch-on-from: var(--kit-pill-from);
+  --kit-switch-on-to: var(--kit-pill-to);
+  --kit-switch-knob-from: var(--kit-ink);
+  --kit-switch-knob-to: var(--kit-ink-soft);
   --kit-ink-soft: rgb(27 27 27 / 0.8);
   /* A slider: the whole line, the part up to the value (also the edge of the knob), and the knob. */
   --kit-range-track: var(--input);
@@ -144,6 +151,10 @@
   --syntax-function: oklch(0.8 0.09 250);
   --syntax-tag: oklch(0.76 0.1 20);
   --syntax-attribute: oklch(0.84 0.09 95);
+  /* A tray of icon buttons lifts off its row, and a hovered button off the tray. */
+  --tray-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
+  --tray-button-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
+  --scrollbar-thumb: var(--muted);
 
   /* Radii() in Tokens.kt; --radius is the shadcn base (= lg) that toasts and input-group key caps read. */
   --radius: 20px;
@@ -236,6 +247,9 @@ html[data-density='touch'] {
 }
 
 :root.light {
+  color-scheme: light;
+  /* Twitch's green is 2.8:1 on a light row. This one holds the 3:1 of an icon there. */
+  --role-moderator: #009a03;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -256,7 +270,8 @@ html[data-density='touch'] {
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.6 0 0); /* control edge: 3:1 or more on white */
-  --success: oklch(0.627 0.194 142.5);
+  /* 5.6:1 on white and 5.0:1 on the sidebar (the earlier 0.627 was 3.3:1 and 2.9:1). */
+  --success: oklch(0.5 0.16 142.5);
   /* Warning text and icons: 5.7:1 on white and 5.2:1 on the sidebar (the earlier 0.7 was 2.8:1). */
   --warning: oklch(0.52 0.15 65);
   --warning-foreground: oklch(0.985 0 0);
@@ -265,7 +280,11 @@ html[data-density='touch'] {
   --kit-range-fill: var(--kit-ink);
   --kit-range-thumb: var(--kit-pill-from);
   --kit-switch-off-edge: var(--input);
-  --kit-switch-on-edge: var(--input);
+  --kit-switch-on-edge: var(--kit-ink);
+  --kit-switch-on-from: var(--kit-ink);
+  --kit-switch-on-to: var(--kit-ink);
+  --kit-switch-knob-from: var(--kit-pill-from);
+  --kit-switch-knob-to: var(--kit-pill-to);
   --kit-thumb-off-from: var(--input);
   --kit-thumb-off-to: var(--input);
   --kit-quiet-bg: #f4f4f5;
@@ -294,6 +313,10 @@ html[data-density='touch'] {
   --syntax-function: oklch(0.5 0.13 255);
   --syntax-tag: oklch(0.52 0.16 25);
   --syntax-attribute: oklch(0.5 0.1 85);
+  --tray-shadow: 0 4px 12px rgb(0 0 0 / 0.16);
+  --tray-button-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+  /* --muted is all but white, so a thumb in it could not be seen on a white page. */
+  --scrollbar-thumb: oklch(0.75 0 0);
 }
 
 /* Monaco's own styles count on the browser's box model. With Tailwind's, the buttons of its find bar shrank and sat
@@ -324,7 +347,7 @@ html[data-density='touch'] {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--muted);
+    background: var(--scrollbar-thumb);
     border-radius: 10px;
     border: 3px solid transparent;
     background-clip: content-box;
