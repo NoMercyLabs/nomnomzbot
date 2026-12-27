@@ -17,9 +17,8 @@ namespace NomNomzBot.Infrastructure.Tests.CustomEvents;
 /// </summary>
 internal sealed class ManualClock : TimeProvider
 {
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
-
     private readonly List<Wait> _waits = [];
+    private TaskCompletionSource _nextWait = NewSignal();
 
     public override ITimer CreateTimer(
         TimerCallback callback,
@@ -30,7 +29,11 @@ internal sealed class ManualClock : TimeProvider
     {
         Wait wait = new(this, dueTime, () => callback(state));
         lock (_waits)
+        {
             _waits.Add(wait);
+            _nextWait.SetResult();
+            _nextWait = NewSignal();
+        }
         return wait;
     }
 
@@ -46,17 +49,28 @@ internal sealed class ManualClock : TimeProvider
 
     private async Task<Wait> FindAsync(TimeSpan length)
     {
-        using CancellationTokenSource deadline = new(Patience);
         while (true)
         {
+            Task nextWait;
             lock (_waits)
+            {
                 if (_waits.Find(wait => wait.Length == length) is { } found)
                     return found;
-            if (deadline.IsCancellationRequested)
+                nextWait = _nextWait.Task;
+            }
+            try
+            {
+                await nextWait.WaitAsync(SocketFeedRig.HangGuard);
+            }
+            catch (TimeoutException)
+            {
                 throw new TimeoutException($"Nothing waited for {length}.");
-            await Task.Delay(TimeSpan.FromMilliseconds(10), CancellationToken.None);
+            }
         }
     }
+
+    private static TaskCompletionSource NewSignal() =>
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private sealed class Wait(ManualClock clock, TimeSpan length, Action fire) : ITimer
     {

@@ -185,7 +185,7 @@ public sealed class CustomDataSocketFeedReasonTests
 
     private static async Task UpdatesReachAsync(SocketFeedRig rig, int count)
     {
-        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+        using CancellationTokenSource deadline = new(SocketFeedRig.HangGuard);
         while (UpdatesPublished(rig) < count)
             await Task.Delay(TimeSpan.FromMilliseconds(10), deadline.Token);
     }
