@@ -19,6 +19,9 @@
       "back": "Back",
       "failed": "That did not work. Nothing changed. Try again.",
       "noPermissions": "{platform} did not give the permissions a channel needs. Choose “Set up my channel” to try again.",
+      "twoAccounts": "This channel already belongs to another NomNomz account. Sign out, then sign in to that account.",
+      "channelDeleted": "Your channel is deleted, so it was not set up again. Until the restore time ends, you can restore it on your dashboard.",
+      "openDashboard": "Open dashboard",
       "unreachable": "The bot does not answer, so this page cannot see where you belong.",
       "helper": {
         "explain": "A streamer adds you on the People page of their dashboard. Copy this sentence and send it to them.",
