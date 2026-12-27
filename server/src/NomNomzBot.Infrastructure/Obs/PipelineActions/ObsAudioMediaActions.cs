@@ -195,7 +195,11 @@ public sealed class ObsInputSyncAction(IObsControlService obs) : ObsActionBase(o
         return Map(ctx, applied, $"delay set on '{input}'");
     }
 
-    private Task<Result<int>> ShiftAsync(PipelineExecutionContext ctx, string input, int changeMs) =>
+    private Task<Result<int>> ShiftAsync(
+        PipelineExecutionContext ctx,
+        string input,
+        int changeMs
+    ) =>
         Obs.ShiftInputSyncOffsetAsync(ctx.BroadcasterId, input, changeMs, ctx.CancellationToken);
 
     private async Task<Result<int>> SetAsync(
