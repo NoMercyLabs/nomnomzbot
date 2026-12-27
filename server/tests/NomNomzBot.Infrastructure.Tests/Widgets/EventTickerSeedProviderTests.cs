@@ -13,6 +13,7 @@ using System.Text.Json;
 using FluentAssertions;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Widgets;
 
@@ -173,6 +174,53 @@ public sealed class EventTickerSeedProviderTests
 
         frames.Should().ContainSingle();
         ((JsonElement)frames[0].Data!).GetRawText().Should().Be("{\"userId\":\"u2\"}");
+    }
+
+    [Fact]
+    public async Task Chips_from_a_lockdown_and_the_minute_before_it_do_not_come_back()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        await using (WidgetTestDbContext ctx = database.NewContext())
+        {
+            RenderedAlertCapture justBefore = Capture(
+                Broadcaster,
+                "follow",
+                "{\"userId\":\"early\"}",
+                10
+            );
+            justBefore.CreatedAt = justBefore.CreatedAt.AddSeconds(-30);
+            ctx.RenderedAlertCaptures.AddRange(
+                Capture(Broadcaster, "follow", "{\"userId\":\"old\"}", 1),
+                Capture(Broadcaster, "follow", "{\"userId\":\"ann\"}", 5),
+                justBefore,
+                Capture(Broadcaster, "follow", "{\"userId\":\"raider\"}", 15)
+            );
+            ctx.LockdownWindows.Add(
+                new LockdownWindowRecord
+                {
+                    BroadcasterId = Broadcaster,
+                    Platform = "twitch",
+                    Trigger = "raid",
+                    StartedAt = Start.AddMinutes(10),
+                    ExpiresAt = Start.AddMinutes(20),
+                }
+            );
+            await ctx.SaveChangesAsync();
+        }
+
+        await using WidgetTestDbContext readCtx = database.NewContext();
+        EventTickerSeedProvider sut = new(readCtx);
+
+        IReadOnlyList<WidgetSeedFrame> frames = await sut.SeedAsync(
+            Broadcaster,
+            Ticker(new Dictionary<string, object> { ["count"] = 2L }),
+            CancellationToken.None
+        );
+
+        frames
+            .Select(f => ((JsonElement)f.Data!).GetRawText())
+            .Should()
+            .Equal("{\"userId\":\"old\"}", "{\"userId\":\"ann\"}");
     }
 
     [Fact]
