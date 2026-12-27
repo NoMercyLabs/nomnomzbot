@@ -19,6 +19,7 @@
           "nextAd": "Volgende advertentie",
           "lastDecision": "Laatste beslissing",
           "none": "Nog geen",
+          "noAd": "Geen advertentie gepland",
           "error": {
             "reconnect": "Twitch liet de bot je advertenties niet beheren. Koppel Twitch opnieuw op de pagina Integraties.",
             "retry": "Twitch weigerde het laatste verzoek. De bot probeert het zo weer."

@@ -103,8 +103,8 @@ function rate(value: number | string): string {
 }
 
 function nextAdText(iso: string | null | undefined): string {
-  if (!iso)
-    return t('dashboard.settings.adScheduler.status.none');
+  if (!iso || new Date(iso) <= new Date())
+    return t('dashboard.settings.adScheduler.status.noAd');
 
   return clockTime(iso, new Date(), locale.value);
 }

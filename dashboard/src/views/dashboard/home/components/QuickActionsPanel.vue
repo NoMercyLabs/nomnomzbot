@@ -61,11 +61,11 @@ const MS: number = 1000;
 const timersOpen = ref(false);
 const allTimers = computed<Timer[]>(() => timersQuery.data.value ?? []);
 
-// An ad break the server did not schedule has no time; zero means none.
+// Zero means no ad is planned, and so does a time that has passed: Twitch can still name an ad that ran.
 const ad = computed<AdSchedule | null>(() => {
   const schedule: AdSchedule | null = adQuery.data.value ?? null;
 
-  return schedule !== null && Number(schedule.nextAdAt) > 0
+  return schedule !== null && Number(schedule.nextAdAt) * MS > Date.now()
     ? schedule
     : null;
 });
