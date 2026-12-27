@@ -132,10 +132,108 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
                     count.Count,
                     requester?.Color
                 )
+                {
+                    Platform = count.Provider,
+                }
             );
         }
 
         return Result.Success(top);
+    }
+
+    public async Task<IReadOnlyDictionary<string, RequesterIdentityDto>> QueuedRequestersAsync(
+        Guid broadcasterId,
+        IReadOnlyCollection<string> requestIds,
+        CancellationToken cancellationToken = default
+    )
+    {
+        Dictionary<string, RequesterIdentityDto> found = new(StringComparer.Ordinal);
+        if (requestIds.Count == 0)
+            return found;
+
+        var rows = await db
+            .Records.AsNoTracking()
+            .Where(r =>
+                r.BroadcasterId == broadcasterId
+                && r.RecordType == SongRequestHistory.PendingRecordType
+            )
+            .OrderByDescending(r => r.CreatedAt)
+            .ThenByDescending(r => r.Id)
+            .Select(r => new
+            {
+                r.Provider,
+                r.UserId,
+                r.Data,
+            })
+            .ToListAsync(cancellationToken);
+
+        Dictionary<(string Platform, string Id), User> people = await db.HoldersOfAccountsAsync(
+            db.Users.AsNoTracking(),
+            rows.Select(r => (r.Provider, r.UserId)),
+            cancellationToken
+        );
+
+        foreach (var row in rows)
+        {
+            string? requestId = Deserialize(row.Data)?.SourceRef;
+            if (requestId is null || !requestIds.Contains(requestId))
+                continue;
+
+            User? requester = people.GetValueOrDefault((row.Provider, row.UserId));
+            found.TryAdd(
+                requestId,
+                new RequesterIdentityDto(row.UserId, requester?.Color) { Platform = row.Provider }
+            );
+        }
+
+        return found;
+    }
+
+    public async Task<RequesterIdentityDto?> PlayingRequesterAsync(
+        Guid broadcasterId,
+        string trackUri,
+        string requestedBy,
+        CancellationToken cancellationToken = default
+    )
+    {
+        List<(string Platform, string Id)> requests = await RequestsOfTrackAsync(
+            broadcasterId,
+            trackUri,
+            DateTime.MinValue,
+            cancellationToken
+        );
+        Dictionary<(string Platform, string Id), User> people = await db.HoldersOfAccountsAsync(
+            db.Users.AsNoTracking(),
+            requests,
+            cancellationToken
+        );
+
+        // The newest request for this song can be a later one by somebody else, so the name decides.
+        foreach ((string Platform, string Id) request in requests)
+        {
+            User? requester = people.GetValueOrDefault(request);
+            if (requester is null)
+                continue;
+
+            if (
+                string.Equals(
+                    requester.DisplayName,
+                    requestedBy,
+                    StringComparison.OrdinalIgnoreCase
+                )
+                || string.Equals(
+                    requester.Username,
+                    requestedBy,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+                return new RequesterIdentityDto(request.Id, requester.Color)
+                {
+                    Platform = request.Platform,
+                };
+        }
+
+        return null;
     }
 
     public async Task<Dictionary<string, RequesterIdentityDto>> ResolveRequestersAsync(
@@ -169,6 +267,33 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
         CancellationToken cancellationToken = default
     )
     {
+        List<(string Platform, string Id)> requests = await RequestsOfTrackAsync(
+            broadcasterId,
+            trackUri,
+            since,
+            cancellationToken
+        );
+        if (requests.Count == 0)
+            return null;
+
+        (string platform, string id) = requests[0];
+        Dictionary<string, User> people = await db.HoldersOnPlatformAsync(
+            db.Users.AsNoTracking(),
+            platform,
+            [id],
+            cancellationToken
+        );
+        return people.GetValueOrDefault(id)?.DisplayName ?? id;
+    }
+
+    /// <summary>Who requested this track since <paramref name="since"/>, newest request first.</summary>
+    private async Task<List<(string Platform, string Id)>> RequestsOfTrackAsync(
+        Guid broadcasterId,
+        string trackUri,
+        DateTime since,
+        CancellationToken cancellationToken
+    )
+    {
         var candidates = await db
             .Records.AsNoTracking()
             .Where(r =>
@@ -192,17 +317,12 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
             .ToListAsync(cancellationToken);
 
         // Contains is a coarse filter: "track:a" also matches "track:ab", so the exact uri decides.
-        var request = candidates.FirstOrDefault(c => Deserialize(c.Data)?.TrackUri == trackUri);
-        if (request is null)
-            return null;
-
-        Dictionary<string, User> people = await db.HoldersOnPlatformAsync(
-            db.Users.AsNoTracking(),
-            request.Provider,
-            [request.UserId],
-            cancellationToken
-        );
-        return people.GetValueOrDefault(request.UserId)?.DisplayName ?? request.UserId;
+        return
+        [
+            .. candidates
+                .Where(c => Deserialize(c.Data)?.TrackUri == trackUri)
+                .Select(c => (c.Provider, c.UserId)),
+        ];
     }
 
     private static SongRequestHistory? Deserialize(string data)

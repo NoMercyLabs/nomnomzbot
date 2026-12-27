@@ -11,6 +11,7 @@
 
 import type { ActivityEvent } from '@/api/home';
 import { lookup } from '@/lib/array';
+import { personKey } from '@/lib/person';
 import {
   parseActivityData,
   pickCount,
@@ -21,6 +22,8 @@ import {
 
 // One person on a row. A null userId means no profile to open: an anonymous cheer or gift.
 export type Person = {
+  // The platform the user id belongs to: two platforms can give out the same number.
+  platform: string;
   userId: string | null;
   name: string | null;
   color: string | null;
@@ -68,12 +71,14 @@ function personOf(event: ActivityEvent, data: ActivityData): Person {
 
   return anonymous
     ? {
+        platform: event.platform,
         userId: null,
         name: null,
         color: null,
         anonymous: true,
       }
     : {
+        platform: event.platform,
         userId: event.twitchUserId ?? null,
         name,
         color: event.color ?? null,
@@ -105,17 +110,19 @@ function isAnonymousGift(data: ActivityData): boolean {
   return data.isAnonymous === true || data.anonymous === true || data.anonymous === 'true';
 }
 
-function gifterOf(data: ActivityData): Person {
+function gifterOf(data: ActivityData, platform: string): Person {
   const name = pickText(data, 'gifterDisplayName', 'gifter');
 
   return isAnonymousGift(data) || name === null
     ? {
+        platform,
         userId: null,
         name: null,
         color: null,
         anonymous: true,
       }
     : {
+        platform,
         userId: pickText(data, 'gifterUserId', 'gifter.id'),
         name,
         color: null,
@@ -136,6 +143,8 @@ function nearestReceived(
   let best: ActivityEvent | null = null;
 
   for (const candidate of received) {
+    if (candidate.platform !== row.person.platform) continue;
+
     const data = parseActivityData(candidate.data);
 
     if (recipientId === null || pickText(data, 'recipientUserId', 'user.id') !== recipientId) continue;
@@ -159,6 +168,7 @@ function receivedGiftRow(event: ActivityEvent): SubscriptionRow {
   return {
     id: event.id,
     person: {
+      platform: event.platform,
       userId: pickText(data, 'recipientUserId', 'user.id') ?? event.twitchUserId ?? null,
       name,
       color: event.color ?? null,
@@ -169,7 +179,7 @@ function receivedGiftRow(event: ActivityEvent): SubscriptionRow {
     months: null,
     giftCount: null,
     receivedAsGift: true,
-    gifter: gifterOf(data),
+    gifter: gifterOf(data, event.platform),
     timestamp: event.timestamp,
   };
 }
@@ -182,6 +192,7 @@ function isSameAction(subscribe: SubscriptionRow, resub: SubscriptionRow): boole
   return (
     subscribe.person.userId !== null &&
     subscribe.person.userId === resub.person.userId &&
+    subscribe.person.platform === resub.person.platform &&
     gapMs(subscribe.timestamp, resub.timestamp) <= sameActionMs
   );
 }
@@ -221,7 +232,7 @@ export function subscriptionRows(events: readonly ActivityEvent[]): Subscription
         ? row
         : {
             ...row,
-            gifter: gifterOf(parseActivityData(match.data)),
+            gifter: gifterOf(parseActivityData(match.data), match.platform),
           },
     );
   }
@@ -264,7 +275,10 @@ function ranked(entries: readonly { person: Person; amount: number }[]): TopEntr
   for (const entry of entries) {
     if (entry.person.anonymous || entry.person.name === null) continue;
 
-    const key = entry.person.userId ?? entry.person.name;
+    const key = personKey({
+      platform: entry.person.platform,
+      id: entry.person.userId ?? entry.person.name,
+    });
     const known = totals.get(key);
 
     if (known === undefined) {

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
 
@@ -60,7 +61,7 @@ public sealed class SongRequestPlaybackQueue(FairQueue<SongRequestEntry> queue) 
     }
 
     internal static string IdOf(SongRequestEntry entry) =>
-        entry.Code.Length > 0 ? entry.Code : $"{entry.TrackUri}|{entry.RequestedBy}";
+        MusicQueueItem.RequestIdOf(entry.Code, entry.TrackUri, entry.RequestedBy);
 
     private static PlaybackItem ToItem(SongRequestEntry entry, string ownerKey) =>
         new(

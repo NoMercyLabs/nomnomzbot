@@ -151,6 +151,7 @@ const nextRepeat = computed<RepeatMode>(() => {
                 <template #name>
                   <UserName
                     :user-id="track.requesterId"
+                    :platform="track.requesterPlatform ?? undefined"
                     :name="track.requestedBy"
                     :color="track.requesterColor"
                   />

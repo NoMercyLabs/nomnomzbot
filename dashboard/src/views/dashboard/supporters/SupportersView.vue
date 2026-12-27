@@ -305,6 +305,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
               <UserName
                 v-if="isNamed(row.person)"
                 :user-id="row.person.userId"
+                :platform="row.person.platform"
                 :name="row.person.name"
                 :color="row.person.color"
               />
@@ -317,6 +318,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
                 <UserName
                   v-if="isNamed(row.gifter)"
                   :user-id="row.gifter.userId"
+                  :platform="row.gifter.platform"
                   :name="row.gifter.name"
                   :color="row.gifter.color"
                 />
@@ -362,6 +364,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
               <UserName
                 v-if="isNamed(row.person)"
                 :user-id="row.person.userId"
+                :platform="row.person.platform"
                 :name="row.person.name"
                 :color="row.person.color"
               />
@@ -397,6 +400,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
               <UserName
                 v-if="isNamed(entry.person)"
                 :user-id="entry.person.userId"
+                :platform="entry.person.platform"
                 :name="entry.person.name"
                 :color="entry.person.color"
               />
@@ -418,6 +422,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
               <UserName
                 v-if="isNamed(entry.person)"
                 :user-id="entry.person.userId"
+                :platform="entry.person.platform"
                 :name="entry.person.name"
                 :color="entry.person.color"
               />

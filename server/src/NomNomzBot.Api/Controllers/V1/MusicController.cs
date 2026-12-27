@@ -139,35 +139,30 @@ public class MusicController : BaseController
     {
         MusicQueue queue = await _musicService.GetQueueAsync(channelId, ct);
 
-        List<string> requesterNames =
-        [
-            .. queue
-                .Queue.Select(i => i.RequestedBy)
-                .Append(queue.CurrentTrack?.RequestedBy)
-                .OfType<string>()
-                .Distinct(),
-        ];
-        Dictionary<string, RequesterIdentityDto> requesters = await _history.ResolveRequestersAsync(
-            requesterNames,
-            ct
-        );
-
-        NowPlayingDto? nowPlaying = (queue.CurrentTrack is null) switch
-        {
-            true => null,
-            false => await NowPlayingOfAsync(
-                channelId,
-                queue.CurrentTrack,
-                RequesterOf(requesters, queue.CurrentTrack.RequestedBy),
+        bool hasChannel = Guid.TryParse(channelId, out Guid broadcasterId);
+        IReadOnlyDictionary<string, RequesterIdentityDto> requesters =
+            await _history.QueuedRequestersAsync(
+                broadcasterId,
+                [.. queue.Queue.Select(i => i.RequestId())],
                 ct
-            ),
-        };
+            );
+
+        NowPlayingDto? nowPlaying = null;
+        if (queue.CurrentTrack is { } current)
+        {
+            RequesterIdentityDto? playing = null;
+            if (current is { TrackUri: { } uri, RequestedBy: { } name })
+                playing = await _history.PlayingRequesterAsync(broadcasterId, uri, name, ct);
+            nowPlaying = await NowPlayingOfAsync(channelId, current, playing, ct);
+        }
 
         List<QueueItemDto> items =
         [
             .. queue.Queue.Select(
                 (item, index) =>
-                    new QueueItemDto(
+                {
+                    requesters.TryGetValue(item.RequestId(), out RequesterIdentityDto? who);
+                    return new QueueItemDto(
                         index,
                         QueueNumbering.NumberOf(index),
                         item.TrackName,
@@ -176,10 +171,12 @@ public class MusicController : BaseController
                         item.DurationMs,
                         item.RequestedBy,
                         item.Cost,
-                        RequesterOf(requesters, item.RequestedBy)?.UserId,
-                        RequesterOf(requesters, item.RequestedBy)?.Color,
-                        item.WaitsForMusicPlayer
-                    )
+                        who?.UserId,
+                        who?.Color,
+                        item.WaitsForMusicPlayer,
+                        who?.Platform
+                    );
+                }
             ),
         ];
 
@@ -189,7 +186,7 @@ public class MusicController : BaseController
             true => MusicConfigDefaults.RequestsOpen,
             false => config.Value.RequestsOpen,
         };
-        string? blockedReason = Guid.TryParse(channelId, out Guid broadcasterId) switch
+        string? blockedReason = hasChannel switch
         {
             true => _playbackState.BlockedReasonOf(broadcasterId),
             false => null,
@@ -197,14 +194,6 @@ public class MusicController : BaseController
         MusicQueueDto dto = new(nowPlaying, items, requestsOpen, blockedReason);
         return Ok(new StatusResponseDto<MusicQueueDto> { Data = dto });
     }
-
-    private static RequesterIdentityDto? RequesterOf(
-        Dictionary<string, RequesterIdentityDto> requesters,
-        string? name
-    ) =>
-        name is not null && requesters.TryGetValue(name, out RequesterIdentityDto? who)
-            ? who
-            : null;
 
     /// <summary>
     /// Queue a song request by search query, submitted by a viewer or the operator. When the caller
@@ -735,7 +724,8 @@ public class MusicController : BaseController
             track.CanResume,
             requester?.UserId,
             requester?.Color,
-            track.TrackUri
+            track.TrackUri,
+            RequesterPlatform: requester?.Platform
         );
 
         if (!Guid.TryParse(channelId, out Guid broadcasterId))

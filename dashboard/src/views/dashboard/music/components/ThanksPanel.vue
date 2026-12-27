@@ -22,6 +22,7 @@ import UserName from '@/components/layout/UserName.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { compareText, highestFirst } from '@/lib/order';
+import { personKey, personOn } from '@/lib/person';
 
 const { channelId } = useCurrentChannel();
 
@@ -62,7 +63,7 @@ function songs(count: number | string): number {
     <ul class="flex flex-col gap-3">
       <li
         v-for="(item, index) in ranked"
-        :key="item.userId"
+        :key="personKey(personOn(item.platform, item.userId))"
         data-top-requester
         class="flex items-center gap-3 text-sm"
       >
@@ -70,7 +71,12 @@ function songs(count: number | string): number {
           <span class="font-medium mr-1">
             {{ '#' + (index + 1) }}
           </span>
-          <UserName :user-id="item.userId" :name="item.displayName" :color="item.color" />
+          <UserName
+            :user-id="item.userId"
+            :platform="item.platform"
+            :name="item.displayName"
+            :color="item.color"
+          />
           <span class="mt-1 block h-1.5 rounded-full bg-muted">
             <span
               data-bar

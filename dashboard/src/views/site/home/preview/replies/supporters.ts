@@ -83,6 +83,7 @@ function activityEvent(entry: Activity, index: number) {
     timestamp: minutesAgo(entry.minutesAgo),
     twitchUserId: `sample-viewer-${entry.name}`,
     color: null,
+    platform: 'twitch',
   } as const satisfies object;
 }
 

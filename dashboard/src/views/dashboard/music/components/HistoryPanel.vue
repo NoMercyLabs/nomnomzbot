@@ -91,6 +91,7 @@ const rows = computed<SongHistoryItem[]>(() =>
         <span class="flex flex-none flex-col items-end text-xs text-muted-foreground">
           <UserName
             :user-id="item.requesterId"
+            :platform="item.requesterPlatform"
             :name="item.requesterName"
             :color="item.requesterColor"
           />

@@ -52,7 +52,9 @@ public sealed record QueueItemDto(
     int Cost = 0,
     string? RequesterId = null,
     string? RequesterColor = null,
-    bool WaitsForMusicPlayer = false
+    bool WaitsForMusicPlayer = false,
+    // The platform RequesterId belongs to; null when the requester's account is not stored.
+    string? RequesterPlatform = null
 );
 
 /// <summary>Current now-playing state. <paramref name="ShuffleState"/> and <paramref name="RepeatState"/>
@@ -89,7 +91,9 @@ public sealed record NowPlayingDto(
     bool Muted = false,
     string? State = null,
     // True when the song is in the owner's saved songs (Liked Songs); null when the provider cannot say.
-    bool? IsSaved = null
+    bool? IsSaved = null,
+    // The platform RequesterId belongs to; null when the requester's account is not stored.
+    string? RequesterPlatform = null
 )
 {
     /// <summary>Adds the one now-playing shape (music-playback-determinism.md section 2.1) to this read.

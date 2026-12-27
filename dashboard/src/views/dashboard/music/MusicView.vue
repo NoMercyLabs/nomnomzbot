@@ -413,6 +413,7 @@ const span = layout.span;
                   <template #name>
                     <UserName
                       :user-id="item.requesterId"
+                      :platform="item.requesterPlatform ?? undefined"
                       :name="item.requestedBy"
                       :color="item.requesterColor"
                     />

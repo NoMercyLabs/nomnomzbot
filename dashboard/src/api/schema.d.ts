@@ -96832,6 +96832,8 @@ export interface components {
             timestamp: string;
             twitchUserId?: null | string;
             color?: null | string;
+            /** @default twitch */
+            platform: string;
         };
         /** @description Bulk code intake — each plaintext is AEAD-encrypted on write and never echoed back. */
         AddCodesRequest: {
@@ -103291,6 +103293,7 @@ export interface components {
             muted: boolean;
             state?: null | string;
             isSaved?: null | boolean;
+            requesterPlatform?: null | string;
         };
         /**
          * @description The wire form of the one now-playing shape (music-playback-determinism.md section 2.1), pushed as the
@@ -105920,6 +105923,7 @@ export interface components {
             requesterColor?: null | string;
             /** @default false */
             waitsForMusicPlayer: boolean;
+            requesterPlatform?: null | string;
         };
         /** @description The transport/read shape of a quote (quotes.md §3). */
         Quote: {
@@ -106980,6 +106984,7 @@ export interface components {
             /** Format: date-time */
             requestedAt: string;
             requesterColor?: null | string;
+            requesterPlatform?: string;
         };
         /** @description Request to add a song to the queue. */
         SongRequest: {
@@ -114001,6 +114006,7 @@ export interface components {
             /** Format: int32 */
             count: number | string;
             color?: null | string;
+            platform?: string;
         };
         /** @description A channel's top viewer over a range by the chosen metric (analytics.md §4) — not the economy board. */
         TopViewer: {
@@ -114246,6 +114252,7 @@ export interface components {
             occurredAt: string;
             requestedByName?: null | string;
             requestedByColor?: null | string;
+            requestedByPlatform: string;
         };
         /**
          * @description A newest-first page of the TTS history. NextBefore is the `before` value that fetches

@@ -99,6 +99,37 @@ public sealed class ChannelEventActorBackfillTests
         rerun.Value.Should().Be(3, "the same three rows resolve to the same users");
     }
 
+    [Fact]
+    public async Task Never_links_a_kick_actor_to_the_twitch_viewer_with_the_same_number()
+    {
+        using ReadModelRebuildDatabase database = ReadModelRebuildDatabase.Open();
+        await using ReadModelRebuildDbContext db = database.NewContext();
+        db.Users.Add(
+            new User
+            {
+                TwitchUserId = "55",
+                Username = "tess",
+                UsernameNormalized = "tess",
+                DisplayName = "Tess",
+            }
+        );
+        db.ChannelEvents.Add(
+            Row(
+                "k1",
+                Channel,
+                "channel.follow",
+                """{"actorTwitchUserId":"55","actorDisplay":"Kim","provider":"kick"}"""
+            )
+        );
+        await db.SaveChangesAsync();
+
+        Result<long> result = await new ChannelEventActorBackfill(db).BackfillAsync(Channel);
+
+        result.Value.Should().Be(0);
+        ChannelEvent row = await db.ChannelEvents.AsNoTracking().SingleAsync();
+        row.UserId.Should().BeNull();
+    }
+
     private static string Actor(string twitchId, string login, string display) =>
         $$"""{"eventId":"x","actorTwitchUserId":"{{twitchId}}","actorLogin":"{{login}}","actorDisplay":"{{display}}"}""";
 

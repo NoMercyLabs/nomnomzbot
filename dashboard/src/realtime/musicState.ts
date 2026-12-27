@@ -41,6 +41,7 @@ function forecastCard(current: NowPlaying, track: MusicTrackPayload): NowPlaying
     requestedBy: null,
     requesterId: null,
     requesterColor: null,
+    requesterPlatform: null,
     itemId: null,
     isSaved: null,
   };

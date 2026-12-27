@@ -31,7 +31,25 @@ public interface IMusicHistoryReader
         CancellationToken cancellationToken = default
     );
 
-    /// <summary>Maps requester display names (the queue carries names only) to Twitch id and chat color; a name no viewer matches is absent.</summary>
+    /// <summary>The account behind each queued request that stored one, keyed by
+    /// <see cref="MusicQueueItem.RequestId"/>; a request without a stored account is absent.</summary>
+    Task<IReadOnlyDictionary<string, RequesterIdentityDto>> QueuedRequestersAsync(
+        Guid broadcasterId,
+        IReadOnlyCollection<string> requestIds,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>The stored account of <paramref name="requestedBy"/>'s request for
+    /// <paramref name="trackUri"/>, or null when that request stored none.</summary>
+    Task<RequesterIdentityDto?> PlayingRequesterAsync(
+        Guid broadcasterId,
+        string trackUri,
+        string requestedBy,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>Maps requester display names to Twitch id and chat color, for the chat color only: a
+    /// name does not say which platform the person is on. A name no viewer matches is absent.</summary>
     Task<Dictionary<string, RequesterIdentityDto>> ResolveRequestersAsync(
         IReadOnlyCollection<string> displayNames,
         CancellationToken cancellationToken = default

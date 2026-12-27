@@ -24,7 +24,9 @@ public sealed record TtsHistoryEntryDto(
     string RequestedByUserId,
     DateTime OccurredAt,
     string? RequestedByName,
-    string? RequestedByColor
+    string? RequestedByColor,
+    // The platform RequestedByUserId belongs to.
+    string RequestedByPlatform
 );
 
 /// <summary>

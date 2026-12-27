@@ -154,6 +154,73 @@ public sealed class MusicHistoryReaderTests
             .BeNull("a request older than the window is the streamer's own replay, not a request");
     }
 
+    [Fact]
+    public async Task Two_people_who_share_a_number_stay_apart_in_the_queue_and_on_the_board()
+    {
+        MusicTestDbContext db = MusicTestDbContext.New();
+        AddUser(db, "55", "TwitchTess");
+        User kim = new()
+        {
+            Username = "kickkim",
+            UsernameNormalized = "kickkim",
+            DisplayName = "KickKim",
+        };
+        db.Users.Add(kim);
+        db.UserIdentities.Add(
+            new UserIdentity
+            {
+                UserId = kim.Id,
+                Provider = "kick",
+                ProviderUserId = "55",
+                ProviderUsername = "kickkim",
+            }
+        );
+        AddRow(db, Channel, "55", "spotify:track:a", "Song A", "Artist A", T0);
+        AddRow(
+            db,
+            Channel,
+            "55",
+            "spotify:track:a",
+            "Song A",
+            "Artist A",
+            T0.AddMinutes(1),
+            "kick"
+        );
+        db.Records.Add(
+            new RequestRecord
+            {
+                BroadcasterId = Channel,
+                UserId = "55",
+                Provider = "kick",
+                RecordType = SongRequestHistory.PendingRecordType,
+                CreatedAt = T0.AddMinutes(2),
+                Data = JsonSerializer.Serialize(
+                    new SongRequestHistory("spotify:track:b", "B", "X", null, "spotify", "K7QM"),
+                    new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }
+                ),
+            }
+        );
+        db.SaveChanges();
+        MusicHistoryReader sut = new(db);
+
+        Result<List<TopRequesterDto>> top = await sut.GetTopRequestersAsync(Channel, 10);
+        IReadOnlyDictionary<string, RequesterIdentityDto> queued = await sut.QueuedRequestersAsync(
+            Channel,
+            ["K7QM"]
+        );
+        RequesterIdentityDto? tess = await sut.PlayingRequesterAsync(
+            Channel,
+            "spotify:track:a",
+            "TwitchTess"
+        );
+
+        top.Value.Select(t => (t.Platform, t.DisplayName))
+            .Should()
+            .BeEquivalentTo([("twitch", "TwitchTess"), ("kick", "KickKim")]);
+        queued["K7QM"].Platform.Should().Be("kick");
+        tess!.Platform.Should().Be("twitch", "the newer request for that song is another person's");
+    }
+
     private static void AddUser(
         MusicTestDbContext db,
         string twitchId,
@@ -178,13 +245,15 @@ public sealed class MusicHistoryReaderTests
         string uri,
         string name,
         string artist,
-        DateTime at
+        DateTime at,
+        string platform = "twitch"
     ) =>
         db.Records.Add(
             new RequestRecord
             {
                 BroadcasterId = channel,
                 UserId = userId,
+                Provider = platform,
                 RecordType = SongRequestHistory.RecordType,
                 CreatedAt = at,
                 Data = JsonSerializer.Serialize(

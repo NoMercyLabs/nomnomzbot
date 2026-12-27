@@ -69,7 +69,8 @@ public class TtsHistoryService(IApplicationDbContext db) : ITtsHistoryService
                         r.UserId,
                         r.OccurredAt,
                         requester?.DisplayName,
-                        requester?.Color
+                        requester?.Color,
+                        r.RequesterPlatform
                     );
                 }),
         ];

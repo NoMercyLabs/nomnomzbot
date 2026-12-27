@@ -116610,6 +116610,10 @@
               "null",
               "string"
             ]
+          },
+          "platform": {
+            "type": "string",
+            "default": "twitch"
           }
         }
       },
@@ -135239,6 +135243,12 @@
               "null",
               "boolean"
             ]
+          },
+          "requesterPlatform": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "description": "Current now-playing state. ShuffleState and RepeatState\n            (\"off\" | \"track\" | \"context\") are the live player toggles the dashboard renders — false/\"off\" on providers\n            that do not report them."
@@ -143695,6 +143705,12 @@
           "waitsForMusicPlayer": {
             "type": "boolean",
             "default": false
+          },
+          "requesterPlatform": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "description": "A queue item with its zero-based position and the number viewers see\n            (QueueNumbering — the one `!queue` prints and `!wrongsong N` reads back).\n            Cost is 0 for a free request."
@@ -146750,6 +146766,9 @@
               "null",
               "string"
             ]
+          },
+          "requesterPlatform": {
+            "type": "string"
           }
         },
         "description": "One accepted song request in the channel's history. TrackName is empty for a row that\nwas rebuilt from the journal, which carries only the uri."
@@ -166466,6 +166485,9 @@
               "null",
               "string"
             ]
+          },
+          "platform": {
+            "type": "string"
           }
         },
         "description": "A viewer and how many songs they have requested in this channel, all time."
@@ -167215,7 +167237,8 @@
           "voiceId",
           "provider",
           "requestedByUserId",
-          "occurredAt"
+          "occurredAt",
+          "requestedByPlatform"
         ],
         "type": "object",
         "properties": {
@@ -167257,6 +167280,9 @@
               "null",
               "string"
             ]
+          },
+          "requestedByPlatform": {
+            "type": "string"
           }
         },
         "description": "One spoken utterance in the channel's TTS history. Text is null for rows written before the\ntext was stored. Id is the row's cursor value. RequestedByName and\nRequestedByColor come from the requester's user row, and are null when the bot has none."

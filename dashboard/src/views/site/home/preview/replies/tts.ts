@@ -112,6 +112,7 @@ const history = spoken.map((line, index) => ({
   occurredAt: minutesAgo(20 + index * 35),
   requestedByName: line.by,
   requestedByColor: sampleColor(line.by),
+  requestedByPlatform: 'twitch',
 }));
 
 const tts = `${channelPath}/tts`;

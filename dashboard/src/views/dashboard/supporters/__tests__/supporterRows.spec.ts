@@ -29,6 +29,7 @@ function event(id: string, type: string, username: string | null, data: object):
     username,
     data: JSON.stringify(data),
     timestamp: '2026-10-15T12:00:00Z',
+    platform: 'twitch',
   };
 }
 
@@ -81,6 +82,7 @@ describe('subscriptionRows', () => {
     const rows = subscriptionRows([event('5', 'channel.subscribe', 'ann', { tier: '1000' })]);
 
     expect(rows[0]?.person).toEqual({
+      platform: 'twitch',
       userId: 'u-ann',
       name: 'ann',
       color: '#FF4500',
@@ -102,6 +104,7 @@ describe('subscriptionRows', () => {
     expect(rows).toHaveLength(1);
 
     expect(rows[0]?.gifter).toEqual({
+      platform: 'twitch',
       userId: 'u-bob',
       name: 'bob',
       color: null,
@@ -126,6 +129,7 @@ describe('subscriptionRows', () => {
     expect(rows[0]?.person.name).toBe('Poggers_Bear');
 
     expect(rows[0]?.gifter).toEqual({
+      platform: 'twitch',
       userId: 'u-fin',
       name: 'finwo_',
       color: null,
@@ -175,6 +179,7 @@ describe('subscriptionRows', () => {
     ]);
 
     expect(rows[0]?.gifter).toEqual({
+      platform: 'twitch',
       userId: null,
       name: null,
       color: null,
@@ -254,6 +259,7 @@ describe('subscriptionRows', () => {
     ]);
 
     expect(rows[0]?.person).toEqual({
+      platform: 'twitch',
       userId: null,
       name: null,
       color: null,
@@ -282,6 +288,20 @@ describe('cheers and top supporters', () => {
     expect(top.map((entry) => [entry.person.name, entry.total])).toEqual([
       ['ann', 150],
       ['bob', 120],
+    ]);
+  });
+
+  it('keeps a Twitch and a Kick supporter with the same number apart', () => {
+    const twitch = event('1', 'channel.cheer', 'ann', { bits: 10 });
+    const kick = {
+      ...event('2', 'channel.cheer', 'ann', { bits: 20 }),
+      platform: 'kick',
+    };
+    const top = topCheerers(cheerRows([twitch, kick]));
+
+    expect(top.map((entry) => [entry.person.platform, entry.total])).toEqual([
+      ['kick', 20],
+      ['twitch', 10],
     ]);
   });
 

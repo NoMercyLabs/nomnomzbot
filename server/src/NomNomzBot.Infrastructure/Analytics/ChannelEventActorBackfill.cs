@@ -14,6 +14,7 @@ using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Analytics;
 
@@ -127,6 +128,11 @@ public sealed class ChannelEventActorBackfill(IApplicationDbContext db)
         JObject? json = TryParse(data);
         string? twitchId = json?["actorTwitchUserId"]?.Value<string>();
         if (string.IsNullOrEmpty(twitchId))
+            return null;
+
+        // The field also holds a Kick or YouTube id, which is no Twitch viewer's number.
+        string? platform = json!["provider"]?.Value<string>();
+        if (platform is not null && platform != AuthEnums.Platform.Twitch)
             return null;
 
         string display = json!["actorDisplay"]?.Value<string>() ?? twitchId;

@@ -160,6 +160,7 @@ function activityEvent(entry: Activity, index: number) {
     timestamp: minutesAgo(entry.ago),
     twitchUserId: `sample-viewer-${entry.name}`,
     color: sampleColor(entry.name),
+    platform: 'twitch',
   } as const satisfies object;
 }
 

@@ -88,9 +88,10 @@ public class DashboardController : BaseController
         string? Username,
         string? Data,
         DateTime Timestamp,
-        // The actor's Twitch user id (the profile dialog key) and chat color; null without a local User row.
+        // The actor's id on Platform (with it, the profile dialog key) and chat color.
         string? TwitchUserId = null,
-        string? Color = null
+        string? Color = null,
+        string Platform = AuthEnums.Platform.Twitch
     );
 
     /// <summary>What a replay actually re-performed — every count is real work, and 0 is a valid, truthful
@@ -461,8 +462,14 @@ public class DashboardController : BaseController
         [
             .. events.Select(e =>
             {
+                // An untagged event is a Twitch one: only Twitch sends raids and redemptions.
+                string platform = ResolvePlatformFromData(e.Data) ?? AuthEnums.Platform.Twitch;
+                bool onTwitch = platform == AuthEnums.Platform.Twitch;
+
+                // Elsewhere the payload alone names the person: an older row can link a Kick id to the
+                // Twitch viewer with that number.
                 User? actor = null;
-                if (e.UserId is not null)
+                if (onTwitch && e.UserId is not null)
                     users.TryGetValue(e.UserId.Value, out actor);
 
                 string? username = actor?.DisplayName;
@@ -491,7 +498,8 @@ public class DashboardController : BaseController
                     e.Data,
                     e.CreatedAt,
                     actor?.TwitchUserId ?? ResolveActorTwitchIdFromData(e.Data),
-                    ResolveActivityColor(e.Data, actor, recipientsByTwitchId)
+                    onTwitch ? ResolveActivityColor(e.Data, actor, recipientsByTwitchId) : null,
+                    platform
                 );
             }),
         ];
@@ -736,6 +744,11 @@ public class DashboardController : BaseController
     /// </summary>
     internal static string? ResolveActorTwitchIdFromData(string? data) =>
         FirstTextField(data, ActorTwitchIdFields);
+
+    private static readonly string[] PlatformFields = ["provider"];
+
+    internal static string? ResolvePlatformFromData(string? data) =>
+        FirstTextField(data, PlatformFields);
 
     private static readonly string[] RecipientTwitchIdFields = ["recipientUserId"];
 
