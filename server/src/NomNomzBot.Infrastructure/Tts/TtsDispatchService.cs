@@ -62,7 +62,6 @@ public sealed class TtsDispatchService : ITtsDispatchService
     private readonly Random _random;
     private readonly IRewardService? _rewards;
     private readonly TtsPaidLineLedger? _paidLines;
-    private readonly IOverlayAudioLane? _lane;
     private readonly ILogger<TtsDispatchService> _logger;
     private readonly SemaphoreSlim _preparationGate = new(1, 1);
 
@@ -84,13 +83,11 @@ public sealed class TtsDispatchService : ITtsDispatchService
         ILogger<TtsDispatchService> logger,
         Random? random = null,
         IRewardService? rewards = null,
-        TtsPaidLineLedger? paidLines = null,
-        IOverlayAudioLane? lane = null
+        TtsPaidLineLedger? paidLines = null
     )
     {
         _rewards = rewards;
         _paidLines = paidLines;
-        _lane = lane;
         _tts = tts;
         _byokProviders = byokProviders;
         _config = config;
@@ -355,7 +352,6 @@ public sealed class TtsDispatchService : ITtsDispatchService
         CancellationToken ct
     )
     {
-        DateTimeOffset startsAt = LaneStartsAt(request.BroadcasterId);
         Result<TtsDispatchOutcome> outcome = await DispatchAsync(request, prepared, ct);
         if (outcome.IsFailure && request.Source is { RefundsOnRefusal: true } source)
             await TtsRedemptionRefund.RefundAsync(
@@ -366,31 +362,30 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 outcome.ErrorMessage,
                 ct
             );
-        if (outcome.IsSuccess)
-            RecordPaidLine(request.BroadcasterId, request.Source, outcome.Value, startsAt);
         return outcome;
     }
 
-    /// <summary>When a line sent now would start: after everything already in the channel's overlay lane.</summary>
-    private DateTimeOffset LaneStartsAt(Guid broadcasterId) =>
-        _clock.GetUtcNow().AddMilliseconds(_lane?.RemainingMs(broadcasterId) ?? 0);
-
-    /// <summary>A paid line that was sent to the overlay waits in the ledger until it starts, so a cleared queue can refund it.</summary>
-    private void RecordPaidLine(
-        Guid broadcasterId,
+    /// <summary>
+    /// Sends the line to the overlay. A paid line stands in the ledger before the page can report it, so a cleared
+    /// queue refunds it when nobody heard it.
+    /// </summary>
+    private async Task PublishLineAsync(
+        TtsUtteranceDispatchedEvent line,
+        int lineId,
         TtsRequestSource? source,
-        TtsDispatchOutcome outcome,
-        DateTimeOffset startsAt
+        CancellationToken ct
     )
     {
-        if (
-            source is null
-            || _paidLines is null
-            || outcome.Disposition != TtsDispatchDisposition.Dispatched
-        )
-            return;
-
-        _paidLines.Record(broadcasterId, source, startsAt, _clock.GetUtcNow());
+        if (source is not null)
+            _paidLines?.Record(line.BroadcasterId, lineId, source, _clock.GetUtcNow());
+        try
+        {
+            await _eventBus.PublishAsync(line, ct);
+        }
+        finally
+        {
+            _paidLines?.MarkSent(line.BroadcasterId, lineId);
+        }
     }
 
     private async Task<Result<TtsDispatchOutcome>> DispatchAsync(
@@ -591,7 +586,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
             prepared,
             request.ProviderOverride,
             request.BudgetShare,
-            request.SourceMessageId
+            request.SourceMessageId,
+            request.Source
         );
     }
 
@@ -777,7 +773,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
             prepared,
             request.ProviderOverride,
             request.BudgetShare,
-            request.SourceMessageId
+            request.SourceMessageId,
+            request.Source
         );
     }
 
@@ -811,7 +808,6 @@ public sealed class TtsDispatchService : ITtsDispatchService
         // nothing to correlate here. Likewise, the queue entry carries no rate/pitch override — those are a
         // per-call script flourish, never persisted onto the queued entry — so an approved utterance always
         // speaks at the provider's default prosody.
-        DateTimeOffset startsAt = LaneStartsAt(broadcasterId);
         Result<TtsDispatchOutcome> played = await DispatchAsync(
             broadcasterId,
             configResult.Value,
@@ -829,18 +825,19 @@ public sealed class TtsDispatchService : ITtsDispatchService
             ct,
             providerOverride: entry.ProviderOverride,
             budgetShare: entry.BudgetShare,
-            sourceMessageId: entry.SourceMessageId
+            sourceMessageId: entry.SourceMessageId,
+            source: entry switch
+            {
+                { RewardId: { } rewardId, RedemptionId: { } redemptionId } => new(
+                    rewardId,
+                    redemptionId
+                ),
+                _ => null,
+            }
         );
         if (played.IsFailure)
             return played;
 
-        if (entry is { RewardId: not null, RedemptionId: not null })
-            RecordPaidLine(
-                broadcasterId,
-                new TtsRequestSource(entry.RewardId, entry.RedemptionId),
-                played.Value,
-                startsAt
-            );
         entry.Status = "approved";
         entry.ReviewedByUserId = reviewedByUserId;
         entry.ReviewedAt = _clock.GetUtcNow().UtcDateTime;
@@ -1524,7 +1521,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
         TtsPreparedClip? prepared = null,
         string? providerOverride = null,
         string? budgetShare = null,
-        string? sourceMessageId = null
+        string? sourceMessageId = null,
+        TtsRequestSource? source = null
     )
     {
         // Checked again on the pronounced text: a pronunciation rule changes what is really said.
@@ -1588,7 +1586,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 prepared,
                 providerOverride,
                 budgetShare,
-                sourceMessageId
+                sourceMessageId,
+                source
             )
         );
     }
@@ -1611,7 +1610,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
         TtsPreparedClip? prepared,
         string? providerOverride,
         string? budgetShare,
-        string? sourceMessageId
+        string? sourceMessageId,
+        TtsRequestSource? source
     )
     {
         // The plan's monthly total counts the shared voices only; a byok channel pays its own provider.
@@ -1783,7 +1783,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
         if (metered)
             await TtsMonthlyAllowance.RecordAsync(_usage, broadcasterId, text.Length, ct);
 
-        await _eventBus.PublishAsync(
+        await PublishLineAsync(
             new TtsUtteranceDispatchedEvent
             {
                 BroadcasterId = broadcasterId,
@@ -1801,6 +1801,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 UsageRecordId = usage.Id,
                 SourceMessageId = sourceMessageId,
             },
+            usage.Id,
+            source,
             ct
         );
 

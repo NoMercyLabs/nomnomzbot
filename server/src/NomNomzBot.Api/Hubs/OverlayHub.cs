@@ -21,6 +21,7 @@ using NomNomzBot.Api.Hubs.Overlay;
 using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
 using NomNomzBot.Application.Moderation.Services;
@@ -657,6 +658,40 @@ public class OverlayHub : Hub<IOverlayClient>
             Context.ConnectionAborted
         );
         return reported.IsSuccess;
+    }
+
+    /// <summary>
+    /// The TTS page started to play a line, so it was heard and is never refunded. False tells the page to stop the
+    /// line: a clear it never received refunded it already.
+    /// </summary>
+    public Task<bool> ReportTtsLineStarted(
+        string widgetId,
+        int lineId,
+        [FromServices] ITtsPlaybackReports reports
+    )
+    {
+        if (Context.Items["BroadcasterId"] is not Guid broadcasterId || !MayActFor(widgetId))
+            throw new HubException(WrongWidgetError);
+
+        return Task.FromResult(reports.LineStarted(broadcasterId, lineId));
+    }
+
+    /// <summary>
+    /// The TTS page answers a clear with the lines it dropped unheard. The clear id went to that page only, so it
+    /// proves which page answers.
+    /// </summary>
+    public Task ReportTtsQueueCleared(
+        string widgetId,
+        Guid clearId,
+        int[] droppedLineIds,
+        [FromServices] ITtsPlaybackReports reports
+    )
+    {
+        if (Context.Items["BroadcasterId"] is not Guid broadcasterId || !MayActFor(widgetId))
+            throw new HubException(WrongWidgetError);
+
+        reports.QueueCleared(broadcasterId, clearId, droppedLineIds);
+        return Task.CompletedTask;
     }
 
     private static bool IsMediaPlayerState(string state) =>

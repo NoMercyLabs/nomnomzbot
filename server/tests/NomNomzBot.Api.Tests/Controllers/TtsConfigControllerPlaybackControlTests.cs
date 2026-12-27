@@ -30,6 +30,7 @@ namespace NomNomzBot.Api.Tests.Controllers;
 public sealed class TtsConfigControllerPlaybackControlTests
 {
     private static readonly Guid Broadcaster = Guid.CreateVersion7();
+    private static readonly TtsQueueClear Clear = new(Guid.CreateVersion7(), Broadcaster, [7]);
 
     private static (
         TtsConfigController Controller,
@@ -39,6 +40,9 @@ public sealed class TtsConfigControllerPlaybackControlTests
     {
         IWidgetNotifier notifier = Substitute.For<IWidgetNotifier>();
         ITtsClearedQueueRefund refund = Substitute.For<ITtsClearedQueueRefund>();
+        refund.Begin(Broadcaster).Returns(Clear);
+        IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
+        presence.GetTtsTarget(Broadcaster).Returns("tts-page");
         TtsConfigController controller = new(
             Substitute.For<ITtsConfigService>(),
             Substitute.For<ITtsLexiconService>(),
@@ -46,7 +50,7 @@ public sealed class TtsConfigControllerPlaybackControlTests
             Substitute.For<ICurrentUserService>(),
             Substitute.For<IWidgetService>(),
             Substitute.For<ITtsDispatchService>(),
-            new TtsPlaybackControlAdapter(notifier, refund)
+            new TtsPlaybackControlAdapter(notifier, refund, presence)
         );
         return (controller, notifier, refund);
     }
@@ -70,15 +74,14 @@ public sealed class TtsConfigControllerPlaybackControlTests
         };
 
         result.Should().BeOfType<OkObjectResult>();
-        await refund
-            .DidNotReceive()
-            .RefundClearedAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await refund.DidNotReceiveWithAnyArgs().FinishAsync(default!, default);
     }
 
     [Fact]
     public async Task A_clear_refunds_the_paid_lines_of_that_channel_once()
     {
-        (TtsConfigController controller, _, ITtsClearedQueueRefund refund) = Build();
+        (TtsConfigController controller, IWidgetNotifier notifier, ITtsClearedQueueRefund refund) =
+            Build();
 
         IActionResult result = await controller.ClearPlayback(
             Broadcaster.ToString(),
@@ -86,7 +89,15 @@ public sealed class TtsConfigControllerPlaybackControlTests
         );
 
         result.Should().BeOfType<OkObjectResult>();
-        await refund.Received(1).RefundClearedAsync(Broadcaster, Arg.Any<CancellationToken>());
+        await notifier
+            .Received(1)
+            .TtsQueueControlAsync(
+                Broadcaster.ToString(),
+                "clear",
+                Clear.Id,
+                Arg.Any<CancellationToken>()
+            );
+        await refund.Received(1).FinishAsync(Clear, pageIsOpen: true);
     }
 
     [Theory]
@@ -115,7 +126,12 @@ public sealed class TtsConfigControllerPlaybackControlTests
         result.Should().BeOfType<OkObjectResult>();
         await notifier
             .Received(1)
-            .TtsQueueControlAsync(Broadcaster.ToString(), action, Arg.Any<CancellationToken>());
+            .TtsQueueControlAsync(
+                Broadcaster.ToString(),
+                action,
+                Arg.Any<Guid?>(),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]
@@ -131,6 +147,7 @@ public sealed class TtsConfigControllerPlaybackControlTests
             .TtsQueueControlAsync(
                 Arg.Any<string>(),
                 Arg.Any<string>(),
+                Arg.Any<Guid?>(),
                 Arg.Any<CancellationToken>()
             );
     }

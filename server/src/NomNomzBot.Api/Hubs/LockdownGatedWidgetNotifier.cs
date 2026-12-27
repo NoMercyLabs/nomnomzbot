@@ -107,8 +107,9 @@ public sealed class LockdownGatedWidgetNotifier(IWidgetNotifier inner, ILockdown
     public Task TtsQueueControlAsync(
         string broadcasterId,
         string action,
+        Guid? clearId = null,
         CancellationToken ct = default
-    ) => inner.TtsQueueControlAsync(broadcasterId, action, ct);
+    ) => inner.TtsQueueControlAsync(broadcasterId, action, clearId, ct);
 
     public Task BroadcastOverlayEventAsync(
         string broadcasterId,

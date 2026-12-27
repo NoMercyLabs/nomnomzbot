@@ -12,14 +12,18 @@
 namespace NomNomzBot.Application.Contracts.Tts;
 
 /// <summary>
-/// Gives the points back for paid TTS lines that were dropped when the dashboard cleared the overlay queue.
-/// The audio page owns the live queue, so the server keeps its own list of paid lines that wait to play.
+/// Gives the points back for paid TTS lines that nobody heard when the overlay queue was cleared. Call
+/// <see cref="Begin"/>, send the clear with its id to the page, then call <see cref="FinishAsync"/>.
 /// </summary>
 public interface ITtsClearedQueueRefund
 {
+    /// <summary>Notes which paid lines are in the overlay queue now, and gives the clear its id.</summary>
+    TtsQueueClear Begin(Guid broadcasterId);
+
     /// <summary>
-    /// Cancels the redemption of every paid line of the channel that had not started playing; a line that
-    /// already started, or was refunded before, is left alone. Returns how many redemptions were refunded.
+    /// Waits shortly for the page's answer when <paramref name="pageIsOpen"/>, then cancels the redemption of every
+    /// line the page did not report as started. A page that never answers counts as "nobody heard it". Each
+    /// redemption is refunded once. Returns how many were refunded.
     /// </summary>
-    Task<int> RefundClearedAsync(Guid broadcasterId, CancellationToken ct = default);
+    Task<int> FinishAsync(TtsQueueClear clear, bool pageIsOpen);
 }

@@ -129,7 +129,7 @@ public sealed class LockdownStreamOutputTests : IDisposable
         await _overlay.Received(1).StopSoundAsync(channel, stop, Arg.Any<CancellationToken>());
         await _overlay
             .Received(1)
-            .TtsQueueControlAsync(channel, "skip", Arg.Any<CancellationToken>());
+            .TtsQueueControlAsync(channel, "skip", null, Arg.Any<CancellationToken>());
         await _overlay
             .Received(1)
             .ReloadWidgetAsync(channel, "widget", Arg.Any<CancellationToken>());
