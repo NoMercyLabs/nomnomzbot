@@ -35,6 +35,7 @@ import { toastVtsError } from '../vtsToast';
 const props = defineProps<{
   inventory: VtsModelInventory | null | undefined;
   panelState: PanelState;
+  error?: Error | null;
   offline: boolean;
 }>();
 
@@ -101,6 +102,7 @@ function setStoppingOpen(open: boolean): void {
     :state="offline ? 'empty' : panelState"
     :empty-text="$t('dashboard.vts.offline')"
     :error-text="$t('dashboard.vts.hotkeys.loadError')"
+    :error="error"
     @retry="$emit('retry')"
   >
     <div class="grid gap-3">

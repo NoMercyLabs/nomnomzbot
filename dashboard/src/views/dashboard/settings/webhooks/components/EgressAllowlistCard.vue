@@ -118,6 +118,7 @@ function confirmRemove(): void {
     :description="$t('dashboard.settings.webhooks.allowlist.description')"
     :state="state"
     :error-text="$t('dashboard.settings.webhooks.allowlist.loadFailed')"
+    :error="hosts.error.value"
     @retry="hosts.refetch()"
   >
     <form v-if="canWrite" class="flex gap-2 pb-3" data-add-form @submit.prevent="submit">

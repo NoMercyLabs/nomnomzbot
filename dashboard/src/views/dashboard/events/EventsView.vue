@@ -64,6 +64,7 @@ function retry(): void {
       tier="lead"
       :title="newestTitle"
       :state="newestState"
+      :error="newest.error.value"
       :empty-text="t('dashboard.events.empty')"
       :error-text="t('dashboard.events.error')"
       @retry="retry"
@@ -73,6 +74,7 @@ function retry(): void {
     <PanelCard
       :title="live ? t('dashboard.events.lastStream') : t('dashboard.events.streamBefore')"
       :state="earlierState"
+      :error="both.error.value"
       :empty-text="t('dashboard.events.emptyEarlier')"
       :error-text="t('dashboard.events.error')"
       @retry="retry"

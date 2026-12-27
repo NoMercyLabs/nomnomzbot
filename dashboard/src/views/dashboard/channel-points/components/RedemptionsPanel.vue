@@ -231,6 +231,7 @@ function rejectOpen(open: boolean): void {
     :title="$t('dashboard.channelPoints.redemptions.title')"
     :state="state"
     :error-text="$t('dashboard.channelPoints.redemptions.error')"
+    :error="queue.error.value"
     @retry="queue.refetch()"
   >
     <template #actions>

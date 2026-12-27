@@ -137,6 +137,7 @@ function loadMore(): void {
     :is-off="(clip) => !clip.isEnabled && can('sounds:write')"
     :can-create="can('sounds:write')"
     @create="addOpen = true"
+    :error="clips.error.value"
     @retry="clips.refetch()"
   >
     <template #trailing="{ row }">

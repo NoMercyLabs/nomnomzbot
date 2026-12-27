@@ -50,6 +50,7 @@ const purgeOnTimeout = computed<boolean>({
     :description="$t('dashboard.settings.escalation.contentPurge.description')"
     :state="setting.isError.value ? 'error' : 'ready'"
     :error-text="$t('dashboard.settings.escalation.contentPurge.loadError')"
+    :error="setting.error.value"
     @retry="setting.refetch()"
   >
     <RowGroup>

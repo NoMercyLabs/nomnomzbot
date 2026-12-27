@@ -45,6 +45,7 @@ function ticketsOf(entry: GiveawayEntry): string {
     :state="state"
     :empty-text="$t('dashboard.giveaways.entryList.empty')"
     :error-text="$t('dashboard.giveaways.entryList.error')"
+    :error="entries.error.value"
     @retry="entries.refetch()"
   >
     <RowGroup>

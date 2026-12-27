@@ -222,6 +222,7 @@ const keysPanels = computed(
         :description="$t('dashboard.tts.settings.description')"
         :state="settingsState"
         :error-text="$t('dashboard.tts.settings.error')"
+        :error="config.error.value"
         @retry="config.refetch()"
       >
         <RowGroup v-if="settings">

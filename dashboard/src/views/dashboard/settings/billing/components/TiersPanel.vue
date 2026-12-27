@@ -154,6 +154,7 @@ async function choose(tier: BillingTier): Promise<void> {
     :state="state"
     :empty-text="$t('dashboard.settings.billing.tiers.empty')"
     :error-text="$t('dashboard.settings.billing.tiers.error')"
+    :error="tiers.error.value"
     @retry="tiers.refetch()"
   >
     <template v-if="hasPaidPlan && can('billing:manage')" #actions>

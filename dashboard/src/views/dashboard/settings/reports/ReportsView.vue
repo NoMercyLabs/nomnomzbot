@@ -111,6 +111,7 @@ function confirm(): void {
       :empty-text="$t(`dashboard.settings.reports.empty.${status}`)"
       :empty-kind="status === 'open' ? 'none' : 'filtered'"
       :error-text="$t('dashboard.settings.reports.loadError')"
+      :error="reports.error.value"
       @retry="reports.refetch()"
     >
       <template #actions>

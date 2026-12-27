@@ -129,6 +129,7 @@ async function submit(): Promise<void> {
     :error-text="$t('dashboard.economy.currency.error')"
     pad
     class="max-w-2xl"
+    :error="currency.error.value"
     @retry="currency.refetch()"
   >
     <form class="flex flex-col gap-4" data-currency-form @submit.prevent="submit">

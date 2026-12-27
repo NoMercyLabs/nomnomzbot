@@ -145,6 +145,7 @@ function resetRules(): void {
     :state="state"
     :empty-text="$t('dashboard.music.rules.empty')"
     :error-text="$t('dashboard.music.rules.error')"
+    :error="configQuery.error.value"
     @retry="configQuery.refetch()"
   >
     <!-- The master switch sits in the header bar and saves at once, like every other panel's on/off. -->

@@ -127,6 +127,7 @@ function loadMore(): void {
         :error-text="t('dashboard.picklists.error')"
         :can-create="can('picklists:write')"
         @create="creating = true"
+        :error="lists.error.value"
         @retry="lists.refetch()"
       >
         <template v-if="!tablet" #actions>

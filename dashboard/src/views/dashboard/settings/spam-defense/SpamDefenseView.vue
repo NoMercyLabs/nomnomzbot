@@ -114,6 +114,7 @@ function refused(error: Error): void {
       :title="$t('frame.nav.settingsPages.spamDefense')"
       :state="panelState"
       :error-text="$t('dashboard.settings.spamDefense.loadError')"
+      :error="policy.error.value"
       @retry="policy.refetch()"
     />
   </SettingsPageFrame>

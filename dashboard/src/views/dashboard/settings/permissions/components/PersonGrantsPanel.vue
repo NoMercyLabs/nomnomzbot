@@ -224,6 +224,7 @@ async function add(): Promise<void> {
     :description="$t('dashboard.settings.permissions.grants.description')"
     :state="state"
     :error-text="$t('dashboard.settings.permissions.grants.loadFailed')"
+    :error="grants.error.value"
     @retry="grants.refetch()"
   >
     <template #actions>

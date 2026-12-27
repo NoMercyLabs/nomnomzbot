@@ -223,6 +223,7 @@ watch(step, async () => {
         :title="$t('dashboard.botGuide.who.title')"
         :state="state"
         :error-text="$t('dashboard.botGuide.loadFailed')"
+        :error="setup.error.value"
         @retry="setup.refetch()"
       />
       <SignInFirst

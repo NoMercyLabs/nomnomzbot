@@ -178,6 +178,7 @@ const cooldownHint = computed(() =>
     :description="$t('dashboard.tts.speaking.description')"
     :state="state"
     :error-text="$t('dashboard.tts.settings.error')"
+    :error="config.error.value"
     @retry="config.refetch()"
   >
     <RowGroup v-if="stored">

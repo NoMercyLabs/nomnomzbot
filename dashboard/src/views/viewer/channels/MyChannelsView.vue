@@ -57,6 +57,7 @@ function lastSeen(channel: WatchedChannel): string {
     :state="pageState"
     :error-text="$t('viewer.channels.error')"
     :retry-label="$t('viewer.channels.retry')"
+    :error="watched.error.value"
     @retry="watched.refetch()"
   >
     <template #loading>

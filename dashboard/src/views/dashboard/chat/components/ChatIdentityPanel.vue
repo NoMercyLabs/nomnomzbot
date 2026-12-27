@@ -151,6 +151,7 @@ function applyHex(): void {
     class="h-full"
     :state="state"
     :error-text="$t('dashboard.chat.identity.loadFailed')"
+    :error="identityQuery.error.value"
     @retry="identityQuery.refetch()"
   >
     <template #empty>

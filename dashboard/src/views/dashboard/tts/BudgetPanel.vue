@@ -133,6 +133,7 @@ async function submit(): Promise<void> {
     :state="state"
     :empty-text="$t('dashboard.tts.settings.error')"
     :error-text="$t('dashboard.tts.settings.error')"
+    :error="config.error.value"
     @retry="config.refetch()"
   >
     <form class="flex flex-col gap-6" @submit.prevent="submit">

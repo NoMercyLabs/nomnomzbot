@@ -226,6 +226,7 @@ async function send(form: Draft): Promise<void> {
     :description="$t('dashboard.settings.basics.description')"
     :state="state"
     :error-text="$t('dashboard.settings.basics.loadFailed')"
+    :error="basics.error.value"
     @retry="basics.refetch()"
   >
     <RowGroup>

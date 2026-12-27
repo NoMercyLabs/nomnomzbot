@@ -161,6 +161,7 @@ function connectsHere(provider: string): boolean {
     tier="quiet"
     :state="connectionsState"
     :error-text="t('dashboard.home.connections.error')"
+    :error="connectionsQuery.error.value"
     @retry="connectionsQuery.refetch()"
   >
     <div class="flex flex-col gap-4">

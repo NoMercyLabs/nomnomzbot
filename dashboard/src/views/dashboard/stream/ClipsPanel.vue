@@ -75,6 +75,7 @@ const detail = (clip: ChannelClip): string =>
     :state="state"
     :empty-text="t(`${page}.empty`)"
     :error-text="t(`${page}.error`)"
+    :error="clips.error.value"
     @retry="clips.refetch()"
   >
     <p v-if="uploaded" data-clip-uploaded role="status" class="px-3 pb-3 text-sm text-foreground">

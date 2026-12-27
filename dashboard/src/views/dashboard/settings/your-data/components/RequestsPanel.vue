@@ -62,6 +62,7 @@ function requestMeta(request: DataRequest): string {
     :state="state"
     :empty-text="$t('dashboard.settings.yourData.requests.empty')"
     :error-text="$t('dashboard.settings.yourData.requests.loadFailed')"
+    :error="requests.error.value"
     @retry="requests.refetch()"
   >
     <RowGroup>

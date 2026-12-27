@@ -129,6 +129,7 @@ async function confirm(): Promise<void> {
     :description="$t('dashboard.settings.yourData.optOut.description')"
     :state="state"
     :error-text="$t('dashboard.settings.yourData.optOut.loadFailed')"
+    :error="optOutState.error.value"
     @retry="optOutState.refetch()"
   >
     <RowGroup>

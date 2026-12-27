@@ -296,6 +296,7 @@ const span = layout.span;
           :state="nowState"
           :empty-text="$t('dashboard.music.now.nothing')"
           :error-text="$t('dashboard.music.now.error')"
+          :error="queueQuery.error.value"
           @retry="queueQuery.refetch()"
         >
           <!-- Music on/off is not a request rule: it stops all playback, so it sits with the player it switches.
@@ -358,6 +359,7 @@ const span = layout.span;
           :state="queueState"
           :empty-text="$t('dashboard.music.queue.empty')"
           :error-text="$t('dashboard.music.queue.error')"
+          :error="queueQuery.error.value"
           @retry="queueQuery.refetch()"
         >
           <RequesterBulkRemove :rows="rows" />

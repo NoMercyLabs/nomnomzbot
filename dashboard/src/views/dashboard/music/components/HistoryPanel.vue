@@ -67,6 +67,7 @@ const rows = computed<SongHistoryItem[]>(() =>
     :state="state"
     :empty-text="$t('dashboard.music.history.empty')"
     :error-text="$t('dashboard.music.history.error')"
+    :error="query.error.value"
     @retry="query.refetch()"
   >
     <template #actions>

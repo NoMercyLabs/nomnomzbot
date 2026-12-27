@@ -150,6 +150,7 @@ async function add(): Promise<void> {
     :description="$t('dashboard.settings.permissions.team.description')"
     :state="state"
     :error-text="$t('dashboard.settings.permissions.team.loadFailed')"
+    :error="members.error.value"
     @retry="members.refetch()"
   >
     <RowGroup>

@@ -49,6 +49,7 @@ const state = usePanelState(matrix, (rows) =>
     :empty-text="$t('dashboard.settings.permissions.matrix.empty')"
     :error-text="$t('dashboard.settings.permissions.matrix.loadFailed')"
     :count="$t('dashboard.settings.permissions.areas.areaCount', { count: areas.length })"
+    :error="matrix.error.value"
     @retry="matrix.refetch()"
   >
     <template v-if="sortInHead" #actions>

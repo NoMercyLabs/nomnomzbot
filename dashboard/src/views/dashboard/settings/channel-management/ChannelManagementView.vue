@@ -197,6 +197,7 @@ async function restoreListed(id: string): Promise<void> {
       :description="$t('dashboard.settings.channelManagement.presence.description')"
       :state="infoState"
       :error-text="$t('dashboard.settings.channelManagement.loadFailed')"
+      :error="info.error.value"
       @retry="info.refetch()"
     >
       <RowGroup>
@@ -234,6 +235,7 @@ async function restoreListed(id: string): Promise<void> {
       :description="$t('dashboard.settings.channelManagement.delete.description')"
       :state="deletedState"
       :error-text="$t('frame.channel.deleted.loadFailed')"
+      :error="deletedList.error.value"
       @retry="deletedList.refetch()"
     >
       <RowGroup>

@@ -79,6 +79,7 @@ function retry(): void {
         v-if="view === 'hotkeys'"
         :inventory="inventory.data.value"
         :panel-state="inventoryPanel"
+        :error="inventory.error.value"
         :offline="!ready"
         @retry="retry"
       />
@@ -86,6 +87,7 @@ function retry(): void {
         v-else-if="view === 'expressions'"
         :inventory="inventory.data.value"
         :panel-state="inventoryPanel"
+        :error="inventory.error.value"
         :offline="!ready"
         @retry="retry"
       />
@@ -93,6 +95,7 @@ function retry(): void {
         v-else
         :connection="connection.data.value"
         :panel-state="connectionPanel"
+        :error="connection.error.value"
         @retry="retry"
       />
     </div>

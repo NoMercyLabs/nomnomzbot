@@ -103,6 +103,7 @@ async function send(form: AutomodDraft): Promise<void> {
       pad
       :state="state === 'ready' ? 'loading' : state"
       :error-text="$t('dashboard.settings.automod.loadError')"
+      :error="config.error.value"
       @retry="config.refetch()"
     />
     <ReadOnlyScope v-else :read-only="!canManage">

@@ -87,6 +87,7 @@ function removeWebhook(row: InboundWebhook, close: () => void): void {
     :is-off="(row) => !row.isEnabled && can('webhooks:inbound:write')"
     :can-create="can('webhooks:inbound:write')"
     @create="adding = true"
+    :error="webhooks.error.value"
     @retry="webhooks.refetch()"
   >
     <template #trailing="{ row }">

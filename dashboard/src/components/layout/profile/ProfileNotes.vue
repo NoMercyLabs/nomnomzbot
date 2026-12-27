@@ -148,6 +148,7 @@ function confirmDelete(): void {
     :state="state"
     :empty-text="emptyText"
     :error-text="$t('profile.notes.error')"
+    :error="notes.error.value"
     @retry="notes.refetch()"
   >
     <ul class="grid gap-3 text-sm">

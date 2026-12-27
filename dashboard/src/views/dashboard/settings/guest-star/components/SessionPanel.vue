@@ -32,6 +32,7 @@ import { useGuestStarFailure } from '../guestStarFailure';
 const props = defineProps<{
   session: GuestStarSession | null;
   state: PanelState;
+  error?: Error | null;
 }>();
 
 defineEmits<{ retry: [] }>();
@@ -66,6 +67,7 @@ function endSession(): void {
     :state="state"
     :error-text="$t('dashboard.settings.guestStar.loadError')"
     data-panel="session"
+    :error="error"
     @retry="$emit('retry')"
   >
     <RowGroup>

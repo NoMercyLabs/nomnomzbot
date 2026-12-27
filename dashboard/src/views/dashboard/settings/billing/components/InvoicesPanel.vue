@@ -93,6 +93,7 @@ function detailsOf(invoice: ChannelInvoice): string {
     :state="state"
     :empty-text="$t('dashboard.settings.billing.invoices.empty')"
     :error-text="$t('dashboard.settings.billing.invoices.error')"
+    :error="invoices.error.value"
     @retry="invoices.refetch()"
   >
     <div class="grid gap-3">

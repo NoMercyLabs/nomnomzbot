@@ -136,6 +136,7 @@ const takeaway = computed(() => {
       :state="state"
       :empty-text="t(`${page}.empty`)"
       :error-text="t('dashboard.analytics.error')"
+      :error="streams.error.value"
       @retry="streams.refetch()"
     >
       <p class="px-2 pt-2 pb-3 text-sm text-foreground">{{ takeaway }}</p>

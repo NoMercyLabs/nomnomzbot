@@ -221,6 +221,7 @@ function open(id: string | null): void {
           :empty-text="emptyText"
           :empty-kind="empty.kind"
           :error-text="$t('dashboard.overlays.list.error')"
+          :error="widgets.error.value"
           @retry="widgets.refetch()"
         >
           <template v-if="!tablet" #actions>

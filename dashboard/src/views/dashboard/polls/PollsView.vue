@@ -150,6 +150,7 @@ const emptyText = computed(() =>
       :state="state"
       :empty-text="emptyText"
       :error-text="t('dashboard.polls.error')"
+      :error="history.error.value"
       @retry="history.refetch()"
     >
       <template #actions>

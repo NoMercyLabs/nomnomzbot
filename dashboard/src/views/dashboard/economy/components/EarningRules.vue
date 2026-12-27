@@ -83,6 +83,7 @@ function removeRule(row: EarningRule, close: () => void): void {
     :is-off="(row) => !row.isEnabled && can('economy:earning-rules:write')"
     :can-create="can('economy:earning-rules:write')"
     @create="adding = true"
+    :error="rules.error.value"
     @retry="rules.refetch()"
   >
     <template #trailing="{ row }">

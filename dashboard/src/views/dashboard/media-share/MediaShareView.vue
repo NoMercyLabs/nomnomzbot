@@ -182,6 +182,7 @@ function confirmRemove(): void {
         :state="queueState"
         :empty-text="$t('dashboard.mediaShare.queue.empty')"
         :error-text="$t('dashboard.mediaShare.queue.error')"
+        :error="queueQuery.error.value"
         @retry="queueQuery.refetch()"
       >
         <!-- list-order: the sections follow the life of a request (playing, waiting, done), set by groupQueue -->

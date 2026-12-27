@@ -88,6 +88,7 @@ function removeGiveaway(row: Giveaway, close: () => void): void {
     :action-error="actionError"
     :can-create="can('giveaways:write')"
     @create="adding = true"
+    :error="giveaways.error.value"
     @retry="giveaways.refetch()"
   >
     <template #end="{ row }">

@@ -191,6 +191,7 @@ function removeTrigger(item: VoiceTrigger): void {
         :count="$t('dashboard.voiceTriggers.list.count', { count: rows.length })"
         :state="panel"
         :error-text="$t('dashboard.voiceTriggers.list.error')"
+        :error="triggers.error.value"
         @retry="triggers.refetch()"
       >
         <template v-if="!tablet" #actions>

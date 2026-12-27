@@ -36,6 +36,7 @@ const props = defineProps<{
   streamTimer: string;
   recordTimer: string;
   panelState: PanelState;
+  error?: Error | null;
   offline: boolean;
 }>();
 
@@ -98,6 +99,7 @@ async function stopStream(): Promise<void> {
     :state="panel"
     :empty-text="$t('dashboard.obs.outputs.offline')"
     :error-text="$t('dashboard.obs.outputs.loadError')"
+    :error="error"
     @retry="$emit('retry')"
   >
     <div class="divide-y divide-border">

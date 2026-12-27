@@ -850,6 +850,7 @@ async function confirmBan(): Promise<void> {
           :listed="participants.data.value ?? null"
           :people="present"
           :failed="participants.isError.value"
+          :error="participants.error.value"
           :channel-id="channelId"
           :name-colors="display.nameColors"
           @pick="pickPerson"

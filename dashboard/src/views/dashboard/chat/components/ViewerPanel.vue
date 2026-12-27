@@ -284,6 +284,7 @@ async function undo(): Promise<void> {
     :state="state"
     :empty-text="$t('dashboard.chat.viewer.empty')"
     :error-text="$t('dashboard.chat.viewer.error')"
+    :error="member.error.value"
     @retry="member.refetch()"
   >
     <template #actions>

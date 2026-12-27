@@ -108,6 +108,7 @@ function removeTrigger(item: ChatTrigger): void {
         :count="$t('dashboard.timers.triggers.list.count', { count: rows.length })"
         :state="panel"
         :error-text="$t('dashboard.timers.triggers.list.error')"
+        :error="triggers.error.value"
         @retry="triggers.refetch()"
       >
         <template v-if="sortInHead" #actions>

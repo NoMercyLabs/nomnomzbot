@@ -97,6 +97,7 @@ function toggle(row: EventResponse): void {
       :state="state"
       :empty-text="$t('dashboard.eventResponses.list.empty')"
       :error-text="$t('dashboard.eventResponses.list.error')"
+      :error="responses.error.value"
       @retry="responses.refetch()"
     >
       <template v-if="sortInHead" #actions>

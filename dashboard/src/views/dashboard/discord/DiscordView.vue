@@ -215,6 +215,7 @@ function ruleSummary(rule: DiscordRule | null): string {
         :tier="connection ? 'quiet' : 'lead'"
         pad
         :error-text="t('dashboard.discord.connection.error')"
+        :error="connectionsQuery.error.value"
         @retry="connectionsQuery.refetch()"
       >
         <ConnectionPanel v-if="connection" :connection="connection" />
@@ -228,6 +229,7 @@ function ruleSummary(rule: DiscordRule | null): string {
         :description="t('dashboard.discord.rules.subtitle')"
         :state="rulesState"
         :error-text="t('dashboard.discord.rules.error')"
+        :error="rulesQuery.error.value"
         @retry="rulesQuery.refetch()"
       >
         <ul>
@@ -271,6 +273,7 @@ function ruleSummary(rule: DiscordRule | null): string {
         :state="notifyRolesState"
         :empty-text="t('dashboard.discord.roles.empty')"
         :error-text="t('dashboard.discord.roles.error')"
+        :error="notifyRolesQuery.error.value"
         @retry="notifyRolesQuery.refetch()"
       >
         <template #actions>
@@ -313,6 +316,7 @@ function ruleSummary(rule: DiscordRule | null): string {
         :state="liveRoleState"
         :error-text="t('dashboard.discord.liveRole.error')"
         pad
+        :error="liveRoleQuery.error.value"
         @retry="liveRoleQuery.refetch()"
       >
         <LiveRolePanel

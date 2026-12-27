@@ -141,6 +141,7 @@ async function send(form: TrustDraft): Promise<void> {
         pad
         :state="state"
         :error-text="$t('dashboard.settings.trustPolicy.loadError')"
+        :error="policy.error.value"
         @retry="policy.refetch()"
       />
       <ReadOnlyScope v-else-if="draft" :read-only="!canManage">

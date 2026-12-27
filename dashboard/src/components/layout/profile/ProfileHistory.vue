@@ -84,6 +84,7 @@ function byline(entry: ModerationHistoryEntry): string {
     :state="state"
     :empty-text="emptyText"
     :error-text="$t('profile.history.error')"
+    :error="history.error.value"
     @retry="history.refetch()"
   >
     <ul class="grid gap-3 text-sm">

@@ -232,6 +232,7 @@ async function useDefault(): Promise<void> {
     :title="eventName(row.eventType)"
     :state="panelState"
     :error-text="$t('dashboard.eventResponses.editor.error')"
+    :error="response.error.value"
     @retry="response.refetch()"
   >
     <template #actions>

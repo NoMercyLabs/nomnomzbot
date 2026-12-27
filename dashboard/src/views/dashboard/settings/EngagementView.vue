@@ -187,6 +187,7 @@ async function send(form: EngagementConfig): Promise<void> {
     :description="$t('dashboard.settings.engagement.description')"
     :state="state"
     :error-text="$t('dashboard.settings.engagement.error')"
+    :error="config.error.value"
     @retry="config.refetch()"
   >
     <form id="engagement-form" class="grid gap-6" @submit.prevent="submit">

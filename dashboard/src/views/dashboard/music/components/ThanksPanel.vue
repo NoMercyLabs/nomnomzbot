@@ -58,6 +58,7 @@ function songs(count: number | string): number {
     pad
     :empty-text="$t('dashboard.music.thanks.empty')"
     :error-text="$t('dashboard.music.thanks.error')"
+    :error="query.error.value"
     @retry="query.refetch()"
   >
     <ul class="flex flex-col gap-3">

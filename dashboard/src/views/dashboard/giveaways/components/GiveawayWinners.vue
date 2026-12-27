@@ -99,6 +99,7 @@ function confirmRedraw(): void {
     :state="state"
     :empty-text="$t('dashboard.giveaways.winnersEmpty')"
     :error-text="$t('dashboard.giveaways.winnersError')"
+    :error="winners.error.value"
     @retry="winners.refetch()"
   >
     <RowGroup>

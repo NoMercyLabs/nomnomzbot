@@ -83,6 +83,7 @@ const groups = computed(() => {
     :state="state"
     :empty-text="$t('profile.chat.empty')"
     :error-text="$t('profile.chat.error')"
+    :error="chat.error.value"
     @retry="chat.refetch()"
   >
     <div data-profile-chat-lines :aria-label="$t('profile.chat.title')" class="grid gap-4">

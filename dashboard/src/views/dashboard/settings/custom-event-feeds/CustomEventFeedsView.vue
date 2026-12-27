@@ -123,6 +123,7 @@ function removeFeed(feed: EventFeed, close: () => void): void {
       :is-off="(feed) => !feed.isEnabled && can('customdata:write')"
       :can-create="can('customdata:write')"
       @create="createOpen = true"
+      :error="feeds.error.value"
       @retry="feeds.refetch()"
     >
       <template #end="{ row }">

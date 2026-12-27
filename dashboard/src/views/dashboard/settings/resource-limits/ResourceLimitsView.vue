@@ -120,6 +120,7 @@ function yesNo(value: boolean | undefined): string {
         :description="$t('dashboard.settings.resourceLimits.plan.description')"
         :state="planState"
         :error-text="$t('dashboard.settings.resourceLimits.plan.error')"
+        :error="plan.error.value"
         @retry="plan.refetch()"
       >
         <dl v-if="plan.data.value" class="grid gap-2 text-sm">
@@ -158,6 +159,7 @@ function yesNo(value: boolean | undefined): string {
         :state="limitsState"
         :empty-text="$t('dashboard.settings.resourceLimits.limits.empty')"
         :error-text="$t('dashboard.settings.resourceLimits.limits.error')"
+        :error="limits.error.value"
         @retry="limits.refetch()"
       >
         <div class="grid gap-4">
@@ -204,6 +206,7 @@ function yesNo(value: boolean | undefined): string {
         :state="usageState"
         :empty-text="$t('dashboard.settings.resourceLimits.usage.empty')"
         :error-text="$t('dashboard.settings.resourceLimits.usage.error')"
+        :error="usage.error.value"
         @retry="usage.refetch()"
       >
         <RowGroup>

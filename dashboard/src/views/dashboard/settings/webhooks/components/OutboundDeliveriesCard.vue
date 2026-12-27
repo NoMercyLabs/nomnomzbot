@@ -74,6 +74,7 @@ async function again(deliveryId: number | string): Promise<void> {
     :state="state"
     :empty-text="$t('dashboard.settings.webhooks.deliveries.empty')"
     :error-text="$t('dashboard.settings.webhooks.deliveries.loadFailed')"
+    :error="deliveries.error.value"
     @retry="deliveries.refetch()"
   >
     <RowGroup>

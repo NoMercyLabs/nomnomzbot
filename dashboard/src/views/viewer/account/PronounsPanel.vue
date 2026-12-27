@@ -66,6 +66,7 @@ function pickAlt(value: AcceptableValue): void {
     :state="state"
     :error-text="$t('viewer.account.pronouns.error')"
     data-viewer-pronouns
+    :error="catalog.error.value ?? mine.error.value"
     @retry="retry"
   >
     <div class="grid gap-4 sm:grid-cols-2">
