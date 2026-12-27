@@ -129,6 +129,9 @@ public sealed class TwitchChatApi(
     private async Task<Result> RequireWelcomeAsync(Guid broadcasterId, CancellationToken ct)
     {
         BotChannelAccess access = await channelAccess.ReadAsync(broadcasterId, ct);
+        if (access.HasLeft)
+            return Result.Failure("The bot left this channel.", TwitchErrorCodes.Forbidden);
+
         return access.IsBotSilenced switch
         {
             true => Result.Failure(

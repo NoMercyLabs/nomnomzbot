@@ -11,6 +11,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
@@ -19,6 +20,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Chat;
 
@@ -233,8 +235,11 @@ public sealed class ModeratorChatCoordinator : IModeratorChatReaders
             return;
         }
 
-        // A channel the bot already serves is read by the bot itself.
-        if (tenant.Value.IsOnboarded)
+        // A channel the bot already serves is read by the bot itself, and one it left is read by nobody.
+        bool hasLeft =
+            services.GetService<IApplicationDbContext>() is { } db
+            && await ChannelOpenness.HasLeftAsync(db, Guid.Parse(tenant.Value.Id), ct);
+        if (tenant.Value.IsOnboarded || hasLeft)
         {
             ClearTenantFailed(channelId);
             return;

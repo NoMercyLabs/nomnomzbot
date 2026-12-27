@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands.Builtins;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Platform;
 
@@ -241,7 +242,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
     public IReadOnlyCollection<ChannelContext> GetAll() => _channels.Values.ToList().AsReadOnly();
 
     public IReadOnlyCollection<ChannelContext> GetLiveChannels() =>
-        _channels.Values.Where(c => c.IsLive).ToList().AsReadOnly();
+        _channels.Values.Where(c => c is { IsLive: true, HasLeft: false }).ToList().AsReadOnly();
 
     public void TouchMusicDemand(Guid broadcasterId, string connectionId)
     {
@@ -756,6 +757,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
             settings?.ViewerVeteranFrom ?? ViewerActivitySteps.DefaultVeteranFrom;
         ctx.Timezone = settings?.Timezone;
         ctx.Language = settings?.Language;
+        ctx.HasLeft = await ChannelOpenness.HasLeftAsync(db, ctx.BroadcasterId, ct);
     }
 
     private void RunEviction(object? state)

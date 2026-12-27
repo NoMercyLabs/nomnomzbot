@@ -26,6 +26,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Events;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Stream;
 
 namespace NomNomzBot.Infrastructure.Chat.YouTube;
@@ -162,6 +163,15 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
             .Select(c => c.BroadcasterId!.Value)
             .Distinct()
             .ToListAsync(ct);
+
+        // A channel the bot left is dropped like a disconnected one. A query of its own: it ignores the query
+        // filters, and that would reach the connections above too.
+        List<Guid> left = await ChannelOpenness
+            .LeftChannels(db)
+            .Where(c => connected.Contains(c.Id))
+            .Select(c => c.Id)
+            .ToListAsync(ct);
+        connected.RemoveAll(left.Contains);
 
         foreach (Guid gone in _states.Keys.Where(id => !connected.Contains(id)).ToList())
         {

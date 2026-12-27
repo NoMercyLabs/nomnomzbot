@@ -237,7 +237,7 @@ public sealed class ChatPlatformRouter
     }
 
     /// <summary>
-    /// Second guard behind the event bus: the bot never speaks in a closed channel (broadcaster not onboarded;
+    /// Second guard behind the event bus: the bot never speaks in a closed channel (not onboarded, or left;
     /// see <see cref="ChannelOpenness"/>), timer, pipeline or dashboard send included. Every bot message and reply funnels through the two
     /// <c>Send*ViaAsync</c> methods, so this is the one place that enforces it on the send side. The same place
     /// keeps the bot quiet on Twitch while the channel banned or disconnected it: Twitch refuses every line.
@@ -252,7 +252,7 @@ public sealed class ChatPlatformRouter
         if (await ChannelOpenness.IsClosedAsync(_db, broadcasterId, ct))
         {
             _logger.LogWarning(
-                "Channel {BroadcasterId} is not onboarded - the bot's chat send was refused",
+                "Channel {BroadcasterId} is not onboarded or the bot left it - the chat send was refused",
                 broadcasterId
             );
             return true;

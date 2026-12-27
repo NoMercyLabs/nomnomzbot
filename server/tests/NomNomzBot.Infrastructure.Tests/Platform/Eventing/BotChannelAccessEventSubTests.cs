@@ -46,6 +46,33 @@ public sealed class BotChannelAccessEventSubTests
     private readonly FakeTimeProvider _clock = new(DateTimeOffset.UtcNow);
 
     [Fact]
+    public async Task A_channel_the_bot_left_gets_no_topic_back_until_the_bot_returns()
+    {
+        RecordingEventSubTransport transport = new();
+        (TwitchEventSubHostedService service, EventSubTestDbContext db) = await SignedOutAsync(
+            transport
+        );
+        TwitchEventSubReconnectTests.SeedConnection(db, _otherChannel, Scopes);
+        TwitchEventSubReconnectTests.SeedChannel(db, _otherChannel, AuthEnums.BotChoice.Shared);
+        await db.SaveChangesAsync();
+        Domain.Identity.Entities.Channel left = await db.Channels.SingleAsync(c =>
+            c.Id == _otherChannel
+        );
+        left.Enabled = false;
+        await db.SaveChangesAsync();
+
+        await service.EnsureSubscribedAsync(_otherChannel, Topics);
+
+        transport.CreatedRequests.Should().BeEmpty();
+
+        left.Enabled = true;
+        await db.SaveChangesAsync();
+        await service.EnsureSubscribedAsync(_otherChannel, Topics);
+
+        transport.CreatedRequests.Should().NotBeEmpty();
+    }
+
+    [Fact]
     public async Task A_signed_out_channel_opens_no_session_over_many_rounds()
     {
         RecordingEventSubTransport transport = new();

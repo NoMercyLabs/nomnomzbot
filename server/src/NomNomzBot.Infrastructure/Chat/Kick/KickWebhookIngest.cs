@@ -759,9 +759,13 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
     private async Task<Guid> ResolveTenantIdAsync(long broadcasterKickId, CancellationToken ct)
     {
         string externalChannelId = KickId(broadcasterKickId);
+        // Kick keeps delivering after a leave, so a channel the bot left is dropped here. Only its live status,
+        // which goes through ResolveTenantAsync, stays true.
         Guid tenantId = await _db
             .Channels.Where(c =>
-                c.Provider == AuthEnums.Platform.Kick && c.ExternalChannelId == externalChannelId
+                c.Provider == AuthEnums.Platform.Kick
+                && c.ExternalChannelId == externalChannelId
+                && c.Enabled
             )
             .Select(c => c.Id)
             .FirstOrDefaultAsync(ct);

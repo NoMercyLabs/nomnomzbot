@@ -90,23 +90,11 @@ public class ChannelService : IChannelService
         if (channel is null)
             return Errors.ChannelNotFound(broadcasterId);
 
-        channel.Enabled = true;
-        channel.BotJoinedAt = _timeProvider.GetUtcNow().UtcDateTime;
-
-        await _db.SaveChangesAsync(cancellationToken);
-
-        // Take effect now, not on BotLifecycleService's next 5-minute reconcile tick — EnsureSubscribedAsync
-        // is idempotent so it is safe even if the periodic reconcile also picks this channel up.
-        await _eventSub.EnsureSubscribedAsync(
-            broadcasterGuid,
-            BotLifecycleService.ChannelEventTypes,
-            cancellationToken
-        );
+        await SetPresenceAsync(channel, isPresent: true, cancellationToken);
 
         // Know on join whether the bot can moderate here, instead of after the next sweep. A failed read is
         // inconclusive and only leaves the status as it was, so it never fails the join.
         await _botModeratorStatus.ReconcileAsync(broadcasterGuid, cancellationToken);
-        await AnnouncePresenceAsync(broadcasterGuid, "joined", cancellationToken);
 
         // Opt-in, default OFF (house rule: opt-in/default-deny) — announce the bot's own connect. Distinct
         // from the operator-configured "stream.online" event response (that fires on the STREAM going live);
@@ -152,16 +140,64 @@ public class ChannelService : IChannelService
         if (channel is null)
             return Errors.ChannelNotFound(broadcasterId);
 
-        channel.Enabled = false;
-
-        await _db.SaveChangesAsync(cancellationToken);
-
-        // Take effect now, not on BotLifecycleService's next 5-minute reconcile tick.
-        await _eventSub.UnsubscribeAllAsync(broadcasterGuid, cancellationToken);
-        await AnnouncePresenceAsync(broadcasterGuid, "left", cancellationToken);
+        await SetPresenceAsync(channel, isPresent: false, cancellationToken);
 
         return Result.Success();
     }
+
+    /// <summary>
+    /// Brings the bot into, or takes it out of, every platform of the streamer at once: the platforms are one
+    /// channel to them. Saves first, because every gate reads the saved state, then acts at once instead of on
+    /// <see cref="BotLifecycleService"/>'s next tick.
+    /// </summary>
+    private async Task SetPresenceAsync(
+        Channel channel,
+        bool isPresent,
+        CancellationToken cancellationToken
+    )
+    {
+        // Past the filter: the request's tenant is one platform, and the others would stay hidden.
+        List<Channel> platforms = await _db
+            .Channels.IgnoreQueryFilters()
+            .Where(c => c.OwnerUserId == channel.OwnerUserId && c.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+
+        DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
+        foreach (Channel platform in platforms)
+        {
+            platform.Enabled = isPresent;
+            if (isPresent)
+                platform.BotJoinedAt = now;
+        }
+        await _db.SaveChangesAsync(cancellationToken);
+
+        foreach (Channel platform in platforms)
+        {
+            await _registry.InvalidateSettingsAsync(platform.Id, cancellationToken);
+            if (platform.Provider == AuthEnums.Platform.Twitch)
+                await SetEventSubPresenceAsync(platform.Id, isPresent, cancellationToken);
+            await AnnouncePresenceAsync(
+                platform.Id,
+                isPresent ? "joined" : "left",
+                cancellationToken
+            );
+        }
+    }
+
+    private Task<Result> SetEventSubPresenceAsync(
+        Guid channelId,
+        bool isPresent,
+        CancellationToken cancellationToken
+    ) =>
+        isPresent switch
+        {
+            true => _eventSub.EnsureSubscribedAsync(
+                channelId,
+                BotLifecycleService.ChannelEventTypes,
+                cancellationToken
+            ),
+            false => _eventSub.UnsubscribeAllAsync(channelId, cancellationToken),
+        };
 
     public async Task<Result<ChannelDto>> GetAsync(
         string broadcasterId,
@@ -626,9 +662,6 @@ public class ChannelService : IChannelService
                 request.BotLinePrefix.Length == 0 ? null : request.BotLinePrefix;
         if (request.Locale is not null)
             channel.Language = request.Locale;
-        bool? autoJoinChangedTo = null;
-        if (request.AutoJoin.HasValue && request.AutoJoin.Value != channel.Enabled)
-            autoJoinChangedTo = channel.Enabled = request.AutoJoin.Value;
         if (request.Timezone is not null)
             channel.User.Timezone = request.Timezone.Length == 0 ? null : request.Timezone;
         if (request.KeepActiveWhileOffline.HasValue)
@@ -640,19 +673,14 @@ public class ChannelService : IChannelService
         if (request.ViewerVeteranFrom.HasValue)
             channel.ViewerVeteranFrom = request.ViewerVeteranFrom.Value;
 
-        await _db.SaveChangesAsync(cancellationToken);
-        await _registry.InvalidateSettingsAsync(broadcasterGuid, cancellationToken);
-
-        // Take effect now, not on BotLifecycleService's next 5-minute reconcile tick — the dashboard's
-        // auto-join toggle must actually connect/disconnect the channel's EventSub presence immediately.
-        if (autoJoinChangedTo == true)
-            await _eventSub.EnsureSubscribedAsync(
-                broadcasterGuid,
-                BotLifecycleService.ChannelEventTypes,
-                cancellationToken
-            );
-        else if (autoJoinChangedTo == false)
-            await _eventSub.UnsubscribeAllAsync(broadcasterGuid, cancellationToken);
+        // The auto-join switch is a join or a leave; both save every change above and reload the registry too.
+        if (request.AutoJoin is { } isPresent && isPresent != channel.Enabled)
+            await SetPresenceAsync(channel, isPresent, cancellationToken);
+        else
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+            await _registry.InvalidateSettingsAsync(broadcasterGuid, cancellationToken);
+        }
 
         await _eventBus.PublishAsync(
             new ChannelConfigChangedEvent
@@ -1071,7 +1099,7 @@ public class ChannelService : IChannelService
             c.Title,
             c.GameName,
             null,
-            c.BotJoinedAt,
+            c.Enabled ? c.BotJoinedAt : null,
             "free",
             c.Language,
             c.CreatedAt

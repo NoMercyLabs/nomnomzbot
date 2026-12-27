@@ -192,6 +192,18 @@ public sealed class KickOwnLineTests : IDisposable
     }
 
     [Fact]
+    public async Task A_line_in_a_channel_the_bot_left_is_not_read()
+    {
+        Channel channel = _db.Channels.IgnoreQueryFilters().Single(row => row.Id == Kick);
+        channel.Enabled = false;
+        await _db.SaveChangesAsync();
+
+        await WebhookAsync("typed-line", Streamer);
+
+        _bus.Published.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task The_same_text_typed_while_the_bot_sends_is_a_command_once_the_answer_is_there()
     {
         TaskCompletionSource<Result<string>> answer = new();

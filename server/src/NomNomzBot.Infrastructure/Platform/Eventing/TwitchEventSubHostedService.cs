@@ -1307,6 +1307,12 @@ public sealed class TwitchEventSubHostedService
             }
         }
 
+        // An event that was still under way when the bot left, or a subscription Twitch did not drop.
+        IApplicationDbContext db =
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        if (await ChannelOpenness.HasLeftAsync(db, tenant.Value, ct))
+            return;
+
         if (tenant.Value != Guid.Empty)
             _lastEventAtByTenant[tenant.Value] = _clock.GetUtcNow();
 
@@ -1421,6 +1427,16 @@ public sealed class TwitchEventSubHostedService
         CancellationToken ct = default
     )
     {
+        // A channel the bot left wants no topics, so nothing is missing: a token refresh or a restart must not
+        // bring the bot back.
+        await using (AsyncServiceScope scope = _scopeFactory.CreateAsyncScope())
+        {
+            IApplicationDbContext db =
+                scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            if (await ChannelOpenness.HasLeftAsync(db, broadcasterId, ct))
+                return Result.Success();
+        }
+
         // Subscribe cost-0 topics (chat + the chat-read set) first — they never hit the WebSocket cost cap,
         // so chat lands even when the cost-1 topics have exhausted it, and ahead of the general Helix rate burn.
         IEnumerable<string> ordered = eventTypes.OrderByDescending(
@@ -1550,6 +1566,13 @@ public sealed class TwitchEventSubHostedService
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         ITwitchIdentityResolver resolver =
             scope.ServiceProvider.GetRequiredService<ITwitchIdentityResolver>();
+
+        // Asked per topic as well: a leave can land halfway through a subscribe round of ~74 topics.
+        if (await ChannelOpenness.HasLeftAsync(db, broadcasterId, ct))
+            return Result.Failure<EventSubSubscriptionDto>(
+                "The bot left this channel.",
+                TwitchErrorCodes.Forbidden
+            );
 
         // Guid.Empty is the PLATFORM tenant — a topic owned by the bot identity itself (user.whisper.message:
         // one inbox, one subscription, every channel). It has no Twitch channel id; its condition slot is
