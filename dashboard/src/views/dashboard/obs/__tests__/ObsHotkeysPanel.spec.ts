@@ -104,6 +104,32 @@ describe('ObsHotkeysPanel', () => {
     ]);
   });
 
+  it('sends a hotkey that stops the stream only after the person confirms', async () => {
+    mockNames.splice(0, mockNames.length, 'OBSBasic.StopStreaming');
+
+    mounted = mount(ObsHotkeysPanel, {
+      attachTo: document.body,
+      global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }], i18n] },
+      props: { offline: false },
+    });
+
+    await flushPromises();
+    await mounted.find('[data-obs-hotkey="OBSBasic.StopStreaming"]').trigger('click');
+    await flushPromises();
+
+    expect(posts).toEqual([]);
+
+    document.querySelector<HTMLButtonElement>('[data-confirm-action]')!.click();
+    await flushPromises();
+
+    expect(posts).toEqual([
+      {
+        path: '/api/v{version}/channels/{channelId}/obs/hotkeys/trigger',
+        body: { hotkeyName: 'OBSBasic.StopStreaming' },
+      },
+    ]);
+  });
+
   it('groups hotkeys by purpose, hides ones that name no source behind Other, and searches', async () => {
     mockNames.splice(
       0,

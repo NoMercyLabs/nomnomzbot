@@ -61,7 +61,13 @@
         "load": "Model laden",
         "hotkey": "Sneltoets",
         "pickHotkey": "Kies een sneltoets",
-        "trigger": "Activeren"
+        "trigger": "Activeren",
+        "fired": "“{name}” is naar VTube Studio gestuurd.",
+        "stopStream": {
+          "title": "De stream stoppen?",
+          "description": "De naam van de sneltoets “{name}” zegt dat hij de stream stopt.",
+          "action": "Sneltoets activeren"
+        }
       },
       "expressions": {
         "title": "Uitdrukkingen",

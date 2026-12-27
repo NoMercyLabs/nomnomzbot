@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { namesStopStream } from '@/lib/stopStreamName';
+
 // OBS reports hotkeys by internal name. This maps the ones OBS ships to a words key under dashboard.obs.hotkeys.names.
 const KNOWN = {
   'OBSBasic.StartStreaming': 'startStreaming',
@@ -167,6 +169,16 @@ export function describeObsHotkey(name: string) {
     text: sentence(name.replace(/^(OBSBasic|libobs)\./, '')),
     group: 'more',
   } as const satisfies ObsHotkeyLabel;
+}
+
+// The two hotkeys OBS ships that stop the stream, and a plugin hotkey whose name says it does.
+export function obsHotkeyEndsStream(name: string): boolean {
+  const described = describeObsHotkey(name);
+
+  if (described.kind === 'readable')
+    return namesStopStream(described.text);
+
+  return described.key === 'stopStreaming' || described.key === 'forceStopStreaming';
 }
 
 // Each name once (OBS lists one per source), sorted into groups in the page's order; empty groups left out.

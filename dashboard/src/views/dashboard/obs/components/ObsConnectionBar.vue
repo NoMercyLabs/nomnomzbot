@@ -12,7 +12,6 @@
 // The OBS link on one line at the top of the page: the saved connection and the browser-source bridge,
 // each a dot (green works, orange needs a look, red failed, gray off) with the reason, and Edit connection.
 import { computed, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
 
 import type { ObsBridgeStatus, ObsConnection } from '@/api/obs';
 import { useObsSaveConnection } from '@/api/obsControl';
@@ -25,26 +24,34 @@ import Settings from '~icons/nnz/settings';
 
 import DirectAddressNotice from './DirectAddressNotice.vue';
 import ObsConnectionForm from './ObsConnectionForm.vue';
+import ObsLinkFacts from './ObsLinkFacts.vue';
 import ObsSetupGuide from './ObsSetupGuide.vue';
 import { addressRefused, bridgeHealth, connectionHealth, type Health } from '../obsHealth';
 import { toastObsError } from '../obsToast';
 
-const props = defineProps<{
-  connection: ObsConnection | null | undefined;
-  bridge: ObsBridgeStatus | null | undefined;
-  unreachable: boolean;
-  panelState: PanelState;
-}>();
+const props = withDefaults(
+  defineProps<{
+    connection: ObsConnection | null | undefined;
+    bridge: ObsBridgeStatus | null | undefined;
+    unreachable: boolean;
+    panelState: PanelState;
+    staleSince?: number | null;
+  }>(),
+  { staleSince: null },
+);
 
 defineEmits<{ retry: [] }>();
 
-const { t } = useI18n();
 const { can } = useCan();
 
 const editing = ref<boolean>(false);
 
 const link = computed<Health>(() => connectionHealth(props.connection, props.unreachable));
 const bridgeRow = computed<Health>(() => bridgeHealth(props.connection, props.bridge));
+
+// A failed read with nothing to show is an error; with an earlier answer the facts stay and say their age.
+const unread = computed<boolean>(() => props.panelState === 'error' && !props.connection);
+const readable = computed<boolean>(() => !unread.value && props.panelState !== 'loading');
 
 // While OBS is not linked, linking it is the one thing to do on the page, so the button leads.
 const linked = computed<boolean>(() => props.connection?.isEnabled === true);
@@ -69,10 +76,6 @@ const linkMeta = computed<string | undefined>(() => {
     : host;
 });
 
-const bridgeDetail = computed<string>(() =>
-  t(`dashboard.obs.${bridgeRow.value.reason}`, { count: Number(props.bridge?.instanceCount ?? 0) }),
-);
-
 // Only the way the bot connects changes: the address, the password and the event kinds stay stored.
 function moveToBridge(): void {
   if (!props.connection) return;
@@ -94,7 +97,7 @@ function moveToBridge(): void {
     :aria-label="$t('dashboard.obs.connection.title')"
     class="flex min-h-12 flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-border bg-card px-3 py-2"
   >
-    <template v-if="panelState === 'error'">
+    <template v-if="unread">
       <p class="text-sm text-muted-foreground">{{ $t('dashboard.obs.connection.loadError') }}</p>
       <Button
         class="ms-auto"
@@ -107,21 +110,28 @@ function moveToBridge(): void {
     </template>
     <Skeleton v-else-if="panelState === 'loading'" class="h-5 w-72" />
     <template v-else>
-      <p class="flex min-w-0 items-center gap-2 text-sm">
-        <span data-obs-dot="connection" class="dot" :class="link.dot" aria-hidden="true" />
-        <span class="font-medium">{{ $t('dashboard.obs.connection.obs') }}</span>
-        <span class="text-muted-foreground">{{ $t(`dashboard.obs.${link.reason}`) }}</span>
-        <span v-if="linkMeta" data-obs-link-meta class="truncate text-muted-foreground tabular-nums">{{ linkMeta }}</span>
-      </p>
-      <p class="flex min-w-0 items-center gap-2 text-sm">
-        <span data-obs-dot="bridge" class="dot" :class="bridgeRow.dot" aria-hidden="true" />
-        <span class="font-medium">{{ $t('dashboard.obs.bridge.title') }}</span>
-        <span class="text-muted-foreground">{{ bridgeDetail }}</span>
-      </p>
+      <ObsLinkFacts
+        :link="link"
+        :link-meta="linkMeta"
+        :bridge="bridgeRow"
+        :bridge-count="Number(bridge?.instanceCount ?? 0)"
+        :stale-since="staleSince"
+      />
+      <Button
+        v-if="staleSince !== null"
+        class="ms-auto"
+        variant="outline"
+        size="sm"
+        @click="$emit('retry')"
+      >
+        {{ $t('common.panel.retry') }}
+      </Button>
       <Button
         v-if="can('obs:config:write')"
         data-obs-edit-connection
-        class="ms-auto"
+        :class="staleSince === null
+          ? 'ms-auto'
+          : ''"
         size="sm"
         :variant="linked
           ? 'outline'
@@ -136,7 +146,7 @@ function moveToBridge(): void {
     </template>
   </section>
   <DirectAddressNotice
-    v-if="refused && panelState !== 'error' && panelState !== 'loading'"
+    v-if="refused && readable"
     app="OBS"
     :address="linkMeta ?? ''"
     :pending="save.isPending.value"
@@ -144,7 +154,7 @@ function moveToBridge(): void {
     @bridge="moveToBridge"
   />
   <ObsSetupGuide
-    v-else-if="connection && panelState !== 'error' && panelState !== 'loading'"
+    v-else-if="connection && readable"
     :connection="connection"
     :unreachable="unreachable"
     @retest="$emit('retry')"

@@ -32,7 +32,7 @@ import {
 } from '@/api/integrations';
 import { streamPlatforms } from '@/api/vocabulary';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
-import ConnectionRow from '@/components/layout/ConnectionRow.vue';
+import ConnectionRow, { type ConnectionState } from '@/components/layout/ConnectionRow.vue';
 import { connectionReasonKey, connectionState, isInUse } from '@/components/layout/connectionState';
 import ProviderMark from '@/components/layout/ProviderMark.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -49,6 +49,8 @@ import { useListSortControl } from '@/composables/useListSort';
 import ListSort from '@/components/layout/ListSort.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
+import ObsLinkFacts from '@/views/dashboard/obs/components/ObsLinkFacts.vue';
+import { useObsLink } from '@/views/dashboard/obs/useObsLink';
 
 import { blastLines } from '../../scripts/components/blastLines';
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
@@ -81,6 +83,47 @@ const askingOpen = ref(false);
 const twitchOpen = ref(false);
 
 const rows = computed(() => integrations.data.value ?? []);
+
+// A linked OBS tells the same two facts here as on its own page.
+const obsChannelId = computed<string | null>(() =>
+  rows.value.some((row) => row.id === 'obs' && isInUse(row))
+    ? channelId.value
+    : null,
+);
+const {
+  summary: obsSummary,
+  pending: obsPending,
+  link: obsLink,
+  bridgeFact: obsBridge,
+  bridgeCount: obsBridgeCount,
+  staleSince: obsStaleSince,
+} = useObsLink(obsChannelId);
+
+function showsObsFacts(row: ChannelIntegration): boolean {
+  return row.id === 'obs' && isInUse(row) && !obsPending.value && Boolean(obsSummary.value);
+}
+
+function stateOf(row: ChannelIntegration): ConnectionState {
+  if (showsObsFacts(row) && (obsLink.value.dot === 'warn' || obsLink.value.dot === 'bad'))
+    return 'attention';
+
+  return connectionState(row);
+}
+
+function offersLine(row: ChannelIntegration): string {
+  return can('integration:write')
+    ? offersOf(row)
+    : '';
+}
+
+function keepsLastPlatform(row: ChannelIntegration): boolean {
+  return can('integration:write') && isLastPlatform(row);
+}
+
+function hasDetail(row: ChannelIntegration): boolean {
+  return showsObsFacts(row) || offersLine(row) !== '' || keepsLastPlatform(row);
+}
+
 const twitchInUse = computed(() => rows.value.some((row) => row.id === 'twitch' && isInUse(row)));
 
 // In use first, then the ones to add; inside a group the chosen sort applies.
@@ -390,18 +433,30 @@ async function confirmRevokeAll(): Promise<void> {
               :data-integration="row.id"
               :provider="row.id"
               :name="row.name"
-              :state="connectionState(row)"
+              :state="stateOf(row)"
               :label="reasonOf(row)"
               :detail="lineOf(row)"
             >
               <template #leading>
                 <ProviderMark :provider="row.id" />
               </template>
-              <template v-if="can('integration:write') && (offersOf(row) || isLastPlatform(row))" #detail>
-                <p v-if="offersOf(row)" data-slot="offers" class="m-0 text-sm text-muted-foreground">
-                  {{ $t('dashboard.settings.integrations.offers', { list: offersOf(row) }) }}
+              <template v-if="hasDetail(row)" #detail>
+                <div
+                  v-if="showsObsFacts(row)"
+                  data-slot="obs-facts"
+                  class="flex flex-wrap gap-x-5 gap-y-1"
+                >
+                  <ObsLinkFacts
+                    :link="obsLink"
+                    :bridge="obsBridge"
+                    :bridge-count="obsBridgeCount"
+                    :stale-since="obsStaleSince"
+                  />
+                </div>
+                <p v-if="offersLine(row)" data-slot="offers" class="m-0 text-sm text-muted-foreground">
+                  {{ $t('dashboard.settings.integrations.offers', { list: offersLine(row) }) }}
                 </p>
-                <p v-if="isLastPlatform(row)" data-slot="last-platform" class="m-0 text-sm text-muted-foreground">
+                <p v-if="keepsLastPlatform(row)" data-slot="last-platform" class="m-0 text-sm text-muted-foreground">
                   {{ $t('dashboard.settings.integrations.lastPlatform') }}
                 </p>
               </template>
