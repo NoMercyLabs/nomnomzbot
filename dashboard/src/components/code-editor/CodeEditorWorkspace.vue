@@ -760,7 +760,7 @@ defineExpose({
             <IconAction
               v-if="pane.tool.id === 'project'"
               :label="$t('codeEditor.labels.addFiles')"
-              :disabled="addFiles.adding.value"
+              :loading="addFiles.adding.value"
               data-editor-add-files
               @click="filePicker?.click()"
             >

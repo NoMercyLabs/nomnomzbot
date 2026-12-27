@@ -143,7 +143,8 @@
       "fillIn": "Vul eerst het lege veld in.",
       "listFull": "Deze lijst is vol. Verwijder er eerst één.",
       "copyStep": "Kopieer eerst een stap.",
-      "saveVersion": "Sla eerst een versie van dit script op."
+      "saveVersion": "Sla eerst een versie van dit script op.",
+      "fixData": "Herstel eerst de fout in de gegevens."
     },
     "missingSources": {
       "titleOne": "Er ontbreekt één ding",

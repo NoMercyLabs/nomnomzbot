@@ -135,7 +135,7 @@ async function lookUp(): Promise<void> {
         size="sm"
         data-person-lookup
         class="w-full justify-start px-2"
-        :disabled="lookup.isPending.value"
+        :loading="lookup.isPending.value"
         @click="lookUp"
       >
         <span class="truncate">{{ $t('common.personPicker.lookUp', { login }) }}</span>

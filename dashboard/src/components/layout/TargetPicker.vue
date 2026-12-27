@@ -308,7 +308,8 @@ async function createPipeline(): Promise<void> {
             :aria-label="label || $t('common.targetPicker.label')"
             :aria-invalid="message !== ''"
             :aria-busy="naming === 'loading'"
-            :disabled="disabled || create.isPending.value"
+            :disabled="disabled"
+            :loading="create.isPending.value"
             class="group min-w-0 flex-1 justify-between font-normal"
           >
             <span class="flex min-w-0 items-center gap-2">

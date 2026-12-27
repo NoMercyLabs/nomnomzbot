@@ -94,8 +94,7 @@ const editOpen = ref(false);
         data-profile-standing-change
         type="button"
         variant="outline"
-        :disabled="!canWrite"
-        :title="canWrite ? undefined : $t('profile.botStanding.noWrite')"
+        :disabled-reason="canWrite ? undefined : $t('profile.botStanding.noWrite')"
         @click="editOpen = true"
       >
         {{ $t("profile.botStanding.change") }}

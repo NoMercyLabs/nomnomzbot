@@ -386,7 +386,7 @@ defineExpose({ log: output.add, fire });
     >{{ feedback.message }}</span>
   </DefineResult>
   <DefineSave>
-    <Button :disabled="saving" data-editor-save @click="saveFiles">
+    <Button :loading="saving" data-editor-save @click="saveFiles">
       {{ saving ? $t('codeEditor.labels.compiling') : $t('codeEditor.labels.saveAndCompile') }}
     </Button>
   </DefineSave>

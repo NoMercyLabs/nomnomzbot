@@ -131,7 +131,9 @@ async function commit(): Promise<void> {
       <Button
         data-rename-save
         type="submit"
-        :disabled="saving || checking || checkFailed || draft.trim() === ''"
+        :disabled="checkFailed"
+        :loading="saving || checking"
+        :disabled-reason="draft.trim() === '' ? $t('common.off.fillIn') : undefined"
       >
         {{ $t('common.rename.save') }}
       </Button>

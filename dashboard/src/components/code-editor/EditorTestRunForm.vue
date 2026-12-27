@@ -122,7 +122,7 @@ const takesWords = computed<boolean>(() =>
         <TestEventFields v-model="variables" :trigger="sample" :reads="inputs.variables" />
       </CollapsibleContent>
     </Collapsible>
-    <Button type="submit" variant="secondary" :disabled="running" data-test-run-start>
+    <Button type="submit" variant="secondary" :loading="running" data-test-run-start>
       <PlayIcon aria-hidden="true" />
       {{ running ? $t('codeEditor.labels.running') : $t('codeEditor.labels.runTest') }}
     </Button>

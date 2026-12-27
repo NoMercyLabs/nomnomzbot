@@ -83,8 +83,7 @@ function remove(): void {
       type="button"
       variant="outline"
       size="sm"
-      :disabled="!canWrite"
-      :title="canWrite ? undefined : $t('profile.shoutout.noWrite')"
+      :disabled-reason="canWrite ? undefined : $t('profile.shoutout.noWrite')"
       @click="editOpen = true"
     >
       {{ line ? $t('profile.shoutout.change') : $t('profile.shoutout.add') }}
@@ -95,7 +94,7 @@ function remove(): void {
       type="button"
       variant="destructive"
       size="sm"
-      :disabled="!canWrite"
+      :disabled-reason="canWrite ? undefined : $t('profile.shoutout.noWrite')"
       @click="removeOpen = true"
     >
       {{ $t('profile.shoutout.remove') }}

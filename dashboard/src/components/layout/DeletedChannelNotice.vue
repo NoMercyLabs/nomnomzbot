@@ -59,7 +59,7 @@ const until = computed(() =>
     <Button
       data-restore
       :variant="primary ? 'default' : 'outline'"
-      :disabled="busy"
+      :loading="busy"
       @click="$emit('restore')"
     >
       {{ $t('frame.channel.deleted.restore') }}

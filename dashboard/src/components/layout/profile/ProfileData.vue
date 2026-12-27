@@ -101,7 +101,11 @@ function grantOf(permit: Permit): string {
     : (permit.capabilityActionKey ?? '');
 }
 
+// The permit whose button was pressed, so only that one shows the work.
+const revoking = ref<Permit['id']>();
+
 function revokeOne(permit: Permit): void {
+  revoking.value = permit.id;
   revoke.mutate(
     {
       userId: permit.userId,
@@ -164,6 +168,7 @@ const moreQuotes = computed<number>(
               size="sm"
               :data-permit-revoke="permit.id"
               :disabled="revoke.isPending.value"
+              :loading="revoke.isPending.value && revoking === permit.id"
               @click="revokeOne(permit)"
             >
               {{ $t("profile.data.permitRevoke") }}

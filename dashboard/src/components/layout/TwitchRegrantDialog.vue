@@ -206,16 +206,15 @@ watch(open, (now) => {
           <Button
             v-if="step === 'intro'"
             data-action="regrant-start"
-            :disabled="regrant.isPending.value"
+            :loading="regrant.isPending.value"
             @click="regrant.mutate()"
           >
-            <Spinner v-if="regrant.isPending.value" aria-hidden="true" />
             {{ $t('common.regrantDialog.start') }}
           </Button>
           <Button
             v-else-if="step === 'retry'"
             data-action="regrant-retry"
-            :disabled="regrant.isPending.value"
+            :loading="regrant.isPending.value"
             @click="regrant.mutate()"
           >
             {{ $t('common.regrantDialog.retry') }}

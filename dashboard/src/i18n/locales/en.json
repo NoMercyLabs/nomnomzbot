@@ -143,7 +143,8 @@
       "fillIn": "Fill in the empty field first.",
       "listFull": "This list is full. Remove one first.",
       "copyStep": "Copy a step first.",
-      "saveVersion": "Save a version of this script first."
+      "saveVersion": "Save a version of this script first.",
+      "fixData": "Fix the mistake in the data first."
     },
     "missingSources": {
       "titleOne": "One thing is missing",

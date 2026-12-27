@@ -104,6 +104,7 @@ async function apply(status: SuspiciousStatusKind | null): Promise<void> {
         size="sm"
         :data-suspicious-set="status"
         :disabled="change.isPending.value"
+        :loading="change.isPending.value && change.variables.value?.status === status"
         @click="apply(status)"
       >
         {{ $t(`profile.suspicious.set.${status}`) }}
@@ -115,6 +116,7 @@ async function apply(status: SuspiciousStatusKind | null): Promise<void> {
         size="sm"
         data-suspicious-clear
         :disabled="change.isPending.value"
+        :loading="change.isPending.value && change.variables.value?.status === null"
         @click="apply(null)"
       >
         {{ $t("profile.suspicious.clear") }}

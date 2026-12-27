@@ -28,7 +28,7 @@ defineEmits<{ more: [] }>();
     variant="ghost"
     size="sm"
     class="w-full"
-    :disabled="loading"
+    :loading="loading"
     @click="$emit('more')"
   >
     {{ label ?? (remaining === undefined

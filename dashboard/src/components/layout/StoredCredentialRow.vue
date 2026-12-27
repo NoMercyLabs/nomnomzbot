@@ -136,7 +136,8 @@ function submit(): void {
     :description="dialogDescription"
     :action="saveLabel"
     :pending="pending"
-    :disabled="!complete || removing"
+    :disabled="removing"
+    :disabled-reason="complete ? undefined : $t('common.off.fillIn')"
     :error="error"
     @submit="submit"
   >
@@ -160,7 +161,8 @@ function submit(): void {
         variant="outline"
         size="sm"
         :data-action="removeAction"
-        :disabled="removing || pending"
+        :disabled="pending"
+        :loading="removing"
         @click="emit('remove')"
       >
         {{ removeLabel }}
