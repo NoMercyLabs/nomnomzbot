@@ -76,8 +76,6 @@
   --kit-quiet-text: #b5b5b5;
   --kit-quiet-text-hover: #ffffff;
   --kit-quiet-edge: transparent;
-  --kit-focus: #ff0055;
-  --kit-focus-soft: rgb(255 255 255 / 0.64);
   --kit-danger: #e51a3c;
   --kit-tooltip-border: #3a3a3a;
   --kit-font-button: 'Plus Jakarta Sans Button', 'Plus Jakarta Sans Variable', var(--font);
@@ -248,7 +246,8 @@ html[data-density='touch'] {
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.6 0 0); /* control edge: 3:1 or more on white */
-  --ring: oklch(0.708 0 0);
+  /* shadcn ships 0.708; that is 2.6:1 on white. A focus line needs 3:1, and it must differ from the edge at rest. */
+  --ring: oklch(0.45 0 0);
   --success: oklch(0.627 0.194 142.5);
   /* Warning text and icons: 5.7:1 on white and 5.2:1 on the sidebar (the earlier 0.7 was 2.8:1). */
   --warning: oklch(0.52 0.15 65);

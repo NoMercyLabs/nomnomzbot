@@ -14,13 +14,13 @@
 const withMouse = {
   field: 'flex min-w-0 flex-1 items-end gap-2',
   box: [
-    'dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50',
-    'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
-    'aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 aria-invalid:ring-3',
+    'border-input bg-background aria-invalid:border-destructive',
+    // The focus line and error edge of every control (styles/frame.css).
+    'outline-offset-2 outline-ring focus-visible:outline-2',
     // Four whole lines at most: 4 x 28px, the padding and the border.
-    'focus-visible:ring-3 max-h-30 min-h-9 w-full min-w-0 overflow-y-auto rounded-md border',
-    'bg-transparent py-0.75 ps-2.5 pe-2.5 text-base leading-7 break-words whitespace-pre-wrap',
-    'shadow-xs transition-[color,box-shadow] outline-none md:text-sm',
+    'max-h-30 min-h-9 w-full min-w-0 overflow-y-auto rounded-md border',
+    'py-0.75 ps-2.5 pe-2.5 text-base leading-7 break-words whitespace-pre-wrap',
+    'shadow-xs transition-[color,box-shadow] md:text-sm',
   ].join(' '),
   placeholder: 'inset-s-[calc(--spacing(2.5)+1px)] text-base md:text-sm',
   // The hint line starts where the typed text starts.
@@ -30,9 +30,9 @@ const withMouse = {
 const onTouch = {
   field: [
     'flex min-w-0 basis-full items-end gap-1 rounded-[calc(var(--hit)/2+5px)] border border-input p-1',
-    'dark:bg-input/30 shadow-xs transition-[color,box-shadow] focus-within:border-ring',
-    'focus-within:ring-3 focus-within:ring-ring/50 has-[[aria-invalid=true]]:border-destructive',
-    'has-[[aria-invalid=true]]:ring-destructive/20',
+    'bg-background shadow-xs transition-[color,box-shadow] has-[[aria-invalid=true]]:border-destructive',
+    // No gap: the open emote tray lies 3px above the field.
+    'outline-ring has-[[data-composer]:focus-visible]:outline-2',
   ].join(' '),
   box: [
     // A border, not padding: it stays when long text is scrolled to its end.
