@@ -525,6 +525,7 @@
             "shoutout": "shout, so, promote, give a shoutout",
             "start_poll": "poll, vote, question",
             "end_poll": "poll, stop vote, result, winner",
+            "start_prediction": "prediction, predict, bet, channel points",
             "start_raid": "raid, send viewers",
             "play_sound": "sound effect, sound alert, play audio",
             "play_track_once": "play song, play a song, play music, play track",

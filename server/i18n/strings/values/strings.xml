@@ -3106,6 +3106,9 @@
     <string name="pipelines_field_choices">Choices</string>
     <string name="pipelines_field_points_per_vote">Channel points per extra vote</string>
     <string name="pipelines_field_hide_result">Hide the result</string>
+    <string name="pipelines_block_start_prediction">Start prediction</string>
+    <string name="pipelines_field_outcomes">Outcomes</string>
+    <string name="pipelines_field_window_seconds">Time to predict (seconds)</string>
     <string name="pipelines_block_start_raid">Start raid</string>
     <string name="pipelines_block_wait_until_raid_fires">Wait until raid fires</string>
     <string name="pipelines_block_widget_event">Send widget event</string>
@@ -5946,6 +5949,10 @@
     <string name="pipeline_start_poll_points_per_vote_help">How many channel points an extra vote costs. Leave blank to allow no extra votes.</string>
     <string name="pipeline_end_poll_description">End the running poll now and give its result to the next steps</string>
     <string name="pipeline_end_poll_hide_result_help">Turn on to take the poll off the channel at once. Leave off to show viewers the result.</string>
+    <string name="pipeline_start_prediction_description">Start a Twitch prediction. It stays open until you pick the winner or cancel it, for example with End prediction.</string>
+    <string name="pipeline_start_prediction_title_help">The question of the prediction, at most 45 characters.</string>
+    <string name="pipeline_start_prediction_outcomes_help">Two to ten outcomes, each at most 25 characters. An outcome that stays empty is left out.</string>
+    <string name="pipeline_start_prediction_window_seconds_help">How long viewers can put in points, from 1 to 1800 seconds. Leave blank for 2 minutes.</string>
     <string name="pipeline_start_raid_delay_seconds_help">How many seconds to wait before starting the raid. Leave blank to raid immediately.</string>
     <string name="pipeline_start_raid_raid_window_seconds_help">How many seconds Twitch takes to auto-fire the raid after this step runs. Twitch doesn't publish this number, so if a countdown timed against it lands early or late, adjust it here. No code change is needed. Leave blank for the default.</string>
     <string name="pipeline_start_raid_target_help">The channel to raid.</string>

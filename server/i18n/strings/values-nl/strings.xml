@@ -3101,6 +3101,9 @@
     <string name="pipelines_field_choices">Keuzes</string>
     <string name="pipelines_field_points_per_vote">Kanaalpunten per extra stem</string>
     <string name="pipelines_field_hide_result">Uitslag verbergen</string>
+    <string name="pipelines_block_start_prediction">Voorspelling starten</string>
+    <string name="pipelines_field_outcomes">Uitkomsten</string>
+    <string name="pipelines_field_window_seconds">Tijd om te voorspellen (seconden)</string>
     <string name="pipelines_block_start_raid">Raid starten</string>
     <string name="pipelines_block_wait_until_raid_fires">Wachten tot de raid vertrekt</string>
     <string name="pipelines_block_widget_event">Widgetgebeurtenis sturen</string>
@@ -5930,6 +5933,10 @@
     <string name="pipeline_start_poll_points_per_vote_help">Hoeveel kanaalpunten een extra stem kost. Leeg laten om geen extra stemmen toe te staan.</string>
     <string name="pipeline_end_poll_description">Beëindig de lopende poll nu en geef de uitslag aan de volgende stappen</string>
     <string name="pipeline_end_poll_hide_result_help">Zet aan om de poll meteen van het kanaal te halen. Laat uit om kijkers de uitslag te tonen.</string>
+    <string name="pipeline_start_prediction_description">Start een Twitch-voorspelling. Die blijft open tot je de winnaar kiest of annuleert, bijvoorbeeld met Voorspelling beëindigen.</string>
+    <string name="pipeline_start_prediction_title_help">De vraag van de voorspelling, hooguit 45 tekens.</string>
+    <string name="pipeline_start_prediction_outcomes_help">Twee tot tien uitkomsten, elk hooguit 25 tekens. Een uitkomst die leeg blijft, wordt weggelaten.</string>
+    <string name="pipeline_start_prediction_window_seconds_help">Hoe lang kijkers punten kunnen inzetten, van 1 tot 1800 seconden. Leeg laten voor 2 minuten.</string>
     <string name="pipeline_start_raid_delay_seconds_help">Hoeveel seconden wordt gewacht voordat de raid start. Leeg laten om direct te raiden.</string>
     <string name="pipeline_start_raid_raid_window_seconds_help">Hoeveel seconden Twitch nodig heeft om de raid automatisch te starten na deze stap. Twitch publiceert dit getal niet. Als een aftelling die hierop is afgestemd te vroeg of te laat uitkomt, pas het hier aan, zonder codewijziging. Leeg laten voor de standaardwaarde.</string>
     <string name="pipeline_start_raid_target_help">Het kanaal dat wordt geraid.</string>

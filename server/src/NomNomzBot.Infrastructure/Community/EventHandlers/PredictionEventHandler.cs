@@ -115,19 +115,13 @@ public sealed class PredictionEndedHandler
 
     protected override string? GetUserDisplayName(PredictionEndedEvent e) => null;
 
-    protected override Dictionary<string, string> BuildVariables(PredictionEndedEvent e)
-    {
-        PredictionOutcome? winner = e.Outcomes.FirstOrDefault(o => o.Id == e.WinningOutcomeId);
-        return new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["prediction.id"] = e.PredictionId,
-            ["prediction.title"] = e.Title,
-            ["prediction.status"] = e.Status,
-            ["prediction.winner"] = winner?.Title ?? string.Empty,
-            ["prediction.winner.points"] = winner?.ChannelPoints.ToString() ?? "0",
-            ["prediction.winner.users"] = winner?.Users.ToString() ?? "0",
-        };
-    }
+    protected override Dictionary<string, string> BuildVariables(PredictionEndedEvent e) =>
+        PredictionVariables.For(
+            e.PredictionId,
+            e.Title,
+            e.Status,
+            e.Outcomes.FirstOrDefault(outcome => outcome.Id == e.WinningOutcomeId)
+        );
 
     protected override PredictionEndedEvent SampleEvent(DateTimeOffset now) =>
         new()
