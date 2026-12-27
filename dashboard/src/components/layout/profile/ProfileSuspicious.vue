@@ -26,8 +26,9 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { useUndoOffer } from '@/composables/useUndoOffer';
 
-const props = defineProps<{ userId: string }>();
+const props = defineProps<{ userId: string; name: string }>();
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -49,8 +50,27 @@ const statusText = computed<string>(() =>
 const choices = computed<SuspiciousStatusKind[]>(() =>
   SUSPICIOUS_STATUSES.filter((status) => status !== flag.data.value));
 
-function apply(status: SuspiciousStatusKind | null): void {
-  change.mutate({ userId: props.userId, status });
+const undoOffer = useUndoOffer(channelId);
+
+const changedText = (status: SuspiciousStatusKind | null, name: string): string =>
+  t(`profile.suspicious.changed.${status ?? 'none'}`, { name });
+
+async function apply(status: SuspiciousStatusKind | null): Promise<void> {
+  const { userId, name } = props;
+  const before = flag.data.value ?? null;
+
+  try {
+    await change.mutateAsync({ userId, status });
+  } catch {
+    // The save itself put the refusal in the error inbox.
+    return;
+  }
+
+  undoOffer.offer({
+    about: `flag:${userId}`,
+    message: changedText(status, name),
+    undo: () => change.mutate({ userId, status: before }),
+  });
 }
 </script>
 

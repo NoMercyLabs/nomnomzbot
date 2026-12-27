@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The notes the channel's moderators keep on a person, and a box to add one. Reading and writing are two
 // separate rights; without the write right the box shows but is locked, so a note that cannot save is never typed.
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Edit from '~icons/nnz/edit';
 import Trash2 from '~icons/nnz/trash';
@@ -19,6 +19,7 @@ import Trash2 from '~icons/nnz/trash';
 import { useChannelAccess } from '@/api/access';
 import { useAddNote, useDeleteNote, useUserNotes, type UserNote } from '@/api/people';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { Button } from '@/components/ui/button';
@@ -27,7 +28,8 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
-import type { PersonRef } from '@/lib/person';
+import { useSaveFailure } from '@/composables/useSaveFailure';
+import { personKey, type PersonRef } from '@/lib/person';
 import { shortDate } from '@/lib/time';
 
 import PlatformNotKnown from './PlatformNotKnown.vue';
@@ -73,17 +75,39 @@ function byline(note: UserNote): string {
     : line;
 }
 
-function add(): void {
-  if (!content.value) return;
+const { failure, clear, attempt } = useSaveFailure();
 
-  addNote.mutate({
+function emptyBox(): void {
+  draft.value = '';
+  pinned.value = false;
+  clear();
+}
+
+// A note typed about one person never lands on the next one.
+watch(() => personKey(props.who), emptyBox);
+
+// The text stays in the box until the bot has it, so a refused note is not lost.
+async function add(): Promise<void> {
+  if (!content.value || addNote.isPending.value) return;
+
+  const about = personKey(props.who);
+  const note = {
     person: props.who,
     content: content.value,
     pinned: pinned.value,
-  });
+  };
+  const saved = await attempt(() => addNote.mutateAsync(note));
 
-  draft.value = '';
-  pinned.value = false;
+  if (personKey(props.who) !== about) {
+    // Another person is open now; the error inbox holds the refusal.
+    clear();
+
+    return;
+  }
+
+  if (saved) {
+    emptyBox();
+  }
 }
 
 // The note a button acted on; Edit and Delete each open their own dialog for it.
@@ -188,8 +212,12 @@ function confirmDelete(): void {
           class="min-h-16"
           :aria-label="$t('profile.notes.input')"
           :placeholder="$t('profile.notes.input')"
+          :readonly="addNote.isPending.value"
           @keydown.enter.ctrl.prevent="add"
         />
+        <InlineNotice v-if="failure" data-profile-note-error tone="error" compact>
+          {{ failure }}
+        </InlineNotice>
         <div class="flex items-center justify-between gap-2">
           <Field orientation="horizontal" class="w-auto">
             <Checkbox id="profile-note-pin" v-model="pinned" data-profile-note-pin />
@@ -199,7 +227,7 @@ function confirmDelete(): void {
             data-profile-note-add
             type="button"
             size="sm"
-            :disabled="!content || !canWrite"
+            :disabled="!content || !canWrite || addNote.isPending.value"
             @click="add"
           >
             {{ $t('profile.notes.add') }}

@@ -36,6 +36,7 @@ type Call = {
 const calls: Call[] = [];
 let vipWrite: Promise<unknown> | null = null;
 let vipWriteFails = false;
+let noteWriteFails = false;
 
 // Fresh per test: a VIP save changes the stored person, as the server's record would.
 let people: Record<string, Record<string, unknown>> = {};
@@ -630,6 +631,9 @@ vi.mock('@/api/client', () => ({
     POST: vi.fn<(path: string, options?: Options) => Promise<unknown>>(async (path, options) => {
       record(path, options);
 
+      if (path.endsWith('/notes') && noteWriteFails)
+        return { error: { status: 'error' }, response: { ok: false, status: 403 } };
+
       if (path.endsWith('/moderation/suspicious')) {
         const change = options?.body as { targetUserId: string; status: string };
 
@@ -807,6 +811,7 @@ beforeEach(async () => {
   vi.setSystemTime(new Date('2026-10-04T10:00:00Z'));
   vipWrite = null;
   vipWriteFails = false;
+  noteWriteFails = false;
 
   for (const observer of ['ResizeObserver', 'IntersectionObserver']) {
     vi.stubGlobal(
@@ -1633,14 +1638,36 @@ describe('the profile dialog', () => {
     await openUser('u1');
     expect(button('[data-profile-moderator]').textContent).toContain('Remove moderator');
 
-    button('[data-profile-moderator]').click();
-    await settle();
-
-    expect(
+    const removals = (): string[] =>
       calls
         .filter((c) => c.path.endsWith('/moderation/moderators/{userId}'))
-        .map((c) => userIdOf({ params: c.params })),
-    ).toEqual(['u1']);
+        .map((c) => userIdOf({ params: c.params }));
+
+    button('[data-profile-moderator]').click();
+    await settle();
+    expect(removals()).toEqual([]);
+
+    button('[data-confirm-action]').click();
+    await settle();
+    expect(removals()).toEqual(['u1']);
+  });
+
+  it('keeps the text of a refused note in the box and shows why', async () => {
+    noteWriteFails = true;
+    await openPage();
+    await openUser('u1');
+    await openTab('Moderation');
+
+    const box = document.body.querySelector<HTMLTextAreaElement>('[data-profile-note-input]')!;
+
+    box.value = 'Asked about the giveaway rules.';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    button('[data-profile-note-add]').click();
+    await settle();
+
+    expect(box.value).toBe('Asked about the giveaway rules.');
+    expect(document.body.querySelector('[data-profile-note-error]')).not.toBeNull();
   });
 
   // Owner 2026-10-15: "ban timeout and warn are mod actions so why is one of them a link button?"

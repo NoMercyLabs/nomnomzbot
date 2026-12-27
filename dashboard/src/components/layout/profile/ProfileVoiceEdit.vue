@@ -23,6 +23,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useSaveFailure } from '@/composables/useSaveFailure';
 import type { PersonRef } from '@/lib/person';
 import PlaySampleButton from '@/views/dashboard/tts/PlaySampleButton.vue';
 import { localeLabel } from '@/views/dashboard/tts/voiceGroups';
@@ -39,6 +40,7 @@ const open = defineModel<boolean>('open', { required: true });
 const { locale } = useI18n();
 const { channelId } = useCurrentChannel();
 const setVoice = useSetPersonVoice(channelId);
+const { failure, clear, attempt } = useSaveFailure();
 
 const search = ref('');
 const asked = refDebounced(search, SEARCH_DELAY_MS);
@@ -63,6 +65,7 @@ watch(open, (isOpen: boolean) => {
   search.value = '';
   chosen.value = null;
   chosenId.value = props.voiceId;
+  clear();
 });
 
 function pick(voice: TtsVoice | null): void {
@@ -70,13 +73,21 @@ function pick(voice: TtsVoice | null): void {
   chosenId.value = voice?.id ?? null;
 }
 
-function save(): void {
-  if (chosenId.value !== props.voiceId) {
-    setVoice.mutate({ person: props.who, voice: chosen.value });
-  }
+async function save(): Promise<void> {
+  const change = { person: props.who, voice: chosen.value };
+  const unchanged = chosenId.value === props.voiceId;
 
-  open.value = false;
+  if (unchanged || await attempt(() => setVoice.mutateAsync(change))) {
+    open.value = false;
+  }
 }
+
+// A failed or running search is not a miss.
+const noVoice = computed(() =>
+  asked.value.trim() !== '' &&
+  catalog.isSuccess.value &&
+  !catalog.isFetching.value &&
+  voices.value.length === 0);
 </script>
 
 <template>
@@ -86,6 +97,8 @@ function save(): void {
     :title="$t('profile.voice.editTitle', { name })"
     :description="$t('profile.voice.editDescription')"
     :action="$t('profile.voice.save')"
+    :pending="setVoice.isPending.value"
+    :error="failure"
     @submit="save"
   >
     <Input
@@ -134,6 +147,9 @@ function save(): void {
         <template #trailing><PlaySampleButton :voice-id="voice.id" compact /></template>
       </SummaryRow>
     </RowGroup>
+    <p v-if="noVoice" data-profile-voice-none role="status" class="text-sm text-muted-foreground">
+      {{ $t('profile.voice.noMatch', { query: asked.trim() }) }}
+    </p>
     <Button
       v-if="catalog.hasNextPage.value"
       data-profile-voice-more
