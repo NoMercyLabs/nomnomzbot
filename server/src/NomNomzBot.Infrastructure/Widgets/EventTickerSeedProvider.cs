@@ -64,12 +64,19 @@ internal sealed class EventTickerSeedProvider(IApplicationDbContext db) : IWidge
             .ThenByDescending(c => c.Id)
             .ToListAsync(cancellationToken);
         HiddenPeople hidden = await db.HiddenFromOverlaysAsync(broadcasterId, cancellationToken);
+        LockdownHeldTimes held = await LockdownHeldTimes.LoadAsync(
+            db,
+            broadcasterId,
+            cancellationToken
+        );
 
         List<WidgetSeedFrame> newest = [];
         foreach (RenderedAlertCapture capture in captures)
         {
             if (newest.Count == count)
                 break;
+            if (held.Covers(capture.CreatedAt))
+                continue;
             if (RenderedAlertPrivacy.Shown(capture.Payload, hidden) is not { } payload)
                 continue;
             newest.Add(

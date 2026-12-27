@@ -22,4 +22,7 @@ public interface IMusicDuckScheduler
     /// counted after any line already speaking. A percent of 100 or more, or a length of 0, does nothing.
     /// </summary>
     Task DuckAsync(Guid broadcasterId, int percent, int durationMs, CancellationToken ct = default);
+
+    /// <summary>Gives the music its level back now, because the lines it waited for were dropped.</summary>
+    Task ReleaseAsync(Guid broadcasterId);
 }

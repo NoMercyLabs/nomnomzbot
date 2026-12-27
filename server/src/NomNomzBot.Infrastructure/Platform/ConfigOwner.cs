@@ -82,4 +82,14 @@ public static class ConfigOwner
             return [configChannelId];
         return [configChannelId, .. others];
     }
+
+    /// <summary>
+    /// Every channel on the same stream as this one, so on the same overlays. The first is the config owner,
+    /// whose overlays they are.
+    /// </summary>
+    public static async Task<List<Guid>> ChannelsOnStreamAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct
+    ) => await ChannelsRunningAsync(db, await ResolveAsync(db, broadcasterId, ct), ct);
 }

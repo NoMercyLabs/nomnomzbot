@@ -79,6 +79,19 @@ public sealed class MusicDuckScheduler(
             await sink.SendAsync(broadcasterId, new DuckStart(clamped), ct);
     }
 
+    public async Task ReleaseAsync(Guid broadcasterId)
+    {
+        lock (_gate)
+        {
+            if (!_ducks.TryRemove(broadcasterId, out Duck? active))
+                return;
+
+            active.Timer.Dispose();
+        }
+
+        await SendDuckEndAsync(broadcasterId);
+    }
+
     private void EndDuck(Guid broadcasterId)
     {
         lock (_gate)
