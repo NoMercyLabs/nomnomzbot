@@ -9,12 +9,13 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The features of the channel, each with a switch. A feature outside the channel's plan shows why and its switch
-// stays off; one that needs Twitch permissions lists them. The bot flips the switch itself, so the page shows
+// The features of the channel, each with a switch. A feature outside the channel's plan shows why and cannot be
+// switched on; one that needs Twitch permissions lists them. The bot flips the switch itself, so the page shows
 // the state the bot answers with, never a guess.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { tierNameOf, useBillingTiers } from '@/api/billing';
 import { useChannelFeatures, useToggleFeature, type ChannelFeature } from '@/api/features';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -36,6 +37,7 @@ const time = useTime();
 const { channelId } = useCurrentChannel();
 const features = useChannelFeatures(channelId);
 const toggle = useToggleFeature(channelId);
+const tiers = useBillingTiers(channelId);
 
 const error = ref<string | undefined>(undefined);
 const busyKey = ref<string | undefined>(undefined);
@@ -66,8 +68,36 @@ function since(feature: ChannelFeature): string | undefined {
   return t('dashboard.settings.features.since', { date: time.date(feature.enabledAt) });
 }
 
+// The bot sends a reason code and a plan key; a person reads a sentence and the plan's name.
+function lockBadge(feature: ChannelFeature): string {
+  if (feature.entitlementReason !== 'REQUIRES_TIER')
+    return t('dashboard.settings.features.notAvailable');
+
+  return tierNameOf(tiers.data.value, feature.requiredTier) ??
+    t('dashboard.settings.features.upgrade');
+}
+
+function lockReason(feature: ChannelFeature): string {
+  if (feature.entitlementReason === 'DEPLOYMENT')
+    return t('dashboard.settings.features.locked.deployment');
+
+  if (feature.entitlementReason !== 'REQUIRES_TIER')
+    return t('dashboard.settings.features.locked.unavailable');
+
+  const plan = tierNameOf(tiers.data.value, feature.requiredTier);
+
+  return plan === undefined
+    ? t('dashboard.settings.features.locked.higherPlan')
+    : t('dashboard.settings.features.locked.plan', { plan });
+}
+
+// The plan locks only the way on: a feature that is still on can always be switched off.
+function locked(feature: ChannelFeature): boolean {
+  return !feature.entitled && !feature.isEnabled;
+}
+
 async function flip(feature: ChannelFeature): Promise<void> {
-  if (!feature.entitled || busyKey.value !== undefined) return;
+  if (locked(feature) || busyKey.value !== undefined) return;
 
   error.value = undefined;
   busyKey.value = feature.featureKey;
@@ -109,13 +139,13 @@ async function flip(feature: ChannelFeature): Promise<void> {
                 <span class="flex flex-wrap items-center gap-2">
                   <span :id="`feature-${feature.featureKey}`">{{ feature.label }}</span>
                   <Badge v-if="!feature.entitled" variant="outline">
-                    {{ feature.requiredTier ?? $t('dashboard.settings.features.upgrade') }}
+                    {{ lockBadge(feature) }}
                   </Badge>
                 </span>
               </template>
               <template #meta>
-                <span v-if="!feature.entitled && feature.entitlementReason" class="block text-sm">
-                  {{ feature.entitlementReason }}
+                <span v-if="!feature.entitled" class="block text-sm">
+                  {{ lockReason(feature) }}
                 </span>
                 <span v-if="feature.requiredScopes.length > 0" class="block text-sm">
                   {{ scopeLine(feature) }}
@@ -126,7 +156,7 @@ async function flip(feature: ChannelFeature): Promise<void> {
                 <GatedSwitch
                   action="feature:write"
                   :model-value="feature.isEnabled"
-                  :disabled="!feature.entitled || busyKey !== undefined"
+                  :disabled="locked(feature) || busyKey !== undefined"
                   :aria-labelledby="`feature-${feature.featureKey}`"
                   @update:model-value="flip(feature)"
                 />

@@ -95,6 +95,21 @@ function freshAnswers() {
         queueLength: 6,
         songs: [song(1, 'Midnight City'), song(4, 'Strobe')],
       }),
+    '/viewer/me/messages': () =>
+      ok([
+        {
+          id: 'm2',
+          sentAt: '2026-10-14T09:00:00Z',
+          text: 'good night all',
+          deletedByModerator: true,
+        },
+        {
+          id: 'm1',
+          sentAt: '2026-10-13T09:00:00Z',
+          text: 'hello there',
+          deletedByModerator: false,
+        },
+      ]),
   } as const satisfies Record<string, () => Answer>;
 }
 
@@ -231,5 +246,23 @@ describe('the viewer page', () => {
     await mountPage();
 
     expect(watched).toContain('chan-1');
+  });
+
+  it('lists the viewer own recent messages of this channel without any moderation mark', async () => {
+    const wrapper = await mountPage();
+    const panel = wrapper.get('[data-viewer-messages]').text();
+
+    expect(requested.some((r) => r.includes('/viewer/me/messages {') && r.includes('"channelId":"chan-1"')))
+      .toBe(true);
+
+    expect(panel.indexOf('good night all')).toBeLessThan(panel.indexOf('hello there'));
+    expect(panel).not.toMatch(/delet|remov|moderat/i);
+  });
+
+  it('says so when the viewer has not written in this channel', async () => {
+    answers['/viewer/me/messages'] = () => ok([]);
+    const wrapper = await mountPage();
+
+    expect(wrapper.get('[data-viewer-messages]').text()).toContain('You have not sent a message here yet.');
   });
 });

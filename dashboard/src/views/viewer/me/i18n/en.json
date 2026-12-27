@@ -30,6 +30,12 @@
         "error": "Your queue did not load.",
         "position": "#{n} · next in line | #{n}",
         "total": "{count} songs in the whole queue"
+      },
+      "messages": {
+        "title": "Your recent messages",
+        "description": "Only your own messages in this channel, the newest first.",
+        "empty": "You have not sent a message here yet.",
+        "error": "Your messages did not load."
       }
     }
   }

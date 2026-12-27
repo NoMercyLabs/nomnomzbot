@@ -12,6 +12,13 @@
           "other": "More features"
         },
         "upgrade": "Higher plan",
+        "notAvailable": "Not available",
+        "locked": {
+          "plan": "Needs the {plan} plan.",
+          "higherPlan": "Needs a higher plan.",
+          "deployment": "This installation of NomNomzBot does not include it.",
+          "unavailable": "It is not available for your channel right now."
+        },
         "scopes": "Needs these Twitch permissions: {scopes}",
         "since": "On since {date}"
       }

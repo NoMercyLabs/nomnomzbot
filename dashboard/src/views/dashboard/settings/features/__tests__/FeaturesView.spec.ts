@@ -56,6 +56,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 
 const listPath = '/api/v{version}/channels/{channelId}/features';
 const togglePath = '/api/v{version}/channels/{channelId}/features/{featureKey}/toggle';
+const tiersPath = '/api/v{version}/channels/{channelId}/billing/tiers';
 
 const ok = (data: unknown): Answer => ({ data: { data }, response: { ok: true, status: 200 } });
 
@@ -92,13 +93,17 @@ beforeEach(() => {
       isEnabled: false,
       requiredScopes: [],
       entitled: false,
-      entitlementReason: 'Needs a higher plan.',
-      requiredTier: 'Pro',
+      entitlementReason: 'REQUIRES_TIER',
+      requiredTier: 'pro',
     },
   ];
 
   held = ['feature:read', 'feature:write'];
-  http.GET.mockImplementation(async () => ok(features));
+
+  http.GET.mockImplementation(async (path) =>
+    path === tiersPath
+      ? ok([{ key: 'pro', displayName: 'Pro' }])
+      : ok(features));
 
   answerHeldKeys(http.GET, () => held);
 
@@ -162,8 +167,8 @@ describe('Features page', () => {
     expect(switchOf('clips').getAttribute('aria-checked')).toBe('false');
     expect(row('clips').textContent).toContain('clips:edit');
     expect(row('clips').textContent).toContain('channel:manage:clips');
-    expect(row('ai').textContent).toContain('Needs a higher plan.');
-    expect(row('ai').textContent).toContain('Pro');
+    expect(row('ai').textContent).toContain('Needs the Pro plan.');
+    expect(row('ai').textContent).not.toContain('REQUIRES_TIER');
     expect(switchOf('ai').disabled).toBe(true);
   });
 
@@ -223,6 +228,50 @@ describe('Features page', () => {
     await click(switchOf('ai'));
 
     expect(http.POST).not.toHaveBeenCalled();
+  });
+
+  it('turns off a feature that is on although the plan no longer includes it', async () => {
+    features = features.map((feature) =>
+      feature.featureKey === 'ai'
+        ? { ...feature, isEnabled: true }
+        : feature);
+
+    await open();
+    await click(switchOf('ai'));
+
+    expect(http.POST).toHaveBeenCalledWith(
+      togglePath,
+      { params: { path: {
+        channelId: 'c1',
+        featureKey: 'ai',
+        version: '1',
+      } } },
+    );
+
+    expect(switchOf('ai').getAttribute('aria-checked')).toBe('false');
+    expect(switchOf('ai').disabled).toBe(true);
+  });
+
+  it.each([
+    ['REQUIRES_TIER', 'unknown-plan', 'Needs a higher plan.', 'Higher plan'],
+    ['DEPLOYMENT', null, 'This installation of NomNomzBot does not include it.', 'Not available'],
+    ['UNAVAILABLE', null, 'It is not available for your channel right now.', 'Not available'],
+  ])('puts the lock reason %s into words', async (reason, tier, sentence, badge) => {
+    features = features.map((feature) =>
+      feature.featureKey === 'ai'
+        ? {
+            ...feature,
+            entitlementReason: reason,
+            requiredTier: tier,
+          }
+        : feature);
+
+    await open();
+
+    expect(row('ai').textContent).toContain(sentence);
+    expect(row('ai').textContent).toContain(badge);
+    expect(row('ai').textContent).not.toContain(reason);
+    expect(row('ai').textContent).not.toContain('unknown-plan');
   });
 
   it('shows the state but no switch without the feature write key', async () => {

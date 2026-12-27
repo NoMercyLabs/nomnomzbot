@@ -9,17 +9,19 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// A viewer's own page in one channel: their tiles and their songs in the queue. Both reads are the
-// viewer's own data only. The queue pushes come through the viewer music group, which needs a sign-in only,
-// so an open or closed queue shows at once.
+// A viewer's own page in one channel: their tiles, their songs in the queue and their own recent messages.
+// Every read is the viewer's own data only, and no moderation mark on a message is shown. The queue pushes
+// come through the viewer music group, which needs a sign-in only, so an open or closed queue shows at once.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import {
   useViewerChannel,
+  useViewerMessages,
   useViewerQueue,
   useViewerSummary,
+  type ViewerMessage,
   type ViewerQueuedSong,
   type ViewerSummary,
 } from '@/api/viewer';
@@ -60,6 +62,10 @@ const summary = useViewerSummary(channelId);
 const queue = useViewerQueue(channelId);
 const queuePanel = usePanelState(queue, (data) =>
   data.songs.length === 0);
+const messages = useViewerMessages(channelId);
+const messagePanel = usePanelState(messages, (data) =>
+  data.length === 0);
+const lines = computed<readonly ViewerMessage[]>(() => messages.data.value ?? []);
 
 const shown = computed<string>(() => channel.data.value?.channelName ?? channelName.value);
 const songs = computed<readonly ViewerQueuedSong[]>(() => queue.data.value?.songs ?? []);
@@ -94,6 +100,7 @@ function retry(): void {
   void channel.refetch();
   void summary.refetch();
   void queue.refetch();
+  void messages.refetch();
 }
 </script>
 
@@ -181,6 +188,25 @@ function retry(): void {
             {{ $t('viewer.me.queue.total', { count: queue.data.value.queueLength }) }}
           </p>
         </template>
+      </PanelCard>
+
+      <PanelCard
+        :title="$t('viewer.me.messages.title')"
+        :description="$t('viewer.me.messages.description')"
+        :state="messagePanel"
+        :empty-text="$t('viewer.me.messages.empty')"
+        :error-text="$t('viewer.me.messages.error')"
+        data-viewer-messages
+        @retry="messages.refetch()"
+      >
+        <RowGroup>
+          <SummaryRow
+            v-for="line in lines"
+            :key="line.id"
+            :title="line.text"
+            :meta="time.dateTime(line.sentAt)"
+          />
+        </RowGroup>
       </PanelCard>
     </div>
   </ViewerPage>
