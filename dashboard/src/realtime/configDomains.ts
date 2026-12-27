@@ -25,6 +25,7 @@ import { guestStarKey } from '@/api/guestStar';
 import { botStatusKey, connectionsKey, reviewQueueKey } from '@/api/home';
 import { integrationsKey, spotifyCredentialsKey } from '@/api/integrations';
 import { timersKey } from '@/api/liveOps';
+import { massBanChannelsKey, massBanOptInKey } from '@/api/massBanOptIn';
 import { suspiciousFlagKey } from '@/api/moderation';
 import { musicConfigKey, musicQueueKey } from '@/api/music';
 import { networkBlockOptInKey } from '@/api/networkBlockOptIn';
@@ -85,6 +86,7 @@ export const configDomainKeys: Record<string, readonly QueryKeyBuilder[]> = {
   'sr-config': [musicConfigKey, musicQueueKey],
   engagement: [engagementConfigKey],
   'network-blocks': [networkBlockOptInKey],
+  'mass-bans': [massBanOptInKey, massBanChannelsKey],
   escalation: [escalationPolicyKey],
   'spam-defense': [spamDefensePolicyKey],
   discord: [

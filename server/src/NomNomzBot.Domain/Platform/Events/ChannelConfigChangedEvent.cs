@@ -27,7 +27,8 @@ public sealed class ChannelConfigChangedEvent : DomainEventBase, IActorAttribute
     /// query keys: commands, timers, pipelines, event-responses, rewards, economy-config, earning-rules, catalog,
     /// moderation-rules, blocked-terms, automod, tts-config, music-config, sr-config, webhooks, widgets, features,
     /// quotes, builtins, channel-settings, roles-permits, savings-jar (pushed to every channel in a jar group,
-    /// with the jar id as the entity), network-blocks (the channel's network-block opt-in changed), discord (a
+    /// with the jar id as the entity), network-blocks (the channel's network-block opt-in changed), mass-bans (the
+    /// channel's mass ban opt-in changed), discord (a
     /// live-role or notification config row changed, the entity is the row id), escalation (the moderation
     /// escalation ladder policy was saved), spam-defense (the spam-defense policy was saved),games (a chat game opened, settled or was canceled: the entity is the
     /// session id), channels (the bot joined, left, or the channel was deleted or restored:

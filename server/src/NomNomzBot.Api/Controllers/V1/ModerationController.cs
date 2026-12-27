@@ -322,7 +322,8 @@ public class ModerationController : BaseController
 
     /// <summary>
     /// Records, on the streamer's word, that a channel the operator moderates takes part in their mass bans — the
-    /// way in for a channel that never joined the bot. The note says where the permission came from.
+    /// way in for a channel that never joined the bot. Refused with a 403 for a streamer who signed up: only their
+    /// own switch counts. The note says where the permission came from.
     /// </summary>
     [RequireAction("moderation:ban")]
     [HttpPut("actions/mass-ban/opt-ins/{broadcasterLogin}")]
@@ -2190,7 +2191,10 @@ public class ModerationController : BaseController
         return Ok(new StatusResponseDto<MassBanOptInDto> { Data = new(accepts.Value) });
     }
 
-    /// <summary>The channel owner turns moderators' mass bans for this channel on or off.</summary>
+    /// <summary>
+    /// The channel owner turns moderators' mass bans for this channel on or off. Off also declines every mass ban
+    /// that still waits for this channel.
+    /// </summary>
     [RequireAction("moderation:massban:optout")]
     [HttpPut("mass-ban-opt-in")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -2209,6 +2213,18 @@ public class ModerationController : BaseController
 
         channel.AcceptsModeratorMassBans = request.Accepts;
         await _db.SaveChangesAsync(ct);
+        // A batch that still waits for this channel was let in by the yes that is now taken back.
+        if (!request.Accepts)
+            await _massBan.DeclineAsync(broadcasterId, _currentUser.Username ?? string.Empty, ct);
+        await _eventBus.PublishAsync(
+            new ChannelConfigChangedEvent
+            {
+                BroadcasterId = broadcasterId,
+                Domain = "mass-bans",
+                Action = "updated",
+            },
+            ct
+        );
         return NoContent();
     }
 

@@ -147,9 +147,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'moderation/actions/mass-ban/batches': [
     'GET /channels/{channelId}/moderation/actions/mass-ban/batches',
   ],
-  'moderation/actions/mass-ban/channels': [
-    'GET /channels/{channelId}/moderation/actions/mass-ban/channels',
-  ],
   'moderation/actions/mass-ban/opt-ins': [
     'GET /channels/{channelId}/moderation/actions/mass-ban/opt-ins',
   ],

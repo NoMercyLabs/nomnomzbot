@@ -770,6 +770,22 @@
         "raids": "Raid accounts",
         "raidCount": "{count} hostile raid accounts assessed and not yet banned.",
         "massBan": "Mass ban...",
+        "massBanChannels": {
+          "title": "Channels it reaches",
+          "summary": "{on} of {total}",
+          "hint": "A streamer who uses the bot switches this on for their own channel, on their Federation page under Settings. You cannot switch it on for them.",
+          "loading": "Loading the channels a mass ban reaches...",
+          "loadFailed": "Could not load which channels a mass ban reaches.",
+          "mark": {
+            "own": "Your channel",
+            "on": "On",
+            "onTheirWord": "On, you noted their yes",
+            "asksFirst": "On, live: chat is asked first",
+            "waits": "On, live: waits for stream end",
+            "off": "Off",
+            "notHere": "Off, bot not in use"
+          }
+        },
         "cleanup": "Clean up",
         "clearHint": "Removes every message in {name}'s chat for everyone.",
         "clear": "Clear chat",

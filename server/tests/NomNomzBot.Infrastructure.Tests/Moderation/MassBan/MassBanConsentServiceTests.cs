@@ -16,6 +16,7 @@ using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Infrastructure.Moderation.MassBan;
@@ -265,6 +266,53 @@ public sealed class MassBanConsentServiceTests
         (await world.Db.MassBanBatches.Select(b => b.ChannelLogin).ToListAsync())
             .Should()
             .BeEquivalentTo(["stoney", "takes_part", "on_their_word"]);
+    }
+
+    // WP-MOD-50: a wrong ban hurts a real person, so nothing but the streamer's own switch lets a signed-up channel in.
+    [Fact]
+    public async Task A_streamer_who_did_not_switch_it_on_is_never_in_a_mass_ban()
+    {
+        MassBanTestWorld world = new();
+        world.OwnChannel("own1", "stoney");
+        world.ServedChannel("y1", "switched_on");
+        world.ServedChannel("n1", "never_switched", accepts: false);
+        world.ServedChannel("n2", "spoken_for", accepts: false);
+        world.ModeratorOptIn("n2", "spoken_for");
+        Guid raided = world.ServedChannel("n3", "under_attack", live: true, accepts: false);
+        world.OpenLockdown(raided);
+        world.ModeratorOptIn("n3", "under_attack");
+        world.ServedChannel("n4", "left_the_bot", accepts: false);
+        world.ModeratorOptIn("n4", "left_the_bot");
+        Channel left = await world.Db.Channels.SingleAsync(channel =>
+            channel.Name == "left_the_bot"
+        );
+        left.DeletedAt = world.Clock.GetUtcNow().UtcDateTime;
+        await world.Db.SaveChangesAsync();
+        world.Db.ChangeTracker.Clear();
+        MassBanConsentService consent = world.Consent();
+
+        Result<ModeratorMassBanOptInRecord> onTheirBehalf = await consent.OptInChannelAsync(
+            MassBanTestWorld.Operator,
+            "never_switched",
+            "they said yes"
+        );
+        Result<MassBanSweepResult> result = await consent.RequestAsync(
+            MassBanTestWorld.Operator,
+            "Stoney",
+            Targets,
+            Scope(attacked: ["under_attack"])
+        );
+
+        onTheirBehalf.ErrorCode.Should().Be("FORBIDDEN");
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result
+            .Value.Channels.Where(channel => channel.Status == MassBanChannelStatus.NotOptedIn)
+            .Select(channel => channel.BroadcasterLogin)
+            .Should()
+            .BeEquivalentTo("never_switched", "spoken_for", "under_attack", "left_the_bot");
+        (await world.Db.MassBanBatches.Select(batch => batch.ChannelLogin).ToListAsync())
+            .Should()
+            .BeEquivalentTo("stoney", "switched_on");
     }
 
     [Fact]

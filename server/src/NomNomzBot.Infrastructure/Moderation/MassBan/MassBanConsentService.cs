@@ -296,6 +296,11 @@ public sealed class MassBanConsentService : IMassBanConsentService
                 "You are not a moderator of that channel on Twitch.",
                 "NOT_FOUND"
             );
+        if ((await _planner.FindDecidedByStreamerAsync([channel.BroadcasterId], ct)).Count > 0)
+            return Result.Failure<ModeratorMassBanOptInRecord>(
+                "This streamer uses the bot, so only they can switch mass bans on for their channel.",
+                "FORBIDDEN"
+            );
 
         ModeratorMassBanOptIn? existing = await _db.ModeratorMassBanOptIns.FirstOrDefaultAsync(
             o =>

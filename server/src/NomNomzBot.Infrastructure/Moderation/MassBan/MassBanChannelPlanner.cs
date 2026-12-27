@@ -102,6 +102,7 @@ public sealed class MassBanChannelPlanner
         );
         Dictionary<string, Channel> rows = await LoadChannelRowsAsync(moderated.Value, ct);
         HashSet<string> moderatorOptIns = await LoadModeratorOptInsAsync(operatorUserId, ct);
+        moderatorOptIns.ExceptWith(await FindDecidedByStreamerAsync(moderatorOptIns, ct));
         HashSet<Guid> attacked = await LoadAttackedChannelIdsAsync(
             rows.Values.Select(r => r.Id),
             ct
@@ -142,6 +143,26 @@ public sealed class MassBanChannelPlanner
         }
         return Result.Success<IReadOnlyList<MassBanChannelPlan>>(plans);
     }
+
+    /// <summary>
+    /// The channels among these whose streamer signed up here, so only their own switch
+    /// (<c>Channel.AcceptsModeratorMassBans</c>) puts them in a mass ban (WP-MOD-50). A moderator's recorded word
+    /// counts nowhere among them, also when the streamer deleted the channel later.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> FindDecidedByStreamerAsync(
+        IReadOnlyCollection<string> broadcasterTwitchIds,
+        CancellationToken ct = default
+    ) =>
+        await _db
+            .Channels.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(c =>
+                c.IsOnboarded
+                && c.TwitchChannelId != null
+                && broadcasterTwitchIds.Contains(c.TwitchChannelId)
+            )
+            .Select(c => c.TwitchChannelId!)
+            .ToListAsync(ct);
 
     // The strongest reason a channel is in, or null when nobody opted it in (owner 2026-10-06: opt-in only).
     // An attack alone never opts a channel in (WP-MOD-06): only the streamer's or the moderator's yes does.
