@@ -2625,7 +2625,7 @@
         "placeholder": "5000"
       },
       "fit": {
-        "help": "How the picture fills its box: contain keeps the whole picture, cover fills the box and crops, fill stretches it. Leave blank to use the widget's default."
+        "help": "How the picture fills its box: Whole picture shows all of it, Fill and crop fills the box and cuts the edges, Stretch changes the shape. Leave blank to use the widget's default."
       },
       "height": {
         "help": "Height in pixels. Leave blank to use the Media Pop widget's default height."
@@ -3593,9 +3593,9 @@
         "help": "How the picture fills its box when the step does not choose.",
         "label": "Fit",
         "option": {
-          "contain": "Contain (whole picture, no cropping)",
-          "cover": "Cover (fill the box, crop the edges)",
-          "fill": "Stretch (fill the box, change the shape)"
+          "contain": "Whole picture",
+          "cover": "Fill and crop",
+          "fill": "Stretch"
         }
       },
       "defaultHeight": {
