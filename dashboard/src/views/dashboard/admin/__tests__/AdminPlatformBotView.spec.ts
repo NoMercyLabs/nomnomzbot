@@ -45,6 +45,7 @@ type Call = {
 
 const calls: Call[] = [];
 let botState = 'ConnectedAndWorking';
+let startRefusal: string | null = null;
 
 // The signed-in admin holds every platform key, so every action button shows.
 vi.mock('@/composables/usePlatformCan', () => ({
@@ -79,6 +80,9 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/device/poll'))
         return { data: { data: { status: 'pending' } }, response: { status: 200, ok: true } };
 
+      if (startRefusal !== null)
+        return { error: { code: startRefusal }, response: { status: 409, ok: false } };
+
       return {
         data: {
           data: {
@@ -101,6 +105,7 @@ let pinia: Pinia;
 beforeEach(() => {
   calls.length = 0;
   botState = 'ConnectedAndWorking';
+  startRefusal = null;
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -224,6 +229,26 @@ describe('AdminPlatformBotView', () => {
     });
 
     expect(document.body.querySelector('[data-user-code]')?.textContent).toContain('ABCD-EFGH');
+  });
+
+  it('says the count changed on a stale refusal and offers the preview again', async () => {
+    startRefusal = 'PREVIEW_STALE';
+    await open();
+    await type('[data-field-reason]', 'rotate the credential');
+    document.body.querySelector<HTMLButtonElement>('[data-action-preview]')!.click();
+    await settle();
+    document.body.querySelector<HTMLButtonElement>('[data-action-start]')!.click();
+    await settle();
+
+    expect(text()).toContain(en.dashboard.admin.platformBot.stale);
+    expect(document.body.querySelector('[data-action-preview]')).not.toBeNull();
+    expect(document.body.querySelector('[data-action-start]')).toBeNull();
+
+    document.body.querySelector<HTMLButtonElement>('[data-action-preview]')!.click();
+    await settle();
+
+    expect(text()).not.toContain(en.dashboard.admin.platformBot.stale);
+    expect(document.body.querySelector('[data-preview]')?.textContent).toContain('7 channels');
   });
 
   // Stoney 2026-11-03: "i want EVERYTHING to have a history state, and a close is a history pop". The counted

@@ -1756,6 +1756,34 @@ describe('AdminContentView publishing', () => {
     expect(first('[data-publish-confirm]').dataset.variant).toBe('destructive');
     expect(first('[data-publish-force-warning]').textContent).toContain('overwrites edits');
   });
+
+  // The server refuses a force publish without a note.
+  it('sends the note with a force publish and keeps confirm off until one is typed', async () => {
+    await pickDraftVersion();
+    await click(first('[data-publish-mode="force"]'));
+    await click(first('[data-publish-preview]'));
+
+    expect(first('[data-publish-confirm]').hasAttribute('disabled')).toBe(true);
+
+    await type('[data-publish-note]', ' broken copies ');
+
+    await click(first('[data-publish-confirm]'));
+
+    const publish = calls.find((call) => call.path.endsWith('/publish'))!;
+
+    expect(publish.options?.body).toEqual({
+      mode: 'force',
+      confirmedPreviewAffectedCount: previewedCount,
+      publishNote: 'broken copies',
+    });
+  });
+
+  it('promises no copies for publish as new: only the current version changes', async () => {
+    await pickDraftVersion();
+
+    expect(text()).toContain('Only the current version changes.');
+    expect(text()).not.toContain('as a new copy');
+  });
 });
 
 describe('AdminContentView audio assets', () => {

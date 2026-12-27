@@ -46,6 +46,8 @@ export type PreviewTarget = VersionTarget & {
 
 export type PublishTarget = PreviewTarget & {
   confirmedCount: number;
+  // Why the operator forces this publish; the server refuses a force without one.
+  note?: string;
 };
 
 // The three publish modes, the safest first. Force is the one that can overwrite a channel's own edits.
@@ -220,7 +222,7 @@ export function usePublish() {
 
   return useMutation({
     mutationFn: async (target: PublishTarget): Promise<PublishJob> => {
-      const { definitionId, versionId, mode, confirmedCount } = target;
+      const { definitionId, versionId, mode, confirmedCount, note } = target;
       const { data, error, response } = await client.POST(
         '/api/v{version}/platform/content/definitions/{id}/versions/{versionId}/publish',
         {
@@ -229,7 +231,7 @@ export function usePublish() {
             id: definitionId,
             versionId,
           } },
-          body: { mode, confirmedPreviewAffectedCount: confirmedCount },
+          body: { mode, confirmedPreviewAffectedCount: confirmedCount, publishNote: note },
         },
       );
 
