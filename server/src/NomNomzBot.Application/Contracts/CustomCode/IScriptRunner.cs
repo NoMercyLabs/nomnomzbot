@@ -20,8 +20,13 @@ namespace NomNomzBot.Application.Contracts.CustomCode;
 /// </summary>
 public interface IScriptRunner
 {
+    /// <summary>
+    /// Runs a script for a request from <paramref name="channelId"/>. The script must belong to that channel,
+    /// or to the channel whose config it runs (a linked YouTube or Kick channel); another one is not found.
+    /// </summary>
     Task<Result<ScriptRunResult>> RunAsync(
         Guid codeScriptId,
+        Guid channelId,
         ScriptInvocation invocation,
         CancellationToken cancellationToken = default
     );

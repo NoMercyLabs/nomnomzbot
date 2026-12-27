@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Widgets;
 
@@ -55,23 +56,33 @@ internal sealed class EventTickerSeedProvider(IApplicationDbContext db) : IWidge
         string[] shownTypes = ShownTypes(widget.Settings);
         int count = Count(widget.Settings);
 
-        List<RenderedAlertCapture> newest = await db
+        // All of them, not just the count: a hidden person's chip must not cost the ticker a place.
+        List<RenderedAlertCapture> captures = await db
             .RenderedAlertCaptures.AsNoTracking()
             .Where(c => c.BroadcasterId == broadcasterId && shownTypes.Contains(c.EventType))
             .OrderByDescending(c => c.CreatedAt)
             .ThenByDescending(c => c.Id)
-            .Take(count)
             .ToListAsync(cancellationToken);
+        HiddenPeople hidden = await db.HiddenFromOverlaysAsync(broadcasterId, cancellationToken);
+
+        List<WidgetSeedFrame> newest = [];
+        foreach (RenderedAlertCapture capture in captures)
+        {
+            if (newest.Count == count)
+                break;
+            if (RenderedAlertPrivacy.Shown(capture.Payload, hidden) is not { } payload)
+                continue;
+            newest.Add(
+                new(
+                    capture.EventType,
+                    payload,
+                    new DateTimeOffset(DateTime.SpecifyKind(capture.CreatedAt, DateTimeKind.Utc))
+                )
+            );
+        }
 
         newest.Reverse();
-        return
-        [
-            .. newest.Select(c => new WidgetSeedFrame(
-                c.EventType,
-                JsonSerializer.Deserialize<JsonElement>(c.Payload),
-                new DateTimeOffset(DateTime.SpecifyKind(c.CreatedAt, DateTimeKind.Utc))
-            )),
-        ];
+        return newest;
     }
 
     private static string[] ShownTypes(Dictionary<string, object> settings)

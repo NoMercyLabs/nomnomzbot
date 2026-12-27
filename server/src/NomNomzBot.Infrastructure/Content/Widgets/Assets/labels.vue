@@ -222,6 +222,14 @@ function onGift(gift: NnzWidgetEventMap['gift'], _type: string, meta?: NnzEventM
 function onCheer(cheer: NnzWidgetEventMap['cheer'], _type: string, meta?: NnzEventMeta): void {
   if (meta?.test || settings.label !== 'top_cheerer' || !cheer.displayName) return;
 
+  if (cheer.leaderboardHidden) {
+    // Set directly: with nobody else left, the hidden name must still go.
+    cheered.delete(cheer.displayName);
+    value.value = topCheerer();
+
+    return;
+  }
+
   cheered.set(cheer.displayName, (cheered.get(cheer.displayName) ?? 0) + (cheer.bits || 0));
   show('top_cheerer', topCheerer());
 }

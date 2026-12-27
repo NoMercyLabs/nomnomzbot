@@ -121,6 +121,19 @@ internal sealed class PipelineTreeExecutionTestDbContext : DbContext, IApplicati
         b.Entity<CodeScript>(e => e.HasKey(s => s.Id));
         b.Entity<CodeScriptVersion>(e => e.HasKey(v => v.Id));
 
+        // The script runner asks which channel owns the config of the requesting one.
+        b.Entity<Channel>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Ignore(c => c.User);
+            e.Ignore(c => c.Moderators);
+            e.Ignore(c => c.Streams);
+            e.Ignore(c => c.Events);
+            e.Ignore(c => c.PlatformConnections);
+            e.Ignore(c => c.Tags);
+            e.Ignore(c => c.ContentLabels);
+        });
+
         // EF discovers entity types from the DbSet<T> property declarations regardless of the throwing getter
         // bodies; ignore every entity these tests do not exercise so the model stays minimal + provider-agnostic.
         foreach (Type entity in UnmappedEntities)
@@ -138,6 +151,7 @@ internal sealed class PipelineTreeExecutionTestDbContext : DbContext, IApplicati
         typeof(PipelineRunState),
         typeof(CodeScript),
         typeof(CodeScriptVersion),
+        typeof(Channel),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -157,7 +171,7 @@ internal sealed class PipelineTreeExecutionTestDbContext : DbContext, IApplicati
     public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();

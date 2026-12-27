@@ -150,6 +150,8 @@ interface NnzCheerAlertDto {
   user: string;
   /** How many bits were cheered. */
   amount: number;
+  /** The viewer opted out of the leaderboards. A widget that ranks viewers leaves this cheer out. */
+  leaderboardHidden: boolean;
 }
 
 interface NnzRaidAlertDto {

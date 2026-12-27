@@ -68,7 +68,12 @@ public sealed class CommandInvokerCodeTierTests
 
         IScriptRunner runner = Substitute.For<IScriptRunner>();
         runner
-            .RunAsync(Arg.Any<Guid>(), Arg.Any<ScriptInvocation>(), Arg.Any<CancellationToken>())
+            .RunAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<ScriptInvocation>(),
+                Arg.Any<CancellationToken>()
+            )
             .Returns(
                 Result.Success(
                     new ScriptRunResult(
@@ -116,8 +121,9 @@ public sealed class CommandInvokerCodeTierTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Succeeded.Should().BeTrue();
         ScriptInvocation invocation = (ScriptInvocation)
-            rig.Runner.ReceivedCalls().Single().GetArguments()[1]!;
+            rig.Runner.ReceivedCalls().Single().GetArguments()[2]!;
         rig.Runner.ReceivedCalls().Single().GetArguments()[0].Should().Be(Script);
+        rig.Runner.ReceivedCalls().Single().GetArguments()[1].Should().Be(Channel);
         invocation.Args.Should().Equal("@kitte", "hello");
         invocation.TriggeredByUserId.Should().Be("u-1");
         invocation.TriggeredByDisplayName.Should().Be("Viewer One");

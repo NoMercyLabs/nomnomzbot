@@ -125,7 +125,8 @@ public sealed class ScriptLibraryImportTests
         Result switchedOn = await sut.SetEnabledAsync(created.Value.Id, true);
         switchedOn.IsSuccess.Should().BeTrue(switchedOn.ErrorMessage);
 
-        Result<ScriptRunResult> run = await RunnerFor(db).RunAsync(created.Value.Id, Invocation());
+        Result<ScriptRunResult> run = await RunnerFor(db)
+            .RunAsync(created.Value.Id, Channel, Invocation());
 
         run.IsSuccess.Should().BeTrue(run.ErrorMessage);
         run.Value.Outcome.Should().Be(ScriptExecutionOutcome.Success);
@@ -156,7 +157,8 @@ public sealed class ScriptLibraryImportTests
         Result switchedOn = await sut.SetEnabledAsync(created.Value.Id, true);
         switchedOn.IsSuccess.Should().BeTrue(switchedOn.ErrorMessage);
 
-        Result<ScriptRunResult> run = await RunnerFor(db).RunAsync(created.Value.Id, Invocation());
+        Result<ScriptRunResult> run = await RunnerFor(db)
+            .RunAsync(created.Value.Id, Channel, Invocation());
 
         run.Value.Output.Should().Be("hello chat");
     }
@@ -331,7 +333,8 @@ public sealed class ScriptLibraryImportTests
         row.IsEnabled = true;
         await db.SaveChangesAsync();
 
-        Result<ScriptRunResult> run = await RunnerFor(db).RunAsync(libraryId, Invocation());
+        Result<ScriptRunResult> run = await RunnerFor(db)
+            .RunAsync(libraryId, Channel, Invocation());
 
         run.IsFailure.Should().BeTrue();
         run.ErrorCode.Should().Be("SCRIPT_IS_LIBRARY");

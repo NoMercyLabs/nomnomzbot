@@ -69,7 +69,12 @@ public sealed class RunCodeActionTests
     {
         IScriptRunner runner = Substitute.For<IScriptRunner>();
         runner
-            .RunAsync(Arg.Any<Guid>(), Arg.Any<ScriptInvocation>(), Arg.Any<CancellationToken>())
+            .RunAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<ScriptInvocation>(),
+                Arg.Any<CancellationToken>()
+            )
             .Returns(Result.Success(result));
         return runner;
     }
@@ -159,6 +164,7 @@ public sealed class RunCodeActionTests
             .Received(1)
             .RunAsync(
                 ScriptId,
+                Channel,
                 Arg.Is<ScriptInvocation>(i => i.ReplyTo == new ScriptReplyTarget("m1", "User")),
                 Arg.Any<CancellationToken>()
             );
@@ -188,6 +194,7 @@ public sealed class RunCodeActionTests
             .Received(1)
             .RunAsync(
                 ScriptId,
+                Channel,
                 Arg.Is<ScriptInvocation>(i => i.Args.SequenceEqual(new[] { "alice", "bob" })),
                 Arg.Any<CancellationToken>()
             );
@@ -222,6 +229,7 @@ public sealed class RunCodeActionTests
             .Received(1)
             .RunAsync(
                 ScriptId,
+                Channel,
                 Arg.Is<ScriptInvocation>(i => i.ReplyTo == null),
                 Arg.Any<CancellationToken>()
             );
@@ -249,7 +257,7 @@ public sealed class RunCodeActionTests
         result.Output.Should().Be("hugs!");
         await runner
             .Received(1)
-            .RunAsync(ScriptId, Arg.Any<ScriptInvocation>(), Arg.Any<CancellationToken>());
+            .RunAsync(ScriptId, Channel, Arg.Any<ScriptInvocation>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

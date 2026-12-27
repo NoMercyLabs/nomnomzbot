@@ -26,7 +26,7 @@ public sealed class WidgetEventPayloadFullObjectsGuardTests
         AdUpcomingWidgetPayload: DurationSeconds, NextAdAt, SecondsUntilAd, ThresholdSeconds
         ChatClearedDto: ClearedByUserId, KeepsMessages
         ChatMessageEnrichedWidgetPayload: Description, ImageUrl, LinkUrl, MessageId, Provider, Title, UserDisplayName, UserLogin
-        CheerAlertDto: Amount, Anonymous, Bits, DisplayName, ImageUrl, Message, Provider, User, UserId
+        CheerAlertDto: Amount, Anonymous, Bits, DisplayName, ImageUrl, LeaderboardHidden, Message, Provider, User, UserId
         CountWidgetEventPayload: Metric, Value
         CustomDataWidgetPayload: Fields
         DashboardChatMessageDto: AnimationId, AnnouncementColor, AvatarUrl, Badges, BitsAmount, ChannelId, Color, CumulativeMonths, DisplayName, Fragments, GiftCount, HeldStatus, Hints, Id, IsArtist, IsBroadcaster, IsCheer, IsCommand, IsModerator, IsSubscriber, IsVip, Kind, Message, MessageType, NoticeType, OverlayLine, Paint, Pronouns, Provider, RaidViewerCount, RecipientDisplayName, RecipientUserId, Removed, ReplyParentMessageBody, ReplyParentUserName, ReplyThreadParentMessageId, ReplyToMessageId, SourceBadges, SourceChannelAvatarUrl, SourceChannelId, SourceChannelName, SubTier, SystemText, Timestamp, UserId, UserType, Username

@@ -387,8 +387,8 @@ public sealed class LuckyFeatherBundleTests
         // Warm the Jint engine once (cold-start JIT would otherwise eat into the 2s production wall-clock
         // budget on a loaded CI box) — the SAME deflake ScriptRunnerTests uses; the asserted run below hits a
         // hot engine.
-        await runner.RunAsync(stealScriptId, invocation);
-        Result<ScriptRunResult> result = await runner.RunAsync(stealScriptId, invocation);
+        await runner.RunAsync(stealScriptId, Channel, invocation);
+        Result<ScriptRunResult> result = await runner.RunAsync(stealScriptId, Channel, invocation);
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         result.Value.Outcome.Should().Be(ScriptExecutionOutcome.Success);
@@ -450,8 +450,8 @@ public sealed class LuckyFeatherBundleTests
             [],
             new Dictionary<string, string>()
         );
-        await runner.RunAsync(stealScriptId, invocation); // warm-up
-        await runner.RunAsync(stealScriptId, invocation);
+        await runner.RunAsync(stealScriptId, Channel, invocation); // warm-up
+        await runner.RunAsync(stealScriptId, Channel, invocation);
 
         string? storedRaw = await h.Storage.GetAsync(Channel, LuckyFeatherBundle.HolderStorageKey);
         JObject holder = JObject.Parse(storedRaw!);
@@ -501,8 +501,8 @@ public sealed class LuckyFeatherBundleTests
             [],
             new Dictionary<string, string>()
         );
-        await runner.RunAsync(stealScriptId, invocation); // warm-up
-        await runner.RunAsync(stealScriptId, invocation); // steals + schedules the expiry
+        await runner.RunAsync(stealScriptId, Channel, invocation); // warm-up
+        await runner.RunAsync(stealScriptId, Channel, invocation); // steals + schedules the expiry
         (await h.Storage.GetAsync(Channel, LuckyFeatherBundle.HolderStorageKey))
             .Should()
             .NotBeNull("the steal must have persisted a holder before expiry can clear it");
@@ -517,6 +517,7 @@ public sealed class LuckyFeatherBundleTests
             {
                 await runner.RunAsync(
                     expiryScriptId,
+                    Channel,
                     new ScriptInvocation(
                         "exec-2",
                         "0",

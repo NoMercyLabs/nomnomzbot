@@ -100298,7 +100298,8 @@ export interface components {
         };
         /**
          * @description Why the last check failed, as a kind the client has words for: `http_status`, `too_large`,
-         *     `timeout`, `unreachable`, `not_allowed`, `no_address` or `other`.
+         *     `timeout`, `unreachable`, `not_allowed`, `no_address`, `refused`,
+         *     `dropped`, `unreadable`, `secret_unreadable` or `other`.
          */
         CustomDataSourceError: {
             kind: string;

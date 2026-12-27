@@ -164,9 +164,9 @@ public sealed class ScriptRunnerTests
         // consume the whole 2s production wall-clock budget before the script's own line runs — flaking
         // Success → Timeout (~1/1700). The warm-up run's result is irrelevant; the asserted run below executes
         // against a hot engine. Deflake only; the production ScriptResourceBudget is untouched (cf. d27f8df).
-        await sut.RunAsync(id, Invocation());
+        await sut.RunAsync(id, Channel, Invocation());
 
-        ScriptRunResult r = (await sut.RunAsync(id, Invocation())).Value;
+        ScriptRunResult r = (await sut.RunAsync(id, Channel, Invocation())).Value;
 
         r.Outcome.Should().Be(ScriptExecutionOutcome.Success);
         r.Output.Should().Be("hello");
@@ -190,7 +190,7 @@ public sealed class ScriptRunnerTests
         (ScriptRunner sut, AuthDbContext db) = Build(executor: executor);
         Guid id = await SeedAsync(db, enabled: true, withValidVersion: true);
 
-        Result<ScriptRunResult> result = await sut.RunAsync(id, Invocation());
+        Result<ScriptRunResult> result = await sut.RunAsync(id, Channel, Invocation());
 
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be("SANDBOX_DOWN");
@@ -214,6 +214,7 @@ public sealed class ScriptRunnerTests
         ScriptRunResult r = (
             await sut.RunAsync(
                 id,
+                Channel,
                 Invocation() with
                 {
                     ReplyTo = new ScriptReplyTarget("m-9", "Bamo"),
@@ -267,8 +268,8 @@ public sealed class ScriptRunnerTests
         };
 
         // Warm Jint once so its cold start is not part of the measured run.
-        await sut.RunAsync(id, invocation);
-        ScriptRunResult r = (await sut.RunAsync(id, invocation)).Value;
+        await sut.RunAsync(id, Channel, invocation);
+        ScriptRunResult r = (await sut.RunAsync(id, Channel, invocation)).Value;
 
         r.Outcome.Should().Be(ScriptExecutionOutcome.Success, r.ErrorMessage);
         metered.Should().HaveCount(2);
@@ -281,7 +282,7 @@ public sealed class ScriptRunnerTests
         (ScriptRunner sut, AuthDbContext db) = Build();
         Guid id = await SeedAsync(db, enabled: false, withValidVersion: true);
 
-        ScriptRunResult r = (await sut.RunAsync(id, Invocation())).Value;
+        ScriptRunResult r = (await sut.RunAsync(id, Channel, Invocation())).Value;
 
         r.Outcome.Should().Be(ScriptExecutionOutcome.Faulted);
         NomNomzBot.Domain.CustomCode.Entities.CodeScript stored = db.CodeScripts.Single(s =>
@@ -297,7 +298,7 @@ public sealed class ScriptRunnerTests
         (ScriptRunner sut, AuthDbContext db) = Build();
         Guid id = await SeedAsync(db, enabled: true, withValidVersion: false);
 
-        ScriptRunResult r = (await sut.RunAsync(id, Invocation())).Value;
+        ScriptRunResult r = (await sut.RunAsync(id, Channel, Invocation())).Value;
 
         r.Outcome.Should().Be(ScriptExecutionOutcome.Faulted);
     }
@@ -313,7 +314,7 @@ public sealed class ScriptRunnerTests
         (ScriptRunner sut, AuthDbContext db) = Build(executor: executor, failingMeter: failing);
         Guid id = await SeedAsync(db, enabled: true, withValidVersion: true);
 
-        Result<ScriptRunResult> result = await sut.RunAsync(id, Invocation());
+        Result<ScriptRunResult> result = await sut.RunAsync(id, Channel, Invocation());
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Outcome.Should().Be(ScriptExecutionOutcome.Denied);
@@ -350,7 +351,7 @@ public sealed class ScriptRunnerTests
         );
         Guid id = await SeedAsync(db, enabled: true, withValidVersion: true);
 
-        Result<ScriptRunResult> result = await sut.RunAsync(id, Invocation());
+        Result<ScriptRunResult> result = await sut.RunAsync(id, Channel, Invocation());
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Outcome.Should().Be(ScriptExecutionOutcome.Denied);

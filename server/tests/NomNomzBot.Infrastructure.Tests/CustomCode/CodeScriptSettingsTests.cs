@@ -133,6 +133,7 @@ public sealed class CodeScriptSettingsTests
     private static Task<Result<ScriptRunResult>> RunAsync(ScriptRunner runner, Guid scriptId) =>
         runner.RunAsync(
             scriptId,
+            Channel,
             new("run-1", "42", "Viewer", [], new Dictionary<string, string>())
         );
 

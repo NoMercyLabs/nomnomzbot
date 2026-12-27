@@ -63,6 +63,7 @@ public sealed class RunCodeAction(IScriptRunner runner) : ICommandAction
 
         Result<ScriptRunResult> result = await runner.RunAsync(
             codeScriptId,
+            ctx.BroadcasterId,
             invocation,
             ctx.CancellationToken
         );

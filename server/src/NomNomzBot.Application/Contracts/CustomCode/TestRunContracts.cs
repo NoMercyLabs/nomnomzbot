@@ -113,6 +113,7 @@ public interface IScriptHostBridgeFactory
         Guid broadcasterId,
         ScriptCaller caller,
         ScriptReplyTarget? replyTo,
-        Guid? scriptId
+        Guid? scriptId,
+        Guid? chatChannelId = null
     );
 }

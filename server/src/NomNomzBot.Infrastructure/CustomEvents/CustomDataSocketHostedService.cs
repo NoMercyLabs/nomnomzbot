@@ -56,6 +56,12 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
     /// <summary>How long a connection without messages must stay open before it counts as working.</summary>
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
 
+    /// <summary>
+    /// How much longer a quiet connection must stay open before it ends an error about a server that keeps
+    /// closing. Longer than <see cref="BackoffCeiling"/>, so it is a wait of its own.
+    /// </summary>
+    private static readonly TimeSpan SteadyTime = TimeSpan.FromMinutes(2);
+
     private const string SecretProvider = "customdata";
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -165,10 +171,9 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
         }
 
         // Saved after the stops, so a failed save never keeps a refused connection open.
-        await db.SaveChangesAsync(ct);
         IEventBus eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
-        foreach (CustomDataSource source in reasonChanged)
-            await PublishUpdatedAsync(eventBus, source, ct);
+        await SaveReasonsAsync(db, eventBus, reasonChanged, ct);
+        List<CustomDataSource> unusable = [];
 
         // Start a runner for each approved source with a usable wss endpoint + resolvable auth.
         foreach (CustomDataSource source in approved)
@@ -193,6 +198,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
                     source.Name,
                     source.BroadcasterId
                 );
+                NoteUnusable(source, CustomDataFeedFailure.SecretUnreadable, unusable);
                 continue;
             }
 
@@ -204,6 +210,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
                     source.Name,
                     source.BroadcasterId
                 );
+                NoteUnusable(source, CustomDataFeedFailure.NoAddress, unusable);
                 continue;
             }
 
@@ -236,6 +243,35 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
                 broadcasterId
             );
         }
+
+        await SaveReasonsAsync(db, eventBus, unusable, ct);
+    }
+
+    /// <summary>A source no runner can start for keeps why; the same reason is written only once.</summary>
+    private static void NoteUnusable(
+        CustomDataSource source,
+        string reason,
+        List<CustomDataSource> reasonChanged
+    )
+    {
+        if (source.LastError == reason)
+            return;
+
+        source.LastError = reason;
+        reasonChanged.Add(source);
+    }
+
+    /// <summary>Saves the pending changes and tells the feed page about each source whose reason changed.</summary>
+    private static async Task SaveReasonsAsync(
+        IApplicationDbContext db,
+        IEventBus eventBus,
+        List<CustomDataSource> reasonChanged,
+        CancellationToken ct
+    )
+    {
+        await db.SaveChangesAsync(ct);
+        foreach (CustomDataSource source in reasonChanged)
+            await PublishUpdatedAsync(eventBus, source, ct);
     }
 
     /// <summary>
@@ -467,17 +503,16 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             .GetAsyncEnumerator(ct);
         Task<bool> next = frames.MoveNextAsync().AsTask();
 
-        using (
-            CancellationTokenSource settling = CancellationTokenSource.CreateLinkedTokenSource(ct)
-        )
+        if (await OutlastsAsync(next, SettleTime, ct))
         {
-            Task settle = Task.Delay(SettleTime, _clock, settling.Token);
-            if (await Task.WhenAny(next, settle) == settle && settle.IsCompletedSuccessfully)
+            health.StayedOpen();
+            await StoreReasonAsync(broadcasterId, sourceId, health, ct);
+
+            if (await OutlastsAsync(next, SteadyTime, ct))
             {
-                health.StayedOpen();
+                health.StayedSteady();
                 await StoreReasonAsync(broadcasterId, sourceId, health, ct);
             }
-            await settling.CancelAsync();
         }
 
         while (await next)
@@ -485,6 +520,16 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             yield return frames.Current;
             next = frames.MoveNextAsync().AsTask();
         }
+    }
+
+    /// <summary>True when <paramref name="time"/> passes before the next message or the end.</summary>
+    private async Task<bool> OutlastsAsync(Task next, TimeSpan time, CancellationToken ct)
+    {
+        using CancellationTokenSource waiting = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        Task wait = Task.Delay(time, _clock, waiting.Token);
+        bool outlasted = await Task.WhenAny(next, wait) == wait && wait.IsCompletedSuccessfully;
+        await waiting.CancelAsync();
+        return outlasted;
     }
 
     /// <summary>A message is unreadable when it is no JSON object while the feed maps fields out of it.</summary>

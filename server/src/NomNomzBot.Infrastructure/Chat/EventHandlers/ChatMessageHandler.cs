@@ -1225,7 +1225,12 @@ public sealed class ChatMessageHandler
         using (IServiceScope scope = _scopeFactory.CreateScope())
         {
             IScriptRunner runner = scope.ServiceProvider.GetRequiredService<IScriptRunner>();
-            Result<ScriptRunResult> run = await runner.RunAsync(codeScriptId, invocation, ct);
+            Result<ScriptRunResult> run = await runner.RunAsync(
+                codeScriptId,
+                @event.BroadcasterId,
+                invocation,
+                ct
+            );
             succeeded = run is { IsSuccess: true, Value.Outcome: ScriptExecutionOutcome.Success };
         }
 

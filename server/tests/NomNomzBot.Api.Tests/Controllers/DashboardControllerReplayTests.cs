@@ -433,6 +433,23 @@ internal sealed class ReplayTestDbContext : DbContext, IApplicationDbContext
             e.Ignore(channel => channel.PlatformConnections);
         });
 
+        // A replay leaves out people who opted out since the alert was saved.
+        b.Entity<Domain.Economy.Entities.LeaderboardOptOut>(e => e.HasKey(optOut => optOut.Id));
+
+        b.Entity<UserIdentity>(e =>
+        {
+            e.HasKey(identity => identity.Id);
+            e.Ignore(identity => identity.Connection);
+            e.Ignore(identity => identity.User);
+        });
+
+        b.Entity<User>(e =>
+        {
+            e.HasKey(user => user.Id);
+            e.Ignore(user => user.Pronoun);
+            e.Ignore(user => user.AltPronoun);
+        });
+
         foreach (Type entity in UnmappedEntities)
             b.Ignore(entity);
 
@@ -447,6 +464,9 @@ internal sealed class ReplayTestDbContext : DbContext, IApplicationDbContext
         typeof(RenderedAlertCapture),
         typeof(ChannelEvent),
         typeof(Channel),
+        typeof(User),
+        typeof(UserIdentity),
+        typeof(Domain.Economy.Entities.LeaderboardOptOut),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -462,8 +482,8 @@ internal sealed class ReplayTestDbContext : DbContext, IApplicationDbContext
     ];
 
     // ── Unused IApplicationDbContext surface — never reached by these tests ──
-    public DbSet<User> Users => throw new NotSupportedException();
-    public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
     public DbSet<Domain.Billing.Entities.TenantLimitOverride> TenantLimitOverrides =>
@@ -725,7 +745,7 @@ internal sealed class ReplayTestDbContext : DbContext, IApplicationDbContext
     public DbSet<Domain.Economy.Entities.LeaderboardConfig> LeaderboardConfigs =>
         throw new NotSupportedException();
     public DbSet<Domain.Economy.Entities.LeaderboardOptOut> LeaderboardOptOuts =>
-        throw new NotSupportedException();
+        Set<Domain.Economy.Entities.LeaderboardOptOut>();
     public DbSet<Domain.Economy.Entities.LeaderboardSnapshot> LeaderboardSnapshots =>
         throw new NotSupportedException();
     public DbSet<Domain.Billing.Entities.BillingTier> BillingTiers =>

@@ -97,9 +97,14 @@ public sealed partial class ScriptHostBridge(
     ITwitchBotIdentity? botIdentity = null,
     Guid? scriptId = null,
     string triggeringDisplayName = "",
-    int triggeringBits = 0
+    int triggeringBits = 0,
+    Guid? chatChannelId = null
 ) : IScriptHostBridge, IScriptWriteValidator
 {
+    // A linked platform channel's chat asked for the run: the script's lines answer there, while its
+    // data stays with the channel that owns it.
+    private readonly Guid _chatChannelId = chatChannelId ?? broadcasterId;
+
     private const int MaxResponseBytes = 256 * 1024;
 
     // user.lookup asks Twitch (a network call), so one run may ask only this many times.
@@ -567,7 +572,7 @@ public sealed partial class ScriptHostBridge(
 
         // The guest holds only the Guid; the Helix provider resolves the Twitch channel id + bot token host-side.
         bool sent = chatProvider
-            .SendMessageAsync(broadcasterId, args[0], ct)
+            .SendMessageAsync(_chatChannelId, args[0], ct)
             .GetAwaiter()
             .GetResult();
         return sent ? null : FailNotSent();
@@ -590,7 +595,7 @@ public sealed partial class ScriptHostBridge(
             return _failureReturn;
 
         bool threaded = chatProvider
-            .SendReplyAsync(broadcasterId, replyTo.MessageId, args[0], ct)
+            .SendReplyAsync(_chatChannelId, replyTo.MessageId, args[0], ct)
             .GetAwaiter()
             .GetResult();
         if (threaded)
@@ -602,7 +607,7 @@ public sealed partial class ScriptHostBridge(
             args[0]
         );
         bool mentioned = chatProvider
-            .SendMessageAsync(broadcasterId, mention.Message, ct)
+            .SendMessageAsync(_chatChannelId, mention.Message, ct)
             .GetAwaiter()
             .GetResult();
         return mentioned ? null : FailNotSent();

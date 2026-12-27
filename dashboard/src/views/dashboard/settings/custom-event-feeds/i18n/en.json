@@ -27,6 +27,7 @@
           "refused": "The connection was refused.",
           "dropped": "The connection dropped.",
           "unreadable": "A message could not be read.",
+          "secret_unreadable": "The saved secret could not be read. Enter it again.",
           "other": "The check failed for another reason. Press Test to try the address."
         },
         "nameRequired": "Fill in the name and the event name.",
