@@ -71,6 +71,8 @@ public partial class CommunityController : BaseController
     private readonly IChatEmoteCatalogue _emoteCatalogue;
     private readonly IModerationService _moderationService;
     private readonly StreamBanFilter _banFilter;
+    private readonly IRoleResolver _roles;
+    private readonly IActionAuthorizationService _authorization;
 
     public CommunityController(
         IApplicationDbContext db,
@@ -85,9 +87,13 @@ public partial class CommunityController : BaseController
         IUserService userService,
         IChatEmoteCatalogue emoteCatalogue,
         IModerationService moderationService,
-        StreamBanFilter banFilter
+        StreamBanFilter banFilter,
+        IRoleResolver roles,
+        IActionAuthorizationService authorization
     )
     {
+        _roles = roles;
+        _authorization = authorization;
         _banFilter = banFilter;
         _moderationService = moderationService;
         _emoteCatalogue = emoteCatalogue;
@@ -465,21 +471,22 @@ public partial class CommunityController : BaseController
     public record CommunityStatsDto(int Followers, int Subscribers, int Vips, int Moderators);
 
     /// <summary>
-    /// Minimal option projection for the "pick a viewer" autocomplete inputs. <c>Id</c> is the Twitch user id
-    /// (the identifier the moderation / trust / VIP / TTS-voice inputs all consume — never the internal
-    /// <c>User.Id</c> Guid); <c>Label</c> is the display name, <c>SubLabel</c> the username.
+    /// Minimal option projection for the "pick a viewer" autocomplete inputs. <c>Id</c> is the id on
+    /// <c>Platform</c> (never the internal <c>User.Id</c> Guid), so only the two together name a person;
+    /// <c>Label</c> is the display name, <c>SubLabel</c> the username.
     /// </summary>
     /// <remarks>
-    /// <c>ImageUrl</c> is the stored Twitch profile picture (null when the bot has none). <c>InChannel</c> is
-    /// true when the person chatted here or has a tracked <see cref="ViewerProfile"/> here. Public Twitch
-    /// identity only — nothing from another channel.
+    /// <c>ImageUrl</c> is the stored profile picture (null when the bot has none). <c>InChannel</c> is true
+    /// when the person chatted here or has a tracked <see cref="ViewerProfile"/> here. Public identity only —
+    /// nothing from another channel.
     /// </remarks>
     public record ViewerOptionDto(
         string Id,
         string Label,
         string SubLabel,
         string? ImageUrl,
-        bool InChannel
+        bool InChannel,
+        string Platform
     );
 
     /// <summary>
@@ -516,8 +523,9 @@ public partial class CommunityController : BaseController
     /// carry a tracked <see cref="ViewerProfile"/> — by username or display name. Powers the "pick a viewer"
     /// inputs that feed moderation, trust, VIP, and TTS-voice assignment; each option's id is the Twitch user
     /// id those flows consume. An empty query returns the first page of viewers ordered by display name.
-    /// <c>scope=all</c> searches every user the bot knows, in any channel; each option says whether the
-    /// person is known in this channel.
+    /// <c>scope=all</c> searches every user the bot knows, on every platform and in any channel; each option
+    /// says its platform and whether the person is known in this channel. Someone on another platform than
+    /// Twitch who is not known in this channel shows only to a caller who may give roles here.
     /// </summary>
     [RequireAction("community:read")]
     [HttpGet("search")]
@@ -576,11 +584,95 @@ public partial class CommunityController : BaseController
                 peopleLines.Any(m => m.BroadcasterId == broadcasterId && m.UserId == u.TwitchUserId)
                     || _db.ViewerProfiles.Any(p =>
                         p.BroadcasterId == broadcasterId && p.ViewerUserId == u.Id
-                    )
+                    ),
+                AuthEnums.Platform.Twitch
             ))
             .ToListAsync(ct);
 
+        if (reach == "all" && term.Length > 0)
+        {
+            List<ViewerOptionDto> elsewhere = await SearchOtherPlatformsAsync(
+                broadcasterId,
+                term,
+                take,
+                ct
+            );
+            options =
+            [
+                .. options
+                    .Concat(elsewhere)
+                    .OrderBy(option => option.Label, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(option => option.Platform, StringComparer.Ordinal)
+                    .Take(take),
+            ];
+        }
+
         return Ok(new StatusResponseDto<List<ViewerOptionDto>> { Data = options });
+    }
+
+    private async Task<List<ViewerOptionDto>> SearchOtherPlatformsAsync(
+        Guid broadcasterId,
+        string term,
+        int take,
+        CancellationToken ct
+    )
+    {
+        bool seesEveryone = await MayGiveRolesAsync(broadcasterId, ct);
+        IQueryable<ChatMessage> lines = _db
+            .ChatMessages.WrittenByPeople()
+            .Where(line => line.BroadcasterId == broadcasterId);
+
+        return await _db
+            .UserIdentities.AsNoTracking()
+            .Where(account =>
+                account.Provider != AuthEnums.Platform.Twitch
+                && (
+                    account.ProviderUsername.ToLower().Contains(term)
+                    || (
+                        account.ProviderDisplayName != null
+                        && account.ProviderDisplayName.ToLower().Contains(term)
+                    )
+                )
+            )
+            .Select(account => new
+            {
+                Account = account,
+                Name = account.ProviderDisplayName ?? account.ProviderUsername,
+                InChannel = lines.Any(line =>
+                    line.Provider == account.Provider && line.UserId == account.ProviderUserId
+                )
+                    || _db.ViewerProfiles.Any(profile =>
+                        profile.BroadcasterId == broadcasterId
+                        && profile.ViewerUserId == account.UserId
+                    ),
+            })
+            .Where(found => seesEveryone || found.InChannel)
+            .OrderBy(found => found.Name)
+            .Take(take)
+            .Select(found => new ViewerOptionDto(
+                found.Account.ProviderUserId,
+                found.Name,
+                found.Account.ProviderUsername,
+                found.Account.ProviderAvatarUrl,
+                found.InChannel,
+                found.Account.Provider
+            ))
+            .ToListAsync(ct);
+    }
+
+    // Compares the levels itself: AuthorizeActionAsync logs a denied try, and a moderator who types a name tried nothing.
+    private async Task<bool> MayGiveRolesAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        if (!Guid.TryParse(_currentUser.UserId, out Guid caller))
+            return false;
+
+        Result<int> needed = await _authorization.GetEffectiveLevelAsync(
+            broadcasterId,
+            "roles:manage",
+            ct
+        );
+        Result<int> held = await _roles.ResolveEffectiveLevelAsync(caller, broadcasterId, ct);
+        return needed.IsSuccess && held.IsSuccess && held.Value >= needed.Value;
     }
 
     /// <summary>
