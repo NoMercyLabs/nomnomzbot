@@ -187,8 +187,9 @@ function decide(ids: string[], action: RedemptionAction): void {
     { ids, action },
     {
       onSettled: (_data, error) => {
-        if (error !== null)
+        if (error !== null) {
           void queue.refetch();
+        }
       },
     },
   );

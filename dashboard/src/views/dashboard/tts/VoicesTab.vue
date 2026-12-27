@@ -216,7 +216,11 @@ const currentDetail = computed<string>(() =>
 
 function choose(voice: TtsVoice): void {
   if (can('tts:config:write') && voice.id !== chosen.value) {
-    pick.mutate({ voiceId: voice.id, name: voice.displayName, provider: voice.provider });
+    pick.mutate({
+      voiceId: voice.id,
+      name: voice.displayName,
+      provider: voice.provider,
+    });
   }
 }
 

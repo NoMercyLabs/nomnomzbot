@@ -351,7 +351,11 @@ function toggleModerator(): void {
 function toggleVip(): void {
   if (isVip.value === null) return;
 
-  vipChange.mutate({ person: props.who, name: title.value, vip: !isVip.value });
+  vipChange.mutate({
+    person: props.who,
+    name: title.value,
+    vip: !isVip.value,
+  });
 }
 
 const undoOffer = useUndoOffer(channelId);

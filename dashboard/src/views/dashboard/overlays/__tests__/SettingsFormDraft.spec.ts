@@ -98,6 +98,7 @@ describe('the settings form draft', () => {
     await form.setProps({ saved: { title: 'Stored', subtitle: 'Elsewhere' } });
 
     expect(titleInput(form).element.value).toBe('Mine');
+
     expect(form.get<HTMLInputElement>('[data-setting="subtitle"] input').element.value)
       .toBe('Elsewhere');
   });

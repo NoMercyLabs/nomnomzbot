@@ -109,6 +109,10 @@ async function open(code: string, signedIn: boolean): Promise<VueWrapper> {
   }
 
   const { queryClient } = await import('@/api/queryClient');
+
+  // The app tries a failed read three more times, with a wait of 7 seconds in all; a test reads the end of that.
+  queryClient.setDefaultOptions({ queries: { retry: false } });
+
   const { createMemoryHistory, createRouter } = await import('vue-router');
   const InvitePage = (await import('../InvitePage.vue')).default;
   const router = createRouter({

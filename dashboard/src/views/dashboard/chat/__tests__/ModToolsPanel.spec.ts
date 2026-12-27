@@ -117,6 +117,7 @@ beforeEach(() => {
   http.GET.mockReset();
   http.PUT.mockReset();
   http.POST.mockReset();
+  vi.mocked(toast.error).mockClear();
   raidList = [raid];
   removal = { enabled: false, applies: false };
   everywhere = false;
@@ -155,6 +156,9 @@ describe('Mod tools', () => {
     await flushPromises();
 
     expect(queries.getQueryData(['channels', 'channel', 'chat-settings'])).toEqual(initial);
+
+    // The toast comes a moment later; left alone it lands in the next test and is counted there.
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
     wrapper.unmount();
   });
 

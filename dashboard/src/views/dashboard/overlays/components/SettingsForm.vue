@@ -80,12 +80,15 @@ const draft = ref<Values>({});
 const result = ref<SaveResult>('none');
 const reason = ref<string>('');
 const saving = ref<boolean>(false);
+// The saved values of the last moment that no save was on its way.
+let settled: Values = props.saved;
 
 function takeSaved(): void {
   draft.value = Object.fromEntries(props.fields.map((field) => [field.key, savedValue(field)]));
 }
 
 function start(): void {
+  settled = props.saved;
   takeSaved();
 
   const kept = props.fields
@@ -130,12 +133,17 @@ watch(
 
 // A change made elsewhere (the code editor, another person) reaches every field the person did not
 // change, so the form does not count it as typed work and Save does not write the old value back.
-watch(() => JSON.stringify(props.saved), (_after, beforeText) => {
-  const before = JSON.parse(beforeText) as Values;
+// During a save `saved` already shows the new values and goes back when the bot refuses: that is no
+// change made elsewhere, so the form waits and compares with what was really saved.
+watch(() => JSON.stringify(props.saved), () => {
+  if (saving.value) return;
+
+  const before = settled;
   const untouched = props.fields
     .filter((field) => sameValue(draft.value[field.key], valueIn(before, field)))
     .map((field) => [field.key, savedValue(field)]);
 
+  settled = props.saved;
   draft.value = { ...draft.value, ...Object.fromEntries(untouched) };
 });
 
@@ -206,6 +214,7 @@ async function submit(): Promise<void> {
 
   try {
     await props.save({ ...props.saved, ...changes });
+    settled = props.saved;
     takeSaved();
     result.value = 'saved';
     tellChange();

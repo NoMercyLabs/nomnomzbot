@@ -253,7 +253,10 @@ const NO_ZOOM_TEXT = 16;
 async function lowestHeight(parts: Locator): Promise<number> {
   await expect(parts.first()).toBeVisible();
   const heights = await parts.evaluateAll((elements) =>
-    elements.map((element) => element instanceof HTMLElement ? element.offsetHeight : 0));
+    elements.map((element) =>
+      element instanceof HTMLElement
+        ? element.offsetHeight
+        : 0));
 
   return Math.min(...heights);
 }

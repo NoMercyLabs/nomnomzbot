@@ -214,7 +214,12 @@ describe('useSetTtsVoice', () => {
 
     await flushPromises();
 
-    hook.save.mutate({ voiceId: 'nl-NL-ColetteNeural', name: 'Colette', provider: 'edge' });
+    hook.save.mutate({
+      voiceId: 'nl-NL-ColetteNeural',
+      name: 'Colette',
+      provider: 'edge',
+    });
+
     await flushPromises();
 
     expect(http.PUT).toHaveBeenCalledWith('/api/v{version}/channels/{channelId}/tts/config', {
@@ -257,7 +262,12 @@ describe('useSetTtsVoice', () => {
 
     await flushPromises();
 
-    hook.save.mutate({ voiceId: 'nl-NL-ColetteNeural', name: 'Colette', provider: 'edge' });
+    hook.save.mutate({
+      voiceId: 'nl-NL-ColetteNeural',
+      name: 'Colette',
+      provider: 'edge',
+    });
+
     await flushPromises();
 
     expect(hook.save.error.value?.message).toBe('No such voice');

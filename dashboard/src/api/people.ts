@@ -384,7 +384,11 @@ export function useEditNote(
   });
 }
 
-export type NoteRemoval = { person: PersonRef; name: string; noteId: number };
+export type NoteRemoval = {
+  person: PersonRef;
+  name: string;
+  noteId: number;
+};
 
 export function useDeleteNote(
   channelId: MaybeRefOrGetter<string | null>,

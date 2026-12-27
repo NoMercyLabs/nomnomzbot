@@ -94,6 +94,7 @@ describe('Spam removal in every moderated channel', () => {
     await flushPromises();
 
     expect(queries.getQueryData(key)).toEqual({ enabled: true });
+
     await vi.waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
         'Not saved: Save spam removal in every channel you moderate',

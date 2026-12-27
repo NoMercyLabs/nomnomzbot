@@ -129,7 +129,11 @@ function askDelete(note: UserNote): void {
 
 function confirmDelete(): void {
   if (chosen.value) {
-    deleteNote.mutate({ person: props.who, name: props.name, noteId: Number(chosen.value.id) });
+    deleteNote.mutate({
+      person: props.who,
+      name: props.name,
+      noteId: Number(chosen.value.id),
+    });
   }
 
   deleteOpen.value = false;

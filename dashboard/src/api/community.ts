@@ -164,7 +164,11 @@ export function useCommunityFirstPage(
 }
 
 // `name` is what the person is called, for the words of a failed save.
-export type VipChange = { person: PersonRef; name: string; vip: boolean };
+export type VipChange = {
+  person: PersonRef;
+  name: string;
+  vip: boolean;
+};
 
 // Grant or revoke VIP. That member's record changes at once; a failed save rolls it back and reaches the error inbox.
 export function useVipChange(

@@ -44,7 +44,12 @@ export type TtsVoicePage = {
 };
 
 // `name` is what the voice is called, for the words of a failed save.
-export type TtsVoicePick = { voiceId: string; name: string; provider: string };
+export type TtsVoicePick = {
+  voiceId: string;
+  name: string;
+  provider: string;
+};
+
 // No text: the bot speaks the voice's own introduction.
 export type TtsSampleRequest = { voiceId: string; text?: string };
 
@@ -311,7 +316,11 @@ export function usePersonVoice(
 }
 
 // voice null puts the person back on the channel voice.
-export type PersonVoiceChange = { person: PersonRef; name: string; voice: TtsVoice | null };
+export type PersonVoiceChange = {
+  person: PersonRef;
+  name: string;
+  voice: TtsVoice | null;
+};
 
 async function writePersonVoice(
   channelId: string,

@@ -54,10 +54,12 @@ function remove(index: number): void {
   const removed = props.items.slice(index, index + 1);
 
   emit('update', props.items.filter((_, at) => at !== index));
-  offered.push(toastWithUndo(
-    t('dashboard.overlays.detail.settings.list.removed'),
-    () => putBack(removed, index),
-  ));
+
+  const said = t('dashboard.overlays.detail.settings.list.removed');
+  const id = toastWithUndo(said, () =>
+    putBack(removed, index));
+
+  offered.push(id);
 }
 
 onBeforeUnmount(() => {

@@ -74,7 +74,11 @@ function pick(voice: TtsVoice | null): void {
 }
 
 async function save(): Promise<void> {
-  const change = { person: props.who, name: props.name, voice: chosen.value };
+  const change = {
+    person: props.who,
+    name: props.name,
+    voice: chosen.value,
+  };
   const unchanged = chosenId.value === props.voiceId;
 
   if (unchanged || await attempt(() => setVoice.mutateAsync(change))) {

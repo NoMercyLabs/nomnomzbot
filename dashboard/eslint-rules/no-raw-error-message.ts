@@ -22,7 +22,10 @@ function nameOf(node: TSESTree.Node): string {
   if (node.type === AST_NODE_TYPES.Identifier)
     return node.name;
 
-  if (node.type !== AST_NODE_TYPES.MemberExpression || node.property.type !== AST_NODE_TYPES.Identifier)
+  if (node.type !== AST_NODE_TYPES.MemberExpression)
+    return '';
+
+  if (node.property.type !== AST_NODE_TYPES.Identifier)
     return '';
 
   return node.property.name === 'value'

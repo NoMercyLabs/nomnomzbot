@@ -53,7 +53,11 @@ async function readActionRequired(channelId: string): Promise<ActionRequiredItem
 function noticeTitle(item: ActionRequiredItem): string {
   const { t, te, locale } = i18n.global;
 
-  return attentionWords(item, { t, te, locale }).title;
+  return attentionWords(item, {
+    t,
+    te,
+    locale,
+  }).title;
 }
 
 // Dismisses one item by its stable id. The list drops it at once and takes the server's list after;

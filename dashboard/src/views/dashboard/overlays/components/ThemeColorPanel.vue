@@ -93,6 +93,7 @@ function reset(): void {
   const before = saved.value;
 
   draft.value = '';
+
   save.mutate('', {
     onError: putSavedBack,
     onSuccess: () => offer({

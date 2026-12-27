@@ -26,11 +26,23 @@ tester.run('no-raw-error-message', noRawErrorMessage, {
   valid: [
     { code: 'show(errorText(error, t))', options },
     { code: 'show(chatLine.message)', options },
-    { code: 'show(error.message)', options, filename: 'src/views/Old.ts' },
+    {
+      code: 'show(error.message)',
+      options,
+      filename: 'src/views/Old.ts',
+    },
   ],
   invalid: [
-    { code: 'show(error.message)', options, errors: [{ messageId: 'raw' }] },
-    { code: 'show(query.error.value?.message)', options, errors: [{ messageId: 'raw' }] },
+    {
+      code: 'show(error.message)',
+      options,
+      errors: [{ messageId: 'raw' }],
+    },
+    {
+      code: 'show(query.error.value?.message)',
+      options,
+      errors: [{ messageId: 'raw' }],
+    },
     {
       code: 'show(error.message); show(loadError.message)',
       options,

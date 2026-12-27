@@ -350,14 +350,22 @@ const commands = [
     takes: [needsListed('user')],
     run: (context) =>
       onTwitchPerson(context, (person, name) =>
-        context.actions.vip({ person, name, vip: true })),
+        context.actions.vip({
+          person,
+          name,
+          vip: true,
+        })),
   },
   {
     name: 'unvip',
     takes: [needsListed('user')],
     run: (context) =>
       onTwitchPerson(context, (person, name) =>
-        context.actions.vip({ person, name, vip: false })),
+        context.actions.vip({
+          person,
+          name,
+          vip: false,
+        })),
   },
   {
     name: 'shoutout',
