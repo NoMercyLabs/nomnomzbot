@@ -26,6 +26,7 @@ public class DiscordLiveRoleConfigConfiguration : IEntityTypeConfiguration<Disco
         builder.Property(e => e.RoleId).IsRequired().HasMaxLength(50);
         builder.Property(e => e.DiscordMemberId).IsRequired().HasMaxLength(50);
         builder.Property(e => e.AppliedDedupeKey).HasMaxLength(64);
+        builder.Property(e => e.LastErrorCode).HasMaxLength(50);
 
         builder.HasIndex(e => e.GuildConnectionId);
         builder.HasIndex(e => e.RoleId);

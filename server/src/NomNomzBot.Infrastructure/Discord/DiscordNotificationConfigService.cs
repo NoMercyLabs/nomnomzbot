@@ -439,6 +439,7 @@ public sealed class DiscordNotificationConfigService : IDiscordNotificationConfi
             ["channel.game"] = "Just Chatting",
             ["title"] = "Sample stream title",
             ["game"] = "Just Chatting",
+            ["channel.platform"] = "Twitch",
             ["channel.url"] = "https://www.twitch.tv/SampleStreamer",
             ["stream.url"] = "https://www.twitch.tv/SampleStreamer",
             ["channel.login"] = "samplestreamer",

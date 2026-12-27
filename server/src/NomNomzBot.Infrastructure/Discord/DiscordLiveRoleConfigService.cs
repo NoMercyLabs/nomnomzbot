@@ -120,6 +120,7 @@ public sealed class DiscordLiveRoleConfigService : IDiscordLiveRoleConfigService
         row.RoleId = request.RoleId.Trim();
         row.DiscordMemberId = memberId;
         row.Enabled = request.Enabled;
+        ClearFailure(row);
         await _unitOfWork.SaveChangesAsync(ct);
         await DiscordConfigChangePublisher.PublishAsync(
             _eventBus,
@@ -175,6 +176,9 @@ public sealed class DiscordLiveRoleConfigService : IDiscordLiveRoleConfigService
         row.RoleId = roleId;
         row.DiscordMemberId = memberId;
         row.Enabled = request.Enabled;
+        // A failure belongs to the role and the member it happened with.
+        if (targetChanged || !request.Enabled)
+            ClearFailure(row);
         await _unitOfWork.SaveChangesAsync(ct);
         await DiscordConfigChangePublisher.PublishAsync(
             _eventBus,
@@ -287,6 +291,16 @@ public sealed class DiscordLiveRoleConfigService : IDiscordLiveRoleConfigService
             row.Enabled,
             row.IsCurrentlyApplied,
             row.CreatedAt,
-            row.UpdatedAt
+            row.UpdatedAt,
+            row.LastErrorCode,
+            row.LastError,
+            row.LastErrorAt
         );
+
+    private static void ClearFailure(DiscordLiveRoleConfig row)
+    {
+        row.LastErrorCode = null;
+        row.LastError = null;
+        row.LastErrorAt = null;
+    }
 }

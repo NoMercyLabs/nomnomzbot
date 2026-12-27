@@ -60,7 +60,7 @@ Its message is already written, with your title, game and channel link in it.
 3. Leave **Ping role** on **No ping**, so the message mentions nobody.
 4. Read **Message**, and change it if you like.
    A placeholder is a word in braces, such as `{title}`, that the bot replaces with the real value when it posts.
-   The ready text and card are written for Twitch, so change them first [if you also stream on Kick or YouTube](#if-you-also-stream-on-kick-or-youtube).
+   The ready text and card name the platform you are live on, so they also fit [a stream on Kick or YouTube](#if-you-also-stream-on-kick-or-youtube).
 5. Read the draft under **Preview**.
    It changes while you type, shows the placeholders as you typed them, and saves nothing.
    **Save and show real values** is different: it saves the rule first, and a new rule is then live.
@@ -96,7 +96,7 @@ The editor also lists them under **Message**.
 
 | Event | Placeholders the bot fills |
 | --- | --- |
-| **Stream goes live** | `{broadcaster}`, `{channel.name}`, `{title}`, `{game}`, `{channel.url}`, `{channel.avatar}`, `{stream.thumbnail}` |
+| **Stream goes live** | `{broadcaster}`, `{channel.name}`, `{title}`, `{game}`, `{channel.platform}`, `{channel.url}`, `{channel.avatar}`, `{stream.thumbnail}` |
 | **New follower** | `{user}`, `{channel.display}` |
 | **New subscriber (Twitch, Kick, YouTube)** | `{user}`, `{tier}`, `{channel.display}` |
 | **Gifted subs (Twitch, Kick, YouTube)** | `{user}`, `{count}`, `{tier}`, `{channel.display}` |
@@ -107,8 +107,9 @@ The editor also lists them under **Message**.
 | **Poll ends** | `{poll.title}`, `{poll.winner}`, `{poll.winner.votes}`, `{poll.results}`, `{channel.display}` |
 | **Prediction resolved** | `{prediction.title}`, `{prediction.winner}`, `{prediction.winner.points}`, `{prediction.winner.users}`, `{channel.display}` |
 
-Every event also fills `{channel.url}`, `{stream.url}`, `{channel.login}`, `{channel.avatar}` and `{stream.thumbnail}`.
-These five describe your Twitch channel, even when the event comes from [Kick or YouTube](#if-you-also-stream-on-kick-or-youtube).
+Every event also fills `{channel.platform}`, `{channel.url}`, `{stream.url}`, `{channel.login}`, `{channel.avatar}` and `{stream.thumbnail}`.
+These six describe your channel on the platform the event comes from: Twitch, [Kick or YouTube](#if-you-also-stream-on-kick-or-youtube).
+Only Twitch has a stream picture, so `{stream.thumbnail}` is empty for the other two.
 
 Some events have their own behavior:
 
@@ -122,7 +123,7 @@ A new rule starts with a ready message for its event.
 For **Stream goes live**, the message is this line:
 
 ```
-{channel.name} is live on Twitch streaming {game}, {title}. Come hang out: {channel.url}
+{channel.name} is live on {channel.platform} streaming {game}, {title}. Come hang out: {channel.url}
 ```
 
 ### The embed
@@ -134,7 +135,7 @@ A new **Stream goes live** rule starts with a ready card.
 | --- | --- |
 | **Title** | `{title}` |
 | **Title link** | `{channel.url}` |
-| **Author name** | `{channel.name} is now live on Twitch!` |
+| **Author name** | `{channel.name} is now live on {channel.platform}!` |
 | **Author icon link** | `{channel.avatar}` |
 | **Image link** | `{stream.thumbnail}` |
 | **Color** | `#9146FF` |
@@ -164,18 +165,15 @@ A card with every part empty is not sent.
 ### If you also stream on Kick or YouTube
 
 A stream start on Kick or YouTube posts through the same **Stream goes live** rule.
-The name, title and game come from that stream, but the ready text still says Twitch, and its links and pictures still show your Twitch channel.
+The name, title, game, platform name and links come from that stream.
+Kick and YouTube have no stream picture, and a card part that uses only an empty placeholder is left out.
 
-To make one rule fit every platform:
+When you are live on more than one platform at once, you get one post.
+The first platform makes the post, and each later one adds a line with its name and link to that message.
+The later platform pings nobody again.
 
-1. Take "on Twitch" out of **Message** and **Author name**.
-2. Replace `{channel.url}` in **Message**, **Title link** and **Button link** with a web address that suits all your viewers, such as a page that lists your channels.
-3. Empty **Image link**, because it shows the picture of your Twitch stream.
-4. Choose **Save**.
-
-Without a Twitch channel in the bot, the link placeholders describe the Kick or YouTube channel instead.
-Kick then has a channel link but no stream picture, and YouTube has neither.
-A card part that uses only an empty placeholder is left out.
+A message you wrote yourself stays as you wrote it.
+If it says "on Twitch", put `{channel.platform}` in place of "Twitch" and choose **Save**.
 
 ## Add a self-assign role
 
@@ -240,13 +238,15 @@ Also check that **Post to this server** is on, because the bot gives the role on
 1. In the **Live role** panel, pick a role in **Role**.
 2. Leave **Give the role while live** on.
 3. Choose **Save**.
-4. Start your next Twitch stream.
+4. Start your next stream, on Twitch, Kick or YouTube.
    The role appears on your Discord account, and the panel shows **Applied right now**.
 
 The bot takes the role back when the stream ends.
+When you are live on more than one platform, the role stays until the last one ends.
 If you save during a stream, the role comes with the next one.
 
-With a Twitch channel in the bot, a stream on Kick or YouTube alone does not give you the role, even though it posts your go-live message.
+When the bot cannot give the role or take it back, the **Live role** panel says why and what to do.
+[Action required](/reference/getting-started/dashboard-tour#action-required) shows it too.
 
 ### Stop or remove the live role
 
@@ -456,13 +456,14 @@ In Discord, open User Settings, then Connections, and connect your Twitch accoun
 Then add the bot to your server again.
 
 **You are live, but the live role is not on your account.**
-The bot shows no message when it cannot give the role.
-With a Twitch channel in the bot, only a Twitch stream gives it, not a stream on Kick or YouTube alone.
-Check that the server shows **Linked and ready**, and that **Post to this server** and **Give the role while live** are on.
-Check that the bot's role sits above the live role in Discord.
+Look in the **Live role** panel first.
+When Discord refused the role, the panel says why and what to do.
+If it says nothing, check that the server shows **Linked and ready**, and that **Post to this server** and **Give the role while live** are on.
 The role then comes with your next stream.
 
 **The stream ended, but the live role is still on your account.**
+If you are still live on another platform, the role stays until that stream ends too.
+When Discord refused to take the role back, the **Live role** panel says why and what to do.
 When the bot missed the end of the stream, it takes the role back the next time it starts.
 
 **The bot answers the invite command with "The Discord invite isn't available right now".**

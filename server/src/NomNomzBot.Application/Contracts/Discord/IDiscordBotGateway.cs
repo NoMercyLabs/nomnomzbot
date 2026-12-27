@@ -33,6 +33,19 @@ public interface IDiscordBotGateway
     );
 
     /// <summary>
+    /// Replaces the text of a message the bot posted. The embed and the button stay, and nobody is pinged again.
+    /// A message that is gone answers <c>DISCORD_NOT_FOUND</c>.
+    /// </summary>
+    Task<Result> EditMessageAsync(
+        Guid broadcasterId,
+        string channelId,
+        string messageId,
+        string content,
+        string? pingRoleId,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// Opens (or returns the existing) DM channel with a member — <c>POST /users/@me/channels</c> with
     /// <c>recipient_id</c> — returning the DM channel id. Messages then go through
     /// <see cref="PostMessageAsync"/> against that id. A member who blocks DMs surfaces as failure at

@@ -202,6 +202,7 @@ public static class TemplateHelperSamples
         ["channel.name"] = "Example_Channel",
         ["channel.title"] = "Cozy coding night",
         ["channel.game"] = "Just Chatting",
+        ["channel.platform"] = "Twitch",
         ["channel.url"] = "https://www.twitch.tv/example_channel",
         ["stream.url"] = "https://www.twitch.tv/example_channel",
         ["channel.login"] = "example_channel",

@@ -192,6 +192,21 @@ internal sealed class RecordingGateway : IDiscordBotGateway
         );
     }
 
+    public List<(string ChannelId, string MessageId, string Content)> Edits { get; } = [];
+
+    public Task<Result> EditMessageAsync(
+        Guid broadcasterId,
+        string channelId,
+        string messageId,
+        string content,
+        string? pingRoleId,
+        CancellationToken ct = default
+    )
+    {
+        Edits.Add((channelId, messageId, content));
+        return Task.FromResult(Result.Success());
+    }
+
     public List<string> DmOpens { get; } = [];
 
     /// <summary>When set, every DM-channel open replays this instead of the default <c>dm-{memberId}</c>.</summary>

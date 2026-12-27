@@ -34,7 +34,7 @@ public static class DiscordConfigDefaults
     /// dashboard's ready message, so a rule made through the API reads the same as one made on the page.
     /// </summary>
     public const string GoLiveMessage =
-        "{channel.name} is live on Twitch streaming {game}, {title}. Come hang out: {channel.url}";
+        "{channel.name} is live on {channel.platform} streaming {game}, {title}. Come hang out: {channel.url}";
 
     /// <summary>
     /// The embed a new <c>go_live</c> rule starts with when its creator sends no message and no embed: the
@@ -50,7 +50,7 @@ public static class DiscordConfigDefaults
         null,
         [new("Game", "{game}", true)],
         TitleUrl: "{channel.url}",
-        AuthorName: "{channel.name} is now live on Twitch!",
+        AuthorName: "{channel.name} is now live on {channel.platform}!",
         AuthorIconUrl: "{channel.avatar}",
         ShowTimestamp: true,
         ButtonLabel: "Watch Stream",
@@ -71,6 +71,7 @@ public static class DiscordConfigDefaults
                 "channel.name",
                 "title",
                 "game",
+                "channel.platform",
                 "channel.url",
                 "channel.avatar",
                 "stream.thumbnail",

@@ -73,7 +73,9 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
         CancellationToken ct = default
     )
     {
-        // A YouTube or Kick presence posts through the main channel's Discord rules and guild link (D1).
+        // A YouTube or Kick presence posts through the main channel's Discord rules and guild link (D1), but its
+        // links and its platform name are its own.
+        Guid sourceChannelId = request.BroadcasterId;
         request = request with
         {
             BroadcasterId = await ConfigOwner.ResolveAsync(_db, request.BroadcasterId, ct),
@@ -102,7 +104,7 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
         DiscordDispatchOutcomeDto? lastOutcome = null;
         foreach (DiscordNotificationConfig config in configs)
         {
-            lastOutcome = await DispatchOneAsync(request, config, ct);
+            lastOutcome = await DispatchOneAsync(request, sourceChannelId, config, ct);
         }
 
         return Result.Success(lastOutcome!);
@@ -110,10 +112,16 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
 
     private async Task<DiscordDispatchOutcomeDto> DispatchOneAsync(
         DiscordDispatchRequest request,
+        Guid sourceChannelId,
         DiscordNotificationConfig config,
         CancellationToken ct
     )
     {
+        using IDisposable? turn = request.LiveProvider switch
+        {
+            null => null,
+            _ => await DiscordLivePosts.WaitForTurnAsync(config.Id, ct),
+        };
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
 
         // 1. Gate: both-opt-in must hold.
@@ -177,12 +185,38 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
         // The channel link placeholders fill in for every trigger; a value the handler sent wins.
         Dictionary<string, string> links = await DiscordChannelLinks.LoadAsync(
             _db,
-            request.BroadcasterId,
+            sourceChannelId,
             request.LiveSince ?? now,
             ct
         );
         foreach (KeyValuePair<string, string> link in links)
             seedVariables.TryAdd(link.Key, link.Value);
+
+        string? pingRoleId = (config.PingRoleId is null) switch
+        {
+            true => null,
+            false => await ResolveDiscordRoleIdAsync(config.PingRoleId.Value, ct),
+        };
+
+        if (request.LiveProvider is { } liveProvider)
+        {
+            DiscordNotificationDispatch? running = await DiscordLivePosts.FindRunningAsync(
+                _db,
+                config.Id,
+                sourceChannelId,
+                liveProvider,
+                now,
+                ct
+            );
+            if (
+                running is not null
+                && await JoinPostAsync(running, dispatch, config, links, pingRoleId, ct)
+            )
+            {
+                await PublishDispatchedAsync(request, config, dispatch, ct);
+                return new(dispatch.Id, dispatch.Status, dispatch.PostedMessageId, dispatch.Error);
+            }
+        }
 
         string content = await _templateResolver.ResolveAsync(
             config.MessageTemplate ?? string.Empty,
@@ -200,12 +234,6 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
             ),
         };
 
-        string? pingRoleId = (config.PingRoleId is null) switch
-        {
-            true => null,
-            false => await ResolveDiscordRoleIdAsync(config.PingRoleId.Value, ct),
-        };
-
         Result<string> posted = await _gateway.PostMessageAsync(
             request.BroadcasterId,
             config.TargetChannelId,
@@ -218,6 +246,7 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
         {
             dispatch.Status = StatusSent;
             dispatch.PostedMessageId = posted.Value;
+            dispatch.PostedContent = request.LiveProvider is null ? null : content;
             dispatch.Error = null;
         }
         else
@@ -236,10 +265,61 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
         await PublishDispatchedAsync(request, config, dispatch, ct);
 
         // 5. Personal DMs (decided 2026-07-17): an independent output of the same dispatch — a channel
-        // failure never blocks them, and vice versa.
+        // failure never blocks them, and vice versa. The post is stored, so the next platform need not wait.
+        turn?.Dispose();
         await FanOutDmsAsync(request, config, content, renderedEmbed, ct);
 
         return outcome;
+    }
+
+    /// <summary>
+    /// Adds this platform to the go-live post that is up already. False when that post is gone from Discord:
+    /// then this platform gets its own post.
+    /// </summary>
+    private async Task<bool> JoinPostAsync(
+        DiscordNotificationDispatch running,
+        DiscordNotificationDispatch dispatch,
+        DiscordNotificationConfig config,
+        Dictionary<string, string> links,
+        string? pingRoleId,
+        CancellationToken ct
+    )
+    {
+        string url = links.GetValueOrDefault(DiscordChannelLinks.ChannelUrl, string.Empty);
+        string platform = links.GetValueOrDefault(
+            DiscordChannelLinks.ChannelPlatform,
+            string.Empty
+        );
+        string line = $"{platform}: {url}";
+        string content = running.PostedContent ?? string.Empty;
+
+        // A platform that dropped out and came back is named already.
+        bool isNamed = url.Length > 0 && content.Contains(url, StringComparison.OrdinalIgnoreCase);
+        if (!isNamed)
+        {
+            content = $"{content}\n{line}".Trim();
+            Result edited = await _gateway.EditMessageAsync(
+                dispatch.BroadcasterId,
+                config.TargetChannelId,
+                running.PostedMessageId!,
+                content,
+                pingRoleId,
+                ct
+            );
+            if (edited is { IsFailure: true, ErrorCode: "DISCORD_NOT_FOUND" })
+                return false;
+
+            dispatch.Status = edited.IsSuccess ? StatusSent : StatusFailed;
+            dispatch.Error = edited.ErrorMessage;
+        }
+
+        if (dispatch.Status == StatusSent)
+        {
+            dispatch.PostedMessageId = running.PostedMessageId;
+            dispatch.PostedContent = content;
+        }
+        await _db.SaveChangesAsync(ct);
+        return true;
     }
 
     /// <summary>

@@ -701,11 +701,11 @@ describe('a new rule on the rule editor', () => {
       enabled: true,
       targetChannelId: 'ls',
       messageTemplate:
-        '{channel.name} is live on Twitch streaming {game}, {title}. Come hang out: {channel.url}',
+        '{channel.name} is live on {channel.platform} streaming {game}, {title}. Come hang out: {channel.url}',
       embedConfig: {
         title: '{title}',
         titleUrl: '{channel.url}',
-        authorName: '{channel.name} is now live on Twitch!',
+        authorName: '{channel.name} is now live on {channel.platform}!',
         authorIconUrl: '{channel.avatar}',
         imageUrl: '{stream.thumbnail}',
         fields: [

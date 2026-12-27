@@ -1320,6 +1320,7 @@
     "template.helper.channel_id",
     "template.helper.channel_login",
     "template.helper.channel_name",
+    "template.helper.channel_platform",
     "template.helper.channel_title",
     "template.helper.channel_url",
     "template.helper.clip_creator",

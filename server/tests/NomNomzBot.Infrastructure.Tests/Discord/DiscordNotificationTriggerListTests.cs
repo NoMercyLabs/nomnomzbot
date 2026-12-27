@@ -58,6 +58,7 @@ public sealed class DiscordNotificationTriggerListTests
                 "channel.name",
                 "title",
                 "game",
+                "channel.platform",
                 "channel.url",
                 "channel.avatar",
                 "stream.thumbnail"

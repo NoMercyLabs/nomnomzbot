@@ -64,6 +64,14 @@ public class DiscordLiveRoleConfig : SoftDeletableEntity, ITenantScoped
     [MaxLength(64)]
     public string? AppliedDedupeKey { get; set; }
 
+    /// <summary>Why the last change of the role failed. Null after a change that worked.</summary>
+    [MaxLength(50)]
+    public string? LastErrorCode { get; set; }
+
+    public string? LastError { get; set; }
+
+    public DateTime? LastErrorAt { get; set; }
+
     [ForeignKey(nameof(BroadcasterId))]
     public virtual Channel Channel { get; set; } = null!;
 

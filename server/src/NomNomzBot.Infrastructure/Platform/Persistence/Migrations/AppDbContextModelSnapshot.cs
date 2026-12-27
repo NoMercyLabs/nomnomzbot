@@ -3212,6 +3212,16 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<bool>("IsCurrentlyApplied")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("LastError")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("LastErrorAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("RoleId")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -3389,6 +3399,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
 
                     b.Property<Guid>("NotificationConfigId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("PostedContent")
+                        .HasColumnType("text");
 
                     b.Property<string>("PostedMessageId")
                         .HasMaxLength(50)

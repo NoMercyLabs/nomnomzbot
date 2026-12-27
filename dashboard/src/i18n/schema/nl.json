@@ -3019,6 +3019,7 @@
       "channel_id": "Het platform-ID van het kanaal",
       "channel_login": "De inlognaam van het kanaal in links (Discord seed-alias)",
       "channel_name": "De weergavenaam van het kanaal (Discord seed-alias)",
+      "channel_platform": "Het platform waarop de stream draait, bijvoorbeeld Twitch (Discord seed-alias)",
       "channel_title": "De huidige titel van de stream (Discord seed-alias)",
       "channel_url": "De link naar het kanaal op zijn platform (Discord seed-alias)",
       "clip_creator": "De naam van wie de clip maakte (bijv. \"KijkerEen\")",

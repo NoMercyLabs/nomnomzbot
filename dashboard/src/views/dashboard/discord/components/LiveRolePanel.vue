@@ -85,6 +85,26 @@ const canSave = computed<boolean>(
   () => writable.value && roleId.value !== '' && !busy.value,
 );
 
+// Why the last change of the role on Discord failed; the server clears it once a change works.
+const changeFailedReason = computed<string | null>(() => {
+  switch (stored.value?.lastErrorCode ?? '') {
+    case '':
+      return null;
+    case 'DISCORD_MISSING_MANAGE_ROLES':
+      return t('dashboard.discord.liveRole.failedManageRoles');
+    case 'DISCORD_ROLE_HIERARCHY':
+      return t('dashboard.discord.liveRole.failedHierarchy');
+    default:
+      return t('dashboard.discord.liveRole.failedOther');
+  }
+});
+
+// The role is still on the streamer only when taking it back is what failed.
+const changeFailedTitle = computed<string>(() =>
+  applied.value
+    ? t('dashboard.discord.liveRole.takeFailed')
+    : t('dashboard.discord.liveRole.giveFailed'));
+
 // The role goes to the streamer's own Discord account, which the server knows from the install; mutate keeps a
 // refusal in the mutation error, which the panel shows.
 function saveRule(): void {
@@ -102,6 +122,10 @@ function removeRule(): void {
 <template>
   <form class="flex flex-col gap-4" data-live-role-panel @submit.prevent="saveRule">
     <StatusBadge v-if="applied" tone="ok" :label="t('dashboard.discord.liveRole.applied')" data-live-applied />
+
+    <InlineNotice v-if="changeFailedReason" tone="error" :title="changeFailedTitle" data-live-change-failed>
+      {{ changeFailedReason }}
+    </InlineNotice>
 
     <Field>
       <FieldLabel>{{ t('dashboard.discord.liveRole.role') }}</FieldLabel>

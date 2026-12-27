@@ -106,21 +106,21 @@ In a shoutout reply, `{status}` is about the channel you shout out, not yours.
 
 ## Discord notifications
 
-These six are filled in only in a Discord notification, and some only in certain posts.
+These seven are filled in only in a Discord notification, and some only in certain posts.
 
 | Helper | What it gives | Which posts | Example |
 | --- | --- | --- | --- |
-| `{channel.url}` | The link to your Twitch channel | Every post | `https://www.twitch.tv/example_channel` |
+| `{channel.platform}` | The platform the post is about: `Twitch`, `Kick` or `YouTube` | Every post | `Twitch` |
+| `{channel.url}` | The link to your channel on that platform | Every post | `https://www.twitch.tv/example_channel` |
 | `{channel.login}` | Your login name in lowercase, the name inside that link | Every post | `example_channel` |
 | `{channel.avatar}` | The link to your profile picture | Every post | `https://static-cdn.jtvnw.net/jtv_user_pictures/example_channel.png` |
 | `{channel.name}` | Your channel's name on the platform you stream on; on Twitch, your display name with its own capitals | Go-live and stream-end posts | `Example_Channel` |
 | `{channel.title}` | Your stream title | Go-live posts | `Cozy coding night` |
 | `{channel.game}` | Your stream category | Go-live posts | `Just Chatting` |
 
-A post about your Kick or YouTube stream still gets the link, login name and picture of your Twitch channel.
-The name, title and category come from the stream the post is about.
+In a post about your Kick or YouTube stream, the platform, link, login name, name, title and category come from that stream.
 
-A command, event response or timer that uses one of the six is not saved, and the error says where the helper works.
+A command, event response or timer that uses one of the seven is not saved, and the error says where the helper works.
 
 ## In Kick and YouTube chat
 
