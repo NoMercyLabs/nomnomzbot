@@ -13,6 +13,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Widgets.Dtos;
+using NomNomzBot.Infrastructure.Widgets;
 
 namespace NomNomzBot.Infrastructure.CustomCode;
 
@@ -123,7 +124,8 @@ internal static class CodeScriptSettings
             "bool" => value.ValueKind is JsonValueKind.True or JsonValueKind.False
                 ? null
                 : "must be true or false.",
-            "number" => NumberProblem(field, value),
+            "number" or "duration" => NumberProblem(field, value),
+            "time" or "date" or "datetime" or "timezone" => MomentProblem(field, value),
             "select" => value.ValueKind == JsonValueKind.String && IsOption(field, value)
                 ? null
                 : "must be the value of one of its options.",
@@ -131,6 +133,13 @@ internal static class CodeScriptSettings
             "list" => StringArrayProblem(value) is null ? null : "must be a list of text values.",
             "group" => value.ValueKind == JsonValueKind.Object ? null : "must be an object.",
             _ => value.ValueKind == JsonValueKind.String ? null : "must be text.",
+        };
+
+    private static string? MomentProblem(WidgetSettingsField field, JsonElement value) =>
+        value.ValueKind switch
+        {
+            JsonValueKind.String => WidgetSettingMoment.Problem(field.Type, value.GetString()!),
+            _ => "must be text.",
         };
 
     private static string? NumberProblem(WidgetSettingsField field, JsonElement value)

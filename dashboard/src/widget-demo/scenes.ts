@@ -209,7 +209,7 @@ export const scenes: Record<string, Scene> = {
       step('raid', { displayName: 'moss_wizard', viewerCount: 23 }, 4500),
     ],
   },
-  countdown_timer: { settings: { durationMs: 1_800_000, label: 'Starting soon' }, steps: () => [step('noop', {}, 60_000)] },
+  countdown_timer: { settings: { durationSeconds: 1_800, label: 'Starting soon' }, steps: () => [step('noop', {}, 60_000)] },
   event_ticker: {
     // A full strip from the first second, as on a stream that has run a while: the five recent events land at once,
     // and the strip keeps the last five while it scrolls, so it never shows a lone card.

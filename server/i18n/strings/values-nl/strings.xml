@@ -5557,9 +5557,10 @@
     <string name="widget_gallery_scene_ending_description">Een scène over het hele scherm om je kijkers te bedanken.</string>
     <string name="widget_gallery_camera_frame_name">Camerakader</string>
     <string name="widget_gallery_camera_frame_description">Een kader om je camera, met je naam erop.</string>
-    <string name="widget_countdown_timer_target_label">Doeltijd</string>
-    <string name="widget_countdown_timer_target_help">ISO-datumtijd om naartoe af te tellen; leeg gebruikt de duur.</string>
-    <string name="widget_countdown_timer_durationMs_label">Duur (ms)</string>
+    <string name="widget_countdown_timer_target_label">Aftellen naar</string>
+    <string name="widget_countdown_timer_target_help">De datum en tijd waar hij naartoe aftelt, op de klok van dit apparaat. Laat het leeg om de duur te gebruiken.</string>
+    <string name="widget_countdown_timer_durationSeconds_label">Duur</string>
+    <string name="widget_countdown_timer_durationSeconds_help">Hoe lang hij aftelt, in minuten en seconden. Hij begint opnieuw elke keer dat de bron laadt.</string>
     <string name="widget_countdown_timer_label_label">Label</string>
     <string name="widget_countdown_timer_onCompleteText_label">Tekst bij voltooiing</string>
     <string name="widget_countdown_timer_accentColor_label">Accentkleur</string>

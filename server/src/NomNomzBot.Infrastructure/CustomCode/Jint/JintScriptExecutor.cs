@@ -137,6 +137,7 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
             function declared() { return null; }
             globalThis.field = {
                 toggle: declared, number: declared, text: declared, color: declared, list: declared,
+                time: declared, date: declared, dateTime: declared, timeZone: declared, duration: declared,
                 group: declared, json: declared, select: declared, multiselect: declared, pick: declared
             };
             NomNomz = {

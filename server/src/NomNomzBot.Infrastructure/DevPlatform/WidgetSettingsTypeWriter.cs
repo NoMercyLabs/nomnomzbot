@@ -61,8 +61,8 @@ internal static partial class WidgetSettingsTypeWriter
         field.Type switch
         {
             "bool" => "boolean",
-            "number" => "number",
-            "text" or "color" => "string",
+            "number" or "duration" => "number",
+            "text" or "color" or "time" or "date" or "datetime" or "timezone" => "string",
             "select" => OptionUnion(field) ?? "string",
             "multiselect" => OptionUnion(field) is { } union ? $"({union})[]" : "string[]",
             "list" => "string[]",

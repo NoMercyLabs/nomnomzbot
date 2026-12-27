@@ -42,6 +42,7 @@ import { overlayWords } from '../words';
 
 import { assetKindOf, type AssetKind } from './assetLink';
 import AssetPicker from './AssetPicker.vue';
+import MomentSetting from './MomentSetting.vue';
 import SettingGroup from './SettingGroup.vue';
 import {
   clampNumber,
@@ -153,11 +154,11 @@ const controlWidth = computed<string>(() => {
     ? 'w-full'
     : 'w-full @lg:w-80';
 });
+const aboutTime = computed<boolean>(() =>
+  ['time', 'date', 'datetime', 'timezone', 'duration'].includes(props.field.type));
 const known = computed<boolean>(() =>
-  ['bool', 'number', 'text', 'color', 'select', 'multiselect', 'list', 'group', 'json'].includes(
-    props.field.type,
-  ),
-);
+  aboutTime.value || wide.value ||
+  ['bool', 'number', 'text', 'color', 'select'].includes(props.field.type));
 
 // The number is held inside min and max on change; the box shows the held value even when it did not move.
 function onNumber(event: Event): void {
@@ -254,6 +255,14 @@ function onNumber(event: Event): void {
         :model-value="shown"
         :aria-labelledby="titleId"
         @change="onNumber"
+      />
+      <MomentSetting
+        v-else-if="aboutTime"
+        class="min-w-0 flex-1"
+        :field="field"
+        :value="value"
+        :labelledby="titleId"
+        @update="emit('update', $event)"
       />
       <ColorPicker
         v-else-if="field.type === 'color'"

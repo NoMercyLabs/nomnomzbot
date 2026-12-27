@@ -5573,9 +5573,10 @@
     <string name="widget_gallery_scene_ending_description">A full-screen scene to thank your viewers at the end.</string>
     <string name="widget_gallery_camera_frame_name">Camera Frame</string>
     <string name="widget_gallery_camera_frame_description">A frame around your camera, with your name on it.</string>
-    <string name="widget_countdown_timer_target_label">Target time</string>
-    <string name="widget_countdown_timer_target_help">ISO date-time to count down to; blank uses the duration.</string>
-    <string name="widget_countdown_timer_durationMs_label">Duration (ms)</string>
+    <string name="widget_countdown_timer_target_label">Count down to</string>
+    <string name="widget_countdown_timer_target_help">The date and time it counts down to, on the clock of this device. Leave it empty to use the duration.</string>
+    <string name="widget_countdown_timer_durationSeconds_label">Duration</string>
+    <string name="widget_countdown_timer_durationSeconds_help">How long it counts, in minutes and seconds. It starts again each time the source loads.</string>
     <string name="widget_countdown_timer_label_label">Label</string>
     <string name="widget_countdown_timer_onCompleteText_label">On-complete text</string>
     <string name="widget_countdown_timer_accentColor_label">Accent color</string>
