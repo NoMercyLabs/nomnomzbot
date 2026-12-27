@@ -16,7 +16,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { signInUrl } from '@/api/signIn';
+import OwnPermissionDialog from '@/components/layout/OwnPermissionDialog.vue';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { askedPermission } from '@/composables/ownPermission';
 import type * as HubModule from '@/realtime/dashboardHub';
 import { i18n } from '@/i18n';
 import appWords from '@/i18n/locales/en.json';
@@ -68,6 +70,27 @@ vi.mock('@/api/client', () => ({ client: http }));
 vi.mock('@/realtime/dashboardHub', () => hub);
 
 const broadcasterId = '4242';
+const returnTo = `/me/otherstreamer/twitch?id=${broadcasterId}`;
+
+const refusedSend = {
+  success: false,
+  error: 'Missing required scope \'user:write:chat\'.',
+  errorCode: 'missing_scope',
+  missingScope: 'user:write:chat',
+} as const satisfies HubModule.ExternalChatSendAnswer;
+
+function stubLeaving() {
+  const assign = vi.fn<(url: string) => void>();
+
+  vi.stubGlobal('location', { ...window.location, assign });
+
+  return assign;
+}
+
+async function pressDialogAction(): Promise<void> {
+  document.body.querySelector<HTMLElement>('[data-confirm-action]')?.click();
+  await flushPromises();
+}
 
 const payload = (id: string, text: string): ExternalChatPayload => ({
   kind: 'Message',
@@ -94,7 +117,7 @@ async function open() {
     routes: [{ path: '/me/:channel/twitch', component: ExternalChatView }],
   });
 
-  await router.push(`/me/otherstreamer/twitch?id=${broadcasterId}`);
+  await router.push(returnTo);
   await router.isReady();
 
   i18n.global.mergeLocaleMessage('en', appWords);
@@ -102,8 +125,9 @@ async function open() {
 
   const wrapper = mount(
     {
-      components: { ExternalChatView, TooltipProvider },
-      template: '<TooltipProvider><ExternalChatView /></TooltipProvider>',
+      components: { ExternalChatView, OwnPermissionDialog, TooltipProvider },
+      // The dialog is mounted by App.vue; here it stands beside the view.
+      template: '<TooltipProvider><ExternalChatView /><OwnPermissionDialog /></TooltipProvider>',
     },
     {
       attachTo: document.body,
@@ -130,6 +154,9 @@ describe('ExternalChatView', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
+    askedPermission.value = null;
 
     vi.stubGlobal(
       'ResizeObserver',
@@ -231,81 +258,40 @@ describe('ExternalChatView', () => {
     expect((box.element as HTMLInputElement).value).toBe('');
   });
 
-  it('shows the permission prompt when the send lacks user:write:chat', async () => {
-    hub.sendTwitchChat.mockResolvedValue({
-      success: false,
-      error: 'Missing required scope \'user:write:chat\'.',
-      errorCode: 'missing_scope',
-      missingScope: 'user:write:chat',
-    });
+  it('keeps the typed line over the trip to Twitch and does not send it by itself', async () => {
+    hub.sendTwitchChat.mockResolvedValue(refusedSend);
+    const assign = stubLeaving();
+    const wrapper = await open();
 
+    await wrapper.find('input[data-external-chat-input]').setValue('hi');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    await pressDialogAction();
+
+    expect(assign).toHaveBeenCalledExactlyOnceWith(signInUrl('twitch', returnTo, 'viewer'));
+
+    wrapper.unmount();
+    hub.sendTwitchChat.mockClear();
+
+    const back = await open();
+    const box = back.find('input[data-external-chat-input]');
+
+    expect((box.element as HTMLInputElement).value).toBe('hi');
+    expect(hub.sendTwitchChat).not.toHaveBeenCalled();
+  });
+
+  it('never asks a person who has the permission', async () => {
     const wrapper = await open();
 
     await wrapper.find('input[data-external-chat-input]').setValue('hi');
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
-    const prompt = wrapper.find('[data-test="scope"]');
-
-    expect(prompt.exists()).toBe(true);
-    expect(prompt.text()).toContain('user:write:chat');
-    expect(wrapper.find('[data-test="regrant"]').exists()).toBe(true);
+    expect(document.body.querySelector('[data-confirm-action]')).toBeNull();
+    expect(wrapper.find('[data-own-permission]').exists()).toBe(false);
   });
 
-  it.each([
-    ['authorized', appWords.common.regrantDialog.doneTitle],
-    ['expired', appWords.common.regrant.expired],
-    ['denied', appWords.common.regrant.denied],
-  ])('ends the send re-consent on %s: the code goes and the status line says so', async (status, text) => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'setTimeout'] });
-
-    hub.sendTwitchChat.mockResolvedValue({
-      success: false,
-      error: 'Missing required scope \'user:write:chat\'.',
-      errorCode: 'missing_scope',
-      missingScope: 'user:write:chat',
-    });
-
-    http.POST.mockImplementation(async (path) => {
-      const data = path.endsWith('/device/poll')
-        ? { status, auth: null }
-        : {
-            deviceCode: 'dev-1',
-            userCode: 'ABCD-EFGH',
-            verificationUri: 'https://www.twitch.tv/activate',
-            interval: 5,
-            expiresIn: 600,
-            requestedScopes: ['user:write:chat'],
-          };
-
-      return { data: { data }, response: { ok: true, status: 200 } };
-    });
-
-    const wrapper = await open();
-
-    await wrapper.find('input[data-external-chat-input]').setValue('hi');
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
-    await wrapper.find('[data-test="regrant"]').trigger('click');
-    await flushPromises();
-    document.body.querySelector<HTMLElement>('[data-action="regrant-start"]')?.click();
-    await vi.advanceTimersByTimeAsync(0);
-    await flushPromises();
-
-    const dialog = () => document.body.querySelector('[data-slot="regrant-dialog"]');
-
-    expect(dialog()?.querySelector('[data-slot="regrant-code"]')?.textContent).toContain('ABCD-EFGH');
-
-    await vi.advanceTimersByTimeAsync(5000);
-    await flushPromises();
-    vi.useRealTimers();
-
-    expect(dialog()?.querySelector('[data-slot="regrant-code"]')).toBeNull();
-    expect(dialog()?.textContent).toContain(text);
-    expect(wrapper.find('[data-test="regrant"]').exists()).toBe(status !== 'authorized');
-  });
-
-  it('offers one allow-reading button when the join lacks user:read:chat, and it signs in as a moderator', async () => {
+  it('opens quietly when the chat cannot be read, and asks only on the button', async () => {
     hub.joinTwitchChat.mockResolvedValue({
       success: false,
       error: 'Missing required scope.',
@@ -313,21 +299,16 @@ describe('ExternalChatView', () => {
       missingScope: 'user:read:chat',
     });
 
-    const assign = vi.fn<(url: string) => void>();
-
-    vi.stubGlobal('location', { ...window.location, assign });
-
+    const assign = stubLeaving();
     const wrapper = await open();
-    const prompt = wrapper.find('[data-test="scope"]');
 
-    expect(prompt.text()).toContain('user:read:chat');
-    expect(wrapper.find('[data-test="regrant"]').exists()).toBe(false);
+    expect(document.body.querySelector('[data-confirm-action]')).toBeNull();
 
-    await wrapper.find('[data-test="allow-read"]').trigger('click');
+    await wrapper.find('[data-give-permission]').trigger('click');
+    await flushPromises();
+    await pressDialogAction();
 
-    const returnTo = `/me/otherstreamer/twitch?id=${broadcasterId}`;
-
-    expect(assign).toHaveBeenCalledExactlyOnceWith(signInUrl('twitch', returnTo, 'moderator'));
+    expect(assign).toHaveBeenCalledExactlyOnceWith(signInUrl('twitch', returnTo, 'viewer'));
   });
 
   it('shows no moderation controls', async () => {
