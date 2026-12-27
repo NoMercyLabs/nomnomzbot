@@ -33,7 +33,6 @@ import {
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
-import { ensureWords, type WordsLoader } from '@/i18n';
 import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
 
 import {
@@ -54,13 +53,6 @@ const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const save = useSaveSoundClip(channelId);
 
-// The role names live with the permissions page; this picker shows the same words.
-const roleWords: WordsLoader = (locale) =>
-  import(`@/views/dashboard/settings/permissions/i18n/${locale}.json`);
-
-void ensureWords(roleWords);
-
-// Read with t, which draws again when the words arrive.
 const roleLabel = (level: string): string => t(`dashboard.settings.permissions.role.${level}`);
 
 // A rename sends the clip as saved, with only the new display name: unsaved edits in the form stay unsent.

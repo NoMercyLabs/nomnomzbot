@@ -156,7 +156,7 @@ async function remove(): Promise<void> {
           :data-deck-action="action.key"
           :aria-pressed="picked === action.key"
           :title="$t(`${page}.deck.${action.key}.help`)"
-          class="h-auto min-h-9 justify-start py-2 text-left whitespace-normal"
+          class="h-auto! min-h-9 justify-start py-2 text-left whitespace-normal"
           @click="pick(action)"
         >
           <component :is="playerIcon(action.icon)" class="size-5" aria-hidden="true" />
