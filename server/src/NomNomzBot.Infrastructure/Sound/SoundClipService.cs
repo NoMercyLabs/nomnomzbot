@@ -22,7 +22,10 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Sound.Entities;
+using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Sound.Audio;
+using NomNomzBot.Infrastructure.Sound.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.Sound;
 
@@ -30,6 +33,7 @@ internal sealed class SoundClipService : ISoundClipService
 {
     private const int MaxClipsPerChannel = 100;
     private const int MaxCooldownSeconds = 86_400; // one day (mirrors ChatTriggerService)
+    private const int MaxSampleNames = 5;
 
     private readonly IApplicationDbContext _db;
     private readonly ISoundClipStore _store;
@@ -290,7 +294,8 @@ internal sealed class SoundClipService : ISoundClipService
 
     /// <summary>
     /// Counts what breaks if this clip goes. There is no FK to follow: <c>play_sound</c> stores the clip's id
-    /// OR its name slug in <c>PipelineStep.ConfigJson</c>, so both are scanned as tokens.
+    /// OR its name slug, in a pipeline step or on a trigger that runs it directly, and a widget stores it in
+    /// its <c>soundClipId</c> setting. All three are scanned with both tokens.
     /// </summary>
     public async Task<Result<BlastRadiusDto>> GetDeleteBlastRadiusAsync(
         Guid broadcasterId,
@@ -305,10 +310,11 @@ internal sealed class SoundClipService : ISoundClipService
         if (clip is null)
             return Result<BlastRadiusDto>.Failure("Sound clip not found.", "NOT_FOUND");
 
+        string[] tokens = [clip.Id.ToString(), clip.Name];
         Result<PipelineStepReferenceScan> scan = await _stepReferences.ScanAsync(
             broadcasterId,
             ["clip"],
-            [clip.Id.ToString(), clip.Name],
+            tokens,
             ct: ct
         );
         if (scan.IsFailure)
@@ -317,7 +323,57 @@ internal sealed class SoundClipService : ISoundClipService
                 scan.ErrorCode ?? "SCAN_FAILED"
             );
 
+        Result<DirectActionScan> direct = await _stepReferences.ScanDirectActionsAsync(
+            broadcasterId,
+            PlaySoundAction.ActionName,
+            ["clip"],
+            tokens,
+            ct
+        );
+        if (direct.IsFailure)
+            return Result<BlastRadiusDto>.Failure(
+                direct.ErrorMessage ?? "The reference scan failed.",
+                direct.ErrorCode ?? "SCAN_FAILED"
+            );
+
+        List<Widget> widgets = await _db
+            .Widgets.AsNoTracking()
+            .Where(w => w.BroadcasterId == broadcasterId)
+            .ToListAsync(ct);
+        List<string> widgetNames =
+        [
+            .. widgets
+                .Where(w =>
+                    w.Settings.TryGetValue("soundClipId", out object? value)
+                    && tokens.Contains(value?.ToString(), StringComparer.OrdinalIgnoreCase)
+                )
+                .Select(w => w.Name)
+                .Order(StringComparer.OrdinalIgnoreCase),
+        ];
+
         List<BlastRadiusCategoryDto> categories = [];
+        if (widgetNames.Count > 0)
+            categories.Add(
+                new BlastRadiusCategoryDto(
+                    BlastRadiusCategoryKeys.Widgets,
+                    widgetNames.Count,
+                    [.. widgetNames.Take(MaxSampleNames)]
+                )
+            );
+        categories.AddRange(
+            direct
+                .Value.Usages.GroupBy(usage => BindingSurfaces.CategoryKeyOf(usage.Surface))
+                .Select(group => new BlastRadiusCategoryDto(
+                    group.Key,
+                    group.Count(),
+                    [
+                        .. group
+                            .Select(usage => usage.Name)
+                            .Order(StringComparer.OrdinalIgnoreCase)
+                            .Take(MaxSampleNames),
+                    ]
+                ))
+        );
         if (scan.Value.MatchCount > 0)
             categories.Add(
                 new BlastRadiusCategoryDto(
@@ -327,7 +383,9 @@ internal sealed class SoundClipService : ISoundClipService
                 )
             );
 
-        return Result<BlastRadiusDto>.Success(new BlastRadiusDto(categories, scan.Value.IsMinimum));
+        return Result<BlastRadiusDto>.Success(
+            new BlastRadiusDto(categories, scan.Value.IsMinimum || direct.Value.IsMinimum)
+        );
     }
 
     public async Task<Result<SoundPlaybackDto>> ResolveForPlaybackAsync(

@@ -57,11 +57,12 @@ internal sealed class SoundClipOverlayNotifierAdapter : ISoundClipOverlayNotifie
         );
     }
 
-    // The overlay plays a clip with no handle that is not synced in its one audio lane, after what is queued.
+    // The overlay plays a clip with no handle that is not synced in its one audio lane, in place of the clip
+    // that is playing there now.
     private void JoinLane(Guid broadcasterId, SoundPlaybackDto playback)
     {
         if (playback.Handle is null && !playback.Synced)
-            _lane.Enqueue(broadcasterId, playback.DurationMs);
+            _lane.EnqueueClip(broadcasterId, playback.DurationMs);
     }
 
     public Task StopSoundAsync(

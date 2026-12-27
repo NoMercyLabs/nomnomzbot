@@ -11775,10 +11775,12 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasDatabaseName("IX_SoundClip_PlatformSourceDefinitionId");
 
                     b.HasIndex("BroadcasterId", "Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.HasIndex("BroadcasterId", "TriggerWord")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.ToTable("SoundClips");
                 });

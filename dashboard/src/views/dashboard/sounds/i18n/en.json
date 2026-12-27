@@ -20,6 +20,7 @@
         "title": "Delete {name}?",
         "description": "This removes the clip and its audio file for good.",
         "nothing": "No command, pipeline or reward plays this clip.",
+        "unknown": "The bot found no use of this clip, but it cannot see inside scripts and placeholders.",
         "action": "Delete sound clip"
       },
       "dialog": {

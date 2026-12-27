@@ -89,10 +89,14 @@ const { form, failure, dirtyCount, attempt, submit, discard } = useEditorForm<Ed
 });
 
 async function countConsequences(): Promise<string[]> {
-  const lines = blastLines(await fetchSoundClipBlastRadius(props.clip.id), t, te);
+  const radius = await fetchSoundClipBlastRadius(props.clip.id);
+  const lines = blastLines(radius, t, te);
 
-  return lines.length > 0
-    ? lines
+  if (lines.length > 0)
+    return lines;
+
+  return radius.isMinimum
+    ? [t('dashboard.sounds.delete.unknown')]
     : [t('dashboard.sounds.delete.nothing')];
 }
 </script>

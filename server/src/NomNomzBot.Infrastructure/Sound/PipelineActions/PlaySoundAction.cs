@@ -30,7 +30,9 @@ public sealed class PlaySoundAction : ICommandAction
     private readonly ISoundClipOverlayNotifier _overlay;
     private readonly IOverlayAudioLane _lane;
 
-    public string ActionType => "play_sound";
+    public const string ActionName = "play_sound";
+
+    public string ActionType => ActionName;
 
     public LocalizedText Category => new("pipeline.category.sound");
 
@@ -114,7 +116,7 @@ public sealed class PlaySoundAction : ICommandAction
         // A lane clip starts only after what is queued before it, so wait for the lane, not just the clip.
         int endsInMs = (playback.Handle is null && !playback.Synced) switch
         {
-            true => Math.Max(playback.DurationMs, _lane.RemainingMs(ctx.BroadcasterId)),
+            true => Math.Max(playback.DurationMs, _lane.ClipRemainingMs(ctx.BroadcasterId)),
             false => playback.DurationMs,
         };
         int waitMs = Math.Min(endsInMs, MaxWaitMs);

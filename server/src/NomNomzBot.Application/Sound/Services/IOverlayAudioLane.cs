@@ -23,4 +23,13 @@ public interface IOverlayAudioLane
 
     /// <summary>The milliseconds from now until everything in the lane has finished; 0 when it is free.</summary>
     int RemainingMs(Guid broadcasterId);
+
+    /// <summary>
+    /// Adds a clip. The overlay stops the clip that is playing and starts the new one at once, so the time
+    /// of the stopped clip leaves the lane. With no clip playing, the new one waits like any item.
+    /// </summary>
+    void EnqueueClip(Guid broadcasterId, int durationMs);
+
+    /// <summary>The milliseconds from now until the newest clip has finished; 0 when it has.</summary>
+    int ClipRemainingMs(Guid broadcasterId);
 }

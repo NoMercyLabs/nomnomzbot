@@ -34,10 +34,17 @@ public class SoundClipConfiguration : IEntityTypeConfiguration<SoundClip>
         builder.HasIndex(e => e.BroadcasterId);
         builder.HasIndex(e => e.CreatedByUserId);
         // Unique slug per channel (spec D5: play_sound resolves by id or Name).
-        builder.HasIndex(e => new { e.BroadcasterId, e.Name }).IsUnique();
+        // Only live clips hold a name: a deleted clip must not keep its slug or chat word taken.
+        builder
+            .HasIndex(e => new { e.BroadcasterId, e.Name })
+            .IsUnique()
+            .HasFilter("\"DeletedAt\" IS NULL");
         // One soundboard trigger word per channel. A NULL TriggerWord is DISTINCT under both Postgres and
         // SQLite unique indexes, so many clips can leave the trigger unset while a set word stays unique.
-        builder.HasIndex(e => new { e.BroadcasterId, e.TriggerWord }).IsUnique();
+        builder
+            .HasIndex(e => new { e.BroadcasterId, e.TriggerWord })
+            .IsUnique()
+            .HasFilter("\"DeletedAt\" IS NULL");
 
         builder
             .HasIndex(e => e.PlatformSourceDefinitionId)

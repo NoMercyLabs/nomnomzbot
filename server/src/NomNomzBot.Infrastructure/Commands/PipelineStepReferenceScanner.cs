@@ -15,6 +15,8 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.Commands.Enums;
+using NomNomzBot.Domain.Commands.ValueObjects;
 
 namespace NomNomzBot.Infrastructure.Commands;
 
@@ -96,6 +98,144 @@ public sealed class PipelineStepReferenceScanner : IPipelineStepReferenceScanner
         return Result<PipelineStepReferenceScan>.Success(
             new PipelineStepReferenceScan(matchCount, pipelineNames, unreadable)
         );
+    }
+
+    public async Task<Result<DirectActionScan>> ScanDirectActionsAsync(
+        Guid broadcasterId,
+        string actionType,
+        IReadOnlyList<string> fieldNames,
+        IReadOnlyList<string> tokens,
+        CancellationToken ct = default
+    )
+    {
+        List<string> wanted = [.. tokens.Where(token => !string.IsNullOrWhiteSpace(token))];
+        if (wanted.Count == 0 || fieldNames.Count == 0)
+            return Result<DirectActionScan>.Failure(
+                "A reference scan needs a config field and a non-empty token.",
+                "VALIDATION_FAILED"
+            );
+
+        List<DirectRow> rows =
+        [
+            .. await DirectAsync(
+                _db.Commands.Where(row => row.BroadcasterId == broadcasterId),
+                actionType,
+                row => new BindingUsage(BindingSurfaces.Command, row.Id.ToString(), row.Name),
+                ct
+            ),
+            .. await DirectAsync(
+                _db.ChatTriggers.Where(row => row.BroadcasterId == broadcasterId),
+                actionType,
+                row => new BindingUsage(
+                    BindingSurfaces.ChatTrigger,
+                    row.Id.ToString(),
+                    row.Pattern
+                ),
+                ct
+            ),
+            .. await DirectAsync(
+                _db.EventResponses.Where(row => row.BroadcasterId == broadcasterId),
+                actionType,
+                row => new BindingUsage(
+                    BindingSurfaces.EventResponse,
+                    row.Id.ToString(),
+                    row.EventType
+                ),
+                ct
+            ),
+            // A fired or cancelled task never runs again, so only a pending one still uses the resource.
+            .. await DirectAsync(
+                _db.ScheduledPipelineTasks.Where(row =>
+                    row.BroadcasterId == broadcasterId
+                    && row.Status == ScheduledPipelineTaskStatus.Pending
+                ),
+                actionType,
+                row => new BindingUsage(
+                    BindingSurfaces.ScheduledTask,
+                    row.Id.ToString(),
+                    $"Scheduled task due {row.DueAt:u}"
+                ),
+                ct
+            ),
+            .. await DirectAsync(
+                _db.Timers.Where(row => row.BroadcasterId == broadcasterId),
+                actionType,
+                row => new BindingUsage(BindingSurfaces.Timer, row.Id.ToString(), row.Name),
+                ct
+            ),
+            .. await DirectAsync(
+                _db.Rewards.Where(row => row.BroadcasterId == broadcasterId),
+                actionType,
+                row => new BindingUsage(BindingSurfaces.Reward, row.Id.ToString(), row.Title),
+                ct
+            ),
+            .. await DirectAsync(
+                _db.CatalogItems.Where(row => row.BroadcasterId == broadcasterId),
+                actionType,
+                row => new BindingUsage(BindingSurfaces.CatalogItem, row.Id.ToString(), row.Name),
+                ct
+            ),
+            .. await DirectAsync(
+                _db.Giveaways.Where(row => row.BroadcasterId == broadcasterId),
+                actionType,
+                row => new BindingUsage(BindingSurfaces.Giveaway, row.Id.ToString(), row.Title),
+                ct
+            ),
+            .. await DirectAsync(
+                _db.ChatFilters.Where(row => row.BroadcasterId == broadcasterId),
+                actionType,
+                row => new BindingUsage(BindingSurfaces.ChatFilter, row.Id.ToString(), row.Name),
+                ct
+            ),
+            .. await DirectAsync(
+                _db.InboundWebhookEndpoints.Where(row => row.BroadcasterId == broadcasterId),
+                actionType,
+                row => new BindingUsage(BindingSurfaces.Webhook, row.Id.ToString(), row.Name),
+                ct
+            ),
+            .. await DirectAsync(
+                _db.Channels.Where(row => row.Id == broadcasterId),
+                actionType,
+                row => new BindingUsage(BindingSurfaces.Channel, row.Id.ToString(), row.Name),
+                ct
+            ),
+        ];
+
+        List<BindingUsage> usages = [];
+        bool unreadable = false;
+        foreach (DirectRow row in rows)
+        {
+            FieldReadout readout = ReadFields(
+                row.ParamsJson,
+                fieldNames,
+                wanted,
+                ReferenceMatchMode.Exact
+            );
+            if (readout.HasUnresolvableValue)
+                unreadable = true;
+            if (readout.Matched)
+                usages.Add(row.Usage);
+        }
+
+        return Result<DirectActionScan>.Success(new DirectActionScan(usages, unreadable));
+    }
+
+    private sealed record DirectRow(BindingUsage Usage, string? ParamsJson);
+
+    private static async Task<IEnumerable<DirectRow>> DirectAsync<TRow>(
+        IQueryable<TRow> rows,
+        string actionType,
+        Func<TRow, BindingUsage> usage,
+        CancellationToken ct
+    )
+        where TRow : class, IBindingTargetHolder
+    {
+        List<TRow> found = await rows.AsNoTracking()
+            .Where(row =>
+                row.TargetKind == BindingTargetKind.Action && row.TargetActionType == actionType
+            )
+            .ToListAsync(ct);
+        return found.Select(row => new DirectRow(usage(row), row.TargetActionParamsJson));
     }
 
     public async Task<Result<PipelineStepReferenceScan>> CountByActionTypesAsync(

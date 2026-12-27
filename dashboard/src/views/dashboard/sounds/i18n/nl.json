@@ -20,6 +20,7 @@
         "title": "{name} verwijderen?",
         "description": "Dit verwijdert de clip en het geluidsbestand voorgoed.",
         "nothing": "Geen commando, pipeline of beloning speelt deze clip af.",
+        "unknown": "De bot vond geen gebruik van deze clip, maar kan niet in scripts en plaatshouders kijken.",
         "action": "Geluidsclip verwijderen"
       },
       "dialog": {

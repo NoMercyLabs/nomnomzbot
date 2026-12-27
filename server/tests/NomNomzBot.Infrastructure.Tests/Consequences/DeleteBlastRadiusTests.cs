@@ -22,6 +22,7 @@ using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -243,6 +244,40 @@ public class DeleteBlastRadiusTests
         // A code script can reach the clip through the SDK, so zero matches is a FLOOR, not a clean zero.
         Assert.Equal(0, result.Value.TotalReferences);
         Assert.True(result.Value.IsMinimum);
+    }
+
+    [Fact]
+    public async Task Sound_clip_preview_lists_a_reward_that_plays_the_clip_directly()
+    {
+        using BlastRadiusSqliteTestDatabase database = BlastRadiusSqliteTestDatabase.Open();
+        Guid clipId = Guid.CreateVersion7();
+
+        await using (BlastRadiusTestDbContext seed = database.NewContext())
+        {
+            SeedChannels(seed);
+            seed.SoundClips.Add(NewClip(Channel, clipId, "airhorn"));
+            seed.Rewards.Add(
+                new Reward
+                {
+                    Id = Guid.CreateVersion7(),
+                    BroadcasterId = Channel,
+                    Title = "Honk",
+                    TargetKind = BindingTargetKind.Action,
+                    TargetActionType = "play_sound",
+                    TargetActionParamsJson = """{"clip":"airhorn"}""",
+                }
+            );
+            await seed.SaveChangesAsync();
+        }
+
+        await using BlastRadiusTestDbContext db = database.NewContext();
+        Result<BlastRadiusDto> result = await NewSoundClips(db)
+            .GetDeleteBlastRadiusAsync(Channel, clipId, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        BlastRadiusCategoryDto rewards = Assert.Single(result.Value.Categories);
+        Assert.Equal(BlastRadiusCategoryKeys.Rewards, rewards.CategoryKey);
+        Assert.Equal(["Honk"], rewards.Sample);
     }
 
     [Fact]
