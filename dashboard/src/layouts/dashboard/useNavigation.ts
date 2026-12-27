@@ -24,13 +24,18 @@ import { isChannelPage, pageLocation, pageName, routeChannel } from '@/router/ch
 import { adminPageKey } from '@/views/dashboard/admin/adminKeys';
 
 import { navByMode } from './navModes';
-import { landingOrder, type NavEntry, type NavMode } from './navigation';
+import { landingOrder, type NavEntry, type NavGroup, type NavMode } from './navigation';
 
 // An item that names the action key its page needs to be read; an item without one is always kept.
 export type ReadsGated = { reads?: string };
 
 // A sidebar entry with the read key its page needs, when it has one.
 export type GatedNavEntry = NavEntry & ReadsGated;
+
+export type GatedNavGroup = {
+  key: string;
+  entries: GatedNavEntry[];
+};
 
 export type VisibleGroup = {
   key: string;
@@ -56,7 +61,11 @@ export function filterNavByHeldKeys<E extends ReadsGated, G extends { entries: r
 }
 
 export type Navigation = {
+  // The sidebar the open page belongs to.
+  mode: ComputedRef<NavMode>;
   groups: ComputedRef<VisibleGroup[]>;
+  // The given groups with only the built pages this person may open.
+  reachable: (listed: readonly NavGroup[]) => GatedNavGroup[];
   entries: ComputedRef<NavEntry[]>;
   isCurrent: (entry: NavEntry) => boolean;
   // Where the entry's link goes: the page under the channel prefix.
@@ -217,19 +226,23 @@ export function useNavigation() {
     return { ...entry, reads } as const satisfies GatedNavEntry;
   }
 
-  const groups = computed<VisibleGroup[]>(() => {
-    const built = navByMode[mode.value].map((group) => ({
+  // The groups with only the built pages this person may open.
+  function reachable(listed: readonly NavGroup[]): GatedNavGroup[] {
+    const built = listed.map((group) => ({
       key: group.key,
       entries: group.entries
         .filter((entry) => router.hasRoute(entry.route) && readable(entry))
         .map<GatedNavEntry>(withReads),
     }));
+
     // Until the bot has answered, nothing is hidden.
-    const shown = access.known.value
+    return access.known.value
       ? filterNavByHeldKeys(built, access.held.value)
       : built;
+  }
 
-    return shown
+  const groups = computed<VisibleGroup[]>(() =>
+    reachable(navByMode[mode.value])
       .map((group) => {
         const entries = inLabelOrder(group.entries);
         const holdsOpenPage = entries.some(isCurrent);
@@ -242,8 +255,7 @@ export function useNavigation() {
           holdsOpenPage,
         } as const satisfies VisibleGroup;
       })
-      .filter((group) => group.entries.length > 0);
-  });
+      .filter((group) => group.entries.length > 0));
 
   // Opening a page opens its group and remembers that, so moving on to another group never folds it.
   watch(
@@ -263,7 +275,9 @@ export function useNavigation() {
   }
 
   return {
+    mode,
     groups,
+    reachable,
     entries: computed(() => groups.value.flatMap((group) => group.entries)),
     isCurrent,
     linkTo,

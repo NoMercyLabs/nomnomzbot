@@ -12,7 +12,7 @@
 import { useFullscreen } from '@vueuse/core';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter, type RouteLocationRaw } from 'vue-router';
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import ChevronDown from '~icons/nnz/chevron-down';
 import ArrowEnterFullscreen from '~icons/nnz/arrow-enter-fullscreen';
 import ArrowExitFullscreen from '~icons/nnz/arrow-exit-fullscreen';
@@ -44,11 +44,14 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { chooseLocale, locales, ownLanguageName } from '@/i18n';
 import { loginRoute } from '@/views/site/login/route';
 
+import { docsAddress } from './docsPages';
+
 // icon: only the picture, for the narrow header.
 defineProps<{ icon?: boolean }>();
 
 const { t, locale } = useI18n();
 const router = useRouter();
+const route = useRoute();
 const { data: user } = useCurrentUser();
 const { current } = useCurrentChannel();
 const preview = useViewAs();
@@ -59,6 +62,8 @@ const { isSupported: canFullscreen, isFullscreen, toggle: toggleFullscreen } = u
 
 const settingsLink: RouteLocationRaw = { name: 'dashboard-settings', query: { view: 'device' } };
 const adminLink: RouteLocationRaw = { name: 'dashboard-admin-tenants' };
+// Help opens the docs page of the screen the person is on.
+const helpAddress = computed<string>(() => docsAddress(route.name));
 
 // The two links appear when their page exists, like every other entry of the frame.
 const hasReadability = computed<boolean>(() => router.hasRoute('dashboard-settings'));
@@ -138,9 +143,9 @@ function startPreview(target: ViewAsRole): Promise<void> {
         </RouterLink>
       </DropdownMenuItem>
       <DropdownMenuItem as-child>
-        <a :href="t('frame.profile.docsUrl')" target="_blank" rel="noopener">
+        <a :href="helpAddress" target="_blank" rel="noopener">
           <Book aria-hidden="true" />
-          {{ t('frame.profile.docs') }}
+          {{ t('frame.profile.help') }}
         </a>
       </DropdownMenuItem>
       <!-- The viewer pages as any viewer sees them: a plain page of the site, for a streamer and a moderator alike.

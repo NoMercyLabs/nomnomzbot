@@ -13,7 +13,8 @@ import { computed, onMounted, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ChevronDown from '~icons/nnz/chevron-down';
 
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import SearchField from '@/components/layout/SearchField.vue';
+import { Collapsible,CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   Sidebar,
   SidebarContent,
@@ -25,11 +26,19 @@ import {
 } from '@/components/ui/sidebar';
 import ChannelSwitch from './ChannelSwitch.vue';
 import ProfileMenu from './ProfileMenu.vue';
+import SettingsNotFound from './SettingsNotFound.vue';
 import SidebarEntries from './SidebarEntries.vue';
-import { useNavigation } from './useNavigation';
+import { useNavigation, type VisibleGroup } from './useNavigation';
+import { useSettingsSearch } from './useSettingsSearch';
 
 const { t } = useI18n();
 const { entries, groups, isCurrent, toggle } = useNavigation();
+const { query, available, searching, found } = useSettingsSearch();
+
+const shownGroups = computed<VisibleGroup[]>(() =>
+  searching.value
+    ? found.value
+    : groups.value);
 
 const content = useTemplateRef<InstanceType<typeof SidebarContent>>('content');
 
@@ -54,9 +63,11 @@ watch([openEntry, listed], showOpenEntry, { flush: 'post' });
     <Sidebar collapsible="none" class="h-svh border-r border-sidebar-border">
       <SidebarHeader>
         <ChannelSwitch />
+        <SearchField v-if="available" v-model="query" keyless :placeholder="t('frame.nav.findSetting')" />
       </SidebarHeader>
       <SidebarContent ref="content">
-        <template v-for="group in groups" :key="group.key">
+        <SettingsNotFound v-if="searching && found.length === 0" :query="query" class="px-4 py-2" />
+        <template v-for="group in shownGroups" :key="group.key">
           <Collapsible
             v-if="group.foldable"
             as-child
