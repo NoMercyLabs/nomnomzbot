@@ -200,6 +200,17 @@ public class AdminBillingController(
         return ResultResponse(granted);
     }
 
+    /// <summary>Take the founders badge off a channel. The badge can be granted again later.</summary>
+    [HttpPost("channels/{broadcasterId:guid}/remove-founder")]
+    [Authorize(Policy = IamPermissionKeys.BillingWrite)]
+    [EnableRateLimiting(SecuritySensitiveRateLimitPolicy.PolicyName)]
+    public async Task<IActionResult> RemoveFounder(Guid broadcasterId, CancellationToken ct)
+    {
+        Result removed = await invites.RemoveFoundersBadgeAsync(broadcasterId, ct);
+        await PublishChangeAsync(removed, "founder", "removed", broadcasterId, broadcasterId, ct);
+        return ResultResponse(removed);
+    }
+
     /// <summary>Every invoice for a channel, platform-wide, newest first — amounts, currency, status,
     /// issued/paid timestamps and the live dunning state.</summary>
     [HttpGet("channels/{broadcasterId:guid}/invoices")]

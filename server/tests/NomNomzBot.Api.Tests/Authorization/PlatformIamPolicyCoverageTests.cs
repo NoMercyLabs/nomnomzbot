@@ -68,6 +68,7 @@ public sealed class PlatformIamPolicyCoverageTests
     [InlineData(nameof(AdminBillingController.RevokeInvite), IamPermissionKeys.BillingWrite)]
     [InlineData(nameof(AdminBillingController.GrantTier), IamPermissionKeys.BillingWrite)]
     [InlineData(nameof(AdminBillingController.GrantFounder), IamPermissionKeys.BillingWrite)]
+    [InlineData(nameof(AdminBillingController.RemoveFounder), IamPermissionKeys.BillingWrite)]
     [InlineData(nameof(AdminBillingController.RefundInvoice), IamPermissionKeys.BillingRefund)]
     public void AdminBillingController_action_carries_the_expected_iam_policy(
         string methodName,

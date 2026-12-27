@@ -85,4 +85,7 @@ public interface IInviteCodeService
         Guid broadcasterId,
         CancellationToken ct = default
     );
+
+    /// <summary>Takes the badge off the channel; a new grant puts it back. NOT_FOUND when it has none.</summary>
+    Task<Result> RemoveFoundersBadgeAsync(Guid broadcasterId, CancellationToken ct = default);
 }

@@ -295,6 +295,15 @@ export const useGrantFounder = () =>
     'billing founder grant',
   );
 
+export const useRemoveFounder = () =>
+  useBillingWrite<string>(
+    (broadcasterId) =>
+      client.POST('/api/v{version}/admin/billing/channels/{broadcasterId}/remove-founder', {
+        params: { path: { version, broadcasterId } },
+      }),
+    'billing founder remove',
+  );
+
 export const useRefundInvoice = () =>
   useBillingWrite<string>(
     (invoiceId) =>

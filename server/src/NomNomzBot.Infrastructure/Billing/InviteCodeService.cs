@@ -17,6 +17,7 @@ using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Domain.Billing.Entities;
 using NomNomzBot.Domain.Billing.Events;
+using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform;
 
@@ -160,20 +161,11 @@ public sealed class InviteCodeService(
 
         invite.RedemptionCount++;
 
+        EntitlementGrantDto? gift = null;
         FoundersBadge? badge = null;
         if (invite.GrantsFoundersBadge)
-        {
-            badge = new()
-            {
-                BroadcasterId = broadcasterId,
-                GrantedAt = clock.GetUtcNow().UtcDateTime,
-                InviteCode = code,
-                IsActive = true,
-            };
-            db.FoundersBadges.Add(badge);
-        }
+            badge = await SwitchBadgeOnAsync(broadcasterId, code, ct);
 
-        EntitlementGrantDto? gift = null;
         if (invite.GrantsTierId is { } tierId)
         {
             // The gift's save commits the count and the badge tracked above in the same transaction.
@@ -187,7 +179,7 @@ public sealed class InviteCodeService(
             );
             if (granted.IsFailure)
             {
-                UndoRedemption(invite, badge);
+                await UndoRedemptionAsync(invite, badge, ct);
                 return Result.Failure<RedeemInviteCodeResultDto>(
                     granted.ErrorMessage,
                     granted.ErrorCode
@@ -334,15 +326,10 @@ public sealed class InviteCodeService(
             b => b.BroadcasterId == broadcasterId,
             ct
         );
-        if (badge is null)
+        if (badge is not { IsActive: true })
         {
-            badge = new()
-            {
-                BroadcasterId = broadcasterId,
-                GrantedAt = clock.GetUtcNow().UtcDateTime,
-                IsActive = true,
-            };
-            db.FoundersBadges.Add(badge);
+            // The code stays on the row, so a removed badge does not make that code usable again.
+            badge = await SwitchBadgeOnAsync(broadcasterId, badge?.InviteCode, ct);
             await db.SaveChangesAsync(ct);
             await eventBus.PublishAsync(
                 new FoundersBadgeGrantedEvent
@@ -357,6 +344,56 @@ public sealed class InviteCodeService(
         return Result.Success(ToBadgeDto(badge)!);
     }
 
+    public async Task<Result> RemoveFoundersBadgeAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    )
+    {
+        FoundersBadge? badge = await db.FoundersBadges.FirstOrDefaultAsync(
+            b => b.BroadcasterId == broadcasterId && b.IsActive,
+            ct
+        );
+        if (badge is null)
+            return Result.Failure("This channel has no founders badge.", "NOT_FOUND");
+
+        // The row stays: it blocks a second redeem of the code that gave the badge.
+        badge.IsActive = false;
+        await db.SaveChangesAsync(ct);
+        await eventBus.PublishAsync(
+            new ChannelConfigChangedEvent
+            {
+                BroadcasterId = broadcasterId,
+                Domain = "billing",
+                EntityId = badge.Id.ToString(),
+                Action = "updated",
+            },
+            ct
+        );
+        return Result.Success();
+    }
+
+    /// <summary>One row per channel: a badge that was removed is switched on again, never added twice.</summary>
+    private async Task<FoundersBadge> SwitchBadgeOnAsync(
+        Guid broadcasterId,
+        string? code,
+        CancellationToken ct
+    )
+    {
+        FoundersBadge? badge = await db.FoundersBadges.FirstOrDefaultAsync(
+            b => b.BroadcasterId == broadcasterId,
+            ct
+        );
+        if (badge is null)
+        {
+            badge = new() { BroadcasterId = broadcasterId };
+            db.FoundersBadges.Add(badge);
+        }
+        badge.GrantedAt = clock.GetUtcNow().UtcDateTime;
+        badge.InviteCode = code;
+        badge.IsActive = true;
+        return badge;
+    }
+
     private Task<InviteCode?> FindByCodeAsync(string code, CancellationToken ct) =>
         db.InviteCodes.FirstOrDefaultAsync(c => c.Code == code && c.DeletedAt == null, ct);
 
@@ -366,12 +403,28 @@ public sealed class InviteCodeService(
             "ALREADY_EXISTS"
         );
 
-    /// <summary>A refused gift spends nothing: give the redemption back and drop the unsaved badge.</summary>
-    private void UndoRedemption(InviteCode invite, FoundersBadge? badge)
+    /// <summary>A refused gift spends nothing: give the redemption back and put the badge back as it is stored.</summary>
+    private async Task UndoRedemptionAsync(
+        InviteCode invite,
+        FoundersBadge? badge,
+        CancellationToken ct
+    )
     {
         invite.RedemptionCount--;
-        if (badge is not null)
+        if (badge is null)
+            return;
+
+        FoundersBadge? stored = await db
+            .FoundersBadges.AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == badge.Id, ct);
+        if (stored is null)
+        {
             db.FoundersBadges.Remove(badge);
+            return;
+        }
+        badge.GrantedAt = stored.GrantedAt;
+        badge.InviteCode = stored.InviteCode;
+        badge.IsActive = stored.IsActive;
     }
 
     private bool IsRedeemable(InviteCode invite) =>

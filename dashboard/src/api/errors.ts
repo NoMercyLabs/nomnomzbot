@@ -88,6 +88,7 @@ export const apiOperations = {
   'billing invite revoke': 'admin',
   'billing tier grant': 'admin',
   'billing founder grant': 'admin',
+  'billing founder remove': 'admin',
   'billing refund': 'admin',
   'billing grant issue': 'admin',
   'billing grant end': 'admin',

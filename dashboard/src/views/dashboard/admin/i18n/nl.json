@@ -883,6 +883,8 @@
           "founder": "Founders-badge toekennen",
           "reason": "Reden",
           "founderTitle": "Founders-badge toekennen aan {channel}?",
+          "removeFounder": "Founders-badge weghalen",
+          "removeFounderTitle": "Founders-badge weghalen bij {channel}?",
           "tierTitle": "{channel} het niveau {tier} geven?",
           "changed": "{count} limieten veranderen.",
           "confirm": "Toekenning toepassen"
