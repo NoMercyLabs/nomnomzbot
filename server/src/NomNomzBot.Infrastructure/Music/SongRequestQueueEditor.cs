@@ -42,11 +42,8 @@ public sealed class SongRequestQueueEditor(
             target.Position,
             cancellationToken
         );
-        if (!removed)
-            return NotQueued(song);
-
-        RememberForUndo(broadcasterId, target);
-        return Result.Success();
+        // The music service keeps a removed song for the undo, whoever asked for the removal.
+        return removed ? Result.Success() : NotQueued(song);
     }
 
     public async Task<Result> PromoteAsync(
@@ -125,7 +122,7 @@ public sealed class SongRequestQueueEditor(
         if (banned.IsFailure)
             return banned;
 
-        RememberForUndo(
+        removedSongs.Remember(
             broadcasterId,
             target with
             {
@@ -148,6 +145,49 @@ public sealed class SongRequestQueueEditor(
         if (removed is null)
             return Result.Failure("That song can no longer be put back.", "NOT_FOUND");
 
+        return await RestoreSongAsync(tenantId, broadcasterId, removed, cancellationToken);
+    }
+
+    public async Task<Result<int>> RestoreNewestAsync(
+        string broadcasterId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (!Guid.TryParse(broadcasterId, out Guid tenantId))
+            return Result.Failure<int>("Invalid channel id.", "VALIDATION_FAILED");
+
+        int restored = 0;
+        Result failure = Result.Failure(
+            "No song was taken out of the queue in the last two minutes.",
+            "NOT_FOUND"
+        );
+        foreach (RemovedSongRequest removed in removedSongs.TakeNewest(broadcasterId))
+        {
+            Result result = await RestoreSongAsync(
+                tenantId,
+                broadcasterId,
+                removed,
+                cancellationToken
+            );
+            if (result.IsSuccess)
+                restored++;
+            else
+                failure = result;
+        }
+
+        if (restored == 0)
+            return Result.Failure<int>(failure.ErrorMessage, failure.ErrorCode);
+
+        return Result.Success(restored);
+    }
+
+    private async Task<Result> RestoreSongAsync(
+        Guid tenantId,
+        string broadcasterId,
+        RemovedSongRequest removed,
+        CancellationToken cancellationToken
+    )
+    {
         if (removed.BlockedTrackId is { } blockedTrackId)
         {
             // NOT_FOUND: someone lifted the ban by hand already, which is what the undo wants.
@@ -257,24 +297,6 @@ public sealed class SongRequestQueueEditor(
     private IReadOnlyList<(SongRequestEntry Item, int Rank, string OwnerKey)> Snapshot(
         string broadcasterId
     ) => queueStore.TryGet(broadcasterId)?.GetSnapshot() ?? [];
-
-    /// <summary>
-    /// The removal gave a paid request its points back, so the kept copy is free: removing it a second time
-    /// must not pay again. A request without a code cannot be named, so it is not kept.
-    /// </summary>
-    private void RememberForUndo(string broadcasterId, RemovedSongRequest removed)
-    {
-        if (removed.Entry.Code.Length == 0)
-            return;
-
-        removedSongs.Remember(
-            broadcasterId,
-            removed with
-            {
-                Entry = removed.Entry with { Cost = 0 },
-            }
-        );
-    }
 
     private static Result NotQueued(QueuedSongRef song) =>
         Result.Failure(NotQueuedMessage(song), "NOT_FOUND");

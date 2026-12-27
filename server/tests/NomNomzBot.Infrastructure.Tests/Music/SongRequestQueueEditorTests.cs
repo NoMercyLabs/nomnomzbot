@@ -40,10 +40,12 @@ public sealed class SongRequestQueueEditorTests
     private readonly RecordingEventBus _bus = new();
     private readonly ICurrencyAccountService _accounts = Substitute.For<ICurrencyAccountService>();
     private readonly BlockedTrackService _blockedTracks;
+    private readonly MusicService _music;
     private readonly SongRequestQueueEditor _sut;
 
     public SongRequestQueueEditorTests()
     {
+        RemovedSongRequestStore removedSongs = new();
         MusicTestDbContext db = MusicTestDbContext.New();
         IMusicProvider provider = Substitute.For<IMusicProvider>();
         provider.Provider.Returns("spotify");
@@ -64,16 +66,32 @@ public sealed class SongRequestQueueEditorTests
             Substitute.For<IUserIdentityService>(),
             Substitute.For<IForeignLinkTitleLookup>(),
             DirectorRig.Of(_store).Registry,
-            DirectorRig.Of(_store).Registry
+            DirectorRig.Of(_store).Registry,
+            removed: removedSongs
         );
+        _music = music;
         _sut = new(
             music,
             _store,
             new NoOpSongRequestQueuePersistence(),
             _blockedTracks,
-            new RemovedSongRequestStore(),
+            removedSongs,
             _bus
         );
+    }
+
+    [Fact]
+    public async Task Undoing_a_cleared_requester_puts_all_their_songs_back_at_their_places()
+    {
+        QueueSongs("AAAA", "CCCC", "DDDD", "EEEE");
+        QueueSong("FFFF", cost: 0, requestedBy: "viewer-CCCC");
+        List<string> before = QueuedCodes();
+        await _music.RemoveAllFromRequesterAsync(Channel, "viewer-CCCC");
+
+        Result<int> restored = await _sut.RestoreNewestAsync(Channel);
+
+        restored.Value.Should().Be(2);
+        QueuedCodes().Should().Equal(before);
     }
 
     [Fact]
@@ -200,18 +218,18 @@ public sealed class SongRequestQueueEditorTests
             QueueSong(code, cost: 0);
     }
 
-    private void QueueSong(string code, int cost) =>
+    private void QueueSong(string code, int cost, string? requestedBy = null) =>
         _store
             .GetOrCreate(Channel)
             .Enqueue(
-                $"viewer-{code}",
+                requestedBy ?? $"viewer-{code}",
                 new(
                     TrackUriOf(code),
                     $"Song {code}",
                     "Artist",
                     null,
                     200_000,
-                    $"viewer-{code}",
+                    requestedBy ?? $"viewer-{code}",
                     cost,
                     ViewerId,
                     code,

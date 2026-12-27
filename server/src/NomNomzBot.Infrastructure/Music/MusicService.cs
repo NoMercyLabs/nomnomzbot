@@ -68,6 +68,7 @@ public sealed class MusicService : IMusicService
     private readonly IUserIdentityService _identities;
     private readonly IForeignLinkTitleLookup _linkTitles;
     private readonly RefusedSongRequestStore _refused;
+    private readonly RemovedSongRequestStore _removed;
     private readonly IPlaybackInputSink _playbackInput;
     private readonly IPlaybackStateReader _playbackState;
     private readonly TimeProvider _time;
@@ -105,9 +106,11 @@ public sealed class MusicService : IMusicService
         RefusedSongRequestStore? refused = null,
         TimeProvider? timeProvider = null,
         VolumeEaseHolder? volumeEases = null,
-        IMusicHistoryReader? history = null
+        IMusicHistoryReader? history = null,
+        RemovedSongRequestStore? removed = null
     )
     {
+        _removed = removed ?? new();
         _history = history ?? new MusicHistoryReader(db);
         _volumeEases = volumeEases ?? new();
         _time = timeProvider ?? TimeProvider.System;
@@ -2387,26 +2390,44 @@ public sealed class MusicService : IMusicService
         if (queue is null)
             return 0;
 
-        int removedCount = 0;
-        List<SongRequestEntry> matches =
+        List<RemovedSongRequest> matches =
         [
-            .. queue.GetSnapshot().Select(row => row.Item).Where(isMatch),
+            .. queue
+                .GetSnapshot()
+                .Select((row, position) => AsRemoved(row, position))
+                .Where(match => isMatch(match.Entry)),
         ];
-        foreach (SongRequestEntry entry in matches)
+        List<RemovedSongRequest> removed = [];
+        try
         {
-            RequestRetraction outcome = await RetractEntryAsync(
-                broadcasterId,
-                queue,
-                entry,
-                letPlayingFinish,
-                cancellationToken
-            );
-            if (outcome != RequestRetraction.NotRemoved)
-                removedCount++;
+            foreach (RemovedSongRequest match in matches)
+            {
+                bool wasInFlight = IsInFlight(broadcasterId)(match.Entry);
+                RequestRetraction outcome = await RetractEntryAsync(
+                    broadcasterId,
+                    queue,
+                    match.Entry,
+                    letPlayingFinish,
+                    cancellationToken
+                );
+                if (outcome != RequestRetraction.NotRemoved)
+                    removed.Add(match with { WasInFlight = wasInFlight });
+            }
+        }
+        finally
+        {
+            // A song only plays to its end when a person is erased, and an erased person's songs never come back.
+            if (!letPlayingFinish && removed.Count > 0)
+                _removed.RememberTogether(broadcasterId, removed);
         }
 
-        return removedCount;
+        return removed.Count;
     }
+
+    private static RemovedSongRequest AsRemoved(
+        (SongRequestEntry Item, int Rank, string OwnerKey) row,
+        int position
+    ) => new(row.Item, row.OwnerKey, position, WasInFlight: false, BlockedTrackId: null);
 
     public async Task<RequestRetraction> RetractRequestAsync(
         string broadcasterId,
@@ -2420,13 +2441,19 @@ public sealed class MusicService : IMusicService
         if (queue is null || position < 0 || position >= snapshot.Count)
             return RequestRetraction.NotRemoved;
 
-        return await RetractEntryAsync(
+        RemovedSongRequest seen = AsRemoved(snapshot[position], position);
+        bool wasInFlight = IsInFlight(broadcasterId)(seen.Entry);
+        RequestRetraction outcome = await RetractEntryAsync(
             broadcasterId,
             queue,
-            snapshot[position].Item,
+            seen.Entry,
             letPlayingFinish: false,
             cancellationToken
         );
+        if (outcome != RequestRetraction.NotRemoved)
+            _removed.Remember(broadcasterId, seen with { WasInFlight = wasInFlight });
+
+        return outcome;
     }
 
     private async Task<RequestRetraction> RetractEntryAsync(

@@ -65,4 +65,14 @@ public interface ISongRequestQueueEditor
         string code,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Puts back every song the channel's newest removal took out: one song, or all songs of a cleared
+    /// requester. Returns how many came back. Fails with <c>NOT_FOUND</c> when nothing was removed in the
+    /// last two minutes, and with <c>DUPLICATE_TRACK</c> when all of them are in the queue again.
+    /// </summary>
+    Task<Result<int>> RestoreNewestAsync(
+        string broadcasterId,
+        CancellationToken cancellationToken = default
+    );
 }
