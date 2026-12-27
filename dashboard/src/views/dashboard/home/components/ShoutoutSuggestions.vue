@@ -20,11 +20,14 @@ import {
   useShoutoutSuggestions,
   type ShoutoutSuggestion,
 } from '@/api/shoutouts';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { usePanelState } from '@/composables/usePanelState';
 import { claimError } from '@/lib/errors';
 import { compareText, highestFirst } from '@/lib/order';
 
@@ -48,6 +51,7 @@ const suggestions = computed<ShoutoutSuggestion[]>(() =>
       compareText(left.displayName, right.displayName),
   ),
 );
+const state = usePanelState(suggestionsQuery, (entries) => entries.length === 0);
 const waiting = computed(
   () => suggestions.value.filter((entry) => !sent.value.has(entry.twitchUserId)).length,
 );
@@ -83,7 +87,18 @@ async function send(entry: ShoutoutSuggestion): Promise<void> {
 </script>
 
 <template>
-  <section v-if="suggestions.length > 0" data-shoutout-suggestions class="border-t border-border">
+  <Skeleton v-if="state === 'loading'" class="h-11 rounded-lg" />
+  <InlineNotice
+    v-else-if="state === 'error'"
+    data-shoutout-suggestions-error
+    tone="error"
+    compact
+    class="border-t border-border px-3 py-2"
+    @retry="suggestionsQuery.refetch()"
+  >
+    {{ t("dashboard.home.shoutouts.error") }}
+  </InlineNotice>
+  <section v-else-if="state === 'ready'" data-shoutout-suggestions class="border-t border-border">
     <h3 data-suggestions-header class="px-3 pt-1 text-xs font-medium text-muted-foreground">
       {{ t("dashboard.home.shoutouts.title", { count: waiting }) }}
     </h3>

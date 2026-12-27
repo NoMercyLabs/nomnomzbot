@@ -43,6 +43,7 @@
       "points": "{shown} point | {shown} points",
       "winner": "Winner",
       "empty": "No polls or predictions yet.",
+      "noneShown": "None of these have ended yet.",
       "error": "The polls and predictions could not be loaded."
     }
   }

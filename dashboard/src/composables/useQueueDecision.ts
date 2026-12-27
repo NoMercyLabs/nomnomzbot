@@ -10,7 +10,8 @@
 // -----------------------------------------------------------------------------
 
 // Allow and Deny on a held review-queue item, wherever it shows (the Home review queue, the chat feed).
-import { onBeforeUnmount, type MaybeRefOrGetter } from 'vue';
+import { useEventListener } from '@vueuse/core';
+import { onBeforeUnmount,type MaybeRefOrGetter } from 'vue';
 
 import { useResolveQueueItem } from '@/api/home';
 
@@ -39,13 +40,17 @@ export function useQueueDecision(channelId: MaybeRefOrGetter<string | null>) {
     pendingDenies.delete(queueItemId);
   }
 
-  // Leaving the page does not take back a deny the person already made.
-  onBeforeUnmount(() => {
+  function sendPendingDenies(): void {
     [...pendingDenies.keys()].forEach((queueItemId) => {
       clearTimeout(pendingDenies.get(queueItemId));
       sendDeny(queueItemId);
     });
-  });
+  }
+
+  // Leaving the page does not take back a deny the person already made. A refresh or a closed tab unmounts
+  // nothing, so the browser's own signal sends them too.
+  onBeforeUnmount(sendPendingDenies);
+  useEventListener(window, 'pagehide', sendPendingDenies);
 
   return {
     allow,

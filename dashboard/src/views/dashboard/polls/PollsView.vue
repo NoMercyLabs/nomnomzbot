@@ -16,16 +16,7 @@ import { useLocalStorage } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import {
-  isPollRunning,
-  isPredictionRunning,
-  usePollHistory,
-  usePolls,
-  usePredictions,
-  type Poll,
-  type PollHistoryItem,
-  type Prediction,
-} from '@/api/liveOps';
+import { usePollHistory, type PollHistoryItem } from '@/api/liveOps';
 import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -36,6 +27,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useCan } from '@/composables/useCan';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
+import { useRunningLiveOps } from '@/composables/useRunningLiveOps';
 import { useShownPoll } from '@/composables/useShownPoll';
 import PollDialog from '@/views/dashboard/home/components/PollDialog.vue';
 import PredictionDialog from '@/views/dashboard/home/components/PredictionDialog.vue';
@@ -51,8 +43,6 @@ const { channelId } = useCurrentChannel();
 const { can } = useCan();
 
 const history = usePollHistory(channelId);
-const pollsQuery = usePolls(channelId);
-const predictionsQuery = usePredictions(channelId);
 const kind = useLocalStorage<HistoryKind>('nnz.polls.kind', 'all', {
   serializer: {
     read: (raw: string): HistoryKind => historyKinds.find((value) => value === raw) ?? 'all',
@@ -64,21 +54,24 @@ const pollOpen = ref(false);
 const predictionOpen = ref(false);
 const showEmpty = ref(false);
 
-const runningPoll = computed<Poll | null>(
-  () => (pollsQuery.data.value ?? []).find(isPollRunning) ?? null,
-);
-const runningPrediction = computed<Prediction | null>(
-  () => (predictionsQuery.data.value ?? []).find(isPredictionRunning) ?? null,
-);
+const {
+  polls,
+  poll: runningPoll,
+  prediction: runningPrediction,
+  state: runningState,
+  retry: retryRunning,
+} = useRunningLiveOps();
 
-const dialogPoll = useShownPoll(runningPoll, () => pollsQuery.data.value ?? [], pollOpen);
+const dialogPoll = useShownPoll(runningPoll, polls, pollOpen);
 const shownPoll = dialogPoll.shown;
 
-// The lead panel shows what runs, or offers a start; with nothing running and no start allowed it is empty.
+// The lead panel shows what runs, says that it could not find out, or offers a start; with nothing running and
+// no start allowed it is empty.
 const showLead = computed(
   () =>
     runningPoll.value !== null ||
     runningPrediction.value !== null ||
+    runningState.value === 'error' ||
     can('live-ops:polls:write') ||
     can('live-ops:predictions:write'),
 );
@@ -128,6 +121,11 @@ const finished = computed<PollHistoryItem[]>(() => {
 const split = computed(() => splitByVotes(finished.value));
 const state = usePanelState(history, () =>
   finished.value.length === 0);
+// A kind with no rows, or a first poll that still runs, is not the same as "no polls yet".
+const emptyText = computed(() =>
+  (history.data.value ?? []).length > 0
+    ? t('dashboard.polls.noneShown')
+    : t('dashboard.polls.empty'));
 </script>
 
 <template>
@@ -137,6 +135,8 @@ const state = usePanelState(history, () =>
       v-if="showLead"
       :poll="runningPoll"
       :prediction="runningPrediction"
+      :state="runningState"
+      @retry="retryRunning"
       @start-poll="pollOpen = true"
       @start-prediction="predictionOpen = true"
       @open-prediction="predictionOpen = true"
@@ -146,7 +146,7 @@ const state = usePanelState(history, () =>
       bare
       :title="t('dashboard.polls.historyTitle')"
       :state="state"
-      :empty-text="t('dashboard.polls.empty')"
+      :empty-text="emptyText"
       :error-text="t('dashboard.polls.error')"
       @retry="history.refetch()"
     >

@@ -73,6 +73,7 @@ client.use({
       headers: request.headers,
       body,
       credentials: request.credentials,
+      keepalive: request.keepalive,
       signal: request.signal,
     });
   },

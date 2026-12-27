@@ -575,6 +575,20 @@ describe('QuickActionsPanel', () => {
     expect(row('timers').textContent).toContain('3 timers on');
   });
 
+  it('never says "no poll" while the polls failed to load, and Try again reads them once more', async () => {
+    answers['/live-ops/polls'] = refused;
+    await open();
+
+    expect(row('poll').textContent).toContain('Polls and predictions could not load.');
+    expect(row('poll').textContent).not.toContain('No poll or prediction running');
+
+    answers['/live-ops/polls'] = () => ok([]);
+    row('poll').querySelector<HTMLElement>('[data-notice-retry]')?.click();
+    await settle();
+
+    expect(row('poll').textContent).toContain('No poll or prediction running');
+  });
+
   it('invents nothing: empty sources say so and show no numbers', async () => {
     answers['/ads/schedule'] = () => ok(null);
 
@@ -678,6 +692,16 @@ describe('QuickActionsPanel', () => {
       const target = buttonIn(row('poll'), label);
 
       await click(target);
+    }
+
+    // End poll asks first: nothing reaches Twitch before the answer.
+    async function endPoll(): Promise<void> {
+      await pressDialog('End poll');
+      expect(calls.filter((call) => call.method === 'PATCH')).toHaveLength(0);
+
+      await click(
+        document.body.querySelector<HTMLElement>('[data-confirm-action]') as HTMLElement,
+      );
     }
 
     async function openForm(): Promise<void> {
@@ -810,7 +834,7 @@ describe('QuickActionsPanel', () => {
       pollList = [runningPoll('p1', [3, 1])];
       await open();
       await pressRow('Open poll');
-      await pressDialog('End poll');
+      await endPoll();
 
       expect(calls.filter((call) => call.method === 'PATCH')).toEqual([
         {
@@ -829,7 +853,7 @@ describe('QuickActionsPanel', () => {
       pollList = [runningPoll('p1', [3, 1])];
       await open();
       await pressRow('Open poll');
-      await pressDialog('End poll');
+      await endPoll();
 
       expect(dialog().textContent).toContain('Which game next?');
       expect(dialog().textContent).toContain('Final result');
@@ -847,7 +871,7 @@ describe('QuickActionsPanel', () => {
       endFails = true;
       await open();
       await pressRow('Open poll');
-      await pressDialog('End poll');
+      await endPoll();
 
       expect(useSaveErrorsStore().items).toHaveLength(1);
       expect(row('poll').textContent).toContain('Which game next?');

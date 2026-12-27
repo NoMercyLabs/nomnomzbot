@@ -13,20 +13,18 @@
 // single action it needs next (End, Lock or Resolve); with both running the poll's is the primary one.
 // With nothing running it offers Start a poll as the one primary action, with Prediction beside it as an
 // outline sibling. The accent lives only here.
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import {
-  useEndPoll,
-  useLockPrediction,
-  type Poll,
-  type Prediction,
-} from '@/api/liveOps';
+import type { Poll, Prediction } from '@/api/liveOps';
 import Countdown from '@/components/layout/Countdown.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
-import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import type { PanelState } from '@/composables/usePanelState';
+import EndPollConfirm from '@/views/dashboard/home/components/EndPollConfirm.vue';
+import LockPredictionConfirm from '@/views/dashboard/home/components/LockPredictionConfirm.vue';
 
 import { pollBars, predictionBars, type LeadBar } from '../pollHistory';
 
@@ -35,9 +33,11 @@ import PollBar from './PollBar.vue';
 const props = defineProps<{
   poll: Poll | null;
   prediction: Prediction | null;
+  state: PanelState;
 }>();
 
 const emit = defineEmits<{
+  retry: [];
   startPoll: [];
   startPrediction: [];
   openPrediction: [];
@@ -46,10 +46,10 @@ const emit = defineEmits<{
 const MS = 1000;
 
 const { t, n } = useI18n();
-const { channelId } = useCurrentChannel();
-const endPoll = useEndPoll(channelId);
-const lockPrediction = useLockPrediction(channelId);
 const { can } = useCan();
+
+const endOpen = ref(false);
+const lockOpen = ref(false);
 
 type LeadBlock = {
   kind: 'poll' | 'prediction';
@@ -114,21 +114,22 @@ function detail(block: LeadBlock, bar: LeadBar): string {
   return parts.join(' · ');
 }
 
-function endCurrentPoll(): void {
-  if (props.poll !== null) {
-    endPoll.mutate(props.poll.id);
-  }
-}
-
-function lockCurrentPrediction(): void {
-  if (props.prediction !== null) {
-    lockPrediction.mutate(props.prediction.id);
-  }
-}
+// What runs always shows; the panel is loading, failed or idle only when nothing is known to run.
+const panelState = computed<PanelState>(() =>
+  blocks.value.length > 0 || props.state === 'empty'
+    ? 'ready'
+    : props.state);
 </script>
 
 <template>
-  <PanelCard tier="lead" :title="t('dashboard.polls.lead.title')" pad>
+  <PanelCard
+    tier="lead"
+    :title="t('dashboard.polls.lead.title')"
+    pad
+    :state="panelState"
+    :error-text="t('dashboard.polls.error')"
+    @retry="emit('retry')"
+  >
     <div v-if="blocks.length > 0" data-lead="running" class="flex flex-col gap-6">
       <section
         v-for="block in blocks"
@@ -169,8 +170,7 @@ function lockCurrentPrediction(): void {
           <Button
             v-if="block.kind === 'poll'"
             data-lead-end
-            :disabled="endPoll.isPending.value"
-            @click="endCurrentPoll"
+            @click="endOpen = true"
           >
             {{ t('dashboard.polls.lead.endPoll') }}
           </Button>
@@ -178,8 +178,7 @@ function lockCurrentPrediction(): void {
             <Button
               data-lead-lock
               :variant="predictionVariant"
-              :disabled="lockPrediction.isPending.value"
-              @click="lockCurrentPrediction"
+              @click="lockOpen = true"
             >
               {{ t('dashboard.polls.lead.lock') }}
             </Button>
@@ -197,6 +196,9 @@ function lockCurrentPrediction(): void {
           </Button>
         </div>
       </section>
+      <InlineNotice v-if="state === 'error'" tone="error" compact @retry="emit('retry')">
+        {{ t('dashboard.polls.error') }}
+      </InlineNotice>
     </div>
     <div v-else data-lead="empty" class="flex flex-col gap-3">
       <p class="text-sm text-muted-foreground">{{ t('dashboard.polls.lead.idle') }}</p>
@@ -220,4 +222,6 @@ function lockCurrentPrediction(): void {
       </div>
     </div>
   </PanelCard>
+  <EndPollConfirm v-model:open="endOpen" :poll="poll" />
+  <LockPredictionConfirm v-model:open="lockOpen" :prediction="prediction" />
 </template>

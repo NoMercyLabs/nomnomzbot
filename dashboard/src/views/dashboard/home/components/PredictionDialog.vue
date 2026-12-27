@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // Without a running prediction this is the form to start one on Twitch. While one is open it shows each
 // outcome with its points and viewers, and Lock is the one primary action. Once it is locked the owner picks
-// the winning outcome and Resolve is the primary action. Cancel refunds every viewer, so it is red and asks first.
+// the winning outcome and Resolve is the primary action. Cancel refunds every viewer, so it is red. All three ask first.
 import { useQueryClient } from '@tanstack/vue-query';
 import { useIntervalFn } from '@vueuse/core';
 import { computed, ref, watchEffect } from 'vue';
@@ -20,7 +20,6 @@ import { useI18n } from 'vue-i18n';
 import {
   predictionsKey,
   useCancelPrediction,
-  useLockPrediction,
   useResolvePrediction,
   useStartPrediction,
   type NewPrediction,
@@ -44,6 +43,8 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import Plus from '~icons/nnz/add';
 import Cross from '~icons/nnz/cross';
 
+import LockPredictionConfirm from './LockPredictionConfirm.vue';
+
 const props = defineProps<{ prediction: Prediction | null }>();
 
 const open = defineModel<boolean>('open', { required: true });
@@ -60,7 +61,6 @@ const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const queries = useQueryClient();
 const start = useStartPrediction(channelId);
-const lock = useLockPrediction(channelId);
 const resolve = useResolvePrediction(channelId);
 const broadcasterOnly = computed(
   () => !can('live-ops:predictions:read') && !can('live-ops:predictions:write'),
@@ -72,6 +72,8 @@ const outcomes = ref<string[]>(['', '']);
 const minutes = ref('2');
 const winner = ref<string | null>(null);
 const confirmOpen = ref(false);
+const lockOpen = ref(false);
+const payOpen = ref(false);
 
 const filledOutcomes = computed(() =>
   outcomes.value.map((text) => text.trim()).filter((text) => text !== ''),
@@ -89,9 +91,10 @@ const valid = computed(
 );
 
 const isLocked = computed(() => props.prediction?.status.toUpperCase() === 'LOCKED');
-const winnerPicked = computed(() =>
-  (props.prediction?.outcomes ?? []).some((outcome) => outcome.id === winner.value),
+const winningOutcome = computed(() =>
+  (props.prediction?.outcomes ?? []).find((outcome) => outcome.id === winner.value),
 );
+const winnerPicked = computed(() => winningOutcome.value !== undefined);
 const totalPoints = computed(() =>
   (props.prediction?.outcomes ?? []).reduce(
     (sum: number, outcome) => sum + Number(outcome.channelPoints),
@@ -112,6 +115,19 @@ function tally(points: number | string, users: number | string): string {
     percent: share(points),
   });
 }
+
+// What the pay out does, in the numbers Twitch holds now.
+const payConsequences = computed(() => [
+  t('dashboard.home.quick.predictionPayPool', {
+    name: winningOutcome.value?.title ?? '',
+    points: t('dashboard.home.quick.predictionPoints', { count: totalPoints.value }),
+    users: t('dashboard.home.quick.predictionUsers', {
+      count: Number(winningOutcome.value?.users ?? 0),
+    }),
+  }),
+  t('dashboard.home.quick.predictionPayLost'),
+  t('dashboard.home.quick.predictionPayFinal'),
+]);
 
 function reset(): void {
   title.value = '';
@@ -139,7 +155,9 @@ function removeOutcome(index: number): void {
   outcomes.value = outcomes.value.filter((_text, at) => at !== index);
 }
 
-function resolveWinner(predictionId: string): void {
+function confirmResolve(predictionId: string): void {
+  payOpen.value = false;
+
   if (!winnerPicked.value || winner.value === null) return;
 
   resolve.mutate({ predictionId, winningOutcomeId: winner.value });
@@ -297,11 +315,11 @@ watchEffect(() => {
           <Button
             v-if="isLocked"
             :disabled="!winnerPicked || resolve.isPending.value"
-            @click="resolveWinner(prediction.id)"
+            @click="payOpen = true"
           >
             {{ t('dashboard.home.quick.predictionResolve') }}
           </Button>
-          <Button v-else :disabled="lock.isPending.value" @click="lock.mutate(prediction.id)">
+          <Button v-else @click="lockOpen = true">
             {{ t('dashboard.home.quick.predictionLock') }}
           </Button>
         </template>
@@ -317,4 +335,15 @@ watchEffect(() => {
     :action="t('dashboard.home.quick.predictionCancel')"
     @confirm="confirmCancel(prediction.id)"
   />
+  <ConfirmDialog
+    v-if="prediction !== null"
+    v-model:open="payOpen"
+    tone="default"
+    :title="t('dashboard.home.quick.predictionPayTitle', { name: winningOutcome?.title ?? '' })"
+    :description="prediction.title"
+    :consequences="payConsequences"
+    :action="t('dashboard.home.quick.predictionPay')"
+    @confirm="confirmResolve(prediction.id)"
+  />
+  <LockPredictionConfirm v-model:open="lockOpen" :prediction="prediction" />
 </template>

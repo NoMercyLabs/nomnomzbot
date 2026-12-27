@@ -262,6 +262,13 @@ async function pressDialog(label: string): Promise<void> {
   await click(target);
 }
 
+// The button asks first: nothing reaches Twitch before the answer.
+async function pressAndConfirm(label: string): Promise<void> {
+  await pressDialog(label);
+  expect(patches()).toHaveLength(0);
+  await click(confirmBox()!.querySelector<HTMLElement>('[data-confirm-action]') as HTMLElement);
+}
+
 async function pressRow(label: string): Promise<void> {
   const target = buttonIn(row(), label);
 
@@ -395,7 +402,7 @@ describe('prediction dialog', () => {
 
   it('locks an open prediction: one PATCH with LOCKED, then Resolve takes the place of Lock', async () => {
     await openRunning('ACTIVE');
-    await pressDialog('Lock prediction');
+    await pressAndConfirm('Lock prediction');
 
     expect(patches()).toEqual([
       {
@@ -413,7 +420,7 @@ describe('prediction dialog', () => {
   it('keeps the prediction open and reports a refused lock', async () => {
     patchFails = true;
     await openRunning('ACTIVE');
-    await pressDialog('Lock prediction');
+    await pressAndConfirm('Lock prediction');
 
     expect(useSaveErrorsStore().items).toHaveLength(1);
     expect(buttonIn(dialog(), 'Lock prediction')).toBeDefined();
@@ -433,7 +440,7 @@ describe('prediction dialog', () => {
 
     expect((buttonIn(dialog(), 'Resolve prediction') as HTMLButtonElement).disabled).toBe(false);
 
-    await pressDialog('Resolve prediction');
+    await pressAndConfirm('Resolve prediction');
 
     expect(patches()).toEqual([
       {
@@ -454,7 +461,7 @@ describe('prediction dialog', () => {
       dialog().querySelector<HTMLElement>('[data-prediction-pick="p1-a"]') as HTMLElement,
     );
 
-    await pressDialog('Resolve prediction');
+    await pressAndConfirm('Resolve prediction');
 
     expect(useSaveErrorsStore().items).toHaveLength(1);
     expect(row().textContent).toContain('Will it build?');

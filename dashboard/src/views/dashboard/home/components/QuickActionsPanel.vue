@@ -17,19 +17,11 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-import {
-  isPollRunning,
-  isPredictionRunning,
-  usePolls,
-  usePredictions,
-  useTimers,
-  type Poll,
-  type Prediction,
-  type Timer,
-} from '@/api/liveOps';
+import { useTimers, type Timer } from '@/api/liveOps';
 import { useMusicQueue, type QueueItem } from '@/api/music';
 import { useAdSchedule, useSnoozeAd, type AdSchedule } from '@/api/stream';
 import Countdown from '@/components/layout/Countdown.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -37,6 +29,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePanelState } from '@/composables/usePanelState';
+import { useRunningLiveOps } from '@/composables/useRunningLiveOps';
 import { useShownPoll } from '@/composables/useShownPoll';
 import Megaphone from '~icons/nnz/megaphone';
 import NoteDouble from '~icons/nnz/note-double';
@@ -58,8 +52,9 @@ const adQuery = useAdSchedule(channelId);
 const snooze = useSnoozeAd(channelId);
 const queueQuery = useMusicQueue(channelId);
 const timersQuery = useTimers(channelId);
-const pollsQuery = usePolls(channelId);
-const predictionsQuery = usePredictions(channelId);
+const adState = usePanelState(adQuery);
+const queueState = usePanelState(queueQuery);
+const timersState = usePanelState(timersQuery);
 
 const MS: number = 1000;
 
@@ -118,17 +113,18 @@ const nextTimer = computed<Timer | null>(
 );
 
 const pollOpen = ref(false);
-const runningPoll = computed<Poll | null>(
-  () => (pollsQuery.data.value ?? []).find(isPollRunning) ?? null,
-);
+const {
+  polls,
+  poll: runningPoll,
+  prediction: runningPrediction,
+  state: pollState,
+  retry: retryPolls,
+} = useRunningLiveOps();
 
-const dialogPoll = useShownPoll(runningPoll, () => pollsQuery.data.value ?? [], pollOpen);
+const dialogPoll = useShownPoll(runningPoll, polls, pollOpen);
 const shownPoll = dialogPoll.shown;
 
 const predictionOpen = ref(false);
-const runningPrediction = computed<Prediction | null>(
-  () => (predictionsQuery.data.value ?? []).find(isPredictionRunning) ?? null,
-);
 
 // A poll and a prediction can run at the same time; each gets its own row.
 const running = computed<Running[]>(() => {
@@ -158,8 +154,6 @@ const running = computed<Running[]>(() => {
 
   return rows;
 });
-const pollsPending = computed(() => pollsQuery.isPending.value || predictionsQuery.isPending.value);
-const pollsFailed = computed(() => pollsQuery.isError.value || predictionsQuery.isError.value);
 const pollShown = computed<boolean>(
   () => can('live-ops:polls:read') || can('live-ops:predictions:read'),
 );
@@ -186,21 +180,23 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
       <QuickPollRow
         v-if="pollShown && running.length > 0"
         :running="running"
-        :pending="pollsPending"
-        :failed="pollsFailed"
+        :state="pollState"
+        @retry="retryPolls"
         @open-poll="pollOpen = true"
         @open-prediction="predictionOpen = true"
       />
 
       <div v-if="can('live-ops:ads:read')" data-quick-row="ad">
-        <Skeleton v-if="adQuery.isPending.value" class="h-11 rounded-lg" />
-        <SummaryRow
-          v-else-if="adQuery.isError.value"
-          :title="t('dashboard.home.quick.adTitle')"
-          :detail="t('dashboard.home.quick.adError')"
+        <Skeleton v-if="adState === 'loading'" class="h-11 rounded-lg" />
+        <InlineNotice
+          v-else-if="adState === 'error'"
+          tone="error"
+          compact
+          class="px-3 py-2"
+          @retry="adQuery.refetch()"
         >
-          <template #leading><Megaphone class="size-5 text-muted-foreground" /></template>
-        </SummaryRow>
+          {{ t('dashboard.home.quick.adError') }}
+        </InlineNotice>
         <SummaryRow
           v-else-if="ad === null"
           :title="t('dashboard.home.quick.adTitle')"
@@ -233,14 +229,16 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
       </div>
 
       <div data-quick-row="music">
-        <Skeleton v-if="queueQuery.isPending.value" class="h-11 rounded-lg" />
-        <SummaryRow
-          v-else-if="queueQuery.isError.value"
-          :title="t('dashboard.home.quick.musicTitle')"
-          :detail="t('dashboard.home.quick.musicError')"
+        <Skeleton v-if="queueState === 'loading'" class="h-11 rounded-lg" />
+        <InlineNotice
+          v-else-if="queueState === 'error'"
+          tone="error"
+          compact
+          class="px-3 py-2"
+          @retry="queueQuery.refetch()"
         >
-          <template #leading><NoteDouble class="size-5 text-muted-foreground" /></template>
-        </SummaryRow>
+          {{ t('dashboard.home.quick.musicError') }}
+        </InlineNotice>
         <SummaryRow
           v-else
           :title="t('dashboard.home.quick.musicTitle')"
@@ -258,14 +256,16 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
       </div>
 
       <div v-if="can('timers:read')" data-quick-row="timers">
-        <Skeleton v-if="timersQuery.isPending.value" class="h-11 rounded-lg" />
-        <SummaryRow
-          v-else-if="timersQuery.isError.value"
-          :title="t('dashboard.home.quick.timersTitle')"
-          :detail="t('dashboard.home.quick.timersError')"
+        <Skeleton v-if="timersState === 'loading'" class="h-11 rounded-lg" />
+        <InlineNotice
+          v-else-if="timersState === 'error'"
+          tone="error"
+          compact
+          class="px-3 py-2"
+          @retry="timersQuery.refetch()"
         >
-          <template #leading><Timer24 class="size-5 text-muted-foreground" /></template>
-        </SummaryRow>
+          {{ t('dashboard.home.quick.timersError') }}
+        </InlineNotice>
         <SummaryRow
           v-else-if="nextTimer === null"
           :title="t('dashboard.home.quick.timersTitle')"
@@ -295,8 +295,8 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
       <QuickPollRow
         v-if="pollShown && running.length === 0"
         :running="running"
-        :pending="pollsPending"
-        :failed="pollsFailed"
+        :state="pollState"
+        @retry="retryPolls"
         @open-poll="pollOpen = true"
         @open-prediction="predictionOpen = true"
       />

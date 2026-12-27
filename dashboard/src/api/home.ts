@@ -306,6 +306,8 @@ export function useResolveQueueItem(
             },
           },
           body: { action },
+          // A deny can leave in the last moment of a page; the browser then finishes the call after the page is gone.
+          keepalive: true,
         },
       );
 
