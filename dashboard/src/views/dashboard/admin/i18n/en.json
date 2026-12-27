@@ -690,26 +690,22 @@
           "joinBurstFactor": {
             "label": "Join rate that counts as unusual",
             "explanation": "The same, for people arriving in chat rather than following.",
-            "cost": "Lower notices smaller bursts. A raid from a friendly channel looks exactly like this, which is why a burst never actions anyone by itself.",
-            "inactive": "Chat arrivals are not measured against your normal rate yet, so no burst is noticed today."
+            "cost": "Lower notices smaller bursts. On Twitch, a burst starts a lockdown when watch-only is off in your own saved settings and your first seven days are over. A burst never acts on a person, and a raid does not count."
           },
           "lockdownMinutes": {
             "label": "How long the room stays tightened",
-            "explanation": "During a raid the platform's own rules are tightened, such as slow mode and followers-only, and put back exactly as they were after this long.",
-            "cost": "Longer keeps the room calm but keeps honest new viewers out. Shorter reopens sooner and may reopen into the same attack.",
-            "inactive": "Nothing tightens the room during a raid yet, so there is no lockdown for this to time."
+            "explanation": "During an attack the platform's own rules are tightened, such as slow mode and followers-only, and put back exactly as they were after this long.",
+            "cost": "Longer keeps the room calm but keeps honest new viewers out. Shorter reopens sooner and may reopen into the same attack."
           },
           "lockdownAutoExtend": {
             "label": "Keep it tightened while the attack continues",
             "explanation": "Extends the window as long as the attack is still arriving.",
-            "cost": "Off means the room reopens on schedule even in the middle of a raid.",
-            "inactive": "Nothing tightens the room during a raid yet, so there is no lockdown for this to extend."
+            "cost": "Off means the room reopens on schedule even in the middle of an attack."
           },
           "lockdownMaxMinutes": {
             "label": "Longest the room can stay tightened",
             "explanation": "A ceiling, so a lockdown can never be forgotten about.",
-            "cost": "Longer risks a room left restricted after everyone has gone home.",
-            "inactive": "Nothing tightens the room during a raid yet, so there is no lockdown for this to limit."
+            "cost": "Longer risks a room left restricted after everyone has gone home."
           },
           "networkSubscribe": {
             "label": "Use the shared spam list",

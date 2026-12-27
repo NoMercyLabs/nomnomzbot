@@ -223,7 +223,6 @@ public static class SpamSettingCatalogue
     /// <summary>The work items that wire a stored-but-unread setting into the engine.</summary>
     public static class PendingSlices
     {
-        public const string LockdownWire = "S-SPAM-LOCKDOWN-WIRE";
         public const string Network = "S-SPAM-NETWORK";
     }
 
@@ -259,32 +258,10 @@ public static class SpamSettingCatalogue
         new(nameof(SpamDefenseSettings.ActionDelaySeconds), Groups.Campaign, 0, 120),
         new(nameof(SpamDefenseSettings.AutoReverseOnDequalify), Groups.Campaign),
         new(nameof(SpamDefenseSettings.FollowSpikeFactor), Groups.Bursts, 1.5, 50),
-        new(
-            nameof(SpamDefenseSettings.JoinBurstFactor),
-            Groups.Bursts,
-            1.5,
-            50,
-            PendingSlices.LockdownWire
-        ),
-        new(
-            nameof(SpamDefenseSettings.LockdownMinutes),
-            Groups.Lockdown,
-            1,
-            240,
-            PendingSlices.LockdownWire
-        ),
-        new(
-            nameof(SpamDefenseSettings.LockdownAutoExtend),
-            Groups.Lockdown,
-            PendingSlice: PendingSlices.LockdownWire
-        ),
-        new(
-            nameof(SpamDefenseSettings.LockdownMaxMinutes),
-            Groups.Lockdown,
-            5,
-            480,
-            PendingSlices.LockdownWire
-        ),
+        new(nameof(SpamDefenseSettings.JoinBurstFactor), Groups.Bursts, 1.5, 50),
+        new(nameof(SpamDefenseSettings.LockdownMinutes), Groups.Lockdown, 1, 240),
+        new(nameof(SpamDefenseSettings.LockdownAutoExtend), Groups.Lockdown),
+        new(nameof(SpamDefenseSettings.LockdownMaxMinutes), Groups.Lockdown, 5, 480),
         new(
             nameof(SpamDefenseSettings.NetworkSubscribe),
             Groups.Network,

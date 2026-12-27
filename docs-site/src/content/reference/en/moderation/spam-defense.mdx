@@ -247,8 +247,14 @@ Nobody is acted on just for arriving, and the 10 minutes after a raid do not cou
 
 ### Raid lockdown
 
-A lockdown is a button you press, on Twitch only.
+A lockdown works on Twitch only.
 It turns on Shield Mode, followers-only chat, slow mode and unique chat together, and puts your own chat settings back when it ends.
+
+The bot starts one by itself when more new chatters arrive in a minute than **Join rate that counts as unusual** allows.
+It does that only when you saved your own settings with watch-only mode off, and your first seven days are over.
+A lockdown never bans or times out anyone.
+A raid does not start one, and a raid that is reported a moment after its first viewers ends the lockdown they set off.
+After someone ends a lockdown early, the bot does not start a new one by itself for 30 minutes.
 
 A lead moderator or higher can start one:
 
@@ -264,8 +270,8 @@ A lead moderator or higher can start one:
 | **Longest the room can stay tightened** | 60 minutes | 5 to 480 |
 
 **How long the room stays tightened** decides when a lockdown ends by itself.
-The dashboard has no way to add time to a lockdown that is on, so start a new one after it ends if the attack goes on.
-That is why **Keep it tightened while the attack continues** changes nothing today.
+With **Keep it tightened while the attack continues** on, each minute with too many new chatters moves that end further away, up to **Longest the room can stay tightened**.
+The dashboard has no button to add time by hand.
 
 **Longest the room can stay tightened** must be at least **How long the room stays tightened**, or **Save** stays inactive.
 
@@ -293,16 +299,9 @@ The defaults listed under [Settings and defaults](#settings-and-defaults) are th
 
 ## Settings marked Not yet active
 
-The dashboard puts the badge **Not yet active** on six settings.
-Two of them do have an effect, so set them with care:
+The dashboard puts the badge **Not yet active** on two settings.
+The bot stores your choice and does not act on it:
 
-- **Join rate that counts as unusual**, as described under [Sudden activity](#sudden-activity).
-- **How long the room stays tightened**, each time someone starts a [lockdown](#raid-lockdown).
-
-For the other four, the bot stores your choice and does not act on it:
-
-- **Keep it tightened while the attack continues**
-- **Longest the room can stay tightened**, which only limits the value you can save for how long the room stays tightened
 - **Use the shared spam list**
 - **Share what you catch**
 

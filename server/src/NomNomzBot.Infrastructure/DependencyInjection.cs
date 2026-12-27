@@ -1467,6 +1467,7 @@ public static class DependencyInjection
             Moderation.Lockdown.IPlatformLockdownAdapter,
             Moderation.Lockdown.TwitchLockdownAdapter
         >();
+        services.AddScoped<Moderation.Lockdown.JoinBurstLockdown>();
         // Mass ban across a moderator's channels: consumed by concrete type from the consent service
         // and the execution worker, so convention scanning does not reach them.
         services.AddScoped<Moderation.MassBan.MassBanLiveChannels>();

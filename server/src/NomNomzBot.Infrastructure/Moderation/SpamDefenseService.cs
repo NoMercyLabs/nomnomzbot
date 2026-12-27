@@ -539,6 +539,12 @@ public sealed class SpamDefenseService : ISpamDefenseService
                 && (settings.DryRun || await IsInObservationWindowAsync(ownerChannelId, ct)),
             _ => !sureMayAct,
         };
+        // Claimed last: only a channel that may act uses up the minute's one alarm.
+        bool startsLockdown =
+            joinBurst
+            && authority == AutomaticRemovalAuthority.Channel
+            && await ChannelChoseToActAsync(ownerChannelId, ct)
+            && _joinBursts.TryClaimAlarm(request.BroadcasterId, _time.GetUtcNow());
 
         // The capability floor (§L4). Established is immune (SD8): the check is not run for them at all,
         // so nothing a floor says can reach them. For everyone else an unearned capability lifts the
@@ -609,7 +615,8 @@ public sealed class SpamDefenseService : ISpamDefenseService
                 signals,
                 null,
                 normalized.Skeleton,
-                settings
+                settings,
+                StartsLockdown: startsLockdown
             );
 
         SpamDetection detection = new()
@@ -642,7 +649,8 @@ public sealed class SpamDefenseService : ISpamDefenseService
             detection.Id,
             normalized.Skeleton,
             settings,
-            gate
+            gate,
+            startsLockdown
         );
     }
 
@@ -1037,6 +1045,15 @@ public sealed class SpamDefenseService : ISpamDefenseService
 
     private async Task<bool> ChannelChoseDryRunAsync(Guid broadcasterId, CancellationToken ct) =>
         await LoadPolicyAsync(broadcasterId, track: false, ct) is { DryRun: true };
+
+    /// <summary>
+    /// The channel's own yes to automatic action: it saved its settings with watch-only off, and its first
+    /// seven days are over. A channel that only follows the platform defaults never gave that yes.
+    /// </summary>
+    private async Task<bool> ChannelChoseToActAsync(Guid ownerChannelId, CancellationToken ct) =>
+        await LoadPolicyAsync(ownerChannelId, track: false, ct)
+            is { IsEnabled: true, DryRun: false }
+        && !await IsInObservationWindowAsync(ownerChannelId, ct);
 
     private Task<bool> IsInObservationWindowAsync(Guid broadcasterId, CancellationToken ct) =>
         SpamObservationWindow.IsActiveAsync(_db, _time, broadcasterId, ct);

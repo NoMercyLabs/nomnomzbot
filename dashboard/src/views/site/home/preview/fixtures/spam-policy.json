@@ -221,9 +221,7 @@
         "costKey": "spam_setting_join_burst_factor_cost",
         "minimum": 1.5,
         "maximum": 50,
-        "isToggle": false,
-        "pendingSlice": "S-SPAM-LOCKDOWN-WIRE",
-        "inactiveReasonKey": "spam_setting_join_burst_factor_inactive"
+        "isToggle": false
       },
       {
         "key": "LockdownMinutes",
@@ -233,9 +231,7 @@
         "costKey": "spam_setting_lockdown_minutes_cost",
         "minimum": 1,
         "maximum": 240,
-        "isToggle": false,
-        "pendingSlice": "S-SPAM-LOCKDOWN-WIRE",
-        "inactiveReasonKey": "spam_setting_lockdown_minutes_inactive"
+        "isToggle": false
       },
       {
         "key": "LockdownAutoExtend",
@@ -243,9 +239,7 @@
         "labelKey": "spam_setting_lockdown_auto_extend_label",
         "explanationKey": "spam_setting_lockdown_auto_extend_explanation",
         "costKey": "spam_setting_lockdown_auto_extend_cost",
-        "isToggle": true,
-        "pendingSlice": "S-SPAM-LOCKDOWN-WIRE",
-        "inactiveReasonKey": "spam_setting_lockdown_auto_extend_inactive"
+        "isToggle": true
       },
       {
         "key": "LockdownMaxMinutes",
@@ -255,9 +249,7 @@
         "costKey": "spam_setting_lockdown_max_minutes_cost",
         "minimum": 5,
         "maximum": 480,
-        "isToggle": false,
-        "pendingSlice": "S-SPAM-LOCKDOWN-WIRE",
-        "inactiveReasonKey": "spam_setting_lockdown_max_minutes_inactive"
+        "isToggle": false
       },
       {
         "key": "NetworkSubscribe",

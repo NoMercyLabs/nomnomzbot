@@ -52,6 +52,10 @@ public sealed record SpamEvaluationRequest(
 /// </param>
 /// <param name="Settings">The settings this verdict was reached under, so later layers agree with it.</param>
 /// <param name="Gate">The newcomer limit this verdict came from, when it did; null for content verdicts.</param>
+/// <param name="StartsLockdown">
+/// This message tipped the minute into a join burst no raid explains, in a channel that lets the bot act.
+/// It says nothing about the sender: the room is tightened, nobody is acted on (SD0).
+/// </param>
 public sealed record SpamEvaluationResult(
     SpamDecision Decision,
     SpamConfidence Confidence,
@@ -60,7 +64,8 @@ public sealed record SpamEvaluationResult(
     Guid? DetectionId,
     string Skeleton,
     SpamDefenseSettings Settings,
-    AccountAgeGateVerdict? Gate = null
+    AccountAgeGateVerdict? Gate = null,
+    bool StartsLockdown = false
 );
 
 /// <summary>

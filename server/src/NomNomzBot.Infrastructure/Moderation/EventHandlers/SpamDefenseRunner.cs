@@ -15,6 +15,7 @@ using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Moderation.ChatSafety;
+using NomNomzBot.Infrastructure.Moderation.Lockdown;
 
 namespace NomNomzBot.Infrastructure.Moderation.EventHandlers;
 
@@ -81,6 +82,9 @@ public sealed class SpamDefenseRunner(
 
             if (result is null)
                 return null;
+
+            if (result.StartsLockdown)
+                await StartLockdownAsync(scope.ServiceProvider, subject, ct);
 
             // Correlation runs on the SKELETON, after the per-message verdict. A qualified cohort
             // escalates a sender the content layer alone would have passed or only flagged — but only one
@@ -196,6 +200,29 @@ public sealed class SpamDefenseRunner(
                 subject.BroadcasterId
             );
             return null;
+        }
+    }
+
+    // A lockdown that cannot start must not cost this message its own verdict.
+    private async Task StartLockdownAsync(
+        IServiceProvider services,
+        SpamSubject subject,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            await services
+                .GetRequiredService<JoinBurstLockdown>()
+                .StartAsync(subject.BroadcasterId, subject.Provider, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(
+                ex,
+                "A join burst could not start a lockdown in {Channel}",
+                subject.BroadcasterId
+            );
         }
     }
 
