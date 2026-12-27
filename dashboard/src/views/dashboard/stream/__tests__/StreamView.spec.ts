@@ -806,6 +806,7 @@ describe('where it goes', () => {
 
     expect(kick.querySelector('[data-slot="summary-row-trailing"]')?.textContent?.trim())
       .toBe('Disconnect');
+
     expect(word?.textContent).toBe('Connected');
   });
 
