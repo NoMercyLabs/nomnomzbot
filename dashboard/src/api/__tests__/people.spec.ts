@@ -14,11 +14,14 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createApp, ref, type App } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import en from '@/i18n/locales/en.json';
+import nl from '@/i18n/locales/nl.json';
 import { personOn } from '@/lib/person';
 import { useSaveErrorsStore } from '@/stores/saveErrors';
 
 import {
   communityListKey,
+  shoutoutOutcomeKey,
   useAddNote,
   useCommunityList,
   useLiftBan,
@@ -425,6 +428,21 @@ describe('actions', () => {
     expect((http.POST.mock.calls[0] as Call)[0]).toContain('/moderation/shoutout');
     expect((http.POST.mock.calls[0] as Call)[1].body).toEqual({ targetTwitchUserId: 't1' });
     expect(path).toBe('helix');
+  });
+
+  it('every shoutout path has its own text in English and Dutch', () => {
+    const paths = ['sent', 'queued', 'already_queued', 'already_announced', 'announce_only'];
+
+    const names = paths.map((path) => shoutoutOutcomeKey(path).split('.').at(-1));
+    const english = new Map(Object.entries(en.profile.shoutout.outcome));
+    const dutch = new Map(Object.entries(nl.profile.shoutout.outcome));
+    const englishTexts = new Set(names.map((name) => english.get(name ?? '')));
+    const dutchTexts = new Set(names.map((name) => dutch.get(name ?? '')));
+
+    expect(englishTexts.size).toBe(paths.length);
+    expect(englishTexts.has(undefined)).toBe(false);
+    expect(dutchTexts.size).toBe(paths.length);
+    expect(dutchTexts.has(undefined)).toBe(false);
   });
 
   it('timeout 10m sends action timeout with 600 seconds', async () => {

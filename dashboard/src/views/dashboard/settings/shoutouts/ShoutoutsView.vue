@@ -39,7 +39,7 @@ import { emptyReaction } from '@/lib/reactionTarget';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
-const TEMPLATE_MAX = 500;
+const TEMPLATE_MAX = 450;
 
 const { t } = useI18n();
 const { can } = useCan();

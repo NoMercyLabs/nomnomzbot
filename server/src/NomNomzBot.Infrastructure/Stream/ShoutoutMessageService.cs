@@ -48,6 +48,12 @@ public sealed class ShoutoutMessageService(
             true => null,
             false => template.Trim(),
         };
+        if (message?.Length > Channel.ShoutoutTemplateMaxLength)
+            return Result.Failure(
+                $"The shoutout message can be at most {Channel.ShoutoutTemplateMaxLength} characters.",
+                "VALIDATION_FAILED"
+            );
+
         Result allowed = templates.Validate(message, TemplateHelperContext.EventResponse);
         if (allowed.IsSuccess)
             allowed = await BindingTargetBinder.ValidateAsync(db, broadcasterId, target, ct);

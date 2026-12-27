@@ -38,6 +38,8 @@ namespace NomNomzBot.Infrastructure.Stream;
 /// </summary>
 public sealed class ShoutoutSender : IShoutoutSender
 {
+    internal const string OfflineText = "Shoutouts only work while the stream is live.";
+
     private readonly ITwitchChatApi _chat;
     private readonly IChannelRegistry _registry;
     private readonly IApplicationDbContext _db;
@@ -188,7 +190,7 @@ public sealed class ShoutoutSender : IShoutoutSender
                         await _db.SaveChangesAsync(cancellationToken);
                     }
                 }
-                return NativeFailureOutcome(result, rawUserId);
+                return NativeFailureOutcome(request.BroadcasterId, result, rawUserId);
             }
 
             ChannelContext? channelCtx = _registry.Get(request.BroadcasterId);
@@ -369,8 +371,15 @@ public sealed class ShoutoutSender : IShoutoutSender
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    private static ActionResult NativeFailureOutcome(Result native, string rawUserId)
+    // Twitch refuses a shoutout from an offline channel with a plain error, so an offline channel says why.
+    private ActionResult NativeFailureOutcome(Guid broadcasterId, Result native, string rawUserId)
     {
+        if (
+            native.ErrorCode == TwitchErrorCodes.TwitchError
+            && _registry.Get(broadcasterId) is { IsLive: false }
+        )
+            return ActionResult.Failure(OfflineText);
+
         string failure = $"the native shoutout for {rawUserId} was not sent: {native.ErrorMessage}";
         return IsTransient(native.ErrorCode) switch
         {

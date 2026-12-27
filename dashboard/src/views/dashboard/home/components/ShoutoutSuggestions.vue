@@ -14,7 +14,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useShoutout } from '@/api/people';
+import { shoutoutOutcomeKey, useShoutout } from '@/api/people';
 import {
   useDismissShoutoutSuggestion,
   useShoutoutSuggestions,
@@ -36,7 +36,8 @@ const suggestionsQuery = useShoutoutSuggestions(() => props.channelId);
 const shoutout = useShoutout(() => props.channelId);
 const dismiss = useDismissShoutoutSuggestion(() => props.channelId);
 
-const sent = ref<Set<string>>(new Set());
+// Chatter id to the message key of what the bot did with the shoutout.
+const sent = ref<Map<string, string>>(new Map());
 const refused = ref<Set<string>>(new Set());
 
 // Ranked by how often they streamed lately; equal counts fall back to the name A to Z.
@@ -52,8 +53,10 @@ const waiting = computed(
 );
 
 function detailOf(entry: ShoutoutSuggestion): string {
-  if (sent.value.has(entry.twitchUserId))
-    return t('dashboard.home.shoutouts.sent');
+  const outcome = sent.value.get(entry.twitchUserId);
+
+  if (outcome !== undefined)
+    return t(outcome, { name: entry.displayName });
 
   if (refused.value.has(entry.twitchUserId))
     return t('dashboard.home.shoutouts.failed');
@@ -69,8 +72,8 @@ async function send(entry: ShoutoutSuggestion): Promise<void> {
   refused.value.delete(entry.twitchUserId);
 
   try {
-    await shoutout.mutateAsync({ targetTwitchUserId: entry.twitchUserId });
-    sent.value.add(entry.twitchUserId);
+    const path = await shoutout.mutateAsync({ targetTwitchUserId: entry.twitchUserId });
+    sent.value.set(entry.twitchUserId, shoutoutOutcomeKey(path));
   } catch (error: unknown) {
     claimError(error);
     refused.value.add(entry.twitchUserId);

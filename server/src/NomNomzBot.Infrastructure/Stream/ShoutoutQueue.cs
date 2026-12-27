@@ -200,6 +200,12 @@ public sealed class ShoutoutQueue : IShoutoutQueue
                 : null;
     }
 
+    public IReadOnlyList<QueuedShoutout> Pending(Guid broadcasterId)
+    {
+        lock (_gate)
+            return [.. _byChannel.GetValueOrDefault(broadcasterId) ?? []];
+    }
+
     public bool Remove(Guid broadcasterId, string targetTwitchUserId)
     {
         lock (_gate)

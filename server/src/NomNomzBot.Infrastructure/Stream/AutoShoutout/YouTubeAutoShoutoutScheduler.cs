@@ -22,6 +22,7 @@ using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Stream.AutoShoutout;
 
@@ -96,6 +97,9 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         if (!await SettingOnAsync(db, channel.ConfigBroadcasterId, cancellationToken))
             return;
+        // The streamer's own YouTube account talking in chat is never shouted out.
+        if (await IsOwnAccountAsync(db, broadcasterId, youTubeChannelId, cancellationToken))
+            return;
         bool isStreamer = await db
             .Channels.AsNoTracking()
             .AnyAsync(
@@ -108,6 +112,29 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
         PendingShoutout item = new(youTubeChannelId, displayName, _timeProvider.GetUtcNow());
         if (Record(broadcasterId, streamStart, item, isStreamer))
             await PersistAsync(db, broadcasterId, streamStart, item, cancellationToken);
+    }
+
+    private static async Task<bool> IsOwnAccountAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        string youTubeChannelId,
+        CancellationToken cancellationToken
+    )
+    {
+        Guid ownerUserId = await db
+            .Channels.AsNoTracking()
+            .Where(c => c.Id == broadcasterId)
+            .Select(c => c.OwnerUserId)
+            .FirstOrDefaultAsync(cancellationToken);
+        return await db
+            .Channels.AsNoTracking()
+            .OwnedBy(ownerUserId)
+            .AnyAsync(
+                c =>
+                    c.Provider == AuthEnums.Platform.YouTube
+                    && c.ExternalChannelId == youTubeChannelId,
+                cancellationToken
+            );
     }
 
     public async Task ProcessDueAsync(CancellationToken cancellationToken)
@@ -259,6 +286,7 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
             Result sent = await sender.SendAsync(
                 broadcasterId,
                 new(item.UserId, item.DisplayName),
+                templateOverride: string.Empty,
                 cancellationToken
             );
             if (sent.IsFailure)

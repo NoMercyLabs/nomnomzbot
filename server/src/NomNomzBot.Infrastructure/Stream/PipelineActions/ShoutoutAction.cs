@@ -201,7 +201,10 @@ public sealed class ShoutoutAction : ICommandAction
         string typedTarget = rawUserId;
         rawUserId = await _mentionTargets.ResolveLoginAsync(rawUserId, ctx.CancellationToken);
         if (string.IsNullOrWhiteSpace(rawUserId))
+        {
+            ctx.FailureReply = MissingUserText;
             return ActionResult.Failure(MissingUserText);
+        }
 
         // A YouTube channel id is case sensitive, so it resolves from the text as typed, before the mention
         // resolver lowercases it into a login.
@@ -217,11 +220,12 @@ public sealed class ShoutoutAction : ICommandAction
                 Result youTubeSent = await _youTube.SendAsync(
                     ctx.BroadcasterId,
                     youTubeTarget,
+                    StepTemplate(ctx, action),
                     ctx.CancellationToken
                 );
                 return youTubeSent.IsSuccess switch
                 {
-                    true => ActionResult.Success("shouted out on YouTube"),
+                    true => ActionResult.Success("shoutout sent on YouTube"),
                     false => ActionResult.Failure(
                         youTubeSent.ErrorMessage ?? "YouTube shoutout failed"
                     ),
@@ -365,6 +369,8 @@ public sealed class ShoutoutAction : ICommandAction
             ctx.CancellationToken
         );
         ctx.RepliedToChat |= sent.Succeeded && !string.IsNullOrEmpty(immediate.Announcement);
+        if (sent.ErrorMessage == ShoutoutSender.OfflineText)
+            ctx.FailureReply = ShoutoutSender.OfflineText;
         if (!sent.Retryable)
             return sent;
 
@@ -510,16 +516,17 @@ public sealed class ShoutoutAction : ICommandAction
         IReadOnlyDictionary<string, string>? Variables
     );
 
+    // The step's own template text, with a whole-value variable reference filled in. Blank when it has none.
+    private static string StepTemplate(PipelineExecutionContext ctx, ActionDefinition action) =>
+        ShoutoutSender.ResolveVariable(action.GetString("template") ?? string.Empty, ctx.Variables);
+
     private async Task<ShoutoutReply> ComposeAnnouncementAsync(
         PipelineExecutionContext ctx,
         ActionDefinition action,
         TwitchUser target
     )
     {
-        string templateOverride = ShoutoutSender.ResolveVariable(
-            action.GetString("template") ?? string.Empty,
-            ctx.Variables
-        );
+        string templateOverride = StepTemplate(ctx, action);
         ShoutoutTemplateSelection selection = await _sender.SelectTemplateAsync(
             ctx.BroadcasterId,
             target,

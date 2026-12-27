@@ -54,7 +54,6 @@
         "streams": "No streams in 30 days | {count} stream in 30 days | {count} streams in 30 days",
         "send": "Shoutout",
         "later": "Not now",
-        "sent": "Shoutout sent.",
         "failed": "The shoutout did not go out. Try again in a moment."
       },
       "quick": {

@@ -105,7 +105,13 @@ public sealed class ShoutoutActionYouTubeTests
             )
             .Returns(Result.Success());
 
-        YouTubeShoutoutSender youTube = new(db, youTubeChat, registry, clock);
+        YouTubeShoutoutSender youTube = new(
+            db,
+            youTubeChat,
+            registry,
+            clock,
+            TestTemplateResolver.Create(clock)
+        );
         ICommandAction action = ShoutoutTestFactory.Create(
             twitchChat,
             twitchUsers,
@@ -135,6 +141,8 @@ public sealed class ShoutoutActionYouTubeTests
         ActionResult result = await rig.RunAsync(TargetId, AuthEnums.Platform.YouTube);
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        // The dashboard endpoint reads the path from this prefix; any other wording is a 500 there.
+        result.Output.Should().StartWith("shoutout sent");
         rig.SentTexts.Should()
             .ContainSingle()
             .Which.Should()

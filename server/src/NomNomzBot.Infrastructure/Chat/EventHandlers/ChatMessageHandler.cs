@@ -665,7 +665,12 @@ public sealed class ChatMessageHandler
                 bool pipelineSucceeded =
                     pipelineResult.Outcome is PipelineOutcome.Completed or PipelineOutcome.Stopped;
                 if (!pipelineSucceeded && !pipelineResult.RepliedToChat)
-                    await SendPipelineFailureNoticeAsync(@event, ctx, cancellationToken);
+                    await SendPipelineFailureNoticeAsync(
+                        @event,
+                        ctx,
+                        cancellationToken,
+                        pipelineResult.FailureReply
+                    );
 
                 await PublishExecutedAsync(
                     @event,
@@ -1260,6 +1265,7 @@ public sealed class ChatMessageHandler
 
         bool succeeded;
         bool refused;
+        string? failureReply;
         using (IServiceScope scope = _scopeFactory.CreateScope())
         {
             ICommandInvoker invoker = scope.ServiceProvider.GetRequiredService<ICommandInvoker>();
@@ -1278,6 +1284,7 @@ public sealed class ChatMessageHandler
             );
             succeeded = run is { IsSuccess: true, Value.Succeeded: true };
             refused = run is { IsSuccess: true, Value.Refused: true };
+            failureReply = run.IsSuccess ? run.Value.FailureReply : null;
             if (!succeeded)
                 _logger.LogWarning(
                     "Command !{Command} in {Channel} could not run its {Kind} target: {Error}",
@@ -1289,7 +1296,7 @@ public sealed class ChatMessageHandler
         }
 
         if (!succeeded)
-            await SendPipelineFailureNoticeAsync(@event, ctx, ct);
+            await SendPipelineFailureNoticeAsync(@event, ctx, ct, failureReply);
 
         await PublishExecutedAsync(
             @event,
@@ -1305,20 +1312,26 @@ public sealed class ChatMessageHandler
     /// <summary>
     /// The single notice sent to the invoker when a pipeline-backed command run PartiallyFailed
     /// (a step broke the run early) — without this the invoker has no way to know their command hit a snag,
-    /// since a partially-run pipeline may have sent nothing to chat itself before failing.
+    /// since a partially-run pipeline may have sent nothing to chat itself before failing. A run that named
+    /// its reason (<paramref name="failureReply"/>) answers with that instead.
     /// </summary>
     private Task SendPipelineFailureNoticeAsync(
         ChatMessageReceivedEvent @event,
         ChannelContext ctx,
-        CancellationToken ct
+        CancellationToken ct,
+        string? failureReply = null
     ) =>
-        SendSystemNoticeAsync(
-            @event,
-            ctx,
-            BuiltinResponseSlots.SystemReplies.Failed,
-            "Sorry, that command hit a snag and didn't finish.",
-            ct
-        );
+        failureReply switch
+        {
+            null => SendSystemNoticeAsync(
+                @event,
+                ctx,
+                BuiltinResponseSlots.SystemReplies.Failed,
+                "Sorry, that command hit a snag and didn't finish.",
+                ct
+            ),
+            _ => SendResponseAsync(@event, failureReply, ct),
+        };
 
     /// <summary>
     /// The single notice sent to the invoker when a builtin's reply never actually reached chat

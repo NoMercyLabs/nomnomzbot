@@ -456,6 +456,7 @@ public sealed class PipelineEngine : IPipelineEngine
         // decrement in `finally` from running first.
         await PersistExecutionAsync(request, definition, startedAt, result);
         result.RepliedToChat = execCtx.RepliedToChat;
+        result.FailureReply = execCtx.FailureReply;
         if (execCtx.Trace is not null)
             result.Trace = execCtx.Trace.Steps;
         return result;

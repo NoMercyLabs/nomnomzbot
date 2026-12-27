@@ -894,7 +894,13 @@
     },
     "shoutout": {
       "button": "Shoutout geven",
-      "done": "Shoutout gegeven aan {name}.",
+      "outcome": {
+        "sent": "Shoutout gegeven aan {name}.",
+        "queued": "{name} staat in de wachtrij. De shoutout volgt na de afkoeltijd.",
+        "alreadyQueued": "{name} staat al in de wachtrij.",
+        "alreadyAnnounced": "{name} is net aangekondigd. Er is niets nieuws geplaatst.",
+        "announceOnly": "Bericht geplaatst voor {name}. De Twitch-shoutout is niet verstuurd."
+      },
       "channelDefault": "Gebruikt de shoutout-regel van het kanaal.",
       "add": "Regel schrijven",
       "change": "Bewerken",

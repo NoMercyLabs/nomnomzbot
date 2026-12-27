@@ -101,51 +101,55 @@ public sealed class ShoutoutQueueWorker : BackgroundService
         {
             await _queue.RecoverAsync(cancellationToken);
             foreach (Guid broadcasterId in _queue.ChannelsWithPending())
-            {
-                QueuedShoutout? head = _queue.Peek(broadcasterId);
-                if (head is null)
-                    continue;
-
-                if (await WasRecordedAsync(head, cancellationToken))
-                {
-                    await _queue.RemoveAsync(broadcasterId, head.Target.Id, cancellationToken);
-                    continue;
-                }
-
-                ChannelContext? channel = _registry.Get(broadcasterId);
-                DateTimeOffset now = _timeProvider.GetUtcNow();
-                if (head.NotBefore is { } notBefore && now < notBefore)
-                    continue;
-                if (
-                    _nextRetryAt.TryGetValue(
-                        (broadcasterId, head.Target.Id),
-                        out DateTimeOffset retryAt
-                    )
-                    && now < retryAt
-                )
-                    continue;
-                bool nativeAttempted = await WasAttemptedAsync(head, cancellationToken);
-                if (
-                    !nativeAttempted
-                    && (
-                        ShoutoutCooldowns.GlobalActive(channel, head.GlobalCooldown, now)
-                        || ShoutoutCooldowns.PerUserActive(
-                            channel,
-                            head.Target.Id,
-                            head.PerUserCooldown,
-                            now
-                        )
-                    )
-                )
-                    continue;
-
-                await RunAsync(head, cancellationToken);
-            }
+                await RunNextDueAsync(broadcasterId, cancellationToken);
         }
         finally
         {
             _runGate.Release();
         }
+    }
+
+    /// <summary>
+    /// Runs the first item of the channel that may go now, so a target in its cooldown does not hold back the
+    /// ones behind it. One send per channel per pass, so Twitch's global limit is never outrun.
+    /// </summary>
+    private async Task RunNextDueAsync(Guid broadcasterId, CancellationToken cancellationToken)
+    {
+        foreach (QueuedShoutout item in _queue.Pending(broadcasterId))
+        {
+            if (await WasRecordedAsync(item, cancellationToken))
+            {
+                await _queue.RemoveAsync(broadcasterId, item.Target.Id, cancellationToken);
+                continue;
+            }
+
+            if (!await IsDueAsync(item, cancellationToken))
+                continue;
+
+            await RunAsync(item, cancellationToken);
+            return;
+        }
+    }
+
+    private async Task<bool> IsDueAsync(QueuedShoutout item, CancellationToken cancellationToken)
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        if (item.NotBefore is { } notBefore && now < notBefore)
+            return false;
+        if (
+            _nextRetryAt.TryGetValue(
+                (item.BroadcasterId, item.Target.Id),
+                out DateTimeOffset retryAt
+            )
+            && now < retryAt
+        )
+            return false;
+        if (await WasAttemptedAsync(item, cancellationToken))
+            return true;
+
+        ChannelContext? channel = _registry.Get(item.BroadcasterId);
+        return !ShoutoutCooldowns.GlobalActive(channel, item.GlobalCooldown, now)
+            && !ShoutoutCooldowns.PerUserActive(channel, item.Target.Id, item.PerUserCooldown, now);
     }
 
     private async Task<bool> WasRecordedAsync(

@@ -69,7 +69,10 @@ public class Channel : SoftDeletableEntity, IBindingTargetHolder
 
     public bool Enabled { get; set; } = true;
 
-    [MaxLength(450)]
+    /// <summary>The longest shoutout text a channel can save; the column is this wide.</summary>
+    public const int ShoutoutTemplateMaxLength = 450;
+
+    [MaxLength(ShoutoutTemplateMaxLength)]
     [TemplatedUserContent]
     public string? ShoutoutTemplate { get; set; }
 

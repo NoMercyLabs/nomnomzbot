@@ -894,7 +894,13 @@
     },
     "shoutout": {
       "button": "Shout out",
-      "done": "Shouted out {name}.",
+      "outcome": {
+        "sent": "Shouted out {name}.",
+        "queued": "{name} is in the queue. The shoutout goes out after the cooldown.",
+        "alreadyQueued": "{name} is already in the queue.",
+        "alreadyAnnounced": "{name} was just announced. Nothing new was posted.",
+        "announceOnly": "Posted a message for {name}. The Twitch shoutout was not sent."
+      },
       "channelDefault": "Uses the channel shoutout line.",
       "add": "Write line",
       "change": "Edit",

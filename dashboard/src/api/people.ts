@@ -424,7 +424,20 @@ export function personChanged(queries: QueryClient, channelId: string, person: P
 
 export type ShoutoutInput = { targetTwitchUserId: string };
 
-// Resolves to the path the bot took ("helix" or a chat line), so the page can say how the shoutout went out.
+const shoutoutOutcomeKeys = new Map<string, string>([
+  ['sent', 'profile.shoutout.outcome.sent'],
+  ['queued', 'profile.shoutout.outcome.queued'],
+  ['already_queued', 'profile.shoutout.outcome.alreadyQueued'],
+  ['already_announced', 'profile.shoutout.outcome.alreadyAnnounced'],
+  ['announce_only', 'profile.shoutout.outcome.announceOnly'],
+]);
+
+// The one message per path, shared by every button that sends a shoutout.
+export function shoutoutOutcomeKey(path: string): string {
+  return shoutoutOutcomeKeys.get(path) ?? 'profile.shoutout.outcome.sent';
+}
+
+// Resolves to the path the bot took, so the page can say how the shoutout went out.
 export function useShoutout(channelId: MaybeRefOrGetter<string | null>) {
   return useMutation({
     mutationFn: async (input: ShoutoutInput): Promise<string> => {
