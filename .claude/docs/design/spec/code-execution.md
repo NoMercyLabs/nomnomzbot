@@ -608,7 +608,7 @@ Phase status: phases 1-4 **built**. Phases 5-6 **open**.
 | Phase | What | Status | Code |
 |---|---|---|---|
 | 1 | Event catalog by reflection, `/sdk/types.d.ts`, `/sdk/event-catalog` | Built | `Infrastructure/DevPlatform/EventCatalog.cs`, `Domain/Platform/EventAttribute.cs`, `Api/Controllers/V1/SdkController.cs` |
-| 2 | `NomNomz.api.*` typed SDK plus batteries over the existing broker | Built, except `vars.read`, `vars.write`, `args.get` unwired | `ScriptHostBridge` |
+| 2 | `NomNomz.api.*` typed SDK plus batteries over the existing broker | Built. `vars.read`, `vars.write`, `args.get` are retired: use `bot.getVar`, `bot.setVar`, `bot.args` | `ScriptHostBridge` |
 | 3 | Multi-file model plus esbuild temp-dir build (`FilesJson` + `ManifestJson`, both migration sets) | Built | `CodeScriptVersion`, `WidgetVersion` |
 | 4 | Typed editor (CodeMirror 6 plus `@typescript/vfs`, project explorer) | Built | dashboard |
 | 5 | Scripted games, unified fork flow, JS twins of first-party games | Open | none |

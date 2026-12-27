@@ -84,6 +84,7 @@
               "fetch": "Een webadres aanroepen"
             },
             "music": {
+              "nowPlaying": "Het huidige nummer bekijken",
               "queue": "Muziek in de wachtrij zetten"
             },
             "reward": {
@@ -103,8 +104,12 @@
               "list": "Opgeslagen waarden tonen",
               "set": "Waarden opslaan"
             },
+            "template": {
+              "render": "Sjabloonvariabelen invullen"
+            },
             "tts": {
               "speak": "Spreken met tekst-naar-spraak",
+              "speakSequence": "Spreken in meerdere stemmen",
               "voice": {
                 "get": "De stem van een kijker lezen",
                 "list": "Stemmen tonen",

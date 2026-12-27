@@ -37,9 +37,6 @@ public sealed class ScriptCapabilityBroker(
     // The §6.2 host-call surface. low/tos only — no `critical` capability is ever exposed to run_code.
     private static readonly ScriptCapabilityDescriptor[] CatalogEntries =
     [
-        new("vars.read", "low", FeatureGate, SideEffecting: false),
-        new("vars.write", "low", FeatureGate, SideEffecting: true),
-        new("args.get", "low", FeatureGate, SideEffecting: false),
         new("user.get", "low", FeatureGate, SideEffecting: false),
         // Public Twitch profile for a login the channel DB may never have seen (Helix Get Users, app token; 3 per run).
         new("user.lookup", "low", FeatureGate, SideEffecting: false),
@@ -80,6 +77,15 @@ public sealed class ScriptCapabilityBroker(
         new("schedule.pipeline", "low", FeatureGate, SideEffecting: true),
     ];
 
+    // Powers that never did anything (bot.getVar, bot.setVar and bot.args do the work without a grant). They are
+    // gone from the catalog, but a saved script that still declares one must keep running.
+    private static readonly string[] RetiredKeys = ["vars.read", "vars.write", "args.get"];
+
+    internal static bool IsRetired(string key) => RetiredKeys.Contains(key, StringComparer.Ordinal);
+
+    private static ScriptCapabilityDescriptor? RetiredGate(string key) =>
+        IsRetired(key) ? new(key, "low", FeatureGate, SideEffecting: false) : null;
+
     // One gate per registered pipeline action type ("actions.invoke:<type>"): a script runs only the action
     // types it names. The action runs as the channel owner through the owner's IAM (the widget invoke path), so
     // the tier is tos like every capability that acts on the channel's behalf. The actions are resolved per
@@ -104,7 +110,9 @@ public sealed class ScriptCapabilityBroker(
         foreach (string key in declaredCapabilities.Distinct(StringComparer.Ordinal))
         {
             ScriptCapabilityDescriptor? descriptor =
-                CatalogEntries.FirstOrDefault(c => c.Key == key) ?? ActionGate(key);
+                CatalogEntries.FirstOrDefault(c => c.Key == key)
+                ?? ActionGate(key)
+                ?? RetiredGate(key);
             if (descriptor is null)
                 return Result.Failure<ScriptCapabilityGrant>(
                     $"Unknown capability: {key}.",

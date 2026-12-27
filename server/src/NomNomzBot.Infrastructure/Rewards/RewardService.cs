@@ -766,8 +766,9 @@ public class RewardService : IRewardService
                 "VALIDATION_FAILED"
             );
 
+        // A redemption's reward.id is the Twitch reward id, which is also a GUID, so either id finds the reward.
         Reward? reward = await _db.Rewards.FirstOrDefaultAsync(
-            r => r.Id == guid && r.BroadcasterId == broadcaster,
+            r => (r.Id == guid || r.TwitchRewardId == rewardId) && r.BroadcasterId == broadcaster,
             cancellationToken
         );
 

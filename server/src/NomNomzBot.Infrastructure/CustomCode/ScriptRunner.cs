@@ -18,6 +18,7 @@ using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.CustomCode.Entities;
 using NomNomzBot.Domain.CustomCode.Enums;
+using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Infrastructure.CustomCode;
 
@@ -145,8 +146,12 @@ public sealed class ScriptRunner(
 
         IScriptHostBridge bridge = bridgeFactory.Create(
             script.BroadcasterId,
-            invocation.TriggeredByUserId,
-            invocation.TriggeredByPlatform,
+            new(
+                invocation.TriggeredByUserId,
+                invocation.TriggeredByPlatform,
+                invocation.TriggeredByDisplayName,
+                ViewerStandingClaims.BitsOf(invocation.Variables)
+            ),
             invocation.ReplyTo,
             script.Id
         );

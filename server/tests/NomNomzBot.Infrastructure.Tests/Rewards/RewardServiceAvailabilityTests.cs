@@ -118,4 +118,25 @@ public sealed class RewardServiceAvailabilityTests
         localDetail.Value.IsOnTwitch.Should().BeFalse();
         liveDetail.Value.IsOnTwitch.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task GetAsync_ByTheTwitchRewardId_FindsTheReward()
+    {
+        (RewardService sut, AuthDbContext db) = Build("affiliate");
+        const string twitchRewardId = "7b1e0000-0000-4000-8000-000000000001";
+        Reward live = new()
+        {
+            Id = Guid.NewGuid(),
+            BroadcasterId = Channel,
+            Title = "Hydrate",
+            Cost = 100,
+            TwitchRewardId = twitchRewardId,
+        };
+        db.Rewards.Add(live);
+        db.SaveChanges();
+
+        Result<RewardDetail> detail = await sut.GetAsync(Channel.ToString(), twitchRewardId);
+
+        detail.Value.Id.Should().Be(live.Id.ToString());
+    }
 }

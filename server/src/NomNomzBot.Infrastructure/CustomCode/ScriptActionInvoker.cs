@@ -111,16 +111,18 @@ public sealed class ScriptActionInvoker(
             outcome.Succeeded switch
             {
                 true => null,
-                false => new(
-                    ScriptHostErrorCodes.UpstreamFailed,
-                    outcome.Error ?? $"'{actionType}' failed."
+                false => ScriptHostError.FromResult(
+                    Result.Failure(outcome.Error ?? $"'{actionType}' failed.", outcome.ErrorCode)
                 ),
             }
         );
     }
 
+    /// <summary>The result shape of an action that did not succeed.</summary>
+    public static string FailedResultJson(string error) => ResultJson(false, null, error, null);
+
     private static (string ResultJson, ScriptHostError? Error) Refuse(ScriptHostError error) =>
-        (ResultJson(false, null, error.Message, null), error);
+        (FailedResultJson(error.Message), error);
 
     private static bool TryParseObject(
         IReadOnlyList<string> args,

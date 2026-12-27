@@ -84,6 +84,7 @@
               "fetch": "Call a web address"
             },
             "music": {
+              "nowPlaying": "See the current song",
               "queue": "Queue music"
             },
             "reward": {
@@ -103,8 +104,12 @@
               "list": "List saved values",
               "set": "Save values"
             },
+            "template": {
+              "render": "Fill in template variables"
+            },
             "tts": {
               "speak": "Speak with text to speech",
+              "speakSequence": "Speak in several voices",
               "voice": {
                 "get": "Read a viewer voice",
                 "list": "List voices",

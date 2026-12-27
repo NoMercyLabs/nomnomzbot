@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace NomNomzBot.Application.Widgets.Dtos;
 
@@ -35,4 +36,9 @@ public sealed record WidgetActionOutcome(
     string? Output,
     string? Error,
     IReadOnlyDictionary<string, string> Variables
-);
+)
+{
+    /// <summary>The machine code of a failure, for the host side only; widgets never receive it.</summary>
+    [JsonIgnore]
+    public string? ErrorCode { get; init; }
+}

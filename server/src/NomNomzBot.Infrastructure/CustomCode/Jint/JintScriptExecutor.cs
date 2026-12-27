@@ -773,14 +773,22 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
         catch (OperationCanceledException)
             when (deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
-            return new(
-                null,
-                new(
-                    ScriptHostErrorCodes.UpstreamFailed,
-                    $"{key} took longer than its {deadlineMs} ms limit."
-                )
-            );
+            return Late(key, deadlineMs);
         }
+    }
+
+    // An action call promises a result object, so it gets a failed one; any other call gets null.
+    private static HostCallAnswer Late(string key, int deadlineMs)
+    {
+        ScriptHostError error = new(
+            ScriptHostErrorCodes.UpstreamFailed,
+            $"{key} took longer than its {deadlineMs} ms limit."
+        );
+        return ScriptActionInvoker.ActionTypeOf(key) switch
+        {
+            null => new(null, error),
+            _ => new(ScriptActionInvoker.FailedResultJson(error.Message), error),
+        };
     }
 
     // Random bytes for crypto.getRandomValues and crypto.randomUUID, as lowercase hex; the JS side caps the count.

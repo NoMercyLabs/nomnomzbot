@@ -340,7 +340,10 @@ public sealed class MusicPlayTrackOnceAction : ICommandAction
             ctx.Variables
         );
         if (string.IsNullOrWhiteSpace(trackUri))
-            return ActionResult.Failure("play_track_once requires a non-empty 'track_uri'");
+            return ActionResult.Failure(
+                "play_track_once requires a non-empty 'track_uri'",
+                "VALIDATION_FAILED"
+            );
 
         string broadcasterId = ctx.BroadcasterId.ToString();
 

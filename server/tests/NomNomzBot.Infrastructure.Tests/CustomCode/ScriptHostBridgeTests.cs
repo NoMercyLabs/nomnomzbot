@@ -77,7 +77,8 @@ public sealed class ScriptHostBridgeTests
         IStreamStatsService? streamStats = null,
         IUserService? users = null,
         ITwitchBotIdentity? botIdentity = null,
-        string? triggeringUserId = null
+        string? triggeringUserId = null,
+        int triggeringBits = 0
     ) =>
         BuildFor(
             Channel,
@@ -101,7 +102,8 @@ public sealed class ScriptHostBridgeTests
             streamStats,
             users,
             botIdentity,
-            triggeringUserId
+            triggeringUserId,
+            triggeringBits: triggeringBits
         );
 
     // Same wiring, but bound to an arbitrary tenant — the tenant-isolation tests need a channel-B bridge.
@@ -128,7 +130,8 @@ public sealed class ScriptHostBridgeTests
         IUserService? users = null,
         ITwitchBotIdentity? botIdentity = null,
         string? triggeringUserId = null,
-        string triggeringPlatform = "twitch"
+        string triggeringPlatform = "twitch",
+        int triggeringBits = 0
     )
     {
         IApplicationDbContext bridgeDb = db ?? ListingDb(channel, "example.com", "e.co");
@@ -157,7 +160,8 @@ public sealed class ScriptHostBridgeTests
             streamStats ?? Substitute.For<IStreamStatsService>(),
             egressCap,
             users: users,
-            botIdentity: botIdentity
+            botIdentity: botIdentity,
+            triggeringBits: triggeringBits
         );
     }
 
@@ -991,6 +995,20 @@ public sealed class ScriptHostBridgeTests
         seen.VoiceIdOverride.Should().Be("en-US-Aria");
         seen.BitsAmount.Should().Be(0);
         seen.CommunityStanding.Should().Be("viewer");
+    }
+
+    [Fact]
+    public void Tts_speak_carries_the_bits_of_the_triggering_viewer_to_the_speech_gate()
+    {
+        ITtsDispatchService tts = Substitute.For<ITtsDispatchService>();
+        TtsSpeakRequest? seen = null;
+        tts.RequestSpeakAsync(Arg.Do<TtsSpeakRequest>(r => seen = r), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<TtsDispatchOutcome>("TTS is disabled.", "FORBIDDEN"));
+
+        Build(tts: tts, triggeringBits: 500)
+            .Resolve("tts.speak")("tts.speak", ["hello"], CancellationToken.None);
+
+        seen!.BitsAmount.Should().Be(500);
     }
 
     [Fact]

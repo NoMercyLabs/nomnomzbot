@@ -106,27 +106,24 @@ public sealed class OwnerActionService(
             ),
             false => null,
         };
-        ExecutedAction executed = await ExecuteAsync(
+        WidgetActionOutcome outcome = await ExecuteAsync(
             action,
             request,
             ownerUserId.Value,
             cancellationToken
         );
-        if (!executed.Outcome.Succeeded)
-            await PublishFailureAsync(action, request, executed, cancellationToken);
+        if (!outcome.Succeeded)
+            await PublishFailureAsync(action, request, outcome);
 
-        return Result.Success(executed.Outcome);
+        return Result.Success(outcome);
     }
 
-    // The outcome the caller sees, plus the machine code of the failure that the outcome contract does not carry.
-    private sealed record ExecutedAction(WidgetActionOutcome Outcome, string? ErrorCode);
-
     // A run that started and failed is the streamer's own overlay or script not doing its job, so it reaches the inbox.
+    // It is published even when the caller has already given up, so no token is passed on.
     private Task PublishFailureAsync(
         ICommandAction action,
         OwnerActionRequest request,
-        ExecutedAction executed,
-        CancellationToken cancellationToken
+        WidgetActionOutcome outcome
     )
     {
         // The notice shows a plain cause only, so the raw text has to be findable here.
@@ -135,8 +132,8 @@ public sealed class OwnerActionService(
             action.ActionType,
             request.Caller,
             request.BroadcasterId,
-            executed.ErrorCode,
-            executed.Outcome.Error
+            outcome.ErrorCode,
+            outcome.Error
         );
         return eventBus.PublishAsync(
             new OwnerActionFailedEvent
@@ -146,14 +143,14 @@ public sealed class OwnerActionService(
                 Caller = request.Caller,
                 Source = request.Source,
                 CallerId = request.CallerId,
-                Error = executed.Outcome.Error ?? "The action failed.",
-                ErrorCode = executed.ErrorCode,
+                Error = outcome.Error ?? "The action failed.",
+                ErrorCode = outcome.ErrorCode,
             },
-            cancellationToken
+            CancellationToken.None
         );
     }
 
-    private async Task<ExecutedAction> ExecuteAsync(
+    private async Task<WidgetActionOutcome> ExecuteAsync(
         ICommandAction action,
         OwnerActionRequest request,
         Guid ownerUserId,
@@ -214,6 +211,17 @@ public sealed class OwnerActionService(
                 "TIMED_OUT"
             );
         }
+        catch (OperationCanceledException)
+        {
+            // The caller's own deadline ran out. Nothing reads this result, so the streamer learns it here.
+            string late = $"'{action.ActionType}' did not finish in time.";
+            await PublishFailureAsync(
+                action,
+                request,
+                Outcome(false, null, late, context, "TIMED_OUT")
+            );
+            throw;
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(
@@ -227,20 +235,15 @@ public sealed class OwnerActionService(
         }
     }
 
-    private static ExecutedAction Outcome(
+    private static WidgetActionOutcome Outcome(
         bool succeeded,
         string? output,
         string? error,
         PipelineExecutionContext context,
         string? errorCode = null
     ) =>
-        new(
-            new WidgetActionOutcome(
-                succeeded,
-                output,
-                error,
-                new Dictionary<string, string>(context.Variables)
-            ),
-            errorCode
-        );
+        new(succeeded, output, error, new Dictionary<string, string>(context.Variables))
+        {
+            ErrorCode = errorCode,
+        };
 }

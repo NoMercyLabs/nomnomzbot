@@ -31,6 +31,7 @@ using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.CustomCode;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -60,6 +61,7 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
     private readonly IRateLimiterPartitionStore _rateLimiter =
         Substitute.For<IRateLimiterPartitionStore>();
     private readonly RecordingAction _action = new();
+    private readonly IEventBus _eventBus = Substitute.For<IEventBus>();
 
     public ScriptHostBridgeActionInvokeTests()
     {
@@ -146,7 +148,7 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
                     .BuildServiceProvider(),
                 _authorization,
                 _rateLimiter,
-                Substitute.For<IEventBus>(),
+                _eventBus,
                 new OutboundSanctionAccessor(),
                 NullLogger<OwnerActionService>.Instance
             ),
@@ -290,6 +292,30 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
         result["error"]!.Value<string>().Should().Be("The voice is not available.");
         _action.Runs.Should().Be(1);
         LastErrorCode(bridge).Should().Be("upstream_failed");
+    }
+
+    [Fact]
+    public void An_action_cut_off_by_the_callers_deadline_still_reaches_the_inbox()
+    {
+        using CancellationTokenSource deadline = new();
+        _action.Behavior = () =>
+        {
+            deadline.Cancel();
+            throw new OperationCanceledException(deadline.Token);
+        };
+        ScriptHostBridge bridge = Build();
+
+        Action call = () => bridge.Resolve(Key)(Key, [], deadline.Token);
+
+        call.Should().Throw<OperationCanceledException>();
+        _eventBus
+            .Received(1)
+            .PublishAsync(
+                Arg.Is<OwnerActionFailedEvent>(e =>
+                    e.ActionType == "tts_synthesize" && e.ErrorCode == "TIMED_OUT"
+                ),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]
