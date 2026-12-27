@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Net;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Domain.Tts.Interfaces;
@@ -63,6 +64,67 @@ public sealed class TtsServiceTests
                 Arg.Any<IReadOnlyList<TtsSegment>>(),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task AStandInVoiceClip_IsNotKeptUnderTheRequestedVoice()
+    {
+        ITtsProvider provider = Substitute.For<ITtsProvider>();
+        provider
+            .SynthesizeAsync("hello", "wanted", cancellationToken: Arg.Any<CancellationToken>())
+            .Returns(
+                new TtsSynthesisResult
+                {
+                    AudioData = [1, 2, 3],
+                    DurationMs = 100,
+                    Provider = "test",
+                    VoiceId = "stand-in",
+                    ContentHash = "hash",
+                }
+            );
+        TtsService service = new([provider], NullLogger<TtsService>.Instance);
+
+        await service.SynthesizeAsync("hello", "wanted");
+        await service.SynthesizeAsync("hello", "wanted");
+
+        await provider
+            .Received(2)
+            .SynthesizeAsync("hello", "wanted", cancellationToken: Arg.Any<CancellationToken>());
+    }
+
+    private sealed class FailingService : HttpMessageHandler, IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        ) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+    }
+
+    // Azure answers a failure with an empty clip, not an exception; the line must still go to the free voice.
+    [Fact]
+    public async Task AVoiceServiceAnsweringAnError_IsSpokenByEdgeInstead()
+    {
+        using FailingService failing = new();
+        int edgeConnects = 0;
+        EdgeTtsProvider edge = new(
+            TimeProvider.System,
+            failing,
+            NullLogger<EdgeTtsProvider>.Instance,
+            Microsoft.Extensions.Options.Options.Create(new EdgeTtsOptions()),
+            (_, _, _) =>
+            {
+                edgeConnects++;
+                throw new InvalidOperationException("no network in a test");
+            }
+        );
+        AzureTtsProvider azure = new(failing, NullLogger<AzureTtsProvider>.Instance, "key");
+        TtsService service = new([azure, edge], NullLogger<TtsService>.Instance);
+
+        await service.SynthesizeAsync("hello", "en-US-AriaNeural");
+
+        edgeConnects.Should().BePositive();
     }
 
     private static AzureTtsProvider Azure(string? apiKey) =>

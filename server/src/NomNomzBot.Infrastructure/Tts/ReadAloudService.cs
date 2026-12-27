@@ -58,6 +58,10 @@ public sealed class ReadAloudService(
             return Result.Failure<TtsResult>(TtsSpeechSafety.RefusalMessage, "VALIDATION_FAILED");
 
         string voiceId = await ResolveVoiceIdAsync(locale, ct);
+        TtsResult? cached = tts.FindCached(spoken, voiceId);
+        if (cached is not null)
+            return Result.Success(cached);
+
         if (!await Slots.WaitAsync(WaitForSlot, ct))
             return Unavailable();
 

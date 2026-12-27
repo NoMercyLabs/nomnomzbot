@@ -243,4 +243,47 @@ public sealed class ReadAloudServiceTests
         mostAtOnce.Should().BeLessThanOrEqualTo(ReadAloudService.MaxSynthesesAtOnce);
         mostAtOnce.Should().BeGreaterThan(0);
     }
+
+    [Fact]
+    public async Task ACachedClip_IsServedWhileEverySynthesisSlotIsTaken()
+    {
+        (ReadAloudService service, ITtsService tts) = await BuildAsync();
+        TaskCompletionSource<TtsResult> slow = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        using SemaphoreSlim started = new(0);
+        tts.SynthesizeAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<double?>(),
+                Arg.Any<double?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ =>
+            {
+                started.Release();
+                return slow.Task;
+            });
+        tts.FindCached("Said before.", "en-US-AriaNeural").Returns(Clip);
+        List<Task<Result<TtsResult>>> holders = [];
+        for (int i = 0; i < ReadAloudService.MaxSynthesesAtOnce; i++)
+        {
+            holders.Add(service.SynthesizeAsync($"Slow sentence {i}.", "en"));
+            (await started.WaitAsync(TimeSpan.FromSeconds(5))).Should().BeTrue();
+        }
+
+        try
+        {
+            Result<TtsResult> cached = await service
+                .SynthesizeAsync("Said before.", "en")
+                .WaitAsync(TimeSpan.FromSeconds(5));
+
+            cached.Value.Should().Be(Clip);
+        }
+        finally
+        {
+            slow.SetResult(Clip);
+            await Task.WhenAll(holders);
+        }
+    }
 }

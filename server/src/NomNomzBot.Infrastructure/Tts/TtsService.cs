@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
@@ -56,33 +57,25 @@ public sealed class TtsService : ITtsService
         // later plain-default request (or vice versa) that happens to share the same text and voice.
         string cacheKey = BuildCacheKey(text, voiceId, ratePercent, pitchPercent);
 
-        // Check cache
-        lock (_cacheLock)
-        {
-            if (_cache.TryGet(cacheKey, out byte[]? cached))
-            {
-                _logger.LogDebug("TTS cache hit for voice {VoiceId}", voiceId);
-                int cachedDurationMs = (int)(cached.Length / 16.0 * 1000.0 / 1024.0);
-                return new(cached, cachedDurationMs, voiceId, "edge-cached");
-            }
-        }
+        TtsResult? held = ReadCache(cacheKey, voiceId);
+        if (held is not null)
+            return held;
 
         // Determine provider by voice prefix
         ITtsProvider provider = ResolveProvider(voiceId);
 
-        TtsSynthesisResult result;
+        TtsSynthesisResult? result = null;
         try
         {
             result = await provider.SynthesizeAsync(text, voiceId, ratePercent, pitchPercent, ct);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            _logger.LogError(
-                ex,
-                "TTS synthesis failed for voice {VoiceId}, falling back to Edge TTS",
-                voiceId
-            );
+            _logger.LogError(ex, "TTS synthesis failed for voice {VoiceId}", voiceId);
+        }
 
+        if (NeedsFallback(provider, result))
+        {
             // Fall back to Edge TTS — retry the SAME requested voice id first (Edge shares Azure's neural-voice
             // naming, so it often just works); only when Edge itself has no such voice does it fall through to
             // whatever the Edge catalogue actually lists first. No baked-in favourite voice.
@@ -100,7 +93,8 @@ public sealed class TtsService : ITtsService
             );
         }
 
-        if (result.AudioData.Length > 0)
+        // A stand-in voice is never kept under the requested one: the next call asks for the real voice again.
+        if (result.AudioData.Length > 0 && result.VoiceId == voiceId)
         {
             lock (_cacheLock)
             {
@@ -110,6 +104,9 @@ public sealed class TtsService : ITtsService
 
         return new(result.AudioData, result.DurationMs, voiceId, result.Provider);
     }
+
+    public TtsResult? FindCached(string text, string voiceId) =>
+        ReadCache(BuildCacheKey(text, voiceId, null, null), voiceId);
 
     public async Task<TtsResult> SynthesizeSegmentsAsync(
         IReadOnlyList<TtsSegment> segments,
@@ -138,25 +135,25 @@ public sealed class TtsService : ITtsService
         }
 
         ITtsProvider provider = ResolveProvider(firstVoice);
-        TtsSynthesisResult result;
+        TtsSynthesisResult? result = null;
         try
         {
             result = await provider.SynthesizeSegmentsAsync(segments, ct);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            _logger.LogError(
-                ex,
-                "TTS segment synthesis failed for voice {VoiceId}, falling back to Edge TTS",
-                firstVoice
-            );
+            _logger.LogError(ex, "TTS segment synthesis failed for voice {VoiceId}", firstVoice);
+        }
+
+        if (NeedsFallback(provider, result))
+        {
             EdgeTtsProvider? edgeProvider = _providers.OfType<EdgeTtsProvider>().FirstOrDefault();
             if (edgeProvider is null)
                 return new([], 0, firstVoice, "error");
             result = await edgeProvider.SynthesizeSegmentsAsync(segments, ct);
         }
 
-        if (result.AudioData.Length > 0)
+        if (result.AudioData.Length > 0 && result.VoiceId == firstVoice)
         {
             lock (_cacheLock)
             {
@@ -194,6 +191,26 @@ public sealed class TtsService : ITtsService
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
+
+    private TtsResult? ReadCache(string cacheKey, string voiceId)
+    {
+        lock (_cacheLock)
+        {
+            if (!_cache.TryGet(cacheKey, out byte[]? cached))
+                return null;
+
+            _logger.LogDebug("TTS cache hit for voice {VoiceId}", voiceId);
+            int cachedDurationMs = (int)(cached.Length / 16.0 * 1000.0 / 1024.0);
+            return new(cached, cachedDurationMs, voiceId, "edge-cached");
+        }
+    }
+
+    // A voice service reports a refused or failed request as an empty clip, not as an exception. Edge is the
+    // fallback itself and already retries, so its empty answer stands.
+    private static bool NeedsFallback(
+        ITtsProvider provider,
+        [NotNullWhen(false)] TtsSynthesisResult? result
+    ) => result is null || (result.AudioData.Length == 0 && provider is not EdgeTtsProvider);
 
     // internal (not private): InternalsVisibleTo(NomNomzBot.Infrastructure.Tests) is already wired for exactly
     // this seam — TtsServiceTests asserts the keyless-provider-preference decision directly, without triggering

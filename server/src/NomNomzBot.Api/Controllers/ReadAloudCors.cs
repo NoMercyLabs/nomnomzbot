@@ -39,6 +39,12 @@ public static class ReadAloudCors
     public static void Configure(CorsOptions options) =>
         options.AddPolicy(
             PolicyName,
-            policy => policy.AllowAnyOrigin().WithMethods("GET", "POST").AllowAnyHeader()
+            policy =>
+                policy
+                    .AllowAnyOrigin()
+                    .WithMethods("GET", "POST")
+                    .AllowAnyHeader()
+                    // A rate limited page reads how long to wait; a browser hides the header without this.
+                    .WithExposedHeaders("Retry-After")
         );
 }
