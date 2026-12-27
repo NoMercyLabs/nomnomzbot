@@ -104,6 +104,19 @@ public class AnalyticsController(
         CancellationToken ct
     ) => ResultResponse(await channelAnalytics.GetChatHoursAsync(channelId, from, to, ct));
 
+    /// <summary>Count the different people who chatted in each calendar month of a date range.</summary>
+    [HttpGet("channel/monthly-chatters")]
+    [RequireAction("analytics:read")]
+    [ProducesResponseType<StatusResponseDto<IReadOnlyList<ChannelMonthlyChattersDto>>>(
+        StatusCodes.Status200OK
+    )]
+    public async Task<IActionResult> GetMonthlyChatters(
+        Guid channelId,
+        [FromQuery] DateOnly from,
+        [FromQuery] DateOnly to,
+        CancellationToken ct
+    ) => ResultResponse(await channelAnalytics.GetMonthlyChattersAsync(channelId, from, to, ct));
+
     /// <summary>Rank the channel's commands by successful runs over a date range.</summary>
     [HttpGet("channel/top-commands")]
     [RequireAction("analytics:read")]

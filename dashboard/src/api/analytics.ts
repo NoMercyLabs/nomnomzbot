@@ -19,6 +19,7 @@ import type { components } from './schema';
 
 export type AnalyticsSummary = components['schemas']['ChannelAnalyticsSummary'];
 export type AnalyticsDay = components['schemas']['ChannelAnalyticsDaily'];
+export type MonthlyChatters = components['schemas']['ChannelMonthlyChatters'];
 export type StreamRow = components['schemas']['StreamListItem'];
 export type ChatHours = components['schemas']['ChannelChatHours'];
 export type ChatHourCell = components['schemas']['ChatHourCell'];
@@ -127,6 +128,21 @@ async function readChatHours(channelId: string, dates: RangeDates): Promise<Chat
   return data?.data ?? null;
 }
 
+async function readMonthlyChatters(
+  channelId: string,
+  dates: RangeDates,
+): Promise<MonthlyChatters[]> {
+  const { data, error, response } = await client.GET(
+    '/api/v{version}/channels/{channelId}/analytics/channel/monthly-chatters',
+    { params: { path: { version, channelId }, query: dates } },
+  );
+
+  if (error !== undefined)
+    throw failed('analytics monthly chatters', response.status, error);
+
+  return [...(data?.data ?? [])];
+}
+
 // The list comes newest first, so paging stops at the first page that reaches back past the range.
 async function readStreams(channelId: string, dates: RangeDates): Promise<StreamRow[]> {
   const rows: StreamRow[] = [];
@@ -162,6 +178,19 @@ export function useAnalyticsDays(
   range: MaybeRefOrGetter<AnalyticsRange>,
 ): UseQueryReturnType<AnalyticsDay[], Error> {
   return rangeQuery(channelId, range, 'daily', readDays);
+}
+
+// Different people per month, for the year chart only: the shorter ranges show days, so they ask nothing.
+export function useMonthlyChatters(
+  channelId: MaybeRefOrGetter<string | null>,
+  range: MaybeRefOrGetter<AnalyticsRange>,
+): UseQueryReturnType<MonthlyChatters[], Error> {
+  const yearChannelId = computed(() =>
+    toValue(range) === 'r365'
+      ? toValue(channelId)
+      : null);
+
+  return rangeQuery(yearChannelId, range, 'monthly-chatters', readMonthlyChatters);
 }
 
 async function readYouTube(channelId: string, dates: RangeDates): Promise<YouTubeAnalytics | null> {

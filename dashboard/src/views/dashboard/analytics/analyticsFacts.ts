@@ -16,6 +16,7 @@ import {
   rangeDates,
   type AnalyticsDay,
   type AnalyticsRange,
+  type MonthlyChatters,
   type StreamRow,
 } from '@/api/analytics';
 import type { ChartRow } from '@/components/layout/ChartPanel.vue';
@@ -88,7 +89,8 @@ function calendarDays(range: AnalyticsRange): CalendarDate[] {
 }
 
 // One slot per calendar day of the range. A day without a row counts as 0, so every series lines up by date.
-// A year is too many bars, so 12 months shows one slot per month.
+// A year is too many bars, so 12 months shows one slot per month. A month is the sum of its days, which is
+// right for events such as follows and wrong for people: perMonth takes those.
 export function perPeriod(
   days: readonly AnalyticsDay[],
   range: AnalyticsRange,
@@ -125,4 +127,21 @@ export function perPeriod(
   }
 
   return [...months].map(([period, total]) => ({ period, value: total }));
+}
+
+// The year chart of chatters: the server counts each person once a month. A month without a row counts as 0.
+export function perMonth(months: readonly MonthlyChatters[], locale: string): ChartRow[] {
+  const counted = new Map(months.map((row) => [row.month.slice(0, 7), Number(row.uniqueChatters)]));
+  const zone = getLocalTimeZone();
+  const slots = new Map<string, number>();
+
+  for (const date of calendarDays('r365')) {
+    const month = formatTime(date.toDate(zone), 'monthYearShort', locale);
+
+    const key = date.toString().slice(0, 7);
+
+    slots.set(month, counted.get(key) ?? 0);
+  }
+
+  return [...slots].map(([period, value]) => ({ period, value }));
 }

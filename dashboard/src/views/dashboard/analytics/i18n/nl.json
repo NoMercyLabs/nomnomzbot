@@ -37,6 +37,7 @@
       "chatters": {
         "title": "Chatters",
         "description": "Verschillende mensen die chatten, per dag.",
+        "descriptionYear": "Verschillende mensen die chatten, per maand. Iedereen telt één keer per maand.",
         "series": "Chatters",
         "takeaway": "Op één dag chatten er hooguit {count} mensen.",
         "empty": "Nog niemand chatte in deze periode."
