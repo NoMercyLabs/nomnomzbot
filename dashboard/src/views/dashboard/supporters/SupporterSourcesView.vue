@@ -16,6 +16,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
+  isBrokenSource,
   supporterSources,
   useDeleteSupporterConnection,
   useSupporterConnections,
@@ -23,7 +24,7 @@ import {
   type SupporterSourceKey,
 } from '@/api/supporters';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
-import ConnectionRow from '@/components/layout/ConnectionRow.vue';
+import ConnectionRow, { type ConnectionState } from '@/components/layout/ConnectionRow.vue';
 import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -38,7 +39,14 @@ import { useTime } from '@/composables/useTime';
 
 import SupporterSourceDialog from './SupporterSourceDialog.vue';
 
-type SourceState = 'connected' | 'paused' | 'none';
+type SourceState = 'broken' | 'connected' | 'paused' | 'none';
+
+const rowStates = {
+  broken: 'attention',
+  connected: 'connected',
+  paused: 'disconnected',
+  none: 'disconnected',
+} as const satisfies Record<SourceState, ConnectionState>;
 
 const { t } = useI18n();
 const time = useTime();
@@ -75,23 +83,27 @@ function stateOf(stored: SupporterConnection | undefined): SourceState {
   if (stored === undefined)
     return 'none';
 
-  return stored.isEnabled
-    ? 'connected'
-    : 'paused';
+  if (!stored.isEnabled)
+    return 'paused';
+
+  return isBrokenSource(stored)
+    ? 'broken'
+    : 'connected';
 }
 
 type SourceSort = 'name' | 'status';
 
-// The sources in use come first when a person sorts by status.
+// A source that needs a person comes first, then the ones in use, when a person sorts by status.
 const sort = useListSortControl<SourceSort>('supporter-sources', () => [
   { value: 'name', label: t('listSort.keys.name') },
   { value: 'status', label: t('listSort.keys.status') },
 ]);
 
 const stateRank = {
-  connected: 0,
-  paused: 1,
-  none: 2,
+  broken: 0,
+  connected: 1,
+  paused: 2,
+  none: 3,
 } as const satisfies Record<SourceState, number>;
 
 const rows = computed(() =>
@@ -113,6 +125,9 @@ const rows = computed(() =>
 );
 
 function detailOf(key: SupporterSourceKey, stored: SupporterConnection | undefined): string {
+  if (stateOf(stored) === 'broken')
+    return t('dashboard.supporters.sources.brokenHint');
+
   if (stored?.lastEventAt)
     return t('dashboard.supporters.sources.lastEvent', { time: time.dateTime(stored.lastEventAt) });
 
@@ -143,7 +158,7 @@ function detailOf(key: SupporterSourceKey, stored: SupporterConnection | undefin
           :data-source="row.key"
           :provider="row.key"
           :name="row.name"
-          :state="stateOf(row.stored) === 'connected' ? 'connected' : 'disconnected'"
+          :state="rowStates[stateOf(row.stored)]"
           :label="t(`dashboard.supporters.sources.state.${stateOf(row.stored)}`)"
           :detail="detailOf(row.key, row.stored)"
         >

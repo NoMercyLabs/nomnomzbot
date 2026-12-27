@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Supporters.Entities;
 using NomNomzBot.Domain.Supporters.Events;
@@ -40,7 +41,11 @@ public sealed class SupporterIngestServiceTests
         SupporterIngestService Service,
         SupporterTestDbContext Db,
         IEventBus Bus
-    )> BuildAsync(bool withEnabledConnection)
+    )> BuildAsync(
+        bool withEnabledConnection,
+        string sourceKey = "kofi",
+        IUserIdentityService? identities = null
+    )
     {
         SupporterTestDbContext db = SupporterTestDbContext.New();
         db.Channels.Add(
@@ -59,7 +64,7 @@ public sealed class SupporterIngestServiceTests
                 {
                     Id = Guid.CreateVersion7(),
                     BroadcasterId = Tenant,
-                    SourceKey = "kofi",
+                    SourceKey = sourceKey,
                     ConnectionMode = "webhook",
                     IsEnabled = true,
                     Status = "idle",
@@ -70,8 +75,9 @@ public sealed class SupporterIngestServiceTests
         IEventBus bus = Substitute.For<IEventBus>();
         SupporterIngestService service = new(
             db,
-            [new KofiSupporterSource()],
+            [new KofiSupporterSource(), new PatreonSupporterSource()],
             bus,
+            identities ?? Substitute.For<IUserIdentityService>(),
             TimeProvider.System,
             NullLogger<SupporterIngestService>.Instance
         );
@@ -153,6 +159,74 @@ public sealed class SupporterIngestServiceTests
         second.IsSuccess.Should().BeTrue();
         (await db.SupporterEvents.CountAsync()).Should().Be(1); // deduped on the transaction id
         await bus.Received(1)
+            .PublishAsync(Arg.Any<SupporterEventReceived>(), Arg.Any<CancellationToken>());
+    }
+
+    // The campaign creator is an included user too, listed first: paying them would pay the streamer.
+    private const string LinkedPledge = """
+        {
+          "patreon.event": "members:pledge:create",
+          "data": {
+            "id": "member-1",
+            "attributes": { "full_name": "Alice", "currently_entitled_amount_cents": 500, "currency": "USD", "last_charge_date": "2026-12-01" },
+            "relationships": { "user": { "data": { "id": "patron-7", "type": "user" } } }
+          },
+          "included": [
+            { "type": "user", "id": "creator-1", "attributes": { "social_connections": { "twitch": { "user_id": "111" } } } },
+            { "type": "user", "id": "patron-7", "attributes": { "social_connections": { "discord": { "user_id": "333" }, "twitch": { "user_id": "222" } } } }
+          ]
+        }
+        """;
+
+    [Fact]
+    public async Task IngestAsync_ProviderProvenAccount_CreditsTheMatchingViewer()
+    {
+        Guid viewer = Guid.CreateVersion7();
+        IUserIdentityService identities = Substitute.For<IUserIdentityService>();
+        identities
+            .ResolveUserAsync("twitch", "222", false, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(viewer));
+        (SupporterIngestService service, SupporterTestDbContext db, IEventBus bus) =
+            await BuildAsync(true, "patreon", identities);
+
+        Result result = await service.IngestAsync(Tenant, "patreon", LinkedPledge);
+
+        result.IsSuccess.Should().BeTrue();
+        (await db.SupporterEvents.SingleAsync()).SupporterUserId.Should().Be(viewer);
+        await bus.Received(1)
+            .PublishAsync(
+                Arg.Is<SupporterEventReceived>(e => e.SupporterUserId == viewer),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task IngestAsync_TypedNameOnly_NeverLooksUpAViewer()
+    {
+        IUserIdentityService identities = Substitute.For<IUserIdentityService>();
+        (SupporterIngestService service, SupporterTestDbContext db, _) = await BuildAsync(
+            true,
+            identities: identities
+        );
+
+        await service.IngestAsync(Tenant, "kofi", Donation);
+
+        (await db.SupporterEvents.SingleAsync()).SupporterUserId.Should().BeNull();
+        identities.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task RecordBacklogAsync_StoresTheDonation_AndNeverAnnouncesIt()
+    {
+        (SupporterIngestService service, SupporterTestDbContext db, IEventBus bus) =
+            await BuildAsync(withEnabledConnection: true);
+
+        await service.RecordBacklogAsync(Tenant, "kofi", Donation);
+        await service.IngestAsync(Tenant, "kofi", Donation);
+
+        (await db.SupporterEvents.CountAsync()).Should().Be(1);
+        (await db.SupporterConnections.SingleAsync()).LastEventAt.Should().BeNull();
+        await bus.DidNotReceive()
             .PublishAsync(Arg.Any<SupporterEventReceived>(), Arg.Any<CancellationToken>());
     }
 

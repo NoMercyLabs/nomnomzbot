@@ -19,6 +19,7 @@ import { toast } from 'vue-sonner';
 
 import { useConnections } from '@/api/home';
 import {
+  isBrokenSource,
   supporterSources,
   useSaveSupporterConnection,
   useSupporterConnections,
@@ -91,10 +92,32 @@ const secretPlaceholder = computed<string>(() =>
     : t('dashboard.supporters.connections.secretNone'),
 );
 
+// The account this source already uses, when it is still connected.
+const storedGrant = computed<string | null>(() => {
+  const current = stored.value?.integrationConnectionId;
+
+  return grants.value.some((grant) => grant.connectionId === current)
+    ? (current ?? null)
+    : null;
+});
+
+// The bot keeps the stored account when none is sent. A source that is not working sends it again, so
+// Save tries that account anew.
+const grantToSend = computed<string | null>(() => {
+  if (definition.value?.oauth !== true || grantId.value === NO_GRANT)
+    return null;
+
+  const broken = stored.value !== undefined && isBrokenSource(stored.value);
+
+  return broken || grantId.value !== storedGrant.value
+    ? grantId.value
+    : null;
+});
+
 const changed = computed<boolean>(
   () =>
     secret.value.trim() !== '' ||
-    (definition.value?.oauth === true && grantId.value !== NO_GRANT) ||
+    grantToSend.value !== null ||
     enabled.value !== (stored.value?.isEnabled ?? true),
 );
 
@@ -103,9 +126,17 @@ watch(
   sourceKey,
   () => {
     secret.value = '';
-    grantId.value = NO_GRANT;
     enabled.value = stored.value?.isEnabled ?? true;
     save.reset();
+  },
+  { immediate: true },
+);
+
+// The accounts load on their own, so the pick follows the stored account when they arrive.
+watch(
+  [sourceKey, storedGrant],
+  () => {
+    grantId.value = storedGrant.value ?? NO_GRANT;
   },
   { immediate: true },
 );
@@ -130,9 +161,7 @@ function submit(): void {
       authSecret: current.oauth || typed === ''
         ? null
         : typed,
-      integrationConnectionId: current.oauth && grantId.value !== NO_GRANT
-        ? grantId.value
-        : null,
+      integrationConnectionId: grantToSend.value,
       isEnabled: enabled.value,
     },
     {
@@ -185,7 +214,7 @@ function submit(): void {
         </SelectTrigger>
         <SelectContent position="popper">
           <SelectGroup>
-            <SelectItem :value="NO_GRANT">
+            <SelectItem v-if="storedGrant === null" :value="NO_GRANT">
               {{ t("dashboard.supporters.connections.grantNone") }}
             </SelectItem>
             <SelectItem

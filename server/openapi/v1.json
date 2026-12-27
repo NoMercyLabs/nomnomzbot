@@ -164527,6 +164527,14 @@
               "null",
               "string"
             ]
+          },
+          "integrationConnectionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.",
+            "format": "ulid"
           }
         },
         "description": "A supporter connection's public shape — the secret is never returned, only whether one is set. For a\nwebhook provider whose inbound endpoint was one-step provisioned from this page,\nEndpointUrl is the ingest URL to paste into the provider's webhook settings (null for\nsocket/ws/poll providers and for webhook connections without a provisioned endpoint)."

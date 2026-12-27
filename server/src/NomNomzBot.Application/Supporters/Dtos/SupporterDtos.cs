@@ -33,7 +33,10 @@ public sealed record SupporterEventDraft(
     string? MessageText,
     bool IsRecurring,
     string ProviderTransactionId,
-    string PayloadJson
+    string PayloadJson,
+    // Set only when the provider itself proves the account (never from a typed name or email).
+    string? SupporterPlatform = null,
+    string? SupporterPlatformUserId = null
 );
 
 /// <summary>Create/update a supporter connection (supporter-events.md §5).</summary>
@@ -58,7 +61,8 @@ public sealed record SupporterConnectionDto(
     bool IsEnabled,
     string Status,
     DateTime? LastEventAt,
-    string? EndpointUrl
+    string? EndpointUrl,
+    Guid? IntegrationConnectionId
 );
 
 /// <summary>One recorded supporter event for the events list (supporter-events.md §5).</summary>

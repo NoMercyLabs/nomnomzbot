@@ -31,4 +31,15 @@ public interface ISupporterIngestService
         string rawPayload,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// Records one payload that happened before the source was connected: it is stored, so it never counts
+    /// again, but nothing is published and the connection is not stamped.
+    /// </summary>
+    Task<Result> RecordBacklogAsync(
+        Guid broadcasterId,
+        string sourceKey,
+        string rawPayload,
+        CancellationToken ct = default
+    );
 }

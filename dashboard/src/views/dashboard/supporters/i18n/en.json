@@ -93,7 +93,9 @@
         "removeAction": "Remove connection",
         "lastEvent": "Last event {time}",
         "noEvents": "No events yet",
+        "brokenHint": "The bot cannot get events from this service. Open Manage and check the secret or account.",
         "state": {
+          "broken": "Not working",
           "connected": "Connected",
           "paused": "Paused",
           "none": "Not set up"

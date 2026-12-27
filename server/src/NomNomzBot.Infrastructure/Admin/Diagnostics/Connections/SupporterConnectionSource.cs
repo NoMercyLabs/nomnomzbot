@@ -13,14 +13,13 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Admin.Diagnostics;
 using NomNomzBot.Application.Admin.Dtos;
+using NomNomzBot.Domain.Supporters;
 
 namespace NomNomzBot.Infrastructure.Admin.Diagnostics.Connections;
 
-/// <summary>The channel's supporter-event sources (donation sites). A source is connected while enabled and not in the <c>error</c> status. The auth secret never leaves the row.</summary>
+/// <summary>The channel's supporter-event sources (donation sites). A source is connected while enabled and not broken. The auth secret never leaves the row.</summary>
 public sealed class SupporterConnectionSource(IApplicationDbContext db) : IChannelConnectionSource
 {
-    private const string ErrorStatus = "error";
-
     public async Task<IReadOnlyList<ChannelDiagnosticConnectionDto>> ReadAsync(
         Guid broadcasterId,
         CancellationToken cancellationToken = default
@@ -48,7 +47,7 @@ public sealed class SupporterConnectionSource(IApplicationDbContext db) : IChann
                 Provider = r.SourceKey,
                 Id = r.Id.ToString(),
                 AccountName = r.ConnectionMode,
-                Connected = r.IsEnabled && r.Status != ErrorStatus,
+                Connected = r.IsEnabled && !SupporterConnectionStatus.IsBroken(r.Status),
                 Status = r.Status,
                 LastActivityAt = r.LastEventAt,
             }),

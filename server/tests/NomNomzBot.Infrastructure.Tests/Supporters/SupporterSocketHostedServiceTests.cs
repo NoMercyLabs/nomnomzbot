@@ -110,6 +110,7 @@ public sealed class SupporterSocketHostedServiceTests : IDisposable
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddScoped<ISupporterIngestService, SupporterIngestService>();
+        services.AddSingleton(Substitute.For<IUserIdentityService>());
         services.AddSingleton(vault ?? Substitute.For<IIntegrationTokenVault>());
         ServiceProvider provider = services.BuildServiceProvider();
 

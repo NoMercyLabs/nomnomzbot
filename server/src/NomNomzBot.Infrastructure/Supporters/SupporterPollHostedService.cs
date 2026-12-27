@@ -21,6 +21,7 @@ using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Supporters.Services;
+using NomNomzBot.Domain.Supporters;
 using NomNomzBot.Domain.Supporters.Entities;
 
 namespace NomNomzBot.Infrastructure.Supporters;
@@ -31,8 +32,9 @@ namespace NomNomzBot.Infrastructure.Supporters;
 /// feed URL (the connection's AEAD secret; for DonorDrive the public participant <c>/donations</c> URL), and
 /// conditional-GETs it with <c>If-None-Match</c> so an unchanged feed costs one 304. Fresh items feed the
 /// single ingest path oldest-first (alerts fire in donation order) — dedup on the provider transaction id
-/// makes every re-poll idempotent. Runs once across replicas via <see cref="IRunOnceGuard"/>; one provider's
-/// failure marks that connection <c>error</c> and never blocks the rest.
+/// makes every re-poll idempotent. The first read of a newly connected feed is history: it is recorded and
+/// never announced. Runs once across replicas via <see cref="IRunOnceGuard"/>; one provider's failure marks
+/// that connection broken and never blocks the rest.
 /// </summary>
 public sealed class SupporterPollHostedService : BackgroundService
 {
@@ -127,6 +129,17 @@ public sealed class SupporterPollHostedService : BackgroundService
         CancellationToken ct
     )
     {
+        // Decided before the read: recording an item changes the same tracked connection.
+        bool unread =
+            connection.Status
+                is SupporterConnectionStatus.Idle
+                    or SupporterConnectionStatus.UnreadError;
+        string failed = unread switch
+        {
+            true => SupporterConnectionStatus.UnreadError,
+            false => SupporterConnectionStatus.Error,
+        };
+
         string? feedUrl = await protector.TryUnprotectAsync(
             connection.AuthSecretCipher,
             SupporterConnectionService.SecretContext(
@@ -141,7 +154,7 @@ public sealed class SupporterPollHostedService : BackgroundService
             || feed.Scheme != Uri.UriSchemeHttps
         )
         {
-            connection.Status = "error";
+            connection.Status = failed;
             _logger.LogWarning(
                 "Supporter poll for {Source} on {Channel} has no usable https feed URL — set the connection secret to the provider's donations URL.",
                 connection.SourceKey,
@@ -153,18 +166,22 @@ public sealed class SupporterPollHostedService : BackgroundService
         try
         {
             using HttpRequestMessage request = new(HttpMethod.Get, feed);
-            if (_etagsByConnection.TryGetValue(connection.Id, out string? etag))
+            // An unread feed is fetched whole: a 304 would leave its history unrecorded.
+            if (!unread && _etagsByConnection.TryGetValue(connection.Id, out string? etag))
                 request.Headers.TryAddWithoutValidation("If-None-Match", etag);
 
             HttpClient client = _httpClientFactory.CreateClient(HttpClientName);
             using HttpResponseMessage response = await client.SendAsync(request, ct);
 
             if (response.StatusCode == HttpStatusCode.NotModified)
+            {
+                connection.Status = SupporterConnectionStatus.Active;
                 return; // unchanged feed — the whole point of the ETag.
+            }
 
             if (!response.IsSuccessStatusCode)
             {
-                connection.Status = "error";
+                connection.Status = failed;
                 _logger.LogWarning(
                     "Supporter poll for {Source} on {Channel} got HTTP {Status} from the feed.",
                     connection.SourceKey,
@@ -180,12 +197,22 @@ public sealed class SupporterPollHostedService : BackgroundService
             // Oldest first: DonorDrive feeds are newest-first, and alerts should fire in donation order.
             foreach (JToken item in items.Reverse())
             {
-                Result ingested = await ingest.IngestAsync(
-                    connection.BroadcasterId,
-                    connection.SourceKey,
-                    item.ToString(Formatting.None),
-                    ct
-                );
+                string payload = item.ToString(Formatting.None);
+                Result ingested = unread switch
+                {
+                    true => await ingest.RecordBacklogAsync(
+                        connection.BroadcasterId,
+                        connection.SourceKey,
+                        payload,
+                        ct
+                    ),
+                    false => await ingest.IngestAsync(
+                        connection.BroadcasterId,
+                        connection.SourceKey,
+                        payload,
+                        ct
+                    ),
+                };
                 if (ingested.IsFailure)
                     _logger.LogWarning(
                         "Supporter poll ingest failed for {Source} on {Channel}: {Error}",
@@ -197,10 +224,11 @@ public sealed class SupporterPollHostedService : BackgroundService
 
             if (response.Headers.ETag is { Tag: { } newTag })
                 _etagsByConnection[connection.Id] = newTag;
+            connection.Status = SupporterConnectionStatus.Active;
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            connection.Status = "error";
+            connection.Status = failed;
             _logger.LogWarning(
                 ex,
                 "Supporter poll for {Source} on {Channel} failed.",

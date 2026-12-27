@@ -79,6 +79,13 @@ export const supporterSources = {
 
 export type SupporterSourceKey = keyof typeof supporterSources;
 
+// A source that is switched on while the bot's last try to reach it failed.
+export function isBrokenSource(connection: SupporterConnection): boolean {
+  const failed = connection.status === 'error' || connection.status === 'unread_error';
+
+  return connection.isEnabled && failed;
+}
+
 export const supporterConnectionsKey = (channelId: string | null): KeyParts => [
   'supporters',
   channelId,

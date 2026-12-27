@@ -33,7 +33,7 @@ import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useShowMore } from '@/composables/useShowMore';
 import { useTime } from '@/composables/useTime';
-import { centsAsMoney } from '@/lib/number';
+import { centsAsMoney, centsAsNumber } from '@/lib/number';
 import { sortedByText } from '@/lib/order';
 
 import Diamond from '~icons/nnz/diamond';
@@ -190,20 +190,27 @@ function subscriptionDetail(row: SubscriptionRow): string {
 }
 
 function tipAmount(event: SupporterEvent): string | null {
-  if (event.amountMinor === null || event.amountMinor === undefined || !event.currency)
+  if (event.amountMinor === null || event.amountMinor === undefined)
     return null;
 
-  return centsAsMoney(event.amountMinor, event.currency, locale.value);
+  return event.currency
+    ? centsAsMoney(event.amountMinor, event.currency, locale.value)
+    : centsAsNumber(event.amountMinor, locale.value);
 }
 
+// First what arrived and from where, then the supporter's own words on their own lines.
 function tipDetail(event: SupporterEvent): string {
   const parts = [
     t(`dashboard.supporters.tips.kind.${event.kind}`, event.kind),
+    t(`dashboard.supporters.connections.sources.${event.sourceKey}`, event.sourceKey),
     tipAmount(event),
     event.tier,
   ];
+  const facts = parts.filter((part) => part !== null && part !== undefined && part !== '').join(' · ');
 
-  return parts.filter((part) => part !== null && part !== undefined && part !== '').join(' · ');
+  return event.messageText
+    ? `${facts}\n${event.messageText}`
+    : facts;
 }
 
 function isNamed(person: Person): person is Person & { userId: string; name: string } {

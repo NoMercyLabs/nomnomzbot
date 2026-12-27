@@ -19,6 +19,7 @@ using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Supporters.Services;
+using NomNomzBot.Domain.Supporters;
 using NomNomzBot.Domain.Supporters.Entities;
 
 namespace NomNomzBot.Infrastructure.Supporters;
@@ -277,6 +278,7 @@ internal sealed class SupporterSocketHostedService : BackgroundService, IAsyncDi
     )
     {
         TimeSpan backoff = BackoffFloor;
+        bool healthy = false;
         while (!ct.IsCancellationRequested)
         {
             try
@@ -291,6 +293,11 @@ internal sealed class SupporterSocketHostedService : BackgroundService, IAsyncDi
                 await foreach (string frame in _frames.ConnectAndReceiveAsync(profile, secret, ct))
                 {
                     backoff = BackoffFloor; // a live frame proves the stream healthy — reset the backoff.
+                    if (!healthy)
+                    {
+                        await SetStatusAsync(connectionId, SupporterConnectionStatus.Active, ct);
+                        healthy = true;
+                    }
                     foreach (string payload in profile.TranslateFrame(frame))
                         await IngestAsync(broadcasterId, sourceKey, payload, ct);
                 }
@@ -309,7 +316,8 @@ internal sealed class SupporterSocketHostedService : BackgroundService, IAsyncDi
                     broadcasterId,
                     backoff
                 );
-                await MarkErrorAsync(connectionId, ct);
+                await SetStatusAsync(connectionId, SupporterConnectionStatus.Error, ct);
+                healthy = false;
             }
 
             try
@@ -356,7 +364,7 @@ internal sealed class SupporterSocketHostedService : BackgroundService, IAsyncDi
         }
     }
 
-    private async Task MarkErrorAsync(Guid connectionId, CancellationToken ct)
+    private async Task SetStatusAsync(Guid connectionId, string status, CancellationToken ct)
     {
         try
         {
@@ -368,12 +376,12 @@ internal sealed class SupporterSocketHostedService : BackgroundService, IAsyncDi
                 .FirstOrDefaultAsync(c => c.Id == connectionId, ct);
             if (connection is null)
                 return;
-            connection.Status = "error";
+            connection.Status = status;
             await db.SaveChangesAsync(ct);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            _logger.LogDebug(ex, "Could not persist socket error status for {Id}.", connectionId);
+            _logger.LogDebug(ex, "Could not persist socket status for {Id}.", connectionId);
         }
     }
 
