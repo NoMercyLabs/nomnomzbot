@@ -79,7 +79,7 @@
         },
         "blocked": {
           "not_connected": "This channel is not connected to YouTube. Connect it to see its numbers here.",
-          "not_allowed": "The bot may not read your YouTube analytics yet. Open Details on the YouTube row and allow \"See your YouTube analytics\".",
+          "not_allowed": "The bot may not read your YouTube analytics yet. Choose Reconnect on the YouTube row and allow \"See your YouTube analytics\".",
           "open": "Open connected services"
         }
       },

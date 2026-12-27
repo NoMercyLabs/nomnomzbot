@@ -79,7 +79,7 @@
         },
         "blocked": {
           "not_connected": "Dit kanaal is niet met YouTube verbonden. Verbind het om de cijfers hier te zien.",
-          "not_allowed": "De bot mag je YouTube-statistieken nog niet lezen. Open Details bij YouTube en sta \"Je YouTube-statistieken zien\" toe.",
+          "not_allowed": "De bot mag je YouTube-statistieken nog niet lezen. Kies Opnieuw koppelen bij YouTube en sta \"Je YouTube-statistieken zien\" toe.",
           "open": "Verbonden diensten openen"
         }
       },

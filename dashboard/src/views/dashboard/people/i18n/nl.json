@@ -60,7 +60,7 @@
         },
         "blocked": {
           "not_connected": "Dit kanaal is niet met YouTube verbonden. Verbind het om de leden hier te zien.",
-          "not_allowed": "De bot mag je YouTube-leden nog niet lezen. Open Details bij YouTube en sta \"Je kanaalleden zien\" toe. Google moet de bot ook toegang tot deze lijst geven.",
+          "not_allowed": "De bot mag je YouTube-leden nog niet lezen. Kies Opnieuw koppelen bij YouTube en sta \"Je kanaalleden zien\" toe. Google moet de bot ook toegang tot deze lijst geven.",
           "not_enabled": "Je YouTube-kanaal heeft geen kanaallidmaatschappen.",
           "open": "Verbonden diensten openen"
         }

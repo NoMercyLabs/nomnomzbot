@@ -18,6 +18,9 @@ export interface OAuthOutcome {
 
 type RelayMessage = Record<string, string> & { type?: string };
 
+// The address the live example on the site answers with: there is no sign-in page to open.
+export const sampleAddress = 'about:blank';
+
 const popupName = 'nnz-oauth';
 const popupSize = 'popup=yes,width=520,height=760';
 
@@ -36,6 +39,10 @@ export function openOAuthPopup(
   url: string,
   onSettled: (outcome: OAuthOutcome) => void,
 ): boolean {
+  // Handled, so the caller does not send the tab there either.
+  if (url === sampleAddress)
+    return true;
+
   const popup = window.open(url, popupName, popupSize);
 
   if (popup === null) {
