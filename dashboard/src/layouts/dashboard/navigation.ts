@@ -66,6 +66,8 @@ export type NavEntry = {
   icon: Component;
   // One of the four entries the phone bottom bar keeps in reach.
   bottom?: boolean;
+  // The tablet rail keeps it in reach too, beside the bottom entries.
+  rail?: boolean;
   // Current only on its own route, not on the routes named after it (the first settings page shares a prefix with the rest).
   exact?: boolean;
   // The action key that lets a person read the page. Without it the entry shows for everyone.
@@ -328,6 +330,7 @@ export const dashboardNav: readonly NavGroup[] = [
         label: 'settings',
         icon: Settings,
         opens: 'settings',
+        rail: true,
       },
       // The page is about the signed-in person's own data, so it needs no role on the channel.
       navEntry('dashboard-settings-your-data', 'settingsPages.yourData', Locked),

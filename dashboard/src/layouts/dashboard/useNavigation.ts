@@ -69,6 +69,16 @@ function labelOf(entry: NavEntry): string {
   return i18n.global.t(`frame.nav.${entry.label}`);
 }
 
+// The word on a tab of the phone bar or the rail. A name wider than 68 px, a fifth of a 360 px phone, has a short
+// word there; every list shows the full name.
+export function tabLabelOf(entry: NavEntry): string {
+  const short = `frame.nav.short.${entry.label}`;
+
+  return i18n.global.te(short)
+    ? i18n.global.t(short)
+    : labelOf(entry);
+}
+
 // The entries of a group in the order a person reads them: a way back stays first, the rest follow in label
 // order of the active language, so Dutch sorts in Dutch (owner 2026-12-15).
 export function inLabelOrder<E extends NavEntry>(entries: readonly E[]): E[] {

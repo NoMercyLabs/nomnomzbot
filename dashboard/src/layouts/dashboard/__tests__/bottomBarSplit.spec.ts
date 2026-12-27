@@ -12,9 +12,9 @@
 import { defineComponent } from 'vue';
 import { describe, expect, it } from 'vitest';
 
-import { splitBottomBar } from '../bottomBarSplit';
+import { splitBottomBar, splitRail } from '../bottomBarSplit';
 import { settingsNav } from '../settingsNavigation';
-import type { NavEntry } from '../navigation';
+import { dashboardNav, type NavEntry } from '../navigation';
 
 const icon = defineComponent({ render: () => null });
 
@@ -51,6 +51,23 @@ describe('splitBottomBar', () => {
 
     expect(routes(bar)).toEqual(['b', 'd', 'a', 'c']);
     expect(routes(sheet)).toEqual(['e', 'f']);
+  });
+});
+
+describe('splitRail', () => {
+  it('keeps Settings in the rail beside the bottom pages, and sends the rest to More', () => {
+    const all = dashboardNav.flatMap((group) => [...group.entries]);
+    const { bar, sheet } = splitRail(all);
+
+    expect(routes(bar)).toEqual([
+      'dashboard-home',
+      'dashboard-chat',
+      'dashboard-stream',
+      'dashboard-commands',
+      'dashboard-settings',
+    ]);
+
+    expect(sheet).toHaveLength(all.length - 5);
   });
 });
 

@@ -427,6 +427,48 @@ body:has([data-slot='side-panel'][data-see-through]) [data-slot='sheet-overlay']
   overflow-x: hidden;
 }
 
+/* The safe area. index.html lets the page draw under the notch and the home bar of a phone or tablet
+   (viewport-fit=cover), so everything on a screen edge keeps its content clear of them here. Zero on other screens. */
+body {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+[data-slot='bottom-bar'],
+[data-slot='nav-rail'] {
+  padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
+}
+/* The bottom bar carries the space itself, in its own color; without one the frame does. */
+[data-slot='frame-bottom']:not(:has([data-slot='bottom-bar'])),
+[data-slot='popout-frame'] {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* The viewer bar is fixed to the screen on a phone, so the padding of the body does not reach it. */
+@media (width < 48rem) {
+  [data-slot='viewer-nav'] {
+    padding-inline: calc(0.25rem + env(safe-area-inset-left)) calc(0.25rem + env(safe-area-inset-right));
+    padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
+  }
+}
+/* In the base layer, so a sheet with a padding of its own keeps it. */
+@layer base {
+  .group\/drawer-content,
+  :is([data-slot='sheet-content'], [data-slot='side-panel'])[data-side] {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .group\/drawer-content:not([data-swipe-direction='right']),
+  :is([data-slot='sheet-content'], [data-slot='side-panel'])[data-side='left'] {
+    padding-left: env(safe-area-inset-left);
+  }
+  .group\/drawer-content:not([data-swipe-direction='left']),
+  :is([data-slot='sheet-content'], [data-slot='side-panel'])[data-side='right'] {
+    padding-right: env(safe-area-inset-right);
+  }
+}
+/* The full-screen editors keep their own padding, so a border in the page color takes the space. */
+:is([data-visual-editor], [data-code-editor-window]).fixed {
+  border: 0 solid var(--background);
+  border-width: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
 /* Chat with the phone keyboard open: the message box sits on the keyboard, so the app's bottom bar leaves.
    Only the chat page marks its body, so no other page is touched. */
 :root:has([data-page-body][data-keyboard-open]) :is([data-slot='bottom-bar'], [data-slot='viewer-nav']) {

@@ -24,7 +24,7 @@ export const widths = {
   tablet: 768,
   // The frame shows the full sidebar from here; narrower, it would squeeze a list page to half (Stoney, 2026-12-09).
   sidebar: 1024,
-  // A side panel folds in beside the 200px-narrower rail from here.
+  // A side panel folds in beside the rail, which is 176px narrower than the sidebar, from here.
   besideRail: 1080,
   // A side panel sits beside the content from here.
   wide: 1280,

@@ -15,10 +15,12 @@ import { computed, defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { queryPlugin } from '@/__tests__/queryPlugin';
-import { i18n, setLocale } from '@/i18n';
+import { i18n, locales, setLocale } from '@/i18n';
 
 import BottomBar from '../BottomBar.vue';
 import { dashboardNav } from '../navigation';
+import { navByMode } from '../navModes';
+import { tabLabelOf } from '../useNavigation';
 
 // The navigation asks the bot what the person may read; these tests cover the frame, so nothing is known yet and nothing is hidden.
 // The bot has not told the platform keys yet, so no admin entry is hidden.
@@ -131,6 +133,20 @@ describe('the bottom bar More menu', () => {
     );
   });
 
+  it('opens on the row of the current page, however far down the list it is', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+
+    await openMore('/dashboard-supporters');
+
+    const shown = [...scrolled.mock.contexts];
+    const row = sheet().querySelector('[aria-current="page"]');
+
+    scrolled.mockRestore();
+
+    expect(row?.textContent).toContain('Supporters');
+    expect(shown).toEqual([row]);
+  });
+
   it('marks only the row of the current page, and focus does not land on another row', async () => {
     await openMore('/dashboard-analytics');
 
@@ -188,6 +204,21 @@ describe('the bottom bar tabs', () => {
 
     expect(labels).toContain('Commando');
     expect(labels).not.toContain('Commando\'s');
+  });
+
+  // The bar called both Events and Event responses "Events", so a streamer could not tell them apart.
+  it.each(locales)('gives every page of one menu its own word in %s', async (locale) => {
+    await setLocale(locale);
+
+    const repeated = Object.values(navByMode).flatMap((groups) => {
+      const words = groups.flatMap((group) => group.entries.map(tabLabelOf));
+
+      return words.filter((word, i) => words.indexOf(word) !== i);
+    });
+
+    await setLocale('en');
+
+    expect(repeated).toEqual([]);
   });
 
   it('lets every tab and label shrink so a long label ends in an ellipsis instead of spilling', async () => {

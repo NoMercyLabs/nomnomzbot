@@ -176,9 +176,9 @@ const keyboard = useOnScreenKeyboard();
 const body = useTemplateRef<HTMLElement>('body');
 const bottomBar = ref<HTMLElement | null>(null);
 
-// The frame draws its bar only on a narrow screen, so a window made narrow gets one after this page.
+// The bottom of the frame holds the bar on a phone and the safe area on every screen, so both leave the chat room.
 function findBottomBar(): void {
-  bottomBar.value = document.querySelector<HTMLElement>('[data-slot=bottom-bar],[data-slot=viewer-nav]');
+  bottomBar.value = document.querySelector<HTMLElement>('[data-slot=frame-bottom],[data-slot=viewer-nav]');
 }
 
 onMounted(findBottomBar);

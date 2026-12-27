@@ -133,7 +133,7 @@ useBotGuideOpener();
           <!-- Keyed by channel: a page starts fresh on a channel change, so nothing typed for one channel is saved to the next. -->
           <RouterView v-else :key="channelId ?? ''" />
         </main>
-        <div class="flex-none max-md:sticky max-md:bottom-0 max-md:z-30">
+        <div data-slot="frame-bottom" class="flex-none max-md:sticky max-md:bottom-0 max-md:z-30">
           <!-- The one action footer slot: a page's PageActionFooter moves here below the tablet width. -->
           <div data-slot="frame-action-footer" />
           <BottomBar v-if="!medium && !suspension" />

@@ -71,7 +71,7 @@ const facts = computed<KeyValueItem[]>(() => [
     <SheetContent
       data-run-detail
       :show-close-button="false"
-      class="gap-0 p-0 data-[side=right]:w-120 data-[side=right]:max-w-[90vw] data-[side=right]:sm:max-w-[90vw] *:flex-1 *:rounded-none *:border-0"
+      class="gap-0 data-[side=right]:w-120 data-[side=right]:max-w-[90vw] data-[side=right]:sm:max-w-[90vw] *:flex-1 *:rounded-none *:border-0"
     >
       <SheetTitle class="sr-only">{{ t('dashboard.admin.console.runs.detail.title', { id: runId }) }}</SheetTitle>
       <SheetDescription class="sr-only">{{ t('dashboard.admin.console.runs.detail.description') }}</SheetDescription>
