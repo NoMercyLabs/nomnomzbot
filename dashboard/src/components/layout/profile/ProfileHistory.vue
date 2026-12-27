@@ -20,7 +20,7 @@ import {
   type ModerationHistoryEntry,
 } from '@/api/moderation';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import { Button } from '@/components/ui/button';
+import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { numberOrNull } from '@/lib/number';
@@ -99,16 +99,12 @@ function byline(entry: ModerationHistoryEntry): string {
     </ul>
 
     <template v-if="history.hasNextPage.value" #footer>
-      <Button
+      <ShowMoreFooter
         data-profile-history-more
-        type="button"
-        variant="ghost"
-        size="sm"
-        :disabled="history.isFetchingNextPage.value"
-        @click="history.fetchNextPage()"
-      >
-        {{ $t('profile.history.more') }}
-      </Button>
+        :label="$t('profile.history.more')"
+        :loading="history.isFetchingNextPage.value"
+        @more="history.fetchNextPage()"
+      />
     </template>
   </PanelCard>
 </template>

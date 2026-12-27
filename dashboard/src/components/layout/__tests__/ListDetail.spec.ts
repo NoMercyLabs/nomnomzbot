@@ -14,29 +14,28 @@ import { describe, expect, it } from 'vitest';
 
 import ListDetail from '@/components/layout/ListDetail.vue';
 
-function detailClasses(detailIdle: boolean | undefined): string {
-  return mount(ListDetail, {
-    props: { detailIdle },
-    slots: { list: '<div>list</div>', detail: '<div>detail</div>' },
-  })
-    .get('[data-slot="list-detail-detail"]')
-    .classes()
-    .join(' ');
-}
+const list = '<div>list</div>';
+const detail = '<div>detail</div>';
 
 describe('the list and detail layout', () => {
-  it('stretches the last detail panel to the full column height by default', () => {
-    const classes = detailClasses(undefined);
+  it('gives the list the full width until a row is open, then puts the detail beside it', async () => {
+    const wrapper = mount(ListDetail, { slots: { list, detail } });
+    const columns = (): string =>
+      wrapper.get('[data-slot="list-detail"]').classes().join(' ');
 
-    expect(classes).toContain('md:*:last:flex-1');
-    expect(classes).not.toContain('md:*:last:flex-none');
+    expect(wrapper.find('[data-slot="list-detail-detail"]').exists()).toBe(false);
+    expect(columns()).not.toContain('grid-cols');
+
+    await wrapper.setProps({ showDetail: true });
+
+    expect(wrapper.get('[data-slot="list-detail-detail"]').text()).toBe('detail');
+    expect(columns()).toContain('md:grid-cols');
   });
 
-  it('keeps the detail panel at its own height while nothing is open (detailIdle)', () => {
-    const classes: string = detailClasses(true);
+  it('keeps the list in view when a row is open but the person gets no detail', () => {
+    const wrapper = mount(ListDetail, { props: { showDetail: true }, slots: { list } });
 
-    expect(classes).toContain('md:*:last:flex-none');
-    expect(classes).not.toContain('md:*:last:flex-1');
-    expect(classes).not.toContain('md:[&>:last-child>[data-slot=panel-card]:last-child]:flex-1');
+    expect(wrapper.find('[data-slot="list-detail-detail"]').exists()).toBe(false);
+    expect(wrapper.get('[data-slot="list-detail-list"]').classes()).not.toContain('max-md:hidden');
   });
 });

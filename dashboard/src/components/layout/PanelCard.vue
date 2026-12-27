@@ -129,9 +129,16 @@ const footerClass = computed<string | string[]>(() => {
     return '';
 
   // The footer holds the card's actions (Save): it stays in view at the bottom while a long card scrolls.
-  return ['sticky bottom-0 z-10 bg-card border-t border-border', props.headless
-    ? 'p-2'
-    : 'px-4 py-3'];
+  // It stands after the last row instead, so it covers none, when it only shows more rows or only says something.
+  // In the frame of a phone the page itself scrolls: a stuck footer would lie behind the bottom bar, which then
+  // takes its taps. So there it stands after the last row too.
+  return [
+    'sticky bottom-0 z-10 bg-card border-t border-border',
+    'has-data-[slot=show-more]:static not-has-[button,a,input,textarea]:static max-md:in-data-[slot=frame]:static',
+    props.headless
+      ? 'p-2'
+      : 'px-4 py-3',
+  ];
 });
 
 const skeletonShown = ref(false);

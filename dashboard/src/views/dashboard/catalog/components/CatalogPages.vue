@@ -94,7 +94,7 @@ const sideOpen = ref(true);
           <PageBody v-else-if="body === 'dense'" dense class="rounded-lg bg-muted/40">
             <PanelCard :title="t('dashboard.catalog.pages.bodies.dense.panel')" tier="lead" class="min-h-0 flex-1" pad />
           </PageBody>
-          <ListDetail v-else-if="body === 'listDetail'" class="rounded-lg bg-muted/40">
+          <ListDetail v-else-if="body === 'listDetail'" show-detail class="rounded-lg bg-muted/40">
             <template #list>
               <PanelCard :title="t('dashboard.catalog.pages.bodies.listDetail.list')" pad />
             </template>

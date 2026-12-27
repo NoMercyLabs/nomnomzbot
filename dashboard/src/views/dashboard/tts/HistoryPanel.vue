@@ -18,16 +18,14 @@ import DateTime from '@/components/layout/DateTime.vue';
 import ListSort from '@/components/layout/ListSort.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
+import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import UserName from '@/components/layout/UserName.vue';
-import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useListSortControl } from '@/composables/useListSort';
 import type { PanelState } from '@/composables/usePanelState';
 import { newestFirst } from '@/lib/order';
 
 import VoiceLabel from './VoiceLabel.vue';
-
-import ChevronDown from '~icons/nnz/chevron-down';
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -121,18 +119,11 @@ const state = computed<PanelState>(() => {
     </RowGroup>
 
     <template v-if="history.hasNextPage.value" #footer>
-      <Button
-        data-slot="history-older"
-        type="button"
-        variant="outline"
-        size="sm"
-        class="w-full"
-        :disabled="history.isFetchingNextPage.value"
-        @click="history.fetchNextPage()"
-      >
-        {{ t('dashboard.tts.history.older') }}
-        <ChevronDown aria-hidden="true" />
-      </Button>
+      <ShowMoreFooter
+        :label="t('dashboard.tts.history.older')"
+        :loading="history.isFetchingNextPage.value"
+        @more="history.fetchNextPage()"
+      />
     </template>
   </PanelCard>
 </template>

@@ -136,6 +136,21 @@ describe('the panel card header', () => {
     expect(wrapper.find('[data-slot="panel-card"]').classes()).toContain('overflow-clip');
     expect(wrapper.find('[data-slot="panel-card"]').classes()).not.toContain('overflow-hidden');
   });
+
+  // On a phone the stuck "Show older messages" lay behind the bottom bar, and a tap on it opened the Stream page.
+  it('stands its footer after the last row when it shows more rows, only says something, or is on a phone', () => {
+    const wrapper = mount(PanelCard, {
+      props: { title: 'Spoken history' },
+      slots: { default: '<p>rows</p>', footer: '<button data-slot="show-more">Show older messages</button>' },
+      global: { plugins: [i18n] },
+    });
+
+    expect(wrapper.find('footer').classes()).toEqual(expect.arrayContaining([
+      'has-data-[slot=show-more]:static',
+      'not-has-[button,a,input,textarea]:static',
+      'max-md:in-data-[slot=frame]:static',
+    ]));
+  });
 });
 
 describe('the panel card states', () => {

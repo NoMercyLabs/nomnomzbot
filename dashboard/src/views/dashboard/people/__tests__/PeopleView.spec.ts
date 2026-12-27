@@ -696,8 +696,8 @@ describe('PeopleView', () => {
     expect(detail.textContent).toMatch(/Gifted by\s*Kana/);
   });
 
-  // Stoney 2026-12-06: "i asked for 1 uniform ui". Every empty detail pane says "No ... open".
-  it('titles the empty detail pane "No person open", not a second People list', async () => {
+  // Until a person is open the list has the full width, with no empty pane beside it.
+  it('shows one People list and no detail pane while nobody is open', async () => {
     await open();
 
     const headings: string[] = Array.from(document.body.querySelectorAll('h2')).map(
@@ -705,7 +705,7 @@ describe('PeopleView', () => {
     );
 
     expect(headings.filter((heading) => heading === 'People')).toHaveLength(1);
-    expect(headings).toContain('No person open');
+    expect(document.body.querySelector('[data-slot="list-detail-detail"]')).toBeNull();
   });
 
   it('selects a person on a click and writes their platform and id to the address', async () => {
