@@ -222,9 +222,41 @@ describe('AdSchedulerView', () => {
     expect(text).not.toContain('no_snooze_left');
   });
 
-  it('names no platform in the gift subs setting', () => {
+  it('names every platform that reports gifts in the gift setting', () => {
     const label = en.dashboard.settings.adScheduler.holdOff.holdOffOnSubBurst;
 
-    expect(label).not.toMatch(/twitch|kick|youtube/i);
+    expect(label).toBe('A burst of gifted Twitch or Kick subs, or YouTube memberships');
+  });
+
+  it('sends the saved policy again on Try again after the bot stopped', async () => {
+    const page = await openWith({ lastError: 'missing_scope', errorBlocked: true });
+
+    await page.get('[data-notice-retry]').trigger('click');
+    await flushPromises();
+
+    expect(http.PUT).toHaveBeenCalledExactlyOnceWith(
+      '/api/v{version}/channels/{channelId}/ad-scheduler',
+      expect.objectContaining({ body: settings }),
+    );
+  });
+
+  it('offers no Try again while the bot still retries by itself', async () => {
+    const page = await openWith({ lastError: 'missing_scope', errorBlocked: false });
+
+    expect(page.find('[data-notice-retry]').exists()).toBe(false);
+  });
+
+  it('offers no Try again to someone who may not manage the policy', async () => {
+    access.manage = false;
+
+    const page = await openWith({ lastError: 'missing_scope', errorBlocked: true });
+
+    expect(page.find('[data-notice-retry]').exists()).toBe(false);
+  });
+
+  it('keeps the normal page margin on a phone', async () => {
+    const page = await open();
+
+    expect(page.find('[data-page-body]').exists()).toBe(false);
   });
 });

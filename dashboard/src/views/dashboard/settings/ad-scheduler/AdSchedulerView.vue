@@ -110,19 +110,37 @@ function nextAdText(iso: string | null | undefined): string {
   return clockTime(iso, new Date(), locale.value);
 }
 
-function submit(): void {
-  if (draft.value === null) return;
-
-  save.mutate(draft.value, {
+function send(policy: AdSchedulerSettings): void {
+  save.mutate(policy, {
     onSuccess: () => toast.success(t('dashboard.settings.adScheduler.saved')),
     onError: (error: Error) =>
       toast.error(t('dashboard.settings.adScheduler.saveError', { reason: error.message })),
   });
 }
+
+function submit(): void {
+  if (draft.value !== null) {
+    send(draft.value);
+  }
+}
+
+// Saving the policy clears the block, so Try again sends the saved policy once more.
+function retry(): void {
+  const saved = status.data.value?.settings;
+
+  if (saved !== undefined && !save.isPending.value) {
+    send(saved);
+  }
+}
+
+const blockedRetry = computed<(() => void) | undefined>(() =>
+  canManage.value && status.data.value?.errorBlocked
+    ? retry
+    : undefined);
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.adScheduler.crumb')" data-page-body>
+  <SettingsPageFrame :crumb="$t('dashboard.settings.adScheduler.crumb')">
     <template v-if="canManage" #actions>
       <Button
         data-save
@@ -175,6 +193,7 @@ function submit(): void {
           tone="error"
           compact
           class="mt-4"
+          :on-retry="blockedRetry"
         >
           {{ $t(errorKey(status.data.value.lastError)) }}
           <template v-if="status.data.value.errorBlocked">

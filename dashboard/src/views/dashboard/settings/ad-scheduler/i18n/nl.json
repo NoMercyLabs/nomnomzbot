@@ -35,13 +35,13 @@
           "reason": {
             "raid": "Er kwam {count} minuut geleden een raid binnen. | Er kwam {count} minuten geleden een raid binnen.",
             "hypeTrain": "Er liep {count} minuut geleden een hype train. | Er liep {count} minuten geleden een hype train.",
-            "subBurst": "Er kwam {count} minuut geleden een golf cadeau-lidmaatschappen binnen. | Er kwam {count} minuten geleden een golf cadeau-lidmaatschappen binnen.",
+            "subBurst": "Er kwam {count} minuut geleden een golf cadeau-subs op Twitch of Kick, of cadeau-lidmaatschappen op YouTube, binnen. | Er kwam {count} minuten geleden een golf cadeau-subs op Twitch of Kick, of cadeau-lidmaatschappen op YouTube, binnen.",
             "goal": "Er is {count} minuut geleden een doel bereikt. | Er is {count} minuten geleden een doel bereikt.",
             "busyChat": "De chat was druk: {count} bericht per minuut. | De chat was druk: {count} berichten per minuut.",
             "quietChat": "De chat was rustig: {count} bericht per minuut. | De chat was rustig: {count} berichten per minuut.",
             "target": "Je doel is {count} advertentie per uur. | Je doel is {count} advertenties per uur."
           },
-          "blocked": "De bot probeert het niet meer. Sla het beleid opnieuw op om het nog eens te proberen."
+          "blocked": "De bot probeert het niet meer."
         },
         "mode": {
           "title": "Modus",
@@ -68,7 +68,7 @@
           "title": "Nooit een advertentie na",
           "holdOffOnRaid": "Een raid",
           "holdOffOnHypeTrain": "Een hype train",
-          "holdOffOnSubBurst": "Een golf cadeau-lidmaatschappen",
+          "holdOffOnSubBurst": "Een golf cadeau-subs op Twitch of Kick, of cadeau-lidmaatschappen op YouTube",
           "holdOffOnGoal": "Een bereikt doel"
         }
       }
