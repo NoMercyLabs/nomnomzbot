@@ -18,7 +18,8 @@ describe('the settings navigation', () => {
   // The ad scheduler once had no mode: opening it swapped the whole menu for the dashboard one.
   it('stays open on every page it lists', () => {
     const modes = new Map(
-      (dashboardRoutes.children ?? []).map((route) => [String(route.name), route.meta?.navMode] as const),
+      (dashboardRoutes.children ?? []).map((route) =>
+        [String(route.name), route.meta?.navMode] as const),
     );
     const leaving = settingsNav
       .flatMap((group) => group.entries)

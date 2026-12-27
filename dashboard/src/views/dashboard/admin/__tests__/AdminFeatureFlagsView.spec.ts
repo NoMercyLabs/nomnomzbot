@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { chooseOption } from '@/__tests__/chooseOption';
-import { fieldErrors,fieldLabels, unlinkedLabels } from '@/__tests__/fieldLinks';
+import { fieldErrors, fieldLabels, unlinkedLabels } from '@/__tests__/fieldLinks';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 
@@ -95,8 +95,9 @@ vi.mock('@/api/client', () => ({
     GET: async (path: string, options?: Call): Promise<Answer> => {
       reads.push(path);
 
-      if (path.endsWith('/blast-radius'))
+      if (path.endsWith('/blast-radius')) {
         previews.push(options?.params);
+      }
 
       if (refused)
         return { error: { message: 'no' }, response: { status: 403, ok: false } };
@@ -266,6 +267,7 @@ describe('AdminFeatureFlagsView', () => {
         deploymentMode: 'saas',
       },
     });
+
     expect(one('[role="alertdialog"]').textContent).toContain('12 active channels');
     expect(one('[role="alertdialog"]').textContent).toContain('geennoob');
 

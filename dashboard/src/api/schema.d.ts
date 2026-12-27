@@ -7240,6 +7240,10 @@ export interface paths {
                 query?: {
                     from?: string;
                     to?: string;
+                    /** @description Page size, 1 to 1000. */
+                    take?: number;
+                    /** @description Page number, starting at 1. */
+                    page?: number;
                 };
                 header?: never;
                 path: {

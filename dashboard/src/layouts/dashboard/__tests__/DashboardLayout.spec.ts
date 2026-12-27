@@ -115,7 +115,11 @@ function mountLayout(width: number): VueWrapper {
   const framed: Router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/app/commands', component: stub('page'), meta: { action: 'commands:read' } },
+      {
+        path: '/app/commands',
+        component: stub('page'),
+        meta: { action: 'commands:read' },
+      },
       { path: '/app/u/:channelName/:rest*', component: stub('page') },
       { path: '/app/:rest(.*)*', component: stub('page') },
     ],

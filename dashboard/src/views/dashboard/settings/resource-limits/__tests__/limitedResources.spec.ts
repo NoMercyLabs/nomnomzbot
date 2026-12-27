@@ -18,13 +18,11 @@ import en from '../i18n/en.json';
 import nl from '../i18n/nl.json';
 import { limitedResources } from '../limitedResources';
 
-const registry = readFileSync(
-  resolve(
-    process.cwd(),
-    '../server/src/NomNomzBot.Application/Contracts/Billing/LimitedResourceRegistry.cs',
-  ),
-  'utf8',
+const registryPath = resolve(
+  process.cwd(),
+  '../server/src/NomNomzBot.Application/Contracts/Billing/LimitedResourceRegistry.cs',
 );
+const registry = readFileSync(registryPath, 'utf8');
 const declared = [...registry.matchAll(/new\(\s*"([a-z_]+)"/gu)].map((match) => match[1]);
 
 describe('the limits an admin can override', () => {

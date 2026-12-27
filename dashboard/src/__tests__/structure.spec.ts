@@ -164,10 +164,9 @@ describe('folder layout', () => {
       .filter(({ file }) => !file.startsWith('components/ui/'));
     const trapped = blocks
       .filter(({ dialogs }) => dialogs.some((dialog) => {
-        const exits = [
-          ...(dialog.match(wayOut) ?? []),
-          ...(dialog.match(button) ?? []).filter((tag) => closes.test(tag)),
-        ];
+        const ways: string[] = dialog.match(wayOut) ?? [];
+        const buttons: string[] = dialog.match(button) ?? [];
+        const exits = ways.concat(buttons.filter((tag) => closes.test(tag)));
 
         return !ownClose.test(dialog) && !exits.some((tag) => !conditional.test(tag));
       }))

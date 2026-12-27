@@ -8691,6 +8691,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "description": "Page size, 1 to 1000.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         ],
         "responses": {

@@ -74,6 +74,7 @@ beforeEach(() => {
           version: '2',
           status: 'enabled',
           enabled: true,
+          isBroken: false,
           lastError: null,
           lastConfirmedAt: '2026-10-01T10:00:00Z',
         },

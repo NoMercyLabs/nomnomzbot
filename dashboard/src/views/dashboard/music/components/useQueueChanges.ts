@@ -31,12 +31,12 @@ type SongChange = {
   undo: (song: QueuedSong) => void;
 };
 
-function songOf(item: QueueItem): QueuedSong {
+function songOf(item: QueueItem) {
   return {
     code: item.code,
     position: Number(item.position),
     title: item.trackName,
-  };
+  } as const satisfies QueuedSong;
 }
 
 /** What a moderator does to one song in the queue. Each change says when it is done and offers an Undo. */
@@ -65,7 +65,8 @@ export function useQueueChanges(channelId: MaybeRefOrGetter<string | null>) {
       return;
     }
 
-    toastWithUndo(message, () => undo(song));
+    toastWithUndo(message, () =>
+      undo(song));
   }
 
   function moveBack(song: QueuedSong): void {

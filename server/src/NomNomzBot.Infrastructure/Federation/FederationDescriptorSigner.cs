@@ -13,7 +13,6 @@ using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Federation;
-using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Federation.Enums;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 

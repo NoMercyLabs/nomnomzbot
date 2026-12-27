@@ -106,7 +106,8 @@ public sealed class ChannelBasicsServiceTests
                 Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
                 Substitute.For<Application.Platform.Services.ISupportContactService>(),
                 Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
-                Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>()
+                Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>(),
+                new(Domain.Enums.Deployment.DeploymentMode.Saas)
             ),
             registry,
             bus,

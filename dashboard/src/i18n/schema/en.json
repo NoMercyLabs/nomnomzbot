@@ -3231,6 +3231,33 @@
         "label": "Show a speaking dot (setup only)"
       }
     },
+    "camera_frame": {
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "corners": {
+        "help": "For a circle, also give the camera in OBS a round mask.",
+        "label": "Corners",
+        "option": {
+          "circle": "Circle",
+          "round": "Round",
+          "square": "Square",
+          "theme": "Like the theme"
+        }
+      },
+      "height": {
+        "help": "The height of the open middle. Use the height your camera has in OBS.",
+        "label": "Camera height (px)"
+      },
+      "label": {
+        "help": "Shown at the bottom of the frame. Leave it empty to hide it.",
+        "label": "Name on the frame"
+      },
+      "width": {
+        "help": "The width of the open middle. Use the width your camera has in OBS.",
+        "label": "Camera width (px)"
+      }
+    },
     "chat_box": {
       "accentColor": {
         "label": "Accent color"
@@ -3452,6 +3479,10 @@
         "description": "Plays sound clips. Keep “Control audio via OBS” on.",
         "name": "Bot Audio"
       },
+      "camera_frame": {
+        "description": "A frame around your camera, with your name on it.",
+        "name": "Camera Frame"
+      },
       "chat_box": {
         "description": "Your chat on stream, with emotes, badges and name colors.",
         "name": "Chat Box"
@@ -3523,6 +3554,18 @@
       "redemption_alert": {
         "description": "Shows who redeemed which channel point reward.",
         "name": "Redemption Alert"
+      },
+      "scene_brb": {
+        "description": "A full-screen scene for your breaks.",
+        "name": "Be Right Back"
+      },
+      "scene_ending": {
+        "description": "A full-screen scene to thank your viewers at the end.",
+        "name": "Stream Ending"
+      },
+      "scene_starting": {
+        "description": "A full-screen start scene with a countdown.",
+        "name": "Starting Soon"
       },
       "shoutout_clip": {
         "description": "Plays a random clip of the channel you shout out with !soclip, with credit to its maker.",
@@ -3881,6 +3924,69 @@
       "textTemplate": {
         "help": "Optional override for the popup copy.",
         "label": "Text template"
+      }
+    },
+    "scene_brb": {
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "fillScreen": {
+        "help": "Turn it off to show your own video or picture from OBS behind the card.",
+        "label": "Fill the background"
+      },
+      "line": {
+        "label": "Big line"
+      },
+      "note": {
+        "help": "Leave it empty to hide it.",
+        "label": "Small line"
+      }
+    },
+    "scene_ending": {
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "fillScreen": {
+        "help": "Turn it off to show your own video or picture from OBS behind the card.",
+        "label": "Fill the background"
+      },
+      "line": {
+        "label": "Big line"
+      },
+      "note": {
+        "help": "Leave it empty to hide it.",
+        "label": "Small line"
+      },
+      "where": {
+        "help": "A link or a name, such as discord.gg/yourname. Leave it empty to hide it.",
+        "label": "Where to find you"
+      }
+    },
+    "scene_starting": {
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "doneText": {
+        "label": "Text when the time is up"
+      },
+      "fillScreen": {
+        "help": "Turn it off to show your own video or picture from OBS behind the card.",
+        "label": "Fill the background"
+      },
+      "line": {
+        "label": "Big line"
+      },
+      "minutes": {
+        "help": "Starts again each time this scene goes on screen. 0 shows no countdown.",
+        "label": "Minutes to count down"
+      },
+      "note": {
+        "help": "Leave it empty to hide it.",
+        "label": "Small line"
+      },
+      "startTime": {
+        "help": "The time you go live on the computer that runs OBS, such as 20:00. Leave it empty to count the minutes below.",
+        "label": "Start time"
       }
     },
     "shared": {

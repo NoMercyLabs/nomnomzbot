@@ -30,8 +30,9 @@ function declaredName(node: TSESTree.Node): string | null {
 function outermostName(node: TSESTree.Node): string {
   let name = '';
 
-  for (let at: TSESTree.Node | undefined = node; at; at = at.parent)
+  for (let at: TSESTree.Node | undefined = node; at; at = at.parent) {
     name = declaredName(at) ?? name;
+  }
 
   return name;
 }
@@ -57,8 +58,13 @@ export const namedPollers = ESLintUtils.RuleCreator.withoutDocs({
     function check(node: TSESTree.Node): void {
       const name = outermostName(node);
 
-      if (!allow.includes(name))
-        context.report({ node, messageId: 'poller', data: { name } });
+      if (!allow.includes(name)) {
+        context.report({
+          node,
+          messageId: 'poller',
+          data: { name },
+        });
+      }
     }
 
     return {
@@ -66,8 +72,9 @@ export const namedPollers = ESLintUtils.RuleCreator.withoutDocs({
       'CallExpression[callee.name=\'channelQuery\']'(call: TSESTree.CallExpression): void {
         const interval = call.arguments[intervalArgument];
 
-        if (interval)
+        if (interval) {
           check(interval);
+        }
       },
     };
   },

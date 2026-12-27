@@ -47,6 +47,11 @@ function isFilled(provider: LoginProvider): boolean {
   return isOnly.value && !isGoogle(provider);
 }
 
+// With one button there is nothing to tell apart.
+function wasLastUsed(provider: LoginProvider): boolean {
+  return !isOnly.value && provider.key === lastUsed;
+}
+
 // These buttons are what the page is for, so they do not wear the muted text of a quiet button.
 function fillClass(provider: LoginProvider): string {
   return isFilled(provider)
@@ -76,16 +81,19 @@ function fillClass(provider: LoginProvider): string {
     />
     <span class="flex flex-col items-center leading-tight">
       <span>{{ $t('site.login.with', { provider: isGoogle(provider) ? 'Google' : provider.displayName }) }}</span>
-      <span v-if="isGoogle(provider)" data-slot="for-youtube" class="text-xs font-normal text-muted-foreground">
-        {{ $t('site.login.forYouTube') }}
+      <!-- One quiet second line. A mark on top of the button covered the words of a long name on a phone. -->
+      <span
+        v-if="isGoogle(provider) || wasLastUsed(provider)"
+        class="flex gap-1.5 text-xs font-normal text-muted-foreground"
+      >
+        <span v-if="isGoogle(provider)" data-slot="for-youtube">{{ $t('site.login.forYouTube') }}</span>
+        <span
+          v-if="isGoogle(provider) && wasLastUsed(provider)"
+          class="size-0.75 self-center rounded-full bg-current"
+          aria-hidden="true"
+        />
+        <span v-if="wasLastUsed(provider)" data-slot="last-used">{{ $t('site.login.lastUsed') }}</span>
       </span>
-    </span>
-    <span
-      v-if="!isOnly && provider.key === lastUsed"
-      data-slot="last-used"
-      class="absolute -top-2 right-3 rounded-full border bg-background px-2 text-xs text-muted-foreground"
-    >
-      {{ $t('site.login.lastUsed') }}
     </span>
   </Button>
 </template>

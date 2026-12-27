@@ -72,6 +72,7 @@ const allowedPollers = [
   'useRewardTimers',
   'useAdminStats',
   'useAdminSystemStatus',
+  'useAdminEventSubHealth',
   'usePublishJob',
 ];
 

@@ -148,6 +148,7 @@ public sealed class ChannelListSuspensionTests
             Substitute.For<IBotModeratorStatusService>(),
             contact,
             Substitute.For<IDeletedChannelAccessService>(),
-            Substitute.For<IDeletedChannelPlanService>()
+            Substitute.For<IDeletedChannelPlanService>(),
+            new(Domain.Enums.Deployment.DeploymentMode.Saas)
         );
 }

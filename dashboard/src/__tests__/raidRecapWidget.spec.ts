@@ -1193,6 +1193,7 @@ describe('raid recap widget: a lockdown', () => {
         answer = done;
       }),
     );
+
     Object.assign(sdk, widgetSettingsHost({ layout: 'grid' }));
 
     const wrapper = mount(RaidRecap);

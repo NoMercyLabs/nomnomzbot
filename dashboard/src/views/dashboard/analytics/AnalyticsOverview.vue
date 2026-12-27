@@ -83,8 +83,9 @@ const chattersDescription = computed(() =>
 function retryChatters(): void {
   void days.refetch();
 
-  if (yearly.value)
+  if (yearly.value) {
     void months.refetch();
+  }
 }
 
 const panels = computed<BoardPanel[]>(() => [

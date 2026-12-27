@@ -172,7 +172,8 @@ public sealed class DeletedChannelListTests
             Substitute.For<IBotModeratorStatusService>(),
             new SupportContactService(db, new ConfigurationBuilder().Build()),
             Substitute.For<IDeletedChannelAccessService>(),
-            Substitute.For<IDeletedChannelPlanService>()
+            Substitute.For<IDeletedChannelPlanService>(),
+            new(Domain.Enums.Deployment.DeploymentMode.Saas)
         );
     }
 }

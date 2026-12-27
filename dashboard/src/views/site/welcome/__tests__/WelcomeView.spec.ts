@@ -233,6 +233,7 @@ describe('a new person', () => {
       'POST arrival/channel': () => Response.json({ code: 'TWO_ACCOUNTS' }, { status: 409 }),
       'POST logout': () => Response.json({}),
     });
+
     const { page, router } = await open();
 
     await action(page, 'set-up').trigger('click');
@@ -250,6 +251,7 @@ describe('a new person', () => {
       'GET arrival': data(newcomer),
       'POST arrival/channel': () => Response.json({ code: 'CHANNEL_DELETED' }, { status: 409 }),
     });
+
     const { page, router } = await open();
 
     await action(page, 'set-up').trigger('click');

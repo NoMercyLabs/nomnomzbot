@@ -2878,11 +2878,15 @@ interface NnzStreamStatsDto {
   peakViewers?: number | null;
   followers?: number | null;
   newFollowers?: string[] | null;
+  latestFollower?: string | null;
   subs?: NnzStreamStatsSubsDto | null;
   gifters?: NnzStreamStatsNamedCountDto[] | null;
   selfSubs?: string[] | null;
+  selfSubCount?: number | null;
   bits?: NnzStreamStatsRankedDto | null;
   raidsIn?: NnzStreamStatsRaidDto[] | null;
+  raidCount?: number | null;
+  raiders?: string[] | null;
   hypeTrain?: NnzStreamStatsHypeTrainDto | null;
   redemptions?: NnzStreamStatsRankedDto | null;
   songRequesters?: NnzStreamStatsRankedDto | null;
