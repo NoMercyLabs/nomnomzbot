@@ -19,10 +19,13 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Application.Vts.Dtos;
 using NomNomzBot.Application.Vts.Services;
 using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Domain.Vts.Events;
+using NomNomzBot.Infrastructure.Obs.Bridge;
 using NomNomzBot.Infrastructure.Obs.Transport;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -327,6 +330,52 @@ public sealed class VtsTransportTests
     }
 
     [Fact]
+    public async Task A_save_with_a_new_address_dials_it_at_once()
+    {
+        Harness h = Build();
+        Task<Result<string>> first = h.Transport.RequestAsync(Channel, "StatisticsRequest", "{}");
+        await h.Socket.ReplyToAsync(
+            "AuthenticationRequest",
+            "AuthenticationResponse",
+            """{ "authenticated": true }"""
+        );
+        await h.Socket.ReplyToAsync("StatisticsRequest", "StatisticsResponse", "{}");
+        await first.WaitAsync(TimeSpan.FromSeconds(5));
+        Uri moved = new("ws://192.168.2.50:8001");
+        FakeVtsSocket second = new();
+        h.SocketFactory.ConnectAsync(moved, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IObsSocket>(second));
+        VtsConnectionService connections = new(
+            h.Db,
+            Substitute.For<ITokenProtector>(),
+            new FakeTimeProvider(),
+            new(DeploymentMode.SelfHostFull),
+            h.Transport,
+            h.Transport
+        );
+
+        Task<Result<VtsConnectionDto>> save = connections.UpsertAsync(
+            Channel,
+            new()
+            {
+                Mode = "direct",
+                Endpoint = moved.ToString(),
+                IsEnabled = true,
+            }
+        );
+        await second.ReplyToAsync(
+            "AuthenticationRequest",
+            "AuthenticationResponse",
+            """{ "authenticated": true }"""
+        );
+        await second.ReplyToAsync("APIStateRequest", "APIStateResponse", "{}");
+        Result<VtsConnectionDto> saved = await save.WaitAsync(TimeSpan.FromSeconds(5));
+
+        saved.IsSuccess.Should().BeTrue(saved.ErrorMessage);
+        second.Sent.Should().Contain(frame => frame.Contains("APIStateRequest"));
+    }
+
+    [Fact]
     public async Task The_authorize_flow_stores_a_granted_token_and_a_denial_stores_nothing()
     {
         Harness h = Build(withToken: false);
@@ -336,7 +385,19 @@ public sealed class VtsTransportTests
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
             scope.ServiceProvider.GetRequiredService<IVtsConnectionService>(),
             new FakeTimeProvider(),
-            NullLogger<VtsPluginAuthorizer>.Instance
+            NullLogger<VtsPluginAuthorizer>.Instance,
+            new(
+                new(
+                    Substitute.For<IObsBridgeRegistry>(),
+                    Substitute.For<IObsBridgePusher>(),
+                    new(),
+                    new FakeTimeProvider(),
+                    NullLogger<ObsBridgeRoundTrip>.Instance
+                ),
+                h.ScopeFactory,
+                h.Bus,
+                new FakeTimeProvider()
+            )
         );
 
         // Grant path: VTS answers with a token after the streamer clicks Allow.

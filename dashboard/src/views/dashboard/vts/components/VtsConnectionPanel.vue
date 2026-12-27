@@ -88,13 +88,19 @@ const modes = computed(() => [
   { value: 'direct', label: t('dashboard.vts.connection.modes.direct') },
   { value: 'bridge', label: t('dashboard.vts.connection.modes.bridge') },
 ]);
-const tokenText = computed<string>(() =>
-  t(
-    props.connection?.hasPluginToken
-      ? 'dashboard.vts.connection.tokenStored'
-      : 'dashboard.vts.connection.tokenMissing',
-  ),
-);
+// Over the bridge the OBS source keeps the key, so a link that answers is the proof of the approval.
+const approval = computed<'bot' | 'bridge' | 'none'>(() => {
+  if (props.connection?.mode === 'bridge')
+    return props.connection.status === 'connected' ? 'bridge' : 'none';
+
+  return props.connection?.hasPluginToken ? 'bot' : 'none';
+});
+const APPROVAL_TEXT = {
+  bot: 'dashboard.vts.connection.tokenStored',
+  bridge: 'dashboard.vts.connection.tokenInBridge',
+  none: 'dashboard.vts.connection.tokenMissing',
+} as const;
+const tokenText = computed<string>(() => t(APPROVAL_TEXT[approval.value]));
 
 // The address the bot refused just now, on a save (the typed one) or on Authorize (the stored one).
 const refusedNow = ref<string>('');
@@ -220,7 +226,7 @@ function rotateNow(): void {
           <span
             data-vts-token-dot
             class="dot"
-            :class="connection?.hasPluginToken ? 'ok' : 'warn'"
+            :class="approval === 'none' ? 'warn' : 'ok'"
             aria-hidden="true"
           />
         </template>

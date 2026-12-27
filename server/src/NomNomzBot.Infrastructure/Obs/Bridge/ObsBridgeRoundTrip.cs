@@ -73,6 +73,7 @@ public sealed class ObsBridgeRoundTrip
             leader,
             commandId,
             payloadJson,
+            CommandTimeout,
             ct
         );
         if (first.State != ObsBridgeRoundTripState.Timeout)
@@ -90,7 +91,33 @@ public sealed class ObsBridgeRoundTrip
         );
         if (next is null)
             return first;
-        return await PushAndAwaitAsync(broadcasterId, next, commandId, payloadJson, ct);
+        return await PushAndAwaitAsync(
+            broadcasterId,
+            next,
+            commandId,
+            payloadJson,
+            CommandTimeout,
+            ct
+        );
+    }
+
+    /// <summary>
+    /// For a command that waits on the streamer (an approval popup): one push, its own window, and a
+    /// slow answer never evicts the leader.
+    /// </summary>
+    public async Task<ObsBridgeRoundTripOutcome> SendAndWaitAsync(
+        Guid broadcasterId,
+        Guid commandId,
+        string payloadJson,
+        TimeSpan window,
+        CancellationToken ct = default
+    )
+    {
+        string? leader = await _registry.GetLeaderAsync(broadcasterId, ct);
+        if (leader is null)
+            return new(ObsBridgeRoundTripState.Offline, null);
+
+        return await PushAndAwaitAsync(broadcasterId, leader, commandId, payloadJson, window, ct);
     }
 
     private async Task<ObsBridgeRoundTripOutcome> PushAndAwaitAsync(
@@ -98,6 +125,7 @@ public sealed class ObsBridgeRoundTrip
         string connectionId,
         Guid commandId,
         string payloadJson,
+        TimeSpan window,
         CancellationToken ct
     )
     {
@@ -105,7 +133,7 @@ public sealed class ObsBridgeRoundTrip
         try
         {
             await _pusher.PushExecuteAsync(connectionId, commandId, payloadJson, ct);
-            ObsBridgeAck answered = await ack.WaitAsync(CommandTimeout, _clock, ct);
+            ObsBridgeAck answered = await ack.WaitAsync(window, _clock, ct);
             return new(ObsBridgeRoundTripState.Acked, answered);
         }
         catch (TimeoutException)

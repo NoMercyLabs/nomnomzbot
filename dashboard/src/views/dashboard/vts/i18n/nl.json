@@ -23,6 +23,7 @@
         "link": "VTube Studio",
         "token": "Goedkeuring",
         "tokenStored": "Goedgekeurd. De bot bewaart de sleutel.",
+        "tokenInBridge": "Goedgekeurd. De OBS-bron bewaart de sleutel.",
         "tokenMissing": "Nog niet goedgekeurd",
         "enabled": "Koppel met VTube Studio",
         "mode": "Verbindingstype",

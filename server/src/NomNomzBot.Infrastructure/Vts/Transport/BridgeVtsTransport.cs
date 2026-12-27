@@ -10,8 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Vts.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Infrastructure.Obs.Bridge;
 
 namespace NomNomzBot.Infrastructure.Vts.Transport;
@@ -27,10 +32,21 @@ public sealed class BridgeVtsTransport : IVtsTransport
     private static readonly JsonSerializerOptions WireJson = new(JsonSerializerDefaults.Web);
 
     private readonly ObsBridgeRoundTrip _roundTrip;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IEventBus _eventBus;
+    private readonly TimeProvider _clock;
 
-    public BridgeVtsTransport(ObsBridgeRoundTrip roundTrip)
+    public BridgeVtsTransport(
+        ObsBridgeRoundTrip roundTrip,
+        IServiceScopeFactory scopeFactory,
+        IEventBus eventBus,
+        TimeProvider clock
+    )
     {
         _roundTrip = roundTrip;
+        _scopeFactory = scopeFactory;
+        _eventBus = eventBus;
+        _clock = clock;
     }
 
     public async Task<Result<string>> RequestAsync(
@@ -40,27 +56,78 @@ public sealed class BridgeVtsTransport : IVtsTransport
         CancellationToken ct = default
     )
     {
-        Guid commandId = Guid.CreateVersion7();
-        string payload = JsonSerializer.Serialize(
+        ObsBridgeRoundTripOutcome outcome = await _roundTrip.SendAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            await PayloadAsync(broadcasterId, requestType, dataJson, ct),
+            ct
+        );
+        await RecordAsync(broadcasterId, outcome, ct);
+        return ToResult(outcome);
+    }
+
+    /// <summary>
+    /// The one-time approval over the bridge: a harmless request makes the page ask VTube Studio for its
+    /// key, and the answer comes after the streamer clicks Allow.
+    /// </summary>
+    public async Task<Result> ApproveAsync(
+        Guid broadcasterId,
+        TimeSpan window,
+        CancellationToken ct = default
+    )
+    {
+        ObsBridgeRoundTripOutcome outcome = await _roundTrip.SendAndWaitAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            await PayloadAsync(broadcasterId, "APIStateRequest", null, ct),
+            window,
+            ct
+        );
+        await RecordAsync(broadcasterId, outcome, ct);
+        Result<string> answer = ToResult(outcome);
+        return answer.IsSuccess switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(answer.ErrorMessage!, answer.ErrorCode!),
+        };
+    }
+
+    // Every command carries the chosen events, so the page subscribes what a direct link would.
+    private async Task<string> PayloadAsync(
+        Guid broadcasterId,
+        string requestType,
+        string? dataJson,
+        CancellationToken ct
+    )
+    {
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        IApplicationDbContext db =
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        VtsConnection? connection = await db.VtsConnections.FirstOrDefaultAsync(
+            c => c.BroadcasterId == broadcasterId,
+            ct
+        );
+        return JsonSerializer.Serialize(
             new
             {
                 kind = "vts_request",
                 requestType,
                 data = dataJson ?? "{}",
+                events = DirectVtsTransport.MaskedEvents(connection?.EventSubscriptionsMask ?? 0),
             },
             WireJson
         );
+    }
 
-        ObsBridgeRoundTripOutcome outcome = await _roundTrip.SendAsync(
-            broadcasterId,
-            commandId,
-            payload,
-            ct
-        );
-        return outcome.State switch
+    private static Result<string> ToResult(ObsBridgeRoundTripOutcome outcome) =>
+        outcome.State switch
         {
             ObsBridgeRoundTripState.Acked when outcome.Ack!.Ok => Result.Success(
                 outcome.Ack.DataJson ?? "{}"
+            ),
+            ObsBridgeRoundTripState.Acked when IsLinkDown(outcome.Ack!) => Result.Failure<string>(
+                outcome.Ack!.Error ?? "The bridge could not reach VTube Studio.",
+                "VTS_NOT_CONNECTED"
             ),
             ObsBridgeRoundTripState.Acked => Result.Failure<string>(
                 outcome.Ack!.Error ?? "VTS rejected the request.",
@@ -79,5 +146,38 @@ public sealed class BridgeVtsTransport : IVtsTransport
                 "VTS_BRIDGE_OFFLINE"
             ),
         };
+
+    // The page marks an answer VTube Studio never gave; an error without the mark came from VTube Studio
+    // or from an older page, and says nothing about the link.
+    private static bool IsLinkDown(ObsBridgeAck ack) =>
+        !ack.Ok && ack.DataJson?.Contains("\"linkDown\":true", StringComparison.Ordinal) is true;
+
+    private async Task RecordAsync(
+        Guid broadcasterId,
+        ObsBridgeRoundTripOutcome outcome,
+        CancellationToken ct
+    )
+    {
+        string? status = outcome.State switch
+        {
+            ObsBridgeRoundTripState.Acked when outcome.Ack!.Ok => VtsLinkStatus.Connected,
+            ObsBridgeRoundTripState.Acked when !IsLinkDown(outcome.Ack!) => null,
+            _ => VtsLinkStatus.Error,
+        };
+        if (status is null)
+            return;
+
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        IApplicationDbContext db =
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        VtsConnection? connection = await db.VtsConnections.FirstOrDefaultAsync(
+            c => c.BroadcasterId == broadcasterId,
+            ct
+        );
+        // Only a change is news: the dashboard reads the lists again on each one.
+        if (connection is null || connection.Status == status)
+            return;
+
+        await VtsLinkStatus.SaveAsync(db, _eventBus, _clock, connection, status);
     }
 }

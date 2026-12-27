@@ -19,8 +19,10 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Domain.Obs.Events;
+using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Infrastructure.Obs.Bridge;
 using NomNomzBot.Infrastructure.Platform.Security;
+using NomNomzBot.Infrastructure.Vts.Transport;
 
 namespace NomNomzBot.Api.Hubs;
 
@@ -252,11 +254,14 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
         );
     }
 
-    /// <summary>Only the leader's VTS events are published (one relay carries both — vtube-studio.md D1).</summary>
+    /// <summary>
+    /// Only the leader's VTS events are published (one relay carries both — vtube-studio.md D1), and only
+    /// what the channel chose: a link switched off or an unchecked kind fires nothing, as on a direct link.
+    /// </summary>
     public async Task ForwardVtsEvent(string eventType, string? payloadJson)
     {
         Guid? broadcasterId = await LeaderChannelAsync(eventType);
-        if (broadcasterId is null)
+        if (broadcasterId is null || !await ChoseVtsEventAsync(broadcasterId.Value, eventType))
             return;
 
         _events.Publish(
@@ -268,6 +273,20 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
                 PayloadJson = payloadJson ?? "{}",
             }
         );
+    }
+
+    private async Task<bool> ChoseVtsEventAsync(Guid broadcasterId, string eventType)
+    {
+        // The hub has no tenant of its own, so the filters are off and both conditions are spelled out.
+        VtsConnection? config = await _db
+            .VtsConnections.IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                c => c.BroadcasterId == broadcasterId && c.DeletedAt == null,
+                Context.ConnectionAborted
+            );
+        return config is { IsEnabled: true, Mode: "bridge" }
+            && DirectVtsTransport.MaskedEvents(config.EventSubscriptionsMask).Contains(eventType);
     }
 
     /// <summary>The caller's channel when it is authenticated, the event is named and the caller leads; else null.</summary>

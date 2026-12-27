@@ -156,6 +156,66 @@ public sealed class ObsBridgeScriptBehaviorTests
     }
 
     [Fact]
+    public void A_vts_command_that_finds_no_vtube_studio_answers_that_the_link_is_down()
+    {
+        Engine engine = StartBridgeWithSettings(4455, 0xFFF);
+        engine.Execute(
+            """
+            var command = JSON.stringify({ kind: "vts_request", requestType: "APIStateRequest" });
+            __relayPush({ type: 1, target: "ExecuteObsRequest", arguments: ["c1", command] });
+            __sockets.filter(function (s) { return s.url === "ws://localhost:8001"; })[0].close();
+            var acks = __sockets[0].sent.filter(function (f) { return f.indexOf('"AckCommand"') >= 0; });
+            """
+        );
+
+        engine
+            .Evaluate("JSON.parse(JSON.parse(acks[0].slice(0, -1)).arguments[2]).linkDown")
+            .AsBoolean()
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
+    public void The_bridge_subscribes_the_chosen_vts_events_and_forwards_them()
+    {
+        Engine engine = StartBridgeWithSettings(4455, 0xFFF);
+        engine.Execute(
+            """
+            function command(id, events) {
+              var payload = JSON.stringify({ kind: "vts_request", requestType: "APIStateRequest", events: events });
+              __relayPush({ type: 1, target: "ExecuteObsRequest", arguments: [id, payload] });
+            }
+            command("c1", ["ModelLoadedEvent", "HotkeyTriggeredEvent"]);
+            var v = __sockets.filter(function (s) { return s.url === "ws://localhost:8001"; })[0];
+            __open(v);
+            __obsFrame(v, { requestID: "vts-token", data: { authenticationToken: "plugin-1" } });
+            __obsFrame(v, { requestID: "vts-auth", data: { authenticated: true } });
+            command("c2", ["HotkeyTriggeredEvent"]);
+            __obsFrame(v, { messageType: "HotkeyTriggeredEvent", data: { hotkeyName: "Wave" } });
+            var subscriptions = v.sent.map(function (f) { return JSON.parse(f); })
+              .filter(function (f) { return f.messageType === "EventSubscriptionRequest"; })
+              .map(function (f) { return f.data.eventName + ":" + f.data.subscribe; });
+            """
+        );
+
+        engine
+            .Evaluate("subscriptions.join(',')")
+            .AsString()
+            .Should()
+            .Be(
+                "ModelLoadedEvent:true,HotkeyTriggeredEvent:true,ModelLoadedEvent:false",
+                "the page subscribes what the channel chose and drops what it switched off"
+            );
+        engine
+            .Evaluate(
+                "__sockets[0].sent.filter(function (f) { return f.indexOf('ForwardVtsEvent') >= 0; }).length"
+            )
+            .AsNumber()
+            .Should()
+            .Be(1);
+    }
+
+    [Fact]
     public void The_new_address_keeps_the_token_out_of_every_url_and_sends_it_as_the_first_message()
     {
         Engine engine = LoadBridge(search: "", hash: "#token=secret-1");
