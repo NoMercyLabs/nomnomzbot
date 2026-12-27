@@ -151,6 +151,8 @@
     <PackageReference Include="NetVips.Native.linux-x64" />
     <PackageReference Include="NetVips.Native.linux-arm64" />
     <PackageReference Include="NetVips.Native.win-x64" />
+    <PackageReference Include="NetVips.Native.osx-x64" />
+    <PackageReference Include="NetVips.Native.osx-arm64" />
     <PackageReference Include="Humanizer" />
     <PackageReference Include="Acornima" />
     <PackageReference Include="Jint" />
