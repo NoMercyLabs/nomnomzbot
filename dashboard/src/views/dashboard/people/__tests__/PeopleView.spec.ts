@@ -392,9 +392,10 @@ const lookupButton = (): HTMLButtonElement | undefined =>
   [...document.body.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
     b.textContent?.includes('Look up on Twitch'),
   );
-const option = (id: string, label: string, inChannel: boolean) =>
+const option = (id: string, label: string, inChannel: boolean, platform = 'twitch') =>
   ({
     id,
+    platform,
     label,
     subLabel: `@${label.toLowerCase()}`,
     imageUrl: null,
@@ -841,6 +842,20 @@ describe('PeopleView', () => {
 
     expect(results()[0]!.textContent).toContain('Not in this channel');
     expect(results()[1]!.textContent).not.toContain('Not in this channel');
+  });
+
+  it('opens the Kick person, not the Twitch person with the same name and number', async () => {
+    searchAnswer = () => ok([
+      option('55', 'crumb_tv', false, 'kick'),
+      option('55', 'crumb_tv', false),
+    ]);
+
+    await open();
+    await typeSearch('crumb');
+    results()[0]!.querySelector<HTMLButtonElement>('button')!.click();
+    await settle();
+
+    expect(router.currentRoute.value.query.u).toBe('kick:55');
   });
 
   it('counts one hit as one person, not one people', async () => {

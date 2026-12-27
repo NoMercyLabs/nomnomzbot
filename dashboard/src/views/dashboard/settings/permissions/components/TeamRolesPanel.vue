@@ -81,7 +81,7 @@ const changeRole = (userId: string, role: TeamRole): Promise<void> =>
 async function add(): Promise<void> {
   if (picked.value === null) return;
 
-  await run(addMember.mutateAsync({ platformUserId: picked.value.id, role: newRole.value }));
+  await run(addMember.mutateAsync({ person: picked.value, role: newRole.value }));
   picked.value = null;
 }
 </script>

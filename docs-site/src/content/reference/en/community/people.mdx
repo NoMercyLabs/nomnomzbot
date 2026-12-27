@@ -42,6 +42,9 @@ The search looks at every account the bot knows, not only people from your chat.
 A match your channel has never seen says **Not in this channel** after the login.
 You can still open them, but **Points** and **Data** have little to show.
 
+Someone on Kick or YouTube can be found once they signed in to NomNomzBot or chatted where the bot reads along.
+When your channel has never seen them, only someone who may give roles finds them, by default the broadcaster.
+
 When the bot does not know the account at all, type the exact login and choose **Look up on Twitch** under the list.
 The bot asks Twitch for that login, saves the account and opens it.
 
@@ -246,6 +249,7 @@ The bot first works it out when moderation does something about the person, so w
 
 The action buttons sit along the bottom of the profile.
 You see only the buttons your role may use, and only for someone on the same platform as your channel.
+**Make moderator** is the exception: it also shows for someone on another platform, such as Kick or YouTube.
 On a moderator's profile, only the broadcaster gets **Warn**, **Timeout** and **Ban**.
 
 | Button | What it does | Who may use it by default |
@@ -256,7 +260,7 @@ On a moderator's profile, only the broadcaster gets **Warn**, **Timeout** and **
 | **Ban** | Asks you to confirm, then bans them on Twitch. | Moderator and up |
 | **Unban** | Lifts the ban on Twitch. Shows instead of **Warn**, **Timeout** and **Ban** while the bot has a ban on record. | Moderator and up |
 | **Make VIP** or **Remove VIP** | Gives or takes the VIP badge on Twitch. | Broadcaster |
-| **Make moderator** or **Remove moderator** | Gives or takes the moderator role on Twitch. | Broadcaster |
+| **Make moderator** or **Remove moderator** | Gives or takes the moderator role on Twitch. For someone Twitch cannot reach, such as a person on Kick or YouTube, it gives or takes the **Moderator** role in this dashboard, and their role on that platform stays the same. | Broadcaster |
 
 After most of these, a message at the bottom of the screen confirms it, such as "Shouted out" with their name.
 After a ban or a VIP change, look at the profile itself: **Ban** turns into **Unban**, and the VIP button flips its label.

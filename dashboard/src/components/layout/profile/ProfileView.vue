@@ -34,6 +34,7 @@ import {
   useUnban,
   useViewerProfile,
 } from '@/api/people';
+import { useAddMember, useRemoveMember } from '@/api/permissions';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
@@ -168,8 +169,18 @@ const reachedOnTwitch = computed(() => twitchChannelReaches(current.value?.provi
 const canBan = computed(() => reached.value && access.can('moderation:ban'));
 const canUnban = computed(() => reached.value && access.can('moderation:unban'));
 const canVip = computed(() => reachedOnTwitch.value && access.can('moderation:vip'));
-const canModerator = computed(() =>
+const canTwitchModerator = computed(() =>
   reachedOnTwitch.value && access.can('moderation:moderator:write'));
+// Twitch cannot make this person a moderator, but the bot can: its own role opens the dashboard on any platform.
+// A higher role is left alone, because Make moderator would lower it.
+const teamRole = computed(() => viewerProfile.value?.identity.managementRole?.toLowerCase());
+const hasHigherRole = computed(() => Boolean(teamRole.value) && teamRole.value !== 'moderator');
+const canTeamModerator = computed(() =>
+  !reachedOnTwitch.value &&
+  viewerProfile.value !== null &&
+  !hasHigherRole.value &&
+  access.can('roles:manage'));
+const canModerator = computed(() => canTwitchModerator.value || canTeamModerator.value);
 const canShoutout = computed(() => reachedOnTwitch.value && access.can('moderation:shoutout'));
 const canWarn = computed(() => reachedOnTwitch.value && access.can('moderation:warn'));
 const hasActions = computed(
@@ -263,13 +274,49 @@ function dateText(value: string): string {
 }
 
 const moderatorChange = useModeratorChange(channelId);
-const isModerator = computed<boolean>(() => roles.value.includes('moderator'));
+const addMember = useAddMember(channelId);
+const removeMember = useRemoveMember(channelId);
+const moderatorPending = computed(() =>
+  moderatorChange.isPending.value || addMember.isPending.value || removeMember.isPending.value);
+const isModerator = computed<boolean>(() =>
+  canTeamModerator.value
+    ? teamRole.value === 'moderator'
+    : roles.value.includes('moderator'));
 const moderatorLabel = computed<string>(() =>
   isModerator.value
     ? t('profile.moderator.remove')
     : t('profile.moderator.make'));
 
+async function toggleTeamModerator(): Promise<void> {
+  const userId = person.value?.internalUserId;
+  const moderator = !isModerator.value;
+  const words = { name: title.value, platform: platformName(props.who.platform) };
+
+  try {
+    if (moderator) {
+      await addMember.mutateAsync({ person: props.who, role: 'Moderator' });
+    } else if (userId) {
+      await removeMember.mutateAsync(userId);
+    }
+  } catch {
+    // The default failure toast gives the reason.
+    return;
+  }
+
+  toast.success(t(moderator
+    ? 'profile.moderator.teamMade'
+    : 'profile.moderator.teamRemoved', words));
+
+  await viewer.refetch();
+}
+
 function toggleModerator(): void {
+  if (canTeamModerator.value) {
+    void toggleTeamModerator();
+
+    return;
+  }
+
   const moderator = !isModerator.value;
 
   moderatorChange.mutate(
@@ -526,7 +573,7 @@ async function banNow(): Promise<void> {
         data-profile-moderator
         type="button"
         variant="outline"
-        :disabled="moderatorChange.isPending.value"
+        :disabled="moderatorPending"
         @click="toggleModerator"
       >
         {{ moderatorLabel }}

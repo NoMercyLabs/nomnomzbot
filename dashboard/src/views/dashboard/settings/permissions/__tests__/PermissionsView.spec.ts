@@ -149,9 +149,10 @@ const vipGrant = capabilityGrant('g1', 'u-vip', 'vipvic', 'chat.permit-link');
 // Each test starts from the one grant above; a revoke in an earlier test does not carry over.
 const grants: Record<string, unknown>[] = [];
 
-// The search finds a person by their Twitch id; a role or a capability is stored under the bot's own id, 'u-new'.
+// The search finds a person by their id on a platform; a role or a capability is stored under the bot's own id, 'u-new'.
 const found = [
   {
+    platform: 'kick',
     id: '44322889',
     label: 'newbie',
     subLabel: 'seen in chat',
@@ -405,6 +406,11 @@ describe('Permissions', () => {
     await type(q<HTMLInputElement>('[data-panel="team-roles"] [data-person-search]'), 'newb');
     await click(q('[data-person-option]'));
     await click(q('[data-panel="team-roles"] [data-member-add]'));
+
+    expect(callTo('GET', '/chat/viewer/users/{userId}/profile')?.params).toMatchObject({
+      path: { userId: '44322889' },
+      query: { platform: 'kick' },
+    });
 
     expect(callTo('PUT', '/roles')?.body).toEqual({ userId: 'u-new', role: 0 });
   });

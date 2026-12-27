@@ -27731,8 +27731,9 @@ export interface paths {
          *     carry a tracked ViewerProfile — by username or display name. Powers the "pick a viewer"
          *     inputs that feed moderation, trust, VIP, and TTS-voice assignment; each option's id is the Twitch user
          *     id those flows consume. An empty query returns the first page of viewers ordered by display name.
-         *     `scope=all` searches every user the bot knows, in any channel; each option says whether the
-         *     person is known in this channel.
+         *     `scope=all` searches every user the bot knows, on every platform and in any channel; each option
+         *     says its platform and whether the person is known in this channel. Someone on another platform than
+         *     Twitch who is not known in this channel shows only to a caller who may give roles here.
          */
         get: {
             parameters: {
@@ -116548,9 +116549,9 @@ export interface components {
             deletedByModerator: boolean;
         };
         /**
-         * @description Minimal option projection for the "pick a viewer" autocomplete inputs. `Id` is the Twitch user id
-         *     (the identifier the moderation / trust / VIP / TTS-voice inputs all consume — never the internal
-         *     `User.Id` Guid); `Label` is the display name, `SubLabel` the username.
+         * @description Minimal option projection for the "pick a viewer" autocomplete inputs. `Id` is the id on
+         *     `Platform` (never the internal `User.Id` Guid), so only the two together name a person;
+         *     `Label` is the display name, `SubLabel` the username.
          */
         ViewerOption: {
             id: string;
@@ -116558,6 +116559,7 @@ export interface components {
             subLabel: string;
             imageUrl?: null | string;
             inChannel: boolean;
+            platform: string;
         };
         /**
          * @description Custom bot behavior overrides — the person's one shoutout line (also used when raiding them) and TTS
