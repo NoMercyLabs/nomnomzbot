@@ -21,6 +21,7 @@ import {
   type PipelineStep,
 } from '@/api/pipelines';
 import type { TextOf } from '@/composables/useLocalizedText';
+import { lookup } from '@/lib/array';
 
 import { pathShares } from './stepTree';
 import {
@@ -188,6 +189,15 @@ export function actionRows(
   return settingRows(step.action.type, step.action, descriptor, words);
 }
 
+// The switches the bot reads as on while a step stores nothing for them, one per action type. Shown only:
+// nothing is written until the switch is used.
+const onUntilStored = {
+  obs_filter: 'enabled',
+  obs_input_mute: 'muted',
+  run_pipeline: 'wait',
+  vts_set_expression: 'active',
+} as const satisfies Record<string, string>;
+
 // The same form for an action that is not a step: a binding target runs one action with its settings.
 export function settingRows(
   type: string,
@@ -207,7 +217,7 @@ export function settingRows(
       kind: field.kind,
       control,
       value: control === 'switch'
-        ? saved === true
+        ? (saved ?? lookup(onUntilStored, type) === field.name) === true
         : saved,
       help: fieldHelp(type, field, words.text),
       choices: (field.options ?? []).map((option) =>

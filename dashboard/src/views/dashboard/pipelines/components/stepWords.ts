@@ -233,7 +233,7 @@ export function runEnd(step: PipelineStep, { t }: Words): string | null {
   if (step.block_kind === null && step.action.type === 'stop')
     return t(`${page}.ends.stop`);
 
-  if (step.stop_on_match && step.condition !== null)
+  if (step.block_kind === null && step.stop_on_match && step.condition !== null)
     return t(`${page}.ends.match`);
 
   return null;

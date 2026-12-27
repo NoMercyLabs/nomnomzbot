@@ -42,6 +42,7 @@ import type { StepPatch } from './stepEdits';
 import StepField from './StepField.vue';
 import { actionRows, blockRows, choiceContext, type FieldRow, stepProblems } from './stepFields';
 import StepFields from './StepFields.vue';
+import { isLaneHead } from './stepTree';
 import { conditionSentence, stepSentence, stepTitle } from './stepWords';
 
 const props = defineProps<{
@@ -225,7 +226,9 @@ const testRow = computed(() =>
             <p v-if="fields.length === 0 && !takesCheck" class="text-sm text-muted-foreground">
               {{ $t("dashboard.pipelines.workbench.inspector.noFields") }}
             </p>
+            <!-- The bot reads both switches on a plain step only, so a block offers neither. -->
             <StepField
+              v-if="!step.block_kind"
               :key="`${step.id}:keep-going`"
               :row="keepGoing"
               @change="change(keepGoing, $event)"
@@ -253,6 +256,7 @@ const testRow = computed(() =>
               </Button>
             </section>
             <StepField
+              v-if="!step.block_kind"
               :key="`${step.id}:stop-on-match`"
               :row="stopOnMatch"
               @change="change(stopOnMatch, $event)"
@@ -287,13 +291,14 @@ const testRow = computed(() =>
       <TabsContent value="plain" data-inspector-plain class="flex flex-col gap-2 pt-2 text-sm">
         <p v-if="sentence">{{ sentence }}</p>
         <p>{{ condition }}</p>
-        <p>{{ plainOnError }}</p>
+        <p v-if="!step.block_kind">{{ plainOnError }}</p>
         <p v-if="declares" class="text-muted-foreground">
           {{ $t("dashboard.pipelines.workbench.inspector.declares") }}
         </p>
       </TabsContent>
     </Tabs>
-    <template v-if="!readOnly" #footer>
+    <!-- A case or path is added and removed on its lanes; testing, copying or moving it alone means nothing. -->
+    <template v-if="!readOnly && !isLaneHead(step)" #footer>
       <ReadOnlyScope
         :read-only="readOnly"
         :reason="$t('dashboard.pipelines.noWrite')"
