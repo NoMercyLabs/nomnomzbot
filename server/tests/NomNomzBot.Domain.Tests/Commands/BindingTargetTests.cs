@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.Json;
-using FluentAssertions;
 using NomNomzBot.Domain.Automation.Entities;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;

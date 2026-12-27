@@ -8034,6 +8034,284 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/auth/arrival/channel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Makes the caller's channel on the platform they signed in with, once, and answers their arrival. 409
+         *     `STREAMER_PERMISSIONS_NEEDED` asks for the sign-in with `role=broadcaster` first.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfArrival"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/auth/arrival": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tells who signed in, whether the bot knows them, and the channels they can work on. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfArrival"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        /** Stores what the person came to do. It picks their first page and gives no right. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetArrivalIntentRequest"];
+                    "text/json": components["schemas"]["SetArrivalIntentRequest"];
+                    "application/*+json": components["schemas"]["SetArrivalIntentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfArrival"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/assets": {
         parameters: {
             query?: never;
@@ -9316,6 +9594,8 @@ export interface paths {
          *     clears every recorded gap and never drops an already-held scope (a fresh login gets the base set).
          *     Pass `invite` on a streamer sign-in to carry an invite code (S-INVITE-TIER): it is held in the
          *     server-side state and redeemed once, after sign-in, on the channel the sign-in opened.
+         *     Pass `link=true` from a live web session to join this Twitch account with the signed-in person
+         *     (IIdentityJoinService); the role is then always `person`.
          */
         get: {
             parameters: {
@@ -9326,6 +9606,7 @@ export interface paths {
                     return_route?: string;
                     role?: string;
                     invite?: string;
+                    link?: boolean;
                 };
                 header?: never;
                 path: {
@@ -9420,6 +9701,7 @@ export interface paths {
                 query?: {
                     code?: string;
                     state?: string;
+                    error?: string;
                 };
                 header?: never;
                 path: {
@@ -9684,13 +9966,16 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Begin the no-secret streamer login (Device Code Flow). Returns a short user code + the
-         *     twitch.tv/activate URL to show the operator, plus the device code the client polls with. No Twitch app
-         *     registration and no client secret — NomNomzBot's shipped public client id drives it.
+         * Begin the no-secret login (Device Code Flow). Returns a short user code + the twitch.tv/activate URL to
+         *     show the operator, plus the device code the client polls with. No Twitch app registration and no client
+         *     secret — NomNomzBot's shipped public client id drives it. `role` works as in the browser start and
+         *     is remembered with the device code; without it this is a streamer login.
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    role?: string;
+                };
                 header?: never;
                 path: {
                     version: string;
@@ -9993,7 +10278,9 @@ export interface paths {
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    role?: string;
+                };
                 header?: never;
                 path: {
                     provider: string;
@@ -10179,6 +10466,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/auth/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Begin an auth-code + PKCE login for a provider (kick / twitter, platform-identity §10.3): generate the
+         *     PKCE pair, stash the verifier + provider key server-side under a single-use state nonce, and 302 the
+         *     whole page to the provider's authorize URL. 404 `UNKNOWN_PROVIDER` / 403 `PROVIDER_DISABLED` gate it;
+         *     a web client goes back to the login page instead. `role=broadcaster` also asks the streamer
+         *     permissions and keeps them for the channel; any other role, or none, asks who the person is.
+         *     `link=true` from a live web session joins the account with the signed-in person, whatever the role.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    redirect_uri?: string;
+                    client?: string;
+                    return_to?: string;
+                    role?: string;
+                    link?: boolean;
+                };
+                header?: never;
+                path: {
+                    provider: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/auth/{provider}/authorize": {
         parameters: {
             query?: never;
@@ -10189,7 +10573,10 @@ export interface paths {
         /**
          * Begin an auth-code + PKCE login for a provider (kick / twitter, platform-identity §10.3): generate the
          *     PKCE pair, stash the verifier + provider key server-side under a single-use state nonce, and 302 the
-         *     whole page to the provider's authorize URL. 404 `UNKNOWN_PROVIDER` / 403 `PROVIDER_DISABLED` gate it.
+         *     whole page to the provider's authorize URL. 404 `UNKNOWN_PROVIDER` / 403 `PROVIDER_DISABLED` gate it;
+         *     a web client goes back to the login page instead. `role=broadcaster` also asks the streamer
+         *     permissions and keeps them for the channel; any other role, or none, asks who the person is.
+         *     `link=true` from a live web session joins the account with the signed-in person, whatever the role.
          */
         get: {
             parameters: {
@@ -10197,6 +10584,8 @@ export interface paths {
                     redirect_uri?: string;
                     client?: string;
                     return_to?: string;
+                    role?: string;
+                    link?: boolean;
                 };
                 header?: never;
                 path: {
@@ -10288,6 +10677,7 @@ export interface paths {
                 query?: {
                     code?: string;
                     state?: string;
+                    error?: string;
                 };
                 header?: never;
                 path: {
@@ -37372,8 +37762,8 @@ export interface paths {
         /**
          * Fires a sample event of this type through the channel's response and its pipeline, with the caller as the
          *     acting user and the viewers and other fields from the sample tables, and reports what was presented: the chat
-         *     line, the speech, the overlay alerts and the pipeline steps. Presentation-only like an activity replay: it
-         *     never grants currency or loyalty, moves a counter, stat or hype state, or writes an activity or journal row.
+         *     line, the speech, the overlay alerts and the pipeline steps. A live test behaves like the real event: every
+         *     step of the response runs. It publishes no event and writes no activity or journal row.
          *     Warns (codes) when the response is disabled, has no pipeline, or no overlay browser source is attached.
          *     Without `live=true` it is a preview: what would be sent and run, with nothing sent anywhere.
          */
@@ -75267,7 +75657,7 @@ export interface paths {
                 };
             };
         };
-        /** Update the authenticated viewer's pronouns. */
+        /** Update the authenticated viewer's pronouns. Pronouns belong to the account, so no channel is needed. */
         put: {
             parameters: {
                 query?: never;
@@ -79867,9 +80257,9 @@ export interface paths {
         };
         /**
          * The generated `nnz.d.ts` for the requested context, as `text/plain` — the `NnzEventMap`,
-         *     every payload interface, and the typed `NomNomz.on&lt;K&gt;` declaration. With `trigger` (an event
-         *     response key or `command`, script context only) `bot.getVar` is typed to that trigger's variable
-         *     keys. With `widget` (a widget id in the form the widget routes use, widget context only) the widget's
+         *     every payload interface, and, in the widget context only, the typed `NomNomz.on&lt;K&gt;` declaration.
+         *     With `trigger` (an event response key or `command`, script context only) `bot.getVar` is
+         *     typed to that trigger's variable keys. With `widget` (a widget id in the form the widget routes use, widget context only) the widget's
          *     own settings are typed from its settings schema; a widget of another channel is a `404`. `400` on
          *     an unknown context or trigger.
          */
@@ -82045,10 +82435,9 @@ export interface paths {
             };
         };
         /**
-         * Update the channel's stream metadata (title, game, tags) in a single call. Carries the same Editor
-         *     floor as the granular PATCH routes (`channel:title:write`) so a Moderator cannot use this combined
-         *     route to bypass the per-field `channel:*:write` gates (stream-admin §5; all three fields floor at
-         *     Editor).
+         * Update the channel's stream metadata (title, game, tags) in a single call. Carries the same Moderator
+         *     floor as the granular PATCH routes (`channel:title:write`), so this combined route cannot bypass
+         *     the per-field `channel:*:write` gates (stream-admin §5; all three fields floor at Moderator).
          */
         put: {
             parameters: {
@@ -82646,8 +83035,7 @@ export interface paths {
                 query?: {
                     query?: string;
                     live?: boolean;
-                    /** @description Page size, 1 to 1000. */
-                    take?: number;
+                    take?: number | string;
                     /** @description Page number, starting at 1. */
                     page?: number;
                 };
@@ -96934,7 +97322,8 @@ export interface components {
             timestamp: string;
             twitchUserId?: null | string;
             color?: null | string;
-            canReplay?: boolean;
+            /** @default false */
+            canReplay: boolean;
             /** @default twitch */
             platform: string;
         };
@@ -97506,6 +97895,42 @@ export interface components {
              *     refused; leave it out to approve by code alone.
              */
             shownScopes?: null | string[];
+        };
+        /** @description Who just signed in and where they can go, so the dashboard picks their first page. */
+        Arrival: {
+            /** @description True for an owner, a helper of a channel, or a person who answered before. */
+            known: boolean;
+            /** @description The stored answer: `stream`, `moderate` or `watch`; null when never asked. */
+            intent?: null | string;
+            /** @description The platform of the newest sign-in. */
+            platform: string;
+            /** @description The name used in addresses. */
+            login: string;
+            /** @description The name shown on screen. */
+            displayName: string;
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            ownChannelId?: null | string;
+            /** @description The person's own channels first, then the channels they help on. */
+            channels: components["schemas"]["ArrivalChannel"][];
+        };
+        /** @description One channel a person can work on after signing in. */
+        ArrivalChannel: {
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            id: string;
+            /** @description The channel's name in addresses. */
+            login: string;
+            /** @description The channel's display name. */
+            name: string;
+            /** @description The platform the channel is on. */
+            platform: string;
+            /** @description The person's role there, in lower case. */
+            role: string;
         };
         /** @description Request to assign a platform-IAM role to a principal (roles-permissions §5.4). */
         AssignIamRoleRequest: {
@@ -98191,7 +98616,10 @@ export interface components {
             name: string;
             boxArtUrl?: null | string;
         };
-        /** @description Change the active tier (upgrade/downgrade). The plan changes now; AtPeriodEnd only says that the price difference is not settled, so the new price is first charged at the next renewal. */
+        /**
+         * @description Change the active tier (upgrade/downgrade). The plan changes now; `AtPeriodEnd` only says that the
+         *     price difference is not settled, so the new price is first charged at the next renewal.
+         */
         ChangeTierRequest: {
             tierKey: string;
             atPeriodEnd: boolean;
@@ -106328,7 +106756,7 @@ export interface components {
             mode: string;
         };
         /**
-         * @description What a replay actually re-performed— every count is real work, and 0 is a valid, truthful
+         * @description What a replay actually re-performed — every count is real work, and 0 is a valid, truthful
          *         outcome (e.g. the response is disabled, or every subscribed widget was removed since the alert fired),
          *         never disguised as a full success. EventsReplayed is 1, or 1 + each named recipient of a gift bomb.
          */
@@ -106343,7 +106771,10 @@ export interface components {
             overlaysShown: number | string;
             /** Format: int32 */
             widgetsNotified: number | string;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @default 0
+             */
             stepsSkipped: number | string;
         };
         /**
@@ -106807,6 +107238,10 @@ export interface components {
         SetAnalyticsOptOutRequest: {
             optedOut: boolean;
         };
+        /** @description The answer of a new person: `stream`, `moderate` or `watch`. */
+        SetArrivalIntentRequest: {
+            intent: string;
+        };
         SetBuiltinEnabledRequest: {
             enabled: boolean;
         };
@@ -107106,6 +107541,7 @@ export interface components {
             /** Format: date-time */
             requestedAt: string;
             requesterColor?: null | string;
+            /** @description The platform string SongHistoryItemDto.RequesterId belongs to. */
             requesterPlatform?: string;
         };
         /** @description Request to add a song to the queue. */
@@ -107549,6 +107985,19 @@ export interface components {
         StatusResponseOfAlertQueue: {
             status?: string;
             data?: null | components["schemas"]["AlertQueue"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfArrival: {
+            status?: string;
+            data?: null | components["schemas"]["Arrival"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
@@ -113505,7 +113954,10 @@ export interface components {
             pinnedTag?: null | string;
             description?: null | string;
         };
-        /** @description A channel's subscription view. IsGift says the tier shown comes from a live gift; GiftEndsAt is null for a gift with no end. */
+        /**
+         * @description A channel's subscription view. bool SubscriptionDto.IsGift says the tier shown comes from a live gift;
+         *     DateTimeOffset? SubscriptionDto.GiftEndsAt is null for a gift with no end.
+         */
         Subscription: {
             /**
              * Format: ulid
@@ -114144,6 +114596,7 @@ export interface components {
             /** Format: int32 */
             count: number | string;
             color?: null | string;
+            /** @description The platform string TopRequesterDto.UserId belongs to. */
             platform?: string;
         };
         /** @description A channel's top viewer over a range by the chosen metric (analytics.md §4) — not the economy board. */

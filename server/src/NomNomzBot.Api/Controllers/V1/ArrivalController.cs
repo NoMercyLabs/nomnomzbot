@@ -13,10 +13,8 @@ using System.Security.Claims;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
-using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 

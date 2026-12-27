@@ -20,13 +20,16 @@ import { forbiddenRoute } from '@/views/site/forbidden/route';
 
 import { channelParam, type switchLocation } from './channelRoutes';
 
+// What the guard reads of a page: one being opened, or one a channel switch may open.
+type Place = Pick<RouteLocationNormalized, 'params' | 'meta' | 'fullPath'>;
+
 const variantMark = 'u:';
 const viewerChannelParam = 'channel';
 const viewerPage = 'viewer-me';
 const forbiddenPageName = forbiddenRoute.name;
 
 // The channel login the address names: /app/u/:channelName or a viewer page under /me/:channel.
-function namedChannel(to: RouteLocationNormalized): string | undefined {
+function namedChannel(to: Place): string | undefined {
   const manage = to.params[channelParam];
   const viewer = to.params[viewerChannelParam];
 
@@ -40,7 +43,7 @@ function namedChannel(to: RouteLocationNormalized): string | undefined {
 
 // The channel the target page is for: the one named in the address, else the one being managed.
 // Null when the channel is not set up in this bot, so no access can be read for it.
-export async function targetChannelId(to: RouteLocationNormalized): Promise<string | null> {
+export async function targetChannelId(to: Place): Promise<string | null> {
   const [mine, moderated] = await Promise.all([
     ensureQuery(myChannelsQuery),
     ensureQuery(moderatedChannelsQuery),
@@ -66,7 +69,7 @@ function opensFor(router: Router, held: ReadonlySet<string>, location: RouteLoca
 // The first page the person may open, in the channel the refused page was for.
 function firstOpenPage(
   router: Router,
-  to: RouteLocationNormalized,
+  to: Place,
   held: ReadonlySet<string>,
 ) {
   const named = to.params[channelParam];
@@ -104,7 +107,7 @@ function firstOpenPage(
 // which its one button leads back to.
 function forbiddenPage(
   router: Router,
-  to: RouteLocationNormalized,
+  to: Place,
   held: ReadonlySet<string>,
 ) {
   const open = firstOpenPage(router, to, held);
@@ -124,7 +127,7 @@ function forbiddenPage(
 // The keys the person holds in the target channel, when the page's action is not among them. Null means the
 // page opens: it names no action, or the person holds it, or the channel or access cannot be read (the server
 // still refuses every call the page makes).
-async function keysLacking(to: RouteLocationNormalized): Promise<ReadonlySet<string> | null> {
+async function keysLacking(to: Place): Promise<ReadonlySet<string> | null> {
   const action = to.meta.action;
 
   if (action === undefined)

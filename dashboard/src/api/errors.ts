@@ -334,6 +334,8 @@ export const apiOperations = {
   'sound clip blast radius': 'widgets',
   'media files': 'widgets',
   'upload media file': 'widgets',
+  'delete media file': 'widgets',
+  'media file blast radius': 'widgets',
   'custom event feeds': 'settings',
   'custom event feed presets': 'settings',
   'save custom event feed': 'settings',

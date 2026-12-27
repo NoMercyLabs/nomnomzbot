@@ -14,7 +14,6 @@ using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Identity.Enums;

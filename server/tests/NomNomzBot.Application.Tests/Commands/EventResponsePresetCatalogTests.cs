@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using FluentAssertions;
 using NomNomzBot.Application.Commands.Services;
 
 namespace NomNomzBot.Application.Tests.Commands;
