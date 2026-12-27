@@ -53,6 +53,11 @@ The returned values are typed from the form, so `settings.fadeOutSeconds` is a n
 | `field.number(null)` | A number box that starts empty. | A number, or nothing while it is empty. |
 | `field.text('Hello')` | A text box. | A text. |
 | `field.color('#ff2d6f')` | A color picker. | The color as a text. |
+| `field.time('20:30')` | A box for a time of the day. | The time as a text, such as `20:30`. |
+| `field.date('2026-12-31')` | A box for a date. | The date as a text, such as `2026-12-31`. |
+| `field.dateTime('')` | A box for a date and a time, on the clock of the streamer's device. | The moment as ISO text, ready for `new Date(...)`. |
+| `field.timeZone('Europe/Amsterdam')` | A list of time zones. | The time zone as a text, such as `Europe/Amsterdam`. |
+| `field.duration(90)` | A box for a length in minutes and seconds, so 90 shows as `1:30`. | The length in seconds, as a number. |
 | `field.select('dark', ['dark', 'light'])` | One choice out of a list. | The chosen value. |
 | `field.select('dark', { dark: 'Dark', light: 'Light' })` | One choice, shown with your own words for each value. | The chosen value. |
 | `field.multiselect(['a'], ['a', 'b'])` | Any number of choices; the choices may also be an object of value and words. | A list of the chosen values. |
@@ -60,6 +65,8 @@ The returned values are typed from the form, so `settings.fadeOutSeconds` is a n
 | `field.group({ fadeIn: 500 })` | A group of settings under one name, closed until opened when it holds only plain values. | An object with the values inside. |
 | `field.pick('reward')` | A picker for something the channel has, empty until the streamer picks. | The id of the pick as a text, or an empty text. |
 | `field.json({})` | An object edited key by key, or a list of texts edited row by row. | The value. |
+
+A time, a date, a date with a time and a time zone may start as `''`, which means nothing is chosen, so check for an empty text before you use the value.
 
 With a list of choices, the bot makes the words from the values, so `dark` shows as "Dark".
 With an object of choices, the key is the value your code reads and the text is what the streamer sees.
@@ -104,11 +111,14 @@ Every `field` call takes the options as its last argument, after the value and, 
 | `min`, `max` | The lowest and highest number allowed. A number typed outside them is moved to the nearest limit. |
 | `step` | How far one press on the arrows of the number box moves it. |
 
+`field.duration` takes `min` and `max` too, both in seconds.
+A length typed outside them is not saved.
+
 The `{ default: ... }` form takes these options too, with `min`, `max` and `step` on a number, plus three of its own.
 
 | Option | What it does |
 | --- | --- |
-| `type` | `type: 'color'` turns a text into a color picker. `{ default: null, type: 'number' }` is a number that starts empty. |
+| `type` | `type: 'color'` turns a text into a color picker, and `'time'`, `'date'`, `'datetime'` and `'timezone'` turn it into the field of that kind. `type: 'duration'` turns a number of seconds into a length. `{ default: null, type: 'number' }` is a number that starts empty. |
 | `options` | Gives a text its choices, which makes it a select. On a list of texts it makes a multiselect. |
 | `pick` | Makes a picker of that kind, as in `{ default: '', pick: 'reward' }`. |
 
