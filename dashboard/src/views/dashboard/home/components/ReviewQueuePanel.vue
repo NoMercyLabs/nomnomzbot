@@ -90,6 +90,7 @@ function allow(item: ReviewQueueItem): void {
       live ? t('dashboard.home.queue.emptyLive') : t('dashboard.home.queue.emptyOffline')
     "
     :error-text="t('dashboard.home.queue.error')"
+    :error="queueQuery.error.value"
     @retry="queueQuery.refetch()"
   >
     <template #actions>

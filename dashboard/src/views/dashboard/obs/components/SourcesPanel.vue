@@ -94,6 +94,7 @@ const state = computed<PanelState>(() => {
     :state="state"
     :empty-text="scene === null ? $t('dashboard.obs.sourceItems.offline') : $t('dashboard.obs.sourceItems.empty')"
     :error-text="$t('dashboard.obs.sourceItems.loadError')"
+    :error="items.error.value"
     @retry="items.refetch()"
   >
     <div class="px-1 py-0.5">

@@ -126,6 +126,7 @@ function cancelRunning(): void {
       :state="activeState"
       :empty-text="t('dashboard.games.active.empty')"
       :error-text="t('dashboard.games.active.error')"
+      :error="active.error.value"
       @retry="active.refetch()"
     >
       <div v-if="runningGame" data-active-game class="flex flex-wrap items-center gap-3">
@@ -149,6 +150,7 @@ function cancelRunning(): void {
       :state="catalogState"
       :empty-text="t('dashboard.games.catalog.empty')"
       :error-text="t('dashboard.games.catalog.error')"
+      :error="catalog.error.value"
       @retry="catalog.refetch()"
     >
       <ul class="divide-y">
@@ -184,6 +186,7 @@ function cancelRunning(): void {
       :state="historyState"
       :empty-text="t('dashboard.games.history.empty')"
       :error-text="t('dashboard.games.history.error')"
+      :error="history.error.value"
       @retry="history.refetch()"
     >
       <ul class="divide-y">

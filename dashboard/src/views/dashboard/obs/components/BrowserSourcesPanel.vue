@@ -23,7 +23,11 @@ import { overlayHealth } from '@/views/dashboard/overlays/components/overlayHeal
 
 import { sourceReasonKey } from '../obsHealth';
 
-const props = defineProps<{ widgets: readonly Widget[] | undefined; panelState: PanelState }>();
+const props = defineProps<{
+  widgets: readonly Widget[] | undefined;
+  panelState: PanelState;
+  error?: Error | null;
+}>();
 
 defineEmits<{ retry: [] }>();
 
@@ -47,6 +51,7 @@ const state = computed<PanelState>(() =>
     :state="state"
     :empty-text="$t('dashboard.obs.sources.empty')"
     :error-text="$t('dashboard.obs.sources.loadError')"
+    :error="error"
     @retry="$emit('retry')"
   >
     <div class="px-1 py-0.5">

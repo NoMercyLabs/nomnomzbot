@@ -38,6 +38,7 @@ import ObsLegacyAddressNotice from './ObsLegacyAddressNotice.vue';
 const props = defineProps<{
   overlays: readonly RequiredOverlay[] | undefined;
   panelState: PanelState;
+  error?: Error | null;
 }>();
 
 defineEmits<{ retry: [] }>();
@@ -111,6 +112,7 @@ const legacyDeadline = useObsLegacyAddressDeadline();
     :state="panelState"
     :empty-text="$t('dashboard.obs.required.empty')"
     :error-text="$t('dashboard.obs.required.loadError')"
+    :error="error"
     @retry="$emit('retry')"
   >
     <div class="px-1 py-0.5">

@@ -78,6 +78,7 @@ function flip(config: GameConfig): void {
     :number-of="(config) => Number(config.maxBet ?? Number.MAX_VALUE)"
     :action-error="actionError"
     :is-off="(config) => !config.isEnabled && can('economy:games:write')"
+    :error="configs.error.value"
     @retry="configs.refetch()"
   >
     <template #trailing="{ row }">

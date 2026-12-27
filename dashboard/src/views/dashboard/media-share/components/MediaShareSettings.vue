@@ -115,6 +115,7 @@ function setNumber(key: (typeof numbers)[number], value: string | number): void 
     :title="$t('dashboard.mediaShare.config.title')"
     :state="state"
     :error-text="$t('dashboard.mediaShare.config.error')"
+    :error="query.error.value"
     @retry="query.refetch()"
   >
     <div v-if="draft" data-media-share-settings class="flex flex-col gap-3">

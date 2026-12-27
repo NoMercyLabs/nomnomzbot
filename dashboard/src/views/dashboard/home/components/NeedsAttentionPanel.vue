@@ -54,6 +54,7 @@ const attention = computed(() =>
     :state="attentionState"
     :empty-text="t('dashboard.home.attention.empty')"
     :error-text="t('dashboard.home.attention.error')"
+    :error="attentionQuery.error.value"
     @retry="attentionQuery.refetch()"
   >
     <RowGroup>

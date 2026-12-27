@@ -268,6 +268,7 @@ function retry(): void {
               :stream-timer="clocks.stream.value"
               :record-timer="clocks.record.value"
               :panel-state="outputsPanel"
+              :error="state.error.value"
               :offline="!enabled"
               @retry="retry"
             />
@@ -275,6 +276,7 @@ function retry(): void {
               class="[grid-area:scenes] @min-[48rem]:contain-[size]"
               :scenes="scenes.data.value"
               :panel-state="scenesPanel"
+              :error="scenes.error.value"
               :offline="!enabled"
               @retry="retry"
             />
@@ -301,11 +303,13 @@ function retry(): void {
         <RequiredOverlaysPanel
           :overlays="required.data.value"
           :panel-state="requiredPanel"
+          :error="required.error.value"
           @retry="required.refetch()"
         />
         <BrowserSourcesPanel
           :widgets="ownSources"
           :panel-state="sourcesPanel"
+          :error="widgets.error.value"
           @retry="widgets.refetch()"
         />
       </div>

@@ -167,6 +167,7 @@ function setStoppingOpen(open: boolean): void {
     :state="state"
     :empty-text="offline ? $t('dashboard.obs.hotkeys.offline') : $t('dashboard.obs.hotkeys.empty')"
     :error-text="$t('dashboard.obs.hotkeys.loadError')"
+    :error="hotkeys.error.value"
     @retry="hotkeys.refetch()"
   >
     <div class="flex flex-col gap-3">

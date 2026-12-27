@@ -133,6 +133,7 @@ function decibels(value: number): string {
     :state="panel"
     :empty-text="$t(emptyText)"
     :error-text="$t('dashboard.obs.audio.loadError')"
+    :error="inputs.error.value"
     @retry="inputs.refetch()"
   >
     <!-- Name on its own line, the slider full width beneath: a narrow panel never squeezes the name. -->

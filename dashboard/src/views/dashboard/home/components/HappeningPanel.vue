@@ -54,6 +54,7 @@ const allEventsRoute = computed<string | null>(() =>
     :state="activityState"
     :empty-text="t('dashboard.home.activity.empty')"
     :error-text="t('dashboard.home.activity.error')"
+    :error="activityQuery.error.value"
     @retry="activityQuery.refetch()"
   >
     <template v-if="allEventsRoute" #actions>

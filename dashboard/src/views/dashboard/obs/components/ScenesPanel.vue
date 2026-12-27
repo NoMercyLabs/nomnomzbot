@@ -23,6 +23,7 @@ import { toastObsError } from '../obsToast';
 const props = defineProps<{
   scenes: readonly ObsScene[] | undefined;
   panelState: PanelState;
+  error?: Error | null;
   // OBS is off or did not answer: the panel says so instead of an empty list.
   offline: boolean;
 }>();
@@ -52,6 +53,7 @@ const state = computed<PanelState>(() => {
     :state="state"
     :empty-text="offline ? $t('dashboard.obs.scenes.offline') : $t('dashboard.obs.scenes.empty')"
     :error-text="$t('dashboard.obs.scenes.loadError')"
+    :error="error"
     @retry="$emit('retry')"
   >
     <div class="px-1 py-0.5">

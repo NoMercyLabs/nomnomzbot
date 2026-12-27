@@ -69,6 +69,7 @@ function removePool(row: CodePool, close: () => void): void {
     :action-error="actionError"
     can-create
     @create="adding = true"
+    :error="pools.error.value"
     @retry="pools.refetch()"
   >
     <template #editor="{ row, close }">
