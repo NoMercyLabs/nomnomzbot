@@ -33,15 +33,18 @@ public sealed class DiscordNotificationRoleService : IDiscordNotificationRoleSer
     private readonly IDiscordBotGateway _gateway;
     private readonly IEventBus _eventBus;
     private readonly TimeProvider _timeProvider;
+    private readonly IDiscordInteractionVerifier _interactions;
 
     public DiscordNotificationRoleService(
         IApplicationDbContext db,
         IUnitOfWork unitOfWork,
         IDiscordBotGateway gateway,
         IEventBus eventBus,
-        TimeProvider timeProvider
+        TimeProvider timeProvider,
+        IDiscordInteractionVerifier interactions
     )
     {
+        _interactions = interactions;
         _db = db;
         _unitOfWork = unitOfWork;
         _gateway = gateway;
@@ -205,6 +208,14 @@ public sealed class DiscordNotificationRoleService : IDiscordNotificationRoleSer
         DiscordNotificationRole? role = await FindAsync(broadcasterId, roleId, ct);
         if (role is null)
             return Errors.NotFound<DiscordNotificationRoleDto>("Discord role", roleId.ToString());
+
+        // Without the key the bot refuses every click, so a posted button would be dead.
+        if (!_interactions.IsConfigured)
+            return Result.Failure<DiscordNotificationRoleDto>(
+                "This server has no Discord public key, so a button cannot work. Set Discord:PublicKey "
+                    + "(or DISCORD_PUBLIC_KEY) to the public key from the Discord Developer Portal.",
+                "DISCORD_PUBLIC_KEY_NOT_CONFIGURED"
+            );
 
         string roleLabel = role.RoleName is null ? ButtonLabel : $"Notify me — {role.RoleName}";
         Result<string> posted = await _gateway.PostButtonMessageAsync(

@@ -65,6 +65,7 @@
     "noticeAlreadyClosed": "Iemand op het kanaal heeft dit bericht al gesloten, dus het kan niet meer worden teruggenomen.",
     "lastPlatform": "Dit is je enige platform. Koppel eerst een ander platform voordat je dit ontkoppelt.",
     "obsUnavailable": "OBS gaf geen antwoord. Controleer de verbinding.",
+    "discordNoPublicKey": "Een knop kan nog niet werken. Wie deze bot beheert moet de publieke sleutel van Discord toevoegen.",
     "notFound": "Dit is niet gevonden.",
     "forbidden": "Je hebt hier geen recht voor.",
     "rateLimited": "Te veel pogingen. Wacht even.",
@@ -394,7 +395,8 @@
         "blast_radius_category_outbound_webhook_endpoints": "uitgaande webhooks",
         "blast_radius_category_custom_data_sources": "feeds",
         "blast_radius_category_discord_notification_rules": "Discord-meldingen",
-        "blast_radius_category_discord_role_buttons": "Discord-rolknoppen"
+        "blast_radius_category_discord_role_buttons": "Discord-rolknoppen",
+        "blast_radius_category_discord_live_roles": "Discord-liverollen"
       }
     }
   },

@@ -68,6 +68,7 @@ public static class BlastRadiusCategoryKeys
     public const string DiscordNotificationRules =
         "blast_radius_category_discord_notification_rules";
     public const string DiscordRoleButtons = "blast_radius_category_discord_role_buttons";
+    public const string DiscordLiveRoles = "blast_radius_category_discord_live_roles";
     public const string Pipelines = "blast_radius_category_pipelines";
     public const string Commands = "blast_radius_category_commands";
     public const string Widgets = "blast_radius_category_widgets";

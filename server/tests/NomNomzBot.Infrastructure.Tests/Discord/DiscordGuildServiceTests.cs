@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
@@ -359,7 +360,8 @@ public sealed class DiscordGuildServiceTests
         DiscordTestDbContext db,
         RecordingVault vault,
         RecordingEventBus bus,
-        RecordingProviderRevocation? providerRevocation = null
+        RecordingProviderRevocation? providerRevocation = null,
+        RecordingGateway? gateway = null
     ) =>
         new(
             db,
@@ -368,8 +370,80 @@ public sealed class DiscordGuildServiceTests
             bus,
             Clock,
             new PipelineStepReferenceScanner(db),
-            providerRevocation ?? new RecordingProviderRevocation()
+            providerRevocation ?? new RecordingProviderRevocation(),
+            gateway ?? new RecordingGateway(),
+            NullLogger<DiscordGuildService>.Instance
         );
+
+    // A second server replaces the first: the page shows one server, so the older one may not keep posting.
+    [Fact]
+    public async Task UpsertFromOAuthAsync_ForAnotherServer_RemovesTheOldLink_AndTakesBackTheLiveRole()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        Guid oldConnectionId = await SeedConnectionAsync(
+            database,
+            channel,
+            serverConsent: "approved",
+            streamerEnabled: true,
+            guildId: "guild-old"
+        );
+        await SeedVaultConnectionAsync(database, channel, "guild-old");
+        await using (DiscordTestDbContext db = database.NewContext())
+        {
+            db.DiscordLiveRoleConfigs.Add(
+                new()
+                {
+                    Id = Guid.CreateVersion7(),
+                    BroadcasterId = channel,
+                    GuildConnectionId = oldConnectionId,
+                    RoleId = "role-live",
+                    DiscordMemberId = "member-owner",
+                    IsCurrentlyApplied = true,
+                }
+            );
+            await db.SaveChangesAsync();
+        }
+        RecordingVault vault = new();
+        RecordingGateway gateway = new();
+        RecordingProviderRevocation providerRevocation = new(vault);
+
+        await using (DiscordTestDbContext db = database.NewContext())
+        {
+            Result<DiscordGuildConnectionDto> result = await NewService(
+                    db,
+                    vault,
+                    new RecordingEventBus(),
+                    providerRevocation,
+                    gateway
+                )
+                .UpsertFromOAuthAsync(
+                    channel,
+                    new(
+                        "guild-new",
+                        "New Server",
+                        "new-access-token",
+                        "new-refresh-token",
+                        Clock.GetUtcNow().UtcDateTime.AddDays(7),
+                        ["bot", "guilds"],
+                        "installer-discord-id"
+                    )
+                );
+            result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        }
+
+        await using (DiscordTestDbContext db = database.NewContext())
+        {
+            (await db.DiscordGuildConnections.Select(c => c.GuildId).ToListAsync())
+                .Should()
+                .Equal("guild-new");
+            (await db.DiscordLiveRoleConfigs.ToListAsync()).Should().BeEmpty();
+        }
+        gateway.RoleRemoves.Should().Equal(("guild-old", "member-owner", "role-live"));
+        vault.RevokedReasons.Should().ContainSingle();
+        // Revoking at Discord would end the grant the new server just gave.
+        providerRevocation.Calls.Should().BeEmpty();
+    }
 
     // The live role goes to the streamer's own Discord account, found through the Twitch account Discord itself has
     // linked to it: the installer counts as the streamer only when one of their linked Twitch ids is the channel's.

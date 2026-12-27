@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Discord;
 
 namespace NomNomzBot.Infrastructure.Integrations;
 
@@ -76,7 +77,7 @@ public sealed class IntegrationBlastRadiusService : IIntegrationBlastRadiusServi
     {
         ["spotify"] = MusicActionTypes,
         ["youtube"] = MusicActionTypes,
-        ["discord"] = ["send_discord_notification"],
+        ["discord"] = DiscordPostingActionTypes.All,
         ["obs"] =
         [
             "obs_add_browser_source",

@@ -105,6 +105,23 @@ public sealed class DiscordNotificationRoleServiceTests
     }
 
     [Fact]
+    public async Task PostOptInButtonAsync_WithoutThePublicKey_PostsNothing()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        Guid connectionId = await SeedConnectionAsync(database, channel);
+        Guid roleId = await SeedRoleAsync(database, channel, connectionId, "discord-role-9");
+        RecordingGateway gateway = new();
+
+        await using DiscordTestDbContext db = database.NewContext();
+        Result result = await NewService(db, gateway, hasPublicKey: false)
+            .PostOptInButtonAsync(channel, roleId, "chan-1");
+
+        result.ErrorCode.Should().Be("DISCORD_PUBLIC_KEY_NOT_CONFIGURED");
+        gateway.Buttons.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task OptOutMemberAsync_RemovesRoleViaGateway_AndPublishesOptedOut()
     {
         using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
@@ -186,8 +203,17 @@ public sealed class DiscordNotificationRoleServiceTests
     private static DiscordNotificationRoleService NewService(
         DiscordTestDbContext db,
         RecordingGateway gateway,
-        RecordingEventBus? bus = null
-    ) => new(db, new DiscordTestUnitOfWork(db), gateway, bus ?? new RecordingEventBus(), Clock);
+        RecordingEventBus? bus = null,
+        bool hasPublicKey = true
+    ) =>
+        new(
+            db,
+            new DiscordTestUnitOfWork(db),
+            gateway,
+            bus ?? new RecordingEventBus(),
+            Clock,
+            new StubInteractionVerifier(hasPublicKey)
+        );
 
     private static async Task<Guid> SeedChannelAsync(DiscordSqliteTestDatabase database)
     {

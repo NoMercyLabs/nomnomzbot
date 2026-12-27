@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
@@ -453,7 +454,9 @@ public sealed class DiscordNotificationDispatcherTests
             new RecordingEventBus(),
             Clock,
             new PipelineStepReferenceScanner(db),
-            new RecordingProviderRevocation()
+            new RecordingProviderRevocation(),
+            new RecordingGateway(),
+            NullLogger<DiscordGuildService>.Instance
         );
         return new(
             db,

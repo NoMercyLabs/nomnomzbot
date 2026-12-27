@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
@@ -59,7 +60,9 @@ public sealed class DiscordTemplateEngineUnificationTests
             new RecordingEventBus(),
             Clock,
             new PipelineStepReferenceScanner(db),
-            new RecordingProviderRevocation()
+            new RecordingProviderRevocation(),
+            gateway,
+            NullLogger<DiscordGuildService>.Instance
         );
         DiscordNotificationDispatcher dispatcher = new(
             db,
@@ -150,7 +153,9 @@ public sealed class DiscordTemplateEngineUnificationTests
                 new RecordingEventBus(),
                 Clock,
                 new PipelineStepReferenceScanner(db),
-                new RecordingProviderRevocation()
+                new RecordingProviderRevocation(),
+                gateway,
+                NullLogger<DiscordGuildService>.Instance
             );
             DiscordNotificationDispatcher dispatcher = new(
                 db,

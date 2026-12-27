@@ -149,6 +149,16 @@ internal sealed class RecordingProviderRevocation(RecordingVault? vault = null)
     }
 }
 
+/// <summary>An interaction verifier that only says whether the public key is set.</summary>
+internal sealed class StubInteractionVerifier(bool isConfigured = true)
+    : IDiscordInteractionVerifier
+{
+    public bool IsConfigured => isConfigured;
+
+    public bool Verify(string? signatureHex, string? timestamp, ReadOnlySpan<byte> body) =>
+        isConfigured;
+}
+
 /// <summary>
 /// A recording <see cref="IDiscordBotGateway"/>: records every post / role change and replays a scripted
 /// outcome, so dispatcher/role tests can assert WHAT was posted and to WHICH channel without a live Discord.

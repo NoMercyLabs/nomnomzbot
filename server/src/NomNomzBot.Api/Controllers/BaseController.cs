@@ -400,6 +400,7 @@ public abstract class BaseController : ControllerBase
             or "DISCORD_ERROR"
             or "DISCORD_TRANSPORT"
             or "DISCORD_BOT_TOKEN_NOT_CONFIGURED"
+            or "DISCORD_PUBLIC_KEY_NOT_CONFIGURED"
             or "PROVIDER_UNAVAILABLE"
             or "PROVIDER_NOT_CONFIGURED"
             or "PROVIDER_NOT_CONNECTED"

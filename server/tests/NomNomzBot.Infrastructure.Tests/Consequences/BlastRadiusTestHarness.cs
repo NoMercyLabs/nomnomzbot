@@ -210,6 +210,12 @@ internal sealed class BlastRadiusTestDbContext : DbContext, IApplicationDbContex
             b.Ignore(r => r.Channel);
             b.Ignore(r => r.GuildConnection);
         });
+        modelBuilder.Entity<DiscordLiveRoleConfig>(b =>
+        {
+            b.HasKey(c => c.Id);
+            b.Ignore(c => c.Channel);
+            b.Ignore(c => c.GuildConnection);
+        });
 
         modelBuilder.Entity<IntegrationConnection>(b =>
         {
@@ -259,6 +265,7 @@ internal sealed class BlastRadiusTestDbContext : DbContext, IApplicationDbContex
         modelBuilder.ApplySoftDeleteFilter<DiscordGuildConnection>();
         modelBuilder.ApplySoftDeleteFilter<DiscordNotificationConfig>();
         modelBuilder.ApplySoftDeleteFilter<DiscordNotificationRole>();
+        modelBuilder.ApplySoftDeleteFilter<DiscordLiveRoleConfig>();
         modelBuilder.ApplySoftDeleteFilter<SupporterConnection>();
         modelBuilder.ApplySoftDeleteFilter<IntegrationConnection>();
     }
@@ -303,6 +310,7 @@ internal sealed class BlastRadiusTestDbContext : DbContext, IApplicationDbContex
         typeof(DiscordGuildConnection),
         typeof(DiscordNotificationConfig),
         typeof(DiscordNotificationRole),
+        typeof(DiscordLiveRoleConfig),
         typeof(IntegrationConnection),
         typeof(Service),
     ];
@@ -468,7 +476,7 @@ internal sealed class BlastRadiusTestDbContext : DbContext, IApplicationDbContex
     public DbSet<DiscordMemberOptIn> DiscordMemberOptIns => throw new NotSupportedException();
     public DbSet<DiscordNotificationDispatch> DiscordNotificationDispatches =>
         throw new NotSupportedException();
-    public DbSet<DiscordLiveRoleConfig> DiscordLiveRoleConfigs => throw new NotSupportedException();
+    public DbSet<DiscordLiveRoleConfig> DiscordLiveRoleConfigs => Set<DiscordLiveRoleConfig>();
     public DbSet<ChannelSubscription> ChannelSubscriptions => throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Vts.Entities.VtsConnection> VtsConnections =>
         Set<NomNomzBot.Domain.Vts.Entities.VtsConnection>();
