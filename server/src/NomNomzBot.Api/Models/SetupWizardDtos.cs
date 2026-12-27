@@ -71,7 +71,6 @@ public static class SetupWizard
         bool hasTwitchSecret,
         bool hasTwitchDecision,
         bool hasPlatformBot,
-        bool hasSpotify,
         bool hasDiscord,
         bool hasYouTube,
         string baseUrl
@@ -155,31 +154,6 @@ public static class SetupWizard
                     "/api/v1/system/setup/bot/status"
                 ),
                 Fields: []
-            ),
-            new(
-                "spotify",
-                "Spotify (optional)",
-                "Connect a Spotify app to enable song requests.",
-                Required: false,
-                Complete: hasSpotify,
-                Status: hasSpotify ? "configured" : "not_configured",
-                Instructions:
-                [
-                    "Create an app at https://developer.spotify.com/dashboard.",
-                    $"Add the Redirect URI: {root}/api/v1/integrations/spotify/callback",
-                    "Copy the Client ID and Client Secret.",
-                ],
-                Action: new(
-                    "save_credentials",
-                    "PUT",
-                    "/api/v1/system/setup/credentials/spotify",
-                    null
-                ),
-                Fields:
-                [
-                    new("clientId", "Client ID", "text", true, null),
-                    new("clientSecret", "Client Secret", "password", true, null),
-                ]
             ),
             new(
                 "discord",

@@ -35,13 +35,13 @@ const addresses: Record<string, string[]> = {
   treatstream: [`${bot}/integrations/treatstream/callback`],
 };
 
-function guide(provider: string): VueWrapper {
+function guide(provider: string, address: string = bot): VueWrapper {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
 
   queryClient.setQueryData(setupWizardKey, {
-    steps: [{ instructions: [`Set it to exactly: ${bot}/auth/twitch/callback`] }],
+    steps: [{ instructions: [`Set it to exactly: ${address}/auth/twitch/callback`] }],
   });
 
   return mount(AppGuide, {
@@ -77,6 +77,13 @@ describe('AppGuide', () => {
       'user:read, chat:write, channel:read, channel:write, moderation:ban, ' +
       'moderation:chat_message:manage and events:subscribe',
     );
+  });
+
+  it('gives Spotify the loopback address for a bot on localhost', () => {
+    const wrapper = guide('spotify', 'http://localhost:5080/api/v1');
+
+    expect(wrapper.get('code').text())
+      .toBe('http://127.0.0.1:5080/api/v1/integrations/spotify/callback');
   });
 
   it('copies the redirect address', async () => {

@@ -17,7 +17,7 @@ import ArrowUpRight from '~icons/nnz/arrow-up-right';
 import ChevronDown from '~icons/nnz/chevron-down';
 
 import { setupWizardQuery } from '@/api/setup';
-import { appGuideOf, botOriginOf } from '@/components/layout/appGuides';
+import { appGuideOf, botOriginOf, redirectOriginOf } from '@/components/layout/appGuides';
 import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
@@ -34,7 +34,8 @@ const props = defineProps<{
 const shown = ref(!props.saved);
 const steps = computed(() => appGuideOf(props.provider, props.admin));
 const wizard = useQuery(setupWizardQuery);
-const origin = computed(() => botOriginOf(wizard.data.value?.steps ?? []));
+const botOrigin = computed(() => botOriginOf(wizard.data.value?.steps ?? []));
+const origin = computed(() => redirectOriginOf(props.provider, botOrigin.value));
 </script>
 
 <template>

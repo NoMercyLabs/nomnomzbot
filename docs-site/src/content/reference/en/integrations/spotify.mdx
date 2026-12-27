@@ -15,7 +15,7 @@ Before you start, check that:
 - You can sign in to the Spotify account that plays your music on stream.
 - That account has Spotify Premium. Spotify asks for it to make an app, and to let the bot play, pause, skip or queue songs.
 - You are an **Editor** or the **Broadcaster** on the channel.
-- The dashboard's address in your browser starts with `https://`. If you open it on `localhost`, [switch to `127.0.0.1` first](#connect-a-bot-on-your-own-computer), because Spotify refuses `localhost`.
+- The dashboard's address in your browser starts with `https://`, or the bot runs [on your own computer](#connect-a-bot-on-your-own-computer).
 
 ## Choose the app, then connect your account
 
@@ -145,16 +145,11 @@ Spotify describes the current limits on its [access tiers page](https://develope
 ## Connect a bot on your own computer
 
 Spotify refuses a redirect address on `localhost`, but it accepts `http://127.0.0.1` with a port, which reaches the same computer.
-The dialog builds its address from the one you open the dashboard on, so switch before you copy it:
+The bot does this for you.
+When you open the dashboard on `localhost`, the address in the dialog starts with `http://127.0.0.1` and keeps the port.
+Copy it as it is, on the computer that runs the bot, and [set up Spotify](#choose-the-app-then-connect-your-account) as usual.
 
-1. On the computer that runs the bot, open the dashboard with `127.0.0.1` in place of `localhost`, and keep the port.
-   For example, `http://localhost:5080` becomes `http://127.0.0.1:5080`.
-2. Your browser treats this as a new site, so sign in again.
-   Use [a code](/reference/getting-started/sign-in#sign-in-with-a-code), because the sign-in buttons need the address you registered with the platform.
-3. [Set up Spotify](#choose-the-app-then-connect-your-account) from there. The address in the dialog now starts with `http://127.0.0.1`.
-
-Once Spotify is connected, you can open the dashboard on `localhost` again.
-Go back to `127.0.0.1` whenever you reconnect.
+If Spotify opened in the dashboard tab, open the dashboard on `localhost` again after you sign in.
 
 ## Spotify audio in an OBS browser source
 
@@ -192,8 +187,6 @@ Look at the start of the address in the dialog.
 If it starts with `https://` or `http://127.0.0.1`, your Spotify app has a different address saved.
 Copy the address from the dialog again.
 Then open the **Settings** of your app on Spotify's developer page and paste it into **Redirect URIs**.
-
-If it starts with `http://localhost`, Spotify never accepts it. [Open the dashboard on `127.0.0.1`](#connect-a-bot-on-your-own-computer), then paste the new address.
 
 Any other `http://` address, such as `http://192.168.1.20:5080`, is refused too.
 Set up an `https` address for the bot, as [If you open the bot from another computer](/reference/self-hosting/install-with-docker#if-you-open-the-bot-from-another-computer) explains.

@@ -28,6 +28,10 @@ public interface ISpotifyRateLimitCooldowns
 
     bool TryGetCooldown(Guid broadcasterId, DateTimeOffset now, out SpotifyCooldown cooldown);
 
+    /// <summary>Ends the channel's pause, also the copy saved for a restart. Spotify's pause belongs to
+    /// the app that was refused, so a channel that brings another app starts clean.</summary>
+    Task ClearAsync(Guid broadcasterId, CancellationToken cancellationToken);
+
     /// <summary>Loads a cooldown saved before a restart, once per channel per process.</summary>
     Task RestoreAsync(Guid broadcasterId, DateTimeOffset now, CancellationToken cancellationToken);
 
@@ -82,6 +86,14 @@ public sealed class SpotifyRateLimitCooldowns(
                 new SpotifyCooldown(now, until),
                 until - now
             );
+    }
+
+    public async Task ClearAsync(Guid broadcasterId, CancellationToken cancellationToken)
+    {
+        if (cache is not null)
+            await cache.RemoveAsync(CacheKey(broadcasterId), cancellationToken);
+        if (_cooldowns.TryRemove(broadcasterId, out _))
+            inbox.NotifyChanged(broadcasterId);
     }
 
     public async Task RestoreAsync(

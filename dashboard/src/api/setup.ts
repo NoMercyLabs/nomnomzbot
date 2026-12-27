@@ -54,11 +54,6 @@ const credentialSavers = {
         clientSecret: values.clientSecret ?? '',
       },
     }),
-  spotify: (values: CredentialValues) =>
-    client.PUT('/api/v{version}/system/setup/credentials/spotify', {
-      params: version,
-      body: { clientId: values.clientId ?? '', clientSecret: values.clientSecret ?? '' },
-    }),
   discord: (values: CredentialValues) =>
     client.PUT('/api/v{version}/system/setup/credentials/discord', {
       params: version,

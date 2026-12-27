@@ -1,6 +1,6 @@
 ---
 title: First-run setup
-description: Finish the setup page of a new bot, with the Twitch app, the optional bot account and the optional Spotify, Discord and YouTube keys.
+description: Finish the setup page of a new bot, with the Twitch app, the optional bot account and the optional Discord and YouTube keys.
 ---
 
 A new self-hosted bot opens a setup page before anyone can sign in.
@@ -20,7 +20,8 @@ After that, only an admin of the bot can [change them](#change-the-keys-later).
 
 ## The steps
 
-The steps are in a row at the top: **Twitch app**, **Bot account**, **Spotify**, **Discord**, **YouTube** and **Finish setup**.
+The steps are in a row at the top: **Twitch app**, **Bot account**, **Discord**, **YouTube** and **Finish setup**.
+Spotify has no step here. Every channel needs its own Spotify app, which you [add in the dashboard](/reference/integrations/spotify#choose-the-app-then-connect-your-account) after you sign in.
 
 If you installed the bot with Docker, leave the **Use the shared NomNomzBot app** button on the first card alone.
 It finishes the step, but you cannot sign in afterward. [The shared NomNomzBot app](#the-shared-nom-nomz-bot-app) has the details.
@@ -28,9 +29,9 @@ It finishes the step, but you cannot sign in afterward. [The shared NomNomzBot a
 This is the shortest route, also for a small channel with only your friends in it:
 
 1. On the Twitch app step, register your own app and save its Client ID and secret, as in [1. Twitch app](#1-twitch-app). Then choose **Next**.
-2. Choose **Skip** on steps 2 to 5. The broadcaster account then speaks as the bot in chat.
+2. Choose **Skip** on steps 2 to 4. The broadcaster account then speaks as the bot in chat.
 3. On the last card, choose the **Finish setup** button.
-4. Sign in as the broadcaster, as in [6. Finish setup](#6-finish-setup).
+4. Sign in as the broadcaster, as in [5. Finish setup](#5-finish-setup).
 
 An optional step shows **Skip** until you save it, and **Next** after that. **Back** goes to the step before.
 
@@ -92,21 +93,15 @@ If the bot account is signed in to Twitch in another browser or profile:
 4. In the other browser, paste the link into the address bar, press Enter, and approve the chat permissions there.
 5. Go back to the setup tab. Within a few seconds, the card shows "Connected:" and the name of the account. Choose **Next**.
 
-## 3 to 5. Spotify, Discord and YouTube
+## 3 and 4. Discord and YouTube
 
-These three steps are optional.
+These two steps are optional.
 Each card lists the steps for that service. **Open this page** opens the right page there, and the card shows an address, with a copy button, to add to the app you make.
 Each card has two fields, **Client ID** and **Client Secret**, and **Save** turns on only when both are filled in.
 After **Save**, the button under the card reads **Next**, so choose **Next**.
 
 Saving stores the keys on the bot. It does not connect your account yet.
-After you sign in, connect each service as its own page explains: [Spotify](/reference/integrations/spotify), [Discord](/reference/integrations/discord) and [YouTube](/reference/integrations/youtube).
-
-### Spotify
-
-Choose **Skip** on this step.
-The card says it enables song requests, but the bot does not use Spotify keys saved here. Every channel needs its own Spotify app.
-After you sign in, add yours in the dashboard, as [Spotify](/reference/integrations/spotify#choose-the-app-then-connect-your-account) explains.
+After you sign in, connect each service as its own page explains: [Discord](/reference/integrations/discord) and [YouTube](/reference/integrations/youtube).
 
 ### Discord
 
@@ -138,7 +133,7 @@ The card has an **Open this page** button for each Google page in these steps.
 5. Choose **Save**.
 6. Open the Audience page and select Publish app. Without this, Google ends the connection after 7 days.
 
-## 6. Finish setup
+## 5. Finish setup
 
 The last card lists every step with **Done** or **Not set**. The Twitch app step must say **Done**.
 Leave the **Event feed** box alone. It checks that Twitch events such as follows, raids and subs reach the bot, and that needs a signed-in streamer.
@@ -304,7 +299,7 @@ They fold away once you save the step. Choose **Show the setup steps** to see th
 
 ::Troubleshooting
 
-**You see "Step 1 of 6" instead of the row of steps.**
+**You see "Step 1 of 5" instead of the row of steps.**
 The window is narrow, so it shows only the step you are on. Make it wider to see the whole row.
 
 ::
@@ -312,7 +307,7 @@ The window is narrow, so it shows only the step you are on. Make it wider to see
 ::Troubleshooting
 
 **The setup page says every feature is on, but Discord or your YouTube channel does not connect.**
-That line means you never pay to unlock a feature on your own server. Some features still need keys before they work: Discord and connecting a YouTube channel need [their keys](#3-to-5-spotify-discord-and-you-tube).
+That line means you never pay to unlock a feature on your own server. Some features still need keys before they work: Discord and connecting a YouTube channel need [their keys](#3-and-4-discord-and-you-tube).
 
 ::
 

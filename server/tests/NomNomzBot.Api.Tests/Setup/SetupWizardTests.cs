@@ -34,7 +34,6 @@ public sealed class SetupWizardTests
             false,
             false,
             false,
-            false,
             "https://bot.example"
         );
 
@@ -42,7 +41,7 @@ public sealed class SetupWizardTests
         wizard
             .Steps.Select(s => s.Key)
             .Should()
-            .Equal("twitch_app", "platform_bot", "spotify", "discord", "youtube");
+            .Equal("twitch_app", "platform_bot", "discord", "youtube");
         wizard.Steps.Where(s => s.Required).Select(s => s.Key).Should().Equal("twitch_app");
     }
 
@@ -50,7 +49,7 @@ public sealed class SetupWizardTests
     public void Bot_account_step_is_optional_so_the_broadcaster_account_can_act_as_the_bot()
     {
         SetupStepDto bot = SetupWizard
-            .Build(false, false, false, false, false, false, false, "https://bot.example")
+            .Build(false, false, false, false, false, false, "https://bot.example")
             .Steps.Single(s => s.Key == "platform_bot");
 
         bot.Required.Should().BeFalse();
@@ -63,7 +62,7 @@ public sealed class SetupWizardTests
     public void Twitch_step_carries_the_exact_redirect_uri_and_credential_fields()
     {
         SetupStepDto twitch = SetupWizard
-            .Build(false, false, false, false, false, false, false, "https://bot.example")
+            .Build(false, false, false, false, false, false, "https://bot.example")
             .Steps.First(s => s.Key == "twitch_app");
 
         twitch
@@ -109,7 +108,6 @@ public sealed class SetupWizardTests
                 hasTwitchSecret: false,
                 hasTwitchDecision: false,
                 hasPlatformBot: false,
-                hasSpotify: false,
                 hasDiscord: false,
                 hasYouTube: false,
                 "https://bot.example"
@@ -125,7 +123,6 @@ public sealed class SetupWizardTests
                 hasTwitchSecret: true,
                 hasTwitchDecision: false,
                 hasPlatformBot: false,
-                hasSpotify: false,
                 hasDiscord: false,
                 hasYouTube: false,
                 "https://bot.example"
@@ -136,7 +133,7 @@ public sealed class SetupWizardTests
 
         // No client id at all: still incomplete and missing.
         SetupStepDto twitchMissing = SetupWizard
-            .Build(false, false, false, false, false, false, false, "https://bot.example")
+            .Build(false, false, false, false, false, false, "https://bot.example")
             .Steps.First(s => s.Key == "twitch_app");
         twitchMissing.Complete.Should().BeFalse();
         twitchMissing.Status.Should().Be("missing");
@@ -152,7 +149,6 @@ public sealed class SetupWizardTests
                 hasTwitchSecret: false,
                 hasTwitchDecision: true,
                 hasPlatformBot: false,
-                hasSpotify: false,
                 hasDiscord: false,
                 hasYouTube: false,
                 "https://bot.example"
@@ -171,7 +167,6 @@ public sealed class SetupWizardTests
             hasTwitchSecret: false,
             hasTwitchDecision: false,
             hasPlatformBot: false,
-            hasSpotify: false,
             hasDiscord: false,
             hasYouTube: false,
             "https://bot.example"
@@ -192,7 +187,6 @@ public sealed class SetupWizardTests
             hasTwitchSecret: false,
             hasTwitchDecision: true,
             hasPlatformBot: false,
-            hasSpotify: false,
             hasDiscord: false,
             hasYouTube: false,
             "https://bot.example"
@@ -202,7 +196,6 @@ public sealed class SetupWizardTests
         wizard.Steps.Single(s => s.Key == "twitch_app").Complete.Should().BeTrue();
         wizard.Steps.Single(s => s.Key == "platform_bot").Complete.Should().BeFalse();
         wizard.Steps.Single(s => s.Key == "platform_bot").Status.Should().Be("disconnected");
-        wizard.Steps.Single(s => s.Key == "spotify").Complete.Should().BeFalse();
     }
 
     [Fact]
@@ -213,7 +206,6 @@ public sealed class SetupWizardTests
             hasTwitchSecret: false,
             hasTwitchDecision: false,
             hasPlatformBot: false,
-            hasSpotify: false,
             hasDiscord: false,
             hasYouTube: false,
             "https://bot.example"
@@ -226,7 +218,7 @@ public sealed class SetupWizardTests
     public void Build_normalizes_a_trailing_slash_in_the_base_url()
     {
         SetupStepDto twitch = SetupWizard
-            .Build(false, false, false, false, false, false, false, "https://bot.example/")
+            .Build(false, false, false, false, false, false, "https://bot.example/")
             .Steps.First(s => s.Key == "twitch_app");
 
         twitch.Instructions.Should().Contain(i => i.Contains("https://bot.example/api/v1/auth"));

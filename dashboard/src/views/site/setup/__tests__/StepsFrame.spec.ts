@@ -34,8 +34,8 @@ function mountFrame(current: number): VueWrapper {
           complete: false,
         },
         {
-          key: 'spotify',
-          title: 'Spotify',
+          key: 'discord',
+          title: 'Discord',
           complete: false,
         },
       ],
@@ -57,7 +57,7 @@ describe('the steps frame', () => {
     expect(entries.map((e) => e.text())).toEqual([
       expect.stringContaining('Twitch app'),
       expect.stringContaining('Bot account'),
-      expect.stringContaining('Spotify'),
+      expect.stringContaining('Discord'),
       expect.stringContaining('Finish setup'),
     ]);
 
@@ -134,11 +134,6 @@ describe('the steps frame', () => {
             complete: false,
           },
           {
-            key: 'spotify',
-            title: 'Spotify (optional)',
-            complete: false,
-          },
-          {
             key: 'discord',
             title: 'Discord (optional)',
             complete: false,
@@ -165,7 +160,6 @@ describe('the steps frame', () => {
     expect(labels.map((l) => l.text())).toEqual([
       'Twitch app',
       'Bot account',
-      'Spotify',
       'Discord',
       'YouTube',
       'Something the frame does not know',

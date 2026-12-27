@@ -18,12 +18,11 @@ import CredentialsStep from '../components/CredentialsStep.vue';
 import { rendererFor, stepRenderers } from '../components/setupSteps';
 import UnknownStep from '../components/UnknownStep.vue';
 
-const serverKeys = ['twitch_app', 'platform_bot', 'spotify', 'discord', 'youtube'];
+const serverKeys = ['twitch_app', 'platform_bot', 'discord', 'youtube'];
 
 describe('the setup step renderer registry', () => {
   it('gives every step key the server sends its own renderer', () => {
     expect(rendererFor('twitch_app')).toBe(CredentialsStep);
-    expect(rendererFor('spotify')).toBe(CredentialsStep);
     expect(rendererFor('discord')).toBe(CredentialsStep);
     expect(rendererFor('youtube')).toBe(CredentialsStep);
     expect(rendererFor('platform_bot')).toBe(BotAccountStep);

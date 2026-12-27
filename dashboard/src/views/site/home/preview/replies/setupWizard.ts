@@ -67,13 +67,6 @@ const steps = [
     status: 'ready_redirect',
   }),
   credentialStep({
-    key: 'spotify',
-    title: 'Spotify',
-    description: 'Connect a Spotify app to enable song requests.',
-    required: false,
-    status: 'configured',
-  }),
-  credentialStep({
     key: 'discord',
     title: 'Discord',
     description: 'Connect a Discord app to post in a server.',
