@@ -28,7 +28,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
-import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
+import { consequenceLines } from '@/views/dashboard/scripts/components/blastLines';
 
 import { changeOf, copyOf, formOfReward, problemOf, type RewardForm } from '../rewardForm';
 import RewardFields from './RewardFields.vue';
@@ -82,11 +82,8 @@ async function rename(title: string): Promise<void> {
 
 async function countConsequences(): Promise<string[]> {
   const radius = await fetchRewardBlastRadius(channelId.value as string, props.reward.id);
-  const lines = blastLines(radius, t, te);
 
-  return lines.length > 0
-    ? lines
-    : [t('dashboard.channelPoints.rewards.delete.nothing')];
+  return consequenceLines(radius, t, te, t('dashboard.channelPoints.rewards.delete.nothing'));
 }
 
 // The copy starts switched off, so it never goes live by surprise.

@@ -32,8 +32,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { errorText, fieldErrorLines } from '@/lib/errors';
-import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
+import { consequenceLines } from '@/views/dashboard/scripts/components/blastLines';
 
 import {
   draftFromForm,
@@ -92,10 +93,10 @@ async function rename(name: string): Promise<void> {
 async function renameConsequences(): Promise<string[]> {
   const radius = await fetchPickListRenameBlastRadius(props.list.id);
 
-  return blastLines(radius, t, te);
+  return consequenceLines(radius, t, te);
 }
 
-async function submit(): Promise<void> {
+async function submit(): Promise<boolean> {
   const named = { ...form.value, name: props.list.name } as const satisfies PickListForm;
   const problem = formProblem(named);
 
@@ -108,12 +109,21 @@ async function submit(): Promise<void> {
         item: maxItemLength,
       });
 
-  if (failure.value !== null) return;
+  if (failure.value !== null) return false;
+
+  const draft = draftFromForm(named);
+
+  // The saved copy trims the lines, so the form takes the same shape and counts as saved.
+  form.value = formFromPickList({ ...props.list, ...draft });
 
   try {
-    await save.mutateAsync({ existing: props.list, draft: draftFromForm(named) });
+    await save.mutateAsync({ existing: props.list, draft });
+
+    return true;
   } catch (error) {
     failure.value = [errorText(error, t), ...fieldErrorLines(error)].join(' ');
+
+    return false;
   }
 }
 
@@ -121,11 +131,12 @@ async function askDelete(): Promise<void> {
   failure.value = null;
 
   try {
-    const lines = blastLines(await fetchPickListBlastRadius(props.list.id), t, te);
-
-    consequences.value = lines.length > 0
-      ? lines
-      : [t('dashboard.picklists.delete.nothing')];
+    consequences.value = consequenceLines(
+      await fetchPickListBlastRadius(props.list.id),
+      t,
+      te,
+      t('dashboard.picklists.delete.nothing'),
+    );
 
     confirmOpen.value = true;
   } catch (error) {
@@ -138,8 +149,17 @@ function discard(): void {
   form.value = formFromPickList(props.list);
 }
 
+// Typed work makes another row, Escape, Back or another route ask: save, discard or stay.
+useUnsavedGuard({
+  dirty: () => writable.value && dirtyCount.value > 0,
+  save: submit,
+  discard,
+});
+
 function remove(): void {
   confirmOpen.value = false;
+  // A deleted list has no typed work left to ask about.
+  discard();
   emit('remove', props.list);
 }
 </script>

@@ -13,9 +13,10 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
+import { defineComponent, h, ref } from 'vue';
 
 import type { PickList } from '@/api/pickLists';
+import { provideUnsavedGuard, type UnsavedGuard } from '@/composables/useUnsavedGuard';
 import { i18n } from '@/i18n';
 import common from '@/i18n/locales/en.json';
 
@@ -137,6 +138,29 @@ describe('PickListEditor rename warning', () => {
     expect(warning).toContain('1 pipeline steps: Greetings');
     expect(warning).toContain('1 commands: hello');
     expect(puts).toHaveLength(0);
+  });
+});
+
+describe('PickListEditor unsaved lines', () => {
+  it('asks before a changed line is left behind', async () => {
+    let guard: UnsavedGuard | undefined;
+    const Frame = defineComponent({
+      setup() {
+        guard = provideUnsavedGuard();
+
+        return () => h(PickListEditor, { list });
+      },
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    mounted = mount(Frame, {
+      global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+    });
+
+    await mounted.get('[data-picklist-items]').setValue('one\nthree');
+    void guard?.request();
+
+    expect(guard?.asking.value).toBe(true);
   });
 });
 

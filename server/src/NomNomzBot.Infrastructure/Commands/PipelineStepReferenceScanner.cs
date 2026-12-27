@@ -61,6 +61,28 @@ public sealed class PipelineStepReferenceScanner : IPipelineStepReferenceScanner
                 "VALIDATION_FAILED"
             );
 
+        if (matchMode is ReferenceMatchMode.ContainsAnyField)
+            return await ScanStepTextAsync(broadcasterId, text => ReadAsset(text, wanted), ct);
+
+        return await ScanStepsAsync(
+            broadcasterId,
+            configJson => ReadFields(configJson, fieldNames, wanted, matchMode),
+            ct
+        );
+    }
+
+    public Task<Result<PipelineStepReferenceScan>> ScanStepTextAsync(
+        Guid broadcasterId,
+        Func<string, TextReference> read,
+        CancellationToken ct = default
+    ) => ScanStepsAsync(broadcasterId, configJson => ReadAllTexts(configJson, read), ct);
+
+    private async Task<Result<PipelineStepReferenceScan>> ScanStepsAsync(
+        Guid broadcasterId,
+        Func<string?, FieldReadout> readConfig,
+        CancellationToken ct
+    )
+    {
         List<StepConfigRow> steps = await _db
             .PipelineSteps.Where(step => step.BroadcasterId == broadcasterId)
             .Select(step => new StepConfigRow(step.PipelineId, step.ActionType, step.ConfigJson))
@@ -77,7 +99,7 @@ public sealed class PipelineStepReferenceScanner : IPipelineStepReferenceScanner
 
         foreach (StepConfigRow step in steps)
         {
-            FieldReadout readout = ReadFields(step.ConfigJson, fieldNames, wanted, matchMode);
+            FieldReadout readout = readConfig(step.ConfigJson);
             if (readout.HasUnresolvableValue)
                 unreadable = true;
             if (!readout.Matched)
@@ -134,37 +156,33 @@ public sealed class PipelineStepReferenceScanner : IPipelineStepReferenceScanner
 
     public async Task<Result<CommandReplyReferenceScan>> ScanCommandRepliesAsync(
         Guid broadcasterId,
-        IReadOnlyList<string> tokens,
+        Func<string, TextReference> read,
         CancellationToken ct = default
     )
     {
-        List<string> wanted = [.. tokens.Where(token => !string.IsNullOrWhiteSpace(token))];
-        if (wanted.Count == 0)
-            return Result<CommandReplyReferenceScan>.Failure(
-                "A reference scan needs at least one non-empty token.",
-                "VALIDATION_FAILED"
-            );
-
         List<Command> commands = await _db
             .Commands.AsNoTracking()
             .Where(command => command.BroadcasterId == broadcasterId)
             .ToListAsync(ct);
 
-        List<string> matchedNames =
-        [
-            .. commands
-                .Where(command =>
-                    ReplyTexts(command)
-                        .Any(text => Matches(text, wanted, ReferenceMatchMode.Contains))
-                )
-                .Select(command => command.Name)
-                .Order(StringComparer.OrdinalIgnoreCase),
-        ];
+        List<string> matchedNames = [];
+        bool unknown = false;
+
+        foreach (Command command in commands)
+        {
+            List<TextReference> readouts = [.. ReplyTexts(command).Select(read)];
+            unknown = unknown || readouts.Any(readout => readout.Unknown);
+            if (readouts.Any(readout => readout.Uses))
+                matchedNames.Add(command.Name);
+        }
+
+        matchedNames.Sort(StringComparer.OrdinalIgnoreCase);
 
         return Result<CommandReplyReferenceScan>.Success(
             new CommandReplyReferenceScan(
                 matchedNames.Count,
-                [.. matchedNames.Take(MaxSampleNames)]
+                [.. matchedNames.Take(MaxSampleNames)],
+                unknown
             )
         );
     }
@@ -199,6 +217,57 @@ public sealed class PipelineStepReferenceScanner : IPipelineStepReferenceScanner
 
     private readonly record struct FieldReadout(bool Matched, bool HasUnresolvableValue);
 
+    /// <summary>The config's root object; false when the text is not one, so nothing in it can be told.</summary>
+    private static bool TryReadRoot(string configJson, out JsonElement root)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(configJson);
+            root = document.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            root = default;
+            return false;
+        }
+
+        return root.ValueKind is JsonValueKind.Object;
+    }
+
+    private static IEnumerable<string> Texts(JsonElement element) =>
+        element.ValueKind switch
+        {
+            JsonValueKind.String => [element.GetString() ?? string.Empty],
+            JsonValueKind.Object => element
+                .EnumerateObject()
+                .SelectMany(property => Texts(property.Value)),
+            JsonValueKind.Array => element.EnumerateArray().SelectMany(Texts),
+            _ => [],
+        };
+
+    private static FieldReadout ReadAllTexts(string? configJson, Func<string, TextReference> read)
+    {
+        if (string.IsNullOrWhiteSpace(configJson))
+            return new FieldReadout(false, false);
+
+        // Config we cannot read might name the resource; saying "no" here would understate the radius.
+        if (!TryReadRoot(configJson, out JsonElement root))
+            return new FieldReadout(false, true);
+
+        List<TextReference> readouts = [.. Texts(root).Select(read)];
+
+        return new FieldReadout(
+            readouts.Any(readout => readout.Uses),
+            readouts.Any(readout => readout.Unknown)
+        );
+    }
+
+    private static TextReference ReadAsset(string text, IReadOnlyList<string> wanted) =>
+        new(
+            Matches(text.Trim(), wanted, ReferenceMatchMode.Contains),
+            text.Contains("{{", StringComparison.Ordinal)
+        );
+
     private static FieldReadout ReadFields(
         string? configJson,
         IReadOnlyList<string> fieldNames,
@@ -209,48 +278,12 @@ public sealed class PipelineStepReferenceScanner : IPipelineStepReferenceScanner
         if (string.IsNullOrWhiteSpace(configJson))
             return new FieldReadout(false, false);
 
-        JsonElement root;
-        try
-        {
-            using JsonDocument document = JsonDocument.Parse(configJson);
-            root = document.RootElement.Clone();
-        }
-        catch (JsonException)
-        {
-            // Config we cannot read might name the resource; saying "no" here would understate the radius.
-            return new FieldReadout(false, true);
-        }
-
-        if (root.ValueKind is not JsonValueKind.Object)
+        // Config we cannot read might name the resource; saying "no" here would understate the radius.
+        if (!TryReadRoot(configJson, out JsonElement root))
             return new FieldReadout(false, true);
 
         bool matched = false;
         bool unresolvable = false;
-
-        if (matchMode is ReferenceMatchMode.ContainsAnyField)
-        {
-            foreach (JsonProperty property in root.EnumerateObject())
-            {
-                if (property.Value.ValueKind is not JsonValueKind.String)
-                {
-                    // Nested objects and arrays are not walked; a reference could hide in one, so the total
-                    // this scan produces is a floor rather than a complete answer.
-                    if (property.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
-                        unresolvable = true;
-                    continue;
-                }
-
-                string? text = property.Value.GetString();
-                if (string.IsNullOrWhiteSpace(text))
-                    continue;
-                if (text.Contains("{{", StringComparison.Ordinal))
-                    unresolvable = true;
-                if (Matches(text.Trim(), wanted, ReferenceMatchMode.Contains))
-                    matched = true;
-            }
-
-            return new FieldReadout(matched, unresolvable);
-        }
 
         foreach (string fieldName in fieldNames)
         {

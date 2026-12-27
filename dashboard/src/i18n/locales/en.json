@@ -374,8 +374,9 @@
       "lineAtLeast": "At least {count} {what}: {names}",
       "count": "{count} {what}",
       "countAtLeast": "At least {count} {what}",
+      "unchecked": "Could not check everything, so something may still use this.",
       "categories": {
-        "blast_radius_category_code_script_versions": "saved versions of this script",
+        "blast_radius_category_code_script_versions":"saved versions of this script",
         "blast_radius_category_code_scripts": "scripts",
         "blast_radius_category_pipeline_steps": "pipeline steps",
         "blast_radius_category_pipelines": "pipelines",

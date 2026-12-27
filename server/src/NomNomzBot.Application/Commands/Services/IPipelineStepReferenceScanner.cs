@@ -31,10 +31,21 @@ public sealed record PipelineStepReferenceScan(
 );
 
 /// <summary>
-/// What a scan of the tenant's command replies found: how many commands carry the token in their reply text,
-/// and the names of the first few so the user recognises WHICH replies break.
+/// What a scan of the tenant's command replies found: how many commands use the resource in their reply text,
+/// and the names of the first few so the user recognises WHICH replies break. <see cref="IsMinimum"/> is true
+/// when a reply decides only at run time which resource it uses.
 /// </summary>
-public sealed record CommandReplyReferenceScan(int MatchCount, IReadOnlyList<string> CommandNames);
+public sealed record CommandReplyReferenceScan(
+    int MatchCount,
+    IReadOnlyList<string> CommandNames,
+    bool IsMinimum
+);
+
+/// <summary>
+/// What one stored text says about a resource: it <see cref="Uses"/> it, or it cannot be told
+/// (<see cref="Unknown"/>) because the name is only known at run time.
+/// </summary>
+public readonly record struct TextReference(bool Uses, bool Unknown);
 
 /// <summary>How a scanned config value is compared to the resource's tokens.</summary>
 public enum ReferenceMatchMode
@@ -46,9 +57,9 @@ public enum ReferenceMatchMode
     /// asset whose serving URL is pasted into a config field.</summary>
     Contains,
 
-    /// <summary>Like <see cref="Contains"/>, but EVERY top-level string field is examined rather than a named
-    /// few — the mode for a resource that can be pasted into any field, such as an asset URL. A non-string
-    /// field (a nested object or array) cannot be read this way and makes the total a floor.</summary>
+    /// <summary>Like <see cref="Contains"/>, but EVERY string in the config is examined, nested ones too,
+    /// rather than a named few — the mode for a resource that can be pasted into any field, such as an asset
+    /// URL.</summary>
     ContainsAnyField,
 }
 
@@ -87,14 +98,23 @@ public interface IPipelineStepReferenceScanner
     );
 
     /// <summary>
+    /// Count the tenant's pipeline steps that hold a text, at any depth of the config, that
+    /// <paramref name="read"/> says uses the resource — for a resource written into template text in one of
+    /// several token forms.
+    /// </summary>
+    Task<Result<PipelineStepReferenceScan>> ScanStepTextAsync(
+        Guid broadcasterId,
+        Func<string, TextReference> read,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// Count the tenant's commands whose reply text (<c>TemplateResponse</c> or any of
-    /// <c>TemplateResponses</c>) contains any of <paramref name="tokens"/> (case-insensitive) — the way to
-    /// answer "which replies use this resource?" for a resource written into reply text, like a
-    /// <c>{list.pick.name}</c> placeholder.
+    /// <c>TemplateResponses</c>) <paramref name="read"/> says uses the resource.
     /// </summary>
     Task<Result<CommandReplyReferenceScan>> ScanCommandRepliesAsync(
         Guid broadcasterId,
-        IReadOnlyList<string> tokens,
+        Func<string, TextReference> read,
         CancellationToken ct = default
     );
 }

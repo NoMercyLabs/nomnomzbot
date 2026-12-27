@@ -56,7 +56,7 @@ import { useFormattedTime } from '@/composables/useTime';
 import SettingsForm from '@/views/dashboard/overlays/components/SettingsForm.vue';
 import type { SettingsFormLabels } from '@/views/dashboard/overlays/components/settingsFormLabels';
 
-import { blastLines } from './blastLines';
+import { blastLines, consequenceLines } from './blastLines';
 import { powerLabel } from './powerLabel';
 import { inputLines } from './scriptInputs';
 import { languageName } from './languageName';
@@ -215,11 +215,9 @@ async function askDelete(): Promise<void> {
   deleteError.value = undefined;
 
   try {
-    const lines = blastLines(await fetchBlastRadius(props.scriptId), t, te);
+    const radius = await fetchBlastRadius(props.scriptId);
 
-    consequences.value = lines.length > 0
-      ? lines
-      : [t('dashboard.scripts.delete.nothing')];
+    consequences.value = consequenceLines(radius, t, te, t('dashboard.scripts.delete.nothing'));
 
     confirmOpen.value = true;
   } catch (failure) {

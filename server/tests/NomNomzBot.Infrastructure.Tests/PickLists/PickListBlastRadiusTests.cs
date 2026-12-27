@@ -180,6 +180,66 @@ public class PickListBlastRadiusTests
     }
 
     [Fact]
+    public async Task Delete_question_names_every_token_form_and_flags_a_name_it_cannot_tell()
+    {
+        using BlastRadiusSqliteTestDatabase database = BlastRadiusSqliteTestDatabase.Open();
+        Guid listId = Guid.CreateVersion7();
+        await using (BlastRadiusTestDbContext seed = database.NewContext())
+        {
+            seed.Channels.Add(NewChannel(Channel, "streamer"));
+            Pipeline nested = new()
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = Channel,
+                Name = "Nested",
+            };
+            seed.Pipelines.Add(nested);
+            seed.PickLists.Add(
+                new()
+                {
+                    Id = listId,
+                    BroadcasterId = Channel,
+                    Name = "compliments",
+                }
+            );
+            seed.PipelineSteps.Add(
+                NewStep(
+                    Channel,
+                    nested.Id,
+                    "send_message",
+                    """{"cases":[{"message":"{list.first:compliments}"}]}"""
+                )
+            );
+            seed.Commands.AddRange(
+                NewCommand(Channel, "colon", "You are {list.pick:compliments}!"),
+                NewCommand(Channel, "later", "You are {list.pick:{args.1}}!")
+            );
+            await seed.SaveChangesAsync();
+        }
+
+        await using BlastRadiusTestDbContext db = database.NewContext();
+        Result<BlastRadiusDto> result = await NewService(db)
+            .GetDeleteBlastRadiusAsync(Channel, listId, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            ["Nested"],
+            result
+                .Value.Categories.Single(c =>
+                    c.CategoryKey == BlastRadiusCategoryKeys.PipelineSteps
+                )
+                .Sample
+        );
+        Assert.Equal(
+            ["colon"],
+            result
+                .Value.Categories.Single(c => c.CategoryKey == BlastRadiusCategoryKeys.Commands)
+                .Sample
+        );
+        Assert.True(result.Value.IsMinimum);
+    }
+
+    [Fact]
     public async Task Rename_warning_fails_rather_than_reporting_zero_for_another_channels_list()
     {
         using BlastRadiusSqliteTestDatabase database = BlastRadiusSqliteTestDatabase.Open();

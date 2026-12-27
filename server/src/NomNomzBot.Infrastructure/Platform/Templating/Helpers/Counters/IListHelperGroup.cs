@@ -19,6 +19,9 @@ internal interface IListHelperGroup
     /// <summary>The registry rows this group owns, keyed by canonical <c>list.*</c> names.</summary>
     IReadOnlyList<TemplateHelperEntry> Entries { get; }
 
+    /// <summary>The keys whose first argument is the name of a pick list.</summary>
+    IReadOnlyList<string> NamedListKeys { get; }
+
     /// <summary>The rendered text of the node; null when the key is not this group's or an argument is bad.</summary>
     ValueTask<string?> TryRenderAsync(
         HelperNode node,
