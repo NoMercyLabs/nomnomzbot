@@ -10,9 +10,24 @@
 // -----------------------------------------------------------------------------
 import { describe, expect, it } from 'vitest';
 
+import { dashboardRoutes } from '@/router/dashboard';
+
 import { settingsNav } from '../settingsNavigation';
 
 describe('the settings navigation', () => {
+  // The ad scheduler once had no mode: opening it swapped the whole menu for the dashboard one.
+  it('stays open on every page it lists', () => {
+    const modes = new Map(
+      (dashboardRoutes.children ?? []).map((route) => [String(route.name), route.meta?.navMode] as const),
+    );
+    const leaving = settingsNav
+      .flatMap((group) => group.entries)
+      .filter((entry) => entry.back !== true && modes.get(entry.route) !== 'settings')
+      .map((entry) => entry.route);
+
+    expect(leaving).toEqual([]);
+  });
+
   // An icon is how a person finds a page again in a list of 28; two pages with one icon read as one place.
   it('gives every settings destination its own icon', () => {
     const owners = new Map<unknown, string>();

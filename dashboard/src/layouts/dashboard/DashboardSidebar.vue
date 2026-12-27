@@ -9,6 +9,7 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
+import { computed, onMounted, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ChevronDown from '~icons/nnz/chevron-down';
 
@@ -28,7 +29,23 @@ import SidebarEntries from './SidebarEntries.vue';
 import { useNavigation } from './useNavigation';
 
 const { t } = useI18n();
-const { groups, toggle } = useNavigation();
+const { entries, groups, isCurrent, toggle } = useNavigation();
+
+const content = useTemplateRef<InstanceType<typeof SidebarContent>>('content');
+
+const openEntry = computed<string | undefined>(() => entries.value.find(isCurrent)?.route);
+// The list changes once the bot has said what the person may read, and that moves the open entry.
+const listed = computed<string>(() => entries.value.map((entry) => entry.route).join());
+
+// The list is longer than most screens, so the open page can sit out of view.
+function showOpenEntry(): void {
+  const list: HTMLElement | undefined = content.value?.$el;
+
+  list?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' });
+}
+
+onMounted(showOpenEntry);
+watch([openEntry, listed], showOpenEntry, { flush: 'post' });
 </script>
 
 <template>
@@ -38,7 +55,7 @@ const { groups, toggle } = useNavigation();
       <SidebarHeader>
         <ChannelSwitch />
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent ref="content">
         <template v-for="group in groups" :key="group.key">
           <Collapsible
             v-if="group.foldable"
