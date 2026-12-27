@@ -95,11 +95,20 @@ public static class PrivacyOptOuts
         CancellationToken ct = default
     )
     {
-        Guid overlayChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
+        List<Guid> chats = await ConfigOwner.ChannelsOnStreamAsync(db, broadcasterId, ct);
+        return await db.HiddenFromBoardsAsync(chats, ct);
+    }
+
+    /// <summary>Everyone the boards over several channels leave out: an opt-out in any of them counts.</summary>
+    public static async Task<HiddenPeople> HiddenFromBoardsAsync(
+        this IApplicationDbContext db,
+        IReadOnlyList<Guid> channelIds,
+        CancellationToken ct = default
+    )
+    {
         HashSet<Guid> userIds = [];
         HashSet<(string Platform, string Id)> accounts = [];
-        List<Guid> chats = await ConfigOwner.ChannelsRunningAsync(db, overlayChannelId, ct);
-        foreach (Guid channelId in chats)
+        foreach (Guid channelId in channelIds)
         {
             HiddenPeople hidden = await db.HiddenFromBoardsAsync(channelId, ct);
             userIds.UnionWith(hidden.UserIds);

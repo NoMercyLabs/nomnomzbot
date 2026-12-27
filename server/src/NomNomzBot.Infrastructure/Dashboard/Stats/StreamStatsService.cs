@@ -15,6 +15,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Services;
 using NomNomzBot.Application.Dashboard.Stats;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Dashboard.Stats;
 
@@ -57,7 +58,14 @@ public sealed class StreamStatsService(
             stream.PeakViewers,
             stream.Title,
             stream.GameName
-        );
+        )
+        {
+            ChannelIds = await ConfigOwner.ChannelsOnStreamAsync(
+                db,
+                broadcasterId,
+                cancellationToken
+            ),
+        };
         StreamStatsDto stats = new()
         {
             Stream = new()

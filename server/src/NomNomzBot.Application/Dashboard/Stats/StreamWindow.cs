@@ -23,6 +23,11 @@ public sealed record StreamWindow(
     string? Game
 )
 {
+    /// <summary>
+    /// Every channel of the streamer on this stream, one per platform; <see cref="ChannelId"/> is among them.
+    /// </summary>
+    public IReadOnlyList<Guid> ChannelIds { get; init; } = [ChannelId];
+
     public DateTime From => StartedAt.UtcDateTime;
 
     public DateTime To => End.UtcDateTime;

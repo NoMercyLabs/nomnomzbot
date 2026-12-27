@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Community;
+using NomNomzBot.Application.Dashboard.Stats;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Identity.Entities;
@@ -62,6 +63,8 @@ public sealed class StreamBanFilter(IApplicationDbContext db)
 {
     private Guid? _channelId;
     private BannedPeople _banned = BannedPeople.None;
+    private StreamWindow? _window;
+    private BannedPeople _bannedOnStream = BannedPeople.None;
     private ILookup<(string Platform, string Id), Act> _acts = NoActs;
     private Dictionary<(string Platform, string Id), ListedBan> _listed = [];
 
@@ -77,6 +80,26 @@ public sealed class StreamBanFilter(IApplicationDbContext db)
         _banned = await LoadAsync(channelId, ct);
         _channelId = channelId;
         return _banned;
+    }
+
+    /// <summary>The people banned in any channel of the stream, each by the account that was banned.</summary>
+    public async Task<BannedPeople> ForStreamAsync(StreamWindow window, CancellationToken ct)
+    {
+        if (ReferenceEquals(_window, window))
+            return _bannedOnStream;
+
+        HashSet<(string Platform, string Id)> accounts = [];
+        HashSet<Guid> userIds = [];
+        foreach (Guid channelId in window.ChannelIds)
+        {
+            BannedPeople banned = await ForChannelAsync(channelId, ct);
+            accounts.UnionWith(banned.Accounts);
+            userIds.UnionWith(banned.UserIds);
+        }
+
+        _bannedOnStream = new(accounts, userIds);
+        _window = window;
+        return _bannedOnStream;
     }
 
     /// <summary>Every ban of one person in the channel, newest first, each with the moment it was lifted.</summary>
@@ -163,8 +186,10 @@ public sealed class StreamBanFilter(IApplicationDbContext db)
             ModerationHistoryEntryKinds.Ban,
             ModerationHistoryEntryKinds.Unban,
         ];
+        // The tenant filter would hide the bans of the streamer's other platforms.
         List<ModerationHistoryEntry> ledger = await db
-            .ModerationHistoryEntries.AsNoTracking()
+            .ModerationHistoryEntries.IgnoreQueryFilters()
+            .AsNoTracking()
             .Where(e => e.BroadcasterId == channelId && banKinds.Contains(e.ActionType))
             .ToListAsync(ct);
 

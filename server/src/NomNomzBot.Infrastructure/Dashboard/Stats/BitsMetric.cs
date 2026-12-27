@@ -26,14 +26,15 @@ public sealed class BitsMetric(StreamFactReader facts) : StreamMetric<StreamStat
     {
         List<StreamFact> cheers = await facts.OfTypeAsync(window, "channel.cheer", ct);
         HiddenPeople hidden = await facts.HiddenAsync(window, ct);
+        StreamPeople people = await facts.PeopleAsync(cheers, ct);
         return new()
         {
             Total = cheers.Sum(f => f.Int("bits")),
             Top = StreamRanking.Top(
                 cheers
                     .Where(f => !hidden.HasAccount(f.Platform(), f.Text("userId")))
-                    .GroupBy(f => f.NameOf("userDisplayName"))
-                    .Select(g => (g.Key, g.Sum(f => f.Int("bits"))))
+                    .GroupBy(f => people.KeyOf(f, "userDisplayName"))
+                    .Select(g => (g.First().NameOf("userDisplayName"), g.Sum(f => f.Int("bits"))))
             ),
         };
     }

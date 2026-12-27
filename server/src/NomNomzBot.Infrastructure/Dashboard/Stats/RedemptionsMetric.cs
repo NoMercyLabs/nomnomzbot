@@ -28,12 +28,14 @@ public sealed class RedemptionsMetric(IApplicationDbContext db, StreamBanFilter 
     {
         DateTime from = window.From;
         DateTime to = window.To;
-        BannedPeople banned = await bans.ForChannelAsync(window.ChannelId, ct);
+        IReadOnlyList<Guid> channelIds = window.ChannelIds;
+        BannedPeople banned = await bans.ForStreamAsync(window, ct);
         List<string> titles = await db
-            .Redemptions.AsNoTracking()
+            .Redemptions.IgnoreQueryFilters()
+            .AsNoTracking()
             .WithoutBanned(banned)
             .Where(r =>
-                r.BroadcasterId == window.ChannelId && r.RedeemedAt >= from && r.RedeemedAt <= to
+                channelIds.Contains(r.BroadcasterId) && r.RedeemedAt >= from && r.RedeemedAt <= to
             )
             .Select(r => r.RewardTitle)
             .ToListAsync(ct);

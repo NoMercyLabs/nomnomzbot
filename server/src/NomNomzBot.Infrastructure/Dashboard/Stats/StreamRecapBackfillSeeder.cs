@@ -40,10 +40,10 @@ public sealed class StreamRecapBackfillSeeder(
     // Raise this date whenever a recap metric changes how it counts, so every kept recap is rebuilt once.
     private static readonly DateTime MetricsRevisedAt = new(
         2026,
-        10,
-        21,
-        9,
-        30,
+        12,
+        27,
+        11,
+        0,
         0,
         DateTimeKind.Utc
     );

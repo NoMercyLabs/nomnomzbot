@@ -188,16 +188,7 @@ internal sealed class ActivityData
         using IServiceScope services = _scopes.CreateScope();
         IApplicationDbContext db =
             services.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        HashSet<Guid> userIds = [];
-        HashSet<(string Platform, string Id)> accounts = [];
-        foreach (Guid channel in channels)
-        {
-            HiddenPeople hidden = await db.HiddenFromBoardsAsync(channel, ct);
-            userIds.UnionWith(hidden.UserIds);
-            accounts.UnionWith(hidden.Accounts);
-        }
-
-        return new(userIds, accounts);
+        return await db.HiddenFromBoardsAsync(channels, ct);
     }
 
     private async Task<long?> ReadMessagesTodayAsync(DateOnly today, CancellationToken ct)
