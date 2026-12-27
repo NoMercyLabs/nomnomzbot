@@ -13,6 +13,8 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 
@@ -22,7 +24,8 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 /// returns <see cref="ActionResult.Failure"/> — gating the pipeline — if the balance is below it) and optional
 /// <c>set_var</c> (the variable name).
 /// </summary>
-public sealed class CheckBalanceAction(ICurrencyAccountService accounts) : ICommandAction
+public sealed class CheckBalanceAction(ICurrencyAccountService accounts, IUserService users)
+    : ICommandAction
 {
     public string ActionType => "check_balance";
 
@@ -50,12 +53,13 @@ public sealed class CheckBalanceAction(ICurrencyAccountService accounts) : IComm
         ActionDefinition action
     )
     {
-        if (!Guid.TryParse(ctx.TriggeredByUserId, out Guid viewer))
-            return ActionResult.Failure("check_balance requires a valid triggering viewer.");
+        Result<Guid> viewer = await users.ResolveTriggeringUserIdAsync(ctx, ActionType);
+        if (viewer.IsFailure)
+            return ActionResult.Failure(viewer.ErrorMessage ?? "check_balance failed.");
 
         Result<long> balance = await accounts.GetBalanceAsync(
             ctx.BroadcasterId,
-            viewer,
+            viewer.Value,
             ctx.CancellationToken
         );
         if (balance.IsFailure)

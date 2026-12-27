@@ -16,6 +16,8 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Identity.Dtos;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Infrastructure.Economy.PipelineActions;
 using NSubstitute;
 
@@ -83,7 +85,7 @@ public sealed class EconomyPipelineActionsTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Success(EntryWithBalance(150)));
-        GrantCurrencyAction sut = new(accounts);
+        GrantCurrencyAction sut = new(accounts, Substitute.For<IUserService>());
         PipelineExecutionContext ctx = Context();
 
         ActionResult result = await sut.ExecuteAsync(ctx, Action(("amount", 50)));
@@ -102,14 +104,26 @@ public sealed class EconomyPipelineActionsTests
     }
 
     [Fact]
-    public async Task GrantCurrency_rejects_a_non_guid_viewer()
+    public async Task GrantCurrency_pays_nobody_when_the_viewer_cannot_be_found()
     {
         ICurrencyAccountService accounts = Substitute.For<ICurrencyAccountService>();
-        GrantCurrencyAction sut = new(accounts);
+        IUserService users = Substitute.For<IUserService>();
+        users
+            .GetOrCreateAsync(
+                "anonymous",
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure<UserDto>("No such viewer.", "NOT_FOUND"));
+        GrantCurrencyAction sut = new(accounts, users);
 
         ActionResult result = await sut.ExecuteAsync(Context("anonymous"), Action(("amount", 50)));
 
         result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Be("No such viewer.");
+        await accounts.DidNotReceiveWithAnyArgs().PostLedgerEntryAsync(default, default!);
     }
 
     [Fact]
@@ -123,7 +137,7 @@ public sealed class EconomyPipelineActionsTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Failure<CurrencyLedgerEntryDto>("broke", "INSUFFICIENT_FUNDS"));
-        DeductCurrencyAction sut = new(accounts);
+        DeductCurrencyAction sut = new(accounts, Substitute.For<IUserService>());
 
         ActionResult result = await sut.ExecuteAsync(Context(), Action(("amount", 50)));
 
@@ -146,7 +160,7 @@ public sealed class EconomyPipelineActionsTests
         accounts
             .GetBalanceAsync(Channel, Viewer, Arg.Any<CancellationToken>())
             .Returns(Result.Success(30L));
-        CheckBalanceAction sut = new(accounts);
+        CheckBalanceAction sut = new(accounts, Substitute.For<IUserService>());
         PipelineExecutionContext ctx = Context();
 
         ActionResult below = await sut.ExecuteAsync(ctx, Action(("min", 50), ("set_var", "coins")));
@@ -180,7 +194,7 @@ public sealed class EconomyPipelineActionsTests
                     )
                 )
             );
-        JarContributeAction sut = new(jars);
+        JarContributeAction sut = new(jars, Substitute.For<IUserService>());
 
         ActionResult result = await sut.ExecuteAsync(
             Context(),
@@ -236,7 +250,7 @@ public sealed class EconomyPipelineActionsTests
             .Returns(
                 Result.Success(new GamePlayResultDto(1, "coinflip", "Win", 10, 20, 10, 110, null))
             );
-        PlayGameAction sut = new(games, roles);
+        PlayGameAction sut = new(games, roles, Substitute.For<IUserService>());
         PipelineExecutionContext ctx = Context();
 
         ActionResult result = await sut.ExecuteAsync(

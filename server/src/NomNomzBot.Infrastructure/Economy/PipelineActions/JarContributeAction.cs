@@ -14,7 +14,9 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Platform;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 
@@ -23,7 +25,8 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 /// savings jar via <see cref="ISavingsJarService"/> (membership + caps + jar-open enforced in the service).
 /// Params: <c>jar_id</c> (guid), <c>amount</c> (positive int). Returns the jar balance after.
 /// </summary>
-public sealed class JarContributeAction(ISavingsJarService jars) : ICommandAction
+public sealed class JarContributeAction(ISavingsJarService jars, IUserService users)
+    : ICommandAction
 {
     public string ActionType => "jar_contribute";
 
@@ -51,8 +54,9 @@ public sealed class JarContributeAction(ISavingsJarService jars) : ICommandActio
         ActionDefinition action
     )
     {
-        if (!Guid.TryParse(ctx.TriggeredByUserId, out Guid viewer))
-            return ActionResult.Failure("jar_contribute requires a valid triggering viewer.");
+        Result<Guid> viewer = await users.ResolveTriggeringUserIdAsync(ctx, ActionType);
+        if (viewer.IsFailure)
+            return ActionResult.Failure(viewer.ErrorMessage ?? "jar_contribute failed.");
         if (!OwnedIdCodec.TryDecode(action.GetString("jar_id"), out Guid jarId))
             return ActionResult.Failure("jar_contribute requires a valid 'jar_id'.");
 
@@ -62,7 +66,7 @@ public sealed class JarContributeAction(ISavingsJarService jars) : ICommandActio
 
         Result<JarMovementDto> result = await jars.ContributeAsync(
             ctx.BroadcasterId,
-            new(jarId, viewer, amount),
+            new(jarId, viewer.Value, amount),
             ctx.CancellationToken
         );
         if (result.IsFailure)
