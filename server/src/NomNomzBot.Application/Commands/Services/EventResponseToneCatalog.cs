@@ -365,33 +365,33 @@ public static class EventResponseToneCatalog
             "channel.cheer",
             informative:
             [
-                "{user} cheered {bits} bits! Thank you!{also_said}",
-                "Thank you {user} for the {bits} bits!{also_said}",
-                "{user} cheered with {bits} bits. Thank you for the support!{also_said}",
+                "{user} cheered {amount}! Thank you!{also_said}",
+                "Thank you {user} for the {amount}!{also_said}",
+                "{user} cheered with {amount}. Thank you for the support!{also_said}",
             ],
             friendly:
             [
-                "{user} cheered {bits} bits. Thank you so much!{also_said}",
-                "Wow, {bits} bits from {user}! You are the best!{also_said}",
-                "Thank you {user} for {bits} bits. You are so kind!{also_said}",
+                "{user} cheered {amount}. Thank you so much!{also_said}",
+                "Wow, {amount} from {user}! You are the best!{also_said}",
+                "Thank you {user} for {amount}. You are so kind!{also_said}",
             ],
             sassy:
             [
-                "{user} cheered {bits} bits. Actual money for pixels. I respect it. Thank you.{also_said}",
-                "{bits} bits from {user}. The economy of tiny animated things continues. Thank you!{also_said}",
-                "{user} threw {bits} bits our way. Correct behaviour. Thanks!{also_said}",
+                "{user} cheered {amount}. Actual money for pixels. I respect it. Thank you.{also_said}",
+                "{amount} from {user}. The economy of tiny animated things continues. Thank you!{also_said}",
+                "{user} threw {amount} our way. Correct behaviour. Thanks!{also_said}",
             ],
             hype:
             [
-                "{user} CHEERED {bits} BITS! LET'S GOOO!{also_said}",
-                "{bits} BITS FROM {user}! THE CHAT IS SHAKING!{also_said}",
-                "{user} JUST DROPPED {bits} BITS! ABSOLUTE LEGEND!{also_said}",
+                "{user} CHEERED {amount}! LET'S GOOO!{also_said}",
+                "{amount} FROM {user}! THE CHAT IS SHAKING!{also_said}",
+                "{user} JUST DROPPED {amount}! ABSOLUTE LEGEND!{also_said}",
             ],
             chill:
             [
-                "{user} cheered {bits} bits. thanks.{also_said}",
-                "{bits} bits from {user}. appreciate it.{also_said}",
-                "thanks for the bits, {user}.{also_said}",
+                "{user} cheered {amount}. thanks.{also_said}",
+                "{amount} from {user}. appreciate it.{also_said}",
+                "thanks for the {amount}, {user}.{also_said}",
             ]
         );
 
@@ -435,27 +435,27 @@ public static class EventResponseToneCatalog
             "channel.poll.end",
             informative:
             [
-                "\U0001F4CA Poll ended: \"{poll.title}\" \u2014 Winner: {poll.winner}{poll.winner.percentage} | {poll.results}",
+                "\U0001F4CA Poll ended: \"{poll.title}\" \u2014 {if.empty:{poll.winner}|Nobody voted.|Winner: {poll.winner}{poll.winner.percentage} \\| {poll.results}}",
             ],
             friendly:
             [
-                "The poll \"{poll.title}\" is done! {poll.winner} won{poll.winner.percentage}. Thank you all for voting!",
-                "Thanks for voting! \"{poll.title}\" went to {poll.winner}{poll.winner.percentage}.",
+                "The poll \"{poll.title}\" is done! {if.empty:{poll.winner}|Nobody voted this time.|{poll.winner} won{poll.winner.percentage}. Thank you all for voting!}",
+                "{if.empty:{poll.winner}|No votes for \"{poll.title}\" this time.|Thanks for voting! \"{poll.title}\" went to {poll.winner}{poll.winner.percentage}.}",
             ],
             sassy:
             [
-                "\"{poll.title}\" is settled. {poll.winner} won{poll.winner.percentage}. The rest of you can sulk quietly.",
-                "{poll.winner} takes the poll \"{poll.title}\"{poll.winner.percentage}. Democracy has spoken.",
+                "\"{poll.title}\" is settled. {if.empty:{poll.winner}|Nobody voted. Bold of you all.|{poll.winner} won{poll.winner.percentage}. The rest of you can sulk quietly.}",
+                "{if.empty:{poll.winner}|Zero votes on \"{poll.title}\". Democracy took a nap.|{poll.winner} takes the poll \"{poll.title}\"{poll.winner.percentage}. Democracy has spoken.}",
             ],
             hype:
             [
-                "THE POLL IS IN! {poll.winner} WINS \"{poll.title}\"{poll.winner.percentage}! LET'S GOOO!",
-                "{poll.winner} TAKES THE POLL{poll.winner.percentage}! THANK YOU FOR VOTING!",
+                "THE POLL IS IN! {if.empty:{poll.winner}|NOBODY VOTED! NEXT TIME!|{poll.winner} WINS \"{poll.title}\"{poll.winner.percentage}! LET'S GOOO!}",
+                "{if.empty:{poll.winner}|NO VOTES THIS TIME! WE GO AGAIN!|{poll.winner} TAKES THE POLL{poll.winner.percentage}! THANK YOU FOR VOTING!}",
             ],
             chill:
             [
-                "poll's done. {poll.winner} won{poll.winner.percentage}.",
-                "\"{poll.title}\" went to {poll.winner}{poll.winner.percentage}. thanks for voting.",
+                "poll's done. {if.empty:{poll.winner}|nobody voted.|{poll.winner} won{poll.winner.percentage}.}",
+                "{if.empty:{poll.winner}|no votes on \"{poll.title}\". all good.|\"{poll.title}\" went to {poll.winner}{poll.winner.percentage}. thanks for voting.}",
             ]
         );
 

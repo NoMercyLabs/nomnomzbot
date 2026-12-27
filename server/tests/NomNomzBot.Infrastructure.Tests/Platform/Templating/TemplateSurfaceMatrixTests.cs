@@ -496,6 +496,10 @@ public sealed class TemplateSurfaceMatrixTests
         // user, so the lookup takes the unseen-target path (the platform fake finds nothing).
         ViewerDataTestDbContext database = ViewerDataTestDbContext.New();
         await UserSurfaceFixture.SeedDbAsync(database);
+        database.EventJournals.Add(
+            CharitySurfaceFixture.DonationRow(Channel, "campaign-1", "SampleViewer", 1000, 1)
+        );
+        await database.SaveChangesAsync();
         services.AddSingleton<IApplicationDbContext>(database);
         services.AddScoped<IMentionTargetResolver, MentionTargetResolver>();
         services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));

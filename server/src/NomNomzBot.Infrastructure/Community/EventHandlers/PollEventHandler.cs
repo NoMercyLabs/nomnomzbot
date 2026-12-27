@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Domain.Community.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Eventing;
+using NomNomzBot.Infrastructure.Platform.Templating.Helpers.LiveEvents;
 
 namespace NomNomzBot.Infrastructure.Community.EventHandlers;
 
@@ -74,8 +75,13 @@ public sealed class PollEndedHandler
 
     protected override Dictionary<string, string> BuildVariables(PollEndedEvent e)
     {
-        PollChoice? winner = e.Choices.OrderByDescending(c => c.Votes).FirstOrDefault();
         int total = e.Choices.Sum(c => c.Votes);
+        // Nobody won a poll nobody voted in.
+        PollChoice? winner = total > 0 ? e.Choices.MaxBy(c => c.Votes) : null;
+        string winnerPercentage = string.Empty;
+        if (winner is not null)
+            winnerPercentage = $" ({PollText.Percent(winner.Votes, total)})";
+
         return new(StringComparer.OrdinalIgnoreCase)
         {
             ["poll.id"] = e.PollId,
@@ -83,15 +89,14 @@ public sealed class PollEndedHandler
             ["poll.status"] = e.Status,
             ["poll.winner"] = winner?.Title ?? string.Empty,
             ["poll.winner.votes"] = winner?.Votes.ToString() ?? "0",
-            ["poll.winner.percentage"] =
-                winner is null || total == 0 ? string.Empty : $" ({Percent(winner.Votes, total)}%)",
+            ["poll.winner.percentage"] = winnerPercentage,
             ["poll.results"] = string.Join(
                 " | ",
                 e.Choices.Select(c =>
                     (total == 0) switch
                     {
                         true => $"{c.Title}: {c.Votes}",
-                        false => $"{c.Title}: {c.Votes} ({Percent(c.Votes, total)}%)",
+                        false => $"{c.Title}: {c.Votes} ({PollText.Percent(c.Votes, total)})",
                     }
                 )
             ),
@@ -101,8 +106,6 @@ public sealed class PollEndedHandler
     /// <summary>Only a poll that ran to its end announces a winner; a terminated or archived one stays silent.</summary>
     protected override bool Responds(PollEndedEvent e) =>
         string.Equals(e.Status, "completed", StringComparison.OrdinalIgnoreCase);
-
-    private static int Percent(int votes, int total) => votes * 100 / total;
 
     protected override PollEndedEvent SampleEvent(DateTimeOffset now) =>
         new()

@@ -21,10 +21,13 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Community.Events;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Community.EventHandlers;
 using NomNomzBot.Infrastructure.Content.Commands;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Security;
+using NomNomzBot.Infrastructure.Platform.Templating;
+using NomNomzBot.Infrastructure.Platform.Templating.Helpers.Logic;
 using NomNomzBot.Infrastructure.Tests.Chat;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -66,7 +69,14 @@ public sealed class PollEndedChatLineTests
         EventResponseExecutor executor = new(
             db,
             Substitute.For<IPipelineEngine>(),
-            TestTemplateResolver.Create(),
+            // The poll lines branch on an empty winner, so the logic helpers must be registered.
+            new TemplateResolver(
+                Substitute.For<IServiceScopeFactory>(),
+                Substitute.For<IChannelRegistry>(),
+                NullLogger<TemplateResolver>.Instance,
+                TimeProvider.System,
+                new TemplateHelperRegistryAggregate([new IfTemplateHelpers()])
+            ),
             TestReplyDispatcher.OverProvider(chat),
             new OutboundSanctionAccessor(),
             Substitute.For<IEventResponseOverlayNotifier>(),
@@ -121,13 +131,13 @@ public sealed class PollEndedChatLineTests
         Sent(h)
             .Should()
             .Equal(
-                "\U0001F4CA Poll ended: \"Which game next?\" — Winner: Hades II (68%) | "
-                    + "Elden Ring: 14 (31%) | Hades II: 31 (68%)"
+                "\U0001F4CA Poll ended: \"Which game next?\" — Winner: Hades II (69%) | "
+                    + "Elden Ring: 14 (31%) | Hades II: 31 (69%)"
             );
     }
 
     [Fact]
-    public async Task A_completed_poll_with_no_votes_names_the_winner_without_a_percentage()
+    public async Task A_completed_poll_with_no_votes_names_no_winner()
     {
         Harness h = await BuildAsync();
 
@@ -139,12 +149,7 @@ public sealed class PollEndedChatLineTests
             )
         );
 
-        Sent(h)
-            .Should()
-            .Equal(
-                "\U0001F4CA Poll ended: \"Which game next?\" — Winner: Elden Ring | "
-                    + "Elden Ring: 0 | Hades II: 0"
-            );
+        Sent(h).Should().Equal("\U0001F4CA Poll ended: \"Which game next?\" — Nobody voted.");
     }
 
     [Theory]

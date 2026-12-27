@@ -91,6 +91,8 @@ public static class EventResponsePresetCatalog
                 "user.id",
                 .. ViewerPlatformVariables,
                 "bits",
+                "amount",
+                "currency",
                 "message",
                 "also_said",
                 "anonymous",

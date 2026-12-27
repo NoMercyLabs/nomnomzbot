@@ -702,6 +702,9 @@ public sealed class EventResponseToneTests
             // The gift recipient line became the old bot's sentence; the seeded text stays listed only so an untouched row is cleared.
             if (eventType == "channel.subscription.gift.received")
                 continue;
+            // The cheer line now names the amount, which also reads a Super Chat's money; same as above.
+            if (eventType == "channel.cheer")
+                continue;
 
             EventResponseToneCatalog
                 .FirstInformative(eventType)

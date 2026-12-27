@@ -33,6 +33,7 @@ using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.ViewerData.Entities;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.EventStore.Persistence;
 using NomNomzBot.Infrastructure.Identity.Persistence;
 using NomNomzBot.Infrastructure.Platform.Persistence.Extensions;
 using DomainTimer = NomNomzBot.Domain.Commands.Entities.Timer;
@@ -151,6 +152,9 @@ internal sealed class ViewerDataTestDbContext : DbContext, IApplicationDbContext
         // A user's pronoun is read by the {target.*} template lookup (Include), so it is mapped for real.
         b.ApplyConfiguration(new PronounConfiguration());
 
+        // {charity.donations.latest} reads the journaled donate event.
+        b.ApplyConfiguration(new EventJournalConfiguration());
+
         b.Entity<UserIdentity>(e =>
         {
             e.HasKey(x => x.Id);
@@ -196,6 +200,7 @@ internal sealed class ViewerDataTestDbContext : DbContext, IApplicationDbContext
         typeof(CurrencyAccount),
         typeof(Pronoun),
         typeof(LeaderboardOptOut),
+        typeof(EventJournal),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -386,7 +391,7 @@ internal sealed class ViewerDataTestDbContext : DbContext, IApplicationDbContext
     public DbSet<ChannelBuiltinCommand> ChannelBuiltinCommands => throw new NotSupportedException();
     public DbSet<CommandCooldownState> CommandCooldownStates => throw new NotSupportedException();
     public DbSet<CommandUsage> CommandUsages => throw new NotSupportedException();
-    public DbSet<EventJournal> EventJournals => throw new NotSupportedException();
+    public DbSet<EventJournal> EventJournals => Set<EventJournal>();
     public DbSet<TenantSequence> TenantSequences => throw new NotSupportedException();
     public DbSet<ProjectionCheckpoint> ProjectionCheckpoints => throw new NotSupportedException();
     public DbSet<ChannelMembership> ChannelMemberships => throw new NotSupportedException();

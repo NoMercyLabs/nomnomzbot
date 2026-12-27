@@ -10,8 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Domain.Community.Events;
+using NomNomzBot.Domain.EventStore.Entities;
+using NomNomzBot.Infrastructure.EventStore;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.LiveEvents;
@@ -65,5 +70,58 @@ internal static class CharitySurfaceFixture
                 )
             );
         services.AddSingleton(charity);
+        AddJournalReader(services);
+    }
+
+    /// <summary>The real journal reader; the seeded rows are not sealed, so opening one returns it unchanged.</summary>
+    public static void AddJournalReader(IServiceCollection services)
+    {
+        IEventPayloadProtector protector = Substitute.For<IEventPayloadProtector>();
+        protector
+            .UnprotectAsync(Arg.Any<EventRecord>(), Arg.Any<CancellationToken>())
+            .Returns(call => Result.Success(call.Arg<EventRecord>().PayloadJson));
+        services.AddSingleton(
+            new JournaledDomainEventReader(
+                protector,
+                new EventUpcasterRegistry([]),
+                new DomainEventTypeRegistry()
+            )
+        );
+    }
+
+    public static EventJournal DonationRow(
+        Guid channel,
+        string campaignId,
+        string name,
+        int cents,
+        long position
+    )
+    {
+        CharityDonationEvent donation = new()
+        {
+            BroadcasterId = channel,
+            CampaignId = campaignId,
+            CharityName = "Sample Charity",
+            UserId = "100000042",
+            UserDisplayName = name,
+            UserLogin = name.ToLowerInvariant(),
+            AmountValue = cents,
+            AmountDecimalPlaces = 2,
+            AmountCurrency = "EUR",
+        };
+
+        return new EventJournal
+        {
+            EventId = donation.EventId,
+            BroadcasterId = channel,
+            StreamPosition = position,
+            EventType = nameof(CharityDonationEvent),
+            EventVersion = 1,
+            Source = "domain",
+            Payload = JsonConvert.SerializeObject(donation),
+            Metadata = "{}",
+            OccurredAt = donation.OccurredAt.UtcDateTime,
+            RecordedAt = donation.OccurredAt.UtcDateTime,
+        };
     }
 }

@@ -11,6 +11,8 @@
 
 using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Infrastructure.Tests.Localization;
 using NSubstitute;
 
@@ -39,10 +41,56 @@ public sealed class CharityHelpersTests
     )
     {
         await using LiveEventsHelperFixture fixture = new();
+        fixture.SaveDonation("ViewerOne", cents: 1000, position: 1);
 
         string rendered = await fixture.RenderAsync(template);
 
         rendered.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task The_donation_count_adds_every_page_of_the_donation_list()
+    {
+        await using LiveEventsHelperFixture fixture = new();
+        TwitchCharityDonation gift = new(
+            "d1",
+            "camp1",
+            "1002",
+            "viewertwo",
+            "ViewerTwo",
+            new TwitchCharityAmount(500, 2, "EUR")
+        );
+        fixture
+            .Charity.GetCharityCampaignDonationsAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<TwitchPageRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+                call.Arg<TwitchPageRequest>().After switch
+                {
+                    null => Result.Success(
+                        new TwitchPage<TwitchCharityDonation>([gift, gift], "page2", 0)
+                    ),
+                    _ => Result.Success(new TwitchPage<TwitchCharityDonation>([gift], null, 0)),
+                }
+            );
+
+        string rendered = await fixture.RenderAsync("{charity.donations.count}");
+
+        rendered.Should().Be("3");
+    }
+
+    [Fact]
+    public async Task The_latest_donation_is_the_last_donate_event_whatever_order_the_list_has()
+    {
+        await using LiveEventsHelperFixture fixture = new();
+        fixture.SaveDonation("Earlier", cents: 500, position: 1);
+        fixture.SaveDonation("Newest", cents: 2500, position: 2);
+
+        string rendered = await fixture.RenderAsync("{charity.donations.latest}");
+
+        rendered.Should().Be("Newest (€25.00)");
     }
 
     [Fact]
