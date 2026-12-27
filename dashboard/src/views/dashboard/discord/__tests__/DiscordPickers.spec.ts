@@ -124,21 +124,25 @@ async function open(): Promise<void> {
 }
 
 describe('the Discord pickers when the server cannot read Discord', () => {
-  it('the rule editor names the reason instead of an empty channel and role list', async () => {
+  it('the rule editor names the reason under the channel list, and the ping role says where to add one', async () => {
     await open();
 
     document.body.querySelector<HTMLElement>('[data-edit="go_live"]')!.click();
     await flushPromises();
 
-    const alerts = [...document.body.querySelectorAll('[data-rule-editor] [data-picker-error]')];
+    const editor = document.body.querySelector('[data-rule-editor]')!;
+    const alerts = [...editor.querySelectorAll('[data-picker-error]')];
 
-    // One line under the channel picker and one under the ping role picker.
-    expect(alerts).toHaveLength(2);
+    // The ping roles are the bot's own list, so only the channel list fails with Discord.
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]?.getAttribute('role')).toBe('alert');
+    expect(plainProblems(alerts[0]?.textContent)).toEqual([]);
 
-    for (const alert of alerts) {
-      expect(alert.getAttribute('role')).toBe('alert');
-      expect(plainProblems(alert.textContent)).toEqual([]);
-    }
+    const channelField = editor.querySelector('[data-field="channel"]')?.closest('[data-slot="field"]');
+    const roleField = editor.querySelector('[data-field="role"]')?.closest('[data-slot="field"]');
+
+    expect(channelField?.contains(alerts[0] ?? null)).toBe(true);
+    expect(roleField?.textContent).toContain(en.dashboard.discord.editor.noNotifyRoles);
   });
 
   it('the live role panel names the reason instead of an empty role list', async () => {
