@@ -81,6 +81,8 @@ export const permissionAllowlist = [
       'settings/custom-event-feeds/components/EventFeedEditor.vue': 1,
       'settings/webhooks/components/InboundEditor.vue': 1,
       'settings/billing/components/InvoicesPanel.vue': 3,
+      // Copies the public calendar address of Twitch.
+      'stream/CalendarLink.vue': 1,
       'voice-triggers/VoiceTriggersView.vue': 1,
       'voice-triggers/components/VoiceListenerHeader.vue': 1,
       'visual-editor/components/LayerRow.vue': 3,

@@ -42,6 +42,7 @@ function caseLane(match: string): ShownLane {
     nodes: [],
     parentId: 'case',
     branch: null,
+    share: null,
   } as const satisfies StepLane;
 
   return {
