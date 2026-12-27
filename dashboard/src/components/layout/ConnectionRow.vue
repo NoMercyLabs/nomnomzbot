@@ -48,7 +48,7 @@ defineProps<{
     <SummaryRow
       :title="name"
       :detail="detail"
-      class="max-sm:flex-wrap max-sm:gap-y-1 max-sm:[&>[data-slot=summary-row-text]]:basis-[calc(100%-2rem)]"
+      class="max-sm:flex-wrap max-sm:gap-y-1 max-sm:*:data-[slot=summary-row-text]:basis-[calc(100%-2rem)]"
     >
       <template #leading>
         <!-- ProviderMark draws the brand logo or a designer icon. A row with no provider keeps an empty box,

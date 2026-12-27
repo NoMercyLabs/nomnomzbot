@@ -35,7 +35,7 @@ import SettingRow from '@/components/layout/SettingRow.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -317,9 +317,9 @@ function removeField(index: number): void {
               </SelectItem>
             </SelectContent>
           </Select>
-          <FieldDescription v-if="roles.length === 0">
+          <p v-if="roles.length === 0" class="text-xs text-muted-foreground">
             {{ t('dashboard.discord.editor.noNotifyRoles') }}
-          </FieldDescription>
+          </p>
         </Field>
 
         <TemplateField

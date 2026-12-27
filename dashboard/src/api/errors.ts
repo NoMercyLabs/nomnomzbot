@@ -303,6 +303,7 @@ export const apiOperations = {
   'close giveaway': 'liveOps',
   'draw giveaway': 'liveOps',
   'redraw winner': 'liveOps',
+  'winner code': 'liveOps',
   'giveaway entries': 'liveOps',
   'code pools': 'liveOps',
   'create code pool': 'liveOps',

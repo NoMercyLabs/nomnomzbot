@@ -69,12 +69,13 @@ const speaker = computed(() =>
 const title = computed(() => {
   const name = speaker.value?.login;
 
-  if (name === undefined)
-    return t(`${words}.silent`);
+  const platformWords = onKick.value
+    ? 'dashboard.botGuide.kick.result'
+    : words;
 
-  return onKick.value
-    ? t('dashboard.botGuide.kick.result.title', { name })
-    : t(`${words}.title`, { name });
+  return name === undefined
+    ? t(`${platformWords}.silent`)
+    : t(`${platformWords}.title`, { name });
 });
 // The shared bot stays a moderator where it was one before; taking that away is the streamer's own decision.
 const formerBot = computed(() =>
