@@ -23,11 +23,13 @@
 zero=0000000000000000000000000000000000000000
 touched=""
 pushed=""
+lane=""
 
 while read -r _local_ref local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue
-  # A ci/<lane> push is a remote check: CI runs the full dashboard gate itself (Stoney, 2026-12-15).
-  case "$remote_ref" in refs/heads/ci/*) continue ;; esac
+  # A ci/<lane> push passes here too since 2026-12-27: 12 of the last 25 lane runs were red, most on lint, types or a
+  # guard spec, and each red run cost 10 to 30 minutes.
+  case "$remote_ref" in refs/heads/ci/*) lane=1 ;; esac
   if [ "$remote_sha" = "$zero" ]; then
     range="$local_sha"
   else
@@ -65,9 +67,16 @@ if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$lock" ]; then
   echo "$lock" > "$stamp"
 fi
 
-# No type-check here: it took 4.5 of the 5.5 minutes, the commit gate (dashboard-commit.ps1) runs it, and CI runs it
-# again in under 2 minutes (2026-12-08).
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}"
 npm --prefix "$gate/dashboard" run lint || { echo "pre-push: lint failed, push blocked"; exit 1; }
+
+# A push to master carries a commit that CI already proved. A lane is new to CI, so the types and the guard specs,
+# which read the whole tree, run here first.
+[ -z "$lane" ] && exit 0
+npm --prefix "$gate/dashboard" run type-check || { echo "pre-push: types failed, push blocked"; exit 1; }
+(cd "$gate/dashboard" && npx vitest run src/__tests__ src/i18n --maxWorkers=3) || {
+  echo "pre-push: a guard spec failed, push blocked"
+  exit 1
+}
 
 exit 0
