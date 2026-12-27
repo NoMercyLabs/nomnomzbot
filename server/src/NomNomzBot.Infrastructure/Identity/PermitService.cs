@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
+using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
@@ -188,13 +189,8 @@ public sealed class PermitService(
     {
         DateTime now = clock.GetUtcNow().UtcDateTime;
         List<PermitGrant> active = await db
-            .PermitGrants.Where(p =>
-                p.BroadcasterId == broadcasterId
-                && p.UserId == targetUserId
-                && p.RevokedAt == null
-                && p.DeletedAt == null
-                && (p.ExpiresAt == null || p.ExpiresAt > now)
-            )
+            .PermitGrants.LiveAt(now)
+            .Where(p => p.BroadcasterId == broadcasterId && p.UserId == targetUserId)
             .ToListAsync(cancellationToken);
 
         List<PermitGrant> toRevoke = await SelectForRevocationAsync(
@@ -221,12 +217,8 @@ public sealed class PermitService(
     {
         DateTime now = clock.GetUtcNow().UtcDateTime;
         List<PermitGrant> grants = await db
-            .PermitGrants.Where(p =>
-                p.BroadcasterId == broadcasterId
-                && p.RevokedAt == null
-                && p.DeletedAt == null
-                && (p.ExpiresAt == null || p.ExpiresAt > now)
-            )
+            .PermitGrants.LiveAt(now)
+            .Where(p => p.BroadcasterId == broadcasterId)
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync(cancellationToken);
 

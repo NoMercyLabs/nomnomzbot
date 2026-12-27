@@ -401,7 +401,7 @@ public sealed class OneOwnerManyPlatformChannelsTests
         return new(owner, twitch, youTube);
     }
 
-    private static User NewOwner(string login, string twitchId) =>
+    internal static User NewOwner(string login, string twitchId) =>
         new()
         {
             Id = Guid.NewGuid(),
@@ -411,7 +411,7 @@ public sealed class OneOwnerManyPlatformChannelsTests
             DisplayName = login,
         };
 
-    private static Channel NewChannel(
+    internal static Channel NewChannel(
         User owner,
         string provider,
         string externalId,
@@ -430,10 +430,13 @@ public sealed class OneOwnerManyPlatformChannelsTests
             CreatedAt = createdAt,
         };
 
-    private static ChannelService BuildChannelService(IApplicationDbContext db) =>
+    internal static ChannelService BuildChannelService(
+        IApplicationDbContext db,
+        TimeProvider? clock = null
+    ) =>
         new(
             db,
-            TimeProvider.System,
+            clock ?? TimeProvider.System,
             new RecordingEventBus(),
             Substitute.For<IChannelRegistry>(),
             Substitute.For<ITwitchEventSubService>(),

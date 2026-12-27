@@ -24,7 +24,7 @@ namespace NomNomzBot.Infrastructure.Identity;
 /// <see cref="IArrivalService"/> over EF Core. The person's channels are other tenants than the one of the
 /// request, so every channel read looks past the tenant filter and leaves deleted rows out itself.
 /// </summary>
-public sealed class ArrivalService(IApplicationDbContext db) : IArrivalService
+public sealed class ArrivalService(IApplicationDbContext db, TimeProvider clock) : IArrivalService
 {
     private const string BroadcasterRole = "broadcaster";
 
@@ -118,7 +118,11 @@ public sealed class ArrivalService(IApplicationDbContext db) : IArrivalService
         CancellationToken cancellationToken
     )
     {
-        Dictionary<Guid, string> roles = await RolesAsync(userId, cancellationToken);
+        IReadOnlyDictionary<Guid, string> roles = await db.HelpedChannelRolesAsync(
+            userId,
+            clock.GetUtcNow().UtcDateTime,
+            cancellationToken
+        );
         if (roles.Count == 0)
             return [];
 
@@ -130,7 +134,6 @@ public sealed class ArrivalService(IApplicationDbContext db) : IArrivalService
             .Include(channel => channel.User)
             .Where(channel =>
                 channelIds.Contains(channel.Id)
-                && channel.OwnerUserId != userId
                 && channel.DeletedAt == null
                 && channel.Status == AuthEnums.ChannelStatus.Active
             )
@@ -148,34 +151,5 @@ public sealed class ArrivalService(IApplicationDbContext db) : IArrivalService
                 roles[channel.Id]
             )),
         ];
-    }
-
-    // The management role wins over the moderator list: it can be higher.
-    private async Task<Dictionary<Guid, string>> RolesAsync(
-        Guid userId,
-        CancellationToken cancellationToken
-    )
-    {
-        Dictionary<Guid, string> roles = await db
-            .ChannelModerators.IgnoreQueryFilters()
-            .Where(moderator => moderator.UserId == userId && moderator.DeletedAt == null)
-            .Select(moderator => new { moderator.ChannelId, moderator.Role })
-            .ToDictionaryAsync(
-                moderator => moderator.ChannelId,
-                moderator => moderator.Role,
-                cancellationToken
-            );
-
-        List<ChannelMembership> memberships = await db
-            .ChannelMemberships.IgnoreQueryFilters()
-            .AsNoTracking()
-            .Where(membership => membership.UserId == userId && membership.DeletedAt == null)
-            .ToListAsync(cancellationToken);
-        foreach (ChannelMembership membership in memberships)
-            roles[membership.BroadcasterId] = membership
-                .ManagementRole.ToString()
-                .ToLowerInvariant();
-
-        return roles;
     }
 }

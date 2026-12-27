@@ -45,7 +45,7 @@ public sealed class ArrivalServiceTests
         };
         db.Users.Add(person);
         await db.SaveChangesAsync();
-        ArrivalService arrivals = new(db);
+        ArrivalService arrivals = new(db, TimeProvider.System);
 
         (await arrivals.GetAsync(person.Id)).Value.Known.Should().BeFalse();
         Result<ArrivalDto> answered = await arrivals.SetIntentAsync(person.Id, intent);
@@ -114,7 +114,7 @@ public sealed class ArrivalServiceTests
         );
 
         given.IsSuccess.Should().BeTrue(given.ErrorMessage);
-        ArrivalService arrivals = new(db);
+        ArrivalService arrivals = new(db, TimeProvider.System);
         ArrivalDto arrival = (await arrivals.GetAsync(helper.Id)).Value;
         arrival.Platform.Should().Be(platform);
         arrival

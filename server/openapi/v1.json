@@ -23079,7 +23079,7 @@
         "tags": [
           "Channels"
         ],
-        "summary": "List all channels the current user owns or moderates. With `deleted=true` it lists instead the\nchannels the caller OWNS that are soft-deleted and still inside the restore window, each with its delete\ndate and restore deadline (only an owner sees their deleted channels).",
+        "summary": "List all channels the current user owns or may work in. With `deleted=true` it lists instead the\nchannels the caller OWNS that are soft-deleted and still inside the restore window, each with its delete\ndate and restore deadline (only an owner sees their deleted channels).",
         "parameters": [
           {
             "name": "Page",
@@ -119190,7 +119190,7 @@
           },
           "role": {
             "type": "string",
-            "description": "The person's role there, in lower case."
+            "description": "The person's role there, in lower case; permit when they hold only single permits."
           }
         },
         "description": "One channel a person can work on after signing in."

@@ -34,7 +34,7 @@ public sealed record ArrivalDto(
 /// <param name="Login">The channel's name in addresses.</param>
 /// <param name="Name">The channel's display name.</param>
 /// <param name="Platform">The platform the channel is on.</param>
-/// <param name="Role">The person's role there, in lower case.</param>
+/// <param name="Role">The person's role there, in lower case; permit when they hold only single permits.</param>
 public sealed record ArrivalChannelDto(
     Guid Id,
     string Login,

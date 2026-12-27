@@ -128,17 +128,16 @@ public sealed class RoleResolver(
         ];
         bool directGrant =
             viewAs.CeilingLevel is null
-            && await db.PermitGrants.AnyAsync(
-                p =>
-                    p.BroadcasterId == broadcasterId
-                    && p.UserId == userId
-                    && p.GrantType == PermitGrantType.Capability
-                    && grantedActionIds.Contains(p.ActionDefinitionId)
-                    && p.RevokedAt == null
-                    && p.DeletedAt == null
-                    && (p.ExpiresAt == null || p.ExpiresAt > now),
-                cancellationToken
-            );
+            && await db
+                .PermitGrants.LiveAt(now)
+                .AnyAsync(
+                    p =>
+                        p.BroadcasterId == broadcasterId
+                        && p.UserId == userId
+                        && p.GrantType == PermitGrantType.Capability
+                        && grantedActionIds.Contains(p.ActionDefinitionId),
+                    cancellationToken
+                );
         if (directGrant)
             return Result.Success(true);
 
@@ -270,13 +269,8 @@ public sealed class RoleResolver(
         DateTime now = clock.GetUtcNow().UtcDateTime;
 
         return db
-            .PermitGrants.Where(p =>
-                p.BroadcasterId == broadcasterId
-                && p.UserId == userId
-                && p.RevokedAt == null
-                && p.DeletedAt == null
-                && (p.ExpiresAt == null || p.ExpiresAt > now)
-            )
+            .PermitGrants.LiveAt(now)
+            .Where(p => p.BroadcasterId == broadcasterId && p.UserId == userId)
             .ToListAsync(ct);
     }
 
@@ -332,19 +326,15 @@ public sealed class RoleResolver(
         // The channel owner IS the Broadcaster on their own channel — no membership row needed (schema A.2:
         // one channel per owner). This is what lets a fresh self-host streamer use their own dashboard out of
         // the box, instead of being a role-less user on the channel they own.
-        // Broadcaster is never a grantable role. A stored Broadcaster row on someone who is not the owner (written
-        // before the grant was refused) counts for no more than the highest grantable role, Editor, until changed.
-        bool staleBroadcasterRow =
-            membership?.ManagementRole == ManagementRole.Broadcaster && !isChannelOwner;
-        ManagementRole? storedRole = staleBroadcasterRow switch
+        ManagementRole? storedRole = isChannelOwner switch
         {
-            true => ManagementRole.Editor,
-            false => membership?.ManagementRole,
+            true => membership?.ManagementRole,
+            false => membership?.ManagementRole.WithoutOwnership(),
         };
-        int storedLevel = staleBroadcasterRow switch
+        int storedLevel = (storedRole == membership?.ManagementRole) switch
         {
-            true => ManagementRole.Editor.ToLevel(),
-            false => membership?.LevelValue ?? 0,
+            true => membership?.LevelValue ?? 0,
+            false => storedRole?.ToLevel() ?? 0,
         };
         ManagementRole? managementRole =
             storedRole ?? actingRole ?? (isChannelOwner ? ManagementRole.Broadcaster : null);

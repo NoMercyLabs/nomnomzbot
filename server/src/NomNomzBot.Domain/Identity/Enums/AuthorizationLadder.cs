@@ -53,6 +53,17 @@ public static class AuthorizationLadder
     public static bool IsGrantable(this ManagementRole role) =>
         role is ManagementRole.Moderator or ManagementRole.LeadModerator or ManagementRole.Editor;
 
+    /// <summary>
+    /// What a stored role counts for on someone who does not own the channel. An old Broadcaster row, written
+    /// before that grant was refused, counts for no more than the highest grantable role, Editor.
+    /// </summary>
+    public static ManagementRole WithoutOwnership(this ManagementRole role) =>
+        role switch
+        {
+            ManagementRole.Broadcaster => ManagementRole.Editor,
+            _ => role,
+        };
+
     /// <summary>The unified-ladder value of a Plane-A <see cref="CommunityStanding"/> (0/2/4/6/10).</summary>
     public static int ToLevel(this CommunityStanding standing) =>
         standing switch
