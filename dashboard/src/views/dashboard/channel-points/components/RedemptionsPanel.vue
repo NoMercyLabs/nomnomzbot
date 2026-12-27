@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The pending-rewards queue: a row of filter chips (All, then each reward with requests waiting), and below
 // it the unfulfilled requests of that filter at the full width of the card. Complete marks a request done;
-// reject refunds the viewer's points, so it asks first.
+// reject refunds the viewer's points, so it asks first. Completing many at once asks first too.
 import { useLocalStorage } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -63,6 +63,7 @@ const state = usePanelState(queue);
 const chosen = useLocalStorage('nnz.channelPoints.redemptionFilter', allRewards);
 const selected = ref<string[]>([]);
 const rejecting = ref<string[]>([]);
+const completing = ref<string[]>([]);
 
 const pending = computed<Redemption[]>(() =>
   (queue.data.value ?? []).filter((row) =>
@@ -197,6 +198,17 @@ function decide(ids: string[], action: RedemptionAction): void {
 function confirmReject(): void {
   decide(rejecting.value, 'refund');
   rejecting.value = [];
+}
+
+function confirmComplete(): void {
+  decide(completing.value, 'fulfill');
+  completing.value = [];
+}
+
+function completeOpen(open: boolean): void {
+  if (!open) {
+    completing.value = [];
+  }
 }
 
 function when(row: Redemption): string {
@@ -379,7 +391,7 @@ function rejectOpen(open: boolean): void {
           size="sm"
           data-redemption-bulk-complete
           :disabled="bulkIds.length === 0"
-          @click="decide(bulkIds, 'fulfill')"
+          @click="completing = bulkIds"
         >
           <CheckDouble aria-hidden="true" />
           {{ $t('dashboard.channelPoints.redemptions.completeAll', { count: bulkIds.length }) }}
@@ -396,5 +408,14 @@ function rejectOpen(open: boolean): void {
     :action="$t('dashboard.channelPoints.redemptions.rejectConfirm', { count: rejecting.length })"
     @update:open="rejectOpen"
     @confirm="confirmReject"
+  />
+  <ConfirmDialog
+    :open="completing.length > 0"
+    tone="default"
+    :title="$t('dashboard.channelPoints.redemptions.completeTitle', { count: completing.length })"
+    :description="$t('dashboard.channelPoints.redemptions.completeDescription')"
+    :action="$t('dashboard.channelPoints.redemptions.completeAll', { count: completing.length })"
+    @update:open="completeOpen"
+    @confirm="confirmComplete"
   />
 </template>

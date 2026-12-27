@@ -17,6 +17,7 @@ import {
   useDeleteDiscordRule,
   useDiscordChannels,
   useDiscordConnections,
+  useDiscordLiveRole,
   useDiscordRoles,
   useDiscordRules,
   useDiscordTriggers,
@@ -84,6 +85,14 @@ const notifyRolesQuery = useNotifyRoles(channelId, connectionId);
 const pickerError = computed<Error | null>(
   () => channelsQuery.error.value ?? rolesQuery.error.value,
 );
+
+const liveRoleQuery = useDiscordLiveRole(channelId, connectionId);
+const liveRoleRead = usePanelState(liveRoleQuery);
+// The live role is chosen from the server's roles, so its card waits for both reads.
+const liveRoleState = computed(() =>
+  liveRoleRead.value === 'ready' && rolesQuery.isPending.value
+    ? 'loading'
+    : liveRoleRead.value);
 
 const connectionState = usePanelState(connectionsQuery);
 const rulesState = usePanelState(rulesQuery);
@@ -301,7 +310,10 @@ function ruleSummary(rule: DiscordRule | null): string {
         v-if="connection && botIn && can('discord:config:read')"
         :title="t('dashboard.discord.liveRole.title')"
         :description="t('dashboard.discord.liveRole.subtitle')"
+        :state="liveRoleState"
+        :error-text="t('dashboard.discord.liveRole.error')"
         pad
+        @retry="liveRoleQuery.refetch()"
       >
         <LiveRolePanel
           :connection="connection"

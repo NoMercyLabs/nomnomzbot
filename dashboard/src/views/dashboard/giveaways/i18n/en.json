@@ -24,6 +24,17 @@
       "reveal": "Show the code",
       "code": "Code: {code}",
       "new":"New giveaway",
+      "confirm": {
+        "openTitle": "Open {title} for entries?",
+        "openDescription": "Viewers can enter as soon as you say yes.",
+        "closeTitle": "Close entries for {title}?",
+        "closeDescription": "No viewer can enter after this.",
+        "drawTitle": "Draw the winners of {title}?",
+        "drawDescription": "The winners get the prize. A draw cannot be undone.",
+        "redrawTitle": "Replace the winner {name}?",
+        "redrawDescription": "1 new winner is drawn in place of this one. This cannot be undone.",
+        "entries": "No entries yet | {shown} entry so far | {shown} entries so far"
+      },
       "delete": {
         "title": "Delete {title}?",
         "description": "This removes the giveaway for good.",

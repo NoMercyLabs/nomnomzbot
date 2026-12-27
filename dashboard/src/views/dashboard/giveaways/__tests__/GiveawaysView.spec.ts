@@ -308,6 +308,13 @@ describe('GiveawaysView', () => {
     action('draw')?.click();
     await settle();
 
+    // The step names the count and posts nothing before the yes.
+    expect(document.body.textContent).toContain('12 entries so far');
+    expect(posts).toEqual([]);
+
+    click('[data-confirm-action]');
+    await settle();
+
     expect(posts).toEqual(['/api/v{version}/giveaways/{id}/draw']);
     expect(rows()[0]).toContain(en.dashboard.giveaways.status.drawn);
     expect(action('draw')).toBeUndefined();
@@ -319,6 +326,8 @@ describe('GiveawaysView', () => {
     await open('?giveaway=g2');
 
     action('open')?.click();
+    await settle();
+    click('[data-confirm-action]');
     await settle();
 
     expect(posts).toEqual(['/api/v{version}/giveaways/{id}/open']);
@@ -332,6 +341,8 @@ describe('GiveawaysView', () => {
     expect(actionNames()).toEqual(['open', 'draw']);
 
     action('open')?.click();
+    await settle();
+    click('[data-confirm-action]');
     await settle();
 
     expect(posts).toEqual(['/api/v{version}/giveaways/{id}/open']);
@@ -380,6 +391,11 @@ describe('GiveawaysView', () => {
     await open('?giveaway=g1');
 
     document.querySelector<HTMLElement>('[data-winner-redraw]')?.click();
+    await settle();
+
+    expect(posts).toEqual([]);
+
+    click('[data-confirm-action]');
     await settle();
 
     expect(posts).toEqual(['/api/v{version}/giveaways/{id}/winners/{winnerId}/redraw']);

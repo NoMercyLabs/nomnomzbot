@@ -265,6 +265,12 @@ describe('RedemptionsPanel', () => {
     await press(view, '[data-redemption-item="d4"] [data-redemption-select]');
     await press(view, '[data-redemption-bulk-complete]');
 
+    expect(calls).toHaveLength(0);
+    expect(document.body.textContent).toContain('Complete 1 request?');
+
+    (document.body.querySelector('[data-confirm-action]') as HTMLElement).click();
+    await flushPromises();
+
     expect(calls.map((call) => [call.path.split('/').pop(), call.redemptionId])).toEqual([
       ['fulfill', 'd4'],
     ]);

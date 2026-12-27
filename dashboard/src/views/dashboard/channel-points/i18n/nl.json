@@ -100,7 +100,9 @@
         "rejectTitle": "{count} verzoek afwijzen? | {count} verzoeken afwijzen?",
         "rejectDescription": "Twitch annuleert elk verzoek en geeft de punten terug.",
         "rejectRefund": "Elke kijker krijgt zijn kanaalpunten terug.",
-        "rejectConfirm": "{count} afwijzen"
+        "rejectConfirm": "{count} afwijzen",
+        "completeTitle": "{count} verzoek afronden? | {count} verzoeken afronden?",
+        "completeDescription": "Twitch zet elk verzoek op afgerond. De kijkers krijgen hun punten niet terug."
       },
       "sync": {
         "button": "Synchroniseren met Twitch",

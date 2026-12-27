@@ -24,6 +24,17 @@
       "reveal": "Toon de code",
       "code": "Code: {code}",
       "new":"Nieuwe weggeefactie",
+      "confirm": {
+        "openTitle": "{title} openen voor deelname?",
+        "openDescription": "Kijkers kunnen meedoen zodra je ja zegt.",
+        "closeTitle": "Deelname aan {title} sluiten?",
+        "closeDescription": "Daarna kan geen enkele kijker meer meedoen.",
+        "drawTitle": "De winnaars van {title} trekken?",
+        "drawDescription": "De winnaars krijgen de prijs. Een trekking kun je niet terugdraaien.",
+        "redrawTitle": "Winnaar {name} vervangen?",
+        "redrawDescription": "Er wordt 1 nieuwe winnaar getrokken in plaats van deze. Dit kun je niet terugdraaien.",
+        "entries": "Nog geen deelnames | Tot nu toe {shown} deelname | Tot nu toe {shown} deelnames"
+      },
       "delete": {
         "title": "{title} verwijderen?",
         "description": "Dit verwijdert de weggeefactie voorgoed.",

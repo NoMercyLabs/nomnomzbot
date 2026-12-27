@@ -100,7 +100,9 @@
         "rejectTitle": "Reject {count} request? | Reject {count} requests?",
         "rejectDescription": "Twitch cancels each request and gives the points back.",
         "rejectRefund": "Every viewer gets their channel points back.",
-        "rejectConfirm": "Reject {count}"
+        "rejectConfirm": "Reject {count}",
+        "completeTitle": "Complete {count} request? | Complete {count} requests?",
+        "completeDescription": "Twitch marks each request done. The viewers do not get their points back."
       },
       "sync": {
         "button": "Sync with Twitch",

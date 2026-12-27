@@ -11,7 +11,8 @@
 <script setup lang="ts">
 // The "currently live" role: one Discord role the bot puts on one member while the stream is live.
 // While the role is applied the server refuses a change of role or member, so those fields lock.
-import { computed, ref, watch } from 'vue';
+// A change made elsewhere never overwrites a field the person changed here.
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -37,6 +38,7 @@ import {
 } from '@/components/ui/select';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { errorText } from '@/lib/errors';
 
 import PickerError from './PickerError.vue';
@@ -64,25 +66,42 @@ const pickableRoles = computed<DiscordRole[]>(() =>
   props.guildRoles.filter((guildRole) =>
     !(notifyRoles.data.value ?? []).some((picked) => picked.discordRoleId === guildRole.id)));
 
-const roleId = ref<string>('');
-const enabled = ref<boolean>(liveRoleDefaultEnabled);
+type LiveRoleForm = {
+  roleId: string;
+  enabled: boolean;
+};
 
-// The form follows the stored rule whenever it loads or changes.
-watch(
-  stored,
-  (rule) => {
-    roleId.value = rule?.roleId ?? '';
-    enabled.value = rule?.enabled ?? liveRoleDefaultEnabled;
-  },
-  { immediate: true },
-);
+// No form until the stored rule is read, so an unread rule never shows as "no role".
+function savedForm(): LiveRoleForm | null {
+  const rule = liveQuery.data.value;
+
+  if (rule === undefined)
+    return null;
+
+  return {
+    roleId: rule?.roleId ?? '',
+    enabled: rule?.enabled ?? liveRoleDefaultEnabled,
+  };
+}
 
 const writable = computed<boolean>(() => can('discord:config:write'));
 const applied = computed<boolean>(() => stored.value?.isCurrentlyApplied ?? false);
 const failure = computed<Error | null>(() => save.error.value ?? remove.error.value);
 const busy = computed<boolean>(() => save.isPending.value || remove.isPending.value);
+// The role goes to the streamer's own Discord account, which the server knows from the install.
+// A refusal stays in the mutation error, which the panel shows.
+const { draft, submit } = useSettingsDraft<LiveRoleForm | null>({
+  saved: savedForm,
+  writable: () => writable.value,
+  canSend: (form) => form.roleId !== '',
+  send: async (form) => {
+    await save.mutateAsync(form);
+  },
+  refused: () => undefined,
+});
+
 const canSave = computed<boolean>(
-  () => writable.value && roleId.value !== '' && !busy.value,
+  () => writable.value && (draft.value?.roleId ?? '') !== '' && !busy.value,
 );
 
 // Why the last change of the role on Discord failed; the server clears it once a change works.
@@ -105,22 +124,13 @@ const changeFailedTitle = computed<string>(() =>
     ? t('dashboard.discord.liveRole.takeFailed')
     : t('dashboard.discord.liveRole.giveFailed'));
 
-// The role goes to the streamer's own Discord account, which the server knows from the install; mutate keeps a
-// refusal in the mutation error, which the panel shows.
-function saveRule(): void {
-  save.mutate({
-    roleId: roleId.value,
-    enabled: enabled.value,
-  });
-}
-
 function removeRule(): void {
   remove.mutate();
 }
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" data-live-role-panel @submit.prevent="saveRule">
+  <form v-if="draft" class="flex flex-col gap-4" data-live-role-panel @submit.prevent="submit">
     <StatusBadge v-if="applied" tone="ok" :label="t('dashboard.discord.liveRole.applied')" data-live-applied />
 
     <InlineNotice v-if="changeFailedReason" tone="error" :title="changeFailedTitle" data-live-change-failed>
@@ -129,7 +139,7 @@ function removeRule(): void {
 
     <Field>
       <FieldLabel>{{ t('dashboard.discord.liveRole.role') }}</FieldLabel>
-      <Select v-model="roleId" :disabled="!writable || applied">
+      <Select v-model="draft.roleId" :disabled="!writable || applied">
         <SelectTrigger data-field="live-role" class="w-full">
           <SelectValue :placeholder="t('dashboard.discord.roles.discordRolePlaceholder')" />
         </SelectTrigger>
@@ -148,7 +158,7 @@ function removeRule(): void {
 
     <div class="rounded-lg border border-border p-1">
       <SettingRow
-        v-model="enabled"
+        v-model="draft.enabled"
         data-field="live-enabled"
         :title="t('dashboard.discord.liveRole.enabled')"
         :description="applied ? t('dashboard.discord.liveRole.appliedHelp') : t('dashboard.discord.liveRole.enabledHelp')"
