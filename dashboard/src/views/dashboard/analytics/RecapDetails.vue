@@ -131,7 +131,7 @@ function isEmpty(section: Section): boolean {
 </script>
 
 <template>
-  <div data-recap-details class="grid max-h-[60vh] gap-3 overflow-y-auto sm:grid-cols-2">
+  <div data-recap-details class="grid gap-3 sm:grid-cols-2">
     <!-- list-order: the sections follow the order of a stream (the stream, who paid, who came, who took part) -->
     <section
       v-for="section in sections"

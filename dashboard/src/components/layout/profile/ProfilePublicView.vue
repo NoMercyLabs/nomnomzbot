@@ -92,7 +92,7 @@ function factsOf(person: PublicProfile): KeyValueItem[] {
 </script>
 
 <template>
-  <div data-slot="profile-public" class="flex flex-1 flex-col">
+  <div data-slot="profile-public" class="flex min-h-0 flex-1 flex-col">
     <div v-if="profile.isPending.value" data-profile-loading class="grid gap-2 px-6 pb-4">
       <Skeleton class="h-16 rounded-lg" />
       <Skeleton class="h-32 rounded-lg" />
@@ -147,7 +147,7 @@ function factsOf(person: PublicProfile): KeyValueItem[] {
         </div>
       </div>
 
-      <Tabs v-model="tab" class="flex min-w-0 flex-1 flex-col gap-0">
+      <Tabs v-model="tab" class="flex min-h-0 min-w-0 flex-1 flex-col gap-0">
         <div class="flex-none px-6">
           <TabsList>
             <TabsTrigger v-for="name in PUBLIC_TABS" :key="name" :value="name">{{

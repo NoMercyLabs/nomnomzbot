@@ -21,6 +21,7 @@ import IconAction from '@/components/layout/IconAction.vue';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -132,7 +133,7 @@ function choose(model: Choice['model'], value: AcceptableValue): void {
       </IconAction>
     </DialogTrigger>
     <DialogContent
-      class="max-h-[90vh] gap-4 overflow-y-auto p-4"
+      class="gap-4 p-4"
       :show-close-button="false"
       data-editor-settings
     >
@@ -142,40 +143,42 @@ function choose(model: Choice['model'], value: AcceptableValue): void {
           {{ $t('codeEditor.settings.description') }}
         </DialogDescription>
       </DialogHeader>
-      <section v-for="group in groups" :key="group.id" class="flex flex-col gap-2">
-        <h3 class="text-xs font-medium text-muted-foreground">
-          {{ $t(`codeEditor.settings.groups.${group.id}`) }}
-        </h3>
-        <Field v-for="choice in group.choices" :key="choice.id" orientation="horizontal">
-          <FieldLabel :for="`editor-setting-${choice.id}`">
-            {{ $t(`codeEditor.settings.${choice.id}`) }}
-          </FieldLabel>
-          <Select
-            :model-value="String(choice.model.value)"
-            @update:model-value="choose(choice.model, $event)"
-          >
-            <SelectTrigger
-              :id="`editor-setting-${choice.id}`"
-              size="sm"
-              class="w-52"
-              :data-setting="choice.id"
+      <DialogBody class="-mx-4 gap-4 px-4">
+        <section v-for="group in groups" :key="group.id" class="flex flex-col gap-2">
+          <h3 class="text-xs font-medium text-muted-foreground">
+            {{ $t(`codeEditor.settings.groups.${group.id}`) }}
+          </h3>
+          <Field v-for="choice in group.choices" :key="choice.id" orientation="horizontal">
+            <FieldLabel :for="`editor-setting-${choice.id}`">
+              {{ $t(`codeEditor.settings.${choice.id}`) }}
+            </FieldLabel>
+            <Select
+              :model-value="String(choice.model.value)"
+              @update:model-value="choose(choice.model, $event)"
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              <SelectItem v-for="option in choice.options" :key="option" :value="String(option)">
-                {{ typeof option === 'number' ? option : $t(`codeEditor.settings.values.${option}`) }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field v-for="toggle in group.toggles" :key="toggle.id" orientation="horizontal">
-          <FieldLabel :for="`editor-setting-${toggle.id}`">
-            {{ $t(`codeEditor.settings.${toggle.id}`) }}
-          </FieldLabel>
-          <Switch :id="`editor-setting-${toggle.id}`" v-model="toggle.model.value" :data-setting="toggle.id" />
-        </Field>
-      </section>
+              <SelectTrigger
+                :id="`editor-setting-${choice.id}`"
+                size="sm"
+                class="w-52"
+                :data-setting="choice.id"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem v-for="option in choice.options" :key="option" :value="String(option)">
+                  {{ typeof option === 'number' ? option : $t(`codeEditor.settings.values.${option}`) }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field v-for="toggle in group.toggles" :key="toggle.id" orientation="horizontal">
+            <FieldLabel :for="`editor-setting-${toggle.id}`">
+              {{ $t(`codeEditor.settings.${toggle.id}`) }}
+            </FieldLabel>
+            <Switch :id="`editor-setting-${toggle.id}`" v-model="toggle.model.value" :data-setting="toggle.id" />
+          </Field>
+        </section>
+      </DialogBody>
       <DialogFooter class="sm:justify-between">
         <Button variant="ghost" data-setting-reset @click="settings.reset()">
           {{ $t('codeEditor.settings.reset') }}

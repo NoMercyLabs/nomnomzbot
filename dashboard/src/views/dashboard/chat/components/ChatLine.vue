@@ -824,7 +824,7 @@ const headRoom = computed(() =>
           data-lightbox-image
           :src="lightbox.src"
           :alt="lightbox.alt"
-          class="mx-auto max-h-[85vh] max-w-[calc(90vw-1.5rem)] rounded-lg object-contain"
+          class="mx-auto max-h-[calc(90dvh-1.5rem)] max-w-[calc(90vw-1.5rem)] rounded-lg object-contain"
         />
       </DialogContent>
     </Dialog>

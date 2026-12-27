@@ -98,7 +98,7 @@ watch(() => props.open, () => {
           {{ description }}
         </AlertDialogDescription>
       </div>
-      <div v-if="$slots.default" data-confirm-subject class="flex-none px-6 pb-4">
+      <div v-if="$slots.default" data-confirm-subject class="-mt-1 min-h-0 overflow-y-auto px-6 pt-1 pb-4">
         <slot />
       </div>
       <div v-if="consequences.length > 0" class="min-h-0 flex-1 overflow-y-auto px-6 pb-4">

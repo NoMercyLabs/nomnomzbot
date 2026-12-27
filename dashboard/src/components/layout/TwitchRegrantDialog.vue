@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -131,7 +132,7 @@ watch(open, (now) => {
           </DialogDescription>
         </div>
 
-        <div v-if="step === 'intro' && scopes.length > 0" class="flex flex-col gap-3 text-sm">
+        <DialogBody v-if="step === 'intro' && scopes.length > 0" class="gap-3 text-sm">
           <template v-if="gains.length > 0">
             <p class="m-0 font-medium">{{ $t('common.regrantDialog.unlocks') }}</p>
             <ul class="m-0 flex list-disc flex-col gap-1 pl-5">
@@ -156,40 +157,42 @@ watch(open, (now) => {
               </ul>
             </CollapsibleContent>
           </Collapsible>
-        </div>
+        </DialogBody>
 
-        <ol v-else-if="step === 'code' && code" class="m-0 flex list-none flex-col gap-4 p-0 text-sm">
-          <li class="flex flex-col gap-2">
-            <span>{{ $t('common.regrantDialog.stepOpen') }}</span>
-            <div class="flex flex-wrap items-center gap-2">
-              <Button as-child>
-                <a
-                  :href="code.verificationUri"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-action="regrant-open-twitch"
-                >
-                  {{ $t('common.regrantDialog.openTwitch') }}
-                </a>
-              </Button>
-              <CopyLinkButton :url="code.verificationUri" :label="$t('common.copyLink')" />
-            </div>
-          </li>
-          <li class="flex flex-col gap-2">
-            <span>{{ $t('common.regrantDialog.stepCode') }}</span>
-            <div class="flex items-center gap-2">
-              <span
-                data-slot="regrant-code"
-                class="rounded-md bg-muted px-3 py-1.5 font-mono text-lg font-semibold tracking-widest"
-              >{{ code.userCode }}</span>
-              <CopyLinkButton :url="code.userCode" :label="$t('common.regrantDialog.copyCode')" icon-only code />
-            </div>
-          </li>
-          <li class="flex items-center gap-2 text-muted-foreground">
-            <Spinner aria-hidden="true" />
-            <span>{{ $t('common.regrantDialog.stepApprove') }}</span>
-          </li>
-        </ol>
+        <DialogBody v-else-if="step === 'code' && code">
+          <ol class="m-0 flex list-none flex-col gap-4 p-0 text-sm">
+            <li class="flex flex-col gap-2">
+              <span>{{ $t('common.regrantDialog.stepOpen') }}</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <Button as-child>
+                  <a
+                    :href="code.verificationUri"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-action="regrant-open-twitch"
+                  >
+                    {{ $t('common.regrantDialog.openTwitch') }}
+                  </a>
+                </Button>
+                <CopyLinkButton :url="code.verificationUri" :label="$t('common.copyLink')" />
+              </div>
+            </li>
+            <li class="flex flex-col gap-2">
+              <span>{{ $t('common.regrantDialog.stepCode') }}</span>
+              <div class="flex items-center gap-2">
+                <span
+                  data-slot="regrant-code"
+                  class="rounded-md bg-muted px-3 py-1.5 font-mono text-lg font-semibold tracking-widest"
+                >{{ code.userCode }}</span>
+                <CopyLinkButton :url="code.userCode" :label="$t('common.regrantDialog.copyCode')" icon-only code />
+              </div>
+            </li>
+            <li class="flex items-center gap-2 text-muted-foreground">
+              <Spinner aria-hidden="true" />
+              <span>{{ $t('common.regrantDialog.stepApprove') }}</span>
+            </li>
+          </ol>
+        </DialogBody>
 
         <div v-else-if="step === 'retry'" class="flex flex-col gap-2">
           <RegrantStatus v-if="state !== 'idle'" :state="state" />
