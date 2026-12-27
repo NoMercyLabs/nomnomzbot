@@ -12,7 +12,6 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
-using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
@@ -60,17 +59,14 @@ public sealed class ActAsMembershipOverlay(
         if (_moderatedTwitchIds is not null)
             return _moderatedTwitchIds;
 
-        HashSet<string> ids = new(StringComparer.Ordinal);
-        Guid ownChannel = await channelAccess.ResolveOwnChannelAsync(userId.ToString(), ct);
-        if (ownChannel != Guid.Empty)
-        {
-            Result<TwitchPage<TwitchModeratedChannel>> moderated =
-                await moderators.GetModeratedChannelsAsync(ownChannel, new(), ct);
-            if (moderated.IsSuccess)
-                ids.UnionWith(moderated.Value.Items.Select(m => m.BroadcasterId));
-        }
-
-        _moderatedTwitchIds = ids;
-        return ids;
+        IReadOnlyList<TwitchModeratedChannel> moderated = await moderators.ModeratedChannelsOfAsync(
+            userId,
+            channelAccess,
+            ct
+        );
+        _moderatedTwitchIds = moderated
+            .Select(channel => channel.BroadcasterId)
+            .ToHashSet(StringComparer.Ordinal);
+        return _moderatedTwitchIds;
     }
 }

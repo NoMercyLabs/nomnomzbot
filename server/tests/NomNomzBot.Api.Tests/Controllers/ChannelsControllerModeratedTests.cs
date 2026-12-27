@@ -274,8 +274,44 @@ public sealed class ChannelsControllerModeratedTests
             .Subject;
         body.Data.Should().BeEmpty();
 
-        // No owned channel → the moderators API is never queried, and the caller is NOT rejected (old 401 bug).
+        // No owned channel → no channel grant is used, and the caller is NOT rejected (old 401 bug).
         await moderators.DidNotReceiveWithAnyArgs().GetModeratedChannelsAsync(default, default!);
+    }
+
+    [Fact]
+    public async Task A_moderator_without_an_own_channel_sees_the_channels_they_moderate()
+    {
+        (
+            ChannelsController controller,
+            ITwitchModeratorsApi moderators,
+            IChannelAccessService access,
+            _
+        ) = Build();
+        access
+            .ResolveOwnChannelAsync(Caller.ToString(), Arg.Any<CancellationToken>())
+            .Returns(Guid.Empty);
+        TwitchPage<TwitchModeratedChannel> page = new(
+            [new("999", "coolstreamer", "CoolStreamer")],
+            NextCursor: null,
+            Total: 1
+        );
+        moderators
+            .GetModeratedChannelsAsPersonAsync(
+                Caller,
+                Arg.Any<TwitchPageRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(page));
+
+        IActionResult result = await controller.GetModeratedChannels(default);
+
+        OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should()
+            .BeOfType<StatusResponseDto<List<ChannelsController.ModeratedChannelDto>>>()
+            .Which.Data.Should()
+            .ContainSingle()
+            .Which.Id.Should()
+            .Be("999");
     }
 
     [Theory]
@@ -382,6 +418,14 @@ public sealed class ChannelsControllerModeratedTests
         ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
         IChannelAccessService access = Substitute.For<IChannelAccessService>();
         ApiTestDbContext db = ApiTestDbContext.New();
+        // Until a test says otherwise, the caller has no personal Twitch grant.
+        moderators
+            .GetModeratedChannelsAsPersonAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<TwitchPageRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure<TwitchPage<TwitchModeratedChannel>>("no grant", "NO_TOKEN"));
         // Until a test says otherwise, Twitch does not answer the picture and live-state lookups.
         _users
             .GetUsersByIdsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())

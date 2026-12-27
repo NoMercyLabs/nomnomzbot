@@ -105,19 +105,14 @@ public class ChannelsController : BaseController
             return await ListDeletedChannelsAsync(userId, pagination, request, ct);
 
         // Fetch channels the caller moderates on Twitch so they appear even if not yet synced to the
-        // ChannelModerators table. Resolve the caller's OWN channel from their identity — the key the
-        // moderators sub-client turns into the caller's Twitch user id (via Channel.User.TwitchUserId) and
-        // its integration token. (The old read of a `broadcaster_id` claim always returned null — the JWT
-        // carries a `tenant` claim, never `broadcaster_id` — so this enrichment silently never ran.)
-        IReadOnlyList<string> moderatedIds = [];
-        Guid ownChannel = await _channelAccess.ResolveOwnChannelAsync(userId, ct);
-        if (ownChannel != Guid.Empty)
+        // ChannelModerators table. A caller without an own channel is asked for with their own grant.
+        bool isPerson = Guid.TryParse(userId, out Guid callerGuid);
+        IReadOnlyList<TwitchModeratedChannel> moderated = isPerson switch
         {
-            Result<TwitchPage<TwitchModeratedChannel>> moderated =
-                await _moderators.GetModeratedChannelsAsync(ownChannel, new(), ct);
-            if (moderated.IsSuccess)
-                moderatedIds = [.. moderated.Value.Items.Select(m => m.BroadcasterId)];
-        }
+            true => await _moderators.ModeratedChannelsOfAsync(callerGuid, _channelAccess, ct),
+            false => [],
+        };
+        IReadOnlyList<string> moderatedIds = [.. moderated.Select(m => m.BroadcasterId)];
 
         // Twitch's own role rules are the out-of-box baseline (roles-permissions §0): a caller who moderates an
         // onboarded channel gets the Moderator management role there. The per-channel onboarding sync can't grant
@@ -127,7 +122,7 @@ public class ChannelsController : BaseController
         // Never under act-as: an operator viewing the list as someone must not write role rows on their behalf.
         // The role resolver computes those same rows per request instead (IActAsMembershipOverlay), so the acting
         // answers still equal the user's own login.
-        if (_currentUser.Impersonation is null && Guid.TryParse(userId, out Guid callerGuid))
+        if (_currentUser.Impersonation is null && isPerson)
             await EnsureModeratorMembershipsAsync(callerGuid, moderatedIds, ct);
 
         Result<PagedList<ChannelSummaryDto>> result = await _channelService.GetChannelsAsync(
@@ -268,29 +263,15 @@ public class ChannelsController : BaseController
         string? userId =
             User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
             ?? User.FindFirst("sub")?.Value;
-        if (string.IsNullOrEmpty(userId))
+        if (!Guid.TryParse(userId, out Guid caller))
             return UnauthenticatedResponse();
 
         // The caller is using the dashboard, so their readers for the channels they moderate start now, on their
         // own token. It runs in the background and at most once per five minutes.
-        if (Guid.TryParse(userId, out Guid caller))
-            _ = _moderatorChat.RequestSyncAsync(caller);
+        _ = _moderatorChat.RequestSyncAsync(caller);
 
-        // "Channels I moderate" is a property of the caller. Resolve the caller's OWN channel (the key the
-        // moderators sub-client turns into the caller's Twitch user id) from their identity — the old code read
-        // a `broadcaster_id` claim that is never minted (the JWT carries `tenant`), so this always 401'd. A
-        // caller with no owned channel yet simply moderates nothing here.
-        Guid moderatorChannelId = await _channelAccess.ResolveOwnChannelAsync(userId, ct);
-        if (moderatorChannelId == Guid.Empty)
-            return Ok(new StatusResponseDto<List<ModeratedChannelDto>> { Data = [] });
-
-        Result<TwitchPage<TwitchModeratedChannel>> moderatedResult =
-            await _moderators.GetModeratedChannelsAsync(moderatorChannelId, new(), ct);
-        IReadOnlyList<TwitchModeratedChannel> moderated = moderatedResult.IsSuccess switch
-        {
-            true => moderatedResult.Value.Items,
-            false => [],
-        };
+        IReadOnlyList<TwitchModeratedChannel> moderated =
+            await _moderators.ModeratedChannelsOfAsync(caller, _channelAccess, ct);
 
         // Find which ones are already onboarded in our DB. moderated ids are Twitch channel
         // string ids — match on Channel.TwitchChannelId, not the internal Guid key.
@@ -401,22 +382,13 @@ public class ChannelsController : BaseController
         if (string.IsNullOrEmpty(userId) || !Guid.TryParse(userId, out Guid callerGuid))
             return UnauthenticatedResponse();
 
-        // Authorize against Twitch's own role rules: the caller must currently moderate this channel. Resolve
-        // the moderated list from the caller's OWN channel + working token (the key the moderators sub-client
-        // turns into the caller's Twitch user id), exactly as GetModeratedChannels does.
-        Guid moderatorChannelId = await _channelAccess.ResolveOwnChannelAsync(userId, ct);
-        if (moderatorChannelId == Guid.Empty)
-            return UnauthorizedResponse("You do not moderate this channel.");
-
-        Result<TwitchPage<TwitchModeratedChannel>> moderatedResult =
-            await _moderators.GetModeratedChannelsAsync(moderatorChannelId, new(), ct);
-        TwitchModeratedChannel? match = moderatedResult.IsSuccess switch
-        {
-            true => moderatedResult.Value.Items.FirstOrDefault(m =>
-                m.BroadcasterId == twitchBroadcasterId
-            ),
-            false => null,
-        };
+        // Authorize against Twitch's own role rules: the caller must currently moderate this channel, by the
+        // same list GetModeratedChannels shows.
+        IReadOnlyList<TwitchModeratedChannel> moderated =
+            await _moderators.ModeratedChannelsOfAsync(callerGuid, _channelAccess, ct);
+        TwitchModeratedChannel? match = moderated.FirstOrDefault(channel =>
+            channel.BroadcasterId == twitchBroadcasterId
+        );
         if (match is null)
             return UnauthorizedResponse("You do not moderate this channel.");
 

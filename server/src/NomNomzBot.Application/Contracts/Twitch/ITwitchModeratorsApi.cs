@@ -94,4 +94,14 @@ public interface ITwitchModeratorsApi
         TwitchPageRequest page,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// Get Moderated Channels for a person who may have no channel: <paramref name="personId"/> is their user id
+    /// and their own Twitch connection signs the call. Requires <c>user:read:moderated_channels</c> on it.
+    /// </summary>
+    Task<Result<TwitchPage<TwitchModeratedChannel>>> GetModeratedChannelsAsPersonAsync(
+        Guid personId,
+        TwitchPageRequest page,
+        CancellationToken ct = default
+    );
 }

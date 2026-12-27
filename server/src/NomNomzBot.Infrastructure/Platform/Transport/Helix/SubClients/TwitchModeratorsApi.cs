@@ -299,23 +299,52 @@ public sealed class TwitchModeratorsApi(
         if (user.IsFailure)
             return user.WithValue<TwitchPage<TwitchModeratedChannel>>(default!);
 
-        List<KeyValuePair<string, string>> query =
-        [
-            new("user_id", user.Value),
-            new("first", page.PageSize.ToString()),
-        ];
-        if (page.After is not null)
-            query.Add(new("after", page.After));
-
         TwitchHelixRequest request = new(
             HttpMethod.Get,
             "moderation/channels",
             TwitchHelixAuth.User,
             userId,
-            Query: query
+            Query: ModeratedChannelsQuery(user.Value, page)
         );
 
         return await transport.GetPageAsync<TwitchModeratedChannel>(request, ct);
+    }
+
+    public async Task<Result<TwitchPage<TwitchModeratedChannel>>> GetModeratedChannelsAsPersonAsync(
+        Guid personId,
+        TwitchPageRequest page,
+        CancellationToken ct = default
+    )
+    {
+        Result<string> user = await ResolveUserAsync(personId, ct);
+        if (user.IsFailure)
+            return user.WithValue<TwitchPage<TwitchModeratedChannel>>(default!);
+
+        TwitchHelixRequest request = new(
+            HttpMethod.Get,
+            "moderation/channels",
+            TwitchHelixAuth.Operator,
+            Query: ModeratedChannelsQuery(user.Value, page),
+            OperatorUserId: personId,
+            OperatorScope: TwitchScopes.UserReadModeratedChannels
+        );
+
+        return await transport.GetPageAsync<TwitchModeratedChannel>(request, ct);
+    }
+
+    private static List<KeyValuePair<string, string>> ModeratedChannelsQuery(
+        string twitchUserId,
+        TwitchPageRequest page
+    )
+    {
+        List<KeyValuePair<string, string>> query =
+        [
+            new("user_id", twitchUserId),
+            new("first", page.PageSize.ToString()),
+        ];
+        if (page.After is not null)
+            query.Add(new("after", page.After));
+        return query;
     }
 
     /// <summary>Resolves the tenant Guid to its Twitch channel id, or <c>not_found</c> when unknown locally.</summary>

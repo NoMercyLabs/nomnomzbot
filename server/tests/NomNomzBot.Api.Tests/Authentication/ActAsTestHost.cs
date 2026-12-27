@@ -132,6 +132,13 @@ internal sealed class ActAsTestHost : IAsyncDisposable
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Failure<TwitchPage<TwitchModeratedChannel>>("offline", "NOT_FOUND"));
+        moderators
+            .GetModeratedChannelsAsPersonAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<TwitchPageRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure<TwitchPage<TwitchModeratedChannel>>("offline", "NO_TOKEN"));
 
         IHostBuilder builder = new HostBuilder().ConfigureWebHost(web =>
             web.UseTestServer()
