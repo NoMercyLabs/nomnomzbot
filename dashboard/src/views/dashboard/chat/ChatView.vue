@@ -36,7 +36,7 @@ import { useBotStatus } from '@/api/home';
 import { useStreamInfo } from '@/api/stream';
 import { useViewerChannel } from '@/api/viewer';
 import { merge } from '@/lib/array';
-import { claimError } from '@/lib/errors';
+import { errorText } from '@/lib/errors';
 import { isSamePerson, personKey, personOn, type PersonRef } from '@/lib/person';
 import { inOrder } from '@/realtime/chat';
 import { useViewerChatLive } from '@/realtime/useViewerChatLive';
@@ -204,7 +204,7 @@ const currentUser = useCurrentUser();
 const me = computed<string | null>(() => currentUser.data.value?.username ?? null);
 const banTarget = ref<BanRequest | null>(null);
 let afterBan: (() => void) | undefined;
-const banFailed = ref(false);
+const banFailure = ref('');
 const replyTo = ref<ChatLineData | null>(null);
 const threadTarget = ref<ChatLineData | null>(null);
 const thread = useChatThread(channelId, () => threadTarget.value?.id ?? null, viewerMode);
@@ -564,7 +564,7 @@ function askBan(line: ChatLineData): void {
 // onDone runs only after a ban that worked, so the send box keeps a "/ban" that was refused or canceled.
 function askBanRequest(request: BanRequest, onDone?: () => void): void {
   afterBan = onDone;
-  banFailed.value = false;
+  banFailure.value = '';
   banTarget.value = request;
 }
 
@@ -589,9 +589,8 @@ async function confirmBan(): Promise<void> {
     afterBan?.();
     banTarget.value = null;
   } catch (error: unknown) {
-    claimError(error);
     banTarget.value = null;
-    banFailed.value = true;
+    banFailure.value = errorText(error, t);
   }
 }
 </script>
@@ -657,8 +656,8 @@ async function confirmBan(): Promise<void> {
     class="flex min-h-0 flex-1 flex-col"
     :class="docked ? 'gap-0 p-0' : 'gap-3 p-6 max-md:py-0'"
   >
-    <InlineNotice v-if="banFailed" tone="error" compact class="max-md:px-4 max-md:pt-3">
-      {{ $t('dashboard.chat.ban.failed') }}
+    <InlineNotice v-if="banFailure" tone="error" compact class="max-md:px-4 max-md:pt-3">
+      {{ $t('dashboard.chat.ban.failed') }} {{ banFailure }}
     </InlineNotice>
     <div class="flex min-h-0 flex-1 gap-3">
       <!-- With the stream on: the player on top and the chat under it on a narrow screen, the player taking the

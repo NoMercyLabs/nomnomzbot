@@ -59,6 +59,8 @@ const props = withDefaults(
     state?: PanelState;
     emptyText?: string;
     errorText?: string;
+    // The failed load, for the reason the server gave (see PanelCard).
+    error?: Error | null;
     tier?: 'lead' | 'default' | 'quiet';
   }>(),
   {
@@ -66,6 +68,7 @@ const props = withDefaults(
     state: 'ready',
     emptyText: undefined,
     errorText: undefined,
+    error: undefined,
     tier: 'default',
   },
 );
@@ -197,6 +200,7 @@ const yDomain = computed(() =>
     :state="panelState"
     :empty-text="emptyText"
     :error-text="errorText"
+    :error="error"
     pad
     @retry="$emit('retry')"
   >

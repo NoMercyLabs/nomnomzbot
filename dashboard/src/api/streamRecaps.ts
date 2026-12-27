@@ -13,6 +13,7 @@ import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query';
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { client } from './client';
+import { failed } from './errors';
 import type { components } from './schema';
 
 // The kept recap of one stream. The output size fields are newer than the generated schema.
@@ -55,7 +56,7 @@ async function readPage(channelId: string, page: number): Promise<StreamRecapPag
   );
 
   if (error !== undefined)
-    throw new Error(`stream recaps failed (${response.status})`);
+    throw failed('stream recaps', response.status, error);
 
   const recaps = (data?.data ?? []) as StreamRecap[];
 

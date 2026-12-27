@@ -15,7 +15,6 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, useRouter } from 'vue-router';
 
-import { ApiError } from '@/api/errors';
 import { useConnections } from '@/api/home';
 import { useBotSetup, useChooseBot, type BotPick } from '@/api/whiteLabelBot';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
@@ -29,6 +28,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { oneOf } from '@/lib/array';
+import { errorText } from '@/lib/errors';
 import StepsFrame from '@/views/site/setup/components/StepsFrame.vue';
 
 import ConnectStep from './components/ConnectStep.vue';
@@ -148,9 +148,7 @@ function store(choice: BotPick): void {
       goTo('finish');
     },
     onError: (error: Error) => {
-      failure.value = error instanceof ApiError
-        ? t(error.messageKey)
-        : t('dashboard.botGuide.saveFailed');
+      failure.value = `${t('dashboard.botGuide.saveFailed')} ${errorText(error, t)}`;
     },
   });
 }

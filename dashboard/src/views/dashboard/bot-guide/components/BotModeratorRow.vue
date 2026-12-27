@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { errorText } from '@/lib/errors';
 import { personOn } from '@/lib/person';
 
 import SignInAgain from './SignInAgain.vue';
@@ -81,9 +82,7 @@ function onFailed(error: Error): void {
     return;
   }
 
-  failure.value = error instanceof ApiError
-    ? t(error.messageKey)
-    : t('dashboard.botGuide.moderator.failed');
+  failure.value = `${t('dashboard.botGuide.moderator.failed')} ${errorText(error, t)}`;
 }
 
 function onGiven(): void {

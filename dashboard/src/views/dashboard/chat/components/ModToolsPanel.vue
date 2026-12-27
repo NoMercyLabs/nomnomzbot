@@ -11,6 +11,7 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useChannelAccess } from '@/api/access';
 import { actionRequiredKey } from '@/api/actionRequired';
@@ -38,7 +39,7 @@ import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { claimError, ownPermissionOf } from '@/lib/errors';
+import { errorText, ownPermissionOf } from '@/lib/errors';
 
 const props = defineProps<{ channelId: string | null; channelName: string }>();
 
@@ -142,7 +143,8 @@ function openBanConfirm(): void {
   dialog.value = 'ban';
 }
 
-const failed = ref(false);
+const { t } = useI18n();
+const failure = ref('');
 
 function toggle(mode: Mode, value: boolean): void {
   if (!canWrite.value || !settings.data.value) return;
@@ -231,11 +233,10 @@ async function confirm(): Promise<void> {
     }
 
     dialog.value = null;
-    failed.value = false;
+    failure.value = '';
   } catch (error: unknown) {
-    claimError(error);
     dialog.value = null;
-    failed.value = true;
+    failure.value = errorText(error, t);
   }
 }
 </script>
@@ -246,7 +247,9 @@ async function confirm(): Promise<void> {
       <span class="text-sm text-muted-foreground">{{ $t('dashboard.chat.modTools.for', { name: channelName }) }}</span>
     </template>
     <div class="grid gap-6">
-      <InlineNotice v-if="failed" tone="error" compact>{{ $t('dashboard.chat.modTools.failed') }}</InlineNotice>
+      <InlineNotice v-if="failure" tone="error" compact>
+        {{ $t('dashboard.chat.modTools.failed') }} {{ failure }}
+      </InlineNotice>
       <section v-if="canRead" class="grid gap-3">
         <h3 class="text-sm font-semibold">{{ $t('dashboard.chat.modTools.modes') }}</h3>
         <p v-if="settings.isPending.value" class="text-sm text-muted-foreground">

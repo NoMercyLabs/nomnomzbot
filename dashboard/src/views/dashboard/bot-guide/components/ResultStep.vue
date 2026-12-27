@@ -14,7 +14,6 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { ApiError } from '@/api/errors';
 import { useSayHello, type BotSetup } from '@/api/whiteLabelBot';
 import ActionRow from '@/components/layout/ActionRow.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -23,6 +22,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { errorText } from '@/lib/errors';
 import ChatIdentityPreview from '@/views/dashboard/chat/components/ChatIdentityPreview.vue';
 import WizardActions from '@/views/site/components/WizardActions.vue';
 
@@ -88,9 +88,7 @@ function sayHi(): void {
 
   hello.mutate(undefined, {
     onError: (error: Error) => {
-      failure.value = error instanceof ApiError
-        ? t(error.messageKey)
-        : t(`${words}.hello.failed`);
+      failure.value = `${t(`${words}.hello.failed`)} ${errorText(error, t)}`;
     },
   });
 }
