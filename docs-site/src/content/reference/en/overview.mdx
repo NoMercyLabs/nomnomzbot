@@ -16,8 +16,8 @@ It is the website of your installation, and you sign in to it with your Twitch a
 The dashboard sidebar shows each person only the pages their role may open.
 So a moderator sees fewer pages than the broadcaster.
 
-On the sign-in page, the broadcaster chooses **Continue as broadcaster**.
-That button sets up the bot on the channel of your Twitch stream, and the bot joins its chat.
+The broadcaster chooses **Add NomNomz to your channel** on the home page of the bot, or **Set up my channel** after signing in.
+That sets up the bot on the channel of your Twitch stream, and the bot joins its chat.
 One channel can hold more than one platform connection.
 You add Kick and YouTube to it from the **Connections** panel on the dashboard's **Home** page, as [Connect platforms](/reference/getting-started/connect-platforms) shows.
 
@@ -29,8 +29,8 @@ Nothing is sent in your chat until you [pick who speaks](/reference/getting-star
 
 If someone already runs NomNomzBot for your community, ask them for its address and whether it runs the full or the lite setup.
 The setup decides whose channel you get.
-On full, each streamer who chooses **Continue as broadcaster** gets a channel of their own.
-On lite, the installation serves one channel, and everyone who signs in after the first streamer lands on that streamer's channel.
+On full, each streamer who sets up a channel gets one of their own.
+On lite, the installation serves one channel, and a streamer who tries to set up a second one lands on the first streamer's channel.
 If you cannot ask before you sign in, you find out from the channel the dashboard opens on.
 
 If nobody runs one for you, install your own with Docker.
@@ -41,11 +41,12 @@ For your own channel, lite is enough.
 
 A moderator does not install a bot of their own.
 Ask the broadcaster, or whoever runs the channel's installation, for its address.
-The broadcaster signs in there first with **Continue as broadcaster**.
-That sign-in copies the channel's moderator list from Twitch into the installation.
+The broadcaster sets up their channel there first, with **Add NomNomz to your channel**.
+That copies the channel's moderator list from Twitch into the installation.
 You are a moderator in the dashboard when you are on that list.
 
-Then sign in with **Continue as moderator**.
+Then [sign in](/reference/getting-started/sign-in).
+The first time, choose **Help moderate** if the page asks what you want to do.
 Pick the channel in the channel switcher at the top of the sidebar, under **Channels you moderate**.
 
 ## Your first task
@@ -54,7 +55,7 @@ For a streamer, a chat command is the quickest thing to get working.
 Here you make a `schedule` command that replies with your stream times.
 
 1. Get the address of an installation from whoever runs it, or install your own with [Install with Docker](/reference/self-hosting/install-with-docker).
-2. Open the address, choose **Continue as broadcaster**, and approve the sign-in on Twitch, as [Sign in](/reference/getting-started/sign-in) shows.
+2. Open the address, choose **Add NomNomz to your channel**, and approve the sign-in on Twitch, as [Sign in](/reference/getting-started/sign-in#add-nomnomz-to-your-channel) shows.
    The dashboard opens on your channel, and the bot joins its chat.
    On a lite installation that already serves another streamer, it opens on that streamer's channel instead, and you need another installation.
 3. Open **Commands** in the **Build** group of the dashboard sidebar, and make a command named `schedule` whose reply is your stream times, as [Your first command](/reference/getting-started/first-command) shows.

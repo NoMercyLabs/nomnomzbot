@@ -14,6 +14,7 @@ import { defineComponent } from 'vue';
 import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } from 'vue-router';
 
 import { homeRoute } from '@/views/site/home/route';
+import { welcomePath } from '@/views/site/login/returnAddress';
 import { loginRoute } from '@/views/site/login/route';
 
 import { signInGuard } from '../guard';
@@ -37,6 +38,11 @@ const routes: RouteRecordRaw[] = [
     path: '/login',
     name: loginRoute.name,
     meta: loginRoute.meta,
+    component: page,
+  },
+  {
+    path: welcomePath,
+    name: 'welcome',
     component: page,
   },
   {
@@ -82,6 +88,15 @@ describe('a visitor who is already signed in', () => {
     await subject.push('/login?return_to=/app/discord');
 
     expect(subject.currentRoute.value.path).toBe('/app/discord');
+  });
+
+  // A refused platform join comes back to the login page while the person still has a session.
+  it('takes a failed sign-in from the login page to the welcome page, which says what went wrong', async () => {
+    const subject = router();
+
+    await subject.push('/login?error=refused&provider=twitch');
+
+    expect(subject.currentRoute.value.fullPath).toBe('/welcome?error=refused&provider=twitch');
   });
 
   it('still sees the home page when signed out', async () => {
