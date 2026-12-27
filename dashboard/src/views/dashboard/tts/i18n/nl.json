@@ -191,7 +191,9 @@
         },
         "reset": {
           "label": "Standaardwaarden herstellen",
-          "note": "Sleutels, stem, uitspraak, budgetten en de volgorde bij uitval blijven."
+          "note": "Sleutels, stem, uitspraak, budgetten en de volgorde bij uitval blijven.",
+          "title": "De spraakinstellingen herstellen?",
+          "action": "Instellingen herstellen"
         }
       },
       "lexicon": {
@@ -241,8 +243,12 @@
         "remove": "Sleutel verwijderen",
         "saved": "De sleutel is opgeslagen.",
         "saveFailed": "De sleutel kon niet worden opgeslagen.",
-        "removeFailed": "De sleutel kon niet worden verwijderd.",
+        "removeConfirm": {
+          "title": "Je {name} verwijderen?",
+          "body": "De bot vergeet deze sleutel. Wil je deze provider weer gebruiken, dan moet je de sleutel opnieuw typen."
+        },
         "spelling": "Hoe de kanaalnaam wordt gezegd",
+        "spellingLoadFailed": "De opgeslagen uitspraak kon niet worden geladen.",
         "spellingHelp": "Laat leeg om de naam te lezen zoals hij geschreven is.",
         "spellingPreview": "Beluisteren",
         "spellingSave": "Uitspraak opslaan",

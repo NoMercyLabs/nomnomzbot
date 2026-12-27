@@ -168,8 +168,10 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 
 let mounted: VueWrapper | null = null;
 let pinia: Pinia;
+let queries: QueryClient;
 
 beforeEach(() => {
+  queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   calls.length = 0;
   config = baseConfig();
   blocked = [blockedRow('b1', 'Never Gonna Give You Up'), blockedRow('b2', 'Baby Shark')];
@@ -197,10 +199,7 @@ async function open(): Promise<void> {
       plugins: [
         i18n,
         pinia,
-        [
-          VueQueryPlugin,
-          { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
-        ],
+        [VueQueryPlugin, { queryClient: queries }],
       ],
     },
   });
@@ -261,6 +260,21 @@ async function click(el: HTMLElement): Promise<void> {
 const puts = (): Call[] => calls.filter((call) => call.method === 'PUT');
 
 describe('RulesPanel', () => {
+  it('keeps a typed rule through a later read and saves only that rule', async () => {
+    await open();
+    await typeInto('songs-per-person', '7');
+
+    config = { ...config, maxQueueSize: 33 };
+    await queries.invalidateQueries();
+    await settle();
+
+    expect(perPerson().value).toBe('7');
+
+    await click(buttonIn(en.dashboard.music.rules.save));
+
+    expect(puts().map((call) => call.body)).toEqual([{ maxRequestsPerUser: 7 }]);
+  });
+
   it('groups the rules into three tabs and titles every section', async () => {
     await open();
 

@@ -31,15 +31,20 @@ export type NumberField = {
 export function useNumberField(options: NumberFieldOptions) {
   const text = ref('');
 
-  watch(
-    options.stored,
-    (current) => {
-      text.value = Number.isFinite(current)
-        ? String(current)
-        : '';
-    },
-    { immediate: true },
-  );
+  function shown(value: number | undefined): string {
+    return Number.isFinite(value)
+      ? String(value)
+      : '';
+  }
+
+  text.value = shown(options.stored());
+
+  // A change made elsewhere never overwrites a number somebody is typing.
+  watch(options.stored, (current, before) => {
+    if (String(text.value) === shown(before)) {
+      text.value = shown(current);
+    }
+  });
 
   function save(): void {
     const parsed = Math.trunc(Number(text.value));

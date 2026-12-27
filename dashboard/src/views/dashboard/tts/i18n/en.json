@@ -191,7 +191,9 @@
         },
         "reset": {
           "label": "Reset to defaults",
-          "note": "Keys, voice, pronunciation, budgets and the fallback order stay."
+          "note": "Keys, voice, pronunciation, budgets and the fallback order stay.",
+          "title": "Reset the speech settings?",
+          "action": "Reset settings"
         }
       },
       "lexicon": {
@@ -241,8 +243,12 @@
         "remove": "Remove key",
         "saved": "The key is stored.",
         "saveFailed": "The key could not be saved.",
-        "removeFailed": "The key could not be removed.",
+        "removeConfirm": {
+          "title": "Remove your {name}?",
+          "body": "The bot forgets this key. To use this provider again, you have to type the key again."
+        },
         "spelling": "How to say the channel name",
+        "spellingLoadFailed": "The stored spelling could not be loaded.",
         "spellingHelp": "Leave empty to read the name as it is written.",
         "spellingPreview": "Preview",
         "spellingSave": "Save spelling",

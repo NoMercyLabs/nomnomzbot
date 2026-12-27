@@ -11,7 +11,8 @@
 <script setup lang="ts">
 // The channel's own provider keys (BYOK) and the spelling of the channel name. A key goes to the bot and is
 // never shown again: the panel only says whether one is stored, and the box is emptied after a save.
-import { computed, reactive, ref, watch } from 'vue';
+// The region and the spelling are drafts, so a read that lands while somebody types keeps the typed text.
+import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
@@ -26,6 +27,8 @@ import {
   useSetTtsRules,
   type ByokProvider,
 } from '@/api/ttsRules';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -33,7 +36,9 @@ import { Field, FieldError, FieldInfo, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePanelState } from '@/composables/usePanelState';
 import { useRefusalLines } from '@/composables/useRefusalLines';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { merge } from '@/lib/array';
 
 import PlaySampleButton from './PlaySampleButton.vue';
@@ -51,27 +56,67 @@ const saveRules = useSetTtsRules(channelId);
 const { can } = useCan();
 const writable = computed(() => can('tts:config:write'));
 const keys = reactive<Record<ByokProvider, string>>({ azure: '', elevenlabs: '' });
-const region = ref('');
-const spelling = ref('');
+const removing = ref<ByokProvider | null>(null);
 const voiceId = computed(() => config.data.value?.defaultVoiceId ?? null);
+// Until the settings are read, "No key" would be a guess: the panel shows loading or the error instead.
+const state = usePanelState(config, (data) => data === null);
+
+const { refuse, clear, linesFor } = useRefusalLines('dashboard');
+
+const storedRegion = computed(() => {
+  const data = config.data.value;
+
+  return data
+    ? { region: data.azureRegion ?? '' }
+    : null;
+});
+
+const regionForm = useSettingsDraft<{ region: string } | null>({
+  saved: () => storedRegion.value,
+  writable: () => writable.value,
+  send: async (form) => {
+    await saveRules.mutateAsync({ azureRegion: form.region.trim() });
+  },
+  refused: refuse,
+});
+
+const region = computed<string>({
+  get: () => regionForm.draft.value?.region ?? '',
+  set: (value) => {
+    if (regionForm.draft.value) {
+      regionForm.draft.value.region = value;
+    }
+  },
+});
+
+const storedSpelling = computed(() => {
+  const data = pronunciation.data.value;
+
+  return data === undefined
+    ? null
+    : { spelling: data?.pronunciation ?? '' };
+});
+
+const spellingForm = useSettingsDraft<{ spelling: string } | null>({
+  saved: () => storedSpelling.value,
+  writable: () => writable.value,
+  send: async (form) => {
+    await savePronunciation.mutateAsync(form.spelling.trim());
+  },
+  refused: () => toast.error(t('dashboard.tts.keys.spellingFailed')),
+});
+
+const spelling = computed<string>({
+  get: () => spellingForm.draft.value?.spelling ?? '',
+  set: (value) => {
+    if (spellingForm.draft.value) {
+      spellingForm.draft.value.spelling = value;
+    }
+  },
+});
+
 const spokenName = computed(
   () => spelling.value.trim() || (pronunciation.data.value?.channelName ?? ''),
-);
-
-watch(
-  () => pronunciation.data.value,
-  (stored) => {
-    spelling.value = stored?.pronunciation ?? '';
-  },
-  { immediate: true },
-);
-
-watch(
-  () => config.data.value?.azureRegion,
-  (stored) => {
-    region.value = stored ?? '';
-  },
-  { immediate: true },
 );
 
 const stored = computed(
@@ -93,16 +138,14 @@ const regionDefault = computed<string | null>(() => {
 });
 
 // The two saves name the region by their own request field.
-const { refuse, clear, linesFor } = useRefusalLines('dashboard');
 const regionProblems = computed(() => merge(linesFor('azureRegion'), linesFor('region')));
 
-function commitRegion(): void {
-  const next = region.value.trim();
+async function commitRegion(): Promise<void> {
+  if (region.value.trim() === (config.data.value?.azureRegion ?? ''))
+    return;
 
-  if (next !== (config.data.value?.azureRegion ?? '')) {
-    clear();
-    saveRules.mutate({ azureRegion: next }, { onError: refuse });
-  }
+  clear();
+  await regionForm.submit();
 }
 
 function submitKey(provider: ByokProvider): void {
@@ -129,15 +172,26 @@ function submitKey(provider: ByokProvider): void {
   );
 }
 
-function dropKey(provider: ByokProvider): void {
-  removeKey.mutate(provider, { onError: () => toast.error(t('dashboard.tts.keys.removeFailed')) });
+function setRemoving(open: boolean): void {
+  if (!open) {
+    removing.value = null;
+  }
 }
 
-function submitSpelling(): void {
-  savePronunciation.mutate(spelling.value.trim(), {
-    onSuccess: () => toast.success(t('dashboard.tts.keys.spellingSaved')),
-    onError: () => toast.error(t('dashboard.tts.keys.spellingFailed')),
-  });
+// A refusal shows on the dialog's own line, which stays open for another try.
+function dropKey(): void {
+  const provider = removing.value;
+
+  if (provider === null)
+    return;
+
+  removeKey.mutate(provider, { onSuccess: () => setRemoving(false) });
+}
+
+async function submitSpelling(): Promise<void> {
+  if (await spellingForm.submit()) {
+    toast.success(t('dashboard.tts.keys.spellingSaved'));
+  }
 }
 </script>
 
@@ -147,6 +201,10 @@ function submitSpelling(): void {
     pad
     :title="$t('dashboard.tts.keys.title')"
     :description="$t('dashboard.tts.keys.description')"
+    :state="state"
+    :empty-text="$t('dashboard.tts.settings.error')"
+    :error-text="$t('dashboard.tts.settings.error')"
+    @retry="config.refetch()"
   >
     <div class="flex flex-col gap-4">
       <form
@@ -187,7 +245,8 @@ function submitSpelling(): void {
               v-if="stored[provider]"
               type="button"
               variant="ghost"
-              @click="dropKey(provider)"
+              :data-key-remove="provider"
+              @click="removing = provider"
             >
               {{ $t("dashboard.tts.keys.remove") }}
             </Button>
@@ -238,6 +297,7 @@ function submitSpelling(): void {
             v-model="spelling"
             class="flex-1"
             maxlength="100"
+            :disabled="!writable || storedSpelling === null"
             :placeholder="pronunciation.data.value?.channelName"
           />
           <PlaySampleButton
@@ -246,14 +306,41 @@ function submitSpelling(): void {
             :text="spokenName"
             :label="$t('dashboard.tts.keys.spellingPreview')"
           />
-          <Button type="submit" :disabled="savePronunciation.isPending.value">
+          <Button
+            type="submit"
+            :disabled="!writable || storedSpelling === null || savePronunciation.isPending.value"
+          >
             {{ $t("dashboard.tts.keys.spellingSave") }}
           </Button>
         </div>
+        <InlineNotice
+          v-if="pronunciation.isError.value"
+          data-spelling-error
+          tone="error"
+          compact
+          @retry="pronunciation.refetch()"
+        >
+          {{ $t("dashboard.tts.keys.spellingLoadFailed") }}
+        </InlineNotice>
         <p class="text-sm text-muted-foreground" data-spelling-help>
           {{ $t("dashboard.tts.keys.spellingHelp") }}
         </p>
       </form>
     </div>
+    <ConfirmDialog
+      :open="removing !== null"
+      :title="
+        removing
+          ? $t('dashboard.tts.keys.removeConfirm.title', {
+            name: $t(`dashboard.tts.keys.provider.${removing}`),
+          })
+          : ''
+      "
+      :description="$t('dashboard.tts.keys.removeConfirm.body')"
+      :action="$t('dashboard.tts.keys.remove')"
+      :pending="removeKey.isPending.value"
+      @update:open="setRemoving"
+      @confirm="dropKey"
+    />
   </PanelCard>
 </template>

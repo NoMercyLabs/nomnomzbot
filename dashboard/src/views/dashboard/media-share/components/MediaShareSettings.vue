@@ -10,9 +10,12 @@
 -->
 <script setup lang="ts">
 // What the bot accepts. Edits stay in a draft until Save; Discard drops the draft without a request.
+// A read that lands while somebody types updates only the fields they did not change.
 // The bot has no partial update, so Save sends the whole config.
 import type { UseQueryReturnType } from '@tanstack/vue-query';
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
 
 import { useCurrencyConfig } from '@/api/economy';
 import { useSaveMediaShareConfig, type MediaShareConfig } from '@/api/mediaShare';
@@ -26,40 +29,22 @@ import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { usePanelState } from '@/composables/usePanelState';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { readSubOnly, writeSubOnly } from '@/lib/eligibility';
+import { errorText } from '@/lib/errors';
 
 const props = defineProps<{
   query: UseQueryReturnType<MediaShareConfig | null, Error>;
   channelId: string | null;
 }>();
 
+const { t } = useI18n();
 const { can } = useCan();
 const save = useSaveMediaShareConfig(() => props.channelId);
 const state = usePanelState(
   props.query,
   (config: MediaShareConfig | null): boolean => config === null,
 );
-
-const draft = ref<MediaShareConfig | null>(null);
-
-watch(
-  () => props.query.data.value,
-  (config: MediaShareConfig | null | undefined) => {
-    draft.value = config
-      ? { ...config }
-      : null;
-  },
-  { immediate: true },
-);
-
-// A price needs a currency: the bot refuses a new one, and refuses shares, while it is off.
-const currency = useCurrencyConfig(() =>
-  props.channelId);
-
-const priceWithoutCurrency = computed<boolean>(() =>
-  Number(draft.value?.entryCost ?? 0) > 0 &&
-  currency.data.value !== undefined &&
-  currency.data.value?.isEnabled !== true);
 
 const switches = ['isEnabled', 'requireApproval', 'allowTwitchClips', 'allowYouTube'] as const;
 const numbers = [
@@ -77,24 +62,36 @@ const minimums = {
   perUserCooldownSeconds: 0,
 } as const satisfies Record<(typeof numbers)[number], number>;
 
-function tooLow(key: (typeof numbers)[number]): boolean {
-  const value = Number(draft.value?.[key] ?? 0);
+function tooLowIn(form: MediaShareConfig | null, key: (typeof numbers)[number]): boolean {
+  const value = Number(form?.[key] ?? 0);
 
   return !Number.isInteger(value) || value < minimums[key];
 }
 
-const invalid = computed<boolean>(() => numbers.some(tooLow));
-
-const dirty = computed<boolean>(() => {
-  const saved = props.query.data.value;
-
-  return (
-    saved !== null &&
-    saved !== undefined &&
-    draft.value !== null &&
-    JSON.stringify(saved) !== JSON.stringify(draft.value)
-  );
+const { draft, dirty, submit, discard } = useSettingsDraft<MediaShareConfig | null>({
+  saved: () => props.query.data.value ?? null,
+  writable: () => can('media:write'),
+  canSend: (form) => numbers.every((key) => !tooLowIn(form, key)),
+  send: async (form) => {
+    await save.mutateAsync(form);
+  },
+  refused: (error) => toast.error(errorText(error, t)),
 });
+
+// A price needs a currency: the bot refuses a new one, and refuses shares, while it is off.
+const currency = useCurrencyConfig(() =>
+  props.channelId);
+
+const priceWithoutCurrency = computed<boolean>(() =>
+  Number(draft.value?.entryCost ?? 0) > 0 &&
+  currency.data.value !== undefined &&
+  currency.data.value?.isEnabled !== true);
+
+function tooLow(key: (typeof numbers)[number]): boolean {
+  return tooLowIn(draft.value, key);
+}
+
+const invalid = computed<boolean>(() => numbers.some(tooLow));
 
 // The one rule the bot enforces is subscribers only; the rest of the stored rules stay as they are.
 const subOnly = computed<boolean>({
@@ -110,20 +107,6 @@ function setNumber(key: (typeof numbers)[number], value: string | number): void 
   if (draft.value === null) return;
 
   draft.value[key] = Number(value);
-}
-
-function discard(): void {
-  const saved = props.query.data.value;
-
-  draft.value = saved
-    ? { ...saved }
-    : null;
-}
-
-function submit(): void {
-  if (draft.value === null) return;
-
-  save.mutate(draft.value);
 }
 </script>
 

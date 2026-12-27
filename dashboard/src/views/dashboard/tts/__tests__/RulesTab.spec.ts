@@ -523,9 +523,14 @@ describe('TTS rules panels', () => {
     expect(button('Reset to defaults').disabled).toBe(false);
   });
 
-  it('resets the rules to the bot defaults through the reset call', async () => {
+  it('resets the rules to the bot defaults through the reset call, after it asked', async () => {
     await open();
     button('Reset to defaults').click();
+    await flushPromises();
+
+    expect(sent).toEqual([]);
+
+    document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
     await flushPromises();
 
     const post = sent.find((call) => call.path.endsWith('/tts/config/reset'));
