@@ -836,11 +836,13 @@ describe('MusicView waiting requests', () => {
     const blocked = { ...musicPlayer, widget: { ...musicPlayer.widget, lastRuntimeError } };
 
     answers['/overlays/required'] = () => ok([blocked]);
+    // An empty queue hides a panel's body; the warning stays on the page.
+    queue = [];
 
     await open();
     await settle();
 
-    const notice = panel('Request queue').querySelector('[data-music-player-problem]');
+    const notice = document.body.querySelector('[data-music-player-problem]');
 
     expect(notice?.textContent).toContain('The Music Player in OBS cannot play');
 
@@ -853,7 +855,7 @@ describe('MusicView waiting requests', () => {
     await open();
     await settle();
 
-    expect(panel('Request queue').querySelector('[data-music-player-problem]')).toBeNull();
+    expect(document.body.querySelector('[data-music-player-problem]')).toBeNull();
   });
 
   it('says Spotify has no active device when the server names that reason', async () => {

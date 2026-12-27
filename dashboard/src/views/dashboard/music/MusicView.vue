@@ -277,6 +277,7 @@ const span = layout.span;
       </Button>
     </template>
   </PageHeader>
+  <MusicPlayerProblem />
   <PanelBeside>
     <BoardGrid ref="board" :panels="panels" :board="layout" :rows="2">
       <BoardCell panel="now" :span="span" fit>
@@ -381,7 +382,6 @@ const span = layout.span;
               }}
             </Button>
           </template>
-          <MusicPlayerProblem />
           <p
             v-if="queueQuery.data.value?.blockedReason === 'noSpotifyDevice'"
             data-queue-blocked

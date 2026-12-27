@@ -41,7 +41,7 @@ const problemKey = computed<string | null>(() => {
     tone="warning"
     :title="t('dashboard.music.playerProblem.title')"
     data-music-player-problem
-    class="mb-3"
+    class="mx-6 mt-4 flex-none max-md:mx-4"
   >
     <p class="m-0">
       {{ t(problemKey) }}
