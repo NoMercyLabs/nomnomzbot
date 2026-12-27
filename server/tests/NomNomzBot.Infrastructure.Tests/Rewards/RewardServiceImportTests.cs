@@ -300,6 +300,91 @@ public sealed class RewardServiceImportTests
     }
 
     [Fact]
+    public async Task Recreate_gives_the_copy_every_value_the_original_has_on_twitch()
+    {
+        (RewardService sut, AppDbContext db, ITwitchChannelPointsApi points) = BuildReal();
+        Guid externalId = Guid.Parse("0192a000-0000-7000-8000-00000000e009");
+        db.Rewards.Add(
+            new()
+            {
+                Id = externalId,
+                BroadcasterId = Channel,
+                Title = "Posture",
+                Cost = 300,
+                TwitchRewardId = "ext-9",
+                IsManageable = false,
+                IsPlatform = false,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        TwitchCustomReward original = TwitchReward("ext-9", "Posture", 300, enabled: true) with
+        {
+            BackgroundColor = "#9146FF",
+            IsUserInputRequired = true,
+            MaxPerStreamSetting = new(true, 5),
+            MaxPerUserPerStreamSetting = new(true, 2),
+            GlobalCooldownSetting = new(true, 30),
+            IsPaused = true,
+        };
+        StubGetRewards(points, full: [original], manageable: []);
+        points
+            .CreateCustomRewardAsync(
+                Channel,
+                Arg.Any<CreateCustomRewardRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(TwitchReward("bot-9", "Posture", 300, enabled: true)));
+        points
+            .UpdateCustomRewardAsync(
+                Channel,
+                "bot-9",
+                Arg.Any<UpdateCustomRewardRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Success(
+                    TwitchReward("bot-9", "Posture", 300, enabled: true) with
+                    {
+                        IsPaused = true,
+                    }
+                )
+            );
+
+        Result<RewardDetail> result = await sut.RecreateUnderBotAsync(
+            Channel.ToString(),
+            externalId.ToString()
+        );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        await points
+            .Received(1)
+            .CreateCustomRewardAsync(
+                Channel,
+                Arg.Is<CreateCustomRewardRequest>(r =>
+                    r.BackgroundColor == "#9146FF"
+                    && r.IsUserInputRequired == true
+                    && r.IsMaxPerStreamEnabled == true
+                    && r.MaxPerStream == 5
+                    && r.IsMaxPerUserPerStreamEnabled == true
+                    && r.MaxPerUserPerStream == 2
+                    && r.IsGlobalCooldownEnabled == true
+                    && r.GlobalCooldownSeconds == 30
+                ),
+                Arg.Any<CancellationToken>()
+            );
+        await points
+            .Received(1)
+            .UpdateCustomRewardAsync(
+                Channel,
+                "bot-9",
+                Arg.Is<UpdateCustomRewardRequest>(r => r.IsPaused == true),
+                Arg.Any<CancellationToken>()
+            );
+        result.Value.IsPaused.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Recreate_repoints_the_same_row_at_the_new_bot_reward_and_keeps_its_configuration()
     {
         // Live 2026-09-29: taking control used to INSERT a second row (no pipeline, no response, no limits) and

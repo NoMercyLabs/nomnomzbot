@@ -42,6 +42,8 @@ import { usePanelState } from '@/composables/usePanelState';
 import { byText } from '@/lib/order';
 import { agoText } from '@/lib/time';
 
+import RewardTimers from './RewardTimers.vue';
+
 const allRewards = 'all';
 
 const { t, locale } = useI18n();
@@ -223,6 +225,7 @@ function rejectOpen(open: boolean): void {
     </template>
 
     <div class="flex h-full min-h-0 flex-col gap-3">
+      <RewardTimers />
       <nav
         class="flex flex-none flex-wrap gap-1.5"
         :aria-label="$t('dashboard.channelPoints.redemptions.filterLabel')"

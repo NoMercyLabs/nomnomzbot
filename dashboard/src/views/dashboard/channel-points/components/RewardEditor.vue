@@ -32,6 +32,7 @@ import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
 
 import { changeOf, copyOf, formOfReward, problemOf, type RewardForm } from '../rewardForm';
 import RewardFields from './RewardFields.vue';
+import RewardTakeOver from './RewardTakeOver.vue';
 import { TITLE_MAX } from './rewardLimits';
 
 // switchable: the on/off switch works (the channel has channel points, and the bot made the reward).
@@ -141,10 +142,12 @@ async function duplicate(): Promise<void> {
         :max-length="TITLE_MAX"
         :save="rename"
       />
+      <!-- Outside the locked scope: taking over is the one thing a reward like this allows. -->
+      <p v-if="!reward.isManageable" data-reward-unmanageable class="text-sm text-muted-foreground">
+        {{ $t('dashboard.channelPoints.rewards.dialog.unmanageable') }}
+      </p>
+      <RewardTakeOver v-if="!reward.isManageable && reward.isOnTwitch" :reward="reward" />
     </template>
-    <p v-if="!reward.isManageable" data-reward-unmanageable class="text-sm text-muted-foreground">
-      {{ $t('dashboard.channelPoints.rewards.dialog.unmanageable') }}
-    </p>
     <!-- A locked form cannot unfold its limits, so they start open there. -->
     <RewardFields
       v-model:form="form"

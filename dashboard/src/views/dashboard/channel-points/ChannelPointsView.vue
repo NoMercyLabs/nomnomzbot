@@ -31,6 +31,7 @@ import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 import RedemptionsPanel from './components/RedemptionsPanel.vue';
 import RewardCreateDialog from './components/RewardCreateDialog.vue';
 import RewardList from './components/RewardList.vue';
+import RewardSync from './components/RewardSync.vue';
 import type { RewardSort } from './rewardForm';
 
 const { t } = useI18n();
@@ -99,6 +100,7 @@ const sort = useListSortControl<RewardSort>('rewards', () => [
   <InlineNotice v-if="unavailable" tone="gated" data-channel-points-unavailable>
     {{ $t('dashboard.channelPoints.unavailable') }}
   </InlineNotice>
+  <RewardSync v-else-if="view === 'rewards'" />
   <RewardList
     v-if="view === 'rewards'"
     :sort="sort"

@@ -66,18 +66,33 @@ async function readRewards(channelId: string): Promise<Reward[]> {
   return [...(data?.data ?? [])];
 }
 
+// Only the waiting requests, every page of them: newer finished ones must not push an old one off the list.
 async function readRedemptions(channelId: string): Promise<Redemption[]> {
-  const { data, error, response } = await client.GET(
-    '/api/v{version}/channels/{channelId}/rewards/redemptions',
-    {
-      params: { path: { version, channelId }, query: { PageSize: pageSize } },
-    },
-  );
+  const rows: Redemption[] = [];
 
-  if (error !== undefined)
-    throw failed('redemptions', response.status, error);
+  for (let page = 1; ; page += 1) {
+    const { data, error, response } = await client.GET(
+      '/api/v{version}/channels/{channelId}/rewards/redemptions',
+      {
+        params: {
+          path: { version, channelId },
+          query: {
+            status: 'unfulfilled',
+            Page: page,
+            PageSize: pageSize,
+          },
+        },
+      },
+    );
 
-  return [...(data?.data ?? [])];
+    if (error !== undefined)
+      throw failed('redemptions', response.status, error);
+
+    rows.push(...(data?.data ?? []));
+
+    if (data?.hasMore !== true)
+      return rows;
+  }
 }
 
 async function readAvailability(channelId: string): Promise<RewardAvailability> {
@@ -209,6 +224,55 @@ export function useCreateReward(
       return data?.data?.id ?? null;
     },
     onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: rewardsKey(toValue(channelId)) });
+    },
+  });
+}
+
+// Reads the bot's rewards from Twitch again, and makes the rewards that are only saved here on Twitch.
+export function useSyncRewards(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<void, Error, undefined, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, undefined, undefined>({
+    mutationFn: async (): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/rewards/sync',
+        { params: { path: { version, channelId: toValue(channelId) as string } } },
+      );
+
+      if (error !== undefined)
+        throw refusal('sync rewards', error, response.status);
+    },
+    onSettled: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: rewardsKey(toValue(channelId)) });
+    },
+  });
+}
+
+// Makes a bot-owned copy on Twitch of a reward another app made. The list is read again also after a refusal:
+// a name that is still taken parks the take-over, and the reward then says what the streamer must do.
+export function useTakeOverReward(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<void, Error, string, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, string, undefined>({
+    mutationFn: async (rewardId: string): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/rewards/{rewardId}/recreate',
+        { params: { path: {
+          version,
+          channelId: toValue(channelId) as string,
+          rewardId,
+        } } },
+      );
+
+      if (error !== undefined)
+        throw refusal('take over reward', error, response.status);
+    },
+    onSettled: async (): Promise<void> => {
       await queries.invalidateQueries({ queryKey: rewardsKey(toValue(channelId)) });
     },
   });
