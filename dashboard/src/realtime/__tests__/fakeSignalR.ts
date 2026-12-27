@@ -15,6 +15,8 @@ export class FakeHubConnection {
   // How many start() calls fail before one succeeds, across all connections.
   static startFailures = 0;
   static startCalls = 0;
+  // The status the server refuses a token with at the handshake, or null when it takes it.
+  static refusal: ((token: string) => number | null) | null = null;
 
   static at(index: number): FakeHubConnection {
     const found = FakeHubConnection.instances[index];
@@ -36,6 +38,7 @@ export class FakeHubConnection {
 
   stopped = false;
   url = '';
+  accessToken: () => string = () => '';
 
   constructor() {
     FakeHubConnection.instances.push(this);
@@ -51,6 +54,14 @@ export class FakeHubConnection {
 
   start(): Promise<void> {
     FakeHubConnection.startCalls += 1;
+
+    const refused = FakeHubConnection.refusal?.(this.accessToken()) ?? null;
+
+    // The wording of the real client: HttpConnection wraps the HttpError of a refused negotiate.
+    if (refused !== null)
+      return Promise.reject(new Error(
+        `Failed to complete negotiation with the server: Error: : Status code '${refused}'`,
+      ));
 
     if (FakeHubConnection.startFailures > 0) {
       FakeHubConnection.startFailures -= 1;
@@ -96,14 +107,17 @@ export class FakeHubConnectionBuilder {
   static logLevel: number | null = null;
 
   private url = '';
+  private accessToken: () => string = () => '';
+
   configureLogging(level: number): this {
     FakeHubConnectionBuilder.logLevel = level;
 
     return this;
   }
 
-  withUrl(url: string): this {
+  withUrl(url: string, options: { accessTokenFactory: () => string }): this {
     this.url = url;
+    this.accessToken = options.accessTokenFactory;
 
     return this;
   }
@@ -112,6 +126,7 @@ export class FakeHubConnectionBuilder {
     const connection = new FakeHubConnection();
 
     connection.url = this.url;
+    connection.accessToken = this.accessToken;
 
     return connection;
   }
