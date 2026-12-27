@@ -17,7 +17,7 @@ import {
 } from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
-import type { KeyParts } from '@/lib/array';
+import { merge, type KeyParts } from '@/lib/array';
 
 import { channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
@@ -34,9 +34,10 @@ export type NewSpotifyCredentials = components['schemas']['SetChannelSpotifyCred
 const version = '1';
 
 // The scope set each provider asks for when the streamer connects (server OAuthProviderRegistry).
-// Spotify asks for the playlists too: !banger and the playlist pickers write to them.
+// Spotify asks for the playlists too (!banger and the playlist pickers write to them) and for streaming,
+// which the Music Player in OBS needs to play at all.
 export const connectScopeSets = {
-  spotify: 'spotify.playback+spotify.library',
+  spotify: 'spotify.playback+spotify.library+spotify.streaming',
   kick: 'kick.chat',
   youtube: 'youtube.manage',
   patreon: 'patreon.supporters',
@@ -192,6 +193,8 @@ export function useRevokeAllIntegrations(
 // The permissions a connected service can add later, each asked for on its own (server OAuthProviderRegistry).
 // The bot asks again for what the channel already allowed, so adding one never takes another away.
 export const extraScopeSets: Record<string, readonly string[]> = {
+  // Connections made before the first connect asked for it: Reconnect adds it.
+  spotify: ['spotify.streaming'],
   youtube: ['youtube.members', 'youtube.analytics'],
 };
 
@@ -203,7 +206,10 @@ export function reconnectScopeSet(provider: string): string | undefined {
   if (!base)
     return undefined;
 
-  return [base, ...(extraScopeSets[provider] ?? [])].join('+');
+  const asked = merge(base.split('+'), extraScopeSets[provider] ?? []);
+  const unique = new Set(asked);
+
+  return [...unique].join('+');
 }
 
 export interface ConnectRequest {
