@@ -10,12 +10,12 @@
 // -----------------------------------------------------------------------------
 
 import { useSessionStorage } from '@vueuse/core';
-import { computed, type ComputedRef } from 'vue';
+import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue';
 
 import { useBotSetup } from '@/api/whiteLabelBot';
 
 import { useCan } from './useCan';
-import { useCurrentChannel } from './useCurrentChannel';
+import { useCurrentChannel, type ChannelChoice } from './useCurrentChannel';
 
 // The channels whose guide was closed with "Later". It lasts for this visit only, so the guide comes back next time.
 export const postponedGuides = useSessionStorage<string[]>('nnz.botGuide.later', []);
@@ -23,31 +23,42 @@ export const postponedGuides = useSessionStorage<string[]>('nnz.botGuide.later',
 export type BotChoice = {
   // The streamer has not picked who speaks yet, and this person is the one who may pick.
   needsChoice: ComputedRef<boolean>;
+  hasChoice: ComputedRef<boolean>;
   postponed: ComputedRef<boolean>;
   postpone: () => void;
 };
 
-// Whether the "who speaks in chat" guide is still open for this channel: only the owner of a Twitch channel picks.
-export function useBotChoice() {
+// Whether the "who speaks in chat" guide is still open for a channel: only its owner picks. Without a target it
+// asks about the open channel.
+export function useBotChoice(target?: MaybeRefOrGetter<ChannelChoice | null>) {
   const { channelId, current } = useCurrentChannel();
   const { can } = useCan();
-  const pickerId = computed<string | null>(() =>
-    current.value?.kind === 'own' && can('channelbot:connect')
+  const asked = computed(() =>
+    target === undefined
+      ? current.value
+      : toValue(target));
+  const askedId = computed<string | null>(() =>
+    target === undefined
       ? channelId.value
+      : asked.value?.channelId ?? null);
+  const pickerId = computed<string | null>(() =>
+    asked.value?.kind === 'own' && can('channelbot:connect')
+      ? askedId.value
       : null);
   const setup = useBotSetup(pickerId);
 
   const needsChoice = computed<boolean>(() => {
     const known = setup.data.value;
 
-    if (pickerId.value === null || !known?.ownAccount)
+    // A Kick channel asks also without a Kick sign-in: the guide then asks to connect it first.
+    if (pickerId.value === null || !known || (asked.value?.provider !== 'kick' && !known.ownAccount))
       return false;
 
     return known.choice === null || known.choice === undefined;
   });
 
   function postpone(): void {
-    const id = channelId.value;
+    const id = askedId.value;
 
     if (id === null || postponedGuides.value.includes(id)) return;
 
@@ -56,7 +67,8 @@ export function useBotChoice() {
 
   return {
     needsChoice,
-    postponed: computed(() => postponedGuides.value.includes(channelId.value ?? '')),
+    hasChoice: computed(() => Boolean(setup.data.value?.choice)),
+    postponed: computed(() => postponedGuides.value.includes(askedId.value ?? '')),
     postpone,
   } as const satisfies BotChoice;
 }

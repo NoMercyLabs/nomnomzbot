@@ -68,6 +68,17 @@ describe('AppGuide', () => {
     }
   });
 
+  it('starts the Kick app with the account of the bot, and names every right the bot asks for', () => {
+    const steps = guide('kick').findAll('li').map((item) => item.text());
+
+    expect(steps[0]).toContain('Sign in to Kick with the account of your bot');
+
+    expect(steps.find((step) => step.includes('user:read'))).toContain(
+      'user:read, chat:write, channel:read, channel:write, moderation:ban, ' +
+      'moderation:chat_message:manage and events:subscribe',
+    );
+  });
+
   it('copies the redirect address', async () => {
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined);
 

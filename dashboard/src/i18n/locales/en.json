@@ -162,7 +162,9 @@
       "kick": {
         "open": "Turn on two-factor authentication in your Kick settings. Then open the Developer tab and create an app.",
         "redirect": "Paste this address as the redirect URL:",
+        "account": "Sign in to Kick with the account of your bot. Make the app with that account, so chat shows the bot's name.",
         "webhook": "Turn on webhooks and paste this address as the webhook URL. Chat messages come in through it.",
+        "scopes": "Tick these rights in Kick: user:read, chat:write, channel:read, channel:write, moderation:ban, moderation:chat_message:manage and events:subscribe.",
         "copy": "Save the app. Copy the Client ID and the Client Secret into the fields below."
       },
       "twitter": {
@@ -1490,7 +1492,7 @@
         "attention_bot_send_refused_title": "Twitch refused {botName}'s message in {channelName}",
         "attention_bot_send_refused_message": "{botName} cannot talk in {channelName} yet. Make {botName} a moderator in {channelName}: ask the channel owner to type /mod {botName} in their Twitch chat. The bot talks again by itself after that.",
         "attention_bot_send_refused_kick_title": "Kick refused {botName}'s message in {channelName}",
-        "attention_bot_send_refused_kick_message": "{botName} cannot talk in {channelName} on Kick yet. Connect Kick again. If Kick still refuses, check your Kick chat: {botName} must not be banned there, and your chat rules must let {botName} talk. This notice clears by itself when a message arrives.",
+        "attention_bot_send_refused_kick_message": "{botName} cannot talk in {channelName} on Kick yet. Connect Kick again. If Kick shows as connected, disconnect it on the Stream page first. If Kick still refuses, check your Kick chat: {botName} must not be banned there, and your chat rules must let {botName} talk. This notice clears by itself when a message arrives.",
         "attention_youtube_quota_exhausted_title": "The YouTube quota for today is used up",
         "attention_youtube_quota_exhausted_message": "Google allows a fixed number of YouTube requests per day, and the bot has used them all. Until Google resets the quota at midnight Pacific time, the bot cannot read your YouTube chat: commands and events on YouTube pause. The bot tries again every few minutes and clears this notice by itself when YouTube answers again.",
         "attention_youtube_chat_offline_title": "The bot cannot talk on YouTube while you are offline",

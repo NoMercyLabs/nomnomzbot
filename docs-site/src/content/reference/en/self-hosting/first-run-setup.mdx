@@ -171,6 +171,19 @@ This works at any address, because you type a code on Twitch and nothing has to 
 Once a bot account is connected, these steps accept only that same account.
 If you saved no Twitch secret, the bot cannot renew this account's access. You then have to repeat these steps each time the access runs out.
 
+### Make a Kick app
+
+Kick is not part of the setup page, so its keys go on the **Providers** page.
+Streamers can connect Kick to your bot once they are saved.
+
+1. Sign in to Kick with the account of your bot. Make the app with that account, so chat shows the bot's name.
+2. Turn on two-factor authentication in the Kick settings. Then open the Developer tab there and create an app.
+3. Paste the redirect address. It is your bot's address, followed by `/api/v1/auth/kick/callback`.
+4. Turn on webhooks and paste the webhook address. It is your bot's address, followed by `/api/v1/webhooks/kick`. Chat messages come in through it, so Kick must be able to reach your bot from the internet.
+5. Tick these rights: `user:read`, `chat:write`, `channel:read`, `channel:write`, `moderation:ban`, `moderation:chat_message:manage` and `events:subscribe`.
+6. Save the app, and copy its Client ID and Client Secret.
+7. On the **Providers** page, choose **Edit** at Kick, paste both and save. The same steps are shown there, with both addresses ready to copy.
+
 ## If the bot is on a plain http address
 
 This is about a bot you open at an address such as `http://192.168.1.20:5080`, often because it runs on another computer in your home.

@@ -31,6 +31,8 @@ declare global {
       // What the next poll of the bot's sign-in answers: a status, or the code of a refusal.
       poll: string;
       route: () => string;
+      // Opens a page by its route name, for a page the guide does not link to.
+      open: (name: string) => Promise<void>;
     };
   }
 }
@@ -55,12 +57,21 @@ const ownBot = {
   pictureUrl: picture('teal'),
 } as const satisfies BotSetup['speakingBot'];
 
+// `?twitch=done` starts with the Twitch chat already answered, so only Kick is open.
+const twitchDone = query.get('twitch') === 'done';
+
 let setup: BotSetup = {
-  choice: null,
+  choice: twitchDone
+    ? 'shared'
+    : null,
   ownBotAllowed: query.get('plan') !== 'without',
   sharedBot,
-  speakingBot: null,
-  isModerator: null,
+  speakingBot: twitchDone
+    ? sharedBot
+    : null,
+  isModerator: twitchDone
+    ? true
+    : null,
   ownAccount: {
     twitchUserId: '100',
     login: 'crumb_tv',
@@ -68,6 +79,58 @@ let setup: BotSetup = {
   },
   ownAccountCanChat: query.get('chat') !== 'refused',
 };
+
+// `?kick=none|own|shared|streamer` adds a Kick channel with that answer; without it there is none.
+const kickStart = query.get('kick');
+const kickBot = {
+  twitchUserId: '201',
+  login: 'crumb_helper',
+  pictureUrl: picture('teal'),
+} as const satisfies BotSetup['speakingBot'];
+
+function kickAnswer(choice: string | null): BotSetup {
+  return {
+    choice: choice === 'none'
+      ? null
+      : choice,
+    ownBotAllowed: true,
+    speakingBot: choice === 'own'
+      ? kickBot
+      : null,
+    ownAccount: {
+      twitchUserId: '200',
+      login: 'crumb_tv',
+      pictureUrl: picture('crimson'),
+    },
+    ownAccountCanChat: query.get('kickChat') !== 'refused',
+  };
+}
+
+let kickSetup = kickAnswer(kickStart);
+
+function chooseKick(body: string): Response {
+  const choice = body.includes('shared')
+    ? 'shared'
+    : 'streamer';
+
+  kickSetup = kickAnswer(choice);
+
+  return done();
+}
+
+function channelRow(id: string, provider: string): object {
+  return {
+    id,
+    login: 'crumb_tv',
+    displayName: 'crumb_tv',
+    profileImageUrl: null,
+    isLive: query.get('live') === 'yes',
+    role: query.get('role') ?? 'broadcaster',
+    provider,
+    chatColor: null,
+    suspension: null,
+  };
+}
 
 const channel = `/api/v1/channels/${sampleChannelId}`;
 const login = `/api/v1/auth/twitch/channels/${sampleChannelId}/bot/device`;
@@ -125,23 +188,18 @@ function giveModerator(): Response {
 
 const reads: Record<string, () => Response> = {
   '/api/v1/channels': () => reply([
-    {
-      id: sampleChannelId,
-      login: 'crumb_tv',
-      displayName: 'crumb_tv',
-      profileImageUrl: null,
-      isLive: query.get('live') === 'yes',
-      role: query.get('role') ?? 'broadcaster',
-      provider: 'twitch',
-      chatColor: null,
-      suspension: null,
-    },
+    channelRow(sampleChannelId, 'twitch'),
+    ...(kickStart === null
+      ? []
+      : [channelRow('k1', 'kick')]),
   ]),
   [`${channel}/bot/setup`]: () => reply(setup),
+  '/api/v1/channels/k1/bot/setup': () => reply(kickSetup),
 };
 
 const writes: Record<string, (body: string) => Response> = {
   [`${channel}/bot/choice`]: choose,
+  '/api/v1/channels/k1/bot/choice': chooseKick,
   [`${channel}/bot/hello`]: done,
   [`${channel}/moderation/moderators`]: giveModerator,
   [`${login}/poll`]: pollAnswer,
@@ -179,6 +237,9 @@ window.botGuide = {
   sent: [],
   poll: 'pending',
   route: () => String(preview.router.currentRoute.value.name ?? ''),
+  open: async (name: string) => {
+    await preview.router.push({ name });
+  },
 };
 
 preview.app.mount('#app');

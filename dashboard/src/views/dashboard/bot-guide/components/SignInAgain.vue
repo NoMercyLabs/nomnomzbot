@@ -9,7 +9,8 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The streamer's own Twitch sign-in, renewed in place: one button and the dialog every page uses for it.
+// The streamer's own sign-in, renewed in place: for Twitch one button and the dialog every page uses for it, for
+// Kick one button that opens the Kick window.
 import { useQueryClient } from '@tanstack/vue-query';
 import { ref, watch } from 'vue';
 
@@ -17,7 +18,11 @@ import { botStatusKey, connectionsKey } from '@/api/home';
 import { twitchHealthKey } from '@/api/twitchHealth';
 import TwitchRegrantDialog from '@/components/layout/TwitchRegrantDialog.vue';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useKickConnect } from '@/composables/useKickConnect';
+
+import { useGuideChannel } from '../useGuideChannel';
 
 withDefaults(defineProps<{ lead?: boolean }>(), { lead: false });
 
@@ -25,6 +30,8 @@ const emit = defineEmits<{ renewed: [] }>();
 
 const queries = useQueryClient();
 const { channelId } = useCurrentChannel();
+const { platform } = useGuideChannel();
+const kick = useKickConnect();
 const open = ref(false);
 const approved = ref(false);
 
@@ -42,11 +49,23 @@ watch(open, (now) => {
 
 <template>
   <Button
+    v-if="platform === 'kick'"
     :variant="lead ? 'default' : 'outline'"
     data-action="guide-sign-in-again"
-    @click="open = true"
+    :disabled="kick.pending.value"
+    @click="kick.start('kick')"
   >
-    {{ $t('dashboard.botGuide.signIn.action') }}
+    <Spinner v-if="kick.pending.value" aria-hidden="true" />
+    {{ $t('dashboard.botGuide.kick.signIn.action') }}
   </Button>
-  <TwitchRegrantDialog v-model:open="open" connect="again" @approved="approved = true" />
+  <template v-else>
+    <Button
+      :variant="lead ? 'default' : 'outline'"
+      data-action="guide-sign-in-again"
+      @click="open = true"
+    >
+      {{ $t('dashboard.botGuide.signIn.action') }}
+    </Button>
+    <TwitchRegrantDialog v-model:open="open" connect="again" @approved="approved = true" />
+  </template>
 </template>

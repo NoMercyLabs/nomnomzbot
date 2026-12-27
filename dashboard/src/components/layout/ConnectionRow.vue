@@ -44,7 +44,12 @@ defineProps<{
 
 <template>
   <div data-slot="connection-row" :data-state="state">
-    <SummaryRow :title="name" :detail="detail">
+    <!-- On a phone the text takes the whole width beside the logo, so the state drops to its own line. -->
+    <SummaryRow
+      :title="name"
+      :detail="detail"
+      class="max-sm:flex-wrap max-sm:gap-y-1 max-sm:[&>[data-slot=summary-row-text]]:basis-[calc(100%-2rem)]"
+    >
       <template #leading>
         <!-- ProviderMark draws the brand logo or a designer icon. A row with no provider keeps an empty box,
              so every name in a list starts at the same edge. -->
@@ -62,9 +67,9 @@ defineProps<{
         </span>
       </template>
       <!-- The status sits at the end, before the buttons: names read down the left, states down the right. On a
-           phone it stays beside the name and only the buttons drop to the next line. -->
+           phone it stands under the text, on the same start edge (ml-8 = the logo box plus the gap). -->
       <template #end>
-        <StatusBadge :tone="tones[state]" :label="label ?? $t(labelKeys[state])" class="shrink-0" />
+        <StatusBadge :tone="tones[state]" :label="label ?? $t(labelKeys[state])" class="shrink-0 max-sm:ml-8" />
       </template>
       <template v-if="$slots.actions" #trailing>
         <slot name="actions" />

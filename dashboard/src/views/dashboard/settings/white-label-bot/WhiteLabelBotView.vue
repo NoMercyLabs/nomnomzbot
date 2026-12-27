@@ -30,15 +30,20 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useKickChannel } from '@/composables/useKickChannel';
 
 import ActionRow from '@/components/layout/ActionRow.vue';
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 import BotLoginPanel from './components/BotLoginPanel.vue';
+import KickVoicePanel from './components/KickVoicePanel.vue';
 
 const words = 'dashboard.settings.whiteLabelBot';
 
 const { t } = useI18n();
-const { channelId } = useCurrentChannel();
+const { channelId, current } = useCurrentChannel();
+const kickChannel = useKickChannel();
+// A Kick channel has no Twitch chat, so only the Kick answer shows while it is open.
+const onKick = computed(() => current.value?.provider === 'kick');
 const { can } = useCan();
 const status = useBotStatus(channelId);
 const setup = useBotSetup(channelId);
@@ -187,6 +192,7 @@ function takeOut(): void {
       </Button>
     </template>
     <PanelCard
+      v-if="!onKick"
       data-view="white-label-bot"
       pad
       :title="$t('dashboard.settings.whiteLabelBot.title')"
@@ -255,6 +261,7 @@ function takeOut(): void {
         </ActionRow>
       </RowGroup>
     </PanelCard>
+    <KickVoicePanel v-if="kickChannel?.channelId" :channel-id="kickChannel.channelId" />
     <ConfirmDialog
       v-model:open="confirming"
       :title="$t('dashboard.settings.whiteLabelBot.disconnect.confirmTitle', { name })"

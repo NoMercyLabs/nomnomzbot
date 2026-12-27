@@ -11,14 +11,15 @@
 
 // A new streamer signs in and picks who speaks in chat, in a real browser with a mocked bot. BOT_GUIDE_SHOTS
 // names a folder that gets a picture of every step.
-import { join } from 'node:path';
 import process from 'node:process';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+
+import { takeScreens } from './realViews';
 
 const PAGE_URL = '/e2e/fixtures/bot-guide.html';
 const shots = process.env.BOT_GUIDE_SHOTS;
 
-test.use({ headless: true });
+test.use({ headless: true, deviceScaleFactor: 2 });
 
 async function open(page: Page, width: number, query = ''): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
@@ -31,12 +32,11 @@ const press = (page: Page, action: string): Promise<void> =>
   page.locator(`[data-action="${action}"]`).click();
 const sent = (page: Page): Promise<string[]> => page.evaluate(() => window.botGuide.sent);
 
-// The page scrolls inside its frame, so a picture of the whole step needs a tall window.
 async function picture(page: Page, width: number, name: string): Promise<void> {
   if (shots) {
-    await page.setViewportSize({ width, height: 1400 });
-    await page.screenshot({ path: join(shots, `${name}-${width}.png`), animations: 'disabled' });
-    await page.setViewportSize({ width, height: 900 });
+    await takeScreens(page, shots, name, width < 768
+      ? 'phone'
+      : 'desktop');
   }
 }
 
@@ -161,6 +161,74 @@ for (const width of [1280, 360]) {
     await expect(page.locator('[data-action="guide-sign-in-again"]')).toBeVisible();
     await expect(page.locator('[data-action="guide-confirm-name"]')).toHaveCount(0);
     await look(page, width, '2-own-name-sign-in');
+  });
+}
+
+const account = 'dashboard-settings-white-label-bot';
+const openAccountPage = (page: Page): Promise<void> =>
+  page.evaluate((name) => window.botGuide.open(name), account);
+
+for (const width of [1280, 360]) {
+  test(`at ${width}px the Kick chat gets its own answer from the home card`, async ({ page }) => {
+    await open(page, width, '?twitch=done&kick=none');
+    const card = page.locator('[data-slot="bot-guide-card"]');
+
+    await expect(card).toContainText('Kick');
+    await picture(page, width, 'k1-home-card');
+
+    await openAccountPage(page);
+    await expect(page.locator('[data-view="kick-voice"]')).toContainText('silent');
+    await picture(page, width, 'k2-account-silent');
+
+    await page.locator('[data-view="kick-voice"] a').click();
+    await expect(step(page, 'who')).toBeVisible();
+    await look(page, width, 'k3-who');
+
+    await page.locator('[data-choice="shared"] label').click();
+    await press(page, 'guide-next');
+    await expect(page.getByText('NomNomz speaks in your Kick chat')).toBeVisible();
+    await look(page, width, 'k4-result-shared');
+
+    await openAccountPage(page);
+    await expect(page.locator('[data-view="kick-voice"]')).toContainText('NomNomz');
+    await picture(page, width, 'k5-account-shared');
+  });
+
+  test(`at ${width}px an own Kick bot is connected, and leaving it asks first`, async ({ page }) => {
+    await open(page, width, '?twitch=done&kick=none');
+    await page.locator('[data-slot="bot-guide-card"] a').click();
+    await page.locator('[data-choice="own"] label').click();
+    await press(page, 'guide-next');
+    await expect(step(page, 'connect')).toBeVisible();
+    await look(page, width, 'k6-connect');
+
+    await open(page, width, '?twitch=done&kick=own');
+    await openAccountPage(page);
+    await expect(page.locator('[data-view="kick-voice"]')).toContainText('crumb_helper');
+    await picture(page, width, 'k7-account-own');
+
+    await page.locator('[data-view="kick-voice"] a').click();
+    await expect(page.getByText('crumb_helper speaks in your Kick chat')).toBeVisible();
+    await look(page, width, 'k8-result-own');
+
+    await press(page, 'guide-again');
+    await page.locator('[data-choice="streamer"] label').click();
+    await press(page, 'guide-next');
+    await press(page, 'guide-confirm-name');
+
+    await expect(page.getByText('Sign out crumb_helper?')).toBeVisible();
+    await picture(page, width, 'k9-sign-out');
+  });
+
+  test(`at ${width}px a Kick sign-in that may not write is renewed first`, async ({ page }) => {
+    await open(page, width, '?twitch=done&kick=shared&kickChat=refused');
+    await openAccountPage(page);
+    await expect(page.locator('[data-view="kick-voice"]')).toContainText('Connect Kick again');
+    await picture(page, width, 'k10-account-broken');
+
+    await page.locator('[data-view="kick-voice"] a').click();
+    await expect(page.locator('[data-action="guide-sign-in-again"]')).toBeVisible();
+    await look(page, width, 'k11-sign-in-again');
   });
 }
 

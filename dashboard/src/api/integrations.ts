@@ -39,6 +39,7 @@ const version = '1';
 export const connectScopeSets = {
   spotify: 'spotify.playback+spotify.library+spotify.streaming',
   kick: 'kick.chat',
+  kick_bot: 'kick_bot.chat',
   youtube: 'youtube.manage',
   patreon: 'patreon.supporters',
   treatstream: 'treatstream.treats',

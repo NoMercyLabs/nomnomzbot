@@ -31,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { useBotChoice } from '@/composables/useBotChoice';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useKickChannel } from '@/composables/useKickChannel';
 import { useProviderName } from '@/composables/useProviderName';
 import { useTime } from '@/composables/useTime';
 import { formatDuration } from '@/views/dashboard/stream/formatDuration';
@@ -45,10 +46,25 @@ import ReviewQueuePanel from './components/ReviewQueuePanel.vue';
 const { t, n } = useI18n();
 const time = useTime();
 const router = useRouter();
-const { channelId } = useCurrentChannel();
+const { channelId, current } = useCurrentChannel();
 const { can } = useCan();
-const { needsChoice } = useBotChoice();
+const { needsChoice, hasChoice } = useBotChoice();
+const kickChannel = useKickChannel();
+const { needsChoice: kickNeedsChoice } = useBotChoice(kickChannel);
 const platformName = useProviderName();
+
+// One card asks at a time: the open channel first, then Kick once its chat has an answer.
+const cardPlatform = computed<'twitch' | 'kick' | null>(() => {
+  if (needsChoice.value) {
+    return current.value?.provider === 'kick'
+      ? 'kick'
+      : 'twitch';
+  }
+
+  return hasChoice.value && kickNeedsChoice.value
+    ? 'kick'
+    : null;
+});
 
 const statsQuery = useHomeStats(channelId);
 const historyQuery = useStreamHistory(channelId);
@@ -195,14 +211,14 @@ const panels = computed(() => allPanels.value.filter((panel) => can(panelKeys[pa
     </template>
     <template v-if="primaryRoute" #actions>
       <!-- While nobody speaks in chat yet, picking who does is the one thing to do first. -->
-      <Button as-child :variant="needsChoice ? 'outline' : 'default'">
+      <Button as-child :variant="cardPlatform ? 'outline' : 'default'">
         <RouterLink :to="{ name: primaryRoute.name }">{{ primaryRoute.label }}</RouterLink>
       </Button>
     </template>
   </PageHeader>
 
-  <div v-if="needsChoice" class="px-6 pt-4 max-md:px-4">
-    <BotGuideCard />
+  <div v-if="cardPlatform" class="px-6 pt-4 max-md:px-4">
+    <BotGuideCard :platform="cardPlatform" />
   </div>
 
   <!-- Connections lines up with the header's "Edit stream info" button, which fits each row on one line (Stoney,
