@@ -101,6 +101,59 @@ public sealed class SubscriptionServiceTests
     }
 
     [Fact]
+    public async Task A_granted_tier_reaches_every_channel_of_the_owner_but_not_one_that_pays_itself()
+    {
+        (SubscriptionService sut, AuthDbContext db, _) = Build();
+        await SeedAsync(db);
+        BillingTier pro = await db.BillingTiers.FirstAsync(tier => tier.Key == "pro");
+        BillingTier baseTier = await db.BillingTiers.FirstAsync(tier => tier.Key == "base");
+        Guid owner = Guid.CreateVersion7();
+        (await db.Channels.SingleAsync()).OwnerUserId = owner;
+        Guid youTube = Guid.CreateVersion7();
+        Guid paying = Guid.CreateVersion7();
+        Guid stranger = Guid.CreateVersion7();
+        foreach (Guid other in new[] { youTube, paying, stranger })
+            db.Channels.Add(
+                new()
+                {
+                    Id = other,
+                    OwnerUserId = other == stranger ? Guid.CreateVersion7() : owner,
+                    ExternalChannelId = other.ToString(),
+                    Name = "chan",
+                    NameNormalized = "chan",
+                    BillingTierKey = "base",
+                }
+            );
+        db.Subscriptions.Add(
+            new()
+            {
+                BroadcasterId = paying,
+                TierId = baseTier.Id,
+                Status = SubscriptionStatus.Active,
+                StripeSubscriptionId = "sub_own",
+            }
+        );
+        await db.SaveChangesAsync();
+
+        await sut.GrantTierAsync(Channel, pro.Id, isInviteOnlyGrant: true);
+
+        Dictionary<Guid, string> tiers = await db.Channels.ToDictionaryAsync(
+            channel => channel.Id,
+            channel => channel.BillingTierKey
+        );
+        tiers[Channel].Should().Be("pro");
+        tiers[youTube].Should().Be("pro");
+        tiers[paying].Should().Be("base");
+        tiers[stranger].Should().Be("base");
+        (await db.Subscriptions.SingleAsync(plan => plan.BroadcasterId == youTube))
+            .TierId.Should()
+            .Be(pro.Id);
+        (await db.Subscriptions.SingleAsync(plan => plan.BroadcasterId == paying))
+            .TierId.Should()
+            .Be(baseTier.Id);
+    }
+
+    [Fact]
     public async Task GetSubscription_synthesizes_the_entitlement_view_for_self_host()
     {
         (SubscriptionService sut, AuthDbContext db, _) = Build();

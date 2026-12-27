@@ -605,6 +605,7 @@ public sealed class AuthService : IAuthService
                     cancellationToken
                 ),
             };
+            await _db.FollowOwnerAsync(channel, signedInAt, cancellationToken);
             _db.Channels.Add(channel);
         }
 

@@ -27,7 +27,8 @@ namespace NomNomzBot.Infrastructure.Identity;
 /// </summary>
 public sealed class PlatformChannelProvisioner(
     IApplicationDbContext db,
-    DeploymentContext deployment
+    DeploymentContext deployment,
+    TimeProvider clock
 ) : IPlatformChannelProvisioner
 {
     // Channel.Name is a login-style slug capped at 25 (schema A.2); a longer platform title is truncated to fit.
@@ -48,12 +49,12 @@ public sealed class PlatformChannelProvisioner(
             return null;
 
         // Inherit the profile of the owner's main channel, so the new platform tenant runs the same deployment
-        // mode + tier.
+        // mode.
         ChannelProfile? profile = await db
             .Channels.IgnoreQueryFilters()
             .Where(c => c.DeletedAt == null)
             .OwnedBy(ownerUserId)
-            .Select(c => new ChannelProfile(c.DeploymentMode, c.BillingTierKey, c.Enabled))
+            .Select(c => new ChannelProfile(c.DeploymentMode, c.Enabled))
             .FirstOrDefaultAsync(cancellationToken);
 
         string name = Truncate(displayName, MaxNameLength);
@@ -69,10 +70,10 @@ public sealed class PlatformChannelProvisioner(
             DeploymentMode =
                 profile?.DeploymentMode
                 ?? await db.ModeForNewChannelAsync(deployment.Mode, cancellationToken),
-            BillingTierKey = profile?.BillingTierKey ?? "free",
             // The bot is out of all the streamer's platforms or of none.
             Enabled = profile?.Enabled ?? true,
         };
+        await db.FollowOwnerAsync(channel, clock.GetUtcNow().UtcDateTime, cancellationToken);
         db.Channels.Add(channel);
 
         try
@@ -84,7 +85,7 @@ public sealed class PlatformChannelProvisioner(
         {
             // A concurrent create won the unique (Provider, ExternalChannelId) race. Detach our unsaved loser
             // and adopt the winner rather than surface a spurious failure to the poller.
-            db.Channels.Remove(channel);
+            db.ForgetNewChannel(channel);
             Channel? winner = await FindAsync(provider, externalChannelId, cancellationToken);
             if (winner is null)
                 throw; // not a unique-race after all (no row exists) — re-surface the real failure.
@@ -145,9 +146,5 @@ public sealed class PlatformChannelProvisioner(
     private static string Truncate(string value, int max) =>
         string.IsNullOrEmpty(value) || value.Length <= max ? value : value[..max];
 
-    private sealed record ChannelProfile(
-        string DeploymentMode,
-        string BillingTierKey,
-        bool Enabled
-    );
+    private sealed record ChannelProfile(string DeploymentMode, bool Enabled);
 }

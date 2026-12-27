@@ -52,7 +52,7 @@ public sealed class PlatformChannelProvisionerTests
         AuthDbContext db = AuthTestBuilder.NewContext();
         SeedOwnerTwitchChannel(db, tier: "pro");
         await db.SaveChangesAsync();
-        PlatformChannelProvisioner sut = new(db, new(DeploymentMode.Saas));
+        PlatformChannelProvisioner sut = new(db, new(DeploymentMode.Saas), TimeProvider.System);
 
         Guid? id = await sut.GetOrCreateAsync(
             Owner,
@@ -79,7 +79,7 @@ public sealed class PlatformChannelProvisionerTests
     public async Task Is_idempotent_returning_the_same_tenant_for_the_same_provider_and_id()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
-        PlatformChannelProvisioner sut = new(db, new(DeploymentMode.Saas));
+        PlatformChannelProvisioner sut = new(db, new(DeploymentMode.Saas), TimeProvider.System);
 
         Guid? first = await sut.GetOrCreateAsync(
             Owner,
@@ -108,7 +108,7 @@ public sealed class PlatformChannelProvisionerTests
     public async Task Truncates_a_display_name_longer_than_the_name_cap()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
-        PlatformChannelProvisioner sut = new(db, new(DeploymentMode.Saas));
+        PlatformChannelProvisioner sut = new(db, new(DeploymentMode.Saas), TimeProvider.System);
         string longName = new('a', 40);
 
         await sut.GetOrCreateAsync(Owner, AuthEnums.Platform.YouTube, "UCyt", longName);

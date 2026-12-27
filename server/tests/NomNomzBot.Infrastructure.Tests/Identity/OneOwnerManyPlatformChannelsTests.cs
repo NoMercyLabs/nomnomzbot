@@ -67,7 +67,11 @@ public sealed class OneOwnerManyPlatformChannelsTests
         store.Db.Channels.Add(NewChannel(owner, AuthEnums.Platform.Twitch, OwnerTwitchId, Older));
         await store.Db.SaveChangesAsync();
 
-        PlatformChannelProvisioner provisioner = new(store.Db, new(DeploymentMode.Saas));
+        PlatformChannelProvisioner provisioner = new(
+            store.Db,
+            new(DeploymentMode.Saas),
+            TimeProvider.System
+        );
         Guid? youTube = await provisioner.GetOrCreateAsync(
             owner.Id,
             AuthEnums.Platform.YouTube,
@@ -115,7 +119,8 @@ public sealed class OneOwnerManyPlatformChannelsTests
 
         Guid? switched = await new PlatformChannelProvisioner(
             store.Db,
-            new(DeploymentMode.Saas)
+            new(DeploymentMode.Saas),
+            TimeProvider.System
         ).GetOrCreateAsync(owner.User.Id, AuthEnums.Platform.YouTube, "UCother", "Other");
 
         switched.Should().NotBe(owner.YouTube.Id);

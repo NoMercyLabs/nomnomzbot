@@ -217,7 +217,8 @@ public sealed class DeletedChannelSignInTests
 
         Guid? channelId = await new PlatformChannelProvisioner(
             db,
-            new(DeploymentMode.Saas)
+            new(DeploymentMode.Saas),
+            TimeProvider.System
         ).GetOrCreateAsync(ownerId, AuthEnums.Platform.YouTube, "UCyt", "yt");
 
         channelId.Should().BeNull();

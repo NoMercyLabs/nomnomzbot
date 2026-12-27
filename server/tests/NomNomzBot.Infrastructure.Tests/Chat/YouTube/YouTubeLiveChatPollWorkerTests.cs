@@ -1354,6 +1354,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
         services.AddSingleton<IApplicationDbContext>(db);
         services.AddSingleton<IYouTubeAccessTokenProvider>(new FixedTokenProvider(accessToken));
         services.AddSingleton(new DeploymentContext(DeploymentMode.Saas));
+        services.AddSingleton<TimeProvider>(time);
         services.AddScoped<IPlatformChannelProvisioner, PlatformChannelProvisioner>();
         services.AddSingleton<IEventBus>(bus);
         // The publisher's blacklist gate (J.12) resolves the registry; an empty one = nobody blacklisted.

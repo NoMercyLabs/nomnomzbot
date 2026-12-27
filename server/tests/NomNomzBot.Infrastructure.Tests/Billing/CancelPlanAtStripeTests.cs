@@ -117,6 +117,43 @@ public sealed class CancelPlanAtStripeTests
         _bus.Published.OfType<SubscriptionCanceledEvent>().Should().ContainSingle();
     }
 
+    [Fact]
+    public async Task A_cancel_on_a_channel_that_shares_the_plan_stops_the_charge_and_reaches_all_channels()
+    {
+        SubscriptionService service = await StartAsync();
+        Guid owner = Guid.CreateVersion7();
+        (await _db.Channels.SingleAsync()).OwnerUserId = owner;
+        Subscription paid = await _db.Subscriptions.SingleAsync();
+        Guid kick = Guid.CreateVersion7();
+        Guid withoutPlan = Guid.CreateVersion7();
+        foreach (Guid other in new[] { kick, withoutPlan })
+            _db.Channels.Add(
+                new()
+                {
+                    Id = other,
+                    OwnerUserId = owner,
+                    ExternalChannelId = other.ToString(),
+                    Name = "chan",
+                    NameNormalized = "chan",
+                }
+            );
+        Subscription copy = new() { BroadcasterId = kick };
+        PlanState.Of(paid).CopyTo(copy);
+        _db.Subscriptions.Add(copy);
+        await _db.SaveChangesAsync();
+
+        Result<SubscriptionDto> result = await service.CancelAsync(kick, RightAway);
+
+        result.Value.Status.Should().Be("canceled");
+        _stripe.Writes.Should().BeEquivalentTo([$"DELETE {PlanPath}"]);
+        List<Subscription> plans = await _db.Subscriptions.AsNoTracking().ToListAsync();
+        plans
+            .Select(plan => plan.BroadcasterId)
+            .Should()
+            .BeEquivalentTo([Channel, kick], "a cancel gives no plan to a channel without one");
+        plans.Should().OnlyContain(plan => plan.Status == SubscriptionStatus.Canceled);
+    }
+
     [Theory]
     [InlineData("canceled")]
     [InlineData("incomplete_expired")]

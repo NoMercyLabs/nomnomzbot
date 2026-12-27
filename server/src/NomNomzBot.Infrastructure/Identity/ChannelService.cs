@@ -851,6 +851,7 @@ public class ChannelService : IChannelService
             User = user,
         };
 
+        await _db.FollowOwnerAsync(channel, now, cancellationToken);
         _db.Channels.Add(channel);
         await ChannelOnboardingWriter.OnboardAsync(
             _db,
@@ -920,6 +921,8 @@ public class ChannelService : IChannelService
             DeploymentMode = await _db.ModeForNewChannelAsync(_deploymentMode, cancellationToken),
             IsOnboarded = false,
         };
+        DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
+        await _db.FollowOwnerAsync(channel, now, cancellationToken);
         _db.Channels.Add(channel);
         await _db.SaveChangesAsync(cancellationToken);
         return Result.Success(channel.Id);

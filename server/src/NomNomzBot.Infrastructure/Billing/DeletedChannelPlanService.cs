@@ -90,7 +90,12 @@ public sealed class DeletedChannelPlanService(
             );
             DateTime now = clock.GetUtcNow().UtcDateTime;
             if (answer.IsSuccess)
+            {
+                PlanState before = PlanState.Of(plan);
                 plan.Follow(answer.Value, now);
+                // The owner's other channels share this plan, and nobody pays for it after its end.
+                await db.SharePlanAsync(plan, before, ct);
+            }
             else
                 RecordFailure(channel, plan, answer.ErrorMessage, now);
             await db.SaveChangesAsync(ct);
