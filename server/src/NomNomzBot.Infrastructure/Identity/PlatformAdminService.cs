@@ -253,60 +253,67 @@ public sealed class PlatformAdminService(
                 "VALIDATION_FAILED"
             );
 
-        Result authorized = await RequireAsync(
+        Result<List<Channel>> allowed = await RequireSuspendOnOwnerChannelsAsync(
             principalId,
-            "tenant:suspend",
             broadcasterId,
             request.Reason,
             ct
         );
-        if (authorized.IsFailure)
-            return authorized;
-
-        Channel? channel = await db.Channels.FirstOrDefaultAsync(c => c.Id == broadcasterId, ct);
-        if (channel is null)
-            return Result.Failure("Unknown tenant.", "NOT_FOUND");
+        if (allowed.IsFailure)
+            return allowed;
+        List<Channel> channels = allowed.Value;
 
         // An operator suspending their own channel locks themselves out of the very console that could
         // reinstate it (the channel-scoped surface goes dark for a suspended tenant). Another operator
         // has to do it.
         Guid? actingUserId = await PrincipalUserIdAsync(principalId, ct);
-        if (actingUserId is not null && actingUserId == channel.OwnerUserId)
+        if (actingUserId is not null && channels.Any(c => c.OwnerUserId == actingUserId))
             return Result.Failure(
                 "You cannot suspend your own channel; another operator has to.",
                 "SELF_SUSPEND"
             );
 
-        channel.Status = request.NewStatus;
-        channel.SuspendedAt = clock.GetUtcNow().UtcDateTime;
-        channel.SuspendedReason = request.Reason;
+        DateTime suspendedAt = clock.GetUtcNow().UtcDateTime;
+        foreach (Channel channel in channels)
+        {
+            channel.Status = request.NewStatus;
+            channel.SuspendedAt = suspendedAt;
+            channel.SuspendedReason = request.Reason;
+        }
         await db.SaveChangesAsync(ct);
 
-        await PublishSuspensionChangedAsync(
-            principalId,
-            broadcasterId,
-            request.NewStatus,
-            request.Reason,
-            ct
-        );
-        await eventBus.PublishAsync(
-            new ChannelSuspendedEvent
-            {
-                BroadcasterId = broadcasterId,
-                Status = request.NewStatus,
-                Reason = request.Reason,
-                ActorUserId = actingUserId,
-            },
-            ct
-        );
+        foreach (Channel channel in channels.Where(c => c.DeletedAt is null))
+        {
+            await PublishSuspensionChangedAsync(
+                principalId,
+                channel.Id,
+                request.NewStatus,
+                request.Reason,
+                ct
+            );
+            await eventBus.PublishAsync(
+                new ChannelSuspendedEvent
+                {
+                    BroadcasterId = channel.Id,
+                    Status = request.NewStatus,
+                    Reason = request.Reason,
+                    ActorUserId = actingUserId,
+                },
+                ct
+            );
+        }
         return Result.Success();
     }
 
-    public async Task<Result> ReinstateTenantAsync(
+    /// <summary>
+    /// The channel first, then every other channel of its owner: a suspension is about the person. The operator
+    /// needs the permission on each of them, and each gets its own audit row.
+    /// </summary>
+    private async Task<Result<List<Channel>>> RequireSuspendOnOwnerChannelsAsync(
         Guid principalId,
         Guid broadcasterId,
         string justification,
-        CancellationToken ct = default
+        CancellationToken ct
     )
     {
         Result authorized = await RequireAsync(
@@ -317,32 +324,71 @@ public sealed class PlatformAdminService(
             ct
         );
         if (authorized.IsFailure)
-            return authorized;
+            return Result.Failure<List<Channel>>(authorized.ErrorMessage, authorized.ErrorCode);
 
-        Channel? channel = await db.Channels.FirstOrDefaultAsync(c => c.Id == broadcasterId, ct);
-        if (channel is null)
-            return Result.Failure("Unknown tenant.", "NOT_FOUND");
+        Channel? named = await db.Channels.FirstOrDefaultAsync(c => c.Id == broadcasterId, ct);
+        if (named is null)
+            return Result.Failure<List<Channel>>("Unknown tenant.", "NOT_FOUND");
 
-        channel.Status = AuthEnums.ChannelStatus.Active;
-        channel.SuspendedAt = null;
-        channel.SuspendedReason = null;
-        await db.SaveChangesAsync(ct);
+        List<Channel> others = await db.OtherChannelsOfOwnerAsync(broadcasterId, ct);
+        foreach (Channel other in others)
+        {
+            Result onOther = await RequireAsync(
+                principalId,
+                "tenant:suspend",
+                other.Id,
+                justification,
+                ct
+            );
+            if (onOther.IsFailure)
+                return Result.Failure<List<Channel>>(onOther.ErrorMessage, onOther.ErrorCode);
+        }
+        return Result.Success<List<Channel>>([named, .. others]);
+    }
 
-        await PublishSuspensionChangedAsync(
+    public async Task<Result> ReinstateTenantAsync(
+        Guid principalId,
+        Guid broadcasterId,
+        string justification,
+        CancellationToken ct = default
+    )
+    {
+        Result<List<Channel>> allowed = await RequireSuspendOnOwnerChannelsAsync(
             principalId,
             broadcasterId,
-            AuthEnums.ChannelStatus.Active,
             justification,
             ct
         );
-        await eventBus.PublishAsync(
-            new ChannelReinstatedEvent
-            {
-                BroadcasterId = broadcasterId,
-                ActorUserId = await PrincipalUserIdAsync(principalId, ct),
-            },
-            ct
-        );
+        if (allowed.IsFailure)
+            return allowed;
+
+        foreach (Channel channel in allowed.Value)
+        {
+            channel.Status = AuthEnums.ChannelStatus.Active;
+            channel.SuspendedAt = null;
+            channel.SuspendedReason = null;
+        }
+        await db.SaveChangesAsync(ct);
+
+        Guid? actingUserId = await PrincipalUserIdAsync(principalId, ct);
+        foreach (Channel channel in allowed.Value.Where(c => c.DeletedAt is null))
+        {
+            await PublishSuspensionChangedAsync(
+                principalId,
+                channel.Id,
+                AuthEnums.ChannelStatus.Active,
+                justification,
+                ct
+            );
+            await eventBus.PublishAsync(
+                new ChannelReinstatedEvent
+                {
+                    BroadcasterId = channel.Id,
+                    ActorUserId = actingUserId,
+                },
+                ct
+            );
+        }
         return Result.Success();
     }
 
