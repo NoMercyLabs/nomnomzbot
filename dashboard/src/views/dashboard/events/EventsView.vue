@@ -35,7 +35,18 @@ const live = computed<boolean>(() => stats.data.value?.isLive === true);
 // The newest stream's events are the home feed; whatever else the two-stream window holds is the stream before.
 const split = computed(() => splitByStream(newest.data.value ?? [], both.data.value ?? []));
 
-const newestState = usePanelState(newest, (items: ActivityEvent[]) =>
+// A channel with no recorded stream has no "last stream" to name.
+const newestTitle = computed<string>(() => {
+  if (live.value)
+    return t('dashboard.events.thisStream');
+
+  if (stats.data.value?.hasStream === false)
+    return t('dashboard.events.recent');
+
+  return t('dashboard.events.lastStream');
+});
+
+const newestState =usePanelState(newest, (items: ActivityEvent[]) =>
   items.length === 0);
 const earlierState = usePanelState(both, () =>
   split.value.earlier.length === 0);
@@ -51,7 +62,7 @@ function retry(): void {
   <PageBody>
     <PanelCard
       tier="lead"
-      :title="live ? t('dashboard.events.thisStream') : t('dashboard.events.lastStream')"
+      :title="newestTitle"
       :state="newestState"
       :empty-text="t('dashboard.events.empty')"
       :error-text="t('dashboard.events.error')"

@@ -132,6 +132,29 @@ describe('describeActivity', () => {
     expect(detailOf(resub).params).toEqual({ tier: '1', months: 7 });
   });
 
+  it('tells a resub apart from a new sub and names a pending YouTube shoutout', () => {
+    const data = { tier: '1000' };
+
+    expect(detailOf(describeActivity(event('channel.subscribe', data))).key).toBe(
+      'dashboard.home.activity.detail.subscribed',
+    );
+
+    expect(detailOf(describeActivity(event('channel.subscription.message', data))).key).toBe(
+      'dashboard.home.activity.detail.resubscribed',
+    );
+
+    const pending = describeActivity(
+      event('bot.shoutout.auto-pending.youtube', { DisplayName: 'night' }),
+    );
+
+    expect(detailOf(pending).key).toBe('dashboard.home.activity.type.bot_shoutout_auto_pending');
+
+    expect(pending.title).toEqual({
+      key: 'dashboard.home.activity.detail.person',
+      params: { name: 'night' },
+    });
+  });
+
   it('falls back to the plain label when the data lacks the detail', () => {
     const row = describeActivity(event('channel.cheer', null));
 
@@ -174,6 +197,13 @@ describe('describeActivity', () => {
       'bot.shoutout.sent',
       'channel.shoutout.create',
       'channel.shoutout.receive',
+      'channel.vip.add',
+      'channel.vip.remove',
+      'supporter.tip',
+      'supporter.membership',
+      'supporter.merch',
+      'supporter.charity',
+      'voice.trigger_fired',
     ];
 
     for (const type of known) {

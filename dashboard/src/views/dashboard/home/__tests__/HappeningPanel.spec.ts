@@ -164,6 +164,25 @@ describe('activity row actions', () => {
     );
   });
 
+  it('says one chat message in the singular', async () => {
+    allowed = true;
+    replayResult = { ...replayResult, chatMessagesSent: 1 };
+    await rowsFor([event]);
+    document.body.querySelector<HTMLButtonElement>('[data-activity-replay]')?.click();
+    await flushPromises();
+
+    expect(toastSuccess).toHaveBeenCalledWith(
+      'Replayed 1 event: 1 chat message, 1 voice, 0 overlays, 3 widgets.',
+    );
+  });
+
+  it('does not call the card "Last stream" for a channel with no stream', async () => {
+    await rowsFor([event], { live: false, noStream: true });
+
+    expect(document.body.textContent).toContain('Recent activity');
+    expect(document.body.textContent).not.toContain('Last stream');
+  });
+
   it('reports NOT_FOUND without claiming a replay', async () => {
     allowed = true;
     replayStatus = 404;
@@ -197,11 +216,14 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-async function rowsFor(items: Fed[]): Promise<{ title: string; detail: string }[]> {
+async function rowsFor(
+  items: Fed[],
+  props: { live: boolean; noStream?: boolean } = { live: true },
+): Promise<{ title: string; detail: string }[]> {
   fed = items;
 
   mounted = mount(HappeningPanel, {
-    props: { live: true },
+    props,
     attachTo: document.body,
     global: {
       stubs: {

@@ -127010,6 +127010,9 @@
           "isLive": {
             "type": "boolean"
           },
+          "hasStream": {
+            "type": "boolean"
+          },
           "streamTitle": {
             "type": [
               "null",

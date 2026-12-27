@@ -22,9 +22,13 @@ import { usePanelState } from '@/composables/usePanelState';
 import ArrowRight from '~icons/nnz/arrow-right';
 
 import ActivityRows from '../../events/components/ActivityRows.vue';
+import { activityTitleKey } from './activityTitleKey';
 import { SHRINK_WHEN_EMPTY } from './shrinkWhenEmpty';
 
-defineProps<{ live: boolean }>();
+defineProps<{
+  live: boolean;
+  noStream?: boolean;
+}>();
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -46,7 +50,7 @@ const allEventsRoute = computed<string | null>(() =>
 <template>
   <PanelCard
     :class="SHRINK_WHEN_EMPTY"
-    :title="live ? t('dashboard.home.activity.live') : t('dashboard.home.activity.offline')"
+    :title="t(activityTitleKey(live, noStream))"
     :state="activityState"
     :empty-text="t('dashboard.home.activity.empty')"
     :error-text="t('dashboard.home.activity.error')"

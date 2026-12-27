@@ -4,6 +4,7 @@
       "title": "Events",
       "thisStream": "This stream",
       "lastStream": "Last stream",
+      "recent": "Recent activity",
       "streamBefore": "The stream before",
       "empty": "No events yet.",
       "emptyEarlier": "No events from an earlier stream.",

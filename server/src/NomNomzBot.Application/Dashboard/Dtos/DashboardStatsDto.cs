@@ -22,6 +22,9 @@ public sealed record DashboardStatsDto
     [JsonPropertyName("isLive")]
     public bool IsLive { get; init; }
 
+    [JsonPropertyName("hasStream")]
+    public bool HasStream { get; init; }
+
     [JsonPropertyName("streamTitle")]
     public string? StreamTitle { get; init; }
 

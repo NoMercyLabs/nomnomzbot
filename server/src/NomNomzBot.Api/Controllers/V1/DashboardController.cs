@@ -199,6 +199,8 @@ public class DashboardController : BaseController
         );
         int? youTubeSubscribers = await ResolveYouTubeSubscribersAsync(_youTubeStats, tenantId, ct);
 
+        bool hasStream = StreamWindowStart(_db.Streams, tenantId, 1) is not null;
+
         ChannelContext? ctx = _registry.Get(tenantId);
 
         if (ctx is not null)
@@ -216,6 +218,7 @@ public class DashboardController : BaseController
             DashboardStatsDto stats = new()
             {
                 IsLive = ctx.IsLive,
+                HasStream = hasStream,
                 StreamTitle = twitchTitle ?? ctx.CurrentTitle,
                 GameName = twitchGame ?? ctx.CurrentGame,
                 ViewerCount = viewerCount,
@@ -245,6 +248,7 @@ public class DashboardController : BaseController
         DashboardStatsDto fallback = new()
         {
             IsLive = channel.IsLive,
+            HasStream = hasStream,
             StreamTitle = twitchTitle ?? channel.Title,
             GameName = twitchGame ?? channel.GameName,
             ViewerCount = channel.ViewerCount ?? 0,
@@ -412,23 +416,7 @@ public class DashboardController : BaseController
             )
             .ToListAsync(ct);
 
-        // A viewer is either following or not, so a SECOND channel.follow for the same user is a Twitch
-        // at-least-once delivery artifact (EventSub redelivers), never a real second follow — collapse those to
-        // the most recent (already first by the descending order) so the feed never shows "X followed" twice.
-        // Other event types (cheers, subs, raids, redemptions) can legitimately repeat and are kept as-is.
-        HashSet<Guid> seenFollowers = [];
-        List<ChannelEvent> events = [];
-        foreach (ChannelEvent e in recent)
-        {
-            bool isFollow = e.Type is "channel.follow" or "follow";
-            if (isFollow && e.UserId is { } followerId && !seenFollowers.Add(followerId))
-                continue;
-            events.Add(e);
-            if (events.Count >= skip + feedSize)
-                break;
-        }
-
-        events = [.. events.Skip(skip)];
+        List<ChannelEvent> events = [.. CollapseRepeatFollows(recent, skip + feedSize).Skip(skip)];
 
         List<Guid> userIds =
         [
@@ -679,6 +667,40 @@ public class DashboardController : BaseController
         }
 
         return channelRows.OrderByDescending(e => e.CreatedAt).Take(take);
+    }
+
+    /// <summary>
+    /// The first <paramref name="limit"/> rows of a newest-first feed, with one follow per viewer. A viewer is either
+    /// following or not, so a second follow row is an EventSub redelivery. Other types can repeat and are all kept.
+    /// </summary>
+    internal static List<ChannelEvent> CollapseRepeatFollows(
+        IEnumerable<ChannelEvent> newestFirst,
+        int limit
+    )
+    {
+        HashSet<string> seenFollowers = [];
+        List<ChannelEvent> events = [];
+        foreach (ChannelEvent e in newestFirst)
+        {
+            if (e.Type is "channel.follow" or "follow" && !IsFirstFollow(e, seenFollowers))
+                continue;
+
+            events.Add(e);
+            if (events.Count >= limit)
+                break;
+        }
+
+        return events;
+    }
+
+    // A viewer with no local user row is known only by the id in the payload, so both ids are remembered.
+    private static bool IsFirstFollow(ChannelEvent follow, HashSet<string> seenFollowers)
+    {
+        string?[] ids = [follow.UserId?.ToString(), ResolveActorTwitchIdFromData(follow.Data)];
+        List<string> known = [.. ids.OfType<string>()];
+        bool repeat = known.Any(seenFollowers.Contains);
+        seenFollowers.UnionWith(known);
+        return !repeat;
     }
 
     /// <summary>

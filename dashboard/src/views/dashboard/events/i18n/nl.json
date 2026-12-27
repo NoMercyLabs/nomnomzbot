@@ -4,6 +4,7 @@
       "title": "Gebeurtenissen",
       "thisStream": "Deze stream",
       "lastStream": "Vorige stream",
+      "recent": "Recente gebeurtenissen",
       "streamBefore": "De stream daarvoor",
       "empty": "Nog geen gebeurtenissen.",
       "emptyEarlier": "Geen gebeurtenissen van een eerdere stream.",
