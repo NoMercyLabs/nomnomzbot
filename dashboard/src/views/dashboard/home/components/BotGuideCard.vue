@@ -30,11 +30,11 @@ const guide = computed(() => ({
 </script>
 
 <template>
-  <!-- On a phone the button stands under the text instead of squeezing it. -->
+  <!-- The notice wraps the button under the text by itself on a phone. A column would turn the text's
+       flex basis into a height and leave empty space above the button. -->
   <InlineNotice
     tone="info"
     data-slot="bot-guide-card"
-    class="max-sm:flex-col max-sm:items-start"
     :title="$t(`${words}.title`)"
   >
     {{ $t(`${words}.description`) }}

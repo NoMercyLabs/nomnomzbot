@@ -645,6 +645,7 @@ describe('Bot guide: who speaks on Kick', () => {
   it('shows no away row for our bot on Kick, only the sign-in that is missing', async () => {
     await openKick({ choice: 'shared', ownAccountCanChat: false });
 
+    expect(text()).toContain('Nobody speaks in your Kick chat right now');
     expect(at('[data-slot="bot-away"]')).toBeNull();
     expect(at('[data-slot="streamer-sign-in"]')?.textContent).toContain('Kick');
   });

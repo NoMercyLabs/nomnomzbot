@@ -143,7 +143,7 @@ public sealed class BotSendRefusedSourceTests
     }
 
     [Fact]
-    public async Task A_refusal_by_kick_has_its_own_words_and_leads_to_the_connections()
+    public async Task A_refusal_by_kick_has_its_own_words_and_leads_home()
     {
         await using ActionRequiredInboxServiceTestDbContext db = await SeedAsync(
             Refused(OtherChannelId, 1, T0, "NomNomzBot")
@@ -170,7 +170,7 @@ public sealed class BotSendRefusedSourceTests
         item.MessageKey.Should().Be("attention_bot_send_refused_kick_message");
         item.Parameters.Should().Contain("botName", "NomNomzBot");
         item.Parameters.Should().Contain("channelName", "KickStreamer");
-        item.DeepLinkRoute.Should().Be("integrations");
+        item.DeepLinkRoute.Should().Be("home");
     }
 
     [Fact]

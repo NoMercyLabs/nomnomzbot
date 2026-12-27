@@ -115,7 +115,8 @@
           "works": "Je eigen Kick-aanmelding werkt"
         },
         "result": {
-          "title": "{name} praat in je Kick-chat"
+          "title": "{name} praat in je Kick-chat",
+          "silent": "Er praat nu niemand in je Kick-chat"
         },
         "signOut": {
           "title": "{name} afmelden?",

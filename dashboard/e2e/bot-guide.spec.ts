@@ -11,14 +11,15 @@
 
 // A new streamer signs in and picks who speaks in chat, in a real browser with a mocked bot. BOT_GUIDE_SHOTS
 // names a folder that gets a picture of every step.
-import { join } from 'node:path';
 import process from 'node:process';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+
+import { takeScreens } from './realViews';
 
 const PAGE_URL = '/e2e/fixtures/bot-guide.html';
 const shots = process.env.BOT_GUIDE_SHOTS;
 
-test.use({ headless: true });
+test.use({ headless: true, deviceScaleFactor: 2 });
 
 async function open(page: Page, width: number, query = ''): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
@@ -31,12 +32,11 @@ const press = (page: Page, action: string): Promise<void> =>
   page.locator(`[data-action="${action}"]`).click();
 const sent = (page: Page): Promise<string[]> => page.evaluate(() => window.botGuide.sent);
 
-// The page scrolls inside its frame, so a picture of the whole step needs a tall window.
 async function picture(page: Page, width: number, name: string): Promise<void> {
   if (shots) {
-    await page.setViewportSize({ width, height: 1400 });
-    await page.screenshot({ path: join(shots, `${name}-${width}.png`), animations: 'disabled' });
-    await page.setViewportSize({ width, height: 900 });
+    await takeScreens(page, shots, name, width < 768
+      ? 'phone'
+      : 'desktop');
   }
 }
 

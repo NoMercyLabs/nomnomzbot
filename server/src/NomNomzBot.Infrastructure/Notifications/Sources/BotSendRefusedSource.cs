@@ -109,13 +109,13 @@ public sealed class BotSendRefusedSource(IApplicationDbContext db, TimeProvider 
 
     private static ActionRequiredItemDto ToItem(string key, EventJournal latest, Channel? channel)
     {
-        // Kick has no moderator step: the fix there is a new connection.
+        // Kick has no moderator step: the fix there is a new connection, which Home offers.
         (string titleKey, string messageKey, string route) = channel?.Provider switch
         {
             AuthEnums.Platform.Kick => (
                 "attention_bot_send_refused_kick_title",
                 "attention_bot_send_refused_kick_message",
-                DeepLinkRoutes.Integrations
+                DeepLinkRoutes.Home
             ),
             _ => (
                 "attention_bot_send_refused_title",
