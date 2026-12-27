@@ -36,6 +36,7 @@ import { useProviderName } from '@/composables/useProviderName';
 import { useTime } from '@/composables/useTime';
 import { formatDuration } from '@/views/dashboard/stream/formatDuration';
 
+import { activityTitleKey } from './components/activityTitleKey';
 import BotGuideCard from './components/BotGuideCard.vue';
 import ConnectionsPanel from './components/ConnectionsPanel.vue';
 import HappeningPanel from './components/HappeningPanel.vue';
@@ -73,6 +74,7 @@ const stats = computed<HomeStats | null>(() => statsQuery.data.value ?? null);
 // Until the stats arrive the header claims nothing: no Offline badge, no stream line, no action.
 const loaded = computed(() => stats.value !== null);
 const live = computed(() => stats.value?.isLive === true);
+const noStream = computed(() => stats.value?.hasStream === false);
 
 const statusLabel = computed<string>(() =>
   live.value
@@ -169,9 +171,7 @@ const allPanels = computed(() => [
   { id: 'quick', label: t('dashboard.home.quick.title') },
   {
     id: 'happening',
-    label: live.value
-      ? t('dashboard.home.activity.live')
-      : t('dashboard.home.activity.offline'),
+    label: t(activityTitleKey(live.value, noStream.value)),
   },
 ] as const satisfies readonly BoardPanel[]);
 
@@ -245,7 +245,7 @@ const panels = computed(() => allPanels.value.filter((panel) => can(panelKeys[pa
     </BoardCell>
 
     <BoardCell v-if="can(panelKeys.happening)" panel="happening" :span="4">
-      <HappeningPanel :live="live" />
+      <HappeningPanel :live="live" :no-stream="noStream" />
     </BoardCell>
   </BoardGrid>
 </template>

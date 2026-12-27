@@ -102,31 +102,34 @@ const shoutout =
         : { title: detail('person', { name }), detail: { key: TYPE + label } };
     };
 
-function subscribed(data: ActivityData): ReturnType<Describe> {
-  const tier = tierOf(data.tier);
+// A new sub and a resub message carry the same data but are different news, so each has its own words.
+const subscribed =
+  (plain: string, withMonths: string): Describe =>
+    (data: ActivityData) => {
+      const tier = tierOf(data.tier);
 
-  if (tier === null)
-    return null;
+      if (tier === null)
+        return null;
 
-  const months = pickCount(data, 'cumulativeMonths', 'months');
+      const months = pickCount(data, 'cumulativeMonths', 'months');
 
-  if (months !== null && months > 1)
-    return { detail: detail('subscribedMonths', { tier, months }) };
+      if (months !== null && months > 1)
+        return { detail: detail(withMonths, { tier, months }) };
 
-  return { detail: detail('subscribed', { tier }) };
-}
+      return { detail: detail(plain, { tier }) };
+    };
 
 const KINDS: Record<string, ActivityKind> = {
   'channel.follow': { icon: UserAdd, label: 'channel_follow' },
   'channel.subscribe': {
     icon: Star,
     label: 'channel_subscribe',
-    describe: subscribed,
+    describe: subscribed('subscribed', 'subscribedMonths'),
   },
   'channel.subscription.message': {
     icon: Star,
     label: 'channel_subscription_message',
-    describe: subscribed,
+    describe: subscribed('resubscribed', 'resubscribedMonths'),
   },
   'channel.subscription.gift': {
     icon: GiftCard,
@@ -297,8 +300,34 @@ const KINDS: Record<string, ActivityKind> = {
       pickText(data, 'fromBroadcasterDisplayName'),
     ),
   },
-  'bot.shoutout.native-attempt': { icon: Megaphone, label: 'bot_shoutout_native_attempt' },
-  'bot.shoutout.sent': { icon: Megaphone, label: 'bot_shoutout_sent' },
+  'bot.shoutout.auto-pending.youtube': {
+    icon: Megaphone,
+    label: 'bot_shoutout_auto_pending',
+    describe: shoutout('bot_shoutout_auto_pending', (data: ActivityData) =>
+      pickText(data, 'DisplayName'),
+    ),
+  },
+  'bot.shoutout.native-attempt': {
+    icon: Megaphone,
+    label: 'bot_shoutout_native_attempt',
+    describe: shoutout('bot_shoutout_native_attempt', (data: ActivityData) =>
+      pickText(data, 'toDisplayName'),
+    ),
+  },
+  'bot.shoutout.sent': {
+    icon: Megaphone,
+    label: 'bot_shoutout_sent',
+    describe: shoutout('bot_shoutout_sent', (data: ActivityData) =>
+      pickText(data, 'toDisplayName'),
+    ),
+  },
+  'channel.vip.add': { icon: Star, label: 'channel_vip_add' },
+  'channel.vip.remove': { icon: UserRemove, label: 'channel_vip_remove' },
+  'supporter.tip': { icon: RightHandGiveLove, label: 'supporter_tip' },
+  'supporter.membership': { icon: Star, label: 'supporter_membership' },
+  'supporter.merch': { icon: GiftCard, label: 'supporter_merch' },
+  'supporter.charity': { icon: RightHandGiveLove, label: 'supporter_charity' },
+  'voice.trigger_fired': { icon: Megaphone, label: 'voice_trigger_fired' },
 };
 
 const OTHER: ActivityKind = { icon: Megaphone, label: 'other' };

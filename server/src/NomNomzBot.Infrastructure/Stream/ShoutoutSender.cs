@@ -159,7 +159,9 @@ public sealed class ShoutoutSender : IShoutoutSender
                         Id = attemptId,
                         ChannelId = request.BroadcasterId,
                         Type = "bot.shoutout.native-attempt",
-                        Data = JsonSerializer.Serialize(new { toUserId = rawUserId }),
+                        Data = JsonSerializer.Serialize(
+                            new { toUserId = rawUserId, toDisplayName = target.DisplayName }
+                        ),
                         CreatedAt = _timeProvider.GetUtcNow().UtcDateTime,
                     }
                 );

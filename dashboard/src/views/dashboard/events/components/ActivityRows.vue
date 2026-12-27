@@ -38,18 +38,21 @@ const { channelId } = useCurrentChannel();
 const access = useChannelAccess(channelId);
 const replay = useActivityReplay(channelId);
 
+// Each number gets its own singular or plural words: "1 chat message", "2 chat messages".
+function counted(key: string, value: number | string | undefined): string {
+  return t(`dashboard.home.activity.${key}`, { count: Number(value) });
+}
+
 async function replayEvent(eventId: string): Promise<void> {
   try {
     const result = await replay.mutateAsync(eventId);
 
-    const message = t(Number(result.eventsReplayed) === 1
-      ? 'dashboard.home.activity.replayResultOne'
-      : 'dashboard.home.activity.replayResult', {
-      events: result.eventsReplayed,
-      chat: result.chatMessagesSent,
-      voice: result.ttsQueued,
-      overlays: result.overlaysShown,
-      widgets: result.widgetsNotified,
+    const message = t('dashboard.home.activity.replayResult', {
+      events: counted('replayEvents', result.eventsReplayed),
+      chat: counted('replayChat', result.chatMessagesSent),
+      voice: counted('replayVoice', result.ttsQueued),
+      overlays: counted('replayOverlays', result.overlaysShown),
+      widgets: counted('replayWidgets', result.widgetsNotified),
     });
 
     if (Number(result.stepsSkipped) > 0) {

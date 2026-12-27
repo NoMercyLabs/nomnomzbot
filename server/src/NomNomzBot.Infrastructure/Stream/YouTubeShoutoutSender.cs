@@ -135,7 +135,12 @@ public sealed partial class YouTubeShoutoutSender : IYouTubeShoutoutSender
                 ChannelId = youTubeChannelId,
                 Type = SentEventType,
                 Data = JsonSerializer.Serialize(
-                    new { toUserId = target.ChannelId, platform = AuthEnums.Platform.YouTube }
+                    new
+                    {
+                        toUserId = target.ChannelId,
+                        toDisplayName = target.DisplayName,
+                        platform = AuthEnums.Platform.YouTube,
+                    }
                 ),
                 CreatedAt = now.UtcDateTime,
             }

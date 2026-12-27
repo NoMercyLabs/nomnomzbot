@@ -4122,6 +4122,7 @@
     "scene_release": "Release scene",
     "scene_reserve": "Reserve scene",
     "schedule_pipeline": "Schedule pipeline",
+    "send_discord_message": "Discord message",
     "send_discord_notification": "Discord notification",
     "send_message": "Send message",
     "send_reply": "Send reply",

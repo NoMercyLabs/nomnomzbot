@@ -3130,6 +3130,7 @@
     <string name="pipelines_block_play_game">Play game</string>
     <string name="pipelines_block_jar_contribute">Contribute to jar</string>
     <string name="pipelines_block_post_quote">Post quote</string>
+    <string name="pipelines_block_send_discord_message">Discord message</string>
     <string name="pipelines_block_send_discord_notification">Discord notification</string>
     <string name="pipelines_block_require_tier">Require tier</string>
     <string name="pipelines_block_run_code">Run script</string>

@@ -100406,6 +100406,7 @@ export interface components {
          */
         DashboardStats: {
             isLive?: boolean;
+            hasStream?: boolean;
             streamTitle?: null | string;
             gameName?: null | string;
             /**

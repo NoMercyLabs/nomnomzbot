@@ -106,6 +106,12 @@ const tone = computed<StatusTone>(() => {
     : 'bad';
 });
 
+// A server that is not approved is approved by adding the bot again, so the link says that.
+const installLabel = computed<string>(() =>
+  props.connection.serverConsentStatus === 'approved'
+    ? 'dashboard.discord.connection.change'
+    : 'dashboard.discord.setup.add');
+
 const label = computed<string>(() => {
   if (!props.connection.botInstalled)
     return t('dashboard.discord.connection.botMissing');
@@ -145,7 +151,7 @@ const label = computed<string>(() => {
     </div>
     <div v-else-if="can('discord:connection:write')" class="py-1">
       <Button variant="ghost" size="sm" as-child>
-        <a data-change-server :href="installUrl" @click="startInstall">{{ t('dashboard.discord.connection.change') }}</a>
+        <a data-change-server :href="installUrl" @click="startInstall">{{ t(installLabel) }}</a>
       </Button>
     </div>
     <div v-if="can('discord:connection:write')" data-streamer-enabled>

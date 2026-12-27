@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
+using NomNomzBot.Domain.Discord;
 using NomNomzBot.Domain.Discord.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Discord;
@@ -209,6 +210,45 @@ public sealed class DiscordNotificationConfigServiceTests
             preview.IsSuccess.Should().BeTrue(preview.ErrorMessage);
             // The sample data filled the placeholders — no {{...}} left.
             preview.Value.RenderedContent.Should().Be("SampleStreamer playing Just Chatting");
+        }
+    }
+
+    [Fact]
+    public async Task PreviewAsync_FillsEveryPlaceholderEveryTriggerOffers()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await DiscordTestHarness.SeedChannelAsync(database);
+        Guid connectionId = await DiscordTestHarness.SeedActiveConnectionAsync(database, channel);
+
+        foreach (
+            DiscordNotificationTrigger trigger in DiscordConfigDefaults.NotificationTriggerCatalog
+        )
+        {
+            string template = string.Join(
+                " ",
+                trigger.Placeholders.Select(placeholder => "{" + placeholder + "}")
+            );
+            Guid configId;
+            await using (DiscordTestDbContext db = database.NewContext())
+            {
+                Result<DiscordNotificationConfigDto> created = await NewService(db)
+                    .CreateConfigAsync(
+                        channel,
+                        connectionId,
+                        new(trigger.Name, "chan-1", null, template, null, null, null, true)
+                    );
+                created.IsSuccess.Should().BeTrue(created.ErrorMessage);
+                configId = created.Value.Id;
+            }
+
+            await using (DiscordTestDbContext db = database.NewContext())
+            {
+                Result<DiscordNotificationPreviewDto> preview = await NewService(db)
+                    .PreviewAsync(channel, configId);
+                preview.IsSuccess.Should().BeTrue(preview.ErrorMessage);
+                // A placeholder nothing fills prints as written, so a brace left over is a missing sample.
+                preview.Value.RenderedContent.Should().NotContain("{", trigger.Name);
+            }
         }
     }
 

@@ -160,6 +160,7 @@ describe('the Discord page with no server linked', () => {
     );
 
     expect(document.body.querySelector('[data-rule-row]')).toBeNull();
+    expect(document.body.textContent).toContain('Adding it is the approval');
   });
 
   it('opens the install in a popup when the link is clicked and keeps this tab where it is', async () => {

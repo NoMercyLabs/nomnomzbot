@@ -3125,6 +3125,7 @@
     <string name="pipelines_block_play_game">Spel spelen</string>
     <string name="pipelines_block_jar_contribute">Bijdragen aan pot</string>
     <string name="pipelines_block_post_quote">Citaat plaatsen</string>
+    <string name="pipelines_block_send_discord_message">Discord-bericht</string>
     <string name="pipelines_block_send_discord_notification">Discord-melding</string>
     <string name="pipelines_block_require_tier">Tier vereisen</string>
     <string name="pipelines_block_run_code">Script uitvoeren</string>
