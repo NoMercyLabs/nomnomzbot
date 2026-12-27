@@ -28,12 +28,14 @@ public sealed class CommandsRunMetric(IApplicationDbContext db, StreamBanFilter 
     {
         DateTime from = window.From;
         DateTime to = window.To;
-        BannedPeople banned = await bans.ForChannelAsync(window.ChannelId, ct);
+        IReadOnlyList<Guid> channelIds = window.ChannelIds;
+        BannedPeople banned = await bans.ForStreamAsync(window, ct);
         List<string> names = await db
-            .CommandUsages.AsNoTracking()
+            .CommandUsages.IgnoreQueryFilters()
+            .AsNoTracking()
             .WithoutBanned(banned)
             .Where(u =>
-                u.BroadcasterId == window.ChannelId && u.CreatedAt >= from && u.CreatedAt <= to
+                channelIds.Contains(u.BroadcasterId) && u.CreatedAt >= from && u.CreatedAt <= to
             )
             .Select(u => u.CommandNameSnapshot)
             .ToListAsync(ct);

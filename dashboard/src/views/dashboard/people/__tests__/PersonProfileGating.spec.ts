@@ -215,6 +215,7 @@ describe('A person gets only the actions the open channel can do to them', () =>
     'moderation:warn',
     'moderation:ban',
     'moderation:unban',
+    'moderation:suspicioususer:read',
     'moderation:suspicioususer:write',
   ] as const satisfies string[];
 

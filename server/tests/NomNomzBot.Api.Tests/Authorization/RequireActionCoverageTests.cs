@@ -129,7 +129,7 @@ public sealed class RequireActionCoverageTests
     [InlineData(nameof(MusicController.GetDevices), "music:remote:control")]
     [InlineData(nameof(MusicController.Transfer), "music:remote:control")]
     [InlineData(nameof(MusicController.PlayContext), "music:remote:control")]
-    [InlineData(nameof(MusicController.GetPlaylists), "music:library:write")]
+    [InlineData(nameof(MusicController.GetPlaylists), "music:library:read")]
     [InlineData(nameof(MusicController.ListBlockedTracks), "music:config:read")]
     [InlineData(nameof(MusicController.BlockTrack), "music:queue:moderate")]
     [InlineData(nameof(MusicController.UnblockTrack), "music:queue:moderate")]

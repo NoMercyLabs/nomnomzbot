@@ -173,15 +173,16 @@ describe('GiveawaysView shows only what the person may use', () => {
     expect(view.find('[data-winner-redraw]').exists()).toBe(true);
   });
 
-  it('shows the code pools only with giveaways:codes:write', async () => {
-    const view = await open(['giveaways:read', 'giveaways:codes:write'], '?view=pools');
+  it('shows the code pools with giveaways:codes:read, without the button that makes one', async () => {
+    const view = await open(['giveaways:read', 'giveaways:codes:read'], '?view=pools');
 
     expect(view.find('[data-pool-row]').exists()).toBe(true);
+    expect(document.body.querySelector('[data-pool-new]')).toBeNull();
     expect(held.reads).toContain('/api/v{version}/giveaways/code-pools');
   });
 
   // A moderator may not read code pools; the read would be refused and show a load error.
-  it('never reads the code pools without giveaways:codes:write', async () => {
+  it('never reads the code pools without giveaways:codes:read', async () => {
     await open(['giveaways:read', 'giveaways:write']);
 
     expect(held.reads).toContain('/api/v{version}/giveaways');

@@ -83,7 +83,18 @@ public sealed class StreamFactReader(IApplicationDbContext db, StreamBanFilter b
     public Task<HiddenPeople> HiddenAsync(
         StreamWindow window,
         CancellationToken cancellationToken
-    ) => db.HiddenFromBoardsAsync(window.ChannelId, cancellationToken);
+    ) => db.HiddenFromBoardsAsync(window.ChannelIds, cancellationToken);
+
+    /// <summary>Who the facts are about, so a ranking adds the linked accounts of one person.</summary>
+    public Task<StreamPeople> PeopleAsync(
+        IEnumerable<StreamFact> facts,
+        CancellationToken cancellationToken
+    ) =>
+        StreamPeople.ReadAsync(
+            db,
+            facts.Select(fact => (fact.Platform(), fact.PersonId() ?? "")),
+            cancellationToken
+        );
 
     public async Task<List<StreamFact>> OfTypeAsync(
         StreamWindow window,
@@ -109,21 +120,24 @@ public sealed class StreamFactReader(IApplicationDbContext db, StreamBanFilter b
         DateTime to = window.To;
 
         // CreatedAt is the write time and never earlier than the fact, so it is a safe lower bound.
-        BannedPeople banned = await bans.ForChannelAsync(window.ChannelId, cancellationToken);
+        IReadOnlyList<Guid> channelIds = window.ChannelIds;
+        BannedPeople banned = await bans.ForStreamAsync(window, cancellationToken);
         var rows = await db
             .ChannelEvents.AsNoTracking()
             .Where(e =>
-                e.ChannelId == window.ChannelId && FactTypes.Contains(e.Type) && e.CreatedAt >= from
+                channelIds.Contains(e.ChannelId)
+                && FactTypes.Contains(e.Type)
+                && e.CreatedAt >= from
             )
             .Select(e => new { e.Type, e.Data })
             .ToListAsync(cancellationToken);
 
         // A raid the owner sent is an outgoing raid. Older imports stored those as incoming, so skip them here.
-        string? ownerId = await db
+        List<string> ownerIds = await db
             .Channels.AsNoTracking()
-            .Where(c => c.Id == window.ChannelId)
-            .Select(c => c.ExternalChannelId)
-            .FirstOrDefaultAsync(cancellationToken);
+            .Where(channel => channelIds.Contains(channel.Id))
+            .Select(channel => channel.ExternalChannelId)
+            .ToListAsync(cancellationToken);
 
         List<StreamFact> facts = [];
         foreach (var row in rows)
@@ -133,9 +147,10 @@ public sealed class StreamFactReader(IApplicationDbContext db, StreamBanFilter b
             if (!StreamFact.TryOccurredAt(data, out DateTime at) || at < from || at > to)
                 continue;
             StreamFact fact = new(row.Type, data);
-            if (row.Type == "channel.raid" && ownerId is not null && fact.PersonId() == ownerId)
+            string? personId = fact.PersonId();
+            if (row.Type == "channel.raid" && personId is not null && ownerIds.Contains(personId))
                 continue;
-            if (!banned.HasAccount(fact.Platform(), fact.PersonId()))
+            if (!banned.HasAccount(fact.Platform(), personId))
                 facts.Add(fact);
         }
 

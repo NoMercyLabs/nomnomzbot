@@ -5,8 +5,8 @@ description: Every permission key you can use with !permit, what each one lets s
 
 {/* Written by scripts/gen-permission-keys.mjs. Run that script instead of editing this page. */}
 
-This is the full list of permission keys: 272 in total.
-You can give 248 of them to one person with `!permit`.
+This is the full list of permission keys: 276 in total.
+You can give 252 of them to one person with `!permit`.
 The other 24 are [at the end](#keys-you-cannot-give-with-permit), because the bot does not let you hand them out.
 
 To give one, type the person's name, the key and the number of minutes:
@@ -240,7 +240,8 @@ You can change the role for most of them on the [Permissions](/reference/setting
 
 | Key | What it lets someone do | Who has it at the start |
 | --- | --- | --- |
-| `giveaways:codes:write` | See and manage the prize codes, such as game keys. | Broadcaster |
+| `giveaways:codes:read` | See the prize codes, such as game keys. | Broadcaster |
+| `giveaways:codes:write` | Add and delete the prize codes, such as game keys. | Broadcaster |
 | `giveaways:read` | See giveaways, who entered and who won. | Moderator |
 | `giveaways:write` | Set up, open, close and draw giveaways. | Moderator |
 
@@ -271,7 +272,8 @@ You can change the role for most of them on the [Permissions](/reference/setting
 | --- | --- | --- |
 | `live-ops:ads:read` | See when the next ads are due. | Moderator |
 | `live-ops:ads:write` | Start an ad break or push the next one back. | Editor |
-| `live-ops:clips:write` | Make clips, see them and upload one to YouTube. | Moderator |
+| `live-ops:clips:read` | See the Twitch clips of the channel. | Moderator |
+| `live-ops:clips:write` | Make clips and upload one to YouTube. | Moderator |
 | `live-ops:marker:create` | Put a marker in the stream to find a moment later. | Moderator |
 | `live-ops:polls:read` | See Twitch polls and the history of polls and predictions. | Moderator |
 | `live-ops:polls:write` | Start a poll that viewers vote in on Twitch, and end it. | Moderator |
@@ -326,6 +328,7 @@ You can change the role for most of them on the [Permissions](/reference/setting
 | `moderation:shieldmode:read` | See whether Shield Mode, Twitch's emergency chat lock, is on. | Moderator |
 | `moderation:shieldmode:write` | Switch Shield Mode on or off to lock chat down. | Lead moderator |
 | `moderation:shoutout` | Give shoutouts and set up the automatic ones. | Moderator |
+| `moderation:suspicioususer:read` | See whether a viewer is marked as suspicious on Twitch. | Lead moderator |
 | `moderation:suspicioususer:write` | Mark a viewer as suspicious or change their moderation standing. | Lead moderator |
 | `moderation:timeout` | Stop a viewer from chatting for a set time. | Moderator |
 | `moderation:unban` | Lift a ban so the viewer can chat again. | Moderator |
@@ -341,7 +344,8 @@ You can change the role for most of them on the [Permissions](/reference/setting
 | --- | --- | --- |
 | `music:config:read` | See the music settings, song history and blocked songs. | Moderator |
 | `music:config:write` | Change the music and song request settings. | Moderator |
-| `music:library:write` | See the playlists of the connected music account. | Moderator |
+| `music:library:read` | See the playlists of the connected music account. | Moderator |
+| `music:library:write` | Change the playlists of the connected music account. | Moderator |
 | `music:queue:moderate` | Open or close requests, and skip, move, remove or ban songs. | Moderator |
 | `music:queue:read` | See the song that plays now and the songs waiting. | Everyone |
 | `music:remote:control` | Set volume, seek, shuffle, repeat and pick the playback device. | Moderator |

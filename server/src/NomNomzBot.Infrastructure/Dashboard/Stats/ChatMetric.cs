@@ -27,15 +27,27 @@ public sealed class ChatMetric(IApplicationDbContext db, StreamBanFilter bans)
         CancellationToken ct
     )
     {
-        BannedPeople banned = await bans.ForChannelAsync(window.ChannelId, ct);
-        List<string> userIds = await db
+        BannedPeople banned = await bans.ForStreamAsync(window, ct);
+        var authors = await db
             .ChatMessages.AsNoTracking()
             .WrittenByPeople()
             .InWindow(window)
             .WithoutBanned(banned)
-            .Select(m => m.UserId)
+            .Select(message => new { message.Provider, message.UserId })
             .ToListAsync(ct);
-        return new() { Messages = userIds.Count, UniqueChatters = userIds.Distinct().Count() };
+        StreamPeople people = await StreamPeople.ReadAsync(
+            db,
+            authors.Select(author => (author.Provider, author.UserId)),
+            ct
+        );
+        return new()
+        {
+            Messages = authors.Count,
+            UniqueChatters = authors
+                .Select(author => people.KeyOf(author.Provider, author.UserId))
+                .Distinct()
+                .Count(),
+        };
     }
 
     protected override void Assign(StreamStatsDto stats, StreamStatsChatDto result) =>

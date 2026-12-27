@@ -14,7 +14,6 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Stats;
-using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Infrastructure.Identity;
 
@@ -37,12 +36,14 @@ public sealed class SongRequestersMetric(IApplicationDbContext db, StreamBanFilt
     {
         DateTime from = window.From;
         DateTime to = window.To;
-        BannedPeople banned = await bans.ForChannelAsync(window.ChannelId, ct);
+        IReadOnlyList<Guid> channelIds = window.ChannelIds;
+        BannedPeople banned = await bans.ForStreamAsync(window, ct);
         var rows = await db
-            .Records.AsNoTracking()
+            .Records.IgnoreQueryFilters()
+            .AsNoTracking()
             .WithoutBanned(banned)
             .Where(r =>
-                r.BroadcasterId == window.ChannelId
+                channelIds.Contains(r.BroadcasterId)
                 && r.RecordType == SongRequestHistory.RecordType
                 && r.DeletedAt == null
                 && r.CreatedAt >= from
@@ -60,21 +61,19 @@ public sealed class SongRequestersMetric(IApplicationDbContext db, StreamBanFilt
         [
             .. rows.Where(r => IsSong(r.Data)).Select(r => (r.Provider, r.UserId)),
         ];
-        Dictionary<(string Platform, string Id), User> people = await db.HoldersOfAccountsAsync(
-            db.Users.AsNoTracking(),
-            requesters,
-            ct
-        );
-
-        HiddenPeople hidden = await db.HiddenFromBoardsAsync(window.ChannelId, ct);
+        StreamPeople people = await StreamPeople.ReadAsync(db, requesters, ct);
+        HiddenPeople hidden = await db.HiddenFromBoardsAsync(window.ChannelIds, ct);
 
         return new()
         {
             Total = requesters.Count,
-            Top = StreamRanking.TopOfNames(
+            Top = StreamRanking.Top(
                 requesters
                     .Where(account => !hidden.HasAccount(account.Platform, account.Id))
-                    .Select(account => people.GetValueOrDefault(account)?.DisplayName ?? account.Id)
+                    .GroupBy(account => people.KeyOf(account.Platform, account.Id))
+                    .Select(person =>
+                        (people.NameOf(person.First().Platform, person.First().Id), person.Count())
+                    )
             ),
         };
     }

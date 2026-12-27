@@ -43,6 +43,7 @@ public static class BotManagerBundle
         "tts:config:*",
         "tts:voice:*",
         "music:config:*",
+        "music:library:read",
         "music:library:write",
     ];
 

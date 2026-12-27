@@ -28,7 +28,7 @@ public sealed class TopChattersMetric(IApplicationDbContext db, StreamBanFilter 
         CancellationToken ct
     )
     {
-        BannedPeople banned = await bans.ForChannelAsync(window.ChannelId, ct);
+        BannedPeople banned = await bans.ForStreamAsync(window, ct);
         var rows = await db
             .ChatMessages.AsNoTracking()
             .WrittenByPeople()
@@ -41,11 +41,16 @@ public sealed class TopChattersMetric(IApplicationDbContext db, StreamBanFilter 
                 m.DisplayName,
             })
             .ToListAsync(ct);
-        HiddenPeople hidden = await db.HiddenFromBoardsAsync(window.ChannelId, ct);
+        HiddenPeople hidden = await db.HiddenFromBoardsAsync(window.ChannelIds, ct);
+        StreamPeople people = await StreamPeople.ReadAsync(
+            db,
+            rows.Select(row => (row.Provider, row.UserId)),
+            ct
+        );
         return StreamRanking.Top(
-            rows.Where(r => !hidden.HasAccount(r.Provider, r.UserId))
-                .GroupBy(r => r.UserId)
-                .Select(g => (g.First().DisplayName, g.Count()))
+            rows.Where(row => !hidden.HasAccount(row.Provider, row.UserId))
+                .GroupBy(row => people.KeyOf(row.Provider, row.UserId))
+                .Select(person => (person.First().DisplayName, person.Count()))
         );
     }
 

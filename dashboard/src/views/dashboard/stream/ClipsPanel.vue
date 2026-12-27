@@ -68,7 +68,7 @@ const detail = (clip: ChannelClip): string =>
 
 <template>
   <PanelCard
-    v-if="can('live-ops:clips:write')"
+    v-if="can('live-ops:clips:read')"
     data-clips
     :title="t(`${page}.title`)"
     :description="state === 'ready' ? t(`${page}.left`, { count: left }) : t(`${page}.description`)"
@@ -104,7 +104,7 @@ const detail = (clip: ChannelClip): string =>
             loading="lazy"
           >
         </template>
-        <template #end>
+        <template v-if="can('live-ops:clips:write')" #end>
           <!-- On a phone the title keeps the room: the upload shrinks to an icon that names itself. -->
           <Button
             v-if="tablet"

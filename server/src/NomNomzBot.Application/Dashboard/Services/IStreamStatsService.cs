@@ -20,7 +20,8 @@ public interface IStreamStatsService
     /// <summary>
     /// Stats of <paramref name="streamId"/>, or of the channel's latest stream (live or ended) when null, for the
     /// named <paramref name="metrics"/> (all when null or empty). Fails with <c>NOT_FOUND</c> when the channel has no
-    /// such stream and <c>VALIDATION_FAILED</c> naming the first unknown metric key.
+    /// such stream and <c>VALIDATION_FAILED</c> naming the first unknown metric key. Every count adds all platforms of
+    /// the streamer inside the window; the channel, the duration and the peak viewers are those of the asked channel.
     /// </summary>
     Task<Result<StreamStatsDto>> GetAsync(
         Guid broadcasterId,

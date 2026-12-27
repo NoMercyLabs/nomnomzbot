@@ -118,6 +118,81 @@ public sealed class ActionDefinitionSeederTests
     }
 
     [Theory]
+    [InlineData("giveaways:codes")]
+    [InlineData("live-ops:clips")]
+    [InlineData("moderation:suspicioususer")]
+    [InlineData("music:library")]
+    public async Task Upgrade_lets_everyone_who_read_through_the_write_key_keep_reading(string area)
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        await SeedAsync(db);
+
+        // An install from before the split: the write key guarded the reads, with its own levels and permits.
+        db.ActionDefinitions.Remove(
+            await db.ActionDefinitions.SingleAsync(a => a.ActionKey == $"{area}:read")
+        );
+        ActionDefinition write = await db.ActionDefinitions.SingleAsync(a =>
+            a.ActionKey == $"{area}:write"
+        );
+        write.PlatformDefaultLevel = 40;
+        Guid channel = Guid.NewGuid();
+        Guid permitted = Guid.NewGuid();
+        DateTime end = new(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        db.ChannelActionOverrides.Add(
+            new()
+            {
+                BroadcasterId = channel,
+                ActionDefinitionId = write.Id,
+                OverrideLevel = 30,
+            }
+        );
+        db.PermitGrants.AddRange(
+            new PermitGrant
+            {
+                BroadcasterId = channel,
+                UserId = permitted,
+                GrantType = PermitGrantType.Capability,
+                ActionDefinitionId = write.Id,
+                ExpiresAt = end,
+            },
+            new PermitGrant
+            {
+                BroadcasterId = channel,
+                UserId = Guid.NewGuid(),
+                GrantType = PermitGrantType.Capability,
+                ActionDefinitionId = write.Id,
+                RevokedAt = end,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        // The second start proves the copy happens once.
+        await SeedAsync(db);
+        await SeedAsync(db);
+
+        ActionDefinition read = await db.ActionDefinitions.SingleAsync(a =>
+            a.ActionKey == $"{area}:read"
+        );
+        read.DefaultLevel.Should().Be(write.DefaultLevel);
+        read.FloorLevel.Should().Be(write.FloorLevel);
+        read.PlatformDefaultLevel.Should().Be(40);
+
+        ChannelActionOverride level = await db.ChannelActionOverrides.SingleAsync(o =>
+            o.ActionDefinitionId == read.Id
+        );
+        level.BroadcasterId.Should().Be(channel);
+        level.OverrideLevel.Should().Be(30);
+
+        PermitGrant permit = await db.PermitGrants.SingleAsync(p =>
+            p.ActionDefinitionId == read.Id
+        );
+        permit.BroadcasterId.Should().Be(channel);
+        permit.UserId.Should().Be(permitted);
+        permit.GrantType.Should().Be(PermitGrantType.Capability);
+        permit.ExpiresAt.Should().Be(end);
+    }
+
+    [Theory]
     [InlineData(ChatDecorationCapabilities.RenderHtml)]
     [InlineData(ChatDecorationCapabilities.PreviewLinks)]
     [InlineData(ViewerTemplateCapabilities.RewardInput)]

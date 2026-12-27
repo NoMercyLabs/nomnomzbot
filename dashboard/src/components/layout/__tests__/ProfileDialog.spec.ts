@@ -370,6 +370,7 @@ const MODERATOR_KEYS = [
   'moderation:note:write',
   'moderation:history:read',
   'moderation:warn',
+  'moderation:suspicioususer:read',
   'moderation:suspicioususer:write',
 ] as const;
 
@@ -1600,13 +1601,23 @@ describe('the profile dialog', () => {
     expect(flagButtons()).toEqual(['Watch closely', 'Hold messages']);
   });
 
-  it('hides the suspicious flag from a caller without the right to write it', async () => {
-    held = MODERATOR_KEYS.filter((key: string) => key !== 'moderation:suspicioususer:write');
+  it('hides the suspicious flag from a caller without the right to read it', async () => {
+    held = MODERATOR_KEYS.filter((key: string) => key !== 'moderation:suspicioususer:read');
     await openPage();
     await openUser('u1');
     await openTab('Moderation');
 
     expect(document.body.querySelector('[data-profile-suspicious]')).toBeNull();
+  });
+
+  it('shows the suspicious flag without its buttons to a caller who may only read it', async () => {
+    held = MODERATOR_KEYS.filter((key: string) => key !== 'moderation:suspicioususer:write');
+    await openPage();
+    await openUser('u1');
+    await openTab('Moderation');
+
+    expect(document.body.querySelector('[data-suspicious-status]')).not.toBeNull();
+    expect(flagButtons()).toEqual([]);
   });
 
   it('offers no moderator button to a moderator, who may not assign roles', async () => {
