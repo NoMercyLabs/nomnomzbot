@@ -72,7 +72,7 @@ Edit those inputs when correcting generated helpers, then run `node scripts/gen-
 The check validates the inputs; review the regenerated diff to confirm that it preserves the intended prose and examples.
 
 The lookup blocks in `src/content/reference/en/code/sdk-contracts.mdx` come from the product's committed SDK declarations and current source definitions.
-Run `node scripts/gen-sdk-contracts.mjs --check` to compare action fields, widget events, stream metrics, script method names and generated blocks with the product source in this repository.
+Run `node scripts/gen-sdk-contracts.mjs --check` to compare the two action tables, widget events, stream metrics, script method names and generated blocks with the product source in this repository.
 Set `NOMNOMZBOT_SOURCE` to compare with another checkout.
 After reviewing a product change, regenerate with `node scripts/gen-sdk-contracts.mjs` and inspect the diff; keep explanations outside the generated markers.
 This source comparison is separate from `yarn build`.

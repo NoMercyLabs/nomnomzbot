@@ -328,12 +328,20 @@ It also marks every optional field with a `?`, so you can tell them apart there 
 | `ban` | `user_id`, `reason` |
 | `break` | None |
 | `cancel_live_game` | None |
+| `cancel_raid` | None |
 | `check_balance` | `set_var`, `min` |
+| `clear_chat` | None |
 | `clear_viewer_data` | **`key`** |
 | `continue` | None |
+| `create_clip` | None |
+| `create_marker` | `note` |
 | `deduct_currency` | **`amount`**, `reason` |
 | `delete_message` | `message_id` |
 | `draw_giveaway` | `giveaway_id` |
+| `end_chat_poll` | None |
+| `end_lockdown` | None |
+| `end_poll` | `hide_result` |
+| `end_prediction` | **`result`**, `winner` |
 | `enter_giveaway` | `giveaway_id` |
 | `grant_currency` | **`amount`**, `reason` |
 | `jar_contribute` | **`jar_id`**, **`amount`** |
@@ -367,6 +375,7 @@ It also marks every optional field with a `?`, so you can tell them apart there 
 | `obs_filter` | **`source`**, **`filter`**, `enabled` |
 | `obs_hotkey` | **`hotkey_name`** |
 | `obs_input_mute` | **`input`**, `muted`, `toggle` |
+| `obs_input_sync` | **`input`**, `mode`, **`delay_ms`** |
 | `obs_input_volume` | **`input`**, `volume_db`, `volume_mul` |
 | `obs_media` | **`input`**, `action` |
 | `obs_recording` | `action` |
@@ -396,6 +405,8 @@ It also marks every optional field with a `?`, so you can tell them apart there 
 | `redemption_refund` | None |
 | `require_tier` | **`min_tier`**, `denied_message` |
 | `return_value` | `value` |
+| `reward_update` | **`reward`**, `state`, `cost` |
+| `run_ad` | **`length_seconds`** |
 | `run_code` | **`code_script_id`** |
 | `run_pipeline` | **`pipeline`**, `mode`, `args`, `named_args`, `wait` |
 | `scene_release` | **`scene_token`** |
@@ -408,38 +419,58 @@ It also marks every optional field with a `?`, so you can tell them apart there 
 | `send_reply` | **`message`** |
 | `send_webhook` | **`endpoint`**, `event_type` |
 | `send_whisper` | **`recipient`**, **`message`** |
+| `set_blocked_term` | **`term`**, **`change`** |
+| `set_chat_mode` | **`mode`**, **`state`**, `slow_seconds`, `follow_minutes` |
 | `set_counter` | **`key`**, **`value`** |
+| `set_moderator` | **`user_id`**, **`state`** |
 | `set_pronoun` | **`username`**, **`pronoun`** |
+| `set_shield_mode` | **`state`** |
 | `set_stream_info` | `title`, `category`, `tags`, `language`, `labels_on`, `labels_off`, `branded_content` |
 | `set_variable` | **`name`**, `value` |
 | `set_viewer_data` | **`key`**, `value`, `target` |
+| `set_vip` | **`user_id`**, **`state`** |
 | `shoutout` | **`user_id`**, `cooldown_minutes`, `global_cooldown_minutes`, `tts`, `priority`, `clip`, `template` |
 | `show_media` | `asset`, `urls`, `x`, `y`, `width`, `height`, `fit`, `animation`, `duration_ms`, `volume` |
 | `show_raid_recap` | None |
+| `snooze_ad` | None |
 | `song_ban` | `reason` |
 | `song_clear_requester` | **`requester`** |
 | `song_current` | None |
+| `song_move` | **`song`**, **`position`** |
 | `song_pause` | None |
 | `song_previous` | None |
+| `song_promote` | **`song`** |
 | `song_queue` | `max` |
 | `song_queue_close` | None |
 | `song_queue_open` | None |
 | `song_request` | **`query`** |
 | `song_request_favorite` | `user_id` |
+| `song_restore` | `song` |
 | `song_resume` | None |
 | `song_skip` | None |
 | `song_volume` | **`volume`** |
 | `song_wrong` | None |
 | `stage_effect` | **`preset`**, `text`, `duration_ms`, `intensity`, `color` |
+| `start_chat_poll` | **`question`**, **`options`**, `duration_seconds`, `skip_announcement` |
 | `start_live_game` | **`game_type`** |
+| `start_lockdown` | **`reason`**, **`controls`** |
+| `start_poll` | **`title`**, **`choices`**, `duration_seconds`, `points_per_vote` |
+| `start_prediction` | **`title`**, **`outcomes`**, `window_seconds` |
 | `start_raid` | **`target`**, `delay_seconds`, `raid_window_seconds` |
 | `stop` | None |
 | `stop_sound` | `handle`, `all` |
 | `submit_media` | **`url`** |
+| `switch_builtin` | **`builtin`**, **`state`** |
+| `switch_chat_trigger` | **`trigger`**, **`state`** |
+| `switch_command` | **`command`**, **`state`** |
+| `switch_feature` | **`feature`**, **`state`** |
+| `switch_timer` | **`timer`**, **`state`** |
 | `timeout` | `user_id`, **`duration`**, `reason` |
 | `tts_clear_voice` | `target_variable` |
+| `tts_playback` | **`command`** |
 | `tts_set_voice` | **`voice_id`**, `target_variable` |
 | `tts_synthesize` | **`text`**, `voice`, `rate`, `pitch`, `play_on_audio` |
+| `unban` | **`user_id`** |
 | `unpermit` | `target_variable`, `role_or_capability` |
 | `unwhitelist` | `target_variable` |
 | `vts_color_tint` | **`r`**, **`g`**, **`b`**, `a`, `art_mesh_tag` |

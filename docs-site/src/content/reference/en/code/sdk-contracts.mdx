@@ -764,12 +764,20 @@ Three actions store a value in a variable that you name in a field:
 | `ban` | `user_id?: string;`<br />`reason?: string;` |
 | `break` | No fields. |
 | `cancel_live_game` | No fields. |
+| `cancel_raid` | No fields. |
 | `check_balance` | `set_var?: string;`<br />`min?: number;` |
+| `clear_chat` | No fields. |
 | `clear_viewer_data` | `key: string;` |
 | `continue` | No fields. |
+| `create_clip` | No fields. |
+| `create_marker` | `note?: string;` |
 | `deduct_currency` | `amount: number;`<br />`reason?: string;` |
 | `delete_message` | `message_id?: string;` |
 | `draw_giveaway` | `giveaway_id?: string;` |
+| `end_chat_poll` | No fields. |
+| `end_lockdown` | No fields. |
+| `end_poll` | `hide_result?: boolean;` |
+| `end_prediction` | `result: 'resolve' \| 'cancel' \| 'lock';`<br />`winner?: string;` |
 | `enter_giveaway` | `giveaway_id?: string;` |
 | `grant_currency` | `amount: number;`<br />`reason?: string;` |
 | `jar_contribute` | `jar_id: string;`<br />`amount: number;` |
@@ -803,6 +811,7 @@ Three actions store a value in a variable that you name in a field:
 | `obs_filter` | `source: string;`<br />`filter: string;`<br />`enabled?: boolean;` |
 | `obs_hotkey` | `hotkey_name: string;` |
 | `obs_input_mute` | `input: string;`<br />`muted?: boolean;`<br />`toggle?: boolean;` |
+| `obs_input_sync` | `input: string;`<br />`mode?: 'set' \| 'add' \| 'subtract';`<br />`delay_ms: number;` |
 | `obs_input_volume` | `input: string;`<br />`volume_db?: number;`<br />`volume_mul?: number;` |
 | `obs_media` | `input: string;`<br />`action?: 'play' \| 'pause' \| 'stop' \| 'restart' \| 'next' \| 'previous';` |
 | `obs_recording` | `action?: 'start' \| 'stop' \| 'toggle' \| 'pause' \| 'resume' \| 'split';` |
@@ -832,6 +841,8 @@ Three actions store a value in a variable that you name in a field:
 | `redemption_refund` | No fields. |
 | `require_tier` | `min_tier: 'free' \| 'base' \| 'pro' \| 'premium';`<br />`denied_message?: string;` |
 | `return_value` | `value?: string;` |
+| `reward_update` | `reward: string;`<br />`state?: 'on' \| 'off' \| 'paused' \| 'resumed';`<br />`cost?: number;` |
+| `run_ad` | `length_seconds: '30' \| '60' \| '90' \| '120' \| '150' \| '180';` |
 | `run_code` | `code_script_id: string;` |
 | `run_pipeline` | `pipeline: string;`<br />`mode?: 'inline' \| 'detached';`<br />`args?: string[];`<br />`named_args?: Record<string, string>;`<br />`wait?: boolean;` |
 | `scene_release` | `scene_token: string;` |
@@ -844,38 +855,58 @@ Three actions store a value in a variable that you name in a field:
 | `send_reply` | `message: string;` |
 | `send_webhook` | `endpoint: string;`<br />`event_type?: string;` |
 | `send_whisper` | `recipient: string;`<br />`message: string;` |
+| `set_blocked_term` | `term: string;`<br />`change: 'add' \| 'remove';` |
+| `set_chat_mode` | `mode: 'slow' \| 'followers' \| 'subscribers' \| 'emotes';`<br />`state: 'on' \| 'off';`<br />`slow_seconds?: number;`<br />`follow_minutes?: number;` |
 | `set_counter` | `key: string;`<br />`value: number;` |
+| `set_moderator` | `user_id: string;`<br />`state: 'on' \| 'off';` |
 | `set_pronoun` | `username: string;`<br />`pronoun: string;` |
+| `set_shield_mode` | `state: 'on' \| 'off';` |
 | `set_stream_info` | `title?: string;`<br />`category?: string;`<br />`tags?: string[];`<br />`language?: string;`<br />`labels_on?: ('DebatedSocialIssuesAndPolitics' \| 'DrugsIntoxication' \| 'SexualThemes' \| 'ViolentGraphic' \| 'Gambling' \| 'ProfanityVulgarity')[];`<br />`labels_off?: ('DebatedSocialIssuesAndPolitics' \| 'DrugsIntoxication' \| 'SexualThemes' \| 'ViolentGraphic' \| 'Gambling' \| 'ProfanityVulgarity')[];`<br />`branded_content?: 'on' \| 'off';` |
 | `set_variable` | `name: string;`<br />`value?: string;` |
 | `set_viewer_data` | `key: string;`<br />`value?: string;`<br />`target?: string;` |
+| `set_vip` | `user_id: string;`<br />`state: 'on' \| 'off';` |
 | `shoutout` | `user_id: string;`<br />`cooldown_minutes?: number;`<br />`global_cooldown_minutes?: number;`<br />`tts?: boolean;`<br />`priority?: boolean;`<br />`clip?: boolean;`<br />`template?: string;` |
 | `show_media` | `asset?: string;`<br />`urls?: string[];`<br />`x?: number;`<br />`y?: number;`<br />`width?: number;`<br />`height?: number;`<br />`fit?: 'contain' \| 'cover' \| 'fill';`<br />`animation?: 'pop' \| 'fade' \| 'slide_up' \| 'none';`<br />`duration_ms?: number;`<br />`volume?: number;` |
 | `show_raid_recap` | No fields. |
+| `snooze_ad` | No fields. |
 | `song_ban` | `reason?: string;` |
 | `song_clear_requester` | `requester: string;` |
 | `song_current` | No fields. |
+| `song_move` | `song: string;`<br />`position: number;` |
 | `song_pause` | No fields. |
 | `song_previous` | No fields. |
+| `song_promote` | `song: string;` |
 | `song_queue` | `max?: number;` |
 | `song_queue_close` | No fields. |
 | `song_queue_open` | No fields. |
 | `song_request` | `query: string;` |
 | `song_request_favorite` | `user_id?: string;` |
+| `song_restore` | `song?: string;` |
 | `song_resume` | No fields. |
 | `song_skip` | No fields. |
 | `song_volume` | `volume: number;` |
 | `song_wrong` | No fields. |
 | `stage_effect` | `preset: 'confetti' \| 'flash' \| 'run_across' \| 'shake';`<br />`text?: string;`<br />`duration_ms?: number;`<br />`intensity?: number;`<br />`color?: string;` |
+| `start_chat_poll` | `question: string;`<br />`options: string[];`<br />`duration_seconds?: number;`<br />`skip_announcement?: boolean;` |
 | `start_live_game` | `game_type: string;` |
+| `start_lockdown` | `reason: string;`<br />`controls: ('ShieldMode' \| 'FollowersOnly' \| 'SlowMode' \| 'UniqueChat' \| 'SubscribersOnly' \| 'StrictAutoMod')[];` |
+| `start_poll` | `title: string;`<br />`choices: string[];`<br />`duration_seconds?: number;`<br />`points_per_vote?: number;` |
+| `start_prediction` | `title: string;`<br />`outcomes: string[];`<br />`window_seconds?: number;` |
 | `start_raid` | `target: string;`<br />`delay_seconds?: number;`<br />`raid_window_seconds?: number;` |
 | `stop` | No fields. |
 | `stop_sound` | `handle?: string;`<br />`all?: boolean;` |
 | `submit_media` | `url: string;` |
+| `switch_builtin` | `builtin: string;`<br />`state: 'on' \| 'off' \| 'toggle';` |
+| `switch_chat_trigger` | `trigger: string;`<br />`state: 'on' \| 'off' \| 'toggle';` |
+| `switch_command` | `command: string;`<br />`state: 'on' \| 'off' \| 'toggle';` |
+| `switch_feature` | `feature: string;`<br />`state: 'on' \| 'off' \| 'toggle';` |
+| `switch_timer` | `timer: string;`<br />`state: 'on' \| 'off' \| 'toggle';` |
 | `timeout` | `user_id?: string;`<br />`duration: number;`<br />`reason?: string;` |
 | `tts_clear_voice` | `target_variable?: string;` |
+| `tts_playback` | `command: 'pause' \| 'resume' \| 'skip' \| 'clear';` |
 | `tts_set_voice` | `voice_id: string;`<br />`target_variable?: string;` |
 | `tts_synthesize` | `text: string;`<br />`voice?: string;`<br />`rate?: number;`<br />`pitch?: number;`<br />`play_on_audio?: boolean;` |
+| `unban` | `user_id: string;` |
 | `unpermit` | `target_variable?: string;`<br />`role_or_capability?: string;` |
 | `unwhitelist` | `target_variable?: string;` |
 | `vts_color_tint` | `r: number;`<br />`g: number;`<br />`b: number;`<br />`a?: number;`<br />`art_mesh_tag?: string;` |

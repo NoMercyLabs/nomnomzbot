@@ -10,12 +10,9 @@ import { spawnSync } from 'node:child_process';
 const generator = fileURLToPath(new URL('./gen-sdk-contracts.mjs', import.meta.url));
 const infrastructure = 'server/src/NomNomzBot.Infrastructure';
 const widgetPath = 'dashboard/src/api/nnz-widget.d.ts';
-const actionPath = `${infrastructure}/ExampleAction.cs`;
 const registryPath = 'server/src/NomNomzBot.Api/Hubs/Broadcasters/WidgetEventPayloadRegistry.cs';
-const action = `public sealed class ExampleAction : ICommandAction {
-  public string ActionType => "example";
-  public IReadOnlyList<PipelineActionFieldDescriptor> Fields => [new("text", PipelineActionFieldKind.Text, Required: true)];
-}`;
+const guideName = 'sdk-widgets-actions-templates.mdx';
+const guidePage = (...rows) => ['### Action parameters', '', '| Action type | Parameters |', '| --- | --- |', ...rows, ''].join('\n');
 const widget = `interface NnzActionParams { 'example': { text: string; }; }
 interface NnzWidgetEventMap { 'follow': NnzFollowAlertDto; }
 type NnzActionsWithOptionalParams = never;
@@ -34,7 +31,7 @@ function fixture(t) {
     writeFileSync(path, value);
   };
   put(widgetPath, widget);
-  put(actionPath, action);
+  put(guideName, guidePage('| `example` | **`text`** |'));
   put(registryPath, 'new("follow", typeof(FollowAlertDto))');
   put(`${infrastructure}/Dashboard/Stats/DurationMetric.cs`, 'public class DurationMetric : StreamMetric<long> { public override string Key => "duration"; }');
   put('server/src/NomNomzBot.Application/Music/Dtos/NowPlayingShapeDto.cs', 'public const string EventName = "music.nowPlaying";');
@@ -66,28 +63,16 @@ test('SDK generator runs from source, generates all sections and checks a repeat
   assert.equal(run('--check').status, 0);
 });
 
-test('SDK generator reads the options of an action from a list class in the application contracts', (t) => {
-  const { put, run } = fixture(t);
-  const options = action.replace('PipelineActionFieldKind.Text, Required: true', 'PipelineActionFieldKind.Enum, Required: true, Options: ExampleLabels.Editable');
-  put(actionPath, options);
-  put(widgetPath, widget.replace("{ text: string; }", "{ text: 'First' | 'second'; }"));
-  put('server/src/NomNomzBot.Application/Contracts/ExampleLabels.cs', 'public static class ExampleLabels { public const string Second = "second"; public static readonly IReadOnlyList<string> Editable = ["First", Second]; }');
+test('SDK generator writes the guide row of an action and the check fails without it', (t) => {
+  const { root, put, run } = fixture(t);
+  put(widgetPath, widget.replace("{ text: string; }; }", "{ text: string; color?: string; }; 'other': {}; }"));
   const generated = run();
   assert.equal(generated.status, 0, generated.stderr);
-  put(actionPath, options.replace('Editable', 'Missing'));
-  assert.match(run().stderr, /example\.text: nonliteral options/);
-});
-
-test('SDK checker rejects an action requiredness mismatch', (t) => {
-  const { put, run } = fixture(t);
-  put(actionPath, action.replace('Required: true', 'Required: false'));
-  assert.match(run().stderr, /source\/declaration field mismatch/);
-});
-
-test('SDK checker rejects an action declaration outside its supported expression syntax', (t) => {
-  const { put, run } = fixture(t);
-  put(`${infrastructure}/HiddenAction.cs`, 'public sealed class HiddenAction : ICommandAction { public string ActionType { get; } = "hidden"; public IReadOnlyList<PipelineActionFieldDescriptor> Fields => []; }');
-  assert.match(run().stderr, /unsupported action declaration/);
+  const guide = readFileSync(join(root, guideName), 'utf8');
+  const row = '| `example` | **`text`**, `color` |\n';
+  assert.equal(guide, guidePage(row.trimEnd(), '| `other` | None |'));
+  put(guideName, guide.replace(row, ''));
+  assert.match(run('--check').stderr, /guide action table differs/);
 });
 
 test('SDK checker rejects changed widget payload types', (t) => {
@@ -110,12 +95,6 @@ test('nested payload fields deliberately follow the declaration snapshot, not C#
   put(payload, 'public record FollowAlertDto(string Name, int AdditionalField);');
   // This boundary is stated on the page: installed types/catalog must be refreshed to expose this change.
   assert.equal(run('--check').status, 0);
-});
-
-test('SDK checker fails closed on an unrecognized descriptor expression', (t) => {
-  const { put, run } = fixture(t);
-  put(actionPath, action.replace('[new("text", PipelineActionFieldKind.Text, Required: true)]', 'ReadFields()'));
-  assert.match(run().stderr, /nonliteral Fields/);
 });
 
 test('SDK checker rejects a method present in declarations but absent from the actual bootstrap', (t) => {
