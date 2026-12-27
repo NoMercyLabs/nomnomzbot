@@ -30,9 +30,17 @@ async function writeToClipboard(text: string): Promise<boolean> {
   }
 }
 
-// The one copy path: it tries, says Copied only after a real copy, and otherwise says how to copy by hand.
+interface CopyOptions {
+  // The page prints the text that is copied, so a person can select it by hand.
+  shown?: boolean;
+}
+
+// The one copy path: it tries, says Copied only after a real copy, and otherwise says how to get the text.
 // The message never holds the text, so a one-time key stays out of the page and the logs.
-export function useCopy() {
+export function useCopy({ shown = false }: CopyOptions = {}) {
+  const blockedKey = shown
+    ? 'common.copyBlocked'
+    : 'common.copyBlockedHidden';
   const state = ref<CopyState>('idle');
   const resetAfter = computed<number>(() =>
     state.value === 'failed'
@@ -52,7 +60,7 @@ export function useCopy() {
       case 'copied':
         return i18n.global.t('common.copied');
       case 'failed':
-        return i18n.global.t('common.copyBlocked');
+        return i18n.global.t(blockedKey);
       default:
         return '';
     }

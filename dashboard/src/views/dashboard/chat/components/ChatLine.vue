@@ -439,7 +439,7 @@ onBeforeUnmount(() => {
   }
 });
 
-const { copy, message: copyResult } = useCopy();
+const { copy, message: copyResult } = useCopy({ shown: true });
 
 async function copyMessage(): Promise<void> {
   const copied = await copy(props.line.message);
