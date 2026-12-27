@@ -1338,7 +1338,6 @@ In build order. One lane is built from top to bottom.
 - **WP-OVL-79** Watch streak record and rebuilt-pool lines match legacy. Size S. Needs: none. Done when: the record and rebuilt-pool lines match the legacy text in a test. Rows: L589 **S-PAR-WATCH-STREAK**. Files: server/src/NomNomzBot.Infrastructure/Engagement/EngagementService.cs.
 - **WP-OVL-100** Lucky Feather (part a: rules and engine). Size M. Needs: none. Done when: a test plays the legacy feather rules end to end. Rows: L588a **S-PAR-FEATHER**. Files: server/src/NomNomzBot.Infrastructure/Games, server/src/NomNomzBot.Infrastructure/Engagement.
 - **WP-OVL-101** Lucky Feather (part b: chat commands and overlay line). Size M, contract. Needs: WP-OVL-100. Done when: chat commands and the overlay show the feather result. Rows: L588b **S-PAR-FEATHER**. Files: server/src/NomNomzBot.Infrastructure/Games, server/src/NomNomzBot.Infrastructure/Commands/Builtins.
-- **WP-OVL-102** Moderator anniversary celebration. Size M. Needs: none. Done when: on a mod anniversary a test sends the celebration once. Rows: L590 **S-PAR-MODIVERSARY**. Files: server/src/NomNomzBot.Infrastructure/Engagement.
 
 #### Step 19, lane "boards and words"
 
