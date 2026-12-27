@@ -40,7 +40,10 @@ public sealed class TwitchOAuthStateService : ITwitchOAuthStateService
 
     public async Task<string> IssueAsync(TwitchOAuthFlowState state, CancellationToken ct = default)
     {
-        string nonce = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        string nonce = WebSignInNonce.Mark(
+            Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)),
+            state.Client
+        );
         await _cache.SetAsync(CachePrefix + nonce, state, Ttl, ct);
         return nonce;
     }

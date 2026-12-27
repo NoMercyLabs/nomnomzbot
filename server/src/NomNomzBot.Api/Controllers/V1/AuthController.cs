@@ -124,6 +124,46 @@ public class AuthController : BaseController
     private static bool IsWebClient(string? client) =>
         string.Equals(client, "web", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Sends a web sign-in that did not work back to the login page, with a <see cref="SignInFailure"/> code.</summary>
+    private RedirectResult LoginFailure(
+        string provider,
+        string code,
+        string? returnOrigin = null
+    ) =>
+        Redirect(
+            $"{ReturnOriginOrBase(returnOrigin)}/login?error={code}&provider={Uri.EscapeDataString(provider.ToLowerInvariant())}"
+        );
+
+    /// <summary>The answer to a callback whose stored state is gone: used before, too old, or never ours.</summary>
+    private IActionResult ExpiredSignIn(string provider, string? state) =>
+        WebSignInNonce.IsMarked(state) switch
+        {
+            true => LoginFailure(provider, SignInFailure.Expired),
+            false => BadRequest("Invalid or expired OAuth state."),
+        };
+
+    /// <summary>The answer to a Twitch callback without a code: the person said no, or Twitch had a fault.</summary>
+    private IActionResult TwitchSentNoCode(TwitchOAuthFlowState flowState, string? error)
+    {
+        if (flowState.Flow is not ("bot" or "channel_bot"))
+            return IsWebClient(flowState.Client) switch
+            {
+                true => LoginFailure(
+                    AuthEnums.Platform.Twitch,
+                    SignInFailure.FromPlatform(error),
+                    flowState.ReturnOrigin
+                ),
+                false => BadRequest("Missing code."),
+            };
+
+        if (!string.IsNullOrWhiteSpace(flowState.RedirectUri))
+            return Redirect($"{flowState.RedirectUri}?error=bot_auth_failed");
+
+        return RelayFailure(
+            Result.Failure("Twitch did not connect the bot account.", "BOT_SIGN_IN_REFUSED")
+        );
+    }
+
     /// <summary>The listed dashboard origin a web flow started from, when it is not the public base URL (see <see cref="WebReturnOriginPolicy"/>).</summary>
     private string? CaptureReturnOrigin(string? client)
     {
@@ -464,7 +504,15 @@ public class AuthController : BaseController
             userHint: arriving?.UserId
         );
         if (authUrl.IsFailure)
-            return ResultResponse(authUrl);
+            return IsWebClient(client) switch
+            {
+                true => LoginFailure(
+                    AuthEnums.Platform.Twitch,
+                    SignInFailure.AtStart(authUrl.ErrorCode),
+                    CaptureReturnOrigin(client)
+                ),
+                false => ResultResponse(authUrl),
+            };
         return Redirect(authUrl.Value);
     }
 
@@ -497,10 +545,11 @@ public class AuthController : BaseController
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> HandleTwitchCallback(
-        [FromQuery] string code,
+        [FromQuery] string? code,
         [FromQuery] string? state,
         [FromServices] IInviteCodeService invites,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string? error = null
     )
     {
         string callbackUri = $"{GetPublicBaseUrl()}/api/v1/auth/twitch/callback";
@@ -509,7 +558,9 @@ public class AuthController : BaseController
         // flow, mobile redirect, and channel id come only from the server-side payload, never the query string.
         TwitchOAuthFlowState? flowState = await _oauthState.ConsumeAsync(state, ct);
         if (flowState is null)
-            return BadRequest("Invalid or expired OAuth state.");
+            return ExpiredSignIn(AuthEnums.Platform.Twitch, state);
+        if (string.IsNullOrEmpty(code))
+            return TwitchSentNoCode(flowState, error);
 
         string flow = flowState.Flow;
         string? mobileRedirectUri = flowState.RedirectUri;
@@ -595,7 +646,15 @@ public class AuthController : BaseController
                 );
             }
 
-            return ResultResponse(result);
+            return IsWebClient(client) switch
+            {
+                true => LoginFailure(
+                    AuthEnums.Platform.Twitch,
+                    SignInFailure.AtCallback(result.ErrorCode),
+                    flowState.ReturnOrigin
+                ),
+                false => ResultResponse(result),
+            };
         }
 
         string inviteSuffix =
@@ -1137,8 +1196,10 @@ public class AuthController : BaseController
     /// <summary>
     /// Begin an auth-code + PKCE login for a provider (kick / twitter, platform-identity §10.3): generate the
     /// PKCE pair, stash the verifier + provider key server-side under a single-use state nonce, and 302 the
-    /// whole page to the provider's authorize URL. 404 <c>UNKNOWN_PROVIDER</c> / 403 <c>PROVIDER_DISABLED</c> gate it.
+    /// whole page to the provider's authorize URL. 404 <c>UNKNOWN_PROVIDER</c> / 403 <c>PROVIDER_DISABLED</c> gate it;
+    /// a web client goes back to the login page instead.
     /// </summary>
+    [HttpGet("{provider}")]
     [HttpGet("{provider}/authorize")]
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
@@ -1153,13 +1214,19 @@ public class AuthController : BaseController
         if (!ClientRedirectPolicy.IsAllowed(redirect_uri))
             return BadRequest("Disallowed redirect_uri.");
 
+        bool isWeb = IsWebClient(client);
+        string? returnOrigin = CaptureReturnOrigin(client);
         IActionResult? gate = await ValidateEnabledProviderAsync(provider, ct);
         if (gate is not null)
-            return gate;
+            return isWeb ? LoginFailure(provider, SignInFailure.NotSetUp, returnOrigin) : gate;
 
         IAuthCodeLoginProvider? impl = FindAuthCodeImpl(provider);
         if (impl is null)
-            return NotYetLoginable(provider);
+            return isWeb switch
+            {
+                true => LoginFailure(provider, SignInFailure.NotSetUp, returnOrigin),
+                false => NotYetLoginable(provider),
+            };
 
         PkceCodePair pkce = PkceCodePair.Generate();
         string callbackUri = $"{GetPublicBaseUrl()}/api/v1/auth/{provider}/callback";
@@ -1171,13 +1238,20 @@ public class AuthController : BaseController
                 Provider: provider.ToLowerInvariant(),
                 CodeVerifier: pkce.Verifier,
                 ReturnTo: ReturnPathPolicy.Normalize(return_to),
-                ReturnOrigin: CaptureReturnOrigin(client)
+                ReturnOrigin: returnOrigin
             ),
             ct
         );
 
         Result<Uri> url = await impl.BuildAuthorizeUrlAsync(state, callbackUri, pkce.Challenge, ct);
-        return url.IsFailure ? ResultResponse(url) : Redirect(url.Value.ToString());
+        if (url.IsSuccess)
+            return Redirect(url.Value.ToString());
+
+        return isWeb switch
+        {
+            true => LoginFailure(provider, SignInFailure.AtStart(url.ErrorCode), returnOrigin),
+            false => ResultResponse(url),
+        };
     }
 
     /// <summary>
@@ -1193,7 +1267,8 @@ public class AuthController : BaseController
         [FromQuery] string? code,
         [FromQuery] string? state,
         [FromServices] IIntegrationOAuthService connects,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string? error = null
     )
     {
         // Kick sends a channel or bot account connect back here too, so its app needs one redirect address. The
@@ -1203,14 +1278,23 @@ public class AuthController : BaseController
                 $"/api/v1/integrations/{connecting}/callback{Request.QueryString.ToUriComponent()}"
             );
 
-        if (string.IsNullOrEmpty(code))
-            return BadRequest("Missing code.");
-
         TwitchOAuthFlowState? flowState = await _oauthState.ConsumeAsync(state, ct);
         if (flowState?.CodeVerifier is null)
-            return BadRequest("Invalid or expired OAuth state.");
+            return ExpiredSignIn(provider, state);
         if (!string.Equals(flowState.Provider, provider, StringComparison.OrdinalIgnoreCase))
             return BadRequest("OAuth state provider mismatch.");
+
+        bool isWeb = IsWebClient(flowState.Client);
+        if (string.IsNullOrEmpty(code))
+            return isWeb switch
+            {
+                true => LoginFailure(
+                    provider,
+                    SignInFailure.FromPlatform(error),
+                    flowState.ReturnOrigin
+                ),
+                false => BadRequest("Missing code."),
+            };
 
         IAuthCodeLoginProvider? impl = FindAuthCodeImpl(provider);
         if (impl is null)
@@ -1227,7 +1311,15 @@ public class AuthController : BaseController
         {
             if (!string.IsNullOrWhiteSpace(flowState.RedirectUri))
                 return Redirect($"{flowState.RedirectUri}?error=auth_failed");
-            return ResultResponse(proof);
+            return isWeb switch
+            {
+                true => LoginFailure(
+                    provider,
+                    SignInFailure.AtCallback(proof.ErrorCode),
+                    flowState.ReturnOrigin
+                ),
+                false => ResultResponse(proof),
+            };
         }
 
         // A LINK flow attaches the proven identity to the already-authenticated user carried in the state; a
@@ -1251,7 +1343,15 @@ public class AuthController : BaseController
             ct
         );
         if (login.IsFailure)
-            return ResultResponse(login);
+            return isWeb switch
+            {
+                true => LoginFailure(
+                    provider,
+                    SignInFailure.AtCallback(login.ErrorCode),
+                    flowState.ReturnOrigin
+                ),
+                false => ResultResponse(login),
+            };
 
         return await BuildLoginResponseAsync(
             login.Value,
