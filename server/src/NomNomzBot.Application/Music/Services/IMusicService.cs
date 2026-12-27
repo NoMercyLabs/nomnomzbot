@@ -412,4 +412,11 @@ public sealed record MusicQueueItem(
     string Provider = "",
     // The number viewers see for this entry (1 plays next), the same one the live queue event carries.
     int Number = 0
-);
+)
+{
+    /// <summary>The key of this request in the queue and in its pending history row.</summary>
+    public string RequestId() => RequestIdOf(Code, TrackUri, RequestedBy);
+
+    public static string RequestIdOf(string code, string trackUri, string? requestedBy) =>
+        code.Length > 0 ? code : $"{trackUri}|{requestedBy}";
+}

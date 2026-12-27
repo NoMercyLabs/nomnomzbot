@@ -29,6 +29,7 @@ const event = (type: string, data: Record<string, unknown> | string | null): Act
     ? JSON.stringify(data)
     : data,
   timestamp: '2026-10-13T10:00:00Z',
+  platform: 'twitch',
 });
 
 const detailOf = (row: {

@@ -109,6 +109,7 @@ const state = computed<PanelState>(() => {
           <UserName
             v-if="entry.requestedByName"
             :user-id="entry.requestedByUserId"
+            :platform="entry.requestedByPlatform"
             :name="entry.requestedByName"
             :color="entry.requestedByColor"
           />

@@ -90,6 +90,7 @@ type Row = {
   lead: string | null;
   suffix: string | null;
   userId: string | null;
+  platform: string;
   username: string | null;
   color: string | null;
   detail: string | undefined;
@@ -139,6 +140,7 @@ const rows = computed<Row[]>(() =>
       lead,
       suffix,
       userId: event.twitchUserId ?? null,
+      platform: event.platform,
       username,
       color: event.color ?? null,
       detail: title === undefined
@@ -158,7 +160,12 @@ const rows = computed<Row[]>(() =>
       <SummaryRow small-end :title="row.title" :detail="row.detail">
         <template v-if="row.userId && row.username" #title>
           <template v-if="row.lead">{{ row.lead }}{{ ' ' }}</template>
-          <UserName :user-id="row.userId" :name="row.username" :color="row.color" />
+          <UserName
+            :user-id="row.userId"
+            :platform="row.platform"
+            :name="row.username"
+            :color="row.color"
+          />
           <template v-if="row.suffix">{{ ' ' }}{{ row.suffix }}</template>
         </template>
         <template #leading>
