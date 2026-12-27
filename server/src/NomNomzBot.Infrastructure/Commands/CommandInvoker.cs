@@ -18,6 +18,7 @@ using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Common.Picking;
+using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Identity.Dtos;
@@ -33,6 +34,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.CustomCode;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using PipelineEntity = NomNomzBot.Domain.Commands.Entities.Pipeline;
@@ -51,7 +53,8 @@ public sealed class CommandInvoker(
     IOutboundSanctionAccessor sanctions,
     IScriptRunner scripts,
     IBuiltinFeatureGate? featureGate = null,
-    IChannelRegistry? channels = null
+    IChannelRegistry? channels = null,
+    IRoleResolver? roles = null
 ) : ICommandInvoker
 {
     // With no dedicated bot account the streamer's own account speaks (IChannelTwitchBotResolver), so the
@@ -589,15 +592,27 @@ public sealed class CommandInvoker(
         CancellationToken cancellationToken
     )
     {
-        if (!string.IsNullOrWhiteSpace(context.UserId))
-            return new Invoker(
+        if (string.IsNullOrWhiteSpace(context.UserId))
+            return await ResolveBotAsync(broadcasterId, cancellationToken);
+
+        // Chat and the automation API name the role; a reward, event or giveaway only knows the person.
+        string? role = context.EffectiveRole;
+        if (role is null && roles is not null)
+            role = await TriggerRole.TokenOfAsync(
+                db,
+                roles,
+                broadcasterId,
+                context.Variables?.GetValueOrDefault("user.provider") ?? AuthEnums.Platform.Twitch,
                 context.UserId,
-                context.DisplayName ?? context.UserId,
-                ChatRole.ToToken(ChatRole.Parse(context.EffectiveRole)),
-                context.Variables?.GetValueOrDefault("user.name")
+                cancellationToken
             );
 
-        return await ResolveBotAsync(broadcasterId, cancellationToken);
+        return new Invoker(
+            context.UserId,
+            context.DisplayName ?? context.UserId,
+            ChatRole.ToToken(ChatRole.Parse(role)),
+            context.Variables?.GetValueOrDefault("user.name")
+        );
     }
 
     private async Task<Invoker> ResolveBotAsync(

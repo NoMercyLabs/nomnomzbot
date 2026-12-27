@@ -158,6 +158,8 @@ public sealed class RunPipelineAction : ICommandAction
             );
         if (target is null)
             return ActionResult.Failure("run_pipeline: target pipeline not found in this channel");
+        if (!target.IsEnabled)
+            return ActionResult.Success("The pipeline is switched off, so nothing ran.");
 
         IReadOnlyList<PipelineInputDefinition> definitions = PipelineInputs.Parse(
             target.ParameterNamesJson
@@ -191,6 +193,8 @@ public sealed class RunPipelineAction : ICommandAction
                 initialVariables[name] = value;
         foreach ((string name, string value) in binding.Value)
             initialVariables[name] = value;
+        // The standing of the caller's run, never the owner's: a script or widget runs this step as the owner.
+        initialVariables["user.role"] = ctx.Variables.GetValueOrDefault("user.role", "viewer");
 
         PipelineRequest request = new()
         {

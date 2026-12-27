@@ -12,6 +12,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
@@ -19,6 +20,7 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
@@ -101,6 +103,11 @@ public sealed class PipelineEngine : IPipelineEngine
 
     private readonly NomNomzBot.Application.Contracts.Security.IOutboundSanctionAccessor? _sanctions;
     private readonly IPipelineConcurrencyLimitProvider? _concurrencyLimit;
+    private readonly IRoleResolver? _roles;
+
+    // Steps that run on their own outlive the run that started them, so they get services of their own. Null in a
+    // test run: its steps must keep the captured actions of this engine.
+    private readonly IServiceScopeFactory? _scopes;
 
     public PipelineEngine(
         IApplicationDbContext db,
@@ -112,9 +119,13 @@ public sealed class PipelineEngine : IPipelineEngine
         TimeProvider timeProvider,
         NomNomzBot.Application.Contracts.Security.IOutboundSanctionAccessor? sanctions = null,
         Func<double>? randomSource = null,
-        IPipelineConcurrencyLimitProvider? concurrencyLimit = null
+        IPipelineConcurrencyLimitProvider? concurrencyLimit = null,
+        IRoleResolver? roles = null,
+        IServiceScopeFactory? scopes = null
     )
     {
+        _roles = roles;
+        _scopes = scopes;
         _sanctions = sanctions;
         _db = db;
         _registry = registry;
@@ -201,6 +212,20 @@ public sealed class PipelineEngine : IPipelineEngine
         Dictionary<string, string> boundInputs = [];
         if (request.PipelineId is { } boundPipelineId)
         {
+            // The one switch for every way in. A test run stays allowed: the streamer tries it before turning it on.
+            if (
+                request.TestRunOfPipelineId is null
+                && await IsSwitchedOffAsync(boundPipelineId, ct)
+            )
+                return new()
+                {
+                    ExecutionId = Guid.NewGuid().ToString("N")[..12],
+                    Outcome = PipelineOutcome.Failed,
+                    Duration = _timeProvider.GetUtcNow() - startedAt,
+                    ErrorMessage = SwitchedOffMessage,
+                    FailureShape = new(RunFailureKind.Permission),
+                };
+
             string? inputJson = await _db
                 .Pipelines.AsNoTracking()
                 .Where(p => p.Id == boundPipelineId && p.BroadcasterId == request.BroadcasterId)
@@ -361,6 +386,7 @@ public sealed class PipelineEngine : IPipelineEngine
             execCtx.Variables[k] = v;
         foreach ((string name, string value) in boundInputs)
             execCtx.Variables[name] = value;
+        await SeedTriggerRoleAsync(execCtx, ct);
 
         // Register for cancellation via ChannelContext
         using CancellationTokenSource timeoutCts = new(ExecutionTimeout);
@@ -433,6 +459,45 @@ public sealed class PipelineEngine : IPipelineEngine
         if (execCtx.Trace is not null)
             result.Trace = execCtx.Trace.Steps;
         return result;
+    }
+
+    private const string SwitchedOffMessage = "The pipeline is switched off.";
+
+    // By id alone, past the tenant filter: a linked chat runs a pipeline that its config owner holds.
+    private Task<bool> IsSwitchedOffAsync(Guid pipelineId, CancellationToken ct) =>
+        _db
+            .Pipelines.IgnoreQueryFilters()
+            .AsNoTracking()
+            .AnyAsync(p => p.Id == pipelineId && !p.IsEnabled, ct);
+
+    // Chat hands the role over; every other start gets it here. An unknown role stays out, so a check sees a viewer.
+    private async Task SeedTriggerRoleAsync(PipelineExecutionContext ctx, CancellationToken ct)
+    {
+        if (_roles is null || ctx.Variables.ContainsKey("user.role"))
+            return;
+
+        try
+        {
+            string? role = await TriggerRole.TokenOfAsync(
+                _db,
+                _roles,
+                ctx.BroadcasterId,
+                ctx.TriggeredByPlatform
+                    ?? ctx.Variables.GetValueOrDefault("user.provider", AuthEnums.Platform.Twitch),
+                ctx.TriggeredByUserId,
+                ct
+            );
+            if (role is not null)
+                ctx.Variables["user.role"] = role;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                ex,
+                "Could not read the role of the person who started a run in {BroadcasterId}",
+                ctx.BroadcasterId
+            );
+        }
     }
 
     // ─── Suspend / resume persistence core (S-PIPE-TREE-d3a) ─────────────────
@@ -564,6 +629,22 @@ public sealed class PipelineEngine : IPipelineEngine
             };
 
         DateTimeOffset startedAt = _timeProvider.GetUtcNow();
+
+        // Switched off while it waited: the rest never runs.
+        if (await IsSwitchedOffAsync(runState.PipelineId, ct))
+        {
+            runState.Status = "cancelled";
+            runState.CompletedAt = startedAt;
+            await _db.SaveChangesAsync(ct);
+            return new()
+            {
+                ExecutionId = runStateId.ToString("N")[..12],
+                Outcome = PipelineOutcome.Cancelled,
+                Duration = TimeSpan.Zero,
+                ErrorMessage = SwitchedOffMessage,
+                FailureShape = new(RunFailureKind.Permission),
+            };
+        }
 
         // MaxRuntime excludes suspended wall-clock: only time already spent ACTUALLY RUNNING (never
         // the interval a run sat parked) counts against the budget — a run paused for an hour has not
@@ -1446,6 +1527,10 @@ public sealed class PipelineEngine : IPipelineEngine
                 "run_pipeline_cross_tenant"
             );
 
+        // The caller goes on without it, the same as calling a pipeline with no steps.
+        if (!calleePipeline.IsEnabled)
+            return Result.Success<string?>(null);
+
         // S-PIPE-TREE-d2b(a): named binding is only checked against declared names when the callee
         // HAS declared at least one — a callee with no declared parameters keeps accepting any
         // named/positional binding, unchanged from before this slice.
@@ -1696,7 +1781,7 @@ public sealed class PipelineEngine : IPipelineEngine
                 break;
 
             case "detached_step":
-                ExecuteDetachedStep(node, ctx);
+                StartDetachedSteps(node, ctx, depth);
                 break;
 
             default:
@@ -2466,29 +2551,104 @@ public sealed class PipelineEngine : IPipelineEngine
         // Failure caught and (optionally) handled — continue past the try block.
     }
 
-    private void ExecuteDetachedStep(PipelineTreeNode node, PipelineExecutionContext ctx)
+    // Runs the steps of a "run on its own" block beside the main chain: started now, never awaited by the parent
+    // run, and a failure in them never fails the parent (pipeline-tree-and-editor.md §1.1/§2.1). They get a copy
+    // of the run as it is now, so two chains never write the same variables at once.
+    private void StartDetachedSteps(PipelineTreeNode node, PipelineExecutionContext ctx, int depth)
     {
-        PipelineTreeNode? leaf = node.Children.FirstOrDefault(c => c.Step.BlockKind is null);
-        if (leaf is null)
+        if (node.Children.Count == 0)
             return;
 
-        ActionDefinition? action = ParseStepAction(leaf.Step.ConfigJson, leaf.Step.ActionType);
-        if (action is null)
-            return;
-
-        // Fire-and-forget alongside the main chain: dispatched now, never awaited by the parent run,
-        // and its own failure never fails the parent (pipeline-tree-and-editor.md §1.1/§2.1).
-        _ = Task.Run(async () =>
+        CancellationTokenSource timeout = new(ExecutionTimeout);
+        PipelineExecutionContext detached = new()
         {
-            try
-            {
-                await ExecuteActionAsync(ctx, action, CancellationToken.None);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Detached pipeline step {ActionType} failed", action.Type);
-            }
-        });
+            BroadcasterId = ctx.BroadcasterId,
+            TriggeredByUserId = ctx.TriggeredByUserId,
+            ActorUserId = ctx.ActorUserId,
+            TriggeredByPlatform = ctx.TriggeredByPlatform,
+            TriggeredByDisplayName = ctx.TriggeredByDisplayName,
+            MessageId = ctx.MessageId,
+            RedemptionId = ctx.RedemptionId,
+            RewardId = ctx.RewardId,
+            ChannelEventId = ctx.ChannelEventId,
+            RawMessage = ctx.RawMessage,
+            CancellationToken = timeout.Token,
+            SpeakWithTts = ctx.SpeakWithTts,
+            ReplyKind = ctx.ReplyKind,
+            AutoSpeakChatReplies = ctx.AutoSpeakChatReplies,
+            CallDepth = ctx.CallDepth,
+        };
+        foreach ((string name, string value) in ctx.Variables)
+            detached.Variables[name] = value;
+
+        _ = Task.Run(() => RunDetachedStepsAsync(node.Children, detached, depth + 1, timeout));
+    }
+
+    private async Task RunDetachedStepsAsync(
+        List<PipelineTreeNode> steps,
+        PipelineExecutionContext ctx,
+        int depth,
+        CancellationTokenSource timeout
+    )
+    {
+        // The stream going offline stops these steps like it stops the main run.
+        ChannelContext? channel = _registry.Get(ctx.BroadcasterId);
+        try
+        {
+            if (channel is not null)
+                channel.ActivePipelines[ctx.ExecutionId] = timeout;
+
+            using IServiceScope? scope = _scopes?.CreateScope();
+            PipelineEngine engine =
+                scope?.ServiceProvider.GetRequiredService<IPipelineEngine>() as PipelineEngine
+                ?? this;
+            await engine.WalkDetachedStepsAsync(steps, ctx, depth, timeout.Token);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Detached pipeline steps failed in channel {BroadcasterId}",
+                ctx.BroadcasterId
+            );
+        }
+        finally
+        {
+            channel?.ActivePipelines.TryRemove(ctx.ExecutionId, out _);
+            timeout.Dispose();
+        }
+    }
+
+    private async Task WalkDetachedStepsAsync(
+        List<PipelineTreeNode> steps,
+        PipelineExecutionContext ctx,
+        int depth,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            await ExecuteNodesAsync(
+                steps,
+                ctx,
+                new PipelineTreeRunState(),
+                depth,
+                ct,
+                new PipelineTreeWalk()
+            );
+        }
+        finally
+        {
+            _actions.OfType<PlayTtsAction>().FirstOrDefault()?.DiscardRun(ctx.ExecutionId);
+        }
+
+        foreach (StepExecutionLog failed in ctx.StepLogs.Where(log => !log.Succeeded))
+            _logger.LogWarning(
+                "Detached pipeline step {ActionType} failed in channel {BroadcasterId}: {Error}",
+                failed.ActionType,
+                ctx.BroadcasterId,
+                failed.ErrorMessage
+            );
     }
 
     private static T? ParseBlockConfig<T>(string? json)
@@ -2512,17 +2672,14 @@ public sealed class PipelineEngine : IPipelineEngine
     // The person is only a label on the history row; a failed lookup leaves it empty and never costs the row.
     private async Task<Guid?> TriggeringPersonAsync(string platform, string triggeredBy)
     {
-        if (Guid.TryParse(triggeredBy, out Guid userId))
-            return userId;
-
-        if (string.IsNullOrEmpty(triggeredBy))
-            return null;
-
         try
         {
-            return await _db.UsersOnPlatform(platform, triggeredBy)
-                .Select(u => (Guid?)u.Id)
-                .FirstOrDefaultAsync(CancellationToken.None);
+            return await TriggerRole.PersonIdAsync(
+                _db,
+                platform,
+                triggeredBy,
+                CancellationToken.None
+            );
         }
         catch (Exception ex)
         {
