@@ -48,6 +48,7 @@ public sealed class WidgetLayoutSettingsTests
         ["socials"] = "bottom-right",
         ["top_cheerers"] = "top-right",
         ["lucky_feather"] = "bottom",
+        ["camera_frame"] = "center",
     };
 
     private static readonly string[] FullScreenKeys =
@@ -55,6 +56,9 @@ public sealed class WidgetLayoutSettingsTests
         "drop_game",
         "emote_wall",
         "raid_recap",
+        "scene_brb",
+        "scene_ending",
+        "scene_starting",
         "stage",
     ];
 
@@ -64,9 +68,9 @@ public sealed class WidgetLayoutSettingsTests
         new WidgetSettingsSchemaProvider().GetByKey(key)!;
 
     [Fact]
-    public void The_20_sized_overlays_each_have_anchor_edge_offset_and_scale_with_the_place_they_sit_today()
+    public void The_21_sized_overlays_each_have_anchor_edge_offset_and_scale_with_the_place_they_sit_today()
     {
-        AnchorToday.Should().HaveCount(20);
+        AnchorToday.Should().HaveCount(21);
 
         foreach ((string key, string anchor) in AnchorToday)
         {
@@ -345,7 +349,7 @@ public sealed class WidgetLayoutSettingsTests
     }
 
     [Fact]
-    public void The_20_sized_overlays_each_have_four_empty_side_margins_from_0_to_2000()
+    public void The_21_sized_overlays_each_have_four_empty_side_margins_from_0_to_2000()
     {
         foreach (string key in AnchorToday.Keys)
         {
@@ -446,6 +450,20 @@ public sealed class WidgetLayoutSettingsTests
         );
 
         source.Height.Should().Be(height);
+    }
+
+    [Fact]
+    public void The_camera_frame_source_grows_with_the_camera_so_the_frame_is_never_cut()
+    {
+        FirstPartyWidgetDefinition frame = FirstPartyWidgetCatalogue.Find("camera_frame")!;
+
+        ObsBrowserSource source = FirstPartyWidgetObsSizing.For(
+            frame,
+            new Dictionary<string, object> { ["width"] = 640, ["height"] = 360 }
+        );
+
+        source.Width.Should().Be(frame.ObsSetup.Width + 160);
+        source.Height.Should().Be(frame.ObsSetup.Height + 90);
     }
 
     [Fact]

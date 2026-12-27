@@ -1,0 +1,72 @@
+<!--
+  Stream Ending
+  A full-screen scene for the end of the stream, with a thank you and the place where viewers find you.
+
+  Have fun making changes to this file and make it your own!
+
+  Try this first: in the style part at the bottom, find .where and change font-size from 2rem to 3rem.
+  Settings:       each line in defineSettings is a field in this widget's settings form.
+  Broke it?       open History in the editor and go back to an older version.
+
+  Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
+<script setup lang="ts">
+// The full-screen look (.nnz-scene) comes from the theme; the style part here only holds what is special to this scene.
+const settings = NomNomz.defineSettings({
+  overlayTheme: field.select('sticker', {
+    sticker: 'Sticker (white card, bold outline)',
+    ink: 'Ink (black pills, quiet)',
+    print: 'Print (lime poster, halftone dots)',
+    classic: 'Classic (dark see-through panel)',
+  }, {
+    label: 'Theme',
+    help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
+    section: 'Appearance',
+  }),
+  line: field.text('Thanks for watching', {
+    label: 'Big line',
+    section: 'Content',
+  }),
+  note: field.text('See you next stream.', {
+    label: 'Small line',
+    help: 'Leave it empty to hide it.',
+    section: 'Content',
+  }),
+  where: field.text('', {
+    label: 'Where to find you',
+    help: 'A link or a name, such as discord.gg/yourname. Leave it empty to hide it.',
+    section: 'Content',
+  }),
+  fillScreen: field.toggle(true, {
+    label: 'Fill the background',
+    help: 'Turn it off to show your own video or picture from OBS behind the card.',
+    section: 'Appearance',
+  }),
+  accentColor: field.color('#ff2d6f', {
+    label: 'Accent color',
+    section: 'Appearance',
+  }),
+});
+</script>
+
+<template>
+  <div class="nnz-widget nnz-scene" :class="{ 'is-filled': settings.fillScreen }">
+    <div class="nnz-card nnz-tilt nnz-enter nnz-scene-card">
+      <div v-if="settings.line" class="nnz-title nnz-scene-line" :data-long="settings.line.length > 60 || undefined">{{ settings.line }}</div>
+      <div v-if="settings.note" class="nnz-sub nnz-scene-note">{{ settings.note }}</div>
+      <div v-if="settings.where" class="nnz-chip where">{{ settings.where }}</div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.where {
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1.5rem;
+  font-size: 2rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+</style>

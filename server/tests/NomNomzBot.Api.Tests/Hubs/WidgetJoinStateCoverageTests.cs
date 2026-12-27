@@ -51,6 +51,10 @@ public sealed class WidgetJoinStateCoverageTests
         "countdown_timer",
         "socials",
         "shoutout_clip",
+        "scene_starting",
+        "scene_brb",
+        "scene_ending",
+        "camera_frame",
     ];
 
     [Fact]

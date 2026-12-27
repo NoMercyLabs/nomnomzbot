@@ -51,7 +51,9 @@ public static class FirstPartyWidgetObsSizing
     private const string ChatBoxKey = "chat_box";
     private const string EventTickerKey = "event_ticker";
     private const string FullWidthKey = "fullWidth";
+    private const string CameraFrameKey = "camera_frame";
     private const string WidthKey = "width";
+    private const string HeightKey = "height";
     private const string ChatWidthKey = "chatWidth";
     private const int MinChatWidth = 360;
 
@@ -92,10 +94,16 @@ public static class FirstPartyWidgetObsSizing
             ChatBoxKey => ChatBoxHeight(definition, saved),
             "sr_queue" or "recent_followers" or "top_cheerers" => basis.Height
                 + (Rows(definition, saved, CountKey, MaxListRows) - DefaultRows) * RowPx,
+            CameraFrameKey => basis.Height + Grown(definition, saved, HeightKey),
             "poll_prediction" => basis.Height
                 + (Rows(definition, saved, MaxChoicesKey, DefaultRows) - DefaultRows)
                     * PollChoicePx,
             _ => basis.Height,
+        };
+        int width = definition.Key switch
+        {
+            CameraFrameKey => basis.Width + Grown(definition, saved, WidthKey),
+            _ => basis.Width,
         };
         bool placed = definition.DefaultSettings.ContainsKey(
             FirstPartyWidgetCatalogue.ScaleSettingKey
@@ -107,7 +115,7 @@ public static class FirstPartyWidgetObsSizing
             ?? Math.Max(1, height) * scale + extraHeight;
 
         double exactWidth =
-            WidthFromSettings(definition, saved, scale) ?? basis.Width * scale + extraWidth;
+            WidthFromSettings(definition, saved, scale) ?? width * scale + extraWidth;
 
         return basis with
         {
@@ -183,6 +191,18 @@ public static class FirstPartyWidgetObsSizing
 
         return width + right + left;
     }
+
+    // How much bigger than its start value the streamer made a size setting; the catalogue size holds the start value.
+    private static int Grown(
+        FirstPartyWidgetDefinition definition,
+        IReadOnlyDictionary<string, object> saved,
+        string key
+    ) =>
+        (int)
+            Math.Ceiling(
+                SavedOrDefault(definition, saved, key)
+                    - (Number(definition.DefaultSettings, key) ?? 0)
+            );
 
     private static double SavedOrDefault(
         FirstPartyWidgetDefinition definition,
