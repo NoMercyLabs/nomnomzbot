@@ -547,8 +547,8 @@ export function useGiveawayAction(
 // click, so a code never sits in the list cache.
 export function useRevealWinnerCode(
   giveawayId: MaybeRefOrGetter<string | null>,
-): UseMutationReturnType<string, Error, string, unknown> {
-  return useMutation<string, Error, string>({
+): UseMutationReturnType<string, Error, string, undefined> {
+  return useMutation<string, Error, string, undefined>({
     mutationFn: async (winnerId: string): Promise<string> => {
       const { data, error, response } = await client.GET(
         '/api/v{version}/giveaways/{id}/winners/{winnerId}/code',

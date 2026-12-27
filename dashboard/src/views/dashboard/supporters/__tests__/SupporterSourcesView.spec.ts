@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
 import { i18n } from '@/i18n';
-import { keysOf, oneOf } from '@/lib/array';
+import { keysOf, merge, oneOf } from '@/lib/array';
 import { compareText } from '@/lib/order';
 
 import en from '../i18n/en.json';
@@ -75,7 +75,7 @@ vi.mock('@/api/client', () => ({
     use: () => undefined,
     GET: async (path: string): Promise<unknown> => {
       if (path.includes('/supporters/connections'))
-        return reply([...stored, ...extra]);
+        return reply(merge(stored, extra));
 
       if (path.includes('/supporters/events'))
         return reply(events);
@@ -325,18 +325,18 @@ describe('supporter source dialog', () => {
   });
 });
 
-const broken = (sourceKey: string, status: string): object => ({
+const broken = (sourceKey: string, status: string) => ({
   sourceKey,
   connectionMode: 'webhook',
   hasSecret: false,
   isEnabled: true,
   status,
-});
+}) as const satisfies object;
 
-const patreonInUse = (status: string): object => ({
+const patreonInUse = (status: string) => ({
   ...broken('patreon', status),
   integrationConnectionId: '01JABCDEFGHJKMNPQRSTVWXYZ0',
-});
+}) as const satisfies object;
 
 const tip = (sourceKey: string, more: object): object => ({
   id: sourceKey,
@@ -370,6 +370,7 @@ describe('the connected account of a stored source', () => {
     expect(
       document.body.querySelector('[data-field="integrationConnectionId"]')?.textContent,
     ).toContain('Streamer');
+
     expect(saveButton().disabled).toBe(true);
 
     document.body.querySelector<HTMLElement>('[role="switch"]')?.click();
@@ -401,6 +402,7 @@ describe('the tips list', () => {
         messageText: 'Great stream',
       }),
     );
+
     await open(SupportersView);
 
     expect(document.body.textContent).toContain('Tip · Ko-fi · €5.00');
