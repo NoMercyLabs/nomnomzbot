@@ -118,6 +118,9 @@ public record CheerAlertDto(
 
     /// <summary>How many bits were cheered.</summary>
     public int Amount => Bits;
+
+    /// <summary>The viewer opted out of the leaderboards. A widget that ranks viewers leaves this cheer out.</summary>
+    public bool LeaderboardHidden { get; init; }
 }
 
 public record RaidAlertDto(

@@ -17,6 +17,7 @@ using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Events;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
@@ -84,6 +85,14 @@ public sealed class CheerBroadcastHandler : IEventHandler<CheerEvent>
             source: @event
         );
 
+        // Only the overlays are told, because only they rank. The viewer chat must not learn who opted out.
+        bool leaderboardHidden =
+            !@event.IsAnonymous
+            && (await _db.HiddenFromOverlaysAsync(@event.BroadcasterId, ct)).HasAccount(
+                @event.Provider,
+                @event.UserId
+            );
+
         await OverlayAlertBroadcast.ToOverlaysAsync(
             _db,
             _widgets,
@@ -92,7 +101,10 @@ public sealed class CheerBroadcastHandler : IEventHandler<CheerEvent>
             @event.BroadcasterId,
             @event.Provider,
             "cheer",
-            dto,
+            dto with
+            {
+                LeaderboardHidden = leaderboardHidden,
+            },
             @event.EventId.ToString(),
             ct
         );

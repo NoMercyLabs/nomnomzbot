@@ -12,6 +12,7 @@
 using System.Text.Json;
 using FluentAssertions;
 using NomNomzBot.Application.Widgets.Dtos;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Widgets;
 
@@ -137,6 +138,41 @@ public sealed class EventTickerSeedProviderTests
 
         frames.Should().ContainSingle();
         ((JsonElement)frames[0].Data!).GetRawText().Should().Be("{\"userDisplayName\":\"Mine\"}");
+    }
+
+    [Fact]
+    public async Task Seed_leaves_out_a_viewer_who_opted_out_and_still_fills_the_count()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        await using (WidgetTestDbContext ctx = database.NewContext())
+        {
+            User hidden = new()
+            {
+                TwitchUserId = "u1",
+                Username = "bramble",
+                UsernameNormalized = "bramble",
+                DisplayName = "Bramble",
+                PrivacyOptOutEverywhere = true,
+            };
+            ctx.Users.Add(hidden);
+            ctx.RenderedAlertCaptures.AddRange(
+                Capture(Broadcaster, "follow", "{\"userId\":\"u2\"}", 1),
+                Capture(Broadcaster, "follow", "{\"userId\":\"u1\"}", 2)
+            );
+            await ctx.SaveChangesAsync();
+        }
+
+        await using WidgetTestDbContext readCtx = database.NewContext();
+        EventTickerSeedProvider sut = new(readCtx);
+
+        IReadOnlyList<WidgetSeedFrame> frames = await sut.SeedAsync(
+            Broadcaster,
+            Ticker(new Dictionary<string, object> { ["count"] = 1L }),
+            CancellationToken.None
+        );
+
+        frames.Should().ContainSingle();
+        ((JsonElement)frames[0].Data!).GetRawText().Should().Be("{\"userId\":\"u2\"}");
     }
 
     [Fact]

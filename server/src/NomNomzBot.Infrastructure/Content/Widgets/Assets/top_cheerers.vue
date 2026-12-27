@@ -130,6 +130,10 @@ function onCheer(cheer: NnzWidgetEventMap['cheer'], _type: string, meta?: NnzEve
   const user = cheer.displayName;
 
   if (meta?.test || !user || !(cheer.bits > 0)) return;
+  if (cheer.leaderboardHidden) {
+    totals.value.delete(user);
+    return;
+  }
 
   totals.value.set(user, (totals.value.get(user) ?? 0) + cheer.bits);
 }

@@ -9,20 +9,22 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.Widgets;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
 /// <summary>
 /// <see cref="IRenderedAlertReplayer"/> over the <see cref="RenderedAlertCapture"/> rows
-/// <see cref="WidgetAlertDispatch"/> wrote at the original push: each captured payload goes out verbatim, in
-/// capture order, through the same <see cref="WidgetAlertDispatch.PushAsync"/> a live alert uses, to the widgets
-/// subscribed to it now. It writes nothing — a replay is not a new alert, so it is never captured again.
+/// <see cref="WidgetAlertDispatch"/> wrote at the original push: each captured payload goes out, in capture order,
+/// through the same <see cref="WidgetAlertDispatch.PushAsync"/> a live alert uses, to the widgets subscribed to it
+/// now. It names nobody who opted out since (<see cref="RenderedAlertPrivacy"/>). It writes nothing — a replay is
+/// not a new alert, so it is never captured again.
 /// </summary>
 public sealed class RenderedAlertReplayer(IApplicationDbContext db, IWidgetNotifier notifier)
     : IRenderedAlertReplayer
@@ -56,16 +58,21 @@ public sealed class RenderedAlertReplayer(IApplicationDbContext db, IWidgetNotif
             .Where(widget => widget.BroadcasterId == overlayChannelId && widget.DeletedAt == null)
             .ToListAsync(ct);
 
+        HiddenPeople hidden = await db.HiddenFromOverlaysAsync(broadcasterId, ct);
         int pushed = 0;
         foreach (RenderedAlertCapture capture in captures)
+        {
+            if (RenderedAlertPrivacy.Shown(capture.Payload, hidden) is not { } payload)
+                continue;
             pushed += await WidgetAlertDispatch.PushAsync(
                 notifier,
                 overlayChannelId,
                 WidgetAlertRouting.Subscribers(widgets, capture.EventType),
                 capture.EventType,
-                JsonSerializer.Deserialize<JsonElement>(capture.Payload),
+                payload,
                 ct
             );
+        }
 
         return pushed;
     }

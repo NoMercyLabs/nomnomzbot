@@ -15,6 +15,7 @@ using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -81,6 +82,30 @@ public static class PrivacyOptOuts
                 .Where(user => user.TwitchUserId is not null)
                 .Select(user => (AuthEnums.Platform.Twitch, user.TwitchUserId!)),
         ];
+        return new(userIds, accounts);
+    }
+
+    /// <summary>
+    /// Everyone the overlays leave out. One set of overlays shows every linked chat, so an opt-out made in any of
+    /// them counts.
+    /// </summary>
+    public static async Task<HiddenPeople> HiddenFromOverlaysAsync(
+        this IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct = default
+    )
+    {
+        Guid overlayChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
+        HashSet<Guid> userIds = [];
+        HashSet<(string Platform, string Id)> accounts = [];
+        List<Guid> chats = await ConfigOwner.ChannelsRunningAsync(db, overlayChannelId, ct);
+        foreach (Guid channelId in chats)
+        {
+            HiddenPeople hidden = await db.HiddenFromBoardsAsync(channelId, ct);
+            userIds.UnionWith(hidden.UserIds);
+            accounts.UnionWith(hidden.Accounts);
+        }
+
         return new(userIds, accounts);
     }
 
