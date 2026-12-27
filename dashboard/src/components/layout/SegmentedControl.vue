@@ -17,17 +17,20 @@ import type { AcceptableValue } from 'reka-ui';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 defineProps<{
+  modelValue: T;
   label: string;
   options: readonly { value: T; label: string }[];
   disabled?: boolean;
   none?: boolean;
 }>();
 
-const chosen = defineModel<T>({ required: true });
+// A plain emit, not defineModel: that one drops a value equal to the one given, and with `none` the
+// given value shows as not chosen, so pressing it must still reach the parent.
+const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 
 function choose(next: AcceptableValue | AcceptableValue[]): void {
   if (typeof next === 'string' && next !== '') {
-    chosen.value = next as T;
+    emit('update:modelValue', next as T);
   }
 }
 </script>
@@ -40,7 +43,7 @@ function choose(next: AcceptableValue | AcceptableValue[]): void {
     :spacing="1"
     data-segmented
     :aria-label="label"
-    :model-value="none ? '' : chosen"
+    :model-value="none ? '' : modelValue"
     :disabled="disabled"
     @update:model-value="choose"
   >

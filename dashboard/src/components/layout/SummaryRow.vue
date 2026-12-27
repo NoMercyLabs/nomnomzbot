@@ -125,7 +125,7 @@ const bodyClass = computed<string>(() => {
       :is="pick ? 'button' : 'div'"
       :type="pick ? 'button' : undefined"
       data-slot="summary-row-body"
-      class="flex min-h-11 min-w-0 flex-auto items-center gap-3 rounded-lg px-3 py-2 text-left [&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
+      class="flex min-h-(--row-h) min-w-0 flex-auto items-center gap-3 rounded-lg px-3 py-(--row-pad-y) text-left [&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
       :class="[bodyClass, stackBodyClass]"
       v-bind="$attrs"
     >

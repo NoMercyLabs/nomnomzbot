@@ -45,7 +45,7 @@ const titleId = useId();
   <div
     v-if="readonly"
     data-slot="setting-row"
-    class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2"
+    class="flex min-h-(--row-h) items-center gap-3 rounded-lg px-3 py-(--row-pad-y)"
   >
     <span class="min-w-0 flex-1">
       <RowText
@@ -61,7 +61,7 @@ const titleId = useId();
   <label
     v-else
     data-slot="setting-row"
-    class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2"
+    class="flex min-h-(--row-h) items-center gap-3 rounded-lg px-3 py-(--row-pad-y)"
     :class="disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-foreground/5'"
   >
     <span class="min-w-0 flex-1">
