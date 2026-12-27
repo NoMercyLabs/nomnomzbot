@@ -456,7 +456,7 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedStore>, ID
         await ConnectAsync(db, platform, accountId);
         await DeleteChannelAsync();
         await PurgeAsync(db);
-        PlatformChannelProvisioner provisioner = new(db, new(DeploymentMode.Saas));
+        PlatformChannelProvisioner provisioner = new(db, new(DeploymentMode.Saas), _clock);
 
         Guid? beforeConnect = await provisioner.GetOrCreateAsync(
             IdOf("Users", Gone),

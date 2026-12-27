@@ -164,20 +164,35 @@ public sealed class AdminService : IAdminService
         // The plan is the channel's billing tier key — the column tier grants and the billing tier editor
         // write. The legacy subscription table this once joined is written by nothing, so it read "free"
         // for every channel.
-        List<AdminChannelDto> items = await ordered
-            .Select(c => new AdminChannelDto(
-                c.Id.ToString(),
+        // The id becomes text after the query: SQL makes it upper case on SQLite and lower case on Postgres.
+        var rows = await ordered
+            .Skip((pagination.Page - 1) * pagination.PageSize)
+            .Take(pagination.PageSize)
+            .Select(c => new
+            {
+                c.Id,
                 c.User.DisplayName,
                 c.Name,
                 c.IsLive,
-                c.Status == AuthEnums.ChannelStatus.Active,
-                0,
+                c.Status,
                 c.BillingTierKey,
-                c.CreatedAt
-            ))
-            .Skip((pagination.Page - 1) * pagination.PageSize)
-            .Take(pagination.PageSize)
+                c.CreatedAt,
+            })
             .ToListAsync(ct);
+
+        List<AdminChannelDto> items =
+        [
+            .. rows.Select(r => new AdminChannelDto(
+                r.Id.ToString(),
+                r.DisplayName,
+                r.Name,
+                r.IsLive,
+                r.Status == AuthEnums.ChannelStatus.Active,
+                0,
+                r.BillingTierKey,
+                r.CreatedAt
+            )),
+        ];
 
         return Result.Success(
             new PagedList<AdminChannelDto>(items, pagination.Page, pagination.PageSize, total)

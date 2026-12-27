@@ -332,9 +332,7 @@
           "person": "Person",
           "kind": "Kind",
           "platforms": "Platforms",
-          "status": "Channel status",
-          "live": "Live",
-          "tier": "Tier",
+          "channels": "Channels",
           "lastActive": "Last active",
           "created": "Created"
         },
@@ -389,7 +387,7 @@
         },
         "suspend": {
           "title": "Suspend {name}",
-          "description": "The bot stops serving this channel until it is reinstated.",
+          "description": "The bot stops serving all channels of this person, on every platform, until they are reinstated.",
           "statusLabel": "New status",
           "status": {
             "suspended": "Suspended",
@@ -398,7 +396,7 @@
         },
         "reinstate": {
           "title": "Reinstate {name}",
-          "description": "The bot serves this channel again."
+          "description": "The bot serves all channels of this person again, on every platform."
         },
         "access": {
           "title": "Begin access to {name}",

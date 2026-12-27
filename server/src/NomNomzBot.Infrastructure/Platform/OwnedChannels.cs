@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 
@@ -31,6 +32,31 @@ internal static class OwnedChannels
             .OrderByDescending(c => c.Provider == AuthEnums.Platform.Twitch)
             .ThenBy(c => c.CreatedAt)
             .ThenBy(c => c.Id);
+
+    /// <summary>
+    /// The owner's other channels, main first. Deleted ones too: a restore must not bring back an old plan or
+    /// lift a suspension.
+    /// </summary>
+    public static async Task<List<Channel>> OtherChannelsOfOwnerAsync(
+        this IApplicationDbContext db,
+        Guid channelId,
+        CancellationToken cancellationToken
+    )
+    {
+        Guid ownerUserId = await db
+            .Channels.IgnoreQueryFilters()
+            .Where(c => c.Id == channelId)
+            .Select(c => c.OwnerUserId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (ownerUserId == Guid.Empty)
+            return [];
+
+        return await db
+            .Channels.IgnoreQueryFilters()
+            .Where(c => c.Id != channelId)
+            .OwnedBy(ownerUserId)
+            .ToListAsync(cancellationToken);
+    }
 
     /// <summary>The channel a plain Twitch sign-in of its owner opens; null when none is onboarded.</summary>
     public static Task<Guid?> TwitchSignInChannelAsync(

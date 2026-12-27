@@ -12,17 +12,15 @@
 // The tenants of the registry, one row each: a person who joined, a streamer with a channel or a viewer who
 // signed in. The sort control reorders the open page (newest first by default). A streamer's name is the one
 // link of the row (the channel console); a viewer has no console, so the name is the one button (the detail).
-// A click anywhere else in the row does the same. A viewer leaves the channel cells empty.
+// A click anywhere else in the row does the same. A viewer leaves the channel cell empty.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import type { AdminTenant } from '@/api/admin';
 import { useBillingTiers } from '@/api/adminBilling';
-import { tierNameOf } from '@/api/billing';
 import DateTime from '@/components/layout/DateTime.vue';
 import ListSort from '@/components/layout/ListSort.vue';
-import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -36,7 +34,7 @@ import { useListSortControl } from '@/composables/useListSort';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
 import ActAsDialog, { type ActAsChannel } from './ActAsDialog.vue';
-import { statusTone } from './channelDisplay';
+import TenantChannels from './TenantChannels.vue';
 import TenantIdentity from './TenantIdentity.vue';
 import { platformLine } from './tenantDisplay';
 
@@ -81,16 +79,8 @@ const sortedRows = computed<AdminTenant[]>(() =>
 const canActAs = computed<boolean>(() => can('tenant:access') && can('user:impersonate'));
 const actingOn = ref<ActAsChannel | null>(null);
 
-const none: string = '-';
-
-function statusLabel(status: string): string {
-  return t(`dashboard.admin.status.${status}`);
-}
-
-// A plan shows by its name, never its key; a plan the list does not know shows a dash.
-function tierName(key: string): string {
-  return tierNameOf(tiers.data.value, key) ?? none;
-}
+// A phone stacks the channels under their label; beside it they would not fit.
+const channelsCell = 'max-md:flex-col max-md:items-stretch max-md:gap-1 max-md:text-left';
 
 function platforms(row: AdminTenant): string {
   return platformLine(row.platforms, t);
@@ -114,9 +104,7 @@ function startActAs({ channel }: AdminTenant): void {
         <TableHead>{{ t('dashboard.admin.tenants.columns.person') }}</TableHead>
         <TableHead>{{ t('dashboard.admin.tenants.columns.kind') }}</TableHead>
         <TableHead>{{ t('dashboard.admin.tenants.columns.platforms') }}</TableHead>
-        <TableHead>{{ t('dashboard.admin.tenants.columns.status') }}</TableHead>
-        <TableHead>{{ t('dashboard.admin.tenants.columns.live') }}</TableHead>
-        <TableHead>{{ t('dashboard.admin.tenants.columns.tier') }}</TableHead>
+        <TableHead>{{ t('dashboard.admin.tenants.columns.channels') }}</TableHead>
         <TableHead>{{ t('dashboard.admin.tenants.columns.lastActive') }}</TableHead>
         <TableHead>{{ t('dashboard.admin.tenants.columns.created') }}</TableHead>
       </TableRow>
@@ -167,24 +155,12 @@ function startActAs({ channel }: AdminTenant): void {
           {{ t(`dashboard.admin.tenants.kind.${row.kind}`) }}
         </TableCell>
         <TableCell :label="t('dashboard.admin.tenants.columns.platforms')">{{ platforms(row) }}</TableCell>
-        <TableCell :label="t('dashboard.admin.tenants.columns.status')">
-          <StatusBadge
-            v-if="row.channel"
-            :tone="statusTone(row.channel.status)"
-            :label="statusLabel(row.channel.status)"
-          />
-          <span v-else class="text-muted-foreground">{{ none }}</span>
-        </TableCell>
-        <TableCell :label="t('dashboard.admin.tenants.columns.live')">
-          <template v-if="row.channel">
-            <StatusBadge v-if="row.channel.isLive" tone="live" :label="t('dashboard.admin.live.live')" />
-            <span v-else class="text-muted-foreground">{{ t('dashboard.admin.live.offline') }}</span>
-          </template>
-          <span v-else class="text-muted-foreground">{{ none }}</span>
-        </TableCell>
-        <TableCell :label="t('dashboard.admin.tenants.columns.tier')">
-          <template v-if="row.channel">{{ tierName(row.channel.billingTierKey) }}</template>
-          <span v-else class="text-muted-foreground">{{ none }}</span>
+        <TableCell
+          :label="t('dashboard.admin.tenants.columns.channels')"
+          :class="row.channel ? channelsCell : undefined"
+        >
+          <TenantChannels v-if="row.channel" :channels="row.channels" :tiers="tiers.data.value" />
+          <span v-else class="text-muted-foreground">-</span>
         </TableCell>
         <TableCell class="text-muted-foreground" :label="t('dashboard.admin.tenants.columns.lastActive')">
           <DateTime v-if="row.lastActive" :value="row.lastActive" variant="date" />

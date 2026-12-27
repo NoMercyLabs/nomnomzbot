@@ -138,14 +138,15 @@ public sealed class SubscriptionService(
 
         // Self-serve tier change only reprices a LIVE Stripe subscription. Grants/invites have no Stripe
         // side to switch, and a channel with no subscription buys via checkout — never a silent free move.
-        Subscription? sub = await FindAsync(broadcasterId, ct);
+        Subscription? own = await FindAsync(broadcasterId, ct);
+        Subscription? sub = await BilledPlanAsync(own, ct);
         if (sub is null || string.IsNullOrWhiteSpace(sub.StripeSubscriptionId))
             return Result.Failure<SubscriptionDto>(
                 "No active paid subscription to change — start a checkout for this tier instead.",
                 "VALIDATION_FAILED"
             );
         if (sub.TierId == tier.Id)
-            return Result.Success(await ToDtoAsync(broadcasterId, sub, ct)); // already there — no-op
+            return Result.Success(await ToDtoAsync(broadcasterId, own, ct)); // already there — no-op
 
         // Stripe first (the money side), local second. The plan changes now either way: AtPeriodEnd=false
         // puts the prorated difference on the next invoice; true only charges the new price from the next
@@ -159,29 +160,65 @@ public sealed class SubscriptionService(
         if (switched.IsFailure)
             return switched.WithValue<SubscriptionDto>(null!);
 
-        string fromTierKey =
-            await db
-                .BillingTiers.Where(t => t.Id == sub.TierId)
-                .Select(t => t.Key)
-                .FirstOrDefaultAsync(ct)
-            ?? "";
+        PlanState before = PlanState.Of(sub);
         sub.TierId = tier.Id;
-        await SyncChannelTierAsync(broadcasterId, tier.Key, ct);
-        await db.SaveChangesAsync(ct);
+        await SaveNewTierAsync(new(sub, before.TierId), before, tier, ct);
+        return Result.Success(await ToDtoAsync(broadcasterId, own, ct));
+    }
 
-        await eventBus.PublishAsync(
-            new SubscriptionTierChangedEvent
-            {
-                BroadcasterId = broadcasterId,
-                SubscriptionId = sub.Id,
-                FromTierKey = fromTierKey,
-                ToTierKey = tier.Key,
-                Status = StatusString(sub.Status),
-                IsInviteOnlyGrant = false,
-            },
+    // Saves the new tier for all channels of the owner in one go, and tells each of them.
+    private async Task SaveNewTierAsync(
+        SharedPlan changed,
+        PlanState? before,
+        BillingTier tier,
+        CancellationToken ct
+    )
+    {
+        List<SharedPlan> plans = [changed, .. await db.SharePlanAsync(changed.Plan, before, ct)];
+        await SyncChannelTiersAsync(
+            [.. plans.Select(shared => shared.Plan.BroadcasterId)],
+            tier.Key,
             ct
         );
-        return Result.Success(await ToDtoAsync(broadcasterId, sub, ct));
+        await db.SaveChangesAsync(ct);
+
+        List<Guid?> oldTierIds = [.. plans.Select(shared => shared.OldTierId)];
+        Dictionary<Guid, string> oldTierKeys = await db
+            .BillingTiers.Where(old => oldTierIds.Contains(old.Id))
+            .ToDictionaryAsync(old => old.Id, old => old.Key, ct);
+        foreach (SharedPlan shared in plans)
+            await eventBus.PublishAsync(
+                new SubscriptionTierChangedEvent
+                {
+                    BroadcasterId = shared.Plan.BroadcasterId,
+                    SubscriptionId = shared.Plan.Id,
+                    FromTierKey = oldTierKeys.GetValueOrDefault(shared.OldTierId ?? Guid.Empty, ""),
+                    ToTierKey = tier.Key,
+                    Status = StatusString(shared.Plan.Status),
+                    IsInviteOnlyGrant = shared.Plan.IsInviteOnlyGrant,
+                },
+                ct
+            );
+    }
+
+    // Shares a new date or status with the owner's channels on this plan, saves, and returns every changed plan.
+    private async Task<List<Subscription>> SaveSharedAsync(
+        Subscription sub,
+        PlanState before,
+        CancellationToken ct
+    )
+    {
+        List<SharedPlan> copies = await db.SharePlanAsync(sub, before, ct);
+        await db.SaveChangesAsync(ct);
+        return [sub, .. copies.Select(copy => copy.Plan)];
+    }
+
+    // A channel that shares a plan has no Stripe side of its own: the plan the owner pays for is the one to change.
+    private async Task<Subscription?> BilledPlanAsync(Subscription? own, CancellationToken ct)
+    {
+        if (own is null || !own.IsLocal())
+            return own;
+        return await db.PaidOriginalOfAsync(own, ct) ?? own;
     }
 
     public async Task<Result<SubscriptionDto>> CancelAsync(
@@ -190,7 +227,8 @@ public sealed class SubscriptionService(
         CancellationToken ct = default
     )
     {
-        Subscription? sub = await FindAsync(broadcasterId, ct);
+        Subscription? own = await FindAsync(broadcasterId, ct);
+        Subscription? sub = await BilledPlanAsync(own, ct);
         if (sub is null)
             return Result.Failure<SubscriptionDto>("No active subscription.", "NOT_FOUND");
 
@@ -199,30 +237,39 @@ public sealed class SubscriptionService(
         if (stopped.IsFailure)
             return stopped.WithValue<SubscriptionDto>(null!);
 
-        (SubscriptionStatus Status, bool CancelAtPeriodEnd) before = (
-            sub.Status,
-            sub.CancelAtPeriodEnd
-        );
+        PlanState before = PlanState.Of(sub);
         sub.Follow(stopped.Value, clock.GetUtcNow().UtcDateTime);
-        await db.SaveChangesAsync(ct);
+        List<Subscription> changed = await SaveSharedAsync(sub, before, ct);
 
         // The event journal keeps the reason, so a reason given on a repeated cancel is published too.
         string? reason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
-        if (before != (sub.Status, sub.CancelAtPeriodEnd) || reason is not null)
+        bool isNewCancel =
+            before.Status != sub.Status || before.CancelAtPeriodEnd != sub.CancelAtPeriodEnd;
+        if (isNewCancel || reason is not null)
+            await PublishCanceledAsync(changed, reason, ct);
+        return Result.Success(await ToDtoAsync(broadcasterId, own, ct));
+    }
+
+    private async Task PublishCanceledAsync(
+        List<Subscription> plans,
+        string? reason,
+        CancellationToken ct
+    )
+    {
+        foreach (Subscription plan in plans)
             await eventBus.PublishAsync(
                 new SubscriptionCanceledEvent
                 {
-                    BroadcasterId = broadcasterId,
-                    SubscriptionId = sub.Id,
-                    AtPeriodEnd = sub.CancelAtPeriodEnd,
+                    BroadcasterId = plan.BroadcasterId,
+                    SubscriptionId = plan.Id,
+                    AtPeriodEnd = plan.CancelAtPeriodEnd,
                     Reason = reason,
                     EffectiveAt = ToOffset(
-                        sub.CancelAtPeriodEnd ? sub.CurrentPeriodEnd : sub.CanceledAt
+                        plan.CancelAtPeriodEnd ? plan.CurrentPeriodEnd : plan.CanceledAt
                     ),
                 },
                 ct
             );
-        return Result.Success(await ToDtoAsync(broadcasterId, sub, ct));
     }
 
     private async Task<Result<StripePlanStateDto>> StopChargingAsync(
@@ -263,7 +310,8 @@ public sealed class SubscriptionService(
         CancellationToken ct = default
     )
     {
-        Subscription? sub = await FindAsync(broadcasterId, ct);
+        Subscription? own = await FindAsync(broadcasterId, ct);
+        Subscription? sub = await BilledPlanAsync(own, ct);
         if (sub is null)
             return Result.Failure<SubscriptionDto>("No active subscription.", "NOT_FOUND");
         if (!sub.CancelAtPeriodEnd)
@@ -272,6 +320,7 @@ public sealed class SubscriptionService(
                 "VALIDATION_FAILED"
             );
 
+        PlanState before = PlanState.Of(sub);
         if (sub.IsLocal())
         {
             sub.CancelAtPeriodEnd = false;
@@ -288,24 +337,25 @@ public sealed class SubscriptionService(
                 return kept.WithValue<SubscriptionDto>(null!);
             sub.Follow(kept.Value, clock.GetUtcNow().UtcDateTime);
         }
-        await db.SaveChangesAsync(ct);
+        List<Subscription> changed = await SaveSharedAsync(sub, before, ct);
         if (sub.Status == SubscriptionStatus.Canceled)
             return Result.Failure<SubscriptionDto>(
                 "This plan is already over. Choose a plan to start again.",
                 "VALIDATION_FAILED"
             );
 
-        await eventBus.PublishAsync(
-            new ChannelConfigChangedEvent
-            {
-                BroadcasterId = broadcasterId,
-                Domain = "billing",
-                EntityId = sub.Id.ToString(),
-                Action = "updated",
-            },
-            ct
-        );
-        return Result.Success(await ToDtoAsync(broadcasterId, sub, ct));
+        foreach (Subscription plan in changed)
+            await eventBus.PublishAsync(
+                new ChannelConfigChangedEvent
+                {
+                    BroadcasterId = plan.BroadcasterId,
+                    Domain = "billing",
+                    EntityId = plan.Id.ToString(),
+                    Action = "updated",
+                },
+                ct
+            );
+        return Result.Success(await ToDtoAsync(broadcasterId, own, ct));
     }
 
     public async Task<Result<BillingPortalDto>> CreateBillingPortalSessionAsync(
@@ -314,7 +364,7 @@ public sealed class SubscriptionService(
         CancellationToken ct = default
     )
     {
-        Subscription? sub = await FindAsync(broadcasterId, ct);
+        Subscription? sub = await BilledPlanAsync(await FindAsync(broadcasterId, ct), ct);
         if (sub is null || string.IsNullOrWhiteSpace(sub.StripeSubscriptionId))
             return Result.Failure<BillingPortalDto>(
                 "No active Stripe subscription to manage.",
@@ -344,7 +394,7 @@ public sealed class SubscriptionService(
         if (sub is null)
             return Result.Success(); // checkout-created sub not present yet — nothing to converge
 
-        SubscriptionStatus from = sub.Status;
+        PlanState before = PlanState.Of(sub);
         sub.CurrentPeriodStart = stripeEvent.CurrentPeriodStart?.UtcDateTime;
         sub.CurrentPeriodEnd = stripeEvent.CurrentPeriodEnd?.UtcDateTime;
         sub.TrialEndsAt = stripeEvent.TrialEnd?.UtcDateTime;
@@ -353,11 +403,11 @@ public sealed class SubscriptionService(
             sub.End(clock.GetUtcNow().UtcDateTime);
         else
             sub.Status = StripePlanStatus.Parse(stripeEvent.Status);
-        if (from == SubscriptionStatus.PastDue && sub.Status == SubscriptionStatus.Active)
+        if (before.Status == SubscriptionStatus.PastDue && sub.Status == SubscriptionStatus.Active)
             sub.GracePeriodEndsAt = null;
-        await db.SaveChangesAsync(ct);
 
-        await PublishStatusChangeAsync(sub, from, ct);
+        foreach (Subscription plan in await SaveSharedAsync(sub, before, ct))
+            await PublishStatusChangeAsync(plan, before.Status, ct);
         return Result.Success();
     }
 
@@ -427,7 +477,7 @@ public sealed class SubscriptionService(
             ct
         );
         InvoiceStatus status = ParseInvoiceStatus(stripeEvent.Status);
-        SubscriptionStatus from = sub.Status;
+        PlanState before = PlanState.Of(sub);
         bool wasPaid = invoice is { Status: InvoiceStatus.Paid or InvoiceStatus.Refunded };
         FollowPayment(sub, stripeEvent.EventType, wasPaid, status);
         if (invoice is null)
@@ -460,8 +510,8 @@ public sealed class SubscriptionService(
             invoice.PaidAt = stripeEvent.PaidAt?.UtcDateTime;
             invoice.HostedInvoiceUrl = stripeEvent.HostedInvoiceUrl;
         }
-        await db.SaveChangesAsync(ct);
-        await PublishStatusChangeAsync(sub, from, ct);
+        foreach (Subscription plan in await SaveSharedAsync(sub, before, ct))
+            await PublishStatusChangeAsync(plan, before.Status, ct);
 
         await eventBus.PublishAsync(
             new InvoicePaymentRecordedEvent
@@ -492,7 +542,7 @@ public sealed class SubscriptionService(
             return Result.Failure<SubscriptionDto>("Tier not found.", "NOT_FOUND");
 
         Subscription? sub = await FindAsync(broadcasterId, ct);
-        string fromTierKey = "";
+        Guid? oldTierId = sub?.TierId;
         if (sub is null)
         {
             sub = new() { BroadcasterId = broadcasterId };
@@ -500,11 +550,6 @@ public sealed class SubscriptionService(
         }
         else
         {
-            BillingTier? old = await db.BillingTiers.FirstOrDefaultAsync(
-                t => t.Id == sub.TierId,
-                ct
-            );
-            fromTierKey = old?.Key ?? "";
             // The old plan is over at Stripe; with its id the gift would count as a plan that somebody pays.
             if (sub.Status == SubscriptionStatus.Canceled)
                 sub.StripeSubscriptionId = null;
@@ -521,21 +566,7 @@ public sealed class SubscriptionService(
         sub.Status = SubscriptionStatus.Active;
         sub.IsInviteOnlyGrant = isInviteOnlyGrant;
 
-        await SyncChannelTierAsync(broadcasterId, tier.Key, ct);
-        await db.SaveChangesAsync(ct);
-
-        await eventBus.PublishAsync(
-            new SubscriptionTierChangedEvent
-            {
-                BroadcasterId = broadcasterId,
-                SubscriptionId = sub.Id,
-                FromTierKey = fromTierKey,
-                ToTierKey = tier.Key,
-                Status = StatusString(sub.Status),
-                IsInviteOnlyGrant = isInviteOnlyGrant,
-            },
-            ct
-        );
+        await SaveNewTierAsync(new(sub, oldTierId), before: null, tier, ct);
         return Result.Success(await ToDtoAsync(broadcasterId, sub, ct));
     }
 
@@ -646,17 +677,17 @@ public sealed class SubscriptionService(
         return sub;
     }
 
-    private async Task SyncChannelTierAsync(
-        Guid broadcasterId,
+    private async Task SyncChannelTiersAsync(
+        List<Guid> channelIds,
         string tierKey,
         CancellationToken ct
     )
     {
-        Domain.Identity.Entities.Channel? channel = await db.Channels.FirstOrDefaultAsync(
-            c => c.Id == broadcasterId,
-            ct
-        );
-        if (channel is not null)
+        List<Domain.Identity.Entities.Channel> channels = await db
+            .Channels.IgnoreQueryFilters()
+            .Where(channel => channelIds.Contains(channel.Id))
+            .ToListAsync(ct);
+        foreach (Domain.Identity.Entities.Channel channel in channels)
             channel.BillingTierKey = tierKey;
     }
 

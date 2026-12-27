@@ -66,6 +66,16 @@ const tenant = {
   createdAt: '2026-01-01T00:00:00Z',
 };
 
+const personChannel = {
+  broadcasterId: 'T1',
+  name: 'anda_six',
+  provider: 'twitch',
+  status: 'active',
+  billingTierKey: 'free',
+  isLive: false,
+  isOnboarded: true,
+};
+
 // The person row the tenants list returns: a streamer, with the state of their channel inside it.
 const person = {
   userId: 'u-anda',
@@ -74,14 +84,8 @@ const person = {
   kind: 'streamer',
   platforms: ['twitch'],
   createdAt: '2026-01-01T00:00:00Z',
-  channel: {
-    broadcasterId: 'T1',
-    name: 'anda_six',
-    status: 'active',
-    billingTierKey: 'free',
-    isLive: false,
-    isOnboarded: true,
-  },
+  channel: personChannel,
+  channels: [personChannel],
 };
 
 // The bot as the browser sees it: who a request is from follows its bearer token, and the act-as cookie

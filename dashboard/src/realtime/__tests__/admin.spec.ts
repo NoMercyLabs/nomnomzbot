@@ -19,24 +19,31 @@ import type { AdminChannelRegistryPayload } from '../payloads';
 
 type Page = { data: Record<string, unknown>[]; total: number };
 
-// A tenant row is a person; a streamer carries the state of their channel, a viewer carries none.
-const row = (id: string, status: string, isLive: boolean) => ({
-  userId: `user-${id}`,
-  displayName: id,
-  kind: 'streamer',
-  channel: {
+// A tenant row is a person; a streamer carries the state of their channels, main first, a viewer carries none.
+const row = (id: string, status: string, isLive: boolean) => {
+  const main = {
     broadcasterId: id,
     name: id,
+    provider: 'twitch',
     status,
     isLive,
-  },
-}) as const satisfies Record<string, unknown>;
+  };
+
+  return {
+    userId: `user-${id}`,
+    displayName: id,
+    kind: 'streamer',
+    channel: main,
+    channels: [main, { ...main, broadcasterId: `${id}-youtube`, provider: 'youtube' }],
+  };
+};
 
 const viewer = (id: string) => ({
   userId: `user-${id}`,
   displayName: id,
   kind: 'viewer',
   channel: null,
+  channels: [],
 }) as const satisfies Record<string, unknown>;
 
 const channelOf = (entry: Record<string, unknown> | undefined) =>
@@ -154,6 +161,23 @@ describe('ReceiveChannelRegistryUpdate', () => {
       broadcasterId: 'b',
       status: 'active',
     });
+  });
+
+  it('shows a second channel as suspended and leaves the main channel of that person alone', () => {
+    const queries = seed();
+
+    push(queries, { broadcasterId: 'a-youtube', status: 'suspended' });
+
+    const person = queries.getQueryData<Page>(adminTenantsKey(first))!.data[0];
+
+    expect(channelOf(person)).toMatchObject({ broadcasterId: 'a', status: 'active' });
+
+    expect(person?.channels).toMatchObject([
+      { broadcasterId: 'a', status: 'active' },
+      { broadcasterId: 'a-youtube', status: 'suspended' },
+    ]);
+
+    expect(queries.getQueryState(adminTenantsKey(first))?.isInvalidated).toBe(false);
   });
 
   it('leaves a viewer row, which has no channel, exactly as it was', () => {

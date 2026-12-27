@@ -18,6 +18,7 @@ using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Domain.Billing.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Billing;
 
@@ -127,6 +128,7 @@ public sealed class EntitlementGrantService(
             IssuedByAdminId = actorUserId,
         };
 
+        await AddForOtherChannelsAsync(grant, targetTier.Key, ct);
         return await SaveGrantAsync(
             grant,
             targetTier.Key,
@@ -179,7 +181,9 @@ public sealed class EntitlementGrantService(
             InviteCodeId = inviteCodeId,
         };
 
-        await EndLiveSignUpTrialAsync(broadcasterId, now, ct);
+        foreach (EntitlementGrant trial in await db.LiveTrialsOfOwnerAsync(broadcasterId, now, ct))
+            trial.ExpiresAt = now; // The gift replaces the sign-up trial, saved with the gift.
+        await AddForOtherChannelsAsync(grant, targetTier.Key, ct);
         return await SaveGrantAsync(grant, targetTier.Key, actorUserId: null, now, 0, ct);
     }
 
@@ -236,21 +240,29 @@ public sealed class EntitlementGrantService(
         return await SaveGrantAsync(grant, baseTier.Key, actorUserId: null, now, 0, ct);
     }
 
-    // An invite's gift replaces the sign-up trial: the trial ends now, saved with the gift.
-    private async Task EndLiveSignUpTrialAsync(
-        Guid broadcasterId,
-        DateTime now,
+    // A gift is for the streamer: each of their channels gets its own row and audit row, saved with the gift.
+    // A sign-up trial is not shared, so a second channel never renews the trial of the first.
+    private async Task AddForOtherChannelsAsync(
+        EntitlementGrant grant,
+        string tierKey,
         CancellationToken ct
     )
     {
-        List<EntitlementGrant> trials = await db
-            .EntitlementGrants.WhereLive(now)
-            .Where(g =>
-                g.BroadcasterId == broadcasterId && g.Reason == EntitlementGrant.SignUpTrialReason
-            )
-            .ToListAsync(ct);
-        foreach (EntitlementGrant trial in trials)
-            trial.ExpiresAt = now;
+        foreach (Channel other in await db.OtherChannelsOfOwnerAsync(grant.BroadcasterId, ct))
+        {
+            EntitlementGrant copy = grant.CopyFor(other.Id);
+            db.EntitlementGrants.Add(copy);
+            db.IamAuditLogs.Add(
+                Audit(
+                    "entitlement_grant:issue",
+                    copy,
+                    tierKey,
+                    copy.IssuedByAdminId,
+                    copy.IssuedAt,
+                    changedLimitCount: 0
+                )
+            );
+        }
     }
 
     /// <summary>
@@ -298,8 +310,12 @@ public sealed class EntitlementGrantService(
                 .FirstOrDefaultAsync(ct)
             ?? "";
 
-        grant.ExpiresAt = now;
-        db.IamAuditLogs.Add(Audit("entitlement_grant:end", grant, tierKey, actorUserId, now, 0));
+        List<EntitlementGrant> gifts = [grant, .. await db.LiveCopiesOfAsync(grant, now, ct)];
+        foreach (EntitlementGrant gift in gifts)
+        {
+            gift.ExpiresAt = now;
+            db.IamAuditLogs.Add(Audit("entitlement_grant:end", gift, tierKey, actorUserId, now, 0));
+        }
 
         await db.SaveChangesAsync(ct);
         await flagCache.InvalidateAllAsync(ct);

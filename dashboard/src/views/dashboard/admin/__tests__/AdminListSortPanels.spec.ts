@@ -112,6 +112,7 @@ describe('the tenants table sort', () => {
     lastActive,
     createdAt,
     channel: null,
+    channels: [],
   });
   const rows = [
     tenant('Alpha', '2026-10-01T10:00:00Z', '2026-10-05T10:00:00Z'),

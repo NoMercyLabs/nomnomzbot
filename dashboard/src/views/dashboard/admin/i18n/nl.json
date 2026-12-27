@@ -332,9 +332,7 @@
           "person": "Persoon",
           "kind": "Soort",
           "platforms": "Platforms",
-          "status": "Kanaalstatus",
-          "live": "Live",
-          "tier": "Niveau",
+          "channels": "Kanalen",
           "lastActive": "Laatst actief",
           "created": "Aangemaakt"
         },
@@ -389,7 +387,7 @@
         },
         "suspend": {
           "title": "{name} opschorten",
-          "description": "De bot stopt met dit kanaal te bedienen tot het is hersteld.",
+          "description": "De bot bedient geen enkel kanaal van deze persoon meer, op elk platform, tot ze zijn hersteld.",
           "statusLabel": "Nieuwe status",
           "status": {
             "suspended": "Opgeschort",
@@ -398,7 +396,7 @@
         },
         "reinstate": {
           "title": "{name} herstellen",
-          "description": "De bot bedient dit kanaal weer."
+          "description": "De bot bedient alle kanalen van deze persoon weer, op elk platform."
         },
         "access": {
           "title": "Toegang tot {name} starten",

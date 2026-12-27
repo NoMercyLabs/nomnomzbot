@@ -296,6 +296,44 @@ public sealed class EntitlementGrantGiftTests : IDisposable
     }
 
     [Fact]
+    public async Task A_gift_and_its_end_reach_the_owners_channels_on_all_platforms_and_nobody_else()
+    {
+        Guid youTubeId = Guid.Parse("0199f000-0000-7000-8000-0000000000d4");
+        Guid kickId = Guid.Parse("0199f000-0000-7000-8000-0000000000d5");
+        using (AppDbContext db = NewDbContext())
+        {
+            Channel gifted = await db.Channels.SingleAsync(channel => channel.Id == ChannelId);
+            Channel youTube = NewChannel(youTubeId, "gifted-youtube");
+            youTube.Provider = AuthEnums.Platform.YouTube;
+            youTube.OwnerUserId = gifted.OwnerUserId;
+            Channel kick = NewChannel(kickId, "gifted-kick");
+            kick.Provider = AuthEnums.Platform.Kick;
+            kick.OwnerUserId = gifted.OwnerUserId;
+            db.Channels.AddRange(youTube, kick);
+            await db.SaveChangesAsync();
+        }
+        Guid[] owned = [ChannelId, youTubeId, kickId];
+
+        Result<EntitlementGrantDto> issued = await GiftAsync(months: 3);
+
+        issued.IsSuccess.Should().BeTrue(issued.ErrorMessage);
+        foreach (Guid channelId in owned)
+            (await ResolveAsync(channelId)).TierKey.Should().Be("unlimited");
+        (await ResolveAsync(OtherChannelId)).TierKey.Should().Be(EffectiveTierRule.BaseTierKey);
+
+        _time.Advance(TimeSpan.FromDays(10));
+        using (AppDbContext db = NewDbContext())
+        {
+            Result<EntitlementGrantDto> ended = await NewGrantService(db)
+                .EndGrantAsync(ChannelId, issued.Value.Id, Admin);
+            ended.IsSuccess.Should().BeTrue(ended.ErrorMessage);
+        }
+
+        foreach (Guid channelId in owned)
+            (await ResolveAsync(channelId)).TierKey.Should().Be(EffectiveTierRule.BaseTierKey);
+    }
+
+    [Fact]
     public async Task Ending_a_gift_through_another_channel_is_refused_and_changes_nothing()
     {
         Result<EntitlementGrantDto> issued = await GiftAsync(months: 2);

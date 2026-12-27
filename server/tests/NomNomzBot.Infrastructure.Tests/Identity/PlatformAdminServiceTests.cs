@@ -370,6 +370,61 @@ public sealed class PlatformAdminServiceTests
     }
 
     [Fact]
+    public async Task Suspend_and_reinstate_reach_every_channel_of_the_owner_and_nobody_else()
+    {
+        (PlatformAdminService sut, AuthDbContext db, RecordingEventBus bus, _, _) = Build();
+        Guid principal = SeedPrincipal(db, "tenant:suspend");
+        Guid twitch = SeedTenant(db);
+        Guid stranger = SeedTenant(db, "someone_else");
+        await db.SaveChangesAsync();
+        Guid owner = (await db.Channels.SingleAsync(c => c.Id == twitch)).OwnerUserId;
+        List<Guid> owned = [twitch];
+        foreach (string platform in new[] { AuthEnums.Platform.YouTube, AuthEnums.Platform.Kick })
+        {
+            Channel channel = new()
+            {
+                OwnerUserId = owner,
+                Provider = platform,
+                ExternalChannelId = $"{platform}-1",
+                Name = "streamer",
+                NameNormalized = "streamer",
+            };
+            db.Channels.Add(channel);
+            owned.Add(channel.Id);
+        }
+        await db.SaveChangesAsync();
+
+        // Named by its Kick channel: any channel of the owner stands for all of them.
+        Result suspended = await sut.SuspendTenantAsync(
+            principal,
+            owned[2],
+            new("suspended", "spam")
+        );
+
+        suspended.IsSuccess.Should().BeTrue(suspended.ErrorMessage);
+        List<Guid> suspendedIds = await db
+            .Channels.Where(c => c.Status == AuthEnums.ChannelStatus.Suspended)
+            .Select(c => c.Id)
+            .ToListAsync();
+        suspendedIds.Should().BeEquivalentTo(owned).And.NotContain(stranger);
+        bus.Published.OfType<ChannelSuspendedEvent>()
+            .Select(raised => raised.BroadcasterId)
+            .Should()
+            .BeEquivalentTo(owned);
+
+        Result reinstated = await sut.ReinstateTenantAsync(principal, twitch, "appeal accepted");
+
+        reinstated.IsSuccess.Should().BeTrue(reinstated.ErrorMessage);
+        (await db.Channels.CountAsync(c => c.Status == AuthEnums.ChannelStatus.Suspended))
+            .Should()
+            .Be(0);
+        bus.Published.OfType<ChannelReinstatedEvent>()
+            .Select(raised => raised.BroadcasterId)
+            .Should()
+            .BeEquivalentTo(owned);
+    }
+
+    [Fact]
     public async Task Suspend_raises_the_channel_scoped_ChannelSuspended_for_the_acting_operator()
     {
         (PlatformAdminService sut, AuthDbContext db, RecordingEventBus bus, _, _) = Build();

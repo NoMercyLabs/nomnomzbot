@@ -66,7 +66,8 @@ public sealed class NewChannelDeploymentTests
 
         await new PlatformChannelProvisioner(
             _db,
-            new(DeploymentMode.SelfHostLite)
+            new(DeploymentMode.SelfHostLite),
+            TimeProvider.System
         ).GetOrCreateAsync(Guid.CreateVersion7(), AuthEnums.Platform.YouTube, "UCnew", "New");
 
         Channel channel = await _db.Channels.IgnoreQueryFilters().SingleAsync();

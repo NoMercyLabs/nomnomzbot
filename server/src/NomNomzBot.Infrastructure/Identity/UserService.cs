@@ -286,17 +286,29 @@ public class UserService : IUserService
 
         int total = await dbQuery.CountAsync(cancellationToken);
 
-        List<UserSearchResult> items = await dbQuery
+        // The id becomes text after the query: SQL makes it upper case on SQLite and lower case on Postgres.
+        var rows = await dbQuery
             .OrderBy(u => u.Username)
             .Skip((pagination.Page - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
-            .Select(u => new UserSearchResult(
-                u.Id.ToString(),
+            .Select(u => new
+            {
+                u.Id,
                 u.Username,
                 u.DisplayName,
-                u.ProfileImageUrl
-            ))
+                u.ProfileImageUrl,
+            })
             .ToListAsync(cancellationToken);
+
+        List<UserSearchResult> items =
+        [
+            .. rows.Select(r => new UserSearchResult(
+                r.Id.ToString(),
+                r.Username,
+                r.DisplayName,
+                r.ProfileImageUrl
+            )),
+        ];
 
         return Result.Success(
             new PagedList<UserSearchResult>(items, pagination.Page, pagination.PageSize, total)
