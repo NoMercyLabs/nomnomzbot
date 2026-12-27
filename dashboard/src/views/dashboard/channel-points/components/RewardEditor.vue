@@ -78,6 +78,8 @@ async function rename(title: string): Promise<void> {
     throw new Error(t('dashboard.channelPoints.rewards.dialog.titleTooLong', { max: TITLE_MAX }));
 
   await update.mutateAsync({ rewardId: props.reward.id, change: { title } });
+  // An open edit holds the old name, and saving it would undo the rename.
+  form.value.title = title;
 }
 
 async function countConsequences(): Promise<string[]> {

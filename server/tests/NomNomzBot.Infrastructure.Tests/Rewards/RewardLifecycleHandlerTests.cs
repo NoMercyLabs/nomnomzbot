@@ -187,6 +187,29 @@ public sealed class RewardLifecycleHandlerTests
     }
 
     [Fact]
+    public async Task A_reward_made_on_twitch_keeps_its_description_and_viewer_text_setting()
+    {
+        Harness h = Build();
+
+        await h.Handler.HandleAsync(
+            new RewardCreatedEvent
+            {
+                BroadcasterId = Channel,
+                TwitchRewardId = "tw-r9",
+                Title = "Ask me",
+                Cost = 200,
+                IsEnabled = true,
+                Prompt = "Type your question",
+                IsUserInputRequired = true,
+            }
+        );
+
+        Reward row = await h.Db.Rewards.AsNoTracking().SingleAsync();
+        row.Description.Should().Be("Type your question");
+        row.IsUserInputRequired.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task An_untracked_reward_fires_nothing()
     {
         Harness h = Build(); // no local row — no last-known state, so no honest transition exists

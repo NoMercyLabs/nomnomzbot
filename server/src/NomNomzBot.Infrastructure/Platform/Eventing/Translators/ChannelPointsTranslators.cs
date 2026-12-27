@@ -114,6 +114,8 @@ public sealed class ChannelPointsRewardAddTranslator(IEventBus bus, TimeProvider
             Cost = payload.GetInt("cost"),
             IsEnabled = payload.GetBool("is_enabled"),
             IsPaused = payload.GetBool("is_paused"),
+            Prompt = payload.GetString("prompt"),
+            IsUserInputRequired = payload.GetBool("is_user_input_required"),
         };
 
         return PublishAsync(created, ct);

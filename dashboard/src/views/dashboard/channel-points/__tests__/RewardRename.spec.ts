@@ -124,6 +124,22 @@ describe('RewardEditor rename', () => {
     expect(view.text()).toContain(`${TITLE_MAX} characters`);
   });
 
+  it('is not undone by saving other edits that were open', async () => {
+    const view = await open();
+
+    await view.get('[data-field="cost"]').setValue('750');
+    await renameTo(view, 'Drink water');
+
+    const save = view.findAll('button')
+      .find((button) => button.text() === i18n.global.t('resourceEditor.save'));
+
+    await save?.trigger('click');
+    await flushPromises();
+
+    expect(patches).toHaveLength(2);
+    expect(patches[1]?.body).toMatchObject({ title: 'Drink water', cost: 750 });
+  });
+
   it('keeps an empty title unsent', async () => {
     const view = await open();
 

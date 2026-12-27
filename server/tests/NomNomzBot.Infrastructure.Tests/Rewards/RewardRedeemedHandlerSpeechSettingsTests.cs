@@ -109,6 +109,50 @@ public sealed class RewardRedeemedHandlerSpeechSettingsTests
     }
 
     [Fact]
+    public async Task A_spoken_redemption_with_an_empty_reply_keeps_the_points()
+    {
+        ITtsConfigService config = Substitute.For<ITtsConfigService>();
+        config
+            .GetConfigAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Config(skipBotMessages: false)));
+        RewardRedeemedHandlerTests.Harness h = RewardRedeemedHandlerTests.Build(
+            configure: services => services.AddSingleton(config)
+        );
+        h.Db.Rewards.Add(
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = RewardRedeemedHandlerTests.Channel,
+                Title = "Text-to-Speech Message",
+                TwitchRewardId = "tw-blank-1",
+                SpeaksViaTts = true,
+                Response = "",
+            }
+        );
+        await h.Db.SaveChangesAsync();
+
+        await h.Handler.HandleAsync(
+            new RewardRedeemedEvent
+            {
+                BroadcasterId = RewardRedeemedHandlerTests.Channel,
+                RewardId = "tw-blank-1",
+                RewardTitle = "Text-to-Speech Message",
+                RedemptionId = "redemption-blank-1",
+                UserId = RewardRedeemedHandlerTests.ViewerTwitchId,
+                UserLogin = "viewer",
+                UserDisplayName = "Viewer",
+                Cost = 100,
+                UserInput = "hello there",
+            }
+        );
+
+        await h
+            .Rewards.DidNotReceiveWithAnyArgs()
+            .SetRedemptionStatusAsync(default!, default!, default!, default, default);
+        await h.Engine.DidNotReceiveWithAnyArgs().ExecuteAsync(default!, default);
+    }
+
+    [Fact]
     public async Task A_redemption_by_a_viewer_is_spoken_when_skip_bot_messages_is_on()
     {
         (await SpokenCountAsync(skipBotMessages: true, RewardRedeemedHandlerTests.ViewerTwitchId))

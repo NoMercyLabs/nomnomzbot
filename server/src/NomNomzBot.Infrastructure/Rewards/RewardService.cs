@@ -172,7 +172,7 @@ public class RewardService : IRewardService
                 Title = tr.Title,
                 Cost = tr.Cost,
                 Description = tr.Prompt,
-                Response = request.Response,
+                Response = BlankToNull(request.Response),
                 ReplyDelivery = ReplyDelivery.ForStorage(request.ReplyDelivery),
                 IsEnabled = tr.IsEnabled,
                 IsManageable = true,
@@ -198,7 +198,7 @@ public class RewardService : IRewardService
                 Title = request.Title,
                 Cost = request.Cost,
                 Description = request.Prompt,
-                Response = request.Response,
+                Response = BlankToNull(request.Response),
                 ReplyDelivery = ReplyDelivery.ForStorage(request.ReplyDelivery),
                 BackgroundColor = request.BackgroundColor,
                 MaxPerStream = request.MaxPerStream,
@@ -329,6 +329,8 @@ public class RewardService : IRewardService
         // later read reflects the real Twitch state instead of always showing null for these four fields.
         if (confirmed is not null)
             ApplyTwitchConfirmedFields(reward, confirmed);
+        else if (reward.TwitchRewardId is null)
+            ApplyLocalOnlyFields(reward, request);
 
         if (request.Title is not null)
             reward.Title = request.Title;
@@ -336,8 +338,9 @@ public class RewardService : IRewardService
             reward.Cost = request.Cost.Value;
         if (request.Prompt is not null)
             reward.Description = request.Prompt;
+        // A blank reply is no reply: stored as null, so it never counts as something to run.
         if (request.Response is not null)
-            reward.Response = request.Response;
+            reward.Response = BlankToNull(request.Response);
         if (request.ReplyDelivery is not null)
             reward.ReplyDelivery = ReplyDelivery.ForStorage(request.ReplyDelivery);
         if (request.IsEnabled.HasValue)
@@ -1452,6 +1455,23 @@ public class RewardService : IRewardService
             false => null,
         };
     }
+
+    /// <summary>A reward Twitch has never seen has no confirmation to copy, so the patch is the only source of its
+    /// color and limits. A limit of 0 or less turns it off, the same as on Twitch.</summary>
+    private static void ApplyLocalOnlyFields(Reward reward, UpdateRewardRequest request)
+    {
+        if (request.BackgroundColor is not null)
+            reward.BackgroundColor = request.BackgroundColor;
+        if (request.MaxPerStream.HasValue)
+            reward.MaxPerStream = LimitValue(request.MaxPerStream);
+        if (request.MaxPerUserPerStream.HasValue)
+            reward.MaxPerUserPerStream = LimitValue(request.MaxPerUserPerStream);
+        if (request.GlobalCooldownSeconds.HasValue)
+            reward.GlobalCooldownSeconds = LimitValue(request.GlobalCooldownSeconds);
+    }
+
+    private static string? BlankToNull(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? null : text;
 
     /// <summary>Clamps a requested countdown to sane bounds: 0/negative clears it; the ceiling is 24h.</summary>
     private static int? NormalizeTimerDuration(int? requested) =>

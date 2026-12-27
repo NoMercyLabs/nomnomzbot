@@ -640,4 +640,31 @@ public sealed class RewardServiceUpdateTests
         db.ChangeTracker.Clear();
         (await db.Rewards.SingleAsync(r => r.Id == RewardId)).AutoAccept.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task A_reward_that_is_not_on_twitch_keeps_its_color_and_limits()
+    {
+        (RewardService sut, AuthDbContext db, _) = Build(manageable: true, twitchRewardId: null);
+
+        await sut.UpdateAsync(
+            Channel.ToString(),
+            RewardId.ToString(),
+            new()
+            {
+                BackgroundColor = "#9147FF",
+                MaxPerStream = 3,
+                MaxPerUserPerStream = 1,
+                GlobalCooldownSeconds = 60,
+                Response = "",
+            }
+        );
+
+        db.ChangeTracker.Clear();
+        Result<RewardDetail> read = await sut.GetAsync(Channel.ToString(), RewardId.ToString());
+        read.Value.BackgroundColor.Should().Be("#9147FF");
+        read.Value.MaxPerStream.Should().Be(3);
+        read.Value.MaxPerUserPerStream.Should().Be(1);
+        read.Value.GlobalCooldownSeconds.Should().Be(60);
+        read.Value.Response.Should().BeNull();
+    }
 }

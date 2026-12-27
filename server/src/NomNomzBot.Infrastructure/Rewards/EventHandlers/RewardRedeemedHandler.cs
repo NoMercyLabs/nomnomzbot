@@ -302,7 +302,7 @@ public sealed class RewardRedeemedHandler
         }
 
         // Fall back to simple Response text as a send_message pipeline
-        if (pipelineJson is null && reward?.Response is not null)
+        if (pipelineJson is null && !string.IsNullOrWhiteSpace(reward?.Response))
         {
             pipelineJson = BuildResponsePipeline(reward.Response, reward.ReplyDelivery);
         }

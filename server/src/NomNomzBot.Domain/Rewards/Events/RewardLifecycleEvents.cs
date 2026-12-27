@@ -30,6 +30,12 @@ public sealed class RewardCreatedEvent : DomainEventBase
 
     /// <summary>Twitch's <c>is_paused</c> flag (redemptions temporarily off while the reward stays listed).</summary>
     public bool IsPaused { get; init; }
+
+    /// <summary>The text viewers read on the reward. Null when Twitch sent none.</summary>
+    public string? Prompt { get; init; }
+
+    /// <summary>True when the viewer has to type something to redeem.</summary>
+    public bool IsUserInputRequired { get; init; }
 }
 
 /// <summary>Published when a custom channel point reward is updated on Twitch.</summary>
