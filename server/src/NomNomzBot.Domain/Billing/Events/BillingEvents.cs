@@ -60,6 +60,9 @@ public sealed class SubscriptionCanceledEvent : DomainEventBase
     /// <summary>True when the subscription stays active until the end of the paid period.</summary>
     public required bool AtPeriodEnd { get; init; }
 
+    /// <summary>Why the streamer canceled, in their words. Empty when they gave no reason.</summary>
+    public string? Reason { get; init; }
+
     /// <summary>When the cancel takes effect, in UTC. Empty when it is not set.</summary>
     public DateTimeOffset? EffectiveAt { get; init; }
 }

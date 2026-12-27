@@ -15,6 +15,8 @@ using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Infrastructure.Integrations;
+using NomNomzBot.Infrastructure.Music;
+using NomNomzBot.Infrastructure.Notifications;
 using NomNomzBot.Infrastructure.Tests.Identity;
 
 namespace NomNomzBot.Infrastructure.Tests.Integrations;
@@ -28,11 +30,40 @@ public sealed class ChannelSpotifyCredentialsServiceTests
 {
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-0000000000a1");
 
-    private static ChannelSpotifyCredentialsService Build(bool platformAppConfigured)
+    private static ChannelSpotifyCredentialsService Build(
+        bool platformAppConfigured,
+        ISpotifyRateLimitCooldowns? cooldowns = null
+    )
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
         ITokenProtector protector = AuthTestBuilder.RealTokenProtector(db, out _);
-        return new(db, protector, new FakePlatformCredentials(platformAppConfigured));
+        return new(
+            db,
+            protector,
+            new FakePlatformCredentials(platformAppConfigured),
+            cooldowns ?? NewCooldowns()
+        );
+    }
+
+    private static SpotifyRateLimitCooldowns NewCooldowns() =>
+        new(new NullActionRequiredChangeNotifier());
+
+    [Fact]
+    public async Task Only_a_new_client_id_ends_the_pause_spotify_put_on_the_old_app()
+    {
+        SpotifyRateLimitCooldowns cooldowns = NewCooldowns();
+        ChannelSpotifyCredentialsService service = Build(platformAppConfigured: false, cooldowns);
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        await service.SetAsync(Channel, new("old-id", "my-secret"));
+        cooldowns.CoolUntil(Channel, now, now.AddHours(6));
+
+        await service.SetAsync(Channel, new("old-id", "new-secret"));
+        bool sameAppStillPaused = cooldowns.TryGetCoolingUntil(Channel, now, out _);
+        await service.SetAsync(Channel, new("new-id", "new-secret"));
+        bool newAppStillPaused = cooldowns.TryGetCoolingUntil(Channel, now, out _);
+
+        sameAppStillPaused.Should().BeTrue();
+        newAppStillPaused.Should().BeFalse();
     }
 
     [Fact]

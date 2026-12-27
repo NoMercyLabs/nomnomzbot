@@ -317,6 +317,18 @@ describe('Billing page: plan', () => {
     expect(document.body.querySelector('[data-action="cancel"]')).toBeNull();
   });
 
+  it('a gifted plan names the gift and its end date', async () => {
+    subscription = subscriptionOf('plus', 'Plus', {
+      isInviteOnlyGrant: true,
+      isGift: true,
+      giftEndsAt: '2026-12-31T00:00:00Z',
+    });
+
+    await open();
+
+    expect(find('[data-plan="gift"]').textContent).toContain('Dec 31, 2026');
+  });
+
   it('Manage payment opens the payment page the server names', async () => {
     const assign = vi.fn<(url: string) => void>();
 

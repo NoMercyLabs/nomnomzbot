@@ -528,7 +528,7 @@ public class SystemController : BaseController
     // Setup is "complete" ONLY once explicitly finalized via POST setup/complete (the wizard's finish step,
     // driven by SetupController.finish() on the frontend). It must NOT be inferred from "Twitch decided + a
     // bot exists" — both facts can be true while the operator is still mid-wizard on the optional steps
-    // (Spotify/Discord/YouTube), and inferring completion from them slams the bootstrap window shut while
+    // (Discord/YouTube), and inferring completion from them slams the bootstrap window shut while
     // the wizard is still asking for things (the owner-facing 403 this guards against). After the explicit
     // flag is set, credential overwrites require a platform admin — closing the standing hosted-mode hole
     // where anyone could repoint the platform's app.

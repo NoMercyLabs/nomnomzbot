@@ -15,6 +15,7 @@ using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Integrations.Services;
+using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Platform.Configuration;
 using ConfigEntity = NomNomzBot.Domain.Platform.Entities.Configuration;
 
@@ -29,7 +30,8 @@ namespace NomNomzBot.Infrastructure.Integrations;
 public sealed class ChannelSpotifyCredentialsService(
     IApplicationDbContext db,
     ITokenProtector protector,
-    ISystemCredentialsProvider systemCredentials
+    ISystemCredentialsProvider systemCredentials,
+    ISpotifyRateLimitCooldowns cooldowns
 ) : IChannelSpotifyCredentialsService
 {
     private const string Provider = "spotify";
@@ -77,7 +79,9 @@ public sealed class ChannelSpotifyCredentialsService(
             idRow = new() { BroadcasterId = channelId, Key = ClientIdKey };
             db.Configurations.Add(idRow);
         }
-        idRow.Value = request.ClientId.Trim();
+        string clientId = request.ClientId.Trim();
+        bool otherApp = idRow.Value != clientId;
+        idRow.Value = clientId;
 
         ConfigEntity? secretRow = rows.FirstOrDefault(r => r.Key == ClientSecretKey);
         if (secretRow is null)
@@ -92,6 +96,9 @@ public sealed class ChannelSpotifyCredentialsService(
         );
 
         await db.SaveChangesAsync(cancellationToken);
+        if (otherApp)
+            await cooldowns.ClearAsync(channelId, cancellationToken);
+
         return Result.Success(
             new ChannelSpotifyCredentialsDto(
                 idRow.Value,

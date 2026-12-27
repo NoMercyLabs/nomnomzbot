@@ -116,6 +116,17 @@ const dates = computed(() => {
   );
 });
 
+const giftLine = computed(() => {
+  const endsAt = plan.value?.giftEndsAt;
+
+  if (!endsAt)
+    return t('dashboard.settings.billing.plan.giftNoEnd');
+
+  const date = d(new Date(endsAt), { dateStyle: 'medium' });
+
+  return t('dashboard.settings.billing.plan.giftUntil', { date });
+});
+
 const manageable = computed(
   () => can('billing:manage') && plan.value !== undefined && !plan.value.isInviteOnlyGrant,
 );
@@ -198,7 +209,14 @@ async function confirmCancel(): Promise<void> {
           <dd data-plan="priority-support" class="font-medium">{{ yesNo(plan.prioritySupport) }}</dd>
         </div>
       </dl>
-      <p v-if="plan.isInviteOnlyGrant" data-plan="invite-grant" class="text-sm text-muted-foreground">
+      <p v-if="plan.isGift" data-plan="gift" class="text-sm text-muted-foreground">
+        {{ giftLine }}
+      </p>
+      <p
+        v-if="plan.isInviteOnlyGrant && !plan.isGift"
+        data-plan="invite-grant"
+        class="text-sm text-muted-foreground"
+      >
         {{ $t('dashboard.settings.billing.plan.inviteGrant') }}
       </p>
       <p v-else-if="plan.cancelAtPeriodEnd" data-plan="pending-cancel" class="text-sm text-muted-foreground">

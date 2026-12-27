@@ -106,3 +106,16 @@ export function botOriginOf(steps: Pick<SetupStep, 'instructions'>[]): string | 
 
   return address && new URL(address.value).origin;
 }
+
+// Spotify refuses a redirect address on localhost, and takes the loopback address in its place.
+export function redirectOriginOf(provider: string, origin: string | undefined): string | undefined {
+  if (provider !== 'spotify' || !origin)
+    return origin;
+
+  const address = new URL(origin);
+
+  if (address.hostname === 'localhost')
+    address.hostname = '127.0.0.1';
+
+  return address.origin;
+}

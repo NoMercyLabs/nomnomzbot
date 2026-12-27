@@ -47,8 +47,9 @@ public interface IStripeGateway
 
     /// <summary>
     /// Switches the live Stripe subscription's price (the self-serve tier change, §3.1):
-    /// <paramref name="prorate"/> true bills the difference immediately (<c>create_prorations</c>); false
-    /// switches without proration — the new price simply applies from the next renewal invoice.
+    /// <paramref name="prorate"/> true puts the prorated difference on the next invoice
+    /// (<c>create_prorations</c>); false switches without proration, so only the new price applies from the
+    /// next renewal invoice. The plan changes now either way.
     /// </summary>
     Task<Result> ChangeSubscriptionPriceAsync(
         string stripeSubscriptionId,

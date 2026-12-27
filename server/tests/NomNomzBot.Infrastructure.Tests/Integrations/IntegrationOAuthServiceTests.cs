@@ -260,6 +260,32 @@ public sealed class IntegrationOAuthServiceTests
     }
 
     [Fact]
+    public async Task StartConnect_SpotifyOnLocalhost_RedirectsToTheLoopbackAddress()
+    {
+        (IntegrationOAuthService service, AuthDbContext db, _, _) = Build(new());
+        await SeedChannelSpotifyCredentialsAsync(
+            db,
+            AuthTestBuilder.RealTokenProtector(db, out _),
+            Tenant,
+            "spotify-client",
+            "spotify-secret"
+        );
+
+        Result<OAuthStartDto> start = await service.StartConnectAsync(
+            Tenant,
+            AuthEnums.IntegrationProvider.Spotify,
+            "spotify.playback",
+            null,
+            Actor,
+            publicOrigin: "http://localhost:5080"
+        );
+
+        Uri.UnescapeDataString(start.Value.AuthorizeUrl)
+            .Should()
+            .Contain("redirect_uri=http://127.0.0.1:5080/api/v1/integrations/spotify/callback");
+    }
+
+    [Fact]
     public async Task StartConnect_UnknownScopeSet_Fails()
     {
         (IntegrationOAuthService service, _, _, _) = Build(new());

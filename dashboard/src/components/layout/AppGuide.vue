@@ -17,7 +17,7 @@ import ArrowUpRight from '~icons/nnz/arrow-up-right';
 import ChevronDown from '~icons/nnz/chevron-down';
 
 import { setupWizardQuery } from '@/api/setup';
-import { appGuideOf, botOriginOf } from '@/components/layout/appGuides';
+import { appGuideOf, botOriginOf, redirectOriginOf } from '@/components/layout/appGuides';
 import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
@@ -36,7 +36,7 @@ const steps = computed(() => appGuideOf(props.provider, props.admin));
 const wizard = useQuery(setupWizardQuery);
 // A setup step names the address its provider accepts: on plain http Twitch takes only localhost, so the
 // Twitch step's address is not the one for the other providers.
-const origin = computed(() => {
+const botOrigin = computed(() => {
   const all = wizard.data.value?.steps ?? [];
   const ownKey = props.provider === 'twitch'
     ? 'twitch_app'
@@ -46,6 +46,7 @@ const origin = computed(() => {
 
   return botOriginOf(own) ?? botOriginOf(others) ?? botOriginOf(all);
 });
+const origin = computed(() => redirectOriginOf(props.provider, botOrigin.value));
 </script>
 
 <template>

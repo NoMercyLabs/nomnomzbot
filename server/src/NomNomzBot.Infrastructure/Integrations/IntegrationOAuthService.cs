@@ -535,12 +535,26 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
 
     private static string RedirectUriFor(string publicOrigin, OAuthProviderDescriptor descriptor)
     {
-        string root = $"{publicOrigin.TrimEnd('/')}/api/v1";
+        string root = $"{RedirectOriginFor(publicOrigin, descriptor.Provider)}/api/v1";
         return descriptor.ReturnsToSignIn switch
         {
             true => $"{root}/auth/{descriptor.CredentialsProvider ?? descriptor.Provider}/callback",
             false => $"{root}/integrations/{descriptor.Provider}/callback",
         };
+    }
+
+    // Spotify refuses a redirect address on localhost, and takes the loopback address in its place.
+    private static string RedirectOriginFor(string publicOrigin, string provider)
+    {
+        string origin = publicOrigin.TrimEnd('/');
+        if (
+            provider != AuthEnums.IntegrationProvider.Spotify
+            || !Uri.TryCreate(origin, UriKind.Absolute, out Uri? address)
+            || address.Host != "localhost"
+        )
+            return origin;
+
+        return new UriBuilder(address) { Host = "127.0.0.1" }.Uri.AbsoluteUri.TrimEnd('/');
     }
 
     /// <summary>Substitutes a shop-scoped endpoint template's <c>{shop}</c> with the sanitized shop name.</summary>
