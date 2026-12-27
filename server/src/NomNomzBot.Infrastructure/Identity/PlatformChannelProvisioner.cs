@@ -13,8 +13,8 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Entities;
-using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.Platform.Deployment;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -25,8 +25,10 @@ namespace NomNomzBot.Infrastructure.Identity;
 /// (provisioning runs outside any resolved-tenant scope), and the new tenant inherits the owner's primary
 /// channel profile so it does not silently default to a different deployment mode / tier.
 /// </summary>
-public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
-    : IPlatformChannelProvisioner
+public sealed class PlatformChannelProvisioner(
+    IApplicationDbContext db,
+    DeploymentContext deployment
+) : IPlatformChannelProvisioner
 {
     // Channel.Name is a login-style slug capped at 25 (schema A.2); a longer platform title is truncated to fit.
     private const int MaxNameLength = 25;
@@ -64,7 +66,9 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
             Name = name,
             NameNormalized = name.ToLowerInvariant(),
             IsOnboarded = true,
-            DeploymentMode = profile?.DeploymentMode ?? AuthEnums.DeploymentMode.Saas,
+            DeploymentMode =
+                profile?.DeploymentMode
+                ?? await db.ModeForNewChannelAsync(deployment.Mode, cancellationToken),
             BillingTierKey = profile?.BillingTierKey ?? "free",
             // The bot is out of all the streamer's platforms or of none.
             Enabled = profile?.Enabled ?? true,

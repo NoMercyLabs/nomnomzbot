@@ -21,6 +21,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -256,7 +257,8 @@ public sealed class OwnerSignInOnboardsChannelTests
             Substitute.For<IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
             Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
-            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>()
+            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>(),
+            new(DeploymentMode.Saas)
         );
 
     /// <summary>Runs one real BotLifecycleService sweep over the database and returns the channels it subscribed.</summary>

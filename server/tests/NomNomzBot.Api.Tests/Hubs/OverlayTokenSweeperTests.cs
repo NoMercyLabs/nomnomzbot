@@ -28,6 +28,7 @@ using NomNomzBot.Application.Platform.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Entities;
@@ -110,7 +111,8 @@ public sealed class OverlayTokenSweeperTests
                 Substitute.For<IBotModeratorStatusService>(),
                 Substitute.For<ISupportContactService>(),
                 Substitute.For<IDeletedChannelAccessService>(),
-                Substitute.For<IDeletedChannelPlanService>()
+                Substitute.For<IDeletedChannelPlanService>(),
+                new(DeploymentMode.Saas)
             );
         }
 

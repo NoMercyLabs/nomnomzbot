@@ -69,7 +69,8 @@ public sealed class PlatformAdminServiceTests
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
             Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
-            plans
+            plans,
+            new(mode)
         );
         // AuthDbContext maps a focused subset of the full model (S004d), so this harness never exercises
         // ChannelDeletePreviewService's real counting pass (proved exhaustively elsewhere, against its own
