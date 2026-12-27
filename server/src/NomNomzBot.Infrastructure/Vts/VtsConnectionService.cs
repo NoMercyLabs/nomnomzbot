@@ -18,7 +18,6 @@ using NomNomzBot.Application.Vts.Services;
 using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Infrastructure.Obs.Transport;
 using NomNomzBot.Infrastructure.Platform.Deployment;
-using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Vts.Transport;
 
 namespace NomNomzBot.Infrastructure.Vts;
@@ -37,7 +36,6 @@ public class VtsConnectionService : IVtsConnectionService
 
     private readonly IApplicationDbContext _db;
     private readonly ITokenProtector _tokenProtector;
-    private readonly TimeProvider _clock;
     private readonly DeploymentContext _deployment;
     private readonly DirectVtsTransport? _transport;
     private readonly IVtsTransport? _link;
@@ -45,7 +43,6 @@ public class VtsConnectionService : IVtsConnectionService
     public VtsConnectionService(
         IApplicationDbContext db,
         ITokenProtector tokenProtector,
-        TimeProvider clock,
         DeploymentContext deployment,
         DirectVtsTransport? transport = null,
         IVtsTransport? link = null
@@ -53,7 +50,6 @@ public class VtsConnectionService : IVtsConnectionService
     {
         _db = db;
         _tokenProtector = tokenProtector;
-        _clock = clock;
         _deployment = deployment;
         _transport = transport;
         _link = link;
@@ -132,7 +128,6 @@ public class VtsConnectionService : IVtsConnectionService
             connection.IsEnabled = false;
             connection.PluginTokenCipher = null;
             connection.Status = VtsConnectionDefaults.Status;
-            BridgeTokenSeal.Clear(connection);
             await _db.SaveChangesAsync(ct);
         }
 
@@ -142,20 +137,6 @@ public class VtsConnectionService : IVtsConnectionService
 
     private Task CloseSessionAsync(Guid broadcasterId, CancellationToken ct) =>
         _transport?.CloseAsync(broadcasterId, ct) ?? Task.CompletedTask;
-
-    public async Task<Result<VtsConnectionDto>> RotateBridgeTokenAsync(
-        Guid broadcasterId,
-        CancellationToken ct = default
-    )
-    {
-        VtsConnection? connection = await FindAsync(broadcasterId, ct);
-        if (connection is null)
-            return Errors.NotFound<VtsConnectionDto>("VTS connection", broadcasterId.ToString());
-
-        BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
-        await _db.SaveChangesAsync(ct);
-        return Result.Success(ToDto(connection));
-    }
 
     public async Task<string?> GetPluginTokenForTransportAsync(
         Guid broadcasterId,
@@ -209,7 +190,6 @@ public class VtsConnectionService : IVtsConnectionService
             c.Mode,
             c.Endpoint,
             HasPluginToken: c.PluginTokenCipher is not null,
-            HasBridgeToken: c.BridgeTokenHash is not null,
             c.EventSubscriptionsMask,
             c.IsEnabled,
             c.Status,

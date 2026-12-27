@@ -567,7 +567,6 @@ export const apiOperations = {
   'vts connection': 'vts',
   'vts inventory': 'vts',
   'vts save connection': 'vts',
-  'vts rotate bridge token': 'vts',
   'vts authorize': 'vts',
   'vts control': 'vts',
   'tts config': 'tts',

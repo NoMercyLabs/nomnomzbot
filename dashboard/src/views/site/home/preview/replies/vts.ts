@@ -34,7 +34,6 @@ const connection = {
   mode: 'direct',
   endpoint: 'ws://localhost:8001',
   hasPluginToken: true,
-  hasBridgeToken: false,
   eventSubscriptionsMask: (1 << defaultEventCount) - 1,
   isEnabled: true,
   status: 'connected',

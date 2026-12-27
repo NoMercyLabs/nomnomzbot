@@ -12,7 +12,7 @@
 namespace NomNomzBot.Domain.Platform;
 
 /// <summary>
-/// A row that carries a bridge connect token (OBS and VTS). The token is matched by its SHA-256 hash; after a
+/// A row that carries a bridge connect token (OBS).The token is matched by its SHA-256 hash; after a
 /// rotate the previous hash keeps working until <see cref="PreviousBridgeTokenExpiresAt"/>.
 /// </summary>
 public interface IBridgeTokenHolder

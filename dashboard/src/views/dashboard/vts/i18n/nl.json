@@ -51,14 +51,7 @@
         "save": "Opslaan",
         "authorize": "Goedkeuren",
         "waiting": "Wacht op goedkeuring",
-        "waitingHelp": "Klik op Allow in VTube Studio. Dit wacht tot een minuut.",
-        "rotate": "Brugsleutel vernieuwen",
-        "rotateConfirm": {
-          "title": "De brugsleutel vernieuwen?",
-          "description": "De brug krijgt een nieuwe sleutel.",
-          "old": "De oude sleutel werkt meteen niet meer.",
-          "action": "Sleutel vernieuwen"
-        }
+        "waitingHelp": "Klik op Allow in VTube Studio. Dit wacht tot een minuut."
       },
       "hotkeys": {
         "title": "Modellen en sneltoetsen",

@@ -11,7 +11,6 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Vts.Dtos;
@@ -26,17 +25,13 @@ namespace NomNomzBot.Infrastructure.Tests.Vts;
 /// Proves the P.19 custody rules (vtube-studio.md §1/§3): the plugin token is sealed on store (the
 /// column never carries plaintext, storing flips <c>Status</c> to <c>authorized</c>) and NO read
 /// path returns it — the DTO only says one exists; upserts never touch the token; only the
-/// transport-facing accessor opens it; rotate replaces the bridge credential; reads never write and
-/// surface the binding defaults.
+/// transport-facing accessor opens it; reads never write and surface the binding defaults.
 /// </summary>
 public sealed class VtsConnectionServiceTests
 {
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000fa01");
 
-    private static (VtsConnectionService Sut, VtsTestDbContext Db) Build() =>
-        Build(new FakeTimeProvider());
-
-    private static (VtsConnectionService Sut, VtsTestDbContext Db) Build(TimeProvider clock)
+    private static (VtsConnectionService Sut, VtsTestDbContext Db) Build()
     {
         VtsTestDbContext db = VtsTestDbContext.New();
         ITokenProtector protector = Substitute.For<ITokenProtector>();
@@ -62,7 +57,7 @@ public sealed class VtsConnectionServiceTests
                     false => null,
                 };
             });
-        return (new(db, protector, clock, new(DeploymentMode.SelfHostFull)), db);
+        return (new(db, protector, new(DeploymentMode.SelfHostFull)), db);
     }
 
     [Fact]
@@ -119,42 +114,5 @@ public sealed class VtsConnectionServiceTests
         row.PluginTokenCipher.Should().Be("sealed(keep-me)", "config saves never clear the grant");
         row.Endpoint.Should().Be("ws://192.168.2.50:8001");
         row.IsEnabled.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task Rotate_replaces_the_bridge_credential()
-    {
-        (VtsConnectionService sut, VtsTestDbContext db) = Build();
-        await sut.UpsertAsync(Channel, new() { Mode = "bridge", IsEnabled = true });
-
-        Result<VtsConnectionDto> first = await sut.RotateBridgeTokenAsync(Channel);
-        string hashBefore = (await db.VtsConnections.SingleAsync()).BridgeTokenHash!;
-        Result<VtsConnectionDto> second = await sut.RotateBridgeTokenAsync(Channel);
-        VtsConnection row = await db.VtsConnections.SingleAsync();
-
-        first.Value.HasBridgeToken.Should().BeTrue();
-        second.IsSuccess.Should().BeTrue(second.ErrorMessage);
-        row.BridgeTokenHash.Should().NotBe(hashBefore, "a rotate mints a new credential");
-        row.PreviousBridgeTokenHash.Should().Be(hashBefore);
-        row.BridgeToken.Should().BeNull("only the hash is kept");
-    }
-
-    [Fact]
-    public async Task Rotate_stores_the_hash_and_keeps_the_old_hash_for_15_minutes()
-    {
-        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
-        (VtsConnectionService sut, VtsTestDbContext db) = Build(clock);
-        await sut.UpsertAsync(Channel, new() { Mode = "bridge", IsEnabled = true });
-
-        await sut.RotateBridgeTokenAsync(Channel);
-        string oldHash = (await db.VtsConnections.SingleAsync()).BridgeTokenHash!;
-        await sut.RotateBridgeTokenAsync(Channel);
-
-        VtsConnection rotated = await db.VtsConnections.SingleAsync();
-        rotated.BridgeTokenHash.Should().NotBeNull().And.NotBe(oldHash);
-        rotated.PreviousBridgeTokenHash.Should().Be(oldHash);
-        rotated
-            .PreviousBridgeTokenExpiresAt.Should()
-            .Be(new DateTime(2026, 12, 21, 12, 15, 0, DateTimeKind.Utc));
     }
 }

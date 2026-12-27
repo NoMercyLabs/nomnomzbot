@@ -25,7 +25,7 @@ namespace NomNomzBot.Domain.Vts.Entities;
 /// readable through any API. <see cref="Status"/> tracks the auth/connection state machine:
 /// <c>unauthorized</c> → <c>authorized</c> → <c>connected</c> / <c>error</c>.
 /// </summary>
-public class VtsConnection : SoftDeletableEntity, ITenantScoped, IBridgeTokenHolder
+public class VtsConnection : SoftDeletableEntity, ITenantScoped
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -43,7 +43,7 @@ public class VtsConnection : SoftDeletableEntity, ITenantScoped, IBridgeTokenHol
     /// <summary>The VTS plugin auth token as a sealed envelope — never plaintext, never echoed.</summary>
     public string? PluginTokenCipher { get; set; }
 
-    /// <summary>The bridge's connect credential (shares the OBS relay); rotatable, unique platform-wide.</summary>
+    /// <summary>Unused, as are the three below: the bridge connects with the OBS token. A later migration drops them.</summary>
     [MaxLength(64)]
     public string? BridgeToken { get; set; }
 

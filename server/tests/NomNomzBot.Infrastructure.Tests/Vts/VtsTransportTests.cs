@@ -348,7 +348,6 @@ public sealed class VtsTransportTests
         VtsConnectionService connections = new(
             h.Db,
             Substitute.For<ITokenProtector>(),
-            new FakeTimeProvider(),
             new(DeploymentMode.SelfHostFull),
             h.Transport,
             h.Transport

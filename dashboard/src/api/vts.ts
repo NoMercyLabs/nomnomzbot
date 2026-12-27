@@ -107,24 +107,6 @@ export function useVtsSaveConnection(channelId: MaybeRefOrGetter<string | null>)
   });
 }
 
-// The old bridge credential stops working at once.
-export function useVtsRotateBridgeToken(channelId: MaybeRefOrGetter<string | null>) {
-  const queries = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (): Promise<void> => {
-      const { error, response } = await client.POST(
-        '/api/v{version}/channels/{channelId}/vts/connection/rotate-bridge-token',
-        { params: { path: { version, channelId: toValue(channelId) as string } } },
-      );
-
-      if (error !== undefined)
-        throw failed('vts rotate bridge token', response.status, error);
-    },
-    onSettled: () => queries.invalidateQueries({ queryKey: vtsConnectionKey(toValue(channelId)) }),
-  });
-}
-
 // Starts the one-time approval; VTube Studio shows its Allow dialog and this waits up to a minute for the click.
 export function useVtsAuthorize(channelId: MaybeRefOrGetter<string | null>) {
   const queries = useQueryClient();

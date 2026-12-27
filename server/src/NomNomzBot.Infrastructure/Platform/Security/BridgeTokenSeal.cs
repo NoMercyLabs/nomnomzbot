@@ -16,7 +16,7 @@ using NomNomzBot.Infrastructure.AutomationApi;
 namespace NomNomzBot.Infrastructure.Platform.Security;
 
 /// <summary>
-/// Mints and hashes the OBS and VTS bridge token. A rotate keeps the old hash working for
+/// Mints and hashes the OBS bridge token.A rotate keeps the old hash working for
 /// <see cref="RotationGrace"/>, so a source that still holds the old address is not cut off mid-stream.
 /// </summary>
 public static class BridgeTokenSeal

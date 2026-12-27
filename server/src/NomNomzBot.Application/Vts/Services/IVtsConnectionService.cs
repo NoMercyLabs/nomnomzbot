@@ -32,14 +32,8 @@ public interface IVtsConnectionService
         CancellationToken ct = default
     );
 
-    /// <summary>Turns VTube Studio off, forgets the plugin and bridge tokens, and closes the open session.</summary>
+    /// <summary>Turns VTube Studio off, forgets the plugin token, and closes the open session.</summary>
     Task<Result> DisconnectAsync(Guid broadcasterId, CancellationToken ct = default);
-
-    /// <summary>Mint a fresh bridge token; the old one stops authenticating immediately.</summary>
-    Task<Result<VtsConnectionDto>> RotateBridgeTokenAsync(
-        Guid broadcasterId,
-        CancellationToken ct = default
-    );
 
     /// <summary>The sealed plugin token opened for the TRANSPORT only — never for an API response.</summary>
     Task<string?> GetPluginTokenForTransportAsync(

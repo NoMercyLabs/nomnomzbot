@@ -32,12 +32,7 @@ public sealed class VtsConnectionDefaultsTests
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000fad1");
 
     private static VtsConnectionService Build(VtsTestDbContext db) =>
-        new(
-            db,
-            Substitute.For<ITokenProtector>(),
-            TimeProvider.System,
-            new(DeploymentMode.SelfHostFull)
-        );
+        new(db, Substitute.For<ITokenProtector>(), new(DeploymentMode.SelfHostFull));
 
     private static bool IsValid(UpsertVtsConnectionRequest request) =>
         Validator.TryValidateObject(request, new(request), [], validateAllProperties: true);
@@ -55,7 +50,6 @@ public sealed class VtsConnectionDefaultsTests
         dto.IsEnabled.Should().Be(VtsConnectionDefaults.IsEnabled);
         dto.Status.Should().Be(VtsConnectionDefaults.Status);
         dto.HasPluginToken.Should().BeFalse();
-        dto.HasBridgeToken.Should().BeFalse();
         (await db.VtsConnections.CountAsync()).Should().Be(0);
     }
 

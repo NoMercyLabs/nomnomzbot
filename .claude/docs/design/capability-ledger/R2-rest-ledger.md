@@ -1602,7 +1602,6 @@ Generated 2026-11-28 by `scratch-r0/rest-ledger.mjs` from `rest.json`. Id = cont
 | vts.get_connection | get | GET `channels/{channelId:guid}/vts/connection` | rbac:vts:config:read, vts:config:read |  |  |  |
 | vts.upsert_connection | do | PUT `channels/{channelId:guid}/vts/connection` | rbac:vts:config:write, vts:config:write |  |  |  |
 | vts.authorize | do | POST `channels/{channelId:guid}/vts/connection/authorize` | rbac:vts:config:write, vts:config:write |  |  |  |
-| vts.rotate_bridge_token | do | POST `channels/{channelId:guid}/vts/connection/rotate-bridge-token` | rbac:vts:config:write, vts:config:write |  |  |  |
 | vts.control | do | POST `channels/{channelId:guid}/vts/control` | rbac:vts:control, vts:control |  |  |  |
 | vts.get_inventory | get | GET `channels/{channelId:guid}/vts/inventory` | rbac:vts:config:read, vts:config:read |  |  |  |
 
