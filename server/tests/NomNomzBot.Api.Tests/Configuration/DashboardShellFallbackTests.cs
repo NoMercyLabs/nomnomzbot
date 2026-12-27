@@ -62,6 +62,7 @@ public sealed class DashboardShellFallbackTests : IAsyncLifetime
         _app.UseDashboardStaticFiles();
         _app.UseEditorStaticFiles(_editorRoot);
         _app.MapGet("/api/v1/ping", () => "pong");
+        _app.MapHomePage(Path.Combine(AppContext.BaseDirectory, "Assets", "landing", "index.html"));
         _app.MapDashboardFallback();
         await _app.StartAsync();
         _client = _app.GetTestClient();
@@ -90,7 +91,9 @@ public sealed class DashboardShellFallbackTests : IAsyncLifetime
         response.Headers.CacheControl!.ToString().Should().Be(cacheControl);
     }
 
+    // "/" is asked with no cookie at all: a signed-out visitor gets the shell, not the static landing page.
     [Theory]
+    [InlineData("/")]
     [InlineData("/app")]
     [InlineData("/app/")]
     [InlineData("/app/chat/some-deep-link")]

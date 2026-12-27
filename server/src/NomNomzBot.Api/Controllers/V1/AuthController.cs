@@ -776,12 +776,9 @@ public class AuthController : BaseController
     /// <summary>
     /// A second, valueless cookie mirroring <c>nnz_refresh_token</c>'s lifetime but scoped <c>Path=/</c> instead
     /// of <c>/api/v1/auth</c>. The refresh cookie is deliberately narrow-scoped (it's a bearer credential — no
-    /// reason to hand it to every request on the origin), but that means the browser never attaches it to a
-    /// request for <c>/</c>, so the root route's "is this visitor already signed in" check (<c>Program.cs</c>,
-    /// landing-vs-dashboard) can never see it either — every returning signed-in visitor hitting <c>/</c> looked
-    /// logged-out and got bounced to the marketing page instead of the dashboard (owner report 2026-09-10:
-    /// "session lost persistence"). This cookie carries no secret, only presence; the root route reads it purely
-    /// for routing, real authentication still runs on the HttpOnly refresh token via <c>/refresh</c>.
+    /// reason to hand it to every request on the origin), so the browser never attaches it to a request for
+    /// <c>/</c>. This cookie carries no secret, only presence. The root route serves every visitor the same page
+    /// and does not read it; real authentication runs on the HttpOnly refresh token via <c>/refresh</c>.
     /// </summary>
     private void SetSessionMarkerCookie() =>
         Response.Cookies.Append(
@@ -800,9 +797,9 @@ public class AuthController : BaseController
     /// <summary>
     /// Clears the served-web refresh cookie (and its <see cref="SetSessionMarkerCookie"/> companion) on logout.
     /// Revoking the session server-side is not enough on its own: the browser still holds the cookies and would
-    /// silently re-mint an access token via <c>/refresh</c> on the next load (or keep routing <c>/</c> to the
-    /// dashboard), so a "logout" that leaves them in place isn't one. Each delete must carry the same
-    /// <c>Path</c> the cookie was set with, or the browser keeps the original.
+    /// silently re-mint an access token via <c>/refresh</c> on the next load, so a "logout" that leaves them in
+    /// place isn't one. Each delete must carry the same <c>Path</c> the cookie was set with, or the browser
+    /// keeps the original.
     /// </summary>
     private void ClearRefreshTokenCookie()
     {
