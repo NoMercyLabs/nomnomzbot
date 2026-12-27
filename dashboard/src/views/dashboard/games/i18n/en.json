@@ -48,7 +48,8 @@
         "pick": "Pick a mini-game to edit it.",
         "age": "18+",
         "toggle": "Turn {name} on or off",
-        "editHint": "Leave a field empty for no limit.",
+        "editHint": "Leave a bet or plays field empty for no limit.",
+        "standardHint": "Leave empty for the standard value of the game.",
         "fields": {
           "minBet": "Minimum bet",
           "maxBet": "Maximum bet",

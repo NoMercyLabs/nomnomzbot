@@ -617,6 +617,48 @@ public static partial class ToneTemplateCatalog
             catalog,
             Dutch,
             key,
+            BuiltinResponseSlots.Game.CannotPay,
+            informative:
+            [
+                "Deze game kan geen winst uitbetalen op die inzet, dus er is niets ingezet.",
+            ],
+            friendly:
+            [
+                "Deze game kan nog geen winst uitbetalen op die inzet, dus je houdt je inzet!",
+            ],
+            sassy: ["Deze game kan die winst niet betalen. Hou je inzet, de bank is blut."],
+            hype: ["DEZE GAME KAN DIE WINST NIET UITBETALEN. JE HOUDT JE INZET."],
+            chill: ["deze game kan die winst niet uitbetalen, dus je houdt je inzet."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            key,
+            BuiltinResponseSlots.Game.MaxBalance,
+            informative:
+            [
+                "Met winst kom je boven het maximale saldo, dus er is niets ingezet. Probeer een kleinere inzet.",
+            ],
+            friendly:
+            [
+                "Met winst kom je boven het maximale saldo, dus je houdt je inzet — probeer een kleinere!",
+            ],
+            sassy: ["Die winst past niet in je portemonnee. Hou je inzet en probeer een kleinere."],
+            hype:
+            [
+                "JE PORTEMONNEE IS TE VOL VOOR DIE WINST. JE HOUDT JE INZET. PROBEER EEN KLEINERE.",
+            ],
+            chill:
+            [
+                "die winst past niet in je portemonnee, dus je houdt je inzet. probeer een kleinere.",
+            ]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            key,
             BuiltinResponseSlots.Game.AgeConsentRequired,
             informative: ["Voor deze game moet je bevestigen dat je 18 jaar of ouder bent."],
             friendly:

@@ -161,7 +161,8 @@ public sealed class EconomyConfigDefaultsTests
             Substitute.For<IAgeConsentService>(),
             Substitute.For<IGameRandomizer>(),
             new RecordingEventBus(),
-            new FakeTimeProvider(Now)
+            new FakeTimeProvider(Now),
+            Games.ShippedLiveGames.Catalog()
         );
 
         await sut.UpsertGameAsync(

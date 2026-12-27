@@ -381,7 +381,15 @@ public sealed class LiveGameEngineTests
         IAgeConsentService age = Substitute.For<IAgeConsentService>();
         age.HasGrantedAsync(Channel, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success(true));
-        GameService gameService = new(db, accounts, age, new FixedRandomizer(), bus, clock);
+        GameService gameService = new(
+            db,
+            accounts,
+            age,
+            new FixedRandomizer(),
+            bus,
+            clock,
+            ShippedLiveGames.Catalog()
+        );
 
         RecordingNotifier overlay = new();
         LiveGameSessionRegistry registry = new();

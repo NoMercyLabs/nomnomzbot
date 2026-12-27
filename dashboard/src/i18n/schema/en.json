@@ -158,6 +158,10 @@
           "description": "The bet is below the minimum or above the maximum.",
           "label": "Bet out of range"
         },
+        "cannotpay": {
+          "description": "The game has no win chance or payout, so no bet was taken.",
+          "label": "Cannot pay out"
+        },
         "currencydisabled": {
           "description": "The channel currency is turned off.",
           "label": "No currency"
@@ -169,6 +173,10 @@
         "lost": {
           "description": "The player loses the game.",
           "label": "You lost"
+        },
+        "maxbalance": {
+          "description": "A win would pass the maximum balance, so no bet was taken.",
+          "label": "Balance too high"
         },
         "notallowed": {
           "description": "The player's role is too low for this game.",
@@ -226,6 +234,10 @@
           "description": "The bet is below the minimum or above the maximum.",
           "label": "Bet out of range"
         },
+        "cannotpay": {
+          "description": "The game has no win chance or payout, so no bet was taken.",
+          "label": "Cannot pay out"
+        },
         "currencydisabled": {
           "description": "The channel currency is turned off.",
           "label": "No currency"
@@ -237,6 +249,10 @@
         "lost": {
           "description": "The player loses the game.",
           "label": "You lost"
+        },
+        "maxbalance": {
+          "description": "A win would pass the maximum balance, so no bet was taken.",
+          "label": "Balance too high"
         },
         "notallowed": {
           "description": "The player's role is too low for this game.",
@@ -938,6 +954,10 @@
           "description": "The bet is below the minimum or above the maximum.",
           "label": "Bet out of range"
         },
+        "cannotpay": {
+          "description": "The game has no win chance or payout, so no bet was taken.",
+          "label": "Cannot pay out"
+        },
         "currencydisabled": {
           "description": "The channel currency is turned off.",
           "label": "No currency"
@@ -949,6 +969,10 @@
         "lost": {
           "description": "The player loses the game.",
           "label": "You lost"
+        },
+        "maxbalance": {
+          "description": "A win would pass the maximum balance, so no bet was taken.",
+          "label": "Balance too high"
         },
         "notallowed": {
           "description": "The player's role is too low for this game.",

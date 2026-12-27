@@ -590,6 +590,36 @@ public static partial class ToneTemplateCatalog
         Add(
             catalog,
             key,
+            BuiltinResponseSlots.Game.CannotPay,
+            variables: [],
+            informative: ["This game cannot pay out a win on that bet, so no bet was taken."],
+            friendly: ["This game can't pay out a win on that bet yet, so you keep your bet!"],
+            sassy: ["This game can't pay a win on that bet. Keep your bet, the house is broke."],
+            hype: ["THIS GAME CAN'T PAY A WIN ON THAT BET. YOU KEEP YOUR BET."],
+            chill: ["this game can't pay a win on that bet, so you keep it."]
+        );
+
+        Add(
+            catalog,
+            key,
+            BuiltinResponseSlots.Game.MaxBalance,
+            variables: [],
+            informative:
+            [
+                "A win would put you over the maximum balance, so no bet was taken. Try a smaller bet.",
+            ],
+            friendly:
+            [
+                "A win would put you over the maximum balance, so you keep your bet — try a smaller one!",
+            ],
+            sassy: ["Your wallet can't hold that win. Keep your bet and try a smaller one."],
+            hype: ["YOUR WALLET IS TOO FULL FOR THAT WIN. YOU KEEP YOUR BET. TRY A SMALLER ONE."],
+            chill: ["your wallet can't hold that win, so you keep your bet. try a smaller one."]
+        );
+
+        Add(
+            catalog,
+            key,
             BuiltinResponseSlots.Game.AgeConsentRequired,
             variables: [],
             informative: ["This game requires confirming you are 18 or older."],

@@ -104,7 +104,7 @@ public sealed class RemovedLiveGamesTests
         listed
             .Value.Select(g => g.GameType)
             .Should()
-            .BeEquivalentTo(["coinflip", "dice", "slots", "duel", "drop_game", "raffle"]);
+            .BeEquivalentTo(["coinflip", "dice", "slots", "drop_game", "raffle"]);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class RemovedLiveGamesTests
             .Select(g => g.GameType)
             .ToList()
             .Should()
-            .BeEquivalentTo(["coinflip", "dice", "slots", "duel", "drop_game", "raffle"]);
+            .BeEquivalentTo(["coinflip", "dice", "slots", "drop_game", "raffle"]);
     }
 
     private static GameService NewGameService(EventStoreTestDbContext db)
@@ -141,7 +141,8 @@ public sealed class RemovedLiveGamesTests
             Substitute.For<IAgeConsentService>(),
             Substitute.For<IGameRandomizer>(),
             bus,
-            clock
+            clock,
+            ShippedLiveGames.Catalog()
         );
     }
 }

@@ -299,6 +299,25 @@ describe('GamesView', () => {
     expect(call?.body).not.toHaveProperty('id');
   });
 
+  it('says "standard value" under win chance and payout only, never "no limit"', async () => {
+    await open(miniGames);
+
+    button('[data-game-name="coinflip"]').click();
+    await flushPromises();
+
+    const hints = [...document.querySelectorAll('[data-game-standard]')];
+
+    expect(hints.map((hint) => hint.getAttribute('data-game-standard'))).toEqual([
+      'winChancePercent',
+      'payoutMultiplier',
+    ]);
+
+    expect(hints.map((hint) => hint.textContent?.trim())).toEqual([
+      'Leave empty for the standard value of the game.',
+      'Leave empty for the standard value of the game.',
+    ]);
+  });
+
   it('saves the edited limits as numbers and sends null for an emptied field', async () => {
     await open(miniGames);
 

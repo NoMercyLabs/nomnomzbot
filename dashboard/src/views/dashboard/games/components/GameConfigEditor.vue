@@ -18,7 +18,7 @@ import { gameStandings } from '@/api/vocabulary';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import ResourceEditor from '@/components/layout/ResourceEditor.vue';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -31,7 +31,13 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
 
-import { configOf, formOfConfig, limitFields, type GameConfigForm } from '../gameConfigForm';
+import {
+  configOf,
+  formOfConfig,
+  hasStandardValue,
+  limitFields,
+  type GameConfigForm,
+} from '../gameConfigForm';
 
 const props = defineProps<{ config: GameConfig; name: string }>();
 
@@ -88,6 +94,9 @@ async function flip(enabled: boolean): Promise<void> {
           min="0"
           step="any"
         />
+        <FieldDescription v-if="hasStandardValue(field)" :data-game-standard="field">
+          {{ $t('dashboard.games.configs.standardHint') }}
+        </FieldDescription>
       </Field>
       <Field>
         <FieldLabel for="game-cooldownSeconds">

@@ -308,6 +308,7 @@ public abstract class BaseController : ControllerBase
             or "ACCOUNT_FROZEN"
             or "CURRENCY_DISABLED"
             or "MAX_BALANCE_EXCEEDED"
+            or "GAME_CANNOT_PAY"
             or "OUT_OF_STOCK"
             or "ON_COOLDOWN"
             or "PER_STREAM_LIMIT"

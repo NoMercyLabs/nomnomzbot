@@ -47,7 +47,8 @@ public interface IGameService
     /// <summary>
     /// Settles one play: loads the config (<c>GAMBLING_DISABLED</c> if disabled); when (and only when)
     /// <c>Requires18Plus</c>, verifies the 18+ gate (<c>AGE_CONSENT_REQUIRED</c>); checks the permission floor,
-    /// bet range (<c>BET_OUT_OF_RANGE</c>), and cooldown (<c>ON_COOLDOWN</c>); debits the bet
+    /// bet range (<c>BET_OUT_OF_RANGE</c>), that a win can be paid (<c>GAME_CANNOT_PAY</c> for a live game or a
+    /// game without odds, <c>MAX_BALANCE_EXCEEDED</c> for a full wallet), and cooldown (<c>ON_COOLDOWN</c>); debits the bet
     /// (<c>INSUFFICIENT_FUNDS</c> bubbles), rolls the outcome with a CSPRNG, credits any payout, records the
     /// play, and publishes the event.
     /// </summary>

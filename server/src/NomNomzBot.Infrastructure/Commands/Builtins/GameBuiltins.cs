@@ -47,6 +47,8 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
         ["AGE_CONSENT_REQUIRED"] = BuiltinResponseSlots.Game.AgeConsentRequired,
         ["FORBIDDEN"] = BuiltinResponseSlots.Game.NotAllowed,
         ["BET_OUT_OF_RANGE"] = BuiltinResponseSlots.Game.BetOutOfRange,
+        ["GAME_CANNOT_PAY"] = BuiltinResponseSlots.Game.CannotPay,
+        ["MAX_BALANCE_EXCEEDED"] = BuiltinResponseSlots.Game.MaxBalance,
         ["ON_COOLDOWN"] = BuiltinResponseSlots.Game.OnCooldown,
         ["PER_STREAM_LIMIT"] = BuiltinResponseSlots.Game.StreamLimit,
         ["INSUFFICIENT_FUNDS"] = BuiltinResponseSlots.Game.InsufficientFunds,

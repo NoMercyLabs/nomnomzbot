@@ -16,6 +16,7 @@ using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.Economy.Pipeline;
+using NomNomzBot.Infrastructure.Tests.Games;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.PickerSources;
@@ -64,7 +65,7 @@ public sealed class EconomyPickerProviderTests
     {
         Assert.Equal(
             PipelineActionFieldKind.GameType,
-            new GameTypeOptionProvider(Substitute.For<IGameService>()).Kind
+            GameTypes(Substitute.For<IGameService>()).Kind
         );
         Assert.Equal(
             PipelineActionFieldKind.SavingsJar,
@@ -73,6 +74,29 @@ public sealed class EconomyPickerProviderTests
     }
 
     // ── game type ────────────────────────────────────────────────────────────
+
+    private static GameTypeOptionProvider GameTypes(IGameService games) =>
+        new(games, ShippedLiveGames.Catalog());
+
+    [Fact]
+    public async Task Game_type_leaves_out_the_live_games_because_they_take_no_direct_bet()
+    {
+        IGameService games = Substitute.For<IGameService>();
+        games
+            .ListGamesAsync(Broadcaster, Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success<IReadOnlyList<GameConfigDto>>([
+                    Game("coinflip", "gambling", true),
+                    Game("drop_game", "minigame", true),
+                    Game("raffle", "gambling", true),
+                ])
+            );
+
+        Result<PipelineOptionListResult> result = await GameTypes(games)
+            .GetOptionsAsync(Broadcaster, PickerAsk.Of());
+
+        Assert.Equal(["coinflip"], PickerAsk.Values(result));
+    }
 
     [Fact]
     public async Task Game_type_lists_the_channels_games_with_the_type_saved_and_the_category_shown()
@@ -87,9 +111,8 @@ public sealed class EconomyPickerProviderTests
                 ])
             );
 
-        Result<PipelineOptionListResult> result = await new GameTypeOptionProvider(
-            games
-        ).GetOptionsAsync(Broadcaster, PickerAsk.Of());
+        Result<PipelineOptionListResult> result = await GameTypes(games)
+            .GetOptionsAsync(Broadcaster, PickerAsk.Of());
 
         Assert.Equal(["duel", "slots"], PickerAsk.Values(result));
         Assert.Equal("social, disabled", result.Value.Items[0].SecondaryText);
@@ -109,7 +132,7 @@ public sealed class EconomyPickerProviderTests
                     Game("duel", "social", true),
                 ])
             );
-        GameTypeOptionProvider provider = new(games);
+        GameTypeOptionProvider provider = GameTypes(games);
 
         Result<PipelineOptionListResult> searched = await provider.GetOptionsAsync(
             Broadcaster,
@@ -139,7 +162,7 @@ public sealed class EconomyPickerProviderTests
             .Returns(Result.Failure<IReadOnlyList<GameConfigDto>>("Games are offline.", "OFFLINE"));
 
         PickerAsk.AssertUnavailable(
-            await new GameTypeOptionProvider(games).GetOptionsAsync(Broadcaster, PickerAsk.Of()),
+            await GameTypes(games).GetOptionsAsync(Broadcaster, PickerAsk.Of()),
             "Games are offline."
         );
     }
@@ -158,9 +181,8 @@ public sealed class EconomyPickerProviderTests
             .ListGamesAsync(Broadcaster, Arg.Any<CancellationToken>())
             .Returns(Result.Success<IReadOnlyList<GameConfigDto>>([Game("mine", "x", true)]));
 
-        Result<PipelineOptionListResult> result = await new GameTypeOptionProvider(
-            games
-        ).GetOptionsAsync(Broadcaster, PickerAsk.Of());
+        Result<PipelineOptionListResult> result = await GameTypes(games)
+            .GetOptionsAsync(Broadcaster, PickerAsk.Of());
 
         Assert.Equal(["mine"], PickerAsk.Values(result));
     }
