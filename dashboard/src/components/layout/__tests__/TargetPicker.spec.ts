@@ -20,6 +20,14 @@ import type { PickedTarget } from '@/lib/bindingTarget';
 
 const created = vi.hoisted(() => vi.fn<(name: string) => Promise<unknown>>());
 
+type PipelineRow = { id: string; name: string };
+
+const welcome = { id: 'p-1', name: 'Welcome flow' } as const satisfies PipelineRow;
+const pipelineList = {
+  data: ref<PipelineRow[] | undefined>([welcome]),
+  isError: ref(false),
+};
+
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: ref('chan-1') }),
 }));
@@ -77,9 +85,7 @@ vi.mock('@/api/pipelines', () => ({
       ],
     }),
   }),
-  usePipelines: () => ({
-    data: ref([{ id: 'p-1', name: 'Welcome flow' }]),
-  }),
+  usePipelines: () => pipelineList,
   usePipeline: () => ({ data: ref(undefined) }),
   useSavePipeline: () => ({ isPending: ref(false), mutateAsync: vi.fn<() => Promise<unknown>>() }),
   useCreatePipeline: () => ({
@@ -90,6 +96,8 @@ vi.mock('@/api/pipelines', () => ({
 
 beforeEach(() => {
   created.mockReset();
+  pipelineList.data.value = [welcome];
+  pipelineList.isError.value = false;
   Element.prototype.hasPointerCapture = (): boolean => false;
   Element.prototype.releasePointerCapture = (): void => undefined;
   Element.prototype.scrollIntoView = (): void => undefined;
@@ -287,6 +295,29 @@ describe('the target picker', () => {
 
     expect(created).toHaveBeenCalledWith({ name: '!hello' });
     expect(emitted(wrapper)).toEqual({ kind: 'pipeline', id: 'p-new' });
+  });
+
+  it('says why a new pipeline was refused and binds nothing', async () => {
+    created.mockRejectedValue(new Error('A pipeline with this name already exists.'));
+    const wrapper: VueWrapper = mountPicker({ createName: '!hello' });
+
+    await openList(wrapper);
+    await choose('Create a new pipeline');
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('A pipeline with this name already exists.');
+    expect(wrapper.emitted('update:target')).toBeUndefined();
+  });
+
+  it('says it is loading, never the id, until the list with the name is in', async () => {
+    pipelineList.data.value = undefined;
+    const wrapper: VueWrapper = mountPicker({ target: { kind: 'pipeline', id: 'p-1' } });
+
+    expect(wrapper.find('[role="combobox"]').text()).toBe('Loading…');
+
+    pipelineList.data.value = [welcome];
+    await flushPromises();
+
+    expect(wrapper.find('[role="combobox"]').text()).toBe('Welcome flow');
   });
 
   it('emits null when "nothing" is chosen on a clearable picker', async () => {

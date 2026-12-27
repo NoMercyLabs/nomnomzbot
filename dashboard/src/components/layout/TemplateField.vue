@@ -25,8 +25,6 @@ import { useI18n } from 'vue-i18n';
 import AlertTriangle from '~icons/nnz/alert-triangle';
 
 import { useTemplateHelpers, type TemplateContext, type TemplateHelper } from '@/api/templates';
-import { usePickLists } from '@/api/pickLists';
-import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { merge } from '@/lib/array';
 import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { Button } from '@/components/ui/button';
@@ -36,6 +34,7 @@ import { Textarea } from '@/components/ui/textarea';
 
 import HelperPanel from './HelperPanel.vue';
 import { useHelperText } from './useHelperText';
+import { usePickListHelpers } from './usePickListHelpers';
 import {
   braced,
   filterHelpers,
@@ -81,7 +80,6 @@ const text = defineModel<string>({ default: '' });
 const { t } = useI18n();
 const { describe } = useHelperText();
 const generatedId = useId();
-const { channelId } = useCurrentChannel();
 const id = computed<string>(() => props.id ?? generatedId);
 const panelOpen = ref(false);
 const panelTarget = { insert: (insertion: string): Promise<void> => insert(insertion) };
@@ -113,19 +111,7 @@ const variableHelpers = computed<TemplateHelper[]>(() =>
         descriptionKey: '',
         sample: '',
       })));
-// The channel's pick lists by name, so {list.pick.<name>} completes like the code editor does.
-const pickHelper = computed<TemplateHelper | undefined>(() =>
-  known.value.find((helper) => helper.key === 'list.pick.<name>'));
-const pickLists = usePickLists(channelId, '', 100, { key: 'name', direction: 'asc' });
-const listHelpers = computed<TemplateHelper[]>(() => {
-  const template = pickHelper.value;
-
-  if (template === undefined)
-    return [];
-
-  return (pickLists.data.value?.lists ?? []).map((list) =>
-    ({ ...template, key: `list.pick.${list.name}` }));
-});
+const listHelpers = usePickListHelpers(known);
 const suggestions = computed(() =>
   merge(known.value, listHelpers.value, variableHelpers.value));
 const matches = computed(() =>

@@ -51,6 +51,15 @@ vi.mock('@/api/templates', () => ({
   useTemplateHelpers: () => ({ data: ref(rows) }),
 }));
 
+// The panel also lists the channel's pick lists; TemplateField.spec.ts covers those.
+vi.mock('@/api/pickLists', () => ({
+  useAllPickLists: () => ({ data: ref([]) }),
+}));
+
+vi.mock('@/composables/useCurrentChannel', () => ({
+  useCurrentChannel: () => ({ channelId: ref('chan-1') }),
+}));
+
 let mounted: VueWrapper | null = null;
 
 function panel(insert: (text: string) => void = () => undefined): VueWrapper {

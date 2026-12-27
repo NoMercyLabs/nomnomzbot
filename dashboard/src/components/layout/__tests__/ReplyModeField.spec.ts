@@ -18,11 +18,9 @@ import ReplyModeField from '@/components/layout/ReplyModeField.vue';
 import { i18n } from '@/i18n';
 import type { PickedTarget } from '@/lib/bindingTarget';
 
-type NewPipeline = { name: string };
-type SavedPipeline = { id: string; graph: { steps: { action: { type: string } }[] } };
+type NewPipeline = { name: string; steps: { action: { type: string } }[] };
 
 const created = vi.hoisted(() => vi.fn<(body: NewPipeline) => Promise<{ id: string }>>());
-const saved = vi.hoisted(() => vi.fn<(change: SavedPipeline) => Promise<unknown>>());
 
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: ref('chan-1') }),
@@ -58,15 +56,13 @@ vi.mock('@/api/pipelines', () => ({
   }),
   usePipelines: () => ({ data: ref([]) }),
   usePipeline: () => ({ data: ref(undefined) }),
-  useSavePipeline: () => ({ isPending: ref(false), mutateAsync: saved }),
+  useSavePipeline: () => ({ isPending: ref(false), mutateAsync: vi.fn<() => Promise<void>>() }),
   useCreatePipeline: () => ({ isPending: ref(false), mutateAsync: created }),
 }));
 
 beforeEach(() => {
   created.mockReset();
-  saved.mockReset();
   created.mockResolvedValue({ id: 'p-new' });
-  saved.mockResolvedValue({});
   Element.prototype.hasPointerCapture = (): boolean => false;
   Element.prototype.releasePointerCapture = (): void => undefined;
   Element.prototype.scrollIntoView = (): void => undefined;
@@ -108,6 +104,23 @@ async function settle(): Promise<void> {
 async function paletteShown(): Promise<void> {
   await vi.waitFor(() => expect(document.body.querySelector('[data-step-palette]')).not.toBeNull());
   await settle();
+}
+
+// The switch gets its words after the mount, so the press waits for the option.
+async function press(label: string): Promise<void> {
+  const option = (): HTMLElement | undefined =>
+    [...document.body.querySelectorAll<HTMLElement>('[data-segment]')]
+      .find((segment) => segment.textContent?.trim() === label);
+
+  await vi.waitFor(() => expect(option()).toBeDefined());
+  option()!.click();
+  await settle();
+}
+
+function lastBound(wrapper: VueWrapper): PickedTarget | null {
+  const events: unknown[][] = wrapper.emitted('update:target') ?? [];
+
+  return events.at(-1)![0] as PickedTarget | null;
 }
 
 describe('the shared reaction switch', () => {
@@ -170,16 +183,39 @@ describe('the shared reaction switch', () => {
     paletteRow('play_sound')!.click();
     await settle();
 
-    expect(created.mock.calls.at(0)?.[0]).toEqual({ name: '!hello' });
+    const made = created.mock.calls.at(0)?.[0];
 
-    const change = saved.mock.calls.at(0)?.[0];
+    expect(made?.name).toBe('!hello');
+    expect(made?.steps.map((step) => step.action.type)).toEqual(['play_sound']);
+    expect(lastBound(wrapper)).toEqual({ kind: 'pipeline', id: 'p-new' });
+  });
 
-    expect(change?.id).toBe('p-new');
-    expect(change?.graph.steps.map((step) => step.action.type)).toEqual(['play_sound']);
+  it('shows the picked pipeline again after a look at Random reply', async () => {
+    const wrapper = mountField({ target: { kind: 'pipeline', id: 'p-1' } });
 
-    const events: unknown[][] = wrapper.emitted('update:target') ?? [];
-    const bound = events.at(-1)![0] as PickedTarget | null;
+    await press('Random reply');
 
-    expect(bound).toEqual({ kind: 'pipeline', id: 'p-new' });
+    expect(lastBound(wrapper)?.actionType).toBe('send_random_message');
+
+    await press('Actions');
+
+    expect(lastBound(wrapper)).toEqual({ kind: 'pipeline', id: 'p-1' });
+  });
+
+  it('forgets what it kept once the form puts another target in', async () => {
+    const wrapper = mountField({ target: { kind: 'pipeline', id: 'p-1' } });
+
+    await press('Random reply');
+    await wrapper.setProps({
+      target: {
+        kind: 'action',
+        id: '',
+        actionType: 'run_code',
+        params: {},
+      },
+    });
+    await press('Actions');
+
+    expect(lastBound(wrapper)).toBeNull();
   });
 });

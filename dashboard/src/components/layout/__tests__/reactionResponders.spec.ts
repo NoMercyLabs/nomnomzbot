@@ -575,14 +575,29 @@ describe.each(responders)('$name reaction options', (responder) => {
     await settle();
 
     const created = world.writes.find((entry): boolean => entry.method === 'POST' && entry.path.endsWith('/pipelines'));
-    const saved = world.writes.find((entry): boolean => entry.method === 'PUT' && entry.path.endsWith('/pipelines/{id}'));
 
-    expect(created).toBeDefined();
-    expect(saved?.body.graph).toMatchObject({ steps: [{ action: { type: 'play_sound' } }] });
+    expect(created?.body.graph).toMatchObject({ steps: [{ action: { type: 'play_sound' } }] });
 
     await responder.save();
 
     expect(responder.sent()).toEqual({ kind: 1, id: 'new-1' });
+  });
+
+  it.skipIf(responder.commandWire)('keeps the lines and the script when the person changes the type and back', async () => {
+    await responder.open(null);
+    await press('Random reply');
+    await writeRandomReplies();
+    await press('Code script');
+    await chooseScript('Dice');
+    await press('Actions');
+    await press('Random reply');
+
+    expect(document.body.querySelector('[data-reply-random]')!.textContent).toContain('2 replies');
+
+    await press('Code script');
+    await responder.save();
+
+    expect(responder.sent()).toEqual(codeBody);
   });
 
   it('drops the refusal once the person picks another reaction', async () => {

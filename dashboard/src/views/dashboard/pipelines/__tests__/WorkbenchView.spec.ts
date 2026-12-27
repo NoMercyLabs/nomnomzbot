@@ -446,11 +446,7 @@ vi.mock('@/api/templates', () => ({
 
 // It also asks for the channel's pick lists, to offer them as helpers.
 vi.mock('@/api/pickLists', () => ({
-  usePickLists: () => ({ data: ref({
-    lists: [],
-    total: 0,
-    hasMore: false,
-  }) }),
+  useAllPickLists: () => ({ data: ref([]) }),
 }));
 
 vi.mock('@/composables/useCurrentChannel', () => ({
