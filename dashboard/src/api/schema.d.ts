@@ -96447,11 +96447,14 @@ export interface paths {
         };
         /**
          * The sample payload of every event type, keyed by type, plus the fallback under "_default". The
-         *         editor preview fires from this table, so a preview test sends what Task&lt;IActionResult&gt; WidgetTestEventController.Fire(string channelId, string widgetId, WidgetTestEventRequest request, CancellationToken ct) sends.
+         *         editor preview fires from this table, so a preview test sends what Task&lt;IActionResult&gt; WidgetTestEventController.Fire(string channelId, string widgetId, WidgetTestEventRequest request, CancellationToken ct) sends. With a
+         *         widgetId the table carries that widget's own samples, as Task&lt;IActionResult&gt; WidgetTestEventController.Fire(string channelId, string widgetId, WidgetTestEventRequest request, CancellationToken ct) does.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    widgetId?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;

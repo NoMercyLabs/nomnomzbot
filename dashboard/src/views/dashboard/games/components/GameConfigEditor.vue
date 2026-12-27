@@ -35,7 +35,7 @@ import {
   configOf,
   formOfConfig,
   hasStandardValue,
-  limitFields,
+  limitFieldsFor,
   type GameConfigForm,
 } from '../gameConfigForm';
 
@@ -82,7 +82,7 @@ async function flip(enabled: boolean): Promise<void> {
     </template>
     <p class="text-sm text-muted-foreground">{{ $t('dashboard.games.configs.editHint') }}</p>
     <div class="grid gap-4 sm:grid-cols-2">
-      <Field v-for="field in limitFields" :key="field">
+      <Field v-for="field in limitFieldsFor(config.gameType)" :key="field">
         <FieldLabel :for="`game-${field}`">
           {{ $t(`dashboard.games.configs.fields.${field}`) }}
         </FieldLabel>

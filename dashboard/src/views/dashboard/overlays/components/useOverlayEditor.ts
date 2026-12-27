@@ -147,7 +147,7 @@ export function useOverlayEditor(widget: () => Widget) {
   // A failed samples read still opens the editor; its fire bar then says so and fires nothing.
   async function samplesOf(): Promise<{ table: JsonObject; error: string | undefined }> {
     try {
-      const options = widgetSamplesOptions(channel());
+      const options = widgetSamplesOptions(channel(), widget().id);
       const table = await queries.query(options);
 
       return { table, error: undefined };

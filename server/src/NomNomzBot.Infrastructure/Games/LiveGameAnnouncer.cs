@@ -63,22 +63,29 @@ public sealed class LiveGameAnnouncer(
     public Task AnnounceSettledAsync(
         Guid broadcasterId,
         LiveGameManifest manifest,
-        int winnerCount,
-        long totalPaidOut,
+        LiveGameSummary summary,
         CancellationToken ct = default
-    ) =>
-        SayAsync(
+    )
+    {
+        string names = summary.WinnerNames.Count switch
+        {
+            0 => "-",
+            _ => string.Join(", ", summary.WinnerNames),
+        };
+        return SayAsync(
             broadcasterId,
             BuiltinResponseSlots.LiveGame.Settled,
-            $"{manifest.DisplayName} is over. Winners: {winnerCount}. Paid out: {totalPaidOut}.",
+            $"{manifest.DisplayName} is over. Winners: {names}. Paid out: {summary.TotalPaidOut}.",
             new()
             {
                 ["game.name"] = manifest.DisplayName,
-                ["game.winners"] = winnerCount.ToString(),
-                ["game.payout"] = totalPaidOut.ToString(),
+                ["game.winners"] = summary.WinnerCount.ToString(),
+                ["game.winnernames"] = names,
+                ["game.payout"] = summary.TotalPaidOut.ToString(),
             },
             ct
         );
+    }
 
     public Task AnnounceCancelledAsync(
         Guid broadcasterId,

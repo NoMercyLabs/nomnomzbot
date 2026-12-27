@@ -68,6 +68,17 @@ public interface IGameService
     // ── Live games delta (live-games.md §3.3) — the engine never touches the ledger itself ──
 
     /// <summary>
+    /// Whether this viewer may join a live round under the streamer's limits: who can play, the cooldown and
+    /// the plays per stream, the same three <see cref="PlayAsync"/> applies. Moves no currency, so a free
+    /// game asks it too.
+    /// </summary>
+    Task<Result> CheckLiveGameJoinAsync(
+        Guid broadcasterId,
+        LiveGameJoinCheck check,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// Debits one joiner's entry fee (<c>spend_game</c>, <c>SourceType=live_game</c>,
     /// <c>SourceId=sessionId</c>). Applies the 18+ gate when the config demands it; <c>INSUFFICIENT_FUNDS</c>
     /// and frozen-account failures bubble so the engine can skip the joiner.

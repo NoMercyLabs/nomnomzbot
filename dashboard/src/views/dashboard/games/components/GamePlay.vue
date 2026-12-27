@@ -37,7 +37,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { newestFirst, sortedByText } from '@/lib/order';
 import { statusKey } from '@/lib/text';
 
-import { gameName, sessionTone } from '../gameStatus';
+import { gameName, sessionTone, winnerNames } from '../gameStatus';
 
 const { t, n } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -96,6 +96,14 @@ function players(session: GameSession): string {
   const count = Number(session.participantCount);
 
   return t('dashboard.games.active.players', { count, shown: n(count) });
+}
+
+function winnersLine(session: GameSession): string {
+  const names = winnerNames(session);
+
+  return names.length === 0
+    ? ''
+    : t('dashboard.games.history.winners', { count: names.length, names: names.join(', ') });
 }
 
 async function cancelRunning(): Promise<void> {
@@ -190,6 +198,9 @@ async function cancelRunning(): Promise<void> {
             :tone="sessionTone(session.status)"
             :label="statusLabel(session)"
           />
+          <span v-if="winnersLine(session)" data-game-winners class="w-full text-sm break-words">
+            {{ winnersLine(session) }}
+          </span>
         </li>
       </ul>
     </PanelCard>

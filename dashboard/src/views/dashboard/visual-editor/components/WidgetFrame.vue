@@ -30,9 +30,9 @@ const project = useQuery(computed(() => ({
   enabled: channelId.value !== null,
 })));
 
-// The bot's stock event samples, read once for every widget on the canvas (a read: nothing is sent anywhere).
+// The bot's event samples for this widget (a read: nothing is sent anywhere).
 // A failed read still runs the widget; it then shows its settings-driven look without events.
-const samples = useWidgetSamples(channelId);
+const samples = useWidgetSamples(channelId, () => props.widget.id);
 const samplesSettled = computed<boolean>(() =>
   samples.data.value !== undefined || samples.isError.value,
 );

@@ -88,6 +88,13 @@ public static class FirstPartyWidgetCatalogue
         "supporter.charity",
     ];
 
+    /// <summary>What the two alert surfaces offer in their settings: the alerts and a chat voice trigger.</summary>
+    public static readonly string[] AlertSurfaceEvents =
+    [
+        .. SupporterAndTwitchEvents,
+        "voice_trigger",
+    ];
+
     /// <summary>
     /// A visual overlay at its own smallest real size: the page lays out inside the browser source, anchored to a
     /// corner, an edge or the centre of that source with a 4 px margin (so the card's shadow is not clipped), and its
@@ -216,7 +223,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Alerts",
             Description: "Shows an alert for each follow, sub, cheer and raid, one at a time.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("alerts"),
-            DefaultEventSubscriptions: [.. SupporterAndTwitchEvents]
+            DefaultEventSubscriptions: [.. AlertSurfaceEvents]
         ),
         new(
             Key: "goal_bar",
@@ -270,7 +277,7 @@ public static class FirstPartyWidgetCatalogue
             Name: "Event Ticker",
             Description: "A scrolling line of your latest follows, subs and cheers.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("event_ticker"),
-            DefaultEventSubscriptions: [.. SupporterAndTwitchEvents]
+            DefaultEventSubscriptions: [.. AlertSurfaceEvents]
         ),
         new(
             Key: "chat_box",

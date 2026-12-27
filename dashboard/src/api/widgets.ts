@@ -64,9 +64,11 @@ export const widgetProjectKey = (channelId: string | null, widgetId: string): Ke
   'project',
 ];
 
-export const widgetSamplesKey = (channelId: string | null): KeyParts => [
+// A widget can have its own samples (the raffle shares its event names with the drop game).
+export const widgetSamplesKey = (channelId: string | null, widgetId: string): KeyParts => [
   ...widgetsKey(channelId),
   'samples',
+  widgetId,
 ];
 
 export const widgetProjectOptions = (channelId: string, widgetId: string) =>
@@ -84,10 +86,10 @@ export const currentWidgetProjectOptions = (channelId: string, widgetId: string)
   staleTime: 0,
 });
 
-export const widgetSamplesOptions = (channelId: string) =>
+export const widgetSamplesOptions = (channelId: string, widgetId: string) =>
   queryOptions({
-    queryKey: widgetSamplesKey(channelId),
-    queryFn: () => fetchWidgetSamples(channelId),
+    queryKey: widgetSamplesKey(channelId, widgetId),
+    queryFn: () => fetchWidgetSamples(channelId, widgetId),
     staleTime: Infinity,
     retry: false,
   });
@@ -96,10 +98,11 @@ export const widgetSamplesOptions = (channelId: string) =>
 // would hit the compiler's depth limit on the recursive sample type, so the hook holds the typing.
 export function useWidgetSamples(
   channelId: MaybeRefOrGetter<string | null>,
+  widgetId: MaybeRefOrGetter<string>,
 ): UseQueryReturnType<JsonObject, Error> {
   return useQuery({
-    queryKey: computed(() => widgetSamplesKey(toValue(channelId))),
-    queryFn: () => fetchWidgetSamples(toValue(channelId) as string),
+    queryKey: computed(() => widgetSamplesKey(toValue(channelId), toValue(widgetId))),
+    queryFn: () => fetchWidgetSamples(toValue(channelId) as string, toValue(widgetId)),
     enabled: () => toValue(channelId) !== null,
     staleTime: Infinity,
     retry: false,

@@ -181,12 +181,13 @@ public sealed class LiveGameEngine(
     /// <summary>
     /// Opens a round for a self-starting game when a viewer types its join keyword and no round runs. It
     /// opens only when the channel shows the game's overlay widget, the game is enabled, and the restart
-    /// cooldown since the last round has passed. Returns whether a round is open afterwards.
+    /// cooldown since the last round has passed. A viewer the game's limits refuse opens no round and is told
+    /// why. Returns whether a round is open afterwards.
     /// </summary>
     internal async Task<bool> TryAutoStartAsync(
         Guid broadcasterId,
         ILiveGame game,
-        Guid starterUserId,
+        LiveGameStarter starter,
         CancellationToken ct = default
     )
     {
@@ -199,12 +200,12 @@ public sealed class LiveGameEngine(
         {
             if (registry.TryGet(broadcasterId, out LiveGameSessionRuntime? running))
                 return !running.Terminal;
-            if (!await CanAutoStartAsync(broadcasterId, game, ct))
+            if (!await CanAutoStartAsync(broadcasterId, game, starter, ct))
                 return false;
 
             Result<GameSessionDto> started = await StartAsync(
                 broadcasterId,
-                new(game.GameKey, starterUserId),
+                new(game.GameKey, starter.UserId),
                 ct
             );
             if (started.IsFailure)
@@ -225,6 +226,7 @@ public sealed class LiveGameEngine(
     private async Task<bool> CanAutoStartAsync(
         Guid broadcasterId,
         ILiveGame game,
+        LiveGameStarter starter,
         CancellationToken ct
     )
     {
@@ -242,6 +244,15 @@ public sealed class LiveGameEngine(
             config = await FindConfigAsync(broadcasterId, game.GameKey, ct);
         }
         if (config is null || !config.IsEnabled)
+            return false;
+        if (
+            !await MayJoinAsync(
+                broadcasterId,
+                new(config.Id, starter.UserId, starter.RoleLevel),
+                starter.ChatName,
+                ct
+            )
+        )
             return false;
 
         DateTime? lastEnded = await db
@@ -390,9 +401,9 @@ public sealed class LiveGameEngine(
     // ── Internal ops — driven by the chat listener and the runner (same scope contract as the REST ops) ──
 
     /// <summary>
-    /// Routes one matched chat message into the active session (D6): first-time chatters are staked (when
-    /// the manifest demands a fee — a failed stake silently skips the joiner) and added as participants;
-    /// the input then runs the game's <c>OnInputAsync</c> under the session gate.
+    /// Routes one matched chat message into the active session (D6): first-time chatters are held against the
+    /// game's limits, staked (when the manifest demands a fee) and added as participants; the input then runs
+    /// the game's <c>OnInputAsync</c> under the session gate. A refused joiner is told why in chat.
     /// </summary>
     public async Task HandleChatInputAsync(
         Guid broadcasterId,
@@ -401,7 +412,8 @@ public sealed class LiveGameEngine(
         string message,
         CancellationToken ct = default,
         string? chatName = null,
-        LiveGameInputMedia? media = null
+        LiveGameInputMedia? media = null,
+        int roleLevel = 0
     )
     {
         if (
@@ -443,6 +455,15 @@ public sealed class LiveGameEngine(
             {
                 if (manifest.MaxPlayers > 0 && runtime.Participants.Count >= manifest.MaxPlayers)
                     return;
+                if (
+                    !await MayJoinAsync(
+                        broadcasterId,
+                        new(runtime.GameConfigId, viewerUserId, roleLevel),
+                        chatName ?? displayName,
+                        ct
+                    )
+                )
+                    return;
 
                 Guid accountId = Guid.Empty;
                 long stakeAmount = 0;
@@ -454,13 +475,12 @@ public sealed class LiveGameEngine(
                         new(runtime.SessionId, runtime.GameConfigId, viewerUserId, stakeAmount),
                         ct
                     );
-                    // A joiner who cannot pay must know why they are not in the round — silence here
-                    // reads as a swallowed message, not a fair outcome.
                     if (staked.IsFailure)
                     {
-                        await chat.SendMessageAsync(
+                        await SayCannotJoinAsync(
                             broadcasterId,
-                            $"@{chatName ?? displayName} you can't join — {staked.ErrorMessage}",
+                            chatName ?? displayName,
+                            staked.ErrorMessage,
                             ct
                         );
                         return;
@@ -663,6 +683,7 @@ public sealed class LiveGameEngine(
 
         int winnerCount = settled.Value.WinnerCount;
         long totalPaidOut = settled.Value.TotalPaidOut;
+        List<string> winnerNames = WinnerNames(runtime.Participants, resolution.Awards);
         DateTime now = clock.GetUtcNow().UtcDateTime;
         session.Status = GameSessionStatus.Settled;
         session.ResolvedAt = now;
@@ -672,6 +693,7 @@ public sealed class LiveGameEngine(
             {
                 ["participants"] = runtime.Participants.Count,
                 ["winners"] = winnerCount,
+                ["winnerNames"] = winnerNames,
                 ["totalPaidOut"] = totalPaidOut,
             }
         );
@@ -699,10 +721,27 @@ public sealed class LiveGameEngine(
         await announcer.AnnounceSettledAsync(
             runtime.BroadcasterId,
             manifest,
-            winnerCount,
-            totalPaidOut,
+            new(winnerCount, winnerNames, totalPaidOut),
             ct
         );
+    }
+
+    /// <summary>
+    /// The display names of the round's winners. It goes by the outcome, not the payout: a hit in a free game
+    /// pays nothing and still wins.
+    /// </summary>
+    private static List<string> WinnerNames(
+        IReadOnlyList<LiveGameParticipant> participants,
+        IReadOnlyList<LiveGameAward> awards
+    )
+    {
+        HashSet<Guid> winners =
+        [
+            .. awards
+                .Where(a => a.Outcome is GameOutcome.Win or GameOutcome.Jackpot)
+                .Select(a => a.UserId),
+        ];
+        return [.. participants.Where(p => winners.Contains(p.UserId)).Select(p => p.DisplayName)];
     }
 
     private async Task CancelInternalAsync(
@@ -797,6 +836,29 @@ public sealed class LiveGameEngine(
             Random = new GameRandomAdapter(randomizer),
         };
 
+    /// <summary>Whether the streamer's limits let this viewer in; a refused viewer is told why.</summary>
+    private async Task<bool> MayJoinAsync(
+        Guid broadcasterId,
+        LiveGameJoinCheck check,
+        string chatName,
+        CancellationToken ct
+    )
+    {
+        Result allowed = await games.CheckLiveGameJoinAsync(broadcasterId, check, ct);
+        if (allowed.IsFailure)
+            await SayCannotJoinAsync(broadcasterId, chatName, allowed.ErrorMessage, ct);
+        return allowed.IsSuccess;
+    }
+
+    // A refused joiner must know why they are not in the round — silence reads as a swallowed message,
+    // not a fair outcome.
+    private Task SayCannotJoinAsync(
+        Guid broadcasterId,
+        string chatName,
+        string? reason,
+        CancellationToken ct
+    ) => chat.SendMessageAsync(broadcasterId, $"@{chatName} you can't join — {reason}", ct);
+
     /// <summary>The first numeric token clamped to the config's bet bounds; absent → <c>MinBet</c> (floor 1).</summary>
     private static long ResolveStake(string[] tokens, GameConfigView config)
     {
@@ -831,15 +893,19 @@ public sealed class LiveGameEngine(
             s.StartedAt,
             s.JoinClosesAt,
             s.ResolvedAt,
-            (s.StateJson is null) switch
-            {
-                true => null,
-                false => JsonConvert.DeserializeObject<Dictionary<string, object?>>(s.StateJson),
-            },
-            (s.OutcomeJson is null) switch
-            {
-                true => null,
-                false => JsonConvert.DeserializeObject<Dictionary<string, object?>>(s.OutcomeJson),
-            }
+            ReadDocument(s.StateJson),
+            ReadDocument(s.OutcomeJson)
         );
+
+    // Read with System.Text.Json, which the API writes the response with: a Newtonsoft array inside the
+    // dictionary would reach the dashboard as empty arrays.
+    private static Dictionary<string, object?>? ReadDocument(string? json) =>
+        (json is null) switch
+        {
+            true => null,
+            false => System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object?>>(json),
+        };
 }
+
+/// <summary>The viewer whose join word may open a self-starting round.</summary>
+internal sealed record LiveGameStarter(Guid UserId, int RoleLevel, string ChatName);

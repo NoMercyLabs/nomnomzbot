@@ -116001,12 +116001,19 @@
         "tags": [
           "Widgets"
         ],
-        "summary": "The sample payload of every event type, keyed by type, plus the fallback under \"_default\". The\n    editor preview fires from this table, so a preview test sends what Task&lt;IActionResult&gt; WidgetTestEventController.Fire(string channelId, string widgetId, WidgetTestEventRequest request, CancellationToken ct) sends.",
+        "summary": "The sample payload of every event type, keyed by type, plus the fallback under \"_default\". The\n    editor preview fires from this table, so a preview test sends what Task&lt;IActionResult&gt; WidgetTestEventController.Fire(string channelId, string widgetId, WidgetTestEventRequest request, CancellationToken ct) sends. With a\n    widgetId the table carries that widget's own samples, as Task&lt;IActionResult&gt; WidgetTestEventController.Fire(string channelId, string widgetId, WidgetTestEventRequest request, CancellationToken ct) does.",
         "parameters": [
           {
             "name": "channelId",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "widgetId",
+            "in": "query",
             "schema": {
               "type": "string"
             }

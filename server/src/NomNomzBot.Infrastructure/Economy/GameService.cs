@@ -350,13 +350,9 @@ public sealed class GameService(
                 );
         }
 
-        // A role the bot does not know refuses everyone: guessing "Everyone" would open the game to all.
-        int? requiredLevel = PermissionLevelNames.ToLevelValue(game.Permission);
-        if (requiredLevel is null || request.RoleLevel < requiredLevel)
-            return Result.Failure<GamePlayResultDto>(
-                "Insufficient role to play this game.",
-                "FORBIDDEN"
-            );
+        Result role = CheckRole(game, request.RoleLevel);
+        if (role.IsFailure)
+            return Result.Failure<GamePlayResultDto>(role.ErrorMessage, role.ErrorCode);
 
         if (
             request.BetAmount <= 0
@@ -382,46 +378,9 @@ public sealed class GameService(
                 "MAX_BALANCE_EXCEEDED"
             );
 
-        int cooldownSeconds = EffectiveCooldownSeconds(game);
-        if (cooldownSeconds > 0)
-        {
-            DateTime cutoff = clock.GetUtcNow().UtcDateTime.AddSeconds(-cooldownSeconds);
-            bool onCooldown = await db.GamePlays.AnyAsync(
-                p =>
-                    p.BroadcasterId == broadcasterId
-                    && p.GameConfigId == game.Id
-                    && p.PlayerUserId == request.PlayerUserId
-                    && p.CreatedAt > cutoff,
-                ct
-            );
-            if (onCooldown)
-                return Result.Failure<GamePlayResultDto>("Game is on cooldown.", "ON_COOLDOWN");
-        }
-
-        if (game.MaxPlaysPerStream is { } maxPlays)
-        {
-            DateTime? streamStart = await EconomyStreamWindow.CurrentStreamStartAsync(
-                db,
-                broadcasterId,
-                ct
-            );
-            if (streamStart is { } since)
-            {
-                int played = await db.GamePlays.CountAsync(
-                    p =>
-                        p.BroadcasterId == broadcasterId
-                        && p.GameConfigId == game.Id
-                        && p.PlayerUserId == request.PlayerUserId
-                        && p.CreatedAt >= since,
-                    ct
-                );
-                if (played >= maxPlays)
-                    return Result.Failure<GamePlayResultDto>(
-                        "Per-stream play limit reached for this game.",
-                        "PER_STREAM_LIMIT"
-                    );
-            }
-        }
+        Result limits = await CheckPlayLimitsAsync(game, request.PlayerUserId, ct);
+        if (limits.IsFailure)
+            return Result.Failure<GamePlayResultDto>(limits.ErrorMessage, limits.ErrorCode);
 
         Result<CurrencyLedgerEntryDto> debit = await accounts.PostLedgerEntryAsync(
             broadcasterId,
@@ -623,6 +582,91 @@ public sealed class GameService(
 
     // ── Live games delta (live-games.md §3.3) — stake / settle / refund, all reconstructible from the
     // ledger via SourceType=LiveGame + SourceId=sessionId ──
+
+    public async Task<Result> CheckLiveGameJoinAsync(
+        Guid broadcasterId,
+        LiveGameJoinCheck check,
+        CancellationToken ct = default
+    )
+    {
+        GameConfig? game = await db.GameConfigs.FirstOrDefaultAsync(
+            g =>
+                g.BroadcasterId == broadcasterId
+                && g.Id == check.GameConfigId
+                && g.DeletedAt == null,
+            ct
+        );
+        if (game is null)
+            return Result.Failure("Game not found.", "NOT_FOUND");
+        if (!game.IsEnabled)
+            return Result.Failure("Game is disabled.", "GAMBLING_DISABLED");
+
+        Result role = CheckRole(game, check.RoleLevel);
+        if (role.IsFailure)
+            return role;
+        return await CheckPlayLimitsAsync(game, check.ViewerUserId, ct);
+    }
+
+    // A role the bot does not know refuses everyone: guessing "Everyone" would open the game to all.
+    private static Result CheckRole(GameConfig game, int roleLevel)
+    {
+        int? requiredLevel = PermissionLevelNames.ToLevelValue(game.Permission);
+        return (requiredLevel is null || roleLevel < requiredLevel) switch
+        {
+            true => Result.Failure("Insufficient role to play this game.", "FORBIDDEN"),
+            false => Result.Success(),
+        };
+    }
+
+    /// <summary>The per-viewer limits on recorded plays: the cooldown, then the plays per stream.</summary>
+    private async Task<Result> CheckPlayLimitsAsync(
+        GameConfig game,
+        Guid viewerUserId,
+        CancellationToken ct
+    )
+    {
+        int cooldownSeconds = EffectiveCooldownSeconds(game);
+        if (cooldownSeconds > 0)
+        {
+            DateTime cutoff = clock.GetUtcNow().UtcDateTime.AddSeconds(-cooldownSeconds);
+            bool onCooldown = await db.GamePlays.AnyAsync(
+                p =>
+                    p.BroadcasterId == game.BroadcasterId
+                    && p.GameConfigId == game.Id
+                    && p.PlayerUserId == viewerUserId
+                    && p.CreatedAt > cutoff,
+                ct
+            );
+            if (onCooldown)
+                return Result.Failure("Game is on cooldown.", "ON_COOLDOWN");
+        }
+
+        if (game.MaxPlaysPerStream is not { } maxPlays)
+            return Result.Success();
+        DateTime? streamStart = await EconomyStreamWindow.CurrentStreamStartAsync(
+            db,
+            game.BroadcasterId,
+            ct
+        );
+        if (streamStart is not { } since)
+            return Result.Success();
+        int played = await db.GamePlays.CountAsync(
+            p =>
+                p.BroadcasterId == game.BroadcasterId
+                && p.GameConfigId == game.Id
+                && p.PlayerUserId == viewerUserId
+                && p.CreatedAt >= since,
+            ct
+        );
+        return (played >= maxPlays) switch
+        {
+            true => Result.Failure(
+                "Per-stream play limit reached for this game.",
+                "PER_STREAM_LIMIT"
+            ),
+            false => Result.Success(),
+        };
+    }
 
     public async Task<Result<LiveGameStakeResult>> StakeLiveGameEntryAsync(
         Guid broadcasterId,

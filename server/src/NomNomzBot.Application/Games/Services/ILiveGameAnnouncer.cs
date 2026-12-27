@@ -11,6 +11,13 @@
 
 namespace NomNomzBot.Application.Games.Services;
 
+/// <summary>What a settled round did: how many won, their names, and the total paid out.</summary>
+public sealed record LiveGameSummary(
+    int WinnerCount,
+    IReadOnlyList<string> WinnerNames,
+    long TotalPaidOut
+);
+
 /// <summary>
 /// Tells the channel's chat about a live round in the channel's personality: a round opened (and which
 /// word joins it), paid out, or was cancelled. A failed announcement never fails the round.
@@ -25,12 +32,11 @@ public interface ILiveGameAnnouncer
         CancellationToken ct = default
     );
 
-    /// <summary>Chat line for a paid-out round: winner count and total paid.</summary>
+    /// <summary>Chat line for a paid-out round: who won and total paid.</summary>
     Task AnnounceSettledAsync(
         Guid broadcasterId,
         LiveGameManifest manifest,
-        int winnerCount,
-        long totalPaidOut,
+        LiveGameSummary summary,
         CancellationToken ct = default
     );
 

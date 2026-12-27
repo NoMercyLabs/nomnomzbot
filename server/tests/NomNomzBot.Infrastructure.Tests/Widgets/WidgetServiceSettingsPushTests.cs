@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
@@ -19,6 +20,7 @@ using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Content.Widgets;
@@ -81,6 +83,51 @@ public sealed class WidgetServiceSettingsPushTests
 
         await bus.DidNotReceive()
             .PublishAsync(Arg.Any<WidgetSettingsChangedEvent>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Choosing_a_custom_data_source_subscribes_the_widget_to_it()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        await SeedAsync(database);
+        await LinkToCustomDataAsync(database);
+        await using WidgetTestDbContext db = database.NewContext();
+
+        Result<WidgetDetail> result = await NewService(db, Substitute.For<IEventBus>())
+            .UpdateAsync(
+                ChannelId.ToString(),
+                WidgetId.ToString(),
+                new() { Settings = new() { ["source"] = "steps" } }
+            );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Value.EventSubscriptions.Should().Contain("custom.steps");
+    }
+
+    private static async Task LinkToCustomDataAsync(WidgetSqliteTestDatabase database)
+    {
+        Guid galleryItemId = Guid.CreateVersion7();
+        await using WidgetTestDbContext db = database.NewContext();
+        db.WidgetGalleryItems.Add(
+            new()
+            {
+                Id = galleryItemId,
+                Name = "Custom Data",
+                Framework = "vue",
+                TrustTier = "first_party",
+                SourceKind = "in_repo",
+                NaturalKey = "custom_data",
+                SourceCode = "V1",
+                SourceRevision = 1,
+                ReviewStatus = "verified",
+                AvailableInSaaS = true,
+                DefaultEventSubscriptions = [],
+                DefaultSettings = new(),
+            }
+        );
+        Widget widget = await db.Widgets.SingleAsync(row => row.Id == WidgetId);
+        widget.GalleryItemId = galleryItemId;
+        await db.SaveChangesAsync();
     }
 
     private static WidgetService NewService(WidgetTestDbContext db, IEventBus bus) =>

@@ -55,14 +55,21 @@ public sealed class WidgetTestEventController : BaseController
     }
 
     /// <summary>The sample payload of every event type, keyed by type, plus the fallback under "_default". The
-    /// editor preview fires from this table, so a preview test sends what <see cref="Fire"/> sends.</summary>
+    /// editor preview fires from this table, so a preview test sends what <see cref="Fire"/> sends. With a
+    /// <paramref name="widgetId"/> the table carries that widget's own samples, as <see cref="Fire"/> does.</summary>
     [RequireAction("widget:read")]
     [HttpGet("test-event/samples")]
     [ProducesResponseType<StatusResponseDto<Dictionary<string, object>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Samples(string channelId, CancellationToken ct)
+    public async Task<IActionResult> Samples(
+        string channelId,
+        [FromQuery] string? widgetId,
+        CancellationToken ct
+    )
     {
-        Dictionary<string, object> table = WidgetTestSamples.Table(_clock.GetUtcNow());
-        if (TryDecode(channelId, out Guid broadcasterId))
+        bool hasChannel = TryDecode(channelId, out Guid broadcasterId);
+        string? widgetKey = hasChannel ? await GalleryKeyAsync(broadcasterId, widgetId, ct) : null;
+        Dictionary<string, object> table = WidgetTestSamples.Table(_clock.GetUtcNow(), widgetKey);
+        if (hasChannel)
             await UseOwnChannelAsync(table[RaidRecapEvent], broadcasterId, ct);
         return Ok(new StatusResponseDto<Dictionary<string, object>> { Data = table });
     }
@@ -149,6 +156,21 @@ public sealed class WidgetTestEventController : BaseController
                 .Select(g => g.NaturalKey)
                 .FirstOrDefaultAsync(ct),
         };
+
+    private async Task<string?> GalleryKeyAsync(
+        Guid broadcasterId,
+        string? widgetId,
+        CancellationToken ct
+    )
+    {
+        if (widgetId is null || !TryDecode(widgetId, out Guid targetId))
+            return null;
+
+        Widget? widget = await _db
+            .Widgets.AsNoTracking()
+            .FirstOrDefaultAsync(w => w.Id == targetId && w.BroadcasterId == broadcasterId, ct);
+        return widget is null ? null : await GalleryKeyAsync(widget, ct);
+    }
 
     private static bool TryDecode(string id, out Guid value) =>
         GuidUlidCodec.TryDecode(id, out value) || Guid.TryParse(id, out value);

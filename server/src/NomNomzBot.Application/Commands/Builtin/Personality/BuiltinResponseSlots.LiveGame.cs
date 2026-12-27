@@ -27,7 +27,10 @@ public static partial class BuiltinResponseSlots
         /// <summary>A round opened with an entry fee; adds <c>{game.minbet}</c>.</summary>
         public const string OpenedBet = "openedbet";
 
-        /// <summary>A round paid out; <c>{game.name}</c>, <c>{game.winners}</c>, <c>{game.payout}</c> are set.</summary>
+        /// <summary>
+        /// A round paid out; <c>{game.name}</c>, <c>{game.winnernames}</c>, <c>{game.winners}</c> (the count)
+        /// and <c>{game.payout}</c> are set.
+        /// </summary>
         public const string Settled = "settled";
 
         /// <summary>A round closed with too few players, bets refunded; <c>{game.name}</c> is set.</summary>

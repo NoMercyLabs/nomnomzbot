@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Games;
@@ -246,6 +247,12 @@ public sealed class LiveGameEngineTests
             PaginationParams pagination,
             CancellationToken ct = default
         ) => inner.GetGameHistoryAsync(broadcasterId, filter, pagination, ct);
+
+        public Task<Result> CheckLiveGameJoinAsync(
+            Guid broadcasterId,
+            LiveGameJoinCheck check,
+            CancellationToken ct = default
+        ) => inner.CheckLiveGameJoinAsync(broadcasterId, check, ct);
 
         public Task<Result<LiveGameStakeResult>> StakeLiveGameEntryAsync(
             Guid broadcasterId,
@@ -802,7 +809,7 @@ public sealed class LiveGameEngineTests
     }
 
     [Fact]
-    public async Task A_paid_out_round_tells_chat_the_winner_count_and_the_total_paid()
+    public async Task A_paid_out_round_names_the_winners_in_chat_and_in_history()
     {
         using SqliteTestDatabase database = SqliteTestDatabase.Open();
         Harness h = New(database, new FakeGame());
@@ -819,7 +826,90 @@ public sealed class LiveGameEngineTests
         h.Chat.SentMessages.Should()
             .ContainSingle()
             .Which.Should()
-            .Be("Fake Game is over. Winners: 2. Paid out: 100.");
+            .Be("Fake Game is over. Winners: Alice, Bob. Paid out: 100.");
+
+        // The history answer is written with System.Text.Json, so the names must survive it.
+        Result<PagedList<GameSessionDto>> history = await h.Engine.ListAsync(
+            Channel,
+            new(null, null),
+            new(1, 10)
+        );
+        System
+            .Text.Json.JsonSerializer.Serialize(history.Value.Items.Single().Outcome)
+            .Should()
+            .Contain("\"winnerNames\":[\"Alice\",\"Bob\"]");
+    }
+
+    [Fact]
+    public async Task A_viewer_below_the_set_role_is_not_added_and_pays_nothing()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Harness h = New(database, new FakeGame());
+        SeedConfig(h.Db);
+        GameConfig config = await h.Db.GameConfigs.SingleAsync();
+        config.Permission = "Moderator";
+        await h.Db.SaveChangesAsync();
+        await h.Engine.StartAsync(Channel, new("fake_game", PlayerA));
+        h.Chat.SentMessages.Clear();
+
+        await h.Engine.HandleChatInputAsync(Channel, PlayerA, "Alice", "!join 40");
+        await h.Engine.HandleChatInputAsync(Channel, PlayerB, "Bob", "!join 40", roleLevel: 10);
+
+        (await h.Db.GameSessions.AsNoTracking().SingleAsync()).ParticipantCount.Should().Be(1);
+        (await h.Db.CurrencyAccounts.AnyAsync(a => a.ViewerUserId == PlayerA)).Should().BeFalse();
+        h.Chat.SentMessages.Should()
+            .ContainSingle()
+            .Which.Should()
+            .Be("@Alice you can't join — Insufficient role to play this game.");
+    }
+
+    [Fact]
+    public async Task A_viewer_below_the_set_role_opens_no_free_round()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Harness h = New(database, new DropGame());
+        SeedDropConfig(h.Db);
+        GameConfig config = await h.Db.GameConfigs.SingleAsync();
+        config.Permission = "Subscriber";
+        await h.Db.SaveChangesAsync();
+
+        await ChatAsync(h, PlayerA, "Alice", "!drop");
+
+        (await h.Db.GameSessions.AnyAsync()).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_viewer_past_the_plays_per_stream_is_not_added_to_the_next_round()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Harness h = New(database, new FakeGame());
+        SeedConfig(h.Db);
+        GameConfig config = await h.Db.GameConfigs.SingleAsync();
+        config.MaxPlaysPerStream = 1;
+        h.Db.Streams.Add(
+            new()
+            {
+                Id = "s1",
+                ChannelId = Channel,
+                StartedAt = new DateTimeOffset(2026, 7, 17, 13, 0, 0, TimeSpan.Zero),
+            }
+        );
+        await h.Db.SaveChangesAsync();
+        await h.Engine.StartAsync(Channel, new("fake_game", PlayerA));
+        await h.Engine.HandleChatInputAsync(Channel, PlayerA, "Alice", "!join");
+        h.Clock.Advance(TimeSpan.FromSeconds(31));
+        await h.Engine.AdvanceClockAsync(Channel);
+        await h.Engine.StartAsync(Channel, new("fake_game", PlayerA));
+        h.Chat.SentMessages.Clear();
+
+        await h.Engine.HandleChatInputAsync(Channel, PlayerA, "Alice", "!join");
+
+        h.Registry.TryGet(Channel, out LiveGameSessionRuntime? round).Should().BeTrue();
+        round!.Participants.Should().BeEmpty();
+        h.Chat.SentMessages.Should()
+            .ContainSingle()
+            .Which.Should()
+            .Be("@Alice you can't join — Per-stream play limit reached for this game.");
     }
 
     [Fact]
@@ -841,7 +931,7 @@ public sealed class LiveGameEngineTests
         h.Chat.SentMessages.Should()
             .ContainSingle()
             .Which.Should()
-            .MatchRegex(@"^Raffle is over\. Winners: [1-9]\d*\. Paid out: [1-9]\d*\.$");
+            .MatchRegex(@"^Raffle is over\. Winners: (Alice|Bob)\. Paid out: [1-9]\d*\.$");
     }
 
     [Fact]
@@ -1128,8 +1218,17 @@ public sealed class LiveGameEngineTests
                     )
                 )
             );
+        IRoleResolver roles = Substitute.For<IRoleResolver>();
+        roles
+            .ResolveEffectiveLevelAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(0));
         ServiceProvider services = new ServiceCollection()
             .AddSingleton(h.Engine)
+            .AddSingleton(roles)
             .BuildServiceProvider();
         LiveGameInputListener listener = new(
             h.Registry,

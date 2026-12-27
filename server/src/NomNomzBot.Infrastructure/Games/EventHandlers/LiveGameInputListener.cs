@@ -12,12 +12,15 @@
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Games;
 using NomNomzBot.Application.Games.Services;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.ValueObjects;
+using NomNomzBot.Domain.Identity;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat;
 
@@ -73,12 +76,19 @@ public sealed class LiveGameInputListener(
 
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
         LiveGameEngine engine = scope.ServiceProvider.GetRequiredService<LiveGameEngine>();
+        int roleLevel = await RoleLevelAsync(
+            scope.ServiceProvider.GetRequiredService<IRoleResolver>(),
+            viewerUserId,
+            @event,
+            cancellationToken
+        );
+        string chatName = ChatMentionName.For(@event.UserDisplayName, @event.UserLogin);
         if (
             autoStart is not null
             && !await engine.TryAutoStartAsync(
                 @event.BroadcasterId,
                 autoStart,
-                viewerUserId,
+                new(viewerUserId, roleLevel, chatName),
                 cancellationToken
             )
         )
@@ -89,9 +99,36 @@ public sealed class LiveGameInputListener(
             @event.UserDisplayName,
             @event.Message,
             cancellationToken,
-            ChatMentionName.For(@event.UserDisplayName, @event.UserLogin),
-            new(user.Value.ProfileImageUrl, [.. Emotes(@event.Fragments)])
+            chatName,
+            new(user.Value.ProfileImageUrl, [.. Emotes(@event.Fragments)]),
+            roleLevel
         );
+    }
+
+    // The same rule the chat command gate uses: the higher of what the badges prove and what the channel's
+    // own role records give.
+    private static async Task<int> RoleLevelAsync(
+        IRoleResolver resolver,
+        Guid viewerUserId,
+        ChatMessageReceivedEvent @event,
+        CancellationToken ct
+    )
+    {
+        int badgeLevel = ChatRole
+            .Resolve(
+                @event.IsBroadcaster,
+                @event.IsModerator,
+                @event.IsVip,
+                @event.IsSubscriber,
+                @event.Badges
+            )
+            .ToLevelValue();
+        Result<int> resolved = await resolver.ResolveEffectiveLevelAsync(
+            viewerUserId,
+            @event.BroadcasterId,
+            ct
+        );
+        return resolved.IsSuccess ? Math.Max(badgeLevel, resolved.Value) : badgeLevel;
     }
 
     private static bool IsKeyword(LiveGameManifest manifest, string word) =>

@@ -14,7 +14,7 @@ import { gameStandings, type GameStanding } from '@/api/vocabulary';
 
 export type GameConfigSort = 'name' | 'maxBet';
 
-export const limitFields = [
+const limitFields = [
   'minBet',
   'maxBet',
   'houseEdgePercent',
@@ -28,6 +28,25 @@ type LimitField = (typeof limitFields)[number];
 // The server fills these two with the standard value of the game when they are saved empty.
 export function hasStandardValue(field: LimitField): boolean {
   return field === 'winChancePercent' || field === 'payoutMultiplier';
+}
+
+// The house edge is stored but no game reads it, so no game offers it.
+const readByBetGames = [
+  'minBet',
+  'maxBet',
+  'winChancePercent',
+  'payoutMultiplier',
+  'maxPlaysPerStream',
+] as const satisfies LimitField[];
+
+// The drop game is free to join and the raffle pays out its pot, so they read less than a bet game.
+const readByGame = new Map<string, readonly LimitField[]>([
+  ['drop_game', ['maxPlaysPerStream']],
+  ['raffle', ['minBet', 'maxBet', 'maxPlaysPerStream']],
+]);
+
+export function limitFieldsFor(gameType: string): readonly LimitField[] {
+  return readByGame.get(gameType) ?? readByBetGames;
 }
 
 // The settings of a mini-game as they are typed. An empty limit means no limit.

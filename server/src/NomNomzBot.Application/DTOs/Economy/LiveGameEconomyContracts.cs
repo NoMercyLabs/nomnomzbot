@@ -14,6 +14,12 @@ using NomNomzBot.Domain.Economy.Enums;
 namespace NomNomzBot.Application.DTOs.Economy;
 
 /// <summary>
+/// One viewer asking to join a live round: the game's config, the viewer, and their level on the role
+/// ladder. <c>IGameService.CheckLiveGameJoinAsync</c> holds it against the streamer's limits.
+/// </summary>
+public sealed record LiveGameJoinCheck(Guid GameConfigId, Guid ViewerUserId, int RoleLevel);
+
+/// <summary>
 /// One joiner's entry-fee debit for a live game session (live-games.md §3.3). <c>SessionId</c> tags the
 /// ledger entry (<c>SourceType=LiveGame</c>) — the durable link crash refunds are reconstructed from.
 /// </summary>
