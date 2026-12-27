@@ -28,7 +28,7 @@ const forwardedProps = useForwardProps(delegatedProps)
   >
     <slot />
     <ChevronRight
-      class="cn-rtl-flip ml-auto transition-transform group-data-[state=open]:rotate-90 motion-reduce:transition-none"
+      class="cn-rtl-flip ml-auto transition-transform group-data-[state=open]:rotate-90"
       aria-hidden="true"
     />
   </DropdownMenuSubTrigger>

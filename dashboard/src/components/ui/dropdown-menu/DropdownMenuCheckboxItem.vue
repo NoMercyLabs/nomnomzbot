@@ -49,7 +49,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     <ChevronRight
       v-if="opensPanel"
       data-menu-chevron
-      class="cn-rtl-flip ml-auto transition-transform group-data-[state=checked]:rotate-90 motion-reduce:transition-none"
+      class="cn-rtl-flip ml-auto transition-transform group-data-[state=checked]:rotate-90"
       aria-hidden="true"
     />
   </DropdownMenuCheckboxItem>

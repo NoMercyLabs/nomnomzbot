@@ -113,7 +113,7 @@ const takesWords = computed<boolean>(() =>
         >
           {{ $t('codeEditor.testRun.values') }}
           <ChevronDown
-            class="transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+            class="transition-transform group-data-[state=open]:rotate-180"
             aria-hidden="true"
           />
         </Button>

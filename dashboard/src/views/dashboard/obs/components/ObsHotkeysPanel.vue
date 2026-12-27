@@ -229,7 +229,7 @@ function setStoppingOpen(open: boolean): void {
           class="group flex items-center gap-2 rounded-md text-left text-sm font-medium"
         >
           <ChevronDown
-            class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+            class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
             aria-hidden="true"
           />
           {{ $t("dashboard.obs.hotkeys.other", { count: other.length }) }}

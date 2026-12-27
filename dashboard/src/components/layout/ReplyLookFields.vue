@@ -130,7 +130,7 @@ const summary = computed<string>(() => {
       <span class="ml-auto truncate text-muted-foreground">{{ summary }}</span>
       <ChevronDown
         aria-hidden="true"
-        class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+        class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
       />
     </CollapsibleTrigger>
     <CollapsibleContent

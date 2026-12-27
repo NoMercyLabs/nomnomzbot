@@ -669,7 +669,7 @@ async function banNow(): Promise<void> {
               <Button data-profile-timeout type="button" variant="outline" class="group">
                 {{ $t("profile.timeout.button") }}
                 <ChevronDown
-                  class="size-4 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+                  class="size-4 transition-transform group-data-[state=open]:rotate-180"
                   aria-hidden="true"
                 />
               </Button>

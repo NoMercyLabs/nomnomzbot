@@ -127,7 +127,7 @@ function startPreview(target: ViewAsRole): Promise<void> {
             <span class="block truncate text-xs text-muted-foreground">{{ role }}</span>
           </span>
           <ChevronDown
-            class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+            class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
             aria-hidden="true"
           />
         </template>

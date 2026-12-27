@@ -898,11 +898,4 @@ const headRoom = computed(() =>
     --effect-turn: 360deg;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  [data-effect]::before,
-  [data-effect]::after {
-    animation: none;
-  }
-}
 </style>

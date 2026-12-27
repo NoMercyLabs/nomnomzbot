@@ -190,6 +190,12 @@
   --font: 'Inter Variable', 'Noto Sans', 'Noto Color Emoji', ui-sans-serif, system-ui, sans-serif;
   --font-code: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
+  /* How long a part takes to open or close: a dialog, menu or popover; a panel that slides in; a drawer that follows
+     the finger. readability.css stops them all for a person who asks for less motion. */
+  --motion-pop: 100ms;
+  --motion-panel: 200ms;
+  --motion-drawer: 500ms;
+
   /* Density (compact is the default and the desktop look). shell.js sets html[data-density] from localStorage mock.density.
      --hit and --hit-icon are the invisible minimum hit areas: frame.css grows a ::before, never the visible control. */
   --hit: 24px;

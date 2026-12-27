@@ -47,7 +47,7 @@ function choose(index: number): void {
       >
         <span class="text-xl leading-none" aria-hidden="true">{{ hands[tone] }}</span>
         <ChevronDown
-          class="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+          class="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
           aria-hidden="true"
         />
       </Button>

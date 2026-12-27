@@ -125,7 +125,7 @@ const addable = computed<Widget[]>(() => sortedByText(props.others, (widget) => 
           data-ve-add-toggle
         >
           <ChevronDown
-            class="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+            class="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180"
             aria-hidden="true"
           />
           {{ $t('dashboard.visualEditor.layers.addToScene', { count: others.length }) }}

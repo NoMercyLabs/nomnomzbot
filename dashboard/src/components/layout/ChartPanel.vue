@@ -29,6 +29,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
 import { evenSteps } from '@/lib/array';
+import { lessMotion } from '@/lib/motion';
 import {
   ChartContainer,
   ChartCrosshair,
@@ -76,6 +77,11 @@ const props = withDefaults(
 defineEmits<{ retry: [] }>();
 
 const { t, locale } = useI18n();
+
+// Unovis moves its shapes by script, out of reach of the style sheet. Without a duration it uses its own times.
+const chartMotion = lessMotion()
+  ? { duration: 0 }
+  : {};
 
 const panelState = computed(() =>
   props.state === 'ready' && props.data.length === 0
@@ -208,7 +214,12 @@ const yDomain = computed(() =>
     <div class="flex flex-col gap-3">
       <p class="text-sm text-foreground">{{ takeaway }}</p>
       <ChartContainer :config="config" class="aspect-auto h-52 w-full" aria-hidden="true">
-        <VisXYContainer :data="data" :y-domain="yDomain" :padding="{ top: 8, right: 8 }">
+        <VisXYContainer
+          v-bind="chartMotion"
+          :data="data"
+          :y-domain="yDomain"
+          :padding="{ top: 8, right: 8 }"
+        >
           <VisArea
             v-if="kind === 'area'"
             :x="xAccessor"
@@ -247,6 +258,7 @@ const yDomain = computed(() =>
           <VisAxis type="y" :tick-format="yTick" :num-ticks="4" :domain-line="false" />
           <ChartCrosshair
             v-if="!isBar"
+            v-bind="chartMotion"
             :x="xAccessor"
             :y="yAccessors"
             :color="colors"

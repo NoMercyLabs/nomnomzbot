@@ -171,9 +171,7 @@ const attention = computed(() =>
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .inbox-pulse {
-    animation: inbox-pulse 1.2s ease-out 3;
-  }
+.inbox-pulse {
+  animation: inbox-pulse 1.2s ease-out 3;
 }
 </style>

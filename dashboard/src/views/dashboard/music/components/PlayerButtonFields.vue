@@ -162,7 +162,7 @@ function setting(row: FieldRow, value: JsonValue | undefined): void {
             >
               <component :is="playerIcon(button.icon)" class="size-5" aria-hidden="true" />
               <ChevronDown
-                class="text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+                class="text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
                 aria-hidden="true"
               />
             </Button>

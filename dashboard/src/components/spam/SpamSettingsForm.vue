@@ -29,6 +29,7 @@ import { useScrollFade } from '@/composables/useScrollFade';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { useWheelSideways } from '@/composables/useWheelSideways';
 import { lookup, merge } from '@/lib/array';
+import { scrollMotion } from '@/lib/motion';
 
 import SpamSettingRow from './SpamSettingRow.vue';
 
@@ -186,7 +187,7 @@ const groups = computed<{ group: string; settings: SpamSetting[] }[]>(() => {
 });
 
 function jumpTo(group: string): void {
-  document.querySelector(`[data-group="${group}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.querySelector(`[data-group="${group}"]`)?.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
 }
 
 const number = (setting: SpamSetting, bound: 'minimum' | 'maximum'): number | undefined => {

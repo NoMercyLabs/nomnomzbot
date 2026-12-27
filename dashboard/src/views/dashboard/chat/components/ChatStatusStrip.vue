@@ -93,12 +93,12 @@ function spoken(item: StatusItem): string {
       :key="top.id"
       data-status-strip
       :data-kind="top.kind"
-      class="flex min-h-11 items-center gap-2 border-b border-border py-1 pr-1 pl-3 text-sm motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200"
+      class="flex min-h-11 items-center gap-2 border-b border-border py-1 pr-1 pl-3 text-sm animate-in fade-in slide-in-from-top-1 duration-(--motion-panel)"
       :class="surfaceClass(top.tone, top.color)"
     >
       <span aria-hidden="true" class="relative flex size-2 flex-none">
         <span
-          class="absolute inset-0 rounded-full motion-safe:animate-[ping_1s_ease-out_1_forwards]"
+          class="absolute inset-0 rounded-full animate-[ping_1s_ease-out_1_forwards]"
           :class="dotColors[top.color]"
         />
         <span class="relative size-2 rounded-full" :class="dotColors[top.color]" />

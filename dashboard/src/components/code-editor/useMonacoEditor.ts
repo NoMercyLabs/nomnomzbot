@@ -12,6 +12,8 @@
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import { onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from 'vue';
 
+import { lessMotion } from '@/lib/motion';
+
 import { useViewStates } from './editor-view-states';
 import { followVueBlock } from './monaco/language-rules';
 import { keepToWholeWords } from './monaco/whole-word-cursors';
@@ -28,7 +30,6 @@ const EDITOR_OPTIONS = {
   fontSize: 14,
   lineHeight: 20,
   scrollBeyondLastLine: false,
-  smoothScrolling: true,
   renderLineHighlight: 'all',
   bracketPairColorization: { enabled: true },
   guides: { bracketPairs: true, indentation: true },
@@ -83,6 +84,7 @@ export function useMonacoEditor(
 
     editor.value = monaco.editor.create(host.value, {
       ...EDITOR_OPTIONS,
+      smoothScrolling: !lessMotion(),
       fontFamily,
       model: model() ?? null,
     });
