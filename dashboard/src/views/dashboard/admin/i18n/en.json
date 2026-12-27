@@ -1091,7 +1091,7 @@
             }
           },
           "forceWarning": "Force overwrites edits channels made to their own copy. Those edits are lost.",
-          "note": "Why do you force this publish?",
+          "note": "Why do you force this publish? (required)",
           "preview": "Preview",
           "confirm": "Publish",
           "confirmForce": "Force publish",
