@@ -30,6 +30,15 @@ public sealed class ChatCheermoteResolver : ICheermoteResolver
         _sets = sets;
     }
 
+    public async Task<IReadOnlyList<string>> PrefixesAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    )
+    {
+        IReadOnlyList<TwitchCheermote>? cheermotes = await CachedAsync(broadcasterId, ct);
+        return [.. (cheermotes ?? []).Select(cheermote => cheermote.Prefix)];
+    }
+
     public async Task<CheermoteImage?> ResolveAsync(
         Guid broadcasterId,
         string prefix,
@@ -38,9 +47,7 @@ public sealed class ChatCheermoteResolver : ICheermoteResolver
         CancellationToken ct = default
     )
     {
-        IReadOnlyList<TwitchCheermote>? cheermotes = await _sets.GetAsync<
-            IReadOnlyList<TwitchCheermote>
-        >(ChatCheermoteCacheKeys.Channel(broadcasterId), ct);
+        IReadOnlyList<TwitchCheermote>? cheermotes = await CachedAsync(broadcasterId, ct);
         if (cheermotes is null)
             return null;
 
@@ -59,4 +66,13 @@ public sealed class ChatCheermoteResolver : ICheermoteResolver
 
         return new(matched.Images.Dark.Animated.Scales, Animated: true, matched.Color);
     }
+
+    private Task<IReadOnlyList<TwitchCheermote>?> CachedAsync(
+        Guid broadcasterId,
+        CancellationToken ct
+    ) =>
+        _sets.GetAsync<IReadOnlyList<TwitchCheermote>>(
+            ChatCheermoteCacheKeys.Channel(broadcasterId),
+            ct
+        );
 }
