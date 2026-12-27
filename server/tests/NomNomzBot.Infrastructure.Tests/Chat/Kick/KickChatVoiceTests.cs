@@ -54,6 +54,7 @@ public sealed class KickChatVoiceTests
             client,
             _fixture.Db,
             _refusals,
+            new(TimeProvider.System),
             NullLogger<KickChatPlatform>.Instance
         );
     }

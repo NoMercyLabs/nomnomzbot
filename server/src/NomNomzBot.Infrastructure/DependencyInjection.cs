@@ -2252,6 +2252,9 @@ public static class DependencyInjection
         // canonical ChatMessageReceivedEvent (scoped: DbContext + bus). The subscription reconcile
         // worker (KickEventSubscriptionWorker) rides the AddHostedWorkers assembly scan.
         services.AddSingleton<IKickWebhookVerifier, KickWebhookVerifier>();
+        // Shared by the send and the webhook, so the bot knows its own lines when they come back.
+        services.AddSingleton<KickSentLines>();
+        services.AddScoped<KickBotLines>();
         services.AddScoped<IKickWebhookIngest, KickWebhookIngest>();
 
         // Giveaways (giveaways.md §7): IGiveawayService / IGiveawayCodePoolService bind by the

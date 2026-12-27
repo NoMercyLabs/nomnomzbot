@@ -122,7 +122,12 @@ public sealed class KickWebhookIngestTests
             registry ?? Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IChannelRegistry>(),
             clock ?? TimeProvider.System,
             NullLogger<KickWebhookIngest>.Instance,
-            guard ?? Substitute.For<IBotSelfEchoGuard>(),
+            new(
+                new(TimeProvider.System),
+                guard ?? Substitute.For<IBotSelfEchoGuard>(),
+                Substitute.For<IBotIdentityCacheInvalidation>(),
+                db
+            ),
             Platform.Eventing.Translators.PassThroughChatColors.Create()
         );
 
@@ -391,6 +396,7 @@ public sealed class KickWebhookIngestTests
             client,
             db,
             Substitute.For<IBotChatSendRefusalReporter>(),
+            new(TimeProvider.System),
             NullLogger<KickChatPlatform>.Instance
         );
         ChatPlatformRouter router = new(

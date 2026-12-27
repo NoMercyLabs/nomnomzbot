@@ -62,6 +62,7 @@ public sealed class KickChatPlatformTests
             client,
             Substitute.For<IApplicationDbContext>(),
             Substitute.For<IBotChatSendRefusalReporter>(),
+            new(TimeProvider.System),
             NullLogger<KickChatPlatform>.Instance
         );
         return (platform, client);

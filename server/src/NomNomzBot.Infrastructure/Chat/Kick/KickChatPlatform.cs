@@ -40,6 +40,7 @@ public sealed class KickChatPlatform : IChatPlatform
     private readonly IKickApiClient _client;
     private readonly IApplicationDbContext _db;
     private readonly IBotChatSendRefusalReporter _refusals;
+    private readonly KickSentLines _sentLines;
     private readonly ILogger<KickChatPlatform> _logger;
 
     public KickChatPlatform(
@@ -47,9 +48,11 @@ public sealed class KickChatPlatform : IChatPlatform
         IKickApiClient client,
         IApplicationDbContext db,
         IBotChatSendRefusalReporter refusals,
+        KickSentLines sentLines,
         ILogger<KickChatPlatform> logger
     )
     {
+        _sentLines = sentLines;
         _db = db;
         _refusals = refusals;
         _tokens = tokens;
@@ -264,14 +267,21 @@ public sealed class KickChatPlatform : IChatPlatform
             return Result.Failure("No usable Kick token for this voice.", "MISSING_SCOPE");
         }
 
+        KickChatSender sender = voice switch
+        {
+            AuthEnums.BotChoice.Shared => KickChatSender.AppBot,
+            _ => KickChatSender.Account,
+        };
+        using KickSend line = _sentLines.Begin(broadcasterId, message, sender);
         Result<string> sent = await _client.SendMessageAsync(
             access.AccessToken,
             access.BroadcasterUserId,
-            voice == AuthEnums.BotChoice.Shared ? KickChatSender.AppBot : KickChatSender.Account,
+            sender,
             message,
             replyToMessageId,
             ct
         );
+        line.Complete(sent);
         if (sent.IsFailure)
             _logger.LogWarning(
                 "Kick send as {Voice} failed for {BroadcasterId}: {Error} ({Code})",
