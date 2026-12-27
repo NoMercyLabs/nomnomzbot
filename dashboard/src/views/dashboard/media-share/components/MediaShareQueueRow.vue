@@ -101,14 +101,17 @@ const meta = computed<string>(() => {
       />
     </template>
     <template v-if="can('media:moderate') && (pending || approved || replayable)" #trailing>
+      <!-- On a phone only the icon: with both words the last icon of a history row dropped to its own line. -->
       <Button
         v-if="replayable"
         variant="outline"
+        class="max-sm:w-9 max-sm:px-0!"
         data-action="replay"
+        :title="$t('dashboard.mediaShare.queue.replay')"
         @click="$emit('replay')"
       >
         <RotateLeft aria-hidden="true" />
-        {{ $t("dashboard.mediaShare.queue.replay") }}
+        <span class="max-sm:sr-only">{{ $t("dashboard.mediaShare.queue.replay") }}</span>
       </Button>
       <Button v-if="pending" data-action="approve" @click="$emit('decide', 'approve')">
         <Check aria-hidden="true" />

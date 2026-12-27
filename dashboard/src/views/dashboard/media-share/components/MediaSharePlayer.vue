@@ -24,6 +24,7 @@ import { useRouter } from 'vue-router';
 
 import type { MediaPlaybackRequest, MediaSharePlayerState, MediaShareRequest } from '@/api/mediaShare';
 import IconAction from '@/components/layout/IconAction.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -197,7 +198,8 @@ function commitVolume(value: number[]): void {
         >
           <Stop class="size-5" aria-hidden="true" />
         </IconAction>
-        <div class="ml-auto flex items-center gap-2">
+        <!-- Takes what the keys leave over, so on a phone the slider shrinks and stays beside them. -->
+        <div class="ml-auto flex min-w-24 flex-1 basis-24 items-center justify-end gap-2">
           <VolumeMuted
             v-if="volume[0] === 0"
             class="size-5 flex-none text-muted-foreground"
@@ -207,7 +209,7 @@ function commitVolume(value: number[]): void {
           <Slider
             v-model="volume"
             data-player-volume
-            class="w-28"
+            class="max-w-28 flex-1"
             :max="100"
             :step="1"
             :thumb-label="$t('dashboard.mediaShare.player.volume')"
@@ -218,22 +220,18 @@ function commitVolume(value: number[]): void {
       <p v-if="canControl && !canPlay" data-player-reason class="text-sm text-muted-foreground">
         {{ $t("dashboard.mediaShare.player.nothingToPlay") }}
       </p>
-      <div
-        v-if="!overlayLoaded"
-        data-player-overlay-missing
-        class="flex flex-wrap items-center gap-3 rounded-md border px-3 py-2"
-      >
-        <p class="min-w-0 flex-1 text-sm text-muted-foreground">
-          {{ $t("dashboard.mediaShare.player.overlayMissing") }}
-        </p>
-        <Button
-          variant="outline"
-          data-action="setup-overlay"
-          @click="router.push({ name: 'dashboard-obs', query: { view: 'overlays' }, hash: '#required-overlays' })"
-        >
-          {{ $t("dashboard.mediaShare.player.setupOverlay") }}
-        </Button>
-      </div>
+      <InlineNotice v-if="!overlayLoaded" tone="warning" data-player-overlay-missing>
+        {{ $t("dashboard.mediaShare.player.overlayMissing") }}
+        <template #action>
+          <Button
+            variant="outline"
+            data-action="setup-overlay"
+            @click="router.push({ name: 'dashboard-obs', query: { view: 'overlays' }, hash: '#required-overlays' })"
+          >
+            {{ $t("dashboard.mediaShare.player.setupOverlay") }}
+          </Button>
+        </template>
+      </InlineNotice>
     </div>
   </PanelCard>
 </template>
