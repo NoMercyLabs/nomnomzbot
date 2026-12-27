@@ -36,6 +36,7 @@ type Row = Record<string, unknown>;
 const calls: Call[] = [];
 let rows: Row[] = [];
 let refusePatch: string | null = null;
+let listenerOpen = false;
 let held: string[] = ['voicetriggers:read', 'voicetriggers:write'];
 
 const voice = (id: string, overrides: Row = {}) => ({
@@ -95,6 +96,9 @@ function read(path: string): unknown {
   if (path.endsWith('/listener-link'))
     return 'https://example.test/voice';
 
+  if (path.endsWith('/listener-state'))
+    return listenerOpen;
+
   return [];
 }
 
@@ -136,6 +140,7 @@ beforeEach(() => {
   rows = [voice('a'), voice('b', { isEnabled: false })];
   refusePatch = null;
   held = ['voicetriggers:read', 'voicetriggers:write'];
+  listenerOpen = false;
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -438,20 +443,24 @@ describe('VoiceTriggersView header listener', () => {
     rows = [voice('a', { lastFiredAt: '2020-01-01T00:00:00Z' }), voice('b', { lastFiredAt: new Date().toISOString() })];
     await open();
 
-    const status = document.body.querySelector('[data-voice-listener-header] [data-voice-listener-status]') as HTMLElement;
+    const header = document.body.querySelector('[data-voice-listener-header]') as HTMLElement;
+    const status = header.querySelector('[data-voice-listener-status]') as HTMLElement;
 
-    expect(status.textContent?.trim()).toBe('Last match: just now');
-    // A past match is history, not proof a listener tab is open now, so the dot stays neutral.
+    expect(header.querySelector('[data-voice-listener-last]')?.textContent?.trim())
+      .toBe('Last match: just now');
+    // A past match is history, not proof a listener tab is open now.
+    expect(status.textContent?.trim()).toBe('Listener closed');
     expect(status.dataset.tone).toBe('off');
   });
 
-  it('says no match yet when no trigger was heard', async () => {
+  it('says the listener is open when the bot hears from its tab', async () => {
+    listenerOpen = true;
     await open();
 
     const status = document.body.querySelector('[data-voice-listener-status]') as HTMLElement;
 
-    expect(status.textContent?.trim()).toBe('No match heard yet');
-    expect(status.dataset.tone).toBe('off');
+    expect(status.textContent?.trim()).toBe('Listener open');
+    expect(status.dataset.tone).toBe('ok');
   });
 
   it('moves the listener and the new button into the frame footer on a phone', async () => {
@@ -529,14 +538,14 @@ describe('Voice triggers typed work', () => {
       rows = [voice('a', { lastFiredAt: new Date().toISOString() })];
       await open();
 
-      const status = document.body.querySelector('[data-voice-listener-status]') as HTMLElement;
+      const last = document.body.querySelector('[data-voice-listener-last]') as HTMLElement;
 
-      expect(status.textContent?.trim()).toBe('Last match: just now');
+      expect(last.textContent?.trim()).toBe('Last match: just now');
 
       vi.advanceTimersByTime(3 * 60_000);
       await settle();
 
-      expect(status.textContent?.trim()).toContain('3 minutes ago');
+      expect(last.textContent?.trim()).toContain('3 minutes ago');
     } finally {
       vi.useRealTimers();
     }

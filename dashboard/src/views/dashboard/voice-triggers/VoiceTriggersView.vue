@@ -18,6 +18,7 @@ import {
   useDeleteVoiceTrigger,
   useUpdateVoiceTrigger,
   useVoiceListenerLink,
+  useVoiceListenerState,
   useVoiceTriggers,
   type VoiceTrigger,
 } from '@/api/voiceTriggers';
@@ -56,6 +57,15 @@ const { can } = useCan();
 const canWrite = computed<boolean>(() => can('voicetriggers:write'));
 const triggers = useVoiceTriggers(channelId);
 const listener = useVoiceListenerLink(channelId);
+const listenerState = useVoiceListenerState(channelId);
+// Without the link the popout button stays off, so the page says why.
+const listenerFailed = computed<boolean>(() =>
+  listener.isError.value || listenerState.isError.value);
+
+function retryListener(): void {
+  void listener.refetch();
+  void listenerState.refetch();
+}
 const update = useUpdateVoiceTrigger(channelId);
 const remove = useDeleteVoiceTrigger(channelId);
 
@@ -127,7 +137,11 @@ function removeTrigger(item: VoiceTrigger): void {
       <!-- Below the tablet width the listener and the new button move into the frame's sticky action footer. -->
       <PageActionFooter>
         <div class="flex flex-wrap items-center gap-3">
-          <VoiceListenerHeader :triggers="triggers.data.value ?? []" :link="listener.data.value" />
+          <VoiceListenerHeader
+            :triggers="triggers.data.value"
+            :open="listenerState.data.value"
+            :link="listener.data.value"
+          />
           <CopyLinkButton
             v-if="listener.data.value"
             data-voice-listener-link
@@ -149,6 +163,16 @@ function removeTrigger(item: VoiceTrigger): void {
   </PageHeader>
   <ListDetail :show-detail="canWrite && row !== undefined">
     <template #list>
+      <InlineNotice
+        v-if="listenerFailed"
+        class="mb-3"
+        tone="error"
+        compact
+        data-listener-error
+        :on-retry="retryListener"
+      >
+        {{ $t('dashboard.voiceTriggers.listener.error') }}
+      </InlineNotice>
       <InlineNotice v-if="refused"
                     class="mb-3"
                     tone="error"

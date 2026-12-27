@@ -45,6 +45,10 @@
       },
       "listener": {
         "popout": "Popout listener",
+        "open": "Listener open",
+        "closed": "Listener closed",
+        "unknown": "Listener state unknown",
+        "error": "The voice listener could not be loaded.",
         "none": "No match heard yet",
         "justNow": "Last match: just now",
         "last": "Last match: {ago}"

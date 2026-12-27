@@ -35,11 +35,28 @@ public class VoiceTriggersController : BaseController
 {
     private readonly IVoiceTriggerService _triggers;
     private readonly IConfiguration _configuration;
+    private readonly IVoiceListenerPresence _presence;
 
-    public VoiceTriggersController(IVoiceTriggerService triggers, IConfiguration configuration)
+    public VoiceTriggersController(
+        IVoiceTriggerService triggers,
+        IConfiguration configuration,
+        IVoiceListenerPresence presence
+    )
     {
         _triggers = triggers;
         _configuration = configuration;
+        _presence = presence;
+    }
+
+    /// <summary>Whether the channel's voice-listener tab is open now.</summary>
+    [RequireAction("voicetriggers:read")]
+    [HttpGet("listener-state")]
+    [ProducesResponseType<StatusResponseDto<bool>>(StatusCodes.Status200OK)]
+    public IActionResult GetListenerState(string channelId)
+    {
+        if (!Guid.TryParse(channelId, out Guid broadcasterId))
+            return BadRequestResponse("Invalid channel id.");
+        return Ok(new StatusResponseDto<bool> { Data = _presence.IsOpen(broadcasterId) });
     }
 
     /// <summary>

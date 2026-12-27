@@ -9,8 +9,8 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The voice listener in the page header: when it last reported a match, and a button that opens it
-// in its own small Chrome window. The link carries the listener token, so it is opened, never shown.
+// The voice listener in the page header: whether it is open, when it last reported a match, and a
+// button that opens it in its own small Chrome window. The link carries the listener token, so it is opened, never shown.
 import ArrowUpRight from '~icons/nnz/arrow-up-right';
 import { useIntervalFn, useNow } from '@vueuse/core';
 import { computed } from 'vue';
@@ -21,7 +21,12 @@ import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { agoText } from '@/lib/time';
 
-const props = defineProps<{ triggers: VoiceTrigger[]; link: string | undefined }>();
+// Undefined means not known yet: still loading, or the answer failed.
+const props = defineProps<{
+  triggers: VoiceTrigger[] | undefined;
+  open: boolean | undefined;
+  link: string | undefined;
+}>();
 
 const { t, locale } = useI18n();
 
@@ -29,13 +34,22 @@ const { t, locale } = useI18n();
 const now = useNow({ scheduler: (tick: () => void) => useIntervalFn(tick, 1000) });
 
 const latest = computed<string | undefined>(() =>
-  props.triggers
+  (props.triggers ?? [])
     .map((item): string | null | undefined => item.lastFiredAt)
     .filter((at): at is string => typeof at === 'string')
     .sort()
     .at(-1));
 
-const label = computed<string>(() => {
+const stateLabel = computed<string>(() => {
+  if (props.open === undefined)
+    return t('dashboard.voiceTriggers.listener.unknown');
+
+  return props.open
+    ? t('dashboard.voiceTriggers.listener.open')
+    : t('dashboard.voiceTriggers.listener.closed');
+});
+
+const lastMatch = computed<string>(() => {
   if (latest.value === undefined)
     return t('dashboard.voiceTriggers.listener.none');
 
@@ -56,12 +70,18 @@ function popOut(): void {
 
 <template>
   <div data-voice-listener-header class="flex flex-wrap items-center gap-2">
-    <!-- The dot stays neutral: a past match is history, not proof a listener tab is open now. -->
     <StatusBadge
       data-voice-listener-status
-      tone="off"
-      :label="label"
+      :tone="open === true ? 'ok' : 'off'"
+      :label="stateLabel"
     />
+    <span
+      v-if="triggers !== undefined"
+      data-voice-listener-last
+      class="text-sm text-muted-foreground"
+    >
+      {{ lastMatch }}
+    </span>
     <Button
       data-voice-listener-popout
       type="button"

@@ -204,6 +204,17 @@ public sealed class VoiceListenerPageController : ControllerBase
 
           var recognition = null;
           var restarting = false;
+          var hasMicrophone = false;
+
+          // Tells the dashboard this tab is open, also while nobody speaks.
+          function reportAlive() {
+            if (!hasMicrophone || blocked) return;
+            fetch("/overlay/voice-trigger/alive", {
+              method: "POST",
+              headers: { "X-Overlay-Token": token }
+            }).catch(function () {});
+          }
+          setInterval(reportAlive, 20000);
 
           function start() {
             recognition = new SpeechRecognition();
@@ -212,7 +223,13 @@ public sealed class VoiceListenerPageController : ControllerBase
             recognition.lang = "en-US";
 
             recognition.onstart = function () { setListening(true); };
-            recognition.onaudiostart = function () { if (!blocked) warnEl.className = "warn"; };
+            recognition.onaudiostart = function () {
+              if (blocked) return;
+              warnEl.className = "warn";
+              if (hasMicrophone) return;
+              hasMicrophone = true;
+              reportAlive();
+            };
 
             recognition.onresult = function (event) {
               var text = "";

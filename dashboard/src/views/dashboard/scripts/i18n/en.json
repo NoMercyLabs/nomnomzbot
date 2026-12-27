@@ -44,7 +44,8 @@
         "language": "Language",
         "usedBy": {
           "title": "Runs from",
-          "none": "Nothing runs this script yet. Add it to a pipeline step."
+          "none": "Nothing runs this script yet. Add it to a pipeline step.",
+          "error": "What uses this script could not be loaded."
         },
         "reads": {
           "title": "What it reads when it starts",
@@ -147,6 +148,7 @@
         "note": "A test run is a dry run. Nothing it does reaches chat.",
         "event": "Event to test with (only events this script reads from)",
         "trigger": "Trigger",
+        "eventsError": "The events to test with could not be loaded.",
         "timeline": "Timeline",
         "kinds": {
           "start": "Started",

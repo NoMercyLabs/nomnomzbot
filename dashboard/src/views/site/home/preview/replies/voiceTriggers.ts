@@ -110,4 +110,5 @@ export const voiceTriggerReplies: FakeReply[] = [
   get('/api/v1/assets', list(stickers)),
   get(`${channelPath}/voice-triggers`, list(triggers)),
   get(`${channelPath}/voice-triggers/listener-link`, { status: 'success', data: listenerLink }),
+  get(`${channelPath}/voice-triggers/listener-state`, { status: 'success', data: true }),
 ];

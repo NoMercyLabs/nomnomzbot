@@ -38,11 +38,37 @@ public sealed class VoiceTriggerReportController : ControllerBase
 
     private readonly IWidgetService _widgetService;
     private readonly IVoiceTriggerService _triggers;
+    private readonly IVoiceListenerPresence _presence;
 
-    public VoiceTriggerReportController(IWidgetService widgetService, IVoiceTriggerService triggers)
+    public VoiceTriggerReportController(
+        IWidgetService widgetService,
+        IVoiceTriggerService triggers,
+        IVoiceListenerPresence presence
+    )
     {
         _widgetService = widgetService;
         _triggers = triggers;
+        _presence = presence;
+    }
+
+    /// <summary>The listener tab is open and has the microphone, also while nobody speaks.</summary>
+    [HttpPost("alive")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ReportAlive(CancellationToken ct)
+    {
+        string token = Request.Headers[TokenHeaderName].ToString();
+        if (string.IsNullOrWhiteSpace(token))
+            return Unauthorized();
+
+        Guid? broadcasterId = await _widgetService.ResolveBroadcasterIdByOverlayTokenAsync(
+            token,
+            ct
+        );
+        if (broadcasterId is null)
+            return Unauthorized();
+
+        _presence.Seen(broadcasterId.Value);
+        return NoContent();
     }
 
     /// <summary>Report a heard transcript; the server decides which (if any) trigger fired.</summary>

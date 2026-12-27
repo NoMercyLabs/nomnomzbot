@@ -45,6 +45,10 @@
       },
       "listener": {
         "popout": "Luisteraar openen",
+        "open": "Luisteraar open",
+        "closed": "Luisteraar dicht",
+        "unknown": "Status luisteraar onbekend",
+        "error": "Kon de spraakluisteraar niet laden.",
         "none": "Nog geen woord gehoord",
         "justNow": "Laatst gehoord: zojuist",
         "last": "Laatst gehoord: {ago}"
