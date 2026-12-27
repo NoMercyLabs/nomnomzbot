@@ -35,7 +35,7 @@ public sealed class WebhookBodyTemplateRenderer(ITemplateResolver templateResolv
         CancellationToken ct = default
     )
     {
-        if (bodyTemplate is null)
+        if (string.IsNullOrWhiteSpace(bodyTemplate))
             return JsonConvert.SerializeObject(variables);
 
         Dictionary<string, string> vars = new(variables, StringComparer.OrdinalIgnoreCase);

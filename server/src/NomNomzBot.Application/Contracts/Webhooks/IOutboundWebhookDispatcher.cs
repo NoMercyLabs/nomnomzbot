@@ -49,6 +49,17 @@ public interface IOutboundWebhookDispatcher
     );
 
     /// <summary>
+    /// Sends ONE signed test delivery and stores its outcome. It is never retried and never changes the endpoint's
+    /// failure count, and it also works on a switched-off endpoint, so a repaired receiver can be checked first.
+    /// Refused with EGRESS_NOT_ALLOWED when the host is not on the approved list.
+    /// </summary>
+    Task<Result<OutboundWebhookDelivery>> SendTestAsync(
+        Guid broadcasterId,
+        Guid endpointId,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// Replays <paramref name="original"/>: creates and sends a genuinely NEW delivery row (fresh id, fresh
     /// <c>WebhookMessageId</c>, attempt #1) carrying the exact <c>RenderedBody</c> the original attempt sent —
     /// never re-rendered from the current template. <paramref name="original"/> itself is never mutated.
