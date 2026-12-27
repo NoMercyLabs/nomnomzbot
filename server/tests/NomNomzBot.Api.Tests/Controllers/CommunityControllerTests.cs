@@ -13,6 +13,8 @@ using System.Security.Claims;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
@@ -30,6 +32,7 @@ using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.Enums;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Infrastructure.Dashboard.Stats;
+using NomNomzBot.Infrastructure.Platform.Caching;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -93,7 +96,11 @@ public sealed class CommunityControllerTests
             moderationService ?? Substitute.For<IModerationService>(),
             new StreamBanFilter(db),
             roles ?? Substitute.For<IRoleResolver>(),
-            authorization ?? Substitute.For<IActionAuthorizationService>()
+            authorization ?? Substitute.For<IActionAuthorizationService>(),
+            new MemoryCacheService(
+                new MemoryCache(new MemoryCacheOptions()),
+                NullLogger<MemoryCacheService>.Instance
+            )
         )
         {
             ControllerContext = new()
@@ -561,70 +568,68 @@ public sealed class CommunityControllerTests
     }
 
     [Fact]
-    public async Task ListMembers_vip_passes_the_request_cursor_and_page_size_and_returns_the_twitch_cursor()
+    public async Task ListMembers_vip_puts_the_newest_seen_first_though_twitch_names_them_on_its_last_page()
     {
         CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
-        ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
-        moderators
-            .GetVipsAsync(
-                Arg.Any<Guid>(),
-                Arg.Is<TwitchPageRequest>(p => p.After == "cursor-after-2" && p.PageSize == 2),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(
-                Result.Success(
-                    new TwitchPage<TwitchVip>(
-                        [
-                            new("vip-3", "Vip_Three", "vip_three"),
-                            new("vip-4", "Vip_Four", "vip_four"),
-                        ],
-                        NextCursor: "cursor-after-4",
-                        Total: 0
-                    )
-                )
-            );
-        moderators
-            .GetVipsAsync(
-                Arg.Any<Guid>(),
-                Arg.Is<TwitchPageRequest>(p => p.After == null && p.PageSize == 100),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(
-                Result.Success(
-                    new TwitchPage<TwitchVip>(
-                        [
-                            new("vip-1", "Vip_One", "vip_one"),
-                            new("vip-2", "Vip_Two", "vip_two"),
-                            new("vip-3", "Vip_Three", "vip_three"),
-                            new("vip-4", "Vip_Four", "vip_four"),
-                        ],
-                        NextCursor: null,
-                        Total: 0
-                    )
-                )
-            );
-
+        DateTime now = DateTime.UtcNow;
+        AddProfile(db, "v1", 1, now.AddDays(-9), now.AddDays(-5), "Zed");
+        AddProfile(db, "v5", 1, now.AddDays(-9), now.AddHours(-1), "Amy");
+        await db.SaveChangesAsync();
         CommunityController controller = Build(
             db,
             Substitute.For<ITwitchChannelsApi>(),
-            moderators: moderators
+            moderators: TwoVipPages()
         );
 
-        IActionResult result = await controller.ListMembers(
+        IActionResult bySeen = await controller.ListMembers(
             Broadcaster.ToString(),
             new() { Take = 2 },
             role: "vip",
-            cursor: "cursor-after-2",
+            cursor: null,
+            CancellationToken.None
+        );
+        IActionResult byNameDown = await controller.ListMembers(
+            Broadcaster.ToString(),
+            new()
+            {
+                Take = 2,
+                Sort = "name",
+                Order = "desc",
+            },
+            role: "vip",
+            cursor: null,
             CancellationToken.None
         );
 
-        OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
-        PaginatedResponse<CommunityController.CommunityUserDto> body =
-            (PaginatedResponse<CommunityController.CommunityUserDto>)ok.Value!;
-        body.Data.Select(m => m.Id).Should().Equal("vip-3", "vip-4");
-        body.Total.Should().Be(4);
-        body.HasMore.Should().BeTrue();
-        body.NextCursor.Should().Be("cursor-after-4");
+        Data(bySeen).Select(m => m.Id).Should().Equal("v5", "v1");
+        // v2, v3 and v4 have no record here, so Twitch's own name orders them.
+        Data(byNameDown).Select(m => m.Id).Should().Equal("v1", "v4");
+    }
+
+    [Fact]
+    public async Task ListMembers_new_role_lists_everyone_first_seen_lately_and_counts_only_them()
+    {
+        CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
+        DateTime now = DateTime.UtcNow;
+        AddProfile(db, "old-1", 1, now.AddDays(-200), now.AddHours(-1));
+        AddProfile(db, "old-2", 1, now.AddDays(-91), now.AddHours(-2));
+        AddProfile(db, "new-1", 1, now.AddDays(-89), now.AddDays(-3));
+        AddProfile(db, "new-2", 1, now.AddDays(-9), now.AddDays(-4));
+        await db.SaveChangesAsync();
+        CommunityController controller = Build(db, Substitute.For<ITwitchChannelsApi>());
+
+        IActionResult result = await controller.ListMembers(
+            Broadcaster.ToString(),
+            new() { Take = 1 },
+            role: "new",
+            cursor: null,
+            CancellationToken.None
+        );
+
+        PaginatedResponse<CommunityController.CommunityUserDto> body = Page(result);
+        body.Data.Select(m => m.Id).Should().Equal("new-1");
+        body.Total.Should().Be(2);
+        body.NextPage.Should().Be(2);
     }
 
     [Fact]
@@ -649,7 +654,6 @@ public sealed class CommunityControllerTests
         body.Total.Should().Be(5);
         body.HasMore.Should().BeTrue();
         body.NextPage.Should().Be(2);
-        body.NextCursor.Should().Be("page-2");
     }
 
     [Fact]
@@ -799,8 +803,8 @@ public sealed class CommunityControllerTests
                 Result.Success(
                     new TwitchPage<TwitchBroadcasterSubscription>(
                         subscriptions,
-                        NextCursor: "sub-cursor-2",
-                        Total: 41
+                        NextCursor: null,
+                        Total: subscriptions.Length
                     )
                 )
             );
@@ -884,9 +888,8 @@ public sealed class CommunityControllerTests
         OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
         PaginatedResponse<CommunityController.CommunityUserDto> body =
             (PaginatedResponse<CommunityController.CommunityUserDto>)ok.Value!;
-        body.Total.Should().Be(41);
-        body.NextCursor.Should().Be("sub-cursor-2");
-        body.HasMore.Should().BeTrue();
+        body.Total.Should().Be(2);
+        body.HasMore.Should().BeFalse();
 
         CommunityController.CommunityUserDto paid = body.Data.Single(m => m.Id == "sub-1");
         paid.TrustLevel.Should().Be("subscriber");

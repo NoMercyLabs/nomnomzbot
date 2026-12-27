@@ -16,7 +16,7 @@
 // click opens the person in the same profile view the dialog shows.
 // A button looks a name up live on Twitch for someone the bot has never seen.
 import { refDebounced } from '@vueuse/core';
-import { computed, ref, watchEffect } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -36,7 +36,6 @@ import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ListDetail from '@/components/layout/ListDetail.vue';
 import { claimError } from '@/lib/errors';
-import { compareText } from '@/lib/order';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import type { ProfilePreview } from '@/components/layout/profile/ProfileHeader.vue';
@@ -45,6 +44,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import ListPanel from '@/components/layout/ListPanel.vue';
 import ListSort from '@/components/layout/ListSort.vue';
+import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import VirtualList from '@/components/layout/VirtualList.vue';
@@ -54,7 +54,6 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
-import { merge } from '@/lib/array';
 import {
   isSamePerson,
   parsePersonKey,
@@ -78,14 +77,11 @@ type Seed = {
 };
 
 const SEARCH_PAUSE_MS = 250;
-const NEW_WINDOW_DAYS = 90;
 const ROW_HEIGHT = 56;
 const TAB_VALUES = ['all', 'moderator', 'vip', 'subscriber', 'regular', 'new', 'youtube'] as const;
 
 type PeopleTab = (typeof TAB_VALUES)[number];
 type PeopleSort = 'recent' | 'alphabetical';
-// The bot orders all, moderator and regular lists itself; Twitch-paged and VIP lists are ordered here.
-const CLIENT_SORTED = ['vip', 'subscriber'] as const satisfies readonly PeopleTab[];
 
 const { t } = useI18n();
 const { can } = useCan();
@@ -108,9 +104,18 @@ const serverSort = computed<CommunitySort>(() =>
 
 const everyone = useCommunityList(channelId, 'all', '', serverSort, sort.direction);
 const moderators = useCommunityList(channelId, 'moderator', '', serverSort, sort.direction);
-const vips = useCommunityList(channelId, 'vip', '');
-const subscribers = useCommunityList(channelId, 'subscriber', '');
+const vips = useCommunityList(channelId, 'vip', '', serverSort, sort.direction);
+const subscribers = useCommunityList(channelId, 'subscriber', '', serverSort, sort.direction);
 const regulars = useCommunityList(channelId, 'regular', '', serverSort, sort.direction);
+const newcomers = useCommunityList(channelId, 'new', '', serverSort, sort.direction);
+const lists = [
+  everyone,
+  moderators,
+  vips,
+  subscribers,
+  regulars,
+  newcomers,
+] as const satisfies readonly (typeof everyone)[];
 // YouTube members are YouTube channels, not people the bot knows, so they get their own panel and no profile.
 const youTubeMembers = useYouTubeMembers(channelId);
 const youTubeTotal = computed<number | undefined>(() => {
@@ -165,7 +170,11 @@ const specs = () => [
     label: t('dashboard.people.tabs.regular'),
     count: totalOf(regulars),
   },
-  { value: 'new', label: t('dashboard.people.tabs.new') },
+  {
+    value: 'new',
+    label: t('dashboard.people.tabs.new'),
+    count: totalOf(newcomers),
+  },
   {
     value: 'youtube',
     label: t('dashboard.people.tabs.youtube'),
@@ -187,10 +196,12 @@ const activeQuery = computed<typeof everyone>(() => {
   if (view.value === 'regular')
     return regulars;
 
+  if (view.value === 'new')
+    return newcomers;
+
   return everyone;
 });
 
-// The list reached its end: fetch the next page, so everyone known to the channel is a scroll away.
 function loadMore(): void {
   const query = activeQuery.value;
 
@@ -199,60 +210,20 @@ function loadMore(): void {
   }
 }
 
-// Someone the bot never observed has no first-seen moment, so they are not new.
-function isNew(row: CommunityRow): boolean {
-  if (!row.firstSeen)
-    return false;
-
-  return Date.now() - new Date(row.firstSeen).getTime() <= NEW_WINDOW_DAYS * 24 * 60 * 60 * 1000;
-}
-
-const tabRows = computed<CommunityRow[] | undefined>(() => {
-  const rows = rowsOf(activeQuery.value);
-
-  return view.value === 'new'
-    ? rows?.filter(isNew)
-    : rows;
-});
+// The bot filters and sorts every tab before it cuts a page, so the rows show in the order they came.
+const visible = computed<CommunityRow[] | undefined>(() => rowsOf(activeQuery.value));
 
 // The sort orders the tab list; the YouTube members panel and a typed search have their own order.
 const tablet = useScreenFrom('tablet');
 const sortShown = computed<boolean>(() => view.value !== 'youtube' && !searching.value);
 
-const sortsHere = computed<boolean>(() => CLIENT_SORTED.some((tab) => tab === view.value));
-
-function bySeen(a: CommunityRow, b: CommunityRow): number {
-  return Date.parse(a.lastSeen ?? '') - Date.parse(b.lastSeen ?? '');
-}
-
-function byName(a: CommunityRow, b: CommunityRow): number {
-  return compareText(a.displayName, b.displayName);
-}
-
-const visible = computed<readonly CommunityRow[] | undefined>(() => {
-  if (!tabRows.value || !sortsHere.value)
-    return tabRows.value;
-
-  const sign = sort.direction.value === 'asc'
-    ? 1
-    : -1;
-
-  if (sort.key.value === 'alphabetical')
-    return [...tabRows.value].sort((a, b) => sign * byName(a, b));
-
-  // Never-seen people come after everyone the bot has seen, in both directions.
-  const seen = tabRows.value.filter((row) => row.lastSeen);
-  const never = tabRows.value.filter((row) => !row.lastSeen);
-
-  return merge(seen.sort((a, b) => sign * bySeen(a, b)), never);
-});
-
-// Any order but the last seen first needs every page of a list the bot cannot order.
-watchEffect(() => {
-  if (sortsHere.value && (sort.key.value === 'alphabetical' || sort.direction.value === 'asc')) {
+// Beside the profile the list scrolls in its own card, and its end fetches the next page. On a phone the card grows
+// with its rows, so the end is always in view and would fetch every page: there a button asks for more.
+function onListEnd(): void {
+  if (tablet.value) {
     loadMore();
   }
-});
+}
 
 // Hits of an older keystroke never show under newer text.
 const hits = computed(() =>
@@ -307,14 +278,11 @@ const emptyKind = computed<'none' | 'noMatch' | 'filtered'>(() => {
 });
 
 const hint = computed<string>(() => t(`dashboard.people.hints.${view.value}`));
-// The bot knows how many people a tab holds before every page is loaded; New is counted from what is loaded.
-const listTotal = computed<number>(() => {
-  const known = view.value === 'new'
-    ? undefined
-    : totalOf(activeQuery.value);
-
-  return known ?? visible.value?.length ?? 0;
-});
+// The bot knows how many people a tab holds before every page is loaded.
+const loadedCount = computed<number>(() => visible.value?.length ?? 0);
+const listTotal = computed<number>(() => totalOf(activeQuery.value) ?? loadedCount.value);
+const moreShown = computed<boolean>(() =>
+  !tablet.value && !searching.value && activeQuery.value.hasNextPage.value);
 const count = computed<string | undefined>(() => {
   if (listState.value !== 'ready')
     return undefined;
@@ -342,16 +310,11 @@ const loadedRow = computed<CommunityRow | null>(() => {
   if (asked.value === '')
     return null;
 
-  const loaded: CommunityRow[] = [everyone, moderators, vips, subscribers, regulars].flatMap(
-    (query) => rowsOf(query) ?? [],
-  );
-
-  return loaded.find(isAsked) ?? null;
+  return lists.flatMap((query) => rowsOf(query) ?? []).find(isAsked) ?? null;
 });
 
 // A login in ?u= is "not found" only after every list has finished loading; until then the pane is loading.
-const listsPending = computed<boolean>(() =>
-  [everyone, moderators, vips, subscribers, regulars].some((query) => query.isPending.value));
+const listsPending = computed<boolean>(() => lists.some((query) => query.isPending.value));
 const detailState = computed<PanelState>(() =>
   asked.value !== '' && listsPending.value
     ? 'loading'
@@ -477,14 +440,16 @@ async function lookUp(): Promise<void> {
             @pick="openOption(option)"
           />
         </div>
+        <!-- Keyed by tab and order: another list starts at its top and asks for its own next page. -->
         <VirtualList
           v-else
+          :key="`${view}-${sort.key.value}-${sort.direction.value}`"
           class="h-full"
           :items="visible ?? []"
           :item-key="(row: CommunityRow) => personKey(row)"
           :estimate-size="ROW_HEIGHT"
           :label="$t('dashboard.people.list.label')"
-          @end="loadMore"
+          @end="onListEnd"
         >
           <template #default="{ item }">
             <PersonRow
@@ -494,16 +459,19 @@ async function lookUp(): Promise<void> {
             />
           </template>
         </VirtualList>
-        <template v-if="searching" #footer>
-          <Button variant="outline" size="sm" :disabled="lookup.isPending.value" @click="lookUp">
-            {{ $t("dashboard.people.lookup.button") }}
-          </Button>
-          <p v-if="lookupMissing !== ''" role="alert" class="text-sm text-muted-foreground">
-            {{ $t("dashboard.people.lookup.notFound", { login: lookupMissing }) }}
-          </p>
-          <InlineNotice v-else-if="lookup.isError.value" tone="error" compact>
-            {{ $t("dashboard.people.lookup.error") }}
-          </InlineNotice>
+        <template v-if="searching || moreShown" #footer>
+          <ShowMoreFooter v-if="moreShown" :remaining="listTotal - loadedCount" @more="loadMore" />
+          <template v-else>
+            <Button variant="outline" size="sm" :disabled="lookup.isPending.value" @click="lookUp">
+              {{ $t("dashboard.people.lookup.button") }}
+            </Button>
+            <p v-if="lookupMissing !== ''" role="alert" class="text-sm text-muted-foreground">
+              {{ $t("dashboard.people.lookup.notFound", { login: lookupMissing }) }}
+            </p>
+            <InlineNotice v-else-if="lookup.isError.value" tone="error" compact>
+              {{ $t("dashboard.people.lookup.error") }}
+            </InlineNotice>
+          </template>
         </template>
       </ListPanel>
     </template>

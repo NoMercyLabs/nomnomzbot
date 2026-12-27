@@ -402,17 +402,20 @@ const option = (id: string, label: string, inChannel: boolean, platform = 'twitc
     inChannel,
   }) as const satisfies Record<string, unknown>;
 
+// A desktop window: every min-width query matches.
+function onDesktop(): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('min-width'),
+    media: query,
+    addEventListener: (): void => undefined,
+    removeEventListener: (): void => undefined,
+  }));
+}
+
 describe('PeopleView', () => {
   // Same list header as Commands: the sort leads the page bar, the search sits at the right of the panel header.
   it('puts the sort in the page bar and only the search in the list panel header', async () => {
-    // A desktop window: every min-width query matches.
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('min-width'),
-      media: query,
-      addEventListener: (): void => undefined,
-      removeEventListener: (): void => undefined,
-    }));
-
+    onDesktop();
     await open();
 
     const bar = document.body.querySelector('[data-slot="page-bar"]')!;
@@ -455,9 +458,10 @@ describe('PeopleView', () => {
           }
         : page([person('dana')], 4);
 
+    onDesktop();
     await open();
 
-    expect(text()).not.toContain('Load more people');
+    expect(document.body.querySelector('[data-slot="show-more"]')).toBeNull();
 
     mounted!.findComponent({ name: 'VirtualList' }).vm.$emit('end');
     await settle();
@@ -469,6 +473,44 @@ describe('PeopleView', () => {
 
     expect(pages).toEqual([1, 2]);
     expect(rows().at(-1)!.textContent).toContain('DANA');
+  });
+
+  // On a phone the card grows with its rows, so its end is always in view: it fetched every page by itself.
+  it('keeps the first page on a phone until Show more is pressed', async () => {
+    const first = Array.from({ length: 50 }, (_, index) => person(`p${index}`));
+
+    listAnswer = (_role, pageNumber) =>
+      pageNumber === 1
+        ? {
+            data: {
+              data: first,
+              hasMore: true,
+              nextPage: 2,
+              total: 51,
+            },
+            response: { status: 200, ok: true },
+          }
+        : page([person('dana')], 51);
+
+    const pages = () =>
+      calls
+        .filter((call) => call.path.endsWith('/community') && !call.query.role)
+        .map((call) => call.query.Page);
+
+    await open();
+    mounted!.findComponent({ name: 'VirtualList' }).vm.$emit('end');
+    await settle();
+
+    const more = document.body.querySelector<HTMLButtonElement>('[data-slot="show-more"]');
+
+    expect(pages()).toEqual([1]);
+    expect(more?.textContent).toContain('1 left');
+
+    more!.click();
+    await settle();
+
+    expect(pages()).toEqual([1, 2]);
+    expect(document.body.querySelector('[data-slot="show-more"]')).toBeNull();
   });
 
   it('puts the total of each list on its tab', async () => {
@@ -1016,25 +1058,17 @@ describe('PeopleView', () => {
     expect(tab('Twitch subscribers').textContent).toContain('2');
   });
 
-  it('lists Twitch subscribers by last seen, newest first and never-seen last', async () => {
+  it('asks the bot who is new and shows its total, whoever stands on the first page of All', async () => {
     listAnswer = (role) =>
-      role === 'subscriber'
-        ? page(
-            [
-              person('old', { lastSeen: '2026-04-01T10:00:00Z' }),
-              person('never', { lastSeen: null }),
-              person('fresh', { lastSeen: '2026-10-12T09:00:00Z' }),
-              person('mid', { lastSeen: '2026-09-01T10:00:00Z' }),
-            ],
-            4,
-          )
-        : page([], 0);
+      role === 'new'
+        ? page([person('nia')], 73)
+        : page(everyone, 718);
 
-    await open('/app/people?view=subscriber');
+    await open('/app/people?view=new');
 
-    expect(
-      rows().map((row) => row.querySelector('[data-person-name]')?.textContent),
-    ).toEqual(['FRESH', 'MID', 'OLD', 'NEVER']);
+    expect(rows().map((row) => row.textContent)).toEqual([expect.stringContaining('NIA')]);
+    expect(tab('New').textContent).toContain('73');
+    expect(text()).toContain('73 people');
   });
 
   it('opens the Regulars tab on the regular list of the bot', async () => {
@@ -1100,33 +1134,17 @@ describe('PeopleView', () => {
     expect(sortChoice('A to Z').getAttribute('data-state')).toBe('on');
   });
 
-  it('sorts the VIP list by name here, across every page, because the bot cannot', async () => {
-    listAnswer = (role, pageNumber) => {
-      if (role !== 'vip')
-        return page([], 0);
-
-      return pageNumber === 1
-        ? {
-            data: {
-              data: [person('zed', { trustLevel: 'vip' }), person('mia', { trustLevel: 'vip' })],
-              hasMore: true,
-              nextPage: 2,
-              total: 3,
-            },
-            response: { status: 200, ok: true },
-          }
-        : page([person('abe', { trustLevel: 'vip' })], 3);
-    };
+  it.each(['vip', 'subscriber', 'new'])('asks the bot for the %s tab in name order and keeps that order', async (role) => {
+    listAnswer = (asked) =>
+      asked === role
+        ? page([person('zed'), person('abe')], 2)
+        : page([], 0);
 
     localStorage.setItem('nnz.people.sort', 'alphabetical');
-    await open('/app/people?view=vip');
-    await settle();
+    await open(`/app/people?view=${role}`);
 
-    expect(firstWords()).toEqual(['ABE', 'MIA', 'ZED']);
-
-    expect(calls.some((call) => call.query.role === 'vip' && call.query.Sort !== undefined)).toBe(
-      false,
-    );
+    expect(firstWords()).toEqual(['ZED', 'ABE']);
+    expect(calls.some((call) => call.query.role === role && call.query.Sort === 'name')).toBe(true);
   });
 
   it('shows a loading state, not "not found", until the lists load for the login in ?u=', async () => {
