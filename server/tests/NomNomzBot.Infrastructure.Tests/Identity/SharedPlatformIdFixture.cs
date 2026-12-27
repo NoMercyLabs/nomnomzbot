@@ -10,9 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
@@ -21,11 +21,15 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.EventStore;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Platform.Persistence.Interceptors;
+using NomNomzBot.Infrastructure.Tests.Platform.Persistence;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
@@ -42,20 +46,25 @@ internal sealed class SharedPlatformIdFixture : IDisposable
 
     public static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-0000000000f1");
 
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    /// <summary>
+    /// Later than every row the real clock stamps, in whole seconds: Postgres drops what is below a microsecond.
+    /// </summary>
+    public static readonly DateTime Tomorrow = DateTime.UnixEpoch.AddSeconds(
+        DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeSeconds()
+    );
+
+    private readonly OneTestDatabase _database = new(checksForeignKeys: false);
     private readonly ServiceProvider _provider;
 
     private SharedPlatformIdFixture()
     {
-        _connection.Open();
         ICurrentTenantService tenant = Substitute.For<ICurrentTenantService>();
         tenant.BroadcasterId.Returns((Guid?)null);
         Db = new(
-            new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options,
+            _database.OptionsFor<AppDbContext>(new AuditableEntityInterceptor(TimeProvider.System)),
             tenant
         );
         Db.Database.EnsureCreated();
-        Db.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF;");
 
         ServiceCollection services = new();
         services.AddSingleton<IApplicationDbContext>(Db);
@@ -101,6 +110,24 @@ internal sealed class SharedPlatformIdFixture : IDisposable
         );
         fixture.TwitchPerson = Guid.Parse(twitchPerson.Value.Id);
         return fixture;
+    }
+
+    /// <summary>The real erasure service on this database.</summary>
+    public ErasureService Erasure(TimeProvider clock, params IPersonLiveWork[] liveWork)
+    {
+        AuthTestBuilder.RealTokenProtector(Db, out ISubjectKeyService keys);
+        return new(
+            Db,
+            new UnitOfWork(Db),
+            Substitute.For<IIntegrationTokenVault>(),
+            keys,
+            new ConsentService(Db, Bus, clock, NullLogger<ConsentService>.Instance),
+            Substitute.For<ISessionRevocationService>(),
+            Bus,
+            liveWork,
+            clock,
+            NullLogger<ErasureService>.Instance
+        );
     }
 
     /// <summary>A chat command the Kick chatter with the shared id typed.</summary>
@@ -189,7 +216,7 @@ internal sealed class SharedPlatformIdFixture : IDisposable
     {
         _provider.Dispose();
         Db.Dispose();
-        _connection.Dispose();
+        _database.Dispose();
     }
 
     private static string Fill(BuiltinResponseRequest request)

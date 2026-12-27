@@ -10,8 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Auth;
@@ -24,6 +22,7 @@ using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Tests.Platform.Persistence;
 using NSubstitute;
 using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
@@ -47,22 +46,16 @@ public sealed class ErasureExportEveryChannelTests : IDisposable
     private static readonly Guid OtherChannel = Guid.Parse("00000000-0000-0000-0000-0000000000c2");
     private static readonly DateTime Start = new(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
 
-    private readonly SqliteConnection _connection;
+    private readonly OneTestDatabase _database = new(checksForeignKeys: false);
     private readonly AppDbContext _db;
     private readonly ErasureService _sut;
 
     public ErasureExportEveryChannelTests()
     {
-        _connection = new SqliteConnection("DataSource=:memory:");
-        _connection.Open();
         ICurrentTenantService tenant = Substitute.For<ICurrentTenantService>();
         tenant.BroadcasterId.Returns(SelectedChannel);
-        _db = new AppDbContext(
-            new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options,
-            tenant
-        );
+        _db = new AppDbContext(_database.OptionsFor<AppDbContext>(), tenant);
         _db.Database.EnsureCreated();
-        _db.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF;");
         _db.Users.Add(
             new User
             {
@@ -88,7 +81,9 @@ public sealed class ErasureExportEveryChannelTests : IDisposable
             Substitute.For<IIntegrationTokenVault>(),
             subjectKeys,
             Substitute.For<IConsentService>(),
+            Substitute.For<ISessionRevocationService>(),
             new RecordingEventBus(),
+            [],
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );
@@ -97,7 +92,7 @@ public sealed class ErasureExportEveryChannelTests : IDisposable
     public void Dispose()
     {
         _db.Dispose();
-        _connection.Dispose();
+        _database.Dispose();
     }
 
     [Fact]

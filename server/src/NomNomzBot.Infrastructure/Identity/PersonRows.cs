@@ -119,10 +119,10 @@ internal static class PersonRows
         return accounts
             .Where(account => platform is not null || account.Provider == entry.OnlyPlatform)
             .Select(account =>
-                entry.IsErased switch
+                entry.Outcome switch
                 {
-                    true => account,
-                    false => account with { After = account.KeptRowsAfter },
+                    ErasureOutcome.Kept => account with { After = account.KeptRowsAfter },
+                    _ => account,
                 }
             )
             .Where(account => writtenAt is not null || account is { After: null, Until: null })
@@ -189,7 +189,8 @@ internal static class PersonRows
         object value
     ) => Expression.Equal(Column(row, column), Expression.Constant(value, column.ClrType));
 
-    private static MethodCallExpression Column(Expression row, IProperty column) =>
+    /// <summary>The value of a mapped column inside a query over the row's entity.</summary>
+    public static MethodCallExpression Column(Expression row, IProperty column) =>
         Read(row, column.ClrType, column.Name);
 
     private static MethodCallExpression Read(Expression row, Type type, string name) =>

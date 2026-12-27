@@ -47,7 +47,7 @@ public sealed class NetworkNukeService(
     ILogger<NetworkNukeService> logger
 ) : INetworkNukeService
 {
-    private const string ActionRecordType = "moderation_action";
+    private const string ActionRecordType = ModerationActionRecord.RecordType;
     private const string ConfirmationKeyPrefix = "moderation:nuke:confirmation:";
     private const string BanAction = "nuke";
     private const string RestrictAction = "restrict";

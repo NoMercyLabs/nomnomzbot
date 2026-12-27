@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Diagnostics;
 using FluentAssertions;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Domain.CustomCode.Enums;
@@ -81,6 +82,7 @@ public sealed class ScriptHostWaitBudgetTests
             WallClockMs = 1000,
             MaxFuelOrStatements = int.MaxValue,
         };
+        Stopwatch whole = Stopwatch.StartNew();
 
         ScriptExecutionOutcomeResult r = (
             await sut.ExecuteAsync(
@@ -90,10 +92,18 @@ public sealed class ScriptHostWaitBudgetTests
             )
         ).Value;
 
-        // Counting the 5 s host wait would exceed 5 s; a loaded runner still stays well under 4 s.
+        // A loop its own budget does not stop ends minutes later, on the cap of the whole run.
         r.Outcome.Should().Be(ScriptExecutionOutcome.Timeout);
+        r.FailureShape?.LimitKey.Should().Be("script.wall_clock_ms");
         r.ChatOutput.Should().Be("spoke");
-        r.ElapsedMs.Should().BeLessThan(4000);
+        ShouldLeaveOutTheHostWait(r, whole.ElapsedMilliseconds);
+    }
+
+    /// <summary>Measured against the whole call, so a busy machine makes both sides longer.</summary>
+    private static void ShouldLeaveOutTheHostWait(ScriptExecutionOutcomeResult r, long wholeMs)
+    {
+        r.HostWaitMs.Should().BeGreaterThanOrEqualTo(4900);
+        r.ElapsedMs.Should().BeLessThanOrEqualTo(wholeMs - r.HostWaitMs);
     }
 
     [Fact]
@@ -184,6 +194,7 @@ public sealed class ScriptHostWaitBudgetTests
     {
         JintScriptExecutor sut = new();
         ScriptResourceBudget budget = ScriptResourceBudget.Baseline with { WallClockMs = 30_000 };
+        Stopwatch whole = Stopwatch.StartNew();
 
         ScriptExecutionOutcomeResult r = (
             await sut.ExecuteAsync(
@@ -193,10 +204,9 @@ public sealed class ScriptHostWaitBudgetTests
             )
         ).Value;
 
-        // The 5 s host wait leaves a loaded runner 3.7 s of slack, while counting the wait would exceed 5.3 s.
         r.Outcome.Should().Be(ScriptExecutionOutcome.Success, r.ErrorMessage);
-        r.HostWaitMs.Should().BeGreaterThanOrEqualTo(4900);
-        r.ElapsedMs.Should().BeGreaterThanOrEqualTo(280).And.BeLessThan(4000);
+        r.ElapsedMs.Should().BeGreaterThanOrEqualTo(280);
+        ShouldLeaveOutTheHostWait(r, whole.ElapsedMilliseconds);
     }
 
     // The first call waits past any small deadline; every later call answers at once.

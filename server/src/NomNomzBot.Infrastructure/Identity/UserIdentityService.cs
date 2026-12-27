@@ -126,21 +126,19 @@ public sealed class UserIdentityService : IUserIdentityService
         if (identity is not null)
             return Result.Success(identity.UserId);
 
-        Result<Guid> ownerResult = await ResolveOwnerUserIdAsync(
+        Guid ownerId = await ResolveOwnerUserIdAsync(
             db,
             normalizedProvider,
             providerUserId,
             cancellationToken
         );
-        if (ownerResult.IsFailure)
-            return ownerResult;
 
         // ProviderUsername is a placeholder here (this path only has the external id); the login / chat
         // get-or-create paths call the same writer with the real profile to enrich it.
         await PrimaryIdentityWriter.EnsureAsync(
             db,
             _clock,
-            ownerResult.Value,
+            ownerId,
             normalizedProvider,
             providerUserId,
             username: providerUserId,
@@ -148,9 +146,25 @@ public sealed class UserIdentityService : IUserIdentityService
             avatarUrl: null,
             cancellationToken: cancellationToken
         );
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Another sign-in of this account can have saved first; then its user is the one.
+            Result<Guid> winner = await ResolveUserAsync(
+                provider,
+                providerUserId,
+                getOrCreate: false,
+                cancellationToken
+            );
+            if (winner.IsFailure)
+                throw;
+            return winner;
+        }
 
-        return Result.Success(ownerResult.Value);
+        return Result.Success(ownerId);
     }
 
     public async Task<Result<UserIdentityDto>> LinkAsync(
@@ -215,6 +229,14 @@ public sealed class UserIdentityService : IUserIdentityService
                 );
             user.TwitchUserId = proof.ProviderUserId;
         }
+
+        await ReturningPerson.TakeRulingsAsync(
+            _db,
+            userId,
+            normalizedProvider,
+            proof.ProviderUserId,
+            cancellationToken
+        );
 
         // A linked identity is never primary on creation — the user already has a primary from their login.
         UserIdentity identity = new()
@@ -423,9 +445,9 @@ public sealed class UserIdentityService : IUserIdentityService
     /// <summary>
     /// Finds the internal user to attach a fresh identity to. For Twitch a pre-identity <see cref="User"/>
     /// keyed by <c>TwitchUserId</c> may already exist (created before the identity table, or via the chat
-    /// get-or-create) — reuse it. Otherwise mint a new user.
+    /// get-or-create) — reuse it. Otherwise mint a new user, which the caller saves together with its identity.
     /// </summary>
-    private async Task<Result<Guid>> ResolveOwnerUserIdAsync(
+    private static async Task<Guid> ResolveOwnerUserIdAsync(
         IApplicationDbContext db,
         string normalizedProvider,
         string providerUserId,
@@ -441,7 +463,7 @@ public sealed class UserIdentityService : IUserIdentityService
             cancellationToken
         );
         if (legacy is { } legacyId)
-            return Result.Success(legacyId);
+            return legacyId;
 
         // Mint the user. TwitchUserId is the hot-path projection only for a Twitch identity; a YouTube/Kick/
         // Twitter user has none (nullable projection, platform-identity §1). Username is a placeholder here —
@@ -457,7 +479,6 @@ public sealed class UserIdentityService : IUserIdentityService
             Enabled = true,
         };
         db.Users.Add(created);
-        await db.SaveChangesAsync(cancellationToken);
-        return Result.Success(created.Id);
+        return created.Id;
     }
 }

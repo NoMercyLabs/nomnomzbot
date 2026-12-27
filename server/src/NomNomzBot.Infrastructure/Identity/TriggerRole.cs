@@ -27,7 +27,7 @@ internal static class TriggerRole
     /// <summary>Our user id, or the person behind a platform's user id; null for nobody or an unknown person.</summary>
     public static async Task<Guid?> PersonIdAsync(
         IApplicationDbContext db,
-        string platform,
+        string? platform,
         string triggeredBy,
         CancellationToken ct
     )
@@ -35,7 +35,7 @@ internal static class TriggerRole
         if (Guid.TryParse(triggeredBy, out Guid userId))
             return userId;
 
-        if (string.IsNullOrEmpty(triggeredBy))
+        if (string.IsNullOrEmpty(triggeredBy) || string.IsNullOrEmpty(platform))
             return null;
 
         return await db.UsersOnPlatform(platform, triggeredBy)

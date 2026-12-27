@@ -132,14 +132,15 @@ Erasing cannot be undone, and it covers every channel on this bot, whichever cha
 It does not remove everything.
 The bot's event history keeps a copy of your chat messages with your name and Twitch ID, and [other records stay too](#what-erasure-removes-and-retains).
 
-Chatting or signing in afterward puts your name back on your profile, and a second erasure does not clear it again.
+Chatting or signing in afterward puts your name back on your profile. A second erasure clears it again.
 Download your data first if you want a copy.
 
 1. Choose **Erase my data** in the **Erase your data** panel.
    The bot counts what it would destroy, and the dialog "Erase all your data?" lists the counts, for example "3 sessions".
 2. Read the list, then choose **Erase my data** in the dialog, or **Cancel** to stop.
-   The panel shows "Your erasure is requested. It shows under your requests."
-3. Sign out of every dashboard you still have open, because the erasure does not close them.
+
+The erasure ends every sign-in you have, also the one you used to ask for it.
+Every open dashboard needs a new sign-in on its next request.
 
 ### What the counts mean
 
@@ -148,7 +149,7 @@ When there is nothing at all, it says "The bot holds nothing to destroy."
 
 | In the list | What it is |
 | --- | --- |
-| **profile** | Your profile details. Shown only until your first erasure. |
+| **profile** | Your profile details. Not shown when they are already cleared. |
 | **chat messages** | The chat messages the bot stored from you, from all your linked accounts. |
 | **spoken phrases** | Every stored copy of what the bot heard you say on channels you own. One phrase can have more than one copy. |
 | **channel events** | Your entries in the channels' activity records, such as follows, subscriptions and cheers. |
@@ -209,8 +210,7 @@ If you chat again on Twitch afterward, the bot stores your messages and puts you
 Signing in with Twitch puts back both your name and your picture.
 A Kick or YouTube account is no longer linked, so the bot sees it as a new person when it chats again.
 
-Erasing your Twitch profile again deletes the new messages from the stored chat, but leaves that name and picture on your profile.
-To have them cleared, ask the person who runs the bot.
+Erasing your Twitch profile again deletes the new messages from the stored chat, and clears that name and picture again.
 
 ### What you say out loud
 
@@ -304,10 +304,6 @@ Wait a moment and turn it again.
 The bot could not count your data, so it does not offer the erasure.
 Nothing was erased.
 Try again later.
-
-**A dashboard still works after you erased your data.**
-Erasing stops your saved sign-ins from renewing, but an open dashboard can keep working until its sign-in runs out, which is one hour by default.
-Sign out there to end it at once.
 
 ::
 

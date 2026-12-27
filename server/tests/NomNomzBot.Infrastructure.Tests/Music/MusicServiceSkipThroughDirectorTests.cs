@@ -34,7 +34,7 @@ public sealed class MusicServiceSkipThroughDirectorTests
     private static readonly string Skipper = Guid.Parse("0192a000-0000-7000-8000-000000007c99")
         .ToString();
 
-    private static void SeedNowPlaying(NowPlayingCache cache) =>
+    internal static void SeedNowPlaying(NowPlayingCache cache) =>
         cache.Set(
             SpotifyChannel,
             new()

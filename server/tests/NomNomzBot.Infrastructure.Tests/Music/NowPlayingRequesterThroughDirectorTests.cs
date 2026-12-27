@@ -14,6 +14,7 @@ using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NSubstitute;
 using static NomNomzBot.Infrastructure.Tests.Music.MusicServiceDirectorIntakeTests;
 using static NomNomzBot.Infrastructure.Tests.Music.PlaybackDirectorTestKit;
 
@@ -91,6 +92,41 @@ public sealed class NowPlayingRequesterThroughDirectorTests
         now.Should().NotBeNull();
         now.TrackUri.Should().Be(SecondUri);
         now.RequestedBy.Should().Be("viewer-second");
+    }
+
+    [Fact]
+    public async Task After_an_erasure_the_remembered_requester_of_the_playing_song_is_read_again()
+    {
+        NowPlayingCache cache = new();
+        IMusicHistoryReader history = Substitute.For<IMusicHistoryReader>();
+        history
+            .RequesterNameOfAsync(
+                SpotifyChannel,
+                SecondUri,
+                Arg.Any<DateTime>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns("viewer-second", (string?)null);
+        (MusicService sut, _, _) = BuildSpotify(cache, history: history);
+        SeedNowPlaying(cache, "s2");
+        NowPlaying? before = await sut.GetNowPlayingAsync(SpotifyChannel.ToString());
+
+        await new StoredRequesterErasureHandler().HandleAsync(
+            new()
+            {
+                ErasureRequestId = Guid.NewGuid(),
+                SubjectUserId = Guid.NewGuid(),
+                SubjectIdHash = "hash",
+                CryptoShredApplied = true,
+                AnonymizationApplied = true,
+                KeysShredded = 1,
+                RowsAffected = 1,
+            }
+        );
+        NowPlaying? after = await sut.GetNowPlayingAsync(SpotifyChannel.ToString());
+
+        before!.RequestedBy.Should().Be("viewer-second");
+        after!.RequestedBy.Should().BeNull();
     }
 
     [Fact]

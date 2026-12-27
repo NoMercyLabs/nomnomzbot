@@ -201,7 +201,8 @@ public sealed class RunPipelineAction : ICommandAction
             BroadcasterId = ctx.BroadcasterId,
             PipelineId = targetPipelineId,
             TriggeredByUserId = ctx.TriggeredByUserId,
-            TriggeredByPlatform = ctx.TriggeredByPlatform,
+            TriggeredByPlatform =
+                ctx.TriggeredByPlatform ?? ctx.Variables.GetValueOrDefault("user.provider"),
             TriggeredByDisplayName = ctx.TriggeredByDisplayName,
             MessageId = ctx.MessageId,
             RawMessage = ctx.RawMessage,

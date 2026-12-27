@@ -65,7 +65,7 @@ public interface IAutoModRuleCache
 public sealed class AutoModRuleCache : IAutoModRuleCache
 {
     private static readonly TimeSpan Expiry = TimeSpan.FromMinutes(5);
-    private const string RuleRecordType = "moderation_rule";
+    private const string RuleRecordType = StaffRecordTypes.Rule;
 
     private readonly ConcurrentDictionary<Guid, CachedRules> _cache = new();
     private readonly IServiceScopeFactory _scopeFactory;

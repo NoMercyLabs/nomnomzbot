@@ -474,6 +474,9 @@ public static class DependencyInjection
             sp.GetRequiredService<PlaybackDirectorRegistry>()
         );
         services.AddSingleton<IEngineFeed>(sp => sp.GetRequiredService<PlaybackDirectorRegistry>());
+        services.AddSingleton<IPlaybackRequesterEraser>(sp =>
+            sp.GetRequiredService<PlaybackDirectorRegistry>()
+        );
         // Bot audio (TTS) ducks the music while it speaks; the director applies the level.
         services.AddSingleton<IMusicDuckScheduler, MusicDuckScheduler>();
         services.AddSingleton<
@@ -484,6 +487,8 @@ public static class DependencyInjection
         services.AddSingleton<RefusedSongRequestStore>();
         // Songs a moderator just removed or banned, kept 2 minutes so Undo can put them back.
         services.AddSingleton<RemovedSongRequestStore>();
+        // What an erasure stops in the running bot before it changes the database.
+        services.AddScoped<Identity.IPersonLiveWork, PersonLiveSongs>();
         // The running volume ease of each channel, shared by every request-scoped MusicService.
         services.AddSingleton<VolumeEaseHolder>();
 

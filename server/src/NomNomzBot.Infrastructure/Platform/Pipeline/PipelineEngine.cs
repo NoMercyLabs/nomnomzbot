@@ -68,6 +68,9 @@ public sealed class PipelineEngine : IPipelineEngine
     private const string WaitForEventActionType = "wait_for_event";
     private const int MaxLoopIterations = 1000;
 
+    // An erasure that is open for longer hangs, and must not stop runs from waiting forever.
+    private static readonly TimeSpan LongestErasure = TimeSpan.FromMinutes(10);
+
     // Retention: a busy channel runs pipelines constantly, so PipelineExecution rows are bounded
     // on two axes rather than kept forever. Successful runs (Completed/Stopped) are routine noise —
     // they carry no debugging value once quiet, so they're purged fast. Failure-shaped outcomes
@@ -454,7 +457,14 @@ public sealed class PipelineEngine : IPipelineEngine
         // below so a cap breach can still downgrade the outcome to Failed on the SAME telemetry row,
         // never silently drop the run (S-PIPE-TREE-d3a REQUIRED #3).
         if (result.Outcome == PipelineOutcome.Suspended)
-            result = await PersistSuspendedRunAsync(request, execCtx, result, treeGraphJson, ct);
+            result = await PersistSuspendedRunAsync(
+                request,
+                execCtx,
+                startedAt,
+                result,
+                treeGraphJson,
+                ct
+            );
 
         // Persist outside the finally block: SaveChangesAsync can itself throw (e.g. transient DB
         // failure) and must not mask the pipeline's own outcome above, nor prevent the active-count
@@ -517,11 +527,26 @@ public sealed class PipelineEngine : IPipelineEngine
     private async Task<PipelineExecutionResult> PersistSuspendedRunAsync(
         PipelineRequest request,
         PipelineExecutionContext execCtx,
+        DateTimeOffset startedAt,
         PipelineExecutionResult result,
         string? treeGraphJson,
         CancellationToken ct
     )
     {
+        Guid? person = await TriggeringPersonAsync(request);
+        if (await WasErasedSinceAsync(person, startedAt))
+            return new()
+            {
+                ExecutionId = result.ExecutionId,
+                Outcome = PipelineOutcome.Cancelled,
+                Duration = result.Duration,
+                StepsExecuted = result.StepsExecuted,
+                StepsSkipped = result.StepsSkipped,
+                Total = result.Total,
+                StepLogs = result.StepLogs,
+                FailureShape = new(RunFailureKind.Canceled),
+            };
+
         int suspendedCount = await _db.PipelineRunStates.CountAsync(
             r => r.BroadcasterId == request.BroadcasterId && r.Status == "suspended",
             ct
@@ -556,12 +581,6 @@ public sealed class PipelineEngine : IPipelineEngine
         }
 
         Guid runStateId = Guid.NewGuid();
-        Guid triggeredByUserId = Guid.TryParse(request.TriggeredByUserId, out Guid parsed) switch
-        {
-            true => parsed,
-            false => Guid.Empty,
-        };
-
         PipelineRunState runState = new()
         {
             Id = runStateId,
@@ -573,7 +592,7 @@ public sealed class PipelineEngine : IPipelineEngine
             VariablesJson = JsonSerializer.Serialize(execCtx.Variables, JsonOpts),
             CursorJson = result.SuspendCursorJson ?? "[]",
             DefinitionJson = treeGraphJson,
-            TriggeredByUserId = triggeredByUserId,
+            TriggeredByUserId = person ?? Guid.Empty,
             TriggeredByDisplayName = request.TriggeredByDisplayName,
             // Duration already elapsed on THIS segment is the run's first slice of accumulated
             // runtime — suspended wall-clock from here on is never added to it (MaxRuntime guard).
@@ -660,6 +679,8 @@ public sealed class PipelineEngine : IPipelineEngine
             ExecutionTimeout - TimeSpan.FromMilliseconds(runState.AccumulatedRuntimeMs);
         if (remaining <= TimeSpan.Zero)
         {
+            if (await IsCancelledAsync(runStateId, ct))
+                return CancelledResume(runStateId, TimeSpan.Zero);
             runState.Status = "failed";
             runState.CompletedAt = startedAt;
             await _db.SaveChangesAsync(ct);
@@ -738,6 +759,11 @@ public sealed class PipelineEngine : IPipelineEngine
             _actions.OfType<PlayTtsAction>().FirstOrDefault()?.DiscardRun(execCtx.ExecutionId);
         }
 
+        if (await WasErasedSinceAsync(runState.TriggeredByUserId, startedAt))
+            await CancelWaitingAsync(runStateId, ct);
+        if (await IsCancelledAsync(runStateId, ct))
+            return CancelledResume(runStateId, _timeProvider.GetUtcNow() - startedAt);
+
         int segmentMs = (int)(_timeProvider.GetUtcNow() - startedAt).TotalMilliseconds;
         runState.AccumulatedRuntimeMs += segmentMs;
 
@@ -791,6 +817,35 @@ public sealed class PipelineEngine : IPipelineEngine
 
         return result;
     }
+
+    // Writes past the tracked copy, which still holds the person.
+    private Task CancelWaitingAsync(Guid runStateId, CancellationToken ct) =>
+        _db
+            .PipelineRunStates.IgnoreQueryFilters()
+            .Where(state => state.Id == runStateId && state.Status == "suspended")
+            .ExecuteUpdateAsync(
+                update =>
+                    update
+                        .SetProperty(state => state.Status, "cancelled")
+                        .SetProperty(state => state.CompletedAt, _timeProvider.GetUtcNow()),
+                ct
+            );
+
+    // An erasure or a stream end can cancel the row while the resume runs; the tracked copy does not show it.
+    private Task<bool> IsCancelledAsync(Guid runStateId, CancellationToken ct) =>
+        _db
+            .PipelineRunStates.IgnoreQueryFilters()
+            .AsNoTracking()
+            .AnyAsync(state => state.Id == runStateId && state.Status == "cancelled", ct);
+
+    private static PipelineExecutionResult CancelledResume(Guid runStateId, TimeSpan duration) =>
+        new()
+        {
+            ExecutionId = runStateId.ToString("N")[..12],
+            Outcome = PipelineOutcome.Cancelled,
+            Duration = duration,
+            FailureShape = new(RunFailureKind.Canceled),
+        };
 
     /// <summary>The steps a paused run resumes over: the graph it was built from when it had no saved rows,
     /// else the pipeline's saved rows.</summary>
@@ -2681,15 +2736,16 @@ public sealed class PipelineEngine : IPipelineEngine
     // ─── Persistence (H.4 PipelineExecution) ─────────────────────────────────
 
     // Our user id, or the person behind a platform's user id: chat, reward and event runs pass the platform id.
-    // The person is only a label on the history row; a failed lookup leaves it empty and never costs the row.
-    private async Task<Guid?> TriggeringPersonAsync(string platform, string triggeredBy)
+    // Without a platform (a timer, the bot itself) there is no person. A failed lookup never costs the row.
+    private async Task<Guid?> TriggeringPersonAsync(PipelineRequest request)
     {
         try
         {
             return await TriggerRole.PersonIdAsync(
                 _db,
-                platform,
-                triggeredBy,
+                request.TriggeredByPlatform
+                    ?? request.InitialVariables.GetValueOrDefault("user.provider"),
+                request.TriggeredByUserId,
                 CancellationToken.None
             );
         }
@@ -2701,6 +2757,31 @@ public sealed class PipelineEngine : IPipelineEngine
         }
     }
 
+    // An erased person can often not be found any more, so without a person any erasure since the start counts.
+    // An open erasure counts too: its deletes are not visible yet. UpdatedAt is when it started or was run again.
+    private Task<bool> WasErasedSinceAsync(Guid? person, DateTimeOffset startedAt)
+    {
+        DateTime since = startedAt.UtcDateTime;
+        DateTime hangsBefore = _timeProvider.GetUtcNow().UtcDateTime - LongestErasure;
+        return _db
+            .ErasureRequests.Where(erasure =>
+                erasure.RequestType == "erasure"
+                && (person == null || erasure.SubjectUserId == person)
+            )
+            .AnyAsync(
+                erasure =>
+                    (
+                        erasure.Status == ErasureRequestStatus.Completed
+                        && erasure.CompletedAt >= since
+                    )
+                    || (
+                        erasure.Status == ErasureRequestStatus.Running
+                        && erasure.UpdatedAt > hangsBefore
+                    ),
+                CancellationToken.None
+            );
+    }
+
     private async Task PersistExecutionAsync(
         PipelineRequest request,
         PipelineDefinition? definition,
@@ -2708,10 +2789,7 @@ public sealed class PipelineEngine : IPipelineEngine
         PipelineExecutionResult result
     )
     {
-        Guid? triggeredByUserId = await TriggeringPersonAsync(
-            request.TriggeredByPlatform ?? AuthEnums.Platform.Twitch,
-            request.TriggeredByUserId
-        );
+        Guid? triggeredByUserId = await TriggeringPersonAsync(request);
 
         // Step logs exclude StepExecutionLog.Output — it can carry chat/user content — per the
         // append-only, PII-excluded contract on PipelineExecution.StepLogsJson.
@@ -2760,6 +2838,12 @@ public sealed class PipelineEngine : IPipelineEngine
         // the run's own (already canceled) token never cancels the write of its row.
         try
         {
+            if (await WasErasedSinceAsync(triggeredByUserId, startedAt))
+            {
+                row.TriggeredByUserId = null;
+                row.ErrorMessage = null;
+                row.StepLogsJson = null;
+            }
             _db.PipelineExecutions.Add(row);
             await _db.SaveChangesAsync(CancellationToken.None);
             await PurgeOldExecutionsAsync(request.BroadcasterId, CancellationToken.None);

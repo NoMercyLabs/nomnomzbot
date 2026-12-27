@@ -9,17 +9,21 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Entities;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Platform.Persistence.Converters;
 using NomNomzBot.Infrastructure.Platform.Persistence.Interceptors;
+using NomNomzBot.Infrastructure.Tests.Platform.Persistence;
 // Disambiguate the domain Record entity from xunit's Record helper (the test project globally imports Xunit).
 using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
@@ -53,6 +57,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         typeof(NomNomzBot.Domain.EventStore.Entities.EventSubjectKey),
         typeof(ConsentRecord),
         typeof(ErasureRequest),
+        typeof(NomNomzBot.Domain.Commands.Entities.PipelineRunState),
         typeof(ComplianceAuditLog),
         typeof(RefreshToken),
         typeof(AuthSession),
@@ -66,7 +71,21 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         typeof(NomNomzBot.Domain.Tts.Entities.TtsUsageRecord),
         typeof(NomNomzBot.Domain.Tts.Entities.TtsApprovalQueueEntry),
         typeof(NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest),
-        typeof(NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem),
+        typeof(ModerationQueueItem),
+        typeof(ModerationHistoryEntry),
+        typeof(UserModerationHistory),
+        typeof(UserTrustScore),
+        typeof(ModerationEscalationState),
+        typeof(SpamDetection),
+        typeof(FollowBotBlock),
+        typeof(NetworkBlock),
+        typeof(NetworkNukeBatch),
+        typeof(MassBanBatch),
+        typeof(MassBanBatchTarget),
+        typeof(RaidWave),
+        typeof(RaidWaveMember),
+        typeof(ViewerReport),
+        typeof(YouTubeLiveChatBan),
         typeof(Channel),
         typeof(NomNomzBot.Domain.Commands.Entities.VoiceTranscriptSegment),
         typeof(NomNomzBot.Domain.Commands.Entities.CommandUsage),
@@ -149,7 +168,24 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         b.Entity<UserIdentity>().HasKey(e => e.Id);
 
         b.Entity<ChatMessage>().HasKey(e => e.Id);
-        b.Entity<ChatMessage>().Ignore(e => e.Fragments).Ignore(e => e.Badges);
+        b.Entity<ChatMessage>()
+            .Property(e => e.Fragments)
+            .HasConversion(
+                JsonValueConverter.Converter<List<ChatMessageFragment>>(),
+                JsonValueConverter.Comparer<List<ChatMessageFragment>>()
+            );
+        b.Entity<ChatMessage>()
+            .Property(e => e.Badges)
+            .HasConversion(
+                JsonValueConverter.Converter<List<ChatBadge>>(),
+                JsonValueConverter.Comparer<List<ChatBadge>>()
+            );
+        b.Entity<ChatMessage>()
+            .Property(nameof(ChatMessage.SourceBadges))
+            .HasConversion(
+                JsonValueConverter.Converter<List<ChatBadge>>(),
+                JsonValueConverter.Comparer<List<ChatBadge>>()
+            );
 
         b.Entity<ChannelEvent>().HasKey(e => e.Id);
         b.Entity<ChannelEvent>().Ignore(e => e.Channel).Ignore(e => e.User);
@@ -168,6 +204,8 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         b.Entity<NomNomzBot.Domain.EventStore.Entities.EventSubjectKey>().HasKey(e => e.Id);
         b.Entity<ConsentRecord>().HasKey(e => e.Id);
         b.Entity<ErasureRequest>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Commands.Entities.PipelineRunState>()
+            .Ignore(run => run.Pipeline);
         b.Entity<ComplianceAuditLog>().HasKey(e => e.Id);
         b.Entity<RefreshToken>().HasKey(e => e.Id);
         b.Entity<AuthSession>().HasKey(e => e.Id);
@@ -185,7 +223,43 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         b.Entity<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest>()
             .Ignore(e => e.Channel)
             .Ignore(e => e.Requester);
-        b.Entity<NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem>().HasKey(e => e.Id);
+        b.Entity<ModerationQueueItem>().HasKey(e => e.Id);
+        b.Entity<ModerationHistoryEntry>().HasKey(e => e.Id);
+        b.Entity<UserModerationHistory>().HasKey(e => e.Id);
+        b.Entity<UserTrustScore>().HasKey(e => e.Id);
+        b.Entity<ModerationEscalationState>().HasKey(e => e.Id);
+        b.Entity<SpamDetection>().HasKey(e => e.Id);
+        b.Entity<FollowBotBlock>().HasKey(e => e.Id);
+        b.Entity<NetworkBlock>().HasKey(e => e.Id);
+        b.Entity<NetworkNukeBatch>().HasKey(e => e.Id);
+        b.Entity<MassBanBatch>().HasKey(e => e.Id);
+        b.Entity<MassBanBatchTarget>().HasKey(e => e.Id);
+        b.Entity<RaidWave>().HasKey(e => e.Id);
+        b.Entity<RaidWaveMember>().ToTable("RaidWaveMembers").HasKey(e => e.Id);
+        b.Entity<ViewerReport>().HasKey(e => e.Id);
+        b.Entity<YouTubeLiveChatBan>().HasKey(e => e.Id);
+        if (MigratedStore.IsPostgres)
+            UseMigratedColumns(b);
+    }
+
+    /// <summary>
+    /// The migrated tables have the column types of the bot's own model, for example <c>jsonb</c>, so the values
+    /// must be written the way the bot writes them.
+    /// </summary>
+    private static void UseMigratedColumns(ModelBuilder b)
+    {
+        using AppDbContext bot = MigratedStore.NewDb("Host=never-opened");
+        foreach (IMutableEntityType entityType in b.Model.GetEntityTypes())
+        {
+            IEntityType migrated = bot.Model.FindEntityType(entityType.ClrType)!;
+            entityType.SetTableName(migrated.GetTableName());
+            foreach (IMutableProperty property in entityType.GetProperties())
+            {
+                IProperty? column = migrated.FindProperty(property.Name);
+                property.SetColumnType(column?.GetColumnType());
+                property.SetValueConverter(column?.GetValueConverter());
+            }
+        }
     }
 
     // ── Unmapped IApplicationDbContext surface — never reached by these tests ──
@@ -210,61 +284,44 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Commands.Entities.VoiceTranscriptSegment> VoiceTranscriptSegments =>
         Set<NomNomzBot.Domain.Commands.Entities.VoiceTranscriptSegment>();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ChannelModerationStanding> ChannelModerationStandings =>
+    public DbSet<ChannelModerationStanding> ChannelModerationStandings =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ChannelLowTrustStatus> ChannelLowTrustStatuses =>
+    public DbSet<ChannelLowTrustStatus> ChannelLowTrustStatuses =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SharedBanSettings> SharedBanSettings =>
+    public DbSet<SharedBanSettings> SharedBanSettings => throw new NotSupportedException();
+    public DbSet<SharedBanTrustedChannel> SharedBanTrustedChannels =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SharedBanTrustedChannel> SharedBanTrustedChannels =>
+    public DbSet<NetworkNukeBatch> NetworkNukeBatches => Set<NetworkNukeBatch>();
+    public DbSet<MassBanBatch> MassBanBatches => throw new NotSupportedException();
+    public DbSet<ModeratorMassBanOptIn> ModeratorMassBanOptIns => throw new NotSupportedException();
+    public DbSet<NetworkBlock> NetworkBlocks => Set<NetworkBlock>();
+    public DbSet<UserModerationHistory> UserModerationHistories => Set<UserModerationHistory>();
+    public DbSet<ModerationHistoryEntry> ModerationHistoryEntries => Set<ModerationHistoryEntry>();
+    public DbSet<UserTrustScore> UserTrustScores => Set<UserTrustScore>();
+    public DbSet<ModerationEscalationPolicy> ModerationEscalationPolicies =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.NetworkNukeBatch> NetworkNukeBatches =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.MassBanBatch> MassBanBatches =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ModeratorMassBanOptIn> ModeratorMassBanOptIns =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.NetworkBlock> NetworkBlocks =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.UserModerationHistory> UserModerationHistories =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationHistoryEntry> ModerationHistoryEntries =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.UserTrustScore> UserTrustScores =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationEscalationPolicy> ModerationEscalationPolicies =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationEscalationState> ModerationEscalationStates =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ChatFilter> ChatFilters =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem> ModerationQueueItems =>
-        Set<NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem>();
+    public DbSet<ModerationEscalationState> ModerationEscalationStates =>
+        Set<ModerationEscalationState>();
+    public DbSet<ChatFilter> ChatFilters => throw new NotSupportedException();
+    public DbSet<ModerationQueueItem> ModerationQueueItems => Set<ModerationQueueItem>();
     public DbSet<NomNomzBot.Domain.Notifications.Entities.ActionRequiredDismissal> ActionRequiredDismissals =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Trust.Entities.TrustPolicy> TrustPolicies =>
         throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SpamDefensePolicy> SpamDefensePolicies =>
-        throw new NotSupportedException();
+    public DbSet<SpamDefensePolicy> SpamDefensePolicies => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SpamDetection> SpamDetections =>
-        throw new NotSupportedException();
+    public DbSet<SpamDetection> SpamDetections => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SpamCampaignRecord> SpamCampaigns =>
-        throw new NotSupportedException();
+    public DbSet<SpamCampaignRecord> SpamCampaigns => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.FollowBotBlock> FollowBotBlocks =>
-        throw new NotSupportedException();
+    public DbSet<FollowBotBlock> FollowBotBlocks => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.RaidAssessment> RaidAssessments =>
-        throw new NotSupportedException();
+    public DbSet<RaidAssessment> RaidAssessments => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.LockdownWindowRecord> LockdownWindows =>
-        throw new NotSupportedException();
+    public DbSet<LockdownWindowRecord> LockdownWindows => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SpamSignature> SpamSignatures =>
-        throw new NotSupportedException();
+    public DbSet<SpamSignature> SpamSignatures => throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Community.Entities.ChatPoll> ChatPolls =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Community.Entities.ChatPollVote> ChatPollVotes =>
@@ -386,8 +443,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Engagement.Entities.ViewerEngagementState> ViewerEngagementStates =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ViewerReport> ViewerReports =>
-        throw new NotSupportedException();
+    public DbSet<ViewerReport> ViewerReports => Set<ViewerReport>();
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareConfig> MediaShareConfigs =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest> MediaShareRequests =>
@@ -507,117 +563,54 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
 
 /// <summary>
 /// Adapts <see cref="GdprTestDbContext"/> to the <see cref="IUnitOfWork"/> the erasure service drives —
-/// real SQLite transactions, so the rollback-on-failure guarantee is actually exercised.
+/// the bot's own retriable transaction, so the rollback-on-failure guarantee is actually exercised.
 /// </summary>
-internal sealed class GdprTestUnitOfWork : IUnitOfWork
+internal sealed class GdprTestUnitOfWork(GdprTestDbContext db) : IUnitOfWork
 {
-    private readonly GdprTestDbContext _db;
-    private Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? _transaction;
+    public Task<int> SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 
-    public GdprTestUnitOfWork(GdprTestDbContext db) => _db = db;
-
-    public Task<int> SaveChangesAsync(CancellationToken ct = default) => _db.SaveChangesAsync(ct);
-
-    /// <summary>Same shape as the production UnitOfWork: the whole operation runs inside ONE
-    /// transaction of this fake, so a test sees exactly the commit/rollback the service asked for.</summary>
     public Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> operation,
         CancellationToken ct = default
-    ) =>
-        ExecuteInTransactionAsync(
-            async token =>
-            {
-                await operation(token);
+    ) => db.ExecuteInTransactionAsync(operation, ct);
 
-                return true;
-            },
-            ct
-        );
-
-    public async Task<T> ExecuteInTransactionAsync<T>(
+    public Task<T> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<T>> operation,
         CancellationToken ct = default,
         Func<T, bool>? shouldCommit = null
-    )
-    {
-        await BeginTransactionAsync(ct);
+    ) => db.ExecuteInTransactionAsync(operation, ct, shouldCommit);
 
-        try
-        {
-            T result = await operation(ct);
+    public Task BeginTransactionAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException();
 
-            if (shouldCommit is null || shouldCommit(result))
-                await CommitTransactionAsync(ct);
-            else
-                await RollbackTransactionAsync(ct);
+    public Task CommitTransactionAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException();
 
-            return result;
-        }
-        catch
-        {
-            await RollbackTransactionAsync(ct);
-
-            throw;
-        }
-    }
-
-    public async Task BeginTransactionAsync(CancellationToken ct = default) =>
-        _transaction = await _db.Database.BeginTransactionAsync(ct);
-
-    public async Task CommitTransactionAsync(CancellationToken ct = default)
-    {
-        if (_transaction is not null)
-        {
-            await _transaction.CommitAsync(ct);
-            await _transaction.DisposeAsync();
-            _transaction = null;
-        }
-    }
-
-    public async Task RollbackTransactionAsync(CancellationToken ct = default)
-    {
-        if (_transaction is not null)
-        {
-            await _transaction.RollbackAsync(ct);
-            await _transaction.DisposeAsync();
-            _transaction = null;
-        }
-    }
+    public Task RollbackTransactionAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException();
 }
 
-/// <summary>Opens a fresh, isolated SQLite database (one connection kept open for the test's lifetime).</summary>
+/// <summary>Opens a fresh, isolated database: SQLite, or a migrated Postgres (see <see cref="OneTestDatabase"/>).</summary>
 internal sealed class GdprSqliteDatabase : IDisposable
 {
-    private readonly SqliteConnection _connection;
-
-    private GdprSqliteDatabase(SqliteConnection connection) => _connection = connection;
+    private readonly OneTestDatabase _database = new(checksForeignKeys: false);
 
     public static GdprSqliteDatabase Open()
     {
-        SqliteConnection connection = new("DataSource=:memory:");
-        connection.Open();
-        GdprSqliteDatabase db = new(connection);
+        GdprSqliteDatabase db = new();
         using GdprTestDbContext context = db.NewContext();
         context.Database.EnsureCreated();
         return db;
     }
 
-    public GdprTestDbContext NewContext()
-    {
-        DbContextOptions<GdprTestDbContext> options =
-            new DbContextOptionsBuilder<GdprTestDbContext>()
-                .UseSqlite(_connection)
-                .AddInterceptors(
-                    new SoftDeleteInterceptor(
-                        TimeProvider.System,
-                        new NomNomzBot.Infrastructure.Tests.Platform.Persistence.NullCurrentUserService()
-                    )
-                )
-                .Options;
-        return new(options);
-    }
+    public GdprTestDbContext NewContext() =>
+        new(
+            _database.OptionsFor<GdprTestDbContext>(
+                new SoftDeleteInterceptor(TimeProvider.System, new NullCurrentUserService())
+            )
+        );
 
-    public void Dispose() => _connection.Dispose();
+    public void Dispose() => _database.Dispose();
 }
 
 /// <summary>A passthrough scope-grant so the vault's reconcile call is a no-op for these tests.</summary>

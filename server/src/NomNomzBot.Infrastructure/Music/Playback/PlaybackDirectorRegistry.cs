@@ -36,9 +36,22 @@ public sealed class PlaybackDirectorRegistry(
     IHeldSpotifyStore? heldSpotify = null,
     IYouTubeOffSwitch? youTubeOff = null,
     IOwnerVolumeStore? volumeStore = null
-) : IPlaybackInputSink, IPlaybackStateReader, IPlaybackReportSink, IEngineFeed, IDisposable
+)
+    : IPlaybackInputSink,
+        IPlaybackStateReader,
+        IPlaybackReportSink,
+        IEngineFeed,
+        IPlaybackRequesterEraser,
+        IDisposable
 {
     private readonly ConcurrentDictionary<Guid, Lazy<ChannelPlayback>> _channels = new();
+
+    /// <summary>Reaches every director that exists, on a standby instance too; it never creates one.</summary>
+    public async Task ForgetRequesterAsync(Guid personId, CancellationToken ct = default)
+    {
+        foreach (Lazy<ChannelPlayback> channel in _channels.Values)
+            await channel.Value.Director.HandleAsync(new RequesterErased(personId), ct);
+    }
 
     /// <summary>
     /// Blue/green overlap: a standby instance never starts music on its own. A waiting request

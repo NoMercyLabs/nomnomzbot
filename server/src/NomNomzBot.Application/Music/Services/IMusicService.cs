@@ -14,6 +14,7 @@ using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Music.Interfaces;
+using NomNomzBot.Domain.Music.ValueObjects;
 
 namespace NomNomzBot.Application.Music.Services;
 
@@ -199,6 +200,17 @@ public interface IMusicService
     Task<int> RemoveAllFromRequesterAsync(
         string broadcasterId,
         string requestedBy,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Removes every waiting request of one person in every channel, with the same refund, provider retraction
+    /// and queue-changed push as <see cref="RemoveFromQueueAsync"/>. Matches on our own person id, never on a
+    /// name. A request that plays right now leaves the queue but plays to its end, so it is not refunded.
+    /// Returns the number removed.
+    /// </summary>
+    Task<int> RemoveAllFromPersonAsync(
+        Guid personId,
         CancellationToken cancellationToken = default
     );
 
@@ -415,8 +427,5 @@ public sealed record MusicQueueItem(
 )
 {
     /// <summary>The key of this request in the queue and in its pending history row.</summary>
-    public string RequestId() => RequestIdOf(Code, TrackUri, RequestedBy);
-
-    public static string RequestIdOf(string code, string trackUri, string? requestedBy) =>
-        code.Length > 0 ? code : $"{trackUri}|{requestedBy}";
+    public string RequestId() => PlaybackItem.RowId(Code, TrackUri, RequestedBy);
 }

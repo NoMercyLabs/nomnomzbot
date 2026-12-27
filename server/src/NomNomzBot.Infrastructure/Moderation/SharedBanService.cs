@@ -244,7 +244,7 @@ public sealed class SharedBanService(
         Domain.Platform.Entities.Record record = new()
         {
             BroadcasterId = partnerBroadcasterId,
-            RecordType = "moderation_action",
+            RecordType = ModerationActionRecord.RecordType,
             Data = JsonSerializer.Serialize(
                 new SharedBanActionData
                 {
@@ -296,7 +296,7 @@ public sealed class SharedBanService(
         Domain.Platform.Entities.Record record = new()
         {
             BroadcasterId = targetBroadcasterId,
-            RecordType = "moderation_action",
+            RecordType = ModerationActionRecord.RecordType,
             Data = JsonSerializer.Serialize(
                 new SharedBanActionData
                 {

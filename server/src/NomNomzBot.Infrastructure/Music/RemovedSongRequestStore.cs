@@ -78,6 +78,21 @@ public sealed class RemovedSongRequestStore
         return held.ExpiresAt > _clock.GetUtcNow() ? held.Request : null;
     }
 
+    /// <summary>Drops the held requests of this person, so no undo can bring them back.</summary>
+    internal void Forget(Guid personId)
+    {
+        foreach (
+            KeyValuePair<
+                (string BroadcasterId, string Code),
+                (RemovedSongRequest Request, DateTimeOffset ExpiresAt)
+            > held in _held
+        )
+        {
+            if (held.Value.Request.Entry.RequesterUserId == personId)
+                _held.TryRemove(held);
+        }
+    }
+
     private static (string, string) Key(string broadcasterId, string code) =>
         (broadcasterId, code.Trim().ToUpperInvariant());
 }

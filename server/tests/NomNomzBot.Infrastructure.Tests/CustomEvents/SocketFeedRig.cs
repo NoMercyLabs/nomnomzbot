@@ -34,6 +34,9 @@ internal sealed class SocketFeedRig : IAsyncDisposable
     public const string PulsoidHost = "dev.pulsoid.net";
     public static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-000000000f01");
 
+    /// <summary>Ends a test that hangs. Never a limit on speed: a busy machine took more than 10 s.</summary>
+    public static readonly TimeSpan HangGuard = TimeSpan.FromMinutes(3);
+
     public required CustomDataSocketHostedService Service { get; init; }
     public required AuthDbContext Db { get; init; }
     public required RecordingEventBus Bus { get; init; }

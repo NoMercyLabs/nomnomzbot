@@ -84,7 +84,9 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
             Substitute.For<IIntegrationTokenVault>(),
             Substitute.For<ISubjectKeyService>(),
             consents,
+            Substitute.For<ISessionRevocationService>(),
             events,
+            [],
             _clock,
             NullLogger<ErasureService>.Instance
         );

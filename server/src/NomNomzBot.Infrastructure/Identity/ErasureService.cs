@@ -13,16 +13,18 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Chat.Entities;
+using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
-using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Identity;
@@ -95,7 +97,9 @@ public sealed class ErasureService : IErasureService
     private readonly IIntegrationTokenVault _vault;
     private readonly ISubjectKeyService _subjectKeys;
     private readonly IConsentService _consents;
+    private readonly ISessionRevocationService _sessionRevocation;
     private readonly IEventBus _eventBus;
+    private readonly IReadOnlyList<IPersonLiveWork> _liveWork;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ErasureService> _logger;
 
@@ -105,16 +109,20 @@ public sealed class ErasureService : IErasureService
         IIntegrationTokenVault vault,
         ISubjectKeyService subjectKeys,
         IConsentService consents,
+        ISessionRevocationService sessionRevocation,
         IEventBus eventBus,
+        IEnumerable<IPersonLiveWork> liveWork,
         TimeProvider timeProvider,
         ILogger<ErasureService> logger
     )
     {
+        _liveWork = [.. liveWork];
         _db = db;
         _unitOfWork = unitOfWork;
         _vault = vault;
         _subjectKeys = subjectKeys;
         _consents = consents;
+        _sessionRevocation = sessionRevocation;
         _eventBus = eventBus;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -138,11 +146,13 @@ public sealed class ErasureService : IErasureService
     private const string ConsentsCategoryKey = "gdpr_erasure_category_consents";
     private const string KeysCategoryKey = "gdpr_erasure_category_keys";
 
-    // Redaction values for [PII-hash]/[PII-scrub] columns that survive erasure as row data (economy.md §9
-    // decision 2) rather than being hard-deleted or crypto-shredded — the row's non-PII content (balance,
-    // ledger amount, historical rank) stays meaningful, only the identifying value is destroyed.
-    private const string ErasedTwitchUserIdPlaceholder = "erased";
-    private const string ErasedDisplayNamePlaceholder = "Deleted User";
+    private const string LiveWorkFailure =
+        "What this person still has running in the bot could not be stopped, so no stored data was erased. "
+        + "Run the erasure again.";
+
+    // The model is only reachable on a real DbContext; the interface exposes sets, not the model.
+    private PersonTableEraser EraserFor(User user, IReadOnlyList<PersonAccount> accounts) =>
+        new((DbContext)_db, user.Id, accounts);
 
     public async Task<Result<ErasurePreviewDto>> PreviewErasureAsync(
         PreviewErasureRequest request,
@@ -161,27 +171,33 @@ public sealed class ErasureService : IErasureService
             user,
             cancellationToken
         );
-        int chatMessages = await PersonRows
-            .Of(_db.ChatMessages, user.Id, accounts)
-            .CountAsync(cancellationToken);
+        PersonTableEraser eraser = EraserFor(user, accounts);
+        PersonModerationRows moderation = new((DbContext)_db, user.Id, accounts, eraser);
+        Dictionary<string, int> plain = new([
+            .. await moderation.CountAsync(cancellationToken),
+            .. await eraser.CountAsync(cancellationToken),
+        ]);
+        foreach (IPersonLiveWork work in _liveWork)
+            plain[work.Table] =
+                plain.GetValueOrDefault(work.Table)
+                + await work.CountAsync(user.Id, cancellationToken);
+        plain.Remove("ChatMessages", out int chatMessages);
+        plain.Remove("ViewerData", out int viewerData);
+        plain.Remove("Services", out int services);
+        // Every other table has no line of its own yet, so its rows count as records.
+        int records = plain.Values.Sum();
+        bool keepsIds = await KeptPlatformIds.AreNeededAsync(
+            (DbContext)_db,
+            user,
+            _timeProvider.GetUtcNow().UtcDateTime,
+            cancellationToken
+        );
+        PersonAccountRows accountRows = new(_db, user, accounts, eraser, keepsIds);
+        int identities = await accountRows.CountAsync(cancellationToken);
         OwnerSpeechRows speech = new(_db, user.Id);
         int spokenPhrases = await speech.CountAsync(cancellationToken);
         ChannelEventPerson eventPerson = new(user.Id, accounts);
         List<ChannelEvent> channelEvents = await eventPerson.FindRowsAsync(_db, cancellationToken);
-        int records = await PersonRows
-            .Of(_db.Records, user.Id, accounts)
-            .CountAsync(cancellationToken);
-        PersonActivityRows activity = new(_db, user.Id, accounts);
-        records += await activity.CountAsync(ErasedDisplayNamePlaceholder, cancellationToken);
-        int identities = await PersonRows
-            .Of(_db.UserIdentities, user.Id, accounts)
-            .CountAsync(cancellationToken);
-        int viewerData = await PersonRows
-            .Of(_db.ViewerData, user.Id, accounts)
-            .CountAsync(cancellationToken);
-        int services = await PersonRows
-            .Of(_db.Services, user.Id, accounts)
-            .CountAsync(cancellationToken);
         int connections = await PersonRows
             .Of(_db.IntegrationConnections, user.Id, accounts)
             .CountAsync(connection => connection.DeletedAt == null, cancellationToken);
@@ -205,7 +221,11 @@ public sealed class ErasureService : IErasureService
             return resolvedKeys.ToTyped<ErasurePreviewDto>();
 
         List<ErasurePreviewCategoryDto> categories = [];
-        AddCategory(categories, ProfileCategoryKey, user.IsAnonymized ? 0 : 1);
+        AddCategory(
+            categories,
+            ProfileCategoryKey,
+            HoldsProfile(user) || accountRows.ClearsTwitchId ? 1 : 0
+        );
         AddCategory(categories, IdentitiesCategoryKey, identities);
         AddCategory(categories, ChatMessagesCategoryKey, chatMessages);
         AddCategory(categories, SpokenPhrasesCategoryKey, spokenPhrases);
@@ -220,7 +240,7 @@ public sealed class ErasureService : IErasureService
         AddCategory(categories, KeysCategoryKey, resolvedKeys.Value.Count);
 
         return Result.Success(
-            new ErasurePreviewDto(user.IsAnonymized, categories.Sum(c => c.RowCount), categories)
+            new ErasurePreviewDto(!HoldsProfile(user), categories.Sum(c => c.RowCount), categories)
         );
     }
 
@@ -264,6 +284,9 @@ public sealed class ErasureService : IErasureService
                 $"Unknown erasure scope '{scope}'.",
                 "VALIDATION_FAILED"
             );
+        Result honored = ScopeRefusal(scope);
+        if (honored.IsFailure)
+            return honored.ToTyped<ErasureRequestDto>();
 
         User? user = await _db.Users.FirstOrDefaultAsync(
             u => u.Id == request.SubjectUserId,
@@ -305,6 +328,9 @@ public sealed class ErasureService : IErasureService
         Result retryable = RetryRefusal(existing.RequestType, existing.Status);
         if (retryable.IsFailure)
             return retryable.ToTyped<ErasureRequestDto>();
+        Result honored = ScopeRefusal(existing.Scope);
+        if (honored.IsFailure)
+            return honored.ToTyped<ErasureRequestDto>();
 
         User? user = await _db.Users.FirstOrDefaultAsync(
             u => u.Id == existing.SubjectUserId,
@@ -324,7 +350,8 @@ public sealed class ErasureService : IErasureService
                     setters
                         .SetProperty(r => r.Status, ErasureRequestStatus.Running)
                         .SetProperty(r => r.FailureReason, (string?)null)
-                        .SetProperty(r => r.CompletedAt, (DateTime?)null),
+                        .SetProperty(r => r.CompletedAt, (DateTime?)null)
+                        .SetProperty(r => r.UpdatedAt, _timeProvider.GetUtcNow().UtcDateTime),
                 cancellationToken
             );
         if (claimed == 0)
@@ -350,6 +377,35 @@ public sealed class ErasureService : IErasureService
             cancellationToken
         );
     }
+
+    /// <summary>The erasure always covers every channel, so a request for one channel is refused, not widened.</summary>
+    private static Result ScopeRefusal(string scope) =>
+        scope switch
+        {
+            "channel" => Result.Failure(
+                "An erasure covers every channel. It cannot be limited to one channel.",
+                "VALIDATION_FAILED"
+            ),
+            _ => Result.Success(),
+        };
+
+    private static string ErasedUsernameOf(User user) => $"deleted_{user.Id:N}";
+
+    /// <summary>False only for a cleared profile; chatting or signing in after an erasure fills it again.</summary>
+    internal static bool HoldsProfile(User user) =>
+        !user.IsAnonymized
+        || user.Username != ErasedUsernameOf(user)
+        || user.DisplayName != PersonTableEraser.ErasedDisplayName
+        || user
+            is { NickName: not null }
+                or { ProfileImageUrl: not null }
+                or { OfflineImageUrl: not null }
+                or { Description: not null }
+                or { Color: not null }
+                or { EmailCipher: not null }
+                or { PronounId: not null }
+                or { AltPronounId: not null }
+                or { ArrivalIntent: not null };
 
     /// <summary>Only a failed erasure may be re-run; every other state is refused with its own code.</summary>
     private static Result RetryRefusal(string requestType, string status) =>
@@ -382,6 +438,10 @@ public sealed class ErasureService : IErasureService
     {
         try
         {
+            IReadOnlyList<(string Table, int Rows)> stopped = await StopLiveWorkAsync(
+                user.Id,
+                cancellationToken
+            );
             // Retriable unit — a bare Begin/Commit is rejected by Npgsql's retrying execution strategy.
             // The completion event and the log line fire only after it commits.
             Result<ErasurePipelineOutcome> pipeline = await _unitOfWork.ExecuteInTransactionAsync(
@@ -391,6 +451,7 @@ public sealed class ErasureService : IErasureService
                         erasureRequest,
                         subjectIdHash,
                         attemptedBy,
+                        stopped,
                         token
                     ),
                 cancellationToken,
@@ -458,8 +519,27 @@ public sealed class ErasureService : IErasureService
         }
     }
 
+    /// <summary>Outside the transaction, because a rollback cannot bring back what the running bot let go.</summary>
+    private async Task<IReadOnlyList<(string Table, int Rows)>> StopLiveWorkAsync(
+        Guid personId,
+        CancellationToken cancellationToken
+    )
+    {
+        List<(string Table, int Rows)> stopped = [];
+        try
+        {
+            foreach (IPersonLiveWork work in _liveWork)
+                stopped.Add((work.Table, await work.StopAsync(personId, cancellationToken)));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            throw new InvalidOperationException(LiveWorkFailure, exception);
+        }
+        return stopped;
+    }
+
     /// <summary>
-    /// Schema §5 steps inside the ambient transaction: anonymize → scrub → revoke tokens/auth → withdraw
+    /// Schema §5 steps inside the ambient transaction:anonymize → scrub → revoke tokens/auth → withdraw
     /// consent → crypto-shred → audit. Marks the request completed and writes the audit row; the caller owns
     /// commit/rollback.
     /// </summary>
@@ -468,21 +548,25 @@ public sealed class ErasureService : IErasureService
         ErasureRequest erasureRequest,
         string subjectIdHash,
         string attemptedBy,
+        IReadOnlyList<(string Table, int Rows)> stopped,
         CancellationToken cancellationToken
     )
     {
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         List<string> tablesAffected = [];
         int rowsAffected = 0;
+        foreach ((string table, int rows) in stopped)
+            CountStep(tablesAffected, ref rowsAffected, table, rows);
 
         // 1. Anonymize the profile in place (preserves referential integrity — FKs all point at Users.Id).
-        //    Idempotent: an already-anonymized subject is left as-is and counts zero rows.
-        if (!user.IsAnonymized)
+        //    Idempotent: an already cleared profile is left as-is and counts zero rows.
+        if (HoldsProfile(user))
         {
-            string deletedName = $"deleted_{user.Id:N}";
+            string deletedName = ErasedUsernameOf(user);
             user.Username = deletedName;
             user.UsernameNormalized = deletedName; // indexed lookup column — must not leak the original login
-            user.DisplayName = "Deleted User";
+            user.DisplayName = PersonTableEraser.ErasedDisplayName;
+            user.IsPlatformPrincipal = false;
             user.NickName = null;
             user.ProfileImageUrl = null;
             user.OfflineImageUrl = null;
@@ -498,18 +582,47 @@ public sealed class ErasureService : IErasureService
             rowsAffected += 1;
         }
 
-        // 2. Hard delete: chat messages (erasure is a hard delete, not a soft delete).
-        //    ExecuteDeleteAsync bypasses SoftDeleteInterceptor, which would turn a RemoveRange into a soft
-        //    delete and leave the text in the table.
         IReadOnlyList<PersonAccount> accounts = await PersonAccount.AllOfAsync(
             _db,
             user,
             cancellationToken
         );
-        int messageCount = await PersonRows
-            .Of(_db.ChatMessages, user.Id, accounts)
-            .ExecuteDeleteAsync(cancellationToken);
-        CountStep(tablesAffected, ref rowsAffected, "ChatMessages", messageCount);
+        PersonTableEraser eraser = EraserFor(user, accounts);
+
+        // 1a. The moderation rows, first: they are matched by the stored names, which step 2 deletes.
+        PersonModerationRows moderation = new((DbContext)_db, user.Id, accounts, eraser);
+        foreach ((string table, int rows) in await moderation.EraseAsync(cancellationToken))
+            CountStep(tablesAffected, ref rowsAffected, table, rows);
+
+        // 1b. The accounts, after the moderation rows: what is still held against the person decides what stays.
+        bool keepsIds = await KeptPlatformIds.AreNeededAsync(
+            (DbContext)_db,
+            user,
+            now,
+            cancellationToken
+        );
+        PersonAccountRows accountRows = new(_db, user, accounts, eraser, keepsIds);
+        int accountCount = await accountRows.EraseAsync(now, cancellationToken);
+        CountStep(tablesAffected, ref rowsAffected, "UserIdentities", accountCount);
+        if (accountRows.ClearsTwitchId && !tablesAffected.Contains("Users"))
+            CountStep(tablesAffected, ref rowsAffected, "Users", 1);
+
+        // 1c. A waiting pipeline run of the person never wakes up; step 2 empties and counts the row.
+        await eraser
+            .RowsOf<PipelineRunState>()
+            .Where(run => run.Status == "suspended")
+            .ExecuteUpdateAsync(
+                update =>
+                    update
+                        .SetProperty(run => run.Status, "cancelled")
+                        .SetProperty(run => run.CompletedAt, new DateTimeOffset(now)),
+                cancellationToken
+            );
+
+        // 2. Every table whose outcome on the list says enough. It deletes past the soft delete, which would
+        //    leave the text in the table.
+        foreach ((string table, int rows) in await eraser.EraseAsync(cancellationToken))
+            CountStep(tablesAffected, ref rowsAffected, table, rows);
 
         // 2a. What the person said out loud on the channels they own.
         OwnerSpeechRows speech = new(_db, user.Id);
@@ -520,106 +633,6 @@ public sealed class ErasureService : IErasureService
         ChannelEventPerson eventPerson = new(user.Id, accounts);
         int eventCount = await eventPerson.EraseAsync(_db, cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "ChannelEvents", eventCount);
-
-        // 3. Hard delete: records (redemption/moderation history rows keyed by the platform id).
-        int recordCount = await PersonRows
-            .Of(_db.Records, user.Id, accounts)
-            .ExecuteDeleteAsync(cancellationToken);
-        CountStep(tablesAffected, ref rowsAffected, "Records", recordCount);
-
-        // 3a. The speech, media share and moderation queue rows, and the words typed with a command or a reward.
-        PersonActivityRows activity = new(_db, user.Id, accounts);
-        foreach (
-            (string table, int rows) in await activity.EraseAsync(
-                ErasedTwitchUserIdPlaceholder,
-                ErasedDisplayNamePlaceholder,
-                cancellationToken
-            )
-        )
-            CountStep(tablesAffected, ref rowsAffected, table, rows);
-
-        // 3b. Hard delete: the platform accounts (id, login, name, picture). After steps 2 and 3, which find
-        //     the person's rows through them.
-        int identityCount = await PersonRows
-            .Of(_db.UserIdentities, user.Id, accounts)
-            .ExecuteDeleteAsync(cancellationToken);
-        CountStep(tablesAffected, ref rowsAffected, "UserIdentities", identityCount);
-
-        // 4. Hard delete: per-viewer custom data (G.14) across EVERY channel — erasure ignores the
-        //    soft-delete filter so already-soft-deleted rows are scrubbed too.
-        int viewerDataCount = await PersonRows
-            .Of(_db.ViewerData, user.Id, accounts)
-            .ExecuteDeleteAsync(cancellationToken);
-        CountStep(tablesAffected, ref rowsAffected, "ViewerData", viewerDataCount);
-
-        // 4a. Scrub (never hard-delete): the economy.md [PII-hash]/[PII-scrub] rows §9 decision 2 says are
-        //     "protected as row data" rather than crypto-shredded. CurrencyLedgerEntry/LeaderboardSnapshot
-        //     are APPEND-ONLY (ledger integrity, historical ranks) and CurrencyAccount/LeaderboardOptOut/
-        //     ViewerAgeConsent are live rows other subsystems still read by ViewerUserId — only the
-        //     denormalized Twitch id (and the leaderboard snapshot's display name) is redacted in place,
-        //     cross-channel, soft-deleted rows included. ViewerProfile's own doc comment already promised
-        //     this ("GDPR erasure scrubs the PII snapshots here") but nothing here ever did it.
-        List<Domain.Economy.Entities.CurrencyAccount> currencyAccounts = await PersonRows
-            .Of(_db.CurrencyAccounts, user.Id, accounts)
-            .ToListAsync(cancellationToken);
-        foreach (Domain.Economy.Entities.CurrencyAccount account in currencyAccounts)
-            account.ViewerTwitchUserId = ErasedTwitchUserIdPlaceholder;
-        CountStep(tablesAffected, ref rowsAffected, "CurrencyAccounts", currencyAccounts.Count);
-
-        List<Domain.Economy.Entities.CurrencyLedgerEntry> ledgerEntries = await PersonRows
-            .Of(_db.CurrencyLedgerEntries, user.Id, accounts)
-            .ToListAsync(cancellationToken);
-        foreach (Domain.Economy.Entities.CurrencyLedgerEntry entry in ledgerEntries)
-            entry.ViewerTwitchUserId = ErasedTwitchUserIdPlaceholder;
-        CountStep(tablesAffected, ref rowsAffected, "CurrencyLedgerEntries", ledgerEntries.Count);
-
-        List<Domain.Economy.Entities.LeaderboardOptOut> leaderboardOptOuts = await PersonRows
-            .Of(_db.LeaderboardOptOuts, user.Id, accounts)
-            .ToListAsync(cancellationToken);
-        foreach (Domain.Economy.Entities.LeaderboardOptOut optOut in leaderboardOptOuts)
-            optOut.ViewerTwitchUserId = ErasedTwitchUserIdPlaceholder;
-        CountStep(tablesAffected, ref rowsAffected, "LeaderboardOptOuts", leaderboardOptOuts.Count);
-
-        List<Domain.Economy.Entities.ViewerAgeConsent> ageConsents = await PersonRows
-            .Of(_db.ViewerAgeConsents, user.Id, accounts)
-            .ToListAsync(cancellationToken);
-        foreach (Domain.Economy.Entities.ViewerAgeConsent consent in ageConsents)
-            consent.ViewerTwitchUserId = ErasedTwitchUserIdPlaceholder;
-        CountStep(tablesAffected, ref rowsAffected, "ViewerAgeConsents", ageConsents.Count);
-
-        List<Domain.Economy.Entities.LeaderboardSnapshot> leaderboardSnapshots = await PersonRows
-            .Of(_db.LeaderboardSnapshots, user.Id, accounts)
-            .ToListAsync(cancellationToken);
-        foreach (Domain.Economy.Entities.LeaderboardSnapshot snapshot in leaderboardSnapshots)
-        {
-            snapshot.SubjectTwitchUserId = ErasedTwitchUserIdPlaceholder;
-            snapshot.DisplayNameSnapshot = ErasedDisplayNamePlaceholder;
-        }
-        CountStep(
-            tablesAffected,
-            ref rowsAffected,
-            "LeaderboardSnapshots",
-            leaderboardSnapshots.Count
-        );
-
-        List<Domain.Analytics.Entities.ViewerProfile> viewerProfiles = await PersonRows
-            .Of(_db.ViewerProfiles, user.Id, accounts)
-            .ToListAsync(cancellationToken);
-        foreach (Domain.Analytics.Entities.ViewerProfile profile in viewerProfiles)
-        {
-            profile.ViewerTwitchUserId = ErasedTwitchUserIdPlaceholder;
-            profile.UsernameSnapshot = null;
-            profile.DisplayNameSnapshot = null;
-            profile.IsLurking = false;
-        }
-        CountStep(tablesAffected, ref rowsAffected, "ViewerProfiles", viewerProfiles.Count);
-
-        // 5. Hard delete: legacy service tokens (Service.UserId stores the external Twitch user id).
-        List<Service> services = await PersonRows
-            .Of(_db.Services, user.Id, accounts)
-            .ToListAsync(cancellationToken);
-        _db.Services.RemoveRange(services);
-        CountStep(tablesAffected, ref rowsAffected, "Services", services.Count);
 
         // 6. Revoke the subject's vaulted OAuth connections — the REAL token store. RevokeConnectionAsync
         //    soft-deletes the IntegrationToken ciphertext and flips the connection to revoked.
@@ -637,6 +650,15 @@ public sealed class ErasureService : IErasureService
             );
             if (revoked.IsFailure)
                 return revoked.ToTyped<ErasurePipelineOutcome>();
+        }
+        // Tracked: the revoke above left the connections in this context, unsaved.
+        List<IntegrationConnection> connections = await PersonRows
+            .Of(_db.IntegrationConnections, user.Id, accounts)
+            .ToListAsync(cancellationToken);
+        foreach (IntegrationConnection connection in connections)
+        {
+            connection.ProviderAccountId = null;
+            connection.ProviderAccountName = null;
         }
         CountStep(tablesAffected, ref rowsAffected, "IntegrationConnections", connectionIds.Count);
 
@@ -659,6 +681,7 @@ public sealed class ErasureService : IErasureService
         {
             session.RevokedAt ??= now;
             session.IpAddressCipher = null;
+            session.UserAgent = null;
         }
         CountStep(tablesAffected, ref rowsAffected, "AuthSessions", sessions.Count);
 
@@ -711,7 +734,8 @@ public sealed class ErasureService : IErasureService
         erasureRequest.AnonymizationApplied = true;
         erasureRequest.RowsAffected = rowsAffected;
         erasureRequest.ReportJson = JsonConvert.SerializeObject(report);
-        erasureRequest.CompletedAt = now;
+        // The end, not the start: a pipeline run that began in between must see that its person was erased.
+        erasureRequest.CompletedAt = _timeProvider.GetUtcNow().UtcDateTime;
 
         _db.ComplianceAuditLogs.Add(
             BuildAuditRow(
@@ -729,6 +753,11 @@ public sealed class ErasureService : IErasureService
         );
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        // Before the commit: when this fails, the erasure fails and can run again. Ended sessions are included,
+        // because an access token of an ended session can still be valid.
+        foreach (AuthSession session in sessions)
+            await _sessionRevocation.RevokeAsync(session.Id, cancellationToken);
         return Result.Success(new ErasurePipelineOutcome(report, keysShredded));
     }
 
@@ -889,6 +918,7 @@ public sealed class ErasureService : IErasureService
                 user.ProfileImageUrl,
                 user.OfflineImageUrl,
                 user.BroadcasterType,
+                user.ArrivalIntent,
                 Pronoun = user.Pronoun?.Name,
                 AltPronoun = user.AltPronoun?.Name,
                 user.CreatedAt,

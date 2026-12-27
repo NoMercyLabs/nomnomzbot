@@ -480,6 +480,152 @@ public sealed class NetworkBlockEnforcementTests : IDisposable
         (await LegChannelsAsync(block.Id)).Should().BeEquivalentTo([TenantA]);
     }
 
+    /// <summary>The blocked person erased their data and came back with their Kick account only.</summary>
+    private async Task<Guid> ComeBackOnKickAsync()
+    {
+        using AppDbContext db = NewDbContext();
+        User back = new()
+        {
+            Id = Guid.CreateVersion7(),
+            Username = "back",
+            UsernameNormalized = "back",
+            DisplayName = "Back",
+        };
+        db.Users.Add(back);
+        db.UserIdentities.AddRange(
+            new[]
+            {
+                (Provider: AuthEnums.Platform.Twitch, Account: TargetTwitchId),
+                (Provider: AuthEnums.Platform.Kick, Account: "kick-77"),
+            }.Select(account => new UserIdentity
+            {
+                UserId = TargetUserId,
+                Provider = account.Provider,
+                ProviderUserId = account.Account,
+                ProviderUsername = PersonTableEraser.ErasedId,
+                DeletedAt = Now.UtcDateTime,
+            })
+        );
+        await db.SaveChangesAsync();
+        await ReturningPerson.TakeRulingsAsync(
+            db,
+            back.Id,
+            AuthEnums.Platform.Kick,
+            "kick-77",
+            CancellationToken.None
+        );
+        await db.SaveChangesAsync();
+        return back.Id;
+    }
+
+    private async Task<Result<NetworkBlockDto>> LiftBlockOfAsync(Guid userId)
+    {
+        using AppDbContext db = NewDbContext();
+        Guid blockId = (await db.NetworkBlocks.SingleAsync(b => b.TargetUserId == userId)).Id;
+        return await NewBlockDesk(db).LiftAsync(OperatorId, blockId, "Appeal upheld.");
+    }
+
+    private async Task<List<NetworkBlock>> BlocksOnTheActorAsync()
+    {
+        using AppDbContext db = NewDbContext();
+        return await db
+            .NetworkBlocks.Where(b => b.TargetTwitchUserId == TargetTwitchId)
+            .ToListAsync();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARulingOnTwoUsersOfOnePerson_BansListsAndLiftsAsOne(bool liftsTheCopy)
+    {
+        await ApplyBlockAsync();
+        Guid back = await ComeBackOnKickAsync();
+        OnboardLateTenant();
+        using (AppDbContext db = NewDbContext())
+        {
+            db.NetworkBlocks.Add(
+                new()
+                {
+                    TargetUserId = Guid.CreateVersion7(),
+                    TargetTwitchUserId = "somebody-else",
+                    TargetDisplayName = "Somebody Else",
+                    Justification = Why,
+                    AppliedByPrincipalId = OperatorId,
+                    AppliedAt = Now.UtcDateTime,
+                    LiftAttemptedAt = Now.UtcDateTime,
+                }
+            );
+            await db.SaveChangesAsync();
+            Result<int> enforced = await NewEnforcer(db)
+                .EnforceForOnboardedChannelAsync(LateTenant);
+            enforced.Value.Should().Be(1);
+        }
+
+        using (AppDbContext db = NewDbContext())
+        {
+            Result<IReadOnlyList<NetworkBlockDto>> listed = await NewBlockDesk(db)
+                .ListAsync(OperatorId, Why);
+            listed
+                .Value.Select(block => (block.TargetTwitchUserId, block.ChannelCount))
+                .Should()
+                .BeEquivalentTo([(TargetTwitchId, 2), ("somebody-else", 0)]);
+        }
+        Result<NetworkBlockDto> lifted = await LiftBlockOfAsync(
+            liftsTheCopy switch
+            {
+                true => back,
+                false => TargetUserId,
+            }
+        );
+
+        lifted.Value.RestoredChannelCount.Should().Be(2);
+        (await BlocksOnTheActorAsync())
+            .Select(block => (block.TargetUserId, block.Status, block.LiftedByPrincipalId))
+            .Should()
+            .BeEquivalentTo([
+                (TargetUserId, NetworkBlockStatus.Lifted, (Guid?)OperatorId),
+                (back, NetworkBlockStatus.Lifted, OperatorId),
+            ]);
+        foreach (Guid channel in new[] { TenantA, LateTenant })
+            await _twitch
+                .Received(1)
+                .UnbanUserAsync(channel, TargetTwitchId, Arg.Any<CancellationToken>());
+        using AppDbContext after = NewDbContext();
+        (await after.NetworkBlocks.SingleAsync(b => b.TargetTwitchUserId == "somebody-else"))
+            .Status.Should()
+            .Be(NetworkBlockStatus.Active);
+    }
+
+    [Fact]
+    public async Task ALiftThatFailsInAChannel_KeepsEveryCopyInForce_UntilARetryRestoresIt()
+    {
+        await ApplyBlockAsync();
+        Guid back = await ComeBackOnKickAsync();
+        _twitch
+            .UnbanUserAsync(TenantA, TargetTwitchId, Arg.Any<CancellationToken>())
+            .Returns(Result.Failure("token revoked", "FORBIDDEN"), Result.Success());
+
+        await LiftBlockOfAsync(TargetUserId);
+        List<NetworkBlock> afterTheFailure = await BlocksOnTheActorAsync();
+        await LiftBlockOfAsync(back);
+        List<NetworkBlock> afterTheRetry = await BlocksOnTheActorAsync();
+
+        afterTheFailure
+            .Select(block => (block.TargetUserId, block.Status, block.LiftFailedChannelIds))
+            .Should()
+            .BeEquivalentTo([
+                (TargetUserId, NetworkBlockStatus.Partial, TenantA.ToString()),
+                (back, NetworkBlockStatus.Partial, TenantA.ToString()),
+            ]);
+        afterTheRetry
+            .Select(block => (block.TargetUserId, block.Status, block.RestoredChannelCount))
+            .Should()
+            .BeEquivalentTo([
+                (TargetUserId, NetworkBlockStatus.Lifted, 1),
+                (back, NetworkBlockStatus.Lifted, 1),
+            ]);
+    }
+
     private NetworkBlockChatEnforcementHandler NewChatHandler()
     {
         ServiceCollection services = new();

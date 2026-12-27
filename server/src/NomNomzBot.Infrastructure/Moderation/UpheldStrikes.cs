@@ -9,11 +9,13 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -25,6 +27,14 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// </summary>
 internal static class UpheldStrikes
 {
+    /// <summary>A removal by the spam defence that counts. An account-age limit is nothing the person did.</summary>
+    public static readonly Expression<Func<SpamDetection, bool>> IsSpamStrike = detection =>
+        !detection.WasDryRun
+        && detection.Outcome >= SpamOutcome.DeleteAndQueue
+        && detection.OverturnedAt == null
+        && detection.DeletedAt == null
+        && !detection.Signals.Contains(nameof(ContentSignal.AccountAgeGate));
+
     /// <summary>Days since the person's last strike; <see cref="double.MaxValue"/> when there is none.</summary>
     public static double DaysSince(
         IReadOnlyDictionary<string, DateTime> lastStrikes,
@@ -132,6 +142,10 @@ internal static class UpheldStrikes
                 )
                 .Select(identity => identity.UserId),
         };
+        // Who erased their data is judged by their strikes from the first line back.
+        IQueryable<Guid> gone = PersonAccountRows
+            .MarksOf(db, provider, platformUserIds)
+            .Select(mark => mark.UserId);
         string[] kinds =
         [
             ModerationHistoryEntryKinds.Ban,
@@ -145,7 +159,7 @@ internal static class UpheldStrikes
             .Where(entry =>
                 entry.BroadcasterId == broadcasterId
                 && entry.Provider == provider
-                && people.Contains(entry.SubjectUserId)
+                && (people.Contains(entry.SubjectUserId) || gone.Contains(entry.SubjectUserId))
                 && platformUserIds.Contains(entry.SubjectTwitchUserId)
                 && kinds.Contains(entry.ActionType)
             )
@@ -224,15 +238,11 @@ internal static class UpheldStrikes
                 detection.BroadcasterId == broadcasterId
                 && platformUserIds.Contains(detection.SubjectPlatformUserId)
                 && detection.Provider == provider
-                && !detection.WasDryRun
-                && detection.Outcome >= SpamOutcome.DeleteAndQueue
-                && detection.OverturnedAt == null
-                && detection.DeletedAt == null
             )
+            .Where(IsSpamStrike)
             .Select(detection => new
             {
                 detection.SubjectPlatformUserId,
-                detection.Signals,
                 detection.Outcome,
                 detection.DetectedAt,
             })
@@ -241,9 +251,7 @@ internal static class UpheldStrikes
         return
         [
             .. rows.Where(row =>
-                    // A channel's account-age limit is not something the person did.
-                    !row.Signals.Contains(nameof(ContentSignal.AccountAgeGate))
-                    && !(
+                    !(
                         row.Outcome == SpamOutcome.DeleteAndEscalate
                         && acts.Any(act =>
                             act.Person == row.SubjectPlatformUserId

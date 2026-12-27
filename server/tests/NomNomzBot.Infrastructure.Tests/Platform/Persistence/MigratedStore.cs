@@ -65,9 +65,17 @@ public sealed class MigratedStore : IDisposable
     }
 
     /// <summary>A context on its own connection, set up as the bot sets it up.</summary>
-    public static AppDbContext NewDb(string connection, params IInterceptor[] interceptors)
+    public static AppDbContext NewDb(string connection, params IInterceptor[] interceptors) =>
+        new(OptionsFor<AppDbContext>(connection, interceptors));
+
+    /// <summary>The options of <see cref="NewDb"/>, for a test that makes its own context.</summary>
+    public static DbContextOptions<TContext> OptionsFor<TContext>(
+        string connection,
+        params IInterceptor[] interceptors
+    )
+        where TContext : DbContext
     {
-        DbContextOptionsBuilder<AppDbContext> options = new();
+        DbContextOptionsBuilder<TContext> options = new();
         if (IsPostgres)
             options.UseNpgsql(
                 connection,
@@ -81,7 +89,7 @@ public sealed class MigratedStore : IDisposable
                 connection,
                 sqlite => sqlite.MigrationsAssembly("NomNomzBot.Migrations.Sqlite")
             );
-        return new(options.AddInterceptors(interceptors).Options);
+        return options.AddInterceptors(interceptors).Options;
     }
 
     /// <summary>Turns the foreign keys of one connection on or off, so a test can write rows in any order.</summary>

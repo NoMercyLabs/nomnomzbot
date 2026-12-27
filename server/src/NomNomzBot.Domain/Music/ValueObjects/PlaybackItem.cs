@@ -25,9 +25,28 @@ public sealed record PlaybackItem(
     IReadOnlyList<string> Artists,
     string? AlbumArtUrl,
     int DurationMs,
-    string? RequestedBy
+    string? RequestedBy,
+    Guid? RequesterUserId = null
 )
 {
+    /// <summary>The row id of a request: its code, or the track and the requester for a row without one.</summary>
+    public static string RowId(string code, string uri, string? requestedBy) =>
+        code.Length > 0 ? code : $"{uri}|{requestedBy}";
+
+    /// <summary>The same song, asked for by nobody.</summary>
+    public PlaybackItem WithoutRequester() =>
+        this with
+        {
+            Id = (Id == RowId("", Uri, RequestedBy)) switch
+            {
+                true => RowId("", Uri, null),
+                false => Id,
+            },
+            OwnerKey = "",
+            RequestedBy = null,
+            RequesterUserId = null,
+        };
+
     /// <summary>
     /// Whether a track an engine names is this item under another id. Spotify can play a request as another
     /// copy of the same song (another release with its own id): the same length to the millisecond, and the

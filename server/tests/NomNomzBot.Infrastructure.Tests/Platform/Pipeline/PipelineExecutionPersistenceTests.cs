@@ -19,6 +19,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Platform.Pipeline.CoreActions;
@@ -78,7 +79,8 @@ public sealed class PipelineExecutionPersistenceTests : IDisposable
     private static PipelineRequest BuildRequest(
         string json,
         Guid? pipelineId = null,
-        string? triggeredBy = null
+        string? triggeredBy = null,
+        string? platform = null
     ) =>
         new()
         {
@@ -86,6 +88,7 @@ public sealed class PipelineExecutionPersistenceTests : IDisposable
             PipelineId = pipelineId,
             PipelineJson = json,
             TriggeredByUserId = triggeredBy ?? Guid.NewGuid().ToString(),
+            TriggeredByPlatform = platform,
             TriggeredByDisplayName = "viewer1",
         };
 
@@ -350,7 +353,9 @@ public sealed class PipelineExecutionPersistenceTests : IDisposable
 
         PipelineEngine engine = CreateEngine(db, new(DateTimeOffset.Parse("2026-08-25T12:00:00Z")));
 
-        await engine.ExecuteAsync(BuildRequest(StopJson, triggeredBy: "41234"));
+        await engine.ExecuteAsync(
+            BuildRequest(StopJson, triggeredBy: "41234", platform: AuthEnums.Platform.Twitch)
+        );
 
         PipelineExecution row = await db.PipelineExecutions.SingleAsync(e =>
             e.BroadcasterId == TestChannel
@@ -364,7 +369,9 @@ public sealed class PipelineExecutionPersistenceTests : IDisposable
         using PipelineTreeExecutionTestDbContext db = PipelineTreeExecutionTestDbContext.New();
         PipelineEngine engine = CreateEngine(db, new(DateTimeOffset.Parse("2026-08-25T12:00:00Z")));
 
-        await engine.ExecuteAsync(BuildRequest(StopJson, triggeredBy: "99999"));
+        await engine.ExecuteAsync(
+            BuildRequest(StopJson, triggeredBy: "99999", platform: AuthEnums.Platform.Twitch)
+        );
 
         PipelineExecution row = await db.PipelineExecutions.SingleAsync(e =>
             e.BroadcasterId == TestChannel
