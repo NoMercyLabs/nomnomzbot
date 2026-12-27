@@ -289,7 +289,6 @@ internal sealed class ChannelAccessHarness : IAsyncDisposable
             );
             Result stored = await vts.StorePluginTokenAsync(channelId, "plugin-token");
             stored.IsSuccess.Should().BeTrue(stored.ErrorMessage);
-            Ok(await vts.RotateBridgeTokenAsync(channelId));
         });
 
     /// <summary>Connects a supporter source and returns the token of its inbound address, if it has one.</summary>

@@ -108,8 +108,6 @@ public sealed class TakeBackAllAccessTests
             obs.BridgeTokenHash.Should().BeNull();
             VtsConnection vts = await database.VtsConnections.SingleAsync();
             vts.PluginTokenCipher.Should().BeNull();
-            vts.BridgeToken.Should().BeNull();
-            vts.BridgeTokenHash.Should().BeNull();
         });
     }
 

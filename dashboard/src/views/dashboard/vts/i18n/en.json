@@ -51,14 +51,7 @@
         "save": "Save",
         "authorize": "Authorize",
         "waiting": "Waiting for approval",
-        "waitingHelp": "Click Allow in VTube Studio. This waits up to a minute.",
-        "rotate": "Rotate bridge token",
-        "rotateConfirm": {
-          "title": "Rotate the bridge token?",
-          "description": "The bridge gets a new credential.",
-          "old": "The old credential stops working at once.",
-          "action": "Rotate token"
-        }
+        "waitingHelp": "Click Allow in VTube Studio. This waits up to a minute."
       },
       "hotkeys": {
         "title": "Models and hotkeys",

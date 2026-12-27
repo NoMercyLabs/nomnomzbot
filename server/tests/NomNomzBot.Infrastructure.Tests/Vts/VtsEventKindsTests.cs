@@ -32,7 +32,6 @@ public sealed class VtsEventKindsTests
             await new VtsConnectionService(
                 VtsTestDbContext.New(),
                 Substitute.For<ITokenProtector>(),
-                TimeProvider.System,
                 new(DeploymentMode.SelfHostFull)
             ).GetAsync(Channel)
         ).Value;

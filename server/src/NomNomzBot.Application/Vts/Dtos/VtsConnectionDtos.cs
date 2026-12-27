@@ -23,7 +23,6 @@ public sealed record VtsConnectionDto(
     string Mode,
     string Endpoint,
     bool HasPluginToken,
-    bool HasBridgeToken,
     int EventSubscriptionsMask,
     bool IsEnabled,
     string Status,

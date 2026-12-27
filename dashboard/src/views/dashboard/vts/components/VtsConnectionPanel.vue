@@ -9,19 +9,13 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The VTube Studio link: where the bot dials, whether the one-time approval is done, and the bridge credential.
-// Save is the one primary action; Authorize and Rotate are outline, and rotating asks first.
+// The VTube Studio link: where the bot dials and whether the one-time approval is done.
+// Save is the one primary action; Authorize is outline.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { ApiError } from '@/api/errors';
-import {
-  useVtsAuthorize,
-  useVtsRotateBridgeToken,
-  useVtsSaveConnection,
-  type VtsConnection,
-} from '@/api/vts';
-import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import { useVtsAuthorize, useVtsSaveConnection, type VtsConnection } from '@/api/vts';
 import DateTime from '@/components/layout/DateTime.vue';
 import EventKindMask from '@/components/layout/EventKindMask.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -59,7 +53,6 @@ const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const save = useVtsSaveConnection(channelId);
 const authorize = useVtsAuthorize(channelId);
-const rotate = useVtsRotateBridgeToken(channelId);
 
 // The form shows only once the API has sent the connection (a channel with none stored reads back the
 // server defaults), so these start empty and are filled from it, never from a default written here.
@@ -67,7 +60,6 @@ const mode = ref<string>('');
 const endpoint = ref<string>('');
 const mask = ref<number>(0);
 const enabled = ref<boolean>(false);
-const confirming = ref<boolean>(false);
 
 watch(
   () => props.connection,
@@ -166,15 +158,6 @@ function authorizeNow(): void {
     onError: (error) => showRefusal(error, props.connection?.endpoint ?? ''),
   });
 }
-
-function rotateNow(): void {
-  rotate.mutate(undefined, {
-    onSuccess: () => {
-      confirming.value = false;
-    },
-    onError: toastVtsError,
-  });
-}
 </script>
 
 <template>
@@ -267,15 +250,6 @@ function rotateNow(): void {
       </fieldset>
       <div class="flex flex-wrap justify-end gap-2">
         <Button
-          v-if="mode === 'bridge'"
-          data-vts-rotate
-          type="button"
-          variant="outline"
-          @click="confirming = true"
-        >
-          {{ $t("dashboard.vts.connection.rotate") }}
-        </Button>
-        <Button
           data-vts-authorize
           type="button"
           variant="outline"
@@ -297,14 +271,5 @@ function rotateNow(): void {
         {{ $t("dashboard.vts.connection.waitingHelp") }}
       </p>
     </form>
-    <ConfirmDialog
-      v-model:open="confirming"
-      :title="$t('dashboard.vts.connection.rotateConfirm.title')"
-      :description="$t('dashboard.vts.connection.rotateConfirm.description')"
-      :consequences="[$t('dashboard.vts.connection.rotateConfirm.old')]"
-      :action="$t('dashboard.vts.connection.rotateConfirm.action')"
-      :pending="rotate.isPending.value"
-      @confirm="rotateNow"
-    />
   </PanelCard>
 </template>

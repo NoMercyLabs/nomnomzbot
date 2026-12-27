@@ -15,7 +15,7 @@ using NomNomzBot.Domain.Vts.Entities;
 
 namespace NomNomzBot.Infrastructure.Vts.Persistence;
 
-/// <summary>Schema P.19 — one VTS connection per channel; the bridge token is unique platform-wide.</summary>
+/// <summary>Schema P.19 — one VTS connection per channel.</summary>
 public class VtsConnectionConfiguration : IEntityTypeConfiguration<VtsConnection>
 {
     public void Configure(EntityTypeBuilder<VtsConnection> builder)
