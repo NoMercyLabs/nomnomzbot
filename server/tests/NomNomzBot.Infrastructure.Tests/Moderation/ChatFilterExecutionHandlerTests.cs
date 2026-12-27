@@ -307,6 +307,23 @@ public sealed class ChatFilterExecutionHandlerTests
     }
 
     [Fact]
+    public async Task An_escalated_line_is_marked_filtered_so_its_command_does_not_run()
+    {
+        Harness h = Build();
+        await SeedBlocklistFilter(h.Db, ChatFilterAction.Escalate, ["banned"], timeoutSeconds: 120);
+        ChatMessageReceivedEvent line = Message("!say banned words");
+
+        await h.Handler.HandleAsync(line);
+
+        line.WasFiltered.Should().BeTrue();
+        h.Bus.Published.OfType<ChatMessageDeletedEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.MessageId.Should()
+            .Be("msg-1");
+    }
+
+    [Fact]
     public async Task A_line_that_matches_no_filter_stays_unfiltered_and_publishes_nothing()
     {
         Harness h = Build();
@@ -668,13 +685,16 @@ public sealed class ChatFilterExecutionHandlerTests
         );
         await SeedBlocklistFilter(h.Db, ChatFilterAction.Escalate, ["banned"]);
 
-        await h.Handler.HandleAsync(Message("this is banned content"));
+        ChatMessageReceivedEvent line = Message("!say banned content");
 
+        await h.Handler.HandleAsync(line);
+
+        // The line is gone although the ban was refused, so its command must not run.
+        line.WasFiltered.Should().BeTrue();
         ChatFilterActionFailedEvent failed = h
-            .Bus.Published.Should()
+            .Bus.Published.OfType<ChatFilterActionFailedEvent>()
+            .Should()
             .ContainSingle()
-            .Subject.Should()
-            .BeOfType<ChatFilterActionFailedEvent>()
             .Subject;
         failed.Action.Should().Be("ban");
         failed.Error.Should().Be("Cannot ban a moderator.");

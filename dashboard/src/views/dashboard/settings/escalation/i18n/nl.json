@@ -29,7 +29,7 @@
           },
           "countAutoModViolations": {
             "title": "AutoMod-blokkades tellen mee",
-            "help": "Een bericht dat AutoMod tegenhoudt telt als overtreding."
+            "help": "Dit telt op Twitch als overtreding: een bericht dat je AutoMod-regels bestraffen, een bericht dat de spambescherming vangt, en een timeout door een moderator."
           },
           "offenseWindowHours": {
             "title": "Overtredingsvenster (uren)",
