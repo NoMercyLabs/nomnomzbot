@@ -292,6 +292,31 @@ public record AdBreakBeganAlertDto(
     string? RequesterDisplayName
 );
 
+// ─── Outgoing raid DTOs ───────────────────────────────────────────────────────
+
+/// <summary>The raid that is going out of the channel, or how it just ended.</summary>
+/// <param name="Status">"started", "cancelled" or "gone".</param>
+/// <param name="ToUserId">The Twitch user id of the channel that gets the raid.</param>
+/// <param name="ToDisplayName">The name of that channel, as shown in chat.</param>
+/// <param name="ToAvatarUrl">Its picture. Null when none is known.</param>
+/// <param name="ViewerCount">How many viewers go along. Null until Twitch gives a number.</param>
+/// <param name="StartedAt">When the countdown began.</param>
+/// <param name="LeavesAt">When the countdown ends. The raid can leave a little later.</param>
+/// <param name="ShowUntil">After this moment there is nothing to show any more.</param>
+public record OutgoingRaidDto(
+    string Status,
+    string ToUserId,
+    string ToDisplayName,
+    string? ToAvatarUrl,
+    int? ViewerCount,
+    DateTimeOffset StartedAt,
+    DateTimeOffset LeavesAt,
+    DateTimeOffset ShowUntil
+);
+
+/// <summary>The outgoing raid changed; the raid itself is read with <c>GET live-ops/raids</c>.</summary>
+public record OutgoingRaidChangedDto(string Status);
+
 // ─── Stream, goal and charity alert data DTOs ─────────────────────────────────
 
 public record StreamOnlineAlertDto(

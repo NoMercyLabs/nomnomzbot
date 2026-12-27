@@ -14,12 +14,19 @@
         "label": "Streamstatus",
         "kind": {
           "connectionLost": "Verbinding met de bot verbroken, opnieuw proberen",
+          "raidLeaving": "Raid naar {title} vertrekt over",
+          "raidLeavingWith": "Raid naar {title} met {amount} kijker vertrekt over | Raid naar {title} met {amount} kijkers vertrekt over",
+          "raidDue": "Raid naar {title} vertrekt elk moment",
+          "raidDueWith": "Raid naar {title} met {amount} kijker vertrekt elk moment | Raid naar {title} met {amount} kijkers vertrekt elk moment",
+          "raidGone": "Raid is vertrokken naar {title}",
+          "raidCanceled": "Raid naar {title} geannuleerd",
           "adRunning": "Reclame loopt",
           "adComing": "Reclame over",
           "pollEnding": "Peiling \"{title}\" sluit over",
           "predictionLocking": "Voorspelling \"{title}\" sluit over"
         },
         "name": {
+          "raidOut": "Raid vertrekt",
           "adRunning": "Reclame loopt",
           "adComing": "Reclame komt eraan",
           "pollEnding": "Peiling sluit",
@@ -27,11 +34,13 @@
         },
         "snooze": "Uitstellen",
         "snoozeLong": "Stel {minutes} min uit",
+        "cancelRaid": "Annuleer",
+        "cancelRaidLong": "Annuleer raid",
         "more": "Toon nog {count} status | Toon nog {count} statussen",
         "moreCount": "+{count}",
         "close": "Verberg tot de volgende",
         "setting": "Toon de statusbalk",
-        "settingHelp": "Reclame, peilingen en de verbinding, vast boven de chat.",
+        "settingHelp": "Raids, reclame, peilingen en de verbinding, vast boven de chat.",
         "kinds": "Wat de balk toont"
       },
       "alarm": {

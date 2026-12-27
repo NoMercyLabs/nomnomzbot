@@ -30,6 +30,7 @@ import { musicHistoryKey, musicQueueKey, musicTopRequestersKey } from '@/api/mus
 import { obsBridgeKey, obsConnectionKey, obsScenesKey, obsStateKey } from '@/api/obs';
 import { communityListsKey, viewerProfilesKey } from '@/api/people';
 import { actionMatrixKey, membersKey, personGrantsKey } from '@/api/permissions';
+import { outgoingRaidKey } from '@/api/raids';
 import { rewardsKey } from '@/api/rewards';
 import { adScheduleKey, streamInfoKey } from '@/api/stream';
 import { ttsHistoryKey } from '@/api/tts';
@@ -114,6 +115,7 @@ const eventHandlers = [
 const channelEventKeys = [
   { prefix: 'poll_', keys: [pollsKey, pollHistoryKey] },
   { prefix: 'prediction_', keys: [predictionsKey, pollHistoryKey] },
+  { prefix: 'outgoing_raid', keys: [outgoingRaidKey] },
   { prefix: 'ChatPollChanged', keys: [pollHistoryKey] },
   { prefix: 'GiveawayChanged', keys: [giveawaysKey] },
   { prefix: 'media_share_', keys: [mediaShareQueueKey] },

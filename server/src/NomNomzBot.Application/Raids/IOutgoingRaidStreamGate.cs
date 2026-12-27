@@ -15,17 +15,24 @@ namespace NomNomzBot.Application.Raids;
 /// The one rule for ending a broadcast during an outgoing raid: the stream stops only after Twitch committed
 /// the raid. A stop asked for while a raid is started and not committed is held, and the commit signal runs it.
 /// A cancelled raid, or no commit inside Twitch's raid window, drops the held stop and the stream keeps running.
+/// It is also the one place that knows the raid that is going out, so the dashboard reads it here.
 /// </summary>
 public interface IOutgoingRaidStreamGate
 {
-    /// <summary>A raid out of the channel started: the countdown runs and can still be cancelled.</summary>
-    void RaidStarted(Guid broadcasterId);
+    /// <summary>
+    /// A raid out of the channel started: the countdown runs and can still be cancelled. Two reports of one raid
+    /// stay one raid; the second only adds what the first did not know.
+    /// </summary>
+    void RaidStarted(Guid broadcasterId, OutgoingRaidTarget target);
 
     /// <summary>The raid was cancelled before it committed: a held stop is dropped.</summary>
     void RaidCancelled(Guid broadcasterId);
 
     /// <summary>Twitch committed the raid. True when a held stop is owed and the caller must stop the stream now.</summary>
-    bool RaidCommitted(Guid broadcasterId);
+    bool RaidCommitted(Guid broadcasterId, OutgoingRaidTarget target);
+
+    /// <summary>The raid that is going out, or how it just ended. Null when there is nothing to show.</summary>
+    OutgoingRaidState? Current(Guid broadcasterId);
 
     /// <summary>Decides what a step that ends the broadcast does now. <see cref="StreamStopDecision.Held"/> records the stop as owed.</summary>
     StreamStopDecision RequestStreamStop(Guid broadcasterId);

@@ -12,11 +12,14 @@
 // The status strip above the chat feed: what the streamer must know right now. Each kind is one entry in
 // `statusSources`; a new kind is one more entry, its texts under dashboard.chat.strip and nothing else.
 import type { Poll, Prediction } from '@/api/liveOps';
+import type { OutgoingRaid } from '@/api/raids';
 import type { AdSchedule } from '@/api/stream';
+import { numberOrNull } from '@/lib/number';
 import type { AdBreak } from '@/realtime/adBreak';
 
 export type StatusKind =
   | 'connectionLost' |
+  'raidOut' |
   'adRunning' |
   'adComing' |
   'pollEnding' |
@@ -25,11 +28,16 @@ export type StatusKind =
 // calm: a dot in the state color only. strong: the strip takes a light tint of it too.
 export type StatusTone = 'calm' | 'strong';
 export type StatusColor = 'warning' | 'destructive';
-export type StatusAction = 'snooze';
+export type StatusAction = 'snooze' | 'cancelRaid';
+
+// The moments of one raid, each with its own words under dashboard.chat.strip.kind.
+type RaidPhrase =
+  'raidLeaving' | 'raidLeavingWith' | 'raidDue' | 'raidDueWith' | 'raidGone' | 'raidCanceled';
 
 // What the page knows now; every source reads only this.
 export type StatusFacts = {
   now: number;
+  outgoingRaid: OutgoingRaid | null;
   adSchedule: AdSchedule | null;
   adBreak: AdBreak | null;
   polls: readonly Poll[];
@@ -43,6 +51,12 @@ type Occurrence = {
   endsAt: number | null;
   title?: string;
   action?: StatusAction;
+  // Words that replace those of the kind.
+  phrase?: RaidPhrase;
+  tone?: StatusTone;
+  viewers?: number;
+  // The channel the line is about; its picture stands before the text.
+  channel?: { name: string; avatarUrl: string | null };
 };
 
 type StatusSource = {
@@ -72,6 +86,61 @@ function adIsRunning({ adBreak, now }: StatusFacts): boolean {
 
 function inLastMinute(endsAt: number, now: number): boolean {
   return endsAt > now && endsAt - now <= LAST_MINUTE_MS;
+}
+
+const raidEndings = new Map<string, RaidPhrase>([
+  ['gone', 'raidGone'],
+  ['cancelled', 'raidCanceled'],
+]);
+
+function leavingPhrase(due: boolean, viewers: number): RaidPhrase {
+  if (due)
+    return viewers > 0
+      ? 'raidDueWith'
+      : 'raidDue';
+
+  return viewers > 0
+    ? 'raidLeavingWith'
+    : 'raidLeaving';
+}
+
+function readRaidOut({ outgoingRaid: raid, now }: StatusFacts): Occurrence | null {
+  const isShown = raid !== null && now < Date.parse(raid.showUntil);
+
+  if (!isShown)
+    return null;
+
+  const id = `raidOut:${raid.startedAt}`;
+  const about = {
+    title: raid.toDisplayName,
+    channel: { name: raid.toDisplayName, avatarUrl: raid.toAvatarUrl ?? null },
+  } as const;
+  const ending = raidEndings.get(raid.status);
+
+  // Its own id: a person who closed the countdown still sees how the raid ended.
+  if (ending !== undefined)
+    return {
+      ...about,
+      id: `${id}:${raid.status}`,
+      endsAt: null,
+      phrase: ending,
+      tone: 'calm',
+    };
+
+  const leavesAt = Date.parse(raid.leavesAt);
+  const viewers = numberOrNull(raid.viewerCount) ?? 0;
+  const due = now >= leavesAt;
+
+  return {
+    ...about,
+    id,
+    endsAt: due
+      ? null
+      : leavesAt,
+    phrase: leavingPhrase(due, viewers),
+    viewers,
+    action: 'cancelRaid',
+  };
 }
 
 function readAdRunning(facts: StatusFacts): Occurrence | null {
@@ -152,6 +221,14 @@ export const statusSources = [
         : null,
   },
   {
+    kind: 'raidOut',
+    priority: 95,
+    tone: 'strong',
+    color: 'warning',
+    pinned: false,
+    read: readRaidOut,
+  },
+  {
     kind: 'adRunning',
     priority: 90,
     tone: 'strong',
@@ -195,6 +272,7 @@ export const switchableKinds: readonly StatusKind[] = statusSources
 // The permission each action's call needs; a person without it does not see the action.
 export const statusActionPermissions = {
   snooze: 'live-ops:ads:write',
+  cancelRaid: 'live-ops:raids:write',
 } as const satisfies Record<StatusAction, string>;
 
 function secondsUntil(endsAt: number | null, now: number): number | null {
