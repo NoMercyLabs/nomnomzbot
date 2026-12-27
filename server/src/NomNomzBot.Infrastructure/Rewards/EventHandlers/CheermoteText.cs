@@ -86,7 +86,7 @@ internal static partial class CheermoteText
     /// <summary>The channel's own prefix: the one whose numbers add up to the bits no global cheermote paid.</summary>
     private static string? ChannelPrefix(string message, int bits)
     {
-        List<Match> words = [.. CheermotePattern().Matches(message)];
+        List<Match> words = [.. CheermotePattern().Matches(message).Cast<Match>()];
         int unpaid = bits - words.Where(IsGlobal).Sum(BitsOf);
         if (unpaid <= 0)
             return null;
