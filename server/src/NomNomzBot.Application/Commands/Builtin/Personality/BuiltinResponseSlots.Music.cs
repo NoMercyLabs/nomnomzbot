@@ -277,7 +277,7 @@ public static partial class BuiltinResponseSlots
 
         /// <summary>
         /// Appended to <see cref="Banned"/> when the moderator has banned 6 to 10 tracks (the old bot's
-        /// warning) — no variables.
+        /// warning); <c>{ban.count}</c> is set.
         /// </summary>
         public const string StrikeWarning = "strikewarning";
 

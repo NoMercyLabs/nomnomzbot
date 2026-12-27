@@ -1370,15 +1370,15 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.BanSong.StrikeWarning,
             informative:
             [
-                "Je hebt nu 5 verbannen nummers. Zorg dat je zelf niet van deze functie wordt verbannen.",
+                "Je hebt nu {ban.count} verbannen nummers. Zorg dat je zelf niet van deze functie wordt verbannen.",
             ],
             friendly:
             [
-                "Dat zijn nu veel verbannen nummers. Wees voorzichtig, anders raak je deze functie kwijt.",
+                "Dat zijn nu {ban.count} verbannen nummers. Wees voorzichtig, anders raak je deze functie kwijt.",
             ],
-            sassy: ["Zoveel verbannen nummers. Ga zo door en deze functie is weg."],
-            hype: ["TE VEEL VERBANNEN NUMMERS. PAS OP, ANDERS IS DEZE FUNCTIE WEG."],
-            chill: ["dat zijn veel verbannen nummers. pas op, anders is de functie weg."]
+            sassy: ["{ban.count} verbannen nummers. Ga zo door en deze functie is weg."],
+            hype: ["{ban.count} VERBANNEN NUMMERS. PAS OP, ANDERS IS DEZE FUNCTIE WEG."],
+            chill: ["dat zijn {ban.count} verbannen nummers. pas op, anders is de functie weg."]
         );
 
         Translate(

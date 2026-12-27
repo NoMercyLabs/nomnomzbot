@@ -1112,18 +1112,18 @@ public static partial class ToneTemplateCatalog
             catalog,
             BuiltinResponseSlots.BanSong.Key,
             BuiltinResponseSlots.BanSong.StrikeWarning,
-            variables: [],
+            variables: ["ban.count"],
             informative:
             [
-                "You have gotten 5 banned songs now. Don't get your ass banned from this feature.",
+                "You have gotten {ban.count} banned songs now. Don't get your ass banned from this feature.",
             ],
             friendly:
             [
-                "That is a lot of banned songs now. Please be careful, or you will lose this feature.",
+                "That is {ban.count} banned songs now. Please be careful, or you will lose this feature.",
             ],
-            sassy: ["So many banned songs. Keep going and this feature is gone."],
-            hype: ["TOO MANY BANNED SONGS. WATCH OUT OR THIS FEATURE IS GONE."],
-            chill: ["that is a lot of banned songs. careful, or the feature goes."]
+            sassy: ["{ban.count} banned songs. Keep going and this feature is gone."],
+            hype: ["{ban.count} BANNED SONGS. WATCH OUT OR THIS FEATURE IS GONE."],
+            chill: ["that is {ban.count} banned songs. careful, or the feature goes."]
         );
 
         Add(
@@ -1550,5 +1550,6 @@ public static partial class ToneTemplateCatalog
         samples["history.list"] =
             "Take On Me (StreamFan42) | Africa (NightOwl) | Hold the Line (StreamFan42)";
         samples["history.count"] = "3";
+        samples["ban.count"] = "7";
     }
 }
