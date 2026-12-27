@@ -66,6 +66,7 @@
     "lastPlatform": "This is your only platform. Connect another platform before you disconnect this one.",
     "featureDisabled": "This feature is switched off for this channel.",
     "obsUnavailable": "OBS did not answer. Check the connection.",
+    "discordNoPublicKey": "A button cannot work yet. The person who runs this bot must add the Discord public key.",
     "notFound": "That could not be found.",
     "forbidden": "You do not have the right for this.",
     "rateLimited": "Too many tries. Wait a moment.",
@@ -397,7 +398,9 @@
         "blast_radius_category_outbound_webhook_endpoints": "outbound webhooks",
         "blast_radius_category_custom_data_sources": "feeds",
         "blast_radius_category_discord_notification_rules": "Discord notifications",
-        "blast_radius_category_discord_role_buttons": "Discord role buttons"
+        "blast_radius_category_discord_role_buttons": "Discord role buttons",
+        "blast_radius_category_discord_live_roles": "Discord live roles",
+        "blast_radius_category_supporter_connections": "supporter sources"
       }
     }
   },

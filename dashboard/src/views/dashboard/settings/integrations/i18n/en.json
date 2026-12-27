@@ -44,7 +44,6 @@
         "connect": "Connect",
         "reconnect": "Reconnect",
         "disconnect": "Disconnect",
-        "atLeast": "at least {count}",
         "disconnected": "{name} is disconnected.",
         "revokeAll": {
           "action": "Take back all access",
@@ -101,7 +100,8 @@
         "confirm": {
           "title": "Disconnect {name}?",
           "description": "These parts of your channel stop working until you connect it again.",
-          "twitch": "The bot leaves your Twitch chat. Twitch alerts, channel points and moderation stop until you connect it again. You can still sign in with Twitch."
+          "twitch": "The bot leaves your Twitch chat. Twitch alerts, channel points and moderation stop until you connect it again. You can still sign in with Twitch.",
+          "youtube": "YouTube chat, clip uploads, your member list and your YouTube analytics stop until you connect it again. Song requests keep playing."
         },
         "details": {
           "title": "Connect {name}",

@@ -234,7 +234,9 @@ public sealed class DiscordLiveRoleServiceTests
                 new RecordingEventBus(),
                 Clock,
                 new PipelineStepReferenceScanner(db),
-                new RecordingProviderRevocation()
+                new RecordingProviderRevocation(),
+                gateway,
+                NullLogger<DiscordGuildService>.Instance
             ),
             gateway,
             NullLogger<DiscordLiveRoleService>.Instance

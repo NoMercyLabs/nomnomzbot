@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Consequences;
@@ -38,9 +39,6 @@ public sealed class DiscordGuildService : IDiscordGuildService
     private const string Pending = "pending";
     private const string Revoked = "revoked";
 
-    /// <summary>The pipeline action that posts to the linked guild; it is dead the moment the guild is gone.</summary>
-    private const string DiscordNotificationActionType = "send_discord_notification";
-
     private readonly IApplicationDbContext _db;
     private readonly IIntegrationTokenVault _vault;
     private readonly IUnitOfWork _unitOfWork;
@@ -48,6 +46,8 @@ public sealed class DiscordGuildService : IDiscordGuildService
     private readonly TimeProvider _timeProvider;
     private readonly IPipelineStepReferenceScanner _stepReferences;
     private readonly IProviderTokenRevocationService _providerRevocation;
+    private readonly IDiscordBotGateway _gateway;
+    private readonly ILogger<DiscordGuildService> _logger;
 
     public DiscordGuildService(
         IApplicationDbContext db,
@@ -56,10 +56,14 @@ public sealed class DiscordGuildService : IDiscordGuildService
         IEventBus eventBus,
         TimeProvider timeProvider,
         IPipelineStepReferenceScanner stepReferences,
-        IProviderTokenRevocationService providerRevocation
+        IProviderTokenRevocationService providerRevocation,
+        IDiscordBotGateway gateway,
+        ILogger<DiscordGuildService> logger
     )
     {
         _providerRevocation = providerRevocation;
+        _gateway = gateway;
+        _logger = logger;
         _db = db;
         _vault = vault;
         _unitOfWork = unitOfWork;
@@ -222,7 +226,30 @@ public sealed class DiscordGuildService : IDiscordGuildService
         if (!wasActiveBefore && IsActive(stored))
             await PublishLinkedAsync(stored, ct);
 
+        await DisconnectReplacedAsync(broadcasterId, stored.Id, ct);
+
         return Result.Success(ToDto(stored));
+    }
+
+    /// <summary>
+    /// A channel posts to one server: the page shows only the newest, so an older link would keep posting with
+    /// no way to reach its rules. The older token is not revoked at Discord, because Discord ends every token
+    /// of that authorization with it, the one just granted included; the vault still destroys our copy.
+    /// </summary>
+    private async Task DisconnectReplacedAsync(
+        Guid broadcasterId,
+        Guid keptConnectionId,
+        CancellationToken ct
+    )
+    {
+        List<DiscordGuildConnection> replaced = await _db
+            .DiscordGuildConnections.Where(c =>
+                c.BroadcasterId == broadcasterId && c.Id != keptConnectionId
+            )
+            .ToListAsync(ct);
+
+        foreach (DiscordGuildConnection connection in replaced)
+            await RemoveLinkAsync(connection, revokeAtProvider: false, ct);
     }
 
     public async Task<Result> RevokeServerConsentAsync(
@@ -295,30 +322,89 @@ public sealed class DiscordGuildService : IDiscordGuildService
         if (connection is null)
             return Result.Success(); // idempotent
 
-        await RevokeStoredTokenAsync(broadcasterId, connection.GuildId, ct);
+        await RemoveLinkAsync(connection, revokeAtProvider: true, ct);
+        return Result.Success();
+    }
+
+    private async Task RemoveLinkAsync(
+        DiscordGuildConnection connection,
+        bool revokeAtProvider,
+        CancellationToken ct
+    )
+    {
+        // First, while the vault still lets the bot act in this server.
+        await TakeBackLiveRolesAsync(connection, ct);
+        await RevokeStoredTokenAsync(
+            connection.BroadcasterId,
+            connection.GuildId,
+            revokeAtProvider,
+            ct
+        );
         await _unitOfWork.ExecuteInTransactionAsync(
-            async token =>
-            {
-                // Cascade soft-delete the connection's configs + roles (the SoftDeleteInterceptor
-                // stamps DeletedAt).
-                List<DiscordNotificationConfig> configs = await _db
-                    .DiscordNotificationConfigs.Where(c => c.GuildConnectionId == connectionId)
-                    .ToListAsync(token);
-                _db.DiscordNotificationConfigs.RemoveRange(configs);
-
-                List<DiscordNotificationRole> roles = await _db
-                    .DiscordNotificationRoles.Where(r => r.GuildConnectionId == connectionId)
-                    .ToListAsync(token);
-                _db.DiscordNotificationRoles.RemoveRange(roles);
-
-                _db.DiscordGuildConnections.Remove(connection);
-                await _unitOfWork.SaveChangesAsync(token);
-            },
+            token => DeleteLinkRowsAsync(connection, token),
             ct
         );
 
         await PublishUnlinkedAsync(connection, "disconnected", ct);
-        return Result.Success();
+    }
+
+    /// <summary>Soft-deletes the link and all that hangs on it (the interceptor stamps DeletedAt).</summary>
+    private async Task DeleteLinkRowsAsync(DiscordGuildConnection connection, CancellationToken ct)
+    {
+        List<DiscordNotificationConfig> configs = await _db
+            .DiscordNotificationConfigs.Where(c => c.GuildConnectionId == connection.Id)
+            .ToListAsync(ct);
+        _db.DiscordNotificationConfigs.RemoveRange(configs);
+
+        List<DiscordNotificationRole> roles = await _db
+            .DiscordNotificationRoles.Where(r => r.GuildConnectionId == connection.Id)
+            .ToListAsync(ct);
+        _db.DiscordNotificationRoles.RemoveRange(roles);
+
+        List<DiscordLiveRoleConfig> liveRoles = await _db
+            .DiscordLiveRoleConfigs.Where(c => c.GuildConnectionId == connection.Id)
+            .ToListAsync(ct);
+        _db.DiscordLiveRoleConfigs.RemoveRange(liveRoles);
+
+        _db.DiscordGuildConnections.Remove(connection);
+        await _unitOfWork.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Nothing takes a live role back once the link is gone, so it comes off now. A refusal from Discord is
+    /// logged and never blocks the disconnect.
+    /// </summary>
+    private async Task TakeBackLiveRolesAsync(
+        DiscordGuildConnection connection,
+        CancellationToken ct
+    )
+    {
+        List<DiscordLiveRoleConfig> applied = await _db
+            .DiscordLiveRoleConfigs.Where(c =>
+                c.GuildConnectionId == connection.Id && c.IsCurrentlyApplied
+            )
+            .ToListAsync(ct);
+
+        foreach (DiscordLiveRoleConfig config in applied)
+        {
+            Result removed = await _gateway.RemoveMemberRoleAsync(
+                connection.BroadcasterId,
+                connection.GuildId,
+                config.DiscordMemberId,
+                config.RoleId,
+                ct
+            );
+            if (removed.IsFailure)
+                _logger.LogWarning(
+                    "Discord live-role remove on disconnect failed for {BroadcasterId} (guild {GuildId}, "
+                        + "role {RoleId}): {ErrorCode} — {ErrorMessage}",
+                    connection.BroadcasterId,
+                    connection.GuildId,
+                    config.RoleId,
+                    removed.ErrorCode,
+                    removed.ErrorMessage
+                );
+        }
     }
 
     /// <summary>
@@ -328,6 +414,7 @@ public sealed class DiscordGuildService : IDiscordGuildService
     private async Task RevokeStoredTokenAsync(
         Guid broadcasterId,
         string guildId,
+        bool revokeAtProvider,
         CancellationToken ct
     )
     {
@@ -345,7 +432,8 @@ public sealed class DiscordGuildService : IDiscordGuildService
             return;
 
         // Discord revokes the bot token too; a refusal is logged there and never blocks this removal.
-        await _providerRevocation.RevokeAtProviderAsync(broadcasterId, id, Provider, ct);
+        if (revokeAtProvider)
+            await _providerRevocation.RevokeAtProviderAsync(broadcasterId, id, Provider, ct);
         await _vault.RevokeConnectionAsync(id, "discord_disconnected", ct);
     }
 
@@ -445,9 +533,14 @@ public sealed class DiscordGuildService : IDiscordGuildService
             ct
         );
 
+        int liveRoles = await _db.DiscordLiveRoleConfigs.CountAsync(
+            role => role.GuildConnectionId == connectionId,
+            ct
+        );
+
         Result<PipelineStepReferenceScan> scan = await _stepReferences.CountByActionTypesAsync(
             broadcasterId,
-            [DiscordNotificationActionType],
+            DiscordPostingActionTypes.All,
             ct
         );
         if (scan.IsFailure)
@@ -472,6 +565,10 @@ public sealed class DiscordGuildService : IDiscordGuildService
                     roleButtons,
                     []
                 )
+            );
+        if (liveRoles > 0)
+            categories.Add(
+                new BlastRadiusCategoryDto(BlastRadiusCategoryKeys.DiscordLiveRoles, liveRoles, [])
             );
         if (scan.Value.MatchCount > 0)
             categories.Add(

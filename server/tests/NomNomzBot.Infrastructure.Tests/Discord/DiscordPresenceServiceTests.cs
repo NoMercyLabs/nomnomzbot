@@ -256,7 +256,9 @@ public sealed class DiscordPresenceServiceTests : IDisposable
             new RecordingEventBus(),
             _clock,
             new PipelineStepReferenceScanner(db),
-            new RecordingProviderRevocation()
+            new RecordingProviderRevocation(),
+            _gateway,
+            NullLogger<DiscordGuildService>.Instance
         );
         DiscordNotificationDispatcher dispatcher = new(
             db,

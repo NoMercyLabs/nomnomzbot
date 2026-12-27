@@ -21,6 +21,7 @@ using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.CustomCode;
+using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Application.Contracts.Webhooks;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Application.Economy.Services;
@@ -848,6 +849,16 @@ public class ExpandedBlastRadiusTests
                 NewNotificationConfig(OtherChannel, otherConnectionId)
             );
             seed.DiscordNotificationRoles.Add(NewNotificationRole(Channel, connectionId));
+            seed.DiscordLiveRoleConfigs.Add(
+                new()
+                {
+                    Id = Guid.CreateVersion7(),
+                    BroadcasterId = Channel,
+                    GuildConnectionId = connectionId,
+                    RoleId = "77",
+                    DiscordMemberId = "88",
+                }
+            );
 
             Pipeline live = NewPipeline(Channel, "Going live");
             Pipeline foreign = NewPipeline(OtherChannel, "Not mine");
@@ -855,6 +866,7 @@ public class ExpandedBlastRadiusTests
             seed.PipelineSteps.AddRange(
                 NewStep(Channel, live.Id, "send_discord_notification", "{}"),
                 NewStep(Channel, live.Id, "send_message", "{}"),
+                NewStep(Channel, live.Id, "send_discord_message", "{}"),
                 NewStep(OtherChannel, foreign.Id, "send_discord_notification", "{}")
             );
             await seed.SaveChangesAsync();
@@ -865,7 +877,15 @@ public class ExpandedBlastRadiusTests
             .GetDisconnectBlastRadiusAsync(Channel, connectionId, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(4, result.Value.TotalReferences);
+        Assert.Equal(6, result.Value.TotalReferences);
+        Assert.Equal(
+            1,
+            result
+                .Value.Categories.Single(c =>
+                    c.CategoryKey == BlastRadiusCategoryKeys.DiscordLiveRoles
+                )
+                .Count
+        );
         Assert.Equal(
             2,
             result
@@ -885,7 +905,7 @@ public class ExpandedBlastRadiusTests
         BlastRadiusCategoryDto steps = result.Value.Categories.Single(c =>
             c.CategoryKey == BlastRadiusCategoryKeys.PipelineSteps
         );
-        Assert.Equal(1, steps.Count);
+        Assert.Equal(2, steps.Count);
         Assert.Equal(["Going live"], steps.Sample);
         Assert.False(result.Value.IsMinimum);
     }
@@ -931,7 +951,9 @@ public class ExpandedBlastRadiusTests
             Substitute.For<IEventBus>(),
             Clock,
             new PipelineStepReferenceScanner(db),
-            Substitute.For<IProviderTokenRevocationService>()
+            Substitute.For<IProviderTokenRevocationService>(),
+            Substitute.For<IDiscordBotGateway>(),
+            NullLogger<DiscordGuildService>.Instance
         );
 
     // ── Integrations: the silent killer ──────────────────────────────────────
@@ -988,6 +1010,49 @@ public class ExpandedBlastRadiusTests
                 .Count
         );
         Assert.False(result.Value.IsMinimum);
+    }
+
+    [Fact]
+    public async Task Youtube_disconnect_preview_leaves_out_the_steps_that_play_without_the_login()
+    {
+        using BlastRadiusSqliteTestDatabase database = BlastRadiusSqliteTestDatabase.Open();
+
+        await using (BlastRadiusTestDbContext seed = database.NewContext())
+        {
+            SeedChannels(seed);
+            seed.IntegrationConnections.Add(
+                new()
+                {
+                    Id = Guid.CreateVersion7(),
+                    BroadcasterId = Channel,
+                    Provider = "youtube",
+                    Status = "active",
+                }
+            );
+
+            Pipeline playback = NewPipeline(Channel, "Playback");
+            Pipeline library = NewPipeline(Channel, "Library");
+            seed.Pipelines.AddRange(playback, library);
+            seed.PipelineSteps.AddRange(
+                NewStep(Channel, playback.Id, "song_skip", "{}"),
+                NewStep(Channel, playback.Id, "music_set_volume", "{}"),
+                NewStep(Channel, library.Id, "music_add_to_playlist", "{}")
+            );
+            await seed.SaveChangesAsync();
+        }
+
+        await using BlastRadiusTestDbContext db = database.NewContext();
+        Result<BlastRadiusDto> result = await new IntegrationBlastRadiusService(
+            db,
+            new PipelineStepReferenceScanner(db)
+        ).GetDisconnectBlastRadiusAsync(Channel, "youtube", CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        BlastRadiusCategoryDto steps = result.Value.Categories.Single(c =>
+            c.CategoryKey == BlastRadiusCategoryKeys.PipelineSteps
+        );
+        Assert.Equal(1, steps.Count);
+        Assert.Equal(["Library"], steps.Sample);
     }
 
     [Fact]

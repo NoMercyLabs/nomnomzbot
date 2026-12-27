@@ -261,7 +261,8 @@ public sealed class DiscordInteractionServiceTests
                 new DiscordTestUnitOfWork(db),
                 gateway,
                 bus,
-                Clock
+                Clock,
+                new StubInteractionVerifier()
             ),
             NullLogger<DiscordInteractionService>.Instance
         );

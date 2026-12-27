@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Domain.Discord.Entities;
@@ -134,7 +135,9 @@ internal sealed class DiscordTriggerHandlerHarness : IDisposable
             new RecordingEventBus(),
             Clock,
             new PipelineStepReferenceScanner(db),
-            new RecordingProviderRevocation()
+            new RecordingProviderRevocation(),
+            Gateway,
+            NullLogger<DiscordGuildService>.Instance
         );
         DiscordNotificationDispatcher dispatcher = new(
             db,

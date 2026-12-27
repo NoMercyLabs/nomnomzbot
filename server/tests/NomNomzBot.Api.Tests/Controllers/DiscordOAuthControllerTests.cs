@@ -71,9 +71,9 @@ public sealed class DiscordOAuthControllerTests
         redirect.Url.Should().Contain("state=");
 
         // The bot asks for what it needs to post and repair its own channel access: View Channel, Send Messages,
-        // Embed Links, Read History (0x4c00 + 0x10000), Mention Everyone (0x20000) and Manage Roles (0x10000000)
-        // = 268,651,520. The applications.commands scope comes in the same invite, so a server joins only once.
-        redirect.Url.Should().Contain("&permissions=268651520");
+        // Embed Links, Read History (0x4c00 + 0x10000), Mention Everyone (0x20000), Manage Roles (0x10000000) and
+        // Create Invite (0x1) = 268,651,521. The applications.commands scope comes in the same invite.
+        redirect.Url.Should().Contain("&permissions=268651521");
         redirect
             .Url.Should()
             .Contain(

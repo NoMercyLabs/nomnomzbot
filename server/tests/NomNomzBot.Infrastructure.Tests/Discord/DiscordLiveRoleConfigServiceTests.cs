@@ -212,7 +212,8 @@ public sealed class DiscordLiveRoleConfigServiceTests
             new DiscordTestUnitOfWork(db),
             new RecordingGateway(),
             new RecordingEventBus(),
-            TimeProvider.System
+            TimeProvider.System,
+            new StubInteractionVerifier()
         );
 
     private static DiscordLiveRoleConfigService NewService(DiscordTestDbContext db) =>
