@@ -13,7 +13,9 @@
 // was closed, or a restored channel waits for its accounts or its plan. It stays until the person has read it.
 import { computed, ref, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 
+import { signOut } from '@/api/auth';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { restoredChannel } from '@/composables/restoredChannel';
@@ -22,12 +24,23 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePaidPlanText } from '@/composables/usePaidPlanText';
 import { useLiveRefused } from '@/realtime/hubStatus';
 import { closedReason } from '@/router/closedAddress';
+import { loginRoute } from '@/views/site/login/route';
 
 const { t, locale } = useI18n();
+const route = useRoute();
+const router = useRouter();
 const { lostPin, dismissLostPin } = useCurrentChannel();
 const accountName = useAccountName();
 const paidPlanText = usePaidPlanText();
 const liveRefused = useLiveRefused();
+
+// The refused session ends first: the sign-in page sends a person who still holds one straight back.
+async function signInAgain(): Promise<void> {
+  const returnTo = route.fullPath;
+
+  await signOut();
+  await router.push({ name: loginRoute.name, query: { return_to: returnTo } });
+}
 
 // The own bot has a title for a name, with a capital; inside a sentence it reads as a phrase.
 function nameInSentence(id: string): string {
@@ -85,6 +98,11 @@ function dismiss(): void {
     class="m-3"
   >
     <p class="m-0 text-balance">{{ t('frame.notice.notLive') }}</p>
+    <template #action>
+      <Button variant="outline" size="sm" data-slot="frame-sign-in-again" @click="signInAgain">
+        {{ t('frame.notice.signInAgain') }}
+      </Button>
+    </template>
   </InlineNotice>
   <InlineNotice
     v-if="reason"

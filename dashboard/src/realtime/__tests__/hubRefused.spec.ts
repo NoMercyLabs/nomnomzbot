@@ -129,7 +129,11 @@ describe('a hub that refuses the person', () => {
     };
   }
 
-  const stopped = { tries: 0, dashboard: 'refused', admin: 'refused' };
+  const stopped = {
+    tries: 0,
+    dashboard: 'refused',
+    admin: 'refused',
+  };
 
   it('stops when the bot gives no new token', async () => {
     await connectedHubs();

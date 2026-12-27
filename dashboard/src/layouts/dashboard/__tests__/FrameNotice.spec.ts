@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
@@ -28,6 +28,20 @@ const dismissLostPin = vi.fn<() => void>(() => {
 
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ lostPin, dismissLostPin }),
+}));
+
+const signOut = vi.fn<() => Promise<void>>(async () => undefined);
+const push = vi.fn<(to: object) => Promise<void>>(async () => undefined);
+
+vi.mock('@/api/auth', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/api/auth')>(),
+  signOut: () => signOut(),
+}));
+
+vi.mock('vue-router', async (importOriginal) => ({
+  ...await importOriginal<typeof import('vue-router')>(),
+  useRoute: () => ({ fullPath: '/app/admin/tenants?page=2' }),
+  useRouter: () => ({ push }),
 }));
 
 function mountNotice() {
@@ -52,12 +66,26 @@ describe('the notice of the frame', () => {
     (status) => {
       status.value = 'refused';
 
-      expect(mountNotice().get('[data-slot="frame-not-live"]').text()).toBe(
+      expect(mountNotice().get('[data-slot="frame-not-live"] p').text()).toBe(
         'This page no longer updates by itself, because the bot refused your sign-in. ' +
         'Sign in again to see changes as they happen.',
       );
     },
   );
+
+  it('signs in again and comes back to the same page', async () => {
+    adminHubStatus.value = 'refused';
+
+    await mountNotice().get('[data-slot="frame-sign-in-again"]').trigger('click');
+    await flushPromises();
+
+    expect(signOut).toHaveBeenCalledOnce();
+
+    expect(push).toHaveBeenCalledWith({
+      name: 'login',
+      query: { return_to: '/app/admin/tenants?page=2' },
+    });
+  });
 
   it('says nothing about live updates while the link only reconnects', () => {
     dashboardHubStatus.value = 'reconnecting';
