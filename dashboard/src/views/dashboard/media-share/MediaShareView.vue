@@ -13,6 +13,7 @@
 // accepts sit in a drawer behind the Settings button, so the queue is the whole page.
 import SettingsFader from '~icons/nnz/settings-fader';
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import {
   useDecideMediaShare,
@@ -22,6 +23,7 @@ import {
   useMediaShareQueue,
   useReorderMediaShare,
   type MediaPlaybackCommand,
+  type MediaShareQueue,
   type MediaShareRequest,
 } from '@/api/mediaShare';
 import { useRequiredOverlays } from '@/api/widgets';
@@ -30,6 +32,7 @@ import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import PanelBeside from '@/components/layout/PanelBeside.vue';
+import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import SidePanel from '@/components/layout/SidePanel.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
@@ -40,8 +43,9 @@ import MediaSharePlayer from './components/MediaSharePlayer.vue';
 import MediaShareQueueRow from './components/MediaShareQueueRow.vue';
 import MediaShareQueueSection from './components/MediaShareQueueSection.vue';
 import MediaShareSettings from './components/MediaShareSettings.vue';
-import { groupQueue } from './queueSections';
+import { groupQueue, type QueueSection } from './queueSections';
 
+const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const queueQuery = useMediaShareQueue(channelId);
@@ -67,7 +71,9 @@ const settingsOpen = ref<boolean>(false);
 const removing = ref<MediaShareRequest | null>(null);
 const confirmOpen = ref<boolean>(false);
 
-const rows = computed<MediaShareRequest[]>(() => queueQuery.data.value ?? []);
+const rows = computed<MediaShareRequest[]>(() => queueQuery.data.value?.rows ?? []);
+// The bot sends the history last, so every row that is not loaded yet is an older history row.
+const remaining = computed<number>(() => (queueQuery.data.value?.total ?? 0) - rows.value.length);
 const current = computed<MediaShareRequest | null>(() =>
   rows.value.find((row): boolean => row.status === 'playing') ?? null);
 const sections = computed(() => groupQueue(rows.value));
@@ -80,8 +86,20 @@ const waiting = computed<number>(
 
 const queueState = usePanelState(
   queueQuery,
-  (items: MediaShareRequest[]): boolean => items.length === 0,
+  (queue: MediaShareQueue): boolean => queue.rows.length === 0,
 );
+
+function sectionCount(section: QueueSection): number {
+  return section.key === 'history'
+    ? section.rows.length + remaining.value
+    : section.rows.length;
+}
+
+// A finished item was played or its points went back when it was skipped, so the text promises no refund.
+const removeText = computed<string>(() =>
+  removing.value?.status === 'approved'
+    ? t('dashboard.mediaShare.remove.description')
+    : t('dashboard.mediaShare.remove.historyDescription'));
 
 function position(row: MediaShareRequest): number {
   return approved.value.findIndex((item): boolean => item.id === row.id) + 1;
@@ -99,6 +117,13 @@ function move(row: MediaShareRequest, step: number): void {
 
 function command(name: MediaPlaybackCommand, value?: number | string): void {
   playback.mutate({ command: name, value });
+}
+
+// The queue's own skip route: it also ends what plays, and a Moderator may use it.
+function skipCurrent(): void {
+  if (current.value === null) return;
+
+  decide.mutate({ id: current.value.id, action: 'skip' });
 }
 
 // The bot puts the item first, ends what plays and loads it.
@@ -146,9 +171,11 @@ function confirmRemove(): void {
         :player="playerQuery.data.value ?? null"
         :has-next="approved.length > 0"
         :can-control="can('pipelines:write')"
+        :can-skip="can('media:moderate')"
         :busy="playback.isPending.value"
         :overlay-loaded="overlayLoaded"
         @command="command"
+        @skip="skipCurrent"
       />
       <PanelCard
         v-if="can('media:read')"
@@ -169,7 +196,7 @@ function confirmRemove(): void {
           :key="section.key"
           :kind="section.key"
           :title="$t(`dashboard.mediaShare.queue.section.${section.key}`)"
-          :count="section.rows.length"
+          :count="sectionCount(section)"
         >
           <!-- list-order: the play queue; its order is the play order the person can move up and down -->
           <MediaShareQueueRow
@@ -186,6 +213,9 @@ function confirmRemove(): void {
             @remove="askRemove(row)"
           />
         </MediaShareQueueSection>
+        <template v-if="queueQuery.hasNextPage.value" #footer>
+          <ShowMoreFooter :remaining="remaining" @more="queueQuery.fetchNextPage()" />
+        </template>
       </PanelCard>
     </PageBody>
     <template #panel>
@@ -202,7 +232,7 @@ function confirmRemove(): void {
   <ConfirmDialog
     v-model:open="confirmOpen"
     :title="$t('dashboard.mediaShare.remove.title')"
-    :description="$t('dashboard.mediaShare.remove.description')"
+    :description="removeText"
     :action="$t('dashboard.mediaShare.queue.remove')"
     @confirm="confirmRemove"
   >

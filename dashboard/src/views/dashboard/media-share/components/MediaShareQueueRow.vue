@@ -26,6 +26,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { MediaShareAction, MediaShareRequest } from '@/api/mediaShare';
+import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import IconAction from '@/components/layout/IconAction.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
@@ -60,6 +61,8 @@ const { locale, t, te } = useI18n();
 const pending = computed<boolean>(() => props.row.status === 'pending');
 const approved = computed<boolean>(() => props.row.status === 'approved');
 const replayable = computed<boolean>(() => props.row.status === 'played' || props.row.status === 'skipped');
+// Play now and Replay run as a pipeline action, and the id is for a pipeline step: both take pipelines:write.
+const canPlay = computed<boolean>(() => can('pipelines:write'));
 const movable = computed<boolean>(() => props.canMoveUp || props.canMoveDown);
 
 const meta = computed<string>(() => {
@@ -99,7 +102,7 @@ const meta = computed<string>(() => {
     </template>
     <template v-if="can('media:moderate') && (pending || approved || replayable)" #trailing>
       <Button
-        v-if="replayable"
+        v-if="replayable && canPlay"
         variant="outline"
         data-action="replay"
         @click="$emit('replay')"
@@ -121,7 +124,7 @@ const meta = computed<string>(() => {
         {{ $t("dashboard.mediaShare.queue.reject") }}
       </Button>
       <Button
-        v-if="approved || replayable"
+        v-if="(approved || replayable) && canPlay"
         variant="outline"
         data-action="play-now"
         @click="$emit('playNow')"
@@ -145,6 +148,13 @@ const meta = computed<string>(() => {
       >
         <Trash class="size-5" aria-hidden="true" />
       </IconAction>
+      <CopyLinkButton
+        v-if="(approved || replayable) && canPlay"
+        code
+        icon-only
+        :url="row.id"
+        :label="$t('dashboard.mediaShare.queue.copyId')"
+      />
       <DropdownMenu v-if="approved && movable">
         <DropdownMenuTrigger as-child>
           <Button

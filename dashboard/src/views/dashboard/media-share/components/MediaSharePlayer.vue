@@ -38,6 +38,8 @@ const props = defineProps<{
   // Approved items wait in the queue.
   hasNext: boolean;
   canControl: boolean;
+  // Skip has its own permission: a Moderator holds it without the other controls.
+  canSkip: boolean;
   busy: boolean;
   // The media share browser source is loaded in OBS; nothing plays on stream without it.
   overlayLoaded: boolean;
@@ -47,6 +49,7 @@ const router = useRouter();
 
 const emit = defineEmits<{
   command: [command: MediaPlaybackCommand, value?: number];
+  skip: [];
 }>();
 
 const paused = computed<boolean>(() => props.player?.state === 'paused');
@@ -160,8 +163,13 @@ function commitVolume(value: number[]): void {
         </span>
       </div>
 
-      <div v-if="canControl" data-player-controls class="flex flex-wrap items-center gap-2">
+      <div
+        v-if="canControl || (canSkip && current)"
+        data-player-controls
+        class="flex flex-wrap items-center gap-2"
+      >
         <Button
+          v-if="canControl"
           data-action="toggle-play"
           :disabled="busy || !canPlay"
           @click="togglePlay"
@@ -175,22 +183,22 @@ function commitVolume(value: number[]): void {
           }}
         </Button>
         <IconAction
-          v-if="current"
+          v-if="current && canSkip"
           :label="$t('dashboard.mediaShare.player.skip')"
           data-action="player-skip"
-          @click="emit('command', 'skip')"
+          @click="emit('skip')"
         >
           <Next class="size-5" aria-hidden="true" />
         </IconAction>
         <IconAction
-          v-if="current"
+          v-if="current && canControl"
           :label="$t('dashboard.mediaShare.player.stop')"
           data-action="player-stop"
           @click="emit('command', 'stop')"
         >
           <Stop class="size-5" aria-hidden="true" />
         </IconAction>
-        <div class="ml-auto flex items-center gap-2">
+        <div v-if="canControl" class="ml-auto flex items-center gap-2">
           <VolumeMuted
             v-if="volume[0] === 0"
             class="size-5 flex-none text-muted-foreground"

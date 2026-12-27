@@ -17,12 +17,13 @@ import { defineComponent, h, ref } from 'vue';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { i18n } from '@/i18n';
+import { merge } from '@/lib/array';
 
 import en from '../i18n/en.json';
 import MediaShareView from '../MediaShareView.vue';
 
 type Options = {
-  params?: { path?: Record<string, unknown> };
+  params?: { path?: Record<string, unknown>; query?: Record<string, unknown> };
   body?: Record<string, unknown>;
 };
 type Call = {
@@ -32,6 +33,8 @@ type Call = {
 };
 type Row = Record<string, unknown>;
 
+// The permissions the signed-in person does not hold.
+const missing = vi.hoisted(() => ({ keys: [] as string[] }));
 const calls: Call[] = [];
 let queue: Row[] = [];
 let overlayAttached = true;
@@ -69,14 +72,32 @@ const answer = (data: unknown): { data: { data: unknown }; response: { status: n
   response: { status: 200 },
 });
 
+// The bot's queue read: one page of the rows, the total and whether more pages follow.
+function queuePage(options?: Options) {
+  const page = Number(options?.params?.query?.Page ?? 1);
+  const size = Number(options?.params?.query?.PageSize ?? 25);
+
+  return {
+    data: {
+      data: queue.slice((page - 1) * size, page * size),
+      total: queue.length,
+      hasMore: page * size < queue.length,
+    },
+    response: { status: 200 },
+  } as const;
+}
+
 vi.mock('@/api/access', () => ({
-  useChannelAccess: () => ({ known: ref(true), can: (): boolean => true }),
+  useChannelAccess: () => ({
+    known: ref(true),
+    can: (key: string): boolean => !missing.keys.includes(key),
+  }),
 }));
 
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
-    GET: async (path: string) => {
+    GET: async (path: string, options?: Options) => {
       if (path.endsWith('/overlays/required'))
         return answer([{ key: 'media_share', widget: { isAttached: overlayAttached } }]);
 
@@ -91,7 +112,7 @@ vi.mock('@/api/client', () => ({
 
       return path.endsWith('/config')
         ? answer({ ...config, entryCost })
-        : answer(queue);
+        : queuePage(options);
     },
     POST: async (path: string, options?: Options) => {
       calls.push({
@@ -123,6 +144,7 @@ let pinia: Pinia;
 
 beforeEach(() => {
   calls.length = 0;
+  missing.keys = [];
   overlayAttached = true;
   playerState = null;
   entryCost = 0;
@@ -306,11 +328,81 @@ describe('Media share page', () => {
     await press(player, '[data-action="player-skip"]');
     await press(player, '[data-action="player-stop"]');
 
-    expect(calls.map((call) => call.body?.parameters)).toEqual([
+    expect(calls.map((call) => call.body?.parameters ?? call.path)).toEqual([
       { command: 'pause', value: '' },
-      { command: 'skip', value: '' },
+      '/api/v{version}/media-share/{id}/skip',
       { command: 'stop', value: '' },
     ]);
+  });
+
+  // The player commands run under pipelines:write, which a Moderator does not hold; skip has its own route.
+  it('gives a Moderator the skip of the playing item and none of the controls the bot refuses', async () => {
+    missing.keys = ['pipelines:write'];
+    await open();
+
+    const player = document.body.querySelector<HTMLElement>('[data-media-share-player]')!;
+
+    expect(player.querySelector('[data-action="toggle-play"]')).toBeNull();
+    expect(player.querySelector('[data-action="player-stop"]')).toBeNull();
+    expect(player.querySelector('[data-player-volume]')).toBeNull();
+    expect(document.body.querySelector('[data-action="play-now"]')).toBeNull();
+    expect(document.body.querySelector('[data-action="replay"]')).toBeNull();
+    expect(document.body.querySelector('[data-copy-link]')).toBeNull();
+
+    await press(player, '[data-action="player-skip"]');
+
+    expect(calls).toEqual([
+      {
+        method: 'POST',
+        path: '/api/v{version}/media-share/{id}/skip',
+        body: undefined,
+      },
+    ]);
+  });
+
+  it('loads the older history on Show more, and counts all of it', async () => {
+    const history = Array.from({ length: 130 }, (_entry, index) =>
+      item(`h${index}`, 'played'));
+
+    queue = merge([item('a', 'pending')], history);
+    await open();
+
+    const shown = (): number => document.body.querySelectorAll('[data-media-share-row]').length;
+    const heading = document.body.querySelector('[data-queue-section="history"] h3');
+
+    expect(rowOf('a')).toBeDefined();
+    expect(shown()).toBe(100);
+    expect(heading?.textContent).toContain('130');
+
+    await press(document, '[data-slot="show-more"]');
+    await settle();
+
+    expect(shown()).toBe(131);
+    expect(document.body.querySelector('[data-slot="show-more"]')).toBeNull();
+  });
+
+  it('copies the id of a queued item for the pipeline step', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined);
+
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await open();
+    await press(rowOf('b'), '[data-copy-link]');
+
+    expect(writeText).toHaveBeenCalledWith('b');
+  });
+
+  it('speaks of a refund only for an item that has not been on stream', async () => {
+    await open();
+    await press(rowOf('c'), '[data-action="remove"]');
+    await settle();
+    expect(document.body.textContent).toContain('are refunded');
+
+    mounted?.unmount();
+    await open();
+    await press(rowOf('h'), '[data-action="remove"]');
+    await settle();
+    expect(document.body.textContent).toContain(en.dashboard.mediaShare.remove.title);
+    expect(document.body.textContent).not.toContain('refunded');
   });
 
   it('reads the player on load: time, length and the stream volume', async () => {
@@ -443,7 +535,7 @@ describe('Media share page', () => {
     ]);
   });
 
-  it('groups the queue into waiting, up next and history, and a played row offers three controls', async () => {
+  it('groups the queue into waiting, up next and history, and a played row offers four controls', async () => {
     await open();
 
     const sections = [...document.body.querySelectorAll<HTMLElement>('[data-queue-section]')];
@@ -456,7 +548,7 @@ describe('Media share page', () => {
       'history',
     ]);
 
-    expect(rowOf('h').querySelectorAll('button')).toHaveLength(3);
+    expect(rowOf('h').querySelectorAll('button')).toHaveLength(4);
   });
 
   it('keeps the settings out of the page until the Settings button opens them', async () => {
@@ -549,6 +641,40 @@ describe('Media share page', () => {
         body: { ...config, maxQueueLength: 25 },
       },
     ]);
+  });
+
+  it.each(['maxDurationSeconds', 'maxQueueLength'])('does not send a %s below 1 and says so', async (key) => {
+    await open();
+    await openSettings();
+
+    const field = document.body.querySelector<HTMLInputElement>(`[data-field="${key}"]`)!;
+
+    field.value = '0';
+    field.dispatchEvent(new Event('input'));
+    await flushPromises();
+
+    expect(field.min).toBe('1');
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(document.body.querySelector(`[data-field-error="${key}"]`)?.textContent).toContain('1 or more');
+
+    await press(document, '[data-action="save"]');
+    expect(calls).toEqual([]);
+  });
+
+  it('still saves a cost of 0, which means free', async () => {
+    entryCost = 100;
+    currency = { isEnabled: true };
+    await open();
+    await openSettings();
+
+    const field = document.body.querySelector<HTMLInputElement>('[data-field="entryCost"]')!;
+
+    field.value = '0';
+    field.dispatchEvent(new Event('input'));
+    await flushPromises();
+    await press(document, '[data-action="save"]');
+
+    expect(calls.map((call) => call.body?.entryCost)).toEqual([0]);
   });
 
   it('saves subscribers only as the one eligibility rule the bot enforces', async () => {

@@ -10,9 +10,12 @@
 // -----------------------------------------------------------------------------
 
 import {
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
+  type InfiniteData,
+  type UseInfiniteQueryReturnType,
   type UseMutationReturnType,
   type UseQueryReturnType,
 } from '@tanstack/vue-query';
@@ -45,15 +48,30 @@ export const mediaShareConfigKey = (channelId: string | null): KeyParts => [
   'media-share-config',
 ];
 
-async function readQueue(): Promise<MediaShareRequest[]> {
+type QueuePage = {
+  rows: MediaShareRequest[];
+  total: number;
+  hasMore: boolean;
+};
+
+// The rows of every page read so far, and how many the channel has in all.
+export type MediaShareQueue = { rows: MediaShareRequest[]; total: number };
+
+async function readQueue(page: number): Promise<QueuePage> {
   const { data, error, response } = await client.GET('/api/v{version}/media-share/queue', {
-    params: { path: { version }, query: { PageSize: pageSize } },
+    params: { path: { version }, query: { Page: page, PageSize: pageSize } },
   });
 
   if (error !== undefined)
     throw failed('media share', response.status, error);
 
-  return [...(data?.data ?? [])];
+  const rows = [...(data?.data ?? [])];
+
+  return {
+    rows,
+    total: Number(data?.total ?? rows.length),
+    hasMore: data?.hasMore === true,
+  };
 }
 
 async function readConfig(): Promise<MediaShareConfig | null> {
@@ -67,10 +85,24 @@ async function readConfig(): Promise<MediaShareConfig | null> {
   return data?.data ?? null;
 }
 
+// The bot sends every unfinished item first and then the history, newest first; older history comes on request.
 export function useMediaShareQueue(
   channelId: MaybeRefOrGetter<string | null>,
-): UseQueryReturnType<MediaShareRequest[], Error> {
-  return channelQuery(channelId, mediaShareQueueKey, readQueue);
+): UseInfiniteQueryReturnType<MediaShareQueue, Error> {
+  return useInfiniteQuery({
+    queryKey: computed(() => mediaShareQueueKey(toValue(channelId))),
+    queryFn: ({ pageParam }: { pageParam: number }): Promise<QueuePage> => readQueue(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last: QueuePage, all: QueuePage[]): number | undefined =>
+      last.hasMore
+        ? all.length + 1
+        : undefined,
+    select: ({ pages }: InfiniteData<QueuePage, number>) => ({
+      rows: pages.flatMap((page) => page.rows),
+      total: pages.at(-1)?.total ?? 0,
+    }) as const satisfies MediaShareQueue,
+    enabled: computed(() => toValue(channelId) !== null),
+  });
 }
 
 export function useMediaShareConfig(

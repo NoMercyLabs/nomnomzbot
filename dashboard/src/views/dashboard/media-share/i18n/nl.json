@@ -31,6 +31,7 @@
         "playNow": "Nu afspelen",
         "replay": "Opnieuw afspelen",
         "remove": "Verwijderen",
+        "copyId": "Kopieer het item-id voor een pipelinestap",
         "more": "Meer acties",
         "moveUp": "Omhoog",
         "moveDown": "Omlaag",
@@ -47,9 +48,11 @@
       },
       "remove": {
         "title": "Dit item verwijderen?",
-        "description": "Het verdwijnt uit de wachtrij en wordt niet afgespeeld. Betaalde punten van de kijker worden terugbetaald."
+        "description": "Het verdwijnt uit de wachtrij en wordt niet afgespeeld. Betaalde punten van de kijker worden terugbetaald.",
+        "historyDescription": "Het wordt gemarkeerd als afgewezen, zodat niemand het nog kan afspelen."
       },
       "config": {
+        "tooLow": "Vul een heel getal van {min} of meer in.",
         "title": "Instellingen",
         "error": "De instellingen voor media delen konden niet laden.",
         "save": "Instellingen opslaan",
