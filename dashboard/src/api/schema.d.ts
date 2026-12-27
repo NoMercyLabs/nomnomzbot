@@ -79300,6 +79300,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/economy/jars/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The jar invites this channel has not accepted yet. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Page size, 1 to 1000. */
+                    take?: number;
+                    /** @description Page number, starting at 1. */
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfIReadOnlyListOfPendingJarInvite"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/economy/jars/memberships/{membershipId}/accept": {
         parameters: {
             query?: never;
@@ -104878,6 +104976,16 @@ export interface components {
         PendingDeviceRequest: {
             userCode: string;
         };
+        /** @description An invite into a savings jar that the invited channel has not accepted yet. */
+        PendingJarInvite: {
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            membershipId: string;
+            jarName: string;
+            ownerChannelName: string;
+        };
         PerformModerationActionRequest: {
             action: string;
             targetUserId: string;
@@ -109858,6 +109966,19 @@ export interface components {
         StatusResponseOfIReadOnlyListOfOutboundWebhookEventCatalogueEntry: {
             status?: string;
             data?: null | components["schemas"]["OutboundWebhookEventCatalogueEntry"][];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfIReadOnlyListOfPendingJarInvite: {
+            status?: string;
+            data?: null | components["schemas"]["PendingJarInvite"][];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
@@ -115164,7 +115285,11 @@ export interface components {
             pipelineId?: null | string;
             target?: null | components["schemas"]["BindingTarget"];
         };
-        /** @description Partially update a savings jar (economy.md §4) — every field nullable, null = unchanged. Owner-only. */
+        /**
+         * @description Partial update of a savings jar (PATCH semantics — null = unchanged) (economy.md §4). Owner-only. A null
+         *     limit cannot mean "no limit", so `ClearGoalAmount` and `ClearMaxWithdrawalPerChannel` remove one;
+         *     a clear wins over a value sent with it.
+         */
         UpdateSavingsJarRequest: {
             name?: null | string;
             description?: null | string;
@@ -115174,6 +115299,10 @@ export interface components {
             isOpen?: null | boolean;
             /** Format: int64 */
             maxWithdrawalPerChannel?: null | number | string;
+            /** @default false */
+            clearGoalAmount: boolean;
+            /** @default false */
+            clearMaxWithdrawalPerChannel: boolean;
         };
         /**
          * @description Update Channel Stream Schedule Segment request body. All fields optional — only the ones set are sent

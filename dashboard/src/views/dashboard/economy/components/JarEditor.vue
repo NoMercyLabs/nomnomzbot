@@ -22,7 +22,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
 
-import { jarChange, jarForm, type JarForm } from '../economyForms';
+import { jarEdit, jarForm, type JarForm } from '../economyForms';
 import ResourceEditor from '@/components/layout/ResourceEditor.vue';
 import InviteDialog from './InviteDialog.vue';
 import JarFields from './JarFields.vue';
@@ -47,7 +47,7 @@ const { form, failure, dirtyCount, attempt, submit, discard } = useEditorForm<Ja
     draft.name.trim() === ''
       ? t('dashboard.economy.jars.dialog.nameRequired')
       : undefined,
-  send: (draft) => send(jarChange(draft)),
+  send: (draft) => send(jarEdit(draft)),
 });
 </script>
 

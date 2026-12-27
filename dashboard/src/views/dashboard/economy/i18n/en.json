@@ -108,6 +108,14 @@
         "confirmBody": "The jar and its balance are removed.",
         "confirmAction": "Delete jar",
         "notYet": "Deposits come from the Contribute to jar step in a pipeline.",
+        "invites": {
+          "title": "Invites for your channel",
+          "from": "{channel} invites you to share this jar.",
+          "accept": "Accept",
+          "acceptNamed": "Accept the invite for {name}",
+          "error": "The jar invites could not load. Reload the page to try again.",
+          "failed": "The invite could not be accepted. Try again in a moment."
+        },
         "dialog": {
           "title": "New savings jar",
           "description": "The jar starts open, so viewers can put currency in right away.",

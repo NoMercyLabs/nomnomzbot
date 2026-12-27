@@ -261,6 +261,8 @@ export const apiOperations = {
   'create savings jar': 'economy',
   'save savings jar': 'economy',
   'delete savings jar': 'economy',
+  'jar invites': 'economy',
+  'accept jar invite': 'economy',
   'catalog items': 'economy',
   'create catalog item': 'economy',
   'save catalog item': 'economy',

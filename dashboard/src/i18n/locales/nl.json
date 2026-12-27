@@ -398,8 +398,9 @@
       "lineAtLeast": "Minstens {count} {what}: {names}",
       "count": "{count} {what}",
       "countAtLeast": "Minstens {count} {what}",
+      "unchecked": "Niet alles kon worden gecontroleerd, dus iets gebruikt dit misschien nog.",
       "categories": {
-        "blast_radius_category_code_script_versions": "opgeslagen versies van dit script",
+        "blast_radius_category_code_script_versions":"opgeslagen versies van dit script",
         "blast_radius_category_code_scripts": "scripts",
         "blast_radius_category_pipeline_steps": "pipeline-stappen",
         "blast_radius_category_pipelines": "pipelines",

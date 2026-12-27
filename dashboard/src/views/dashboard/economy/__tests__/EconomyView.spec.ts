@@ -58,6 +58,7 @@ let config: Row | null = null;
 let refusal: Row | null = null;
 let rules: Row[] = [];
 let jars: Row[] = [];
+let invites: Row[] = [];
 let catalog: Row[] = [];
 let boards: Row[] = [];
 let accounts: Row[] = [];
@@ -131,6 +132,9 @@ function read(path: string, options?: { params?: { query?: { Search?: string } }
 
   if (path.endsWith('/earning-rules'))
     return ok(rules);
+
+  if (path.endsWith('/jars/invites'))
+    return ok(invites);
 
   if (path.endsWith('/jars'))
     return ok(jars);
@@ -257,6 +261,7 @@ const allKeys = [
   'economy:jars:create',
   'economy:jars:update',
   'economy:jars:invite',
+  'economy:jars:membership:accept',
   'economy:jars:delete',
   'economy:catalog:read',
   'economy:catalog:create',
@@ -290,6 +295,7 @@ beforeEach(() => {
   refusal = null;
   rules = [rule('r1', 'ChatMessage'), rule('r2', 'Follow', { isEnabled: false, rate: 50 })];
   jars = [jar('j1', 'New camera')];
+  invites = [];
   catalog = [];
   boards = [];
   accounts = [account('u1', 'Alice'), account('u2', 'Bob', { isFrozen: true })];
@@ -802,8 +808,34 @@ describe('Economy page', () => {
     await click(rowOf('jar', 'New camera').parentElement!.querySelector('button[role="switch"]') as HTMLElement);
 
     expect(writes('PATCH')[0]!.path_?.jarId).toBe('j1');
-    expect(writes('PATCH')[0]!.body).toEqual({ isOpen: false });
+    expect(writes('PATCH')[0]!.body).toEqual({
+      clearGoalAmount: false,
+      clearMaxWithdrawalPerChannel: false,
+      isOpen: false,
+    });
     expect(jars[0]!.isOpen).toBe(false);
+  });
+
+  it('asks the server to remove a goal that was emptied', async () => {
+    await open('jars');
+    await click(rowOf('jar', 'New camera'));
+    await type(field('Goal'), '');
+    await click(document.body.querySelector('[data-editor-save]') as HTMLElement);
+
+    expect(writes('PATCH')[0]!.body).toMatchObject({ clearGoalAmount: true });
+  });
+
+  it('shows a waiting jar invite and accepts it', async () => {
+    invites = [{ membershipId: 'm1', jarName: 'Shared mic', ownerChannelName: 'Friend' }];
+
+    await open('jars');
+
+    expect(document.body.querySelector('[data-jar-invites]')!.textContent).toContain('Shared mic');
+
+    await click(document.body.querySelector('[data-jar-invite-accept]') as HTMLElement);
+
+    expect(writes('POST')[0]!.path).toContain('/accept');
+    expect(writes('POST')[0]!.path_?.membershipId).toBe('m1');
   });
 
   it('changes a jar in the editor and counts nothing unsaved after the save', async () => {

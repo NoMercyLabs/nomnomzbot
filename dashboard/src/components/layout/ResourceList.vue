@@ -58,6 +58,8 @@ const props = defineProps<{
 defineEmits<{ retry: []; create: [] }>();
 
 defineSlots<{
+  // What waits for an answer, above the list (an invite).
+  above?: () => void;
   // The picture of a row that has one.
   leading?: (scope: { row: Row }) => void;
   end?: (scope: { row: Row }) => void;
@@ -105,6 +107,7 @@ const listState = computed<PanelState>(() =>
 <template>
   <ListDetail :show-detail="open !== undefined">
     <template #list>
+      <slot name="above" />
       <InlineNotice v-if="actionError" class="mb-3" tone="error" compact>{{ actionError }}</InlineNotice>
       <ListPanel
         v-model="search"

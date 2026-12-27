@@ -402,7 +402,7 @@ public sealed partial class PickListService : IPickListService
 
     /// <summary>
     /// Counts what uses this list: the <c>pick_from_list</c> steps (the action stores the list's id OR its name
-    /// in config), steps whose text holds <c>{list.pick.name}</c>, and the command replies that hold it.
+    /// in config), and the step text and command replies that hold any token form of the list.
     /// </summary>
     public Task<Result<BlastRadiusDto>> GetDeleteBlastRadiusAsync(
         Guid broadcasterId,
@@ -433,7 +433,7 @@ public sealed partial class PickListService : IPickListService
         if (list is null)
             return Result<BlastRadiusDto>.Failure($"Pick-list '{id}' was not found.", "NOT_FOUND");
 
-        string placeholder = $"{{list.pick.{list.Name}}}";
+        TextReference Read(string text) => PickListReferences.Read(text, list.Name);
         List<string> listTokens = includeId ? [list.Id.ToString(), list.Name] : [list.Name];
 
         Result<PipelineStepReferenceScan> listField = await _stepReferences.ScanAsync(
@@ -442,16 +442,14 @@ public sealed partial class PickListService : IPickListService
             listTokens,
             ct: ct
         );
-        Result<PipelineStepReferenceScan> stepText = await _stepReferences.ScanAsync(
+        Result<PipelineStepReferenceScan> stepText = await _stepReferences.ScanStepTextAsync(
             broadcasterId,
-            [],
-            [placeholder],
-            ReferenceMatchMode.ContainsAnyField,
+            Read,
             ct
         );
         Result<CommandReplyReferenceScan> replies = await _stepReferences.ScanCommandRepliesAsync(
             broadcasterId,
-            [placeholder],
+            Read,
             ct
         );
 
@@ -489,9 +487,10 @@ public sealed partial class PickListService : IPickListService
                 )
             );
 
-        return Result<BlastRadiusDto>.Success(
-            new BlastRadiusDto(categories, listField.Value.IsMinimum || stepText.Value.IsMinimum)
-        );
+        bool isMinimum =
+            listField.Value.IsMinimum || stepText.Value.IsMinimum || replies.Value.IsMinimum;
+
+        return Result<BlastRadiusDto>.Success(new BlastRadiusDto(categories, isMinimum));
     }
 
     private static Result<BlastRadiusDto> ScanFailure(string? message, string? code) =>

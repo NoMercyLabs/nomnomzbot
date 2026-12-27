@@ -30,6 +30,9 @@ internal sealed record ListHelperRow(
     TemplateHelperScope Scope
 )
 {
+    /// <summary>True when the form's first argument is the name of a pick list.</summary>
+    public bool NamesList { get; init; }
+
     /// <summary>
     /// A form <c>{key:name|extra…}</c> over a named pick list. The list's items and the arguments after the
     /// name reach <paramref name="render"/>; a render with no channel or a bad argument count prints as written.
@@ -61,7 +64,10 @@ internal sealed record ListHelperRow(
             },
             TemplateHelperFreshness.Live,
             TemplateHelperScope.Channel
-        );
+        )
+        {
+            NamesList = true,
+        };
 
     /// <summary>A form <c>{key:name}</c> that asks the channel's lists for a value other than the items.</summary>
     public static ListHelperRow OfName(
@@ -84,7 +90,10 @@ internal sealed record ListHelperRow(
                 },
             TemplateHelperFreshness.Live,
             TemplateHelperScope.Channel
-        );
+        )
+        {
+            NamesList = true,
+        };
 
     /// <summary>A form that computes from its own arguments only, so it works with no channel.</summary>
     public static ListHelperRow OfArguments(

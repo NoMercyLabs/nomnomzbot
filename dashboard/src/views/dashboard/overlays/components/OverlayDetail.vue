@@ -55,7 +55,7 @@ import { useCopy } from '@/composables/useCopy';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useFormattedTime } from '@/composables/useTime';
 import { errorText } from '@/lib/errors';
-import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
+import { consequenceLines } from '@/views/dashboard/scripts/components/blastLines';
 
 import OverlaySettings from './OverlaySettings.vue';
 import WidgetCodeEditor from './WidgetCodeEditor.vue';
@@ -123,15 +123,12 @@ async function askDelete(): Promise<void> {
   deleteError.value = undefined;
 
   try {
-    const lines = blastLines(
+    consequences.value = consequenceLines(
       await fetchWidgetBlastRadius(channelId.value as string, props.widget.id),
       t,
       te,
+      t('dashboard.overlays.delete.nothing'),
     );
-
-    consequences.value = lines.length > 0
-      ? lines
-      : [t('dashboard.overlays.delete.nothing')];
 
     confirmOpen.value = true;
   } catch (failure) {

@@ -49,3 +49,24 @@ export function blastLines(blast: BlastRadius, t: Say, te: Has): string[] {
       }),
     );
 }
+
+// What a question before a change says. A count that is only a minimum and found nothing says that the check was
+// not complete; `nothing` is said only when everything was checked.
+export function consequenceLines(
+  blast: BlastRadius,
+  t: Say,
+  te: Has,
+  nothing?: string,
+): string[] {
+  const lines = blastLines(blast, t, te);
+
+  if (lines.length > 0)
+    return lines;
+
+  if (blast.isMinimum)
+    return [t('common.blast.unchecked')];
+
+  return nothing === undefined
+    ? []
+    : [nothing];
+}

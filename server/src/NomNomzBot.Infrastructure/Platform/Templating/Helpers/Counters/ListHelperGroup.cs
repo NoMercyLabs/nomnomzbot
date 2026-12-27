@@ -25,9 +25,12 @@ internal abstract class ListHelperGroup : IListHelperGroup
         foreach (ListHelperRow row in rows)
             _rows.Add(row.Key, row);
         Entries = [.. rows.Select(r => r.ToEntry())];
+        NamedListKeys = [.. rows.Where(row => row.NamesList).Select(row => row.Key)];
     }
 
     public IReadOnlyList<TemplateHelperEntry> Entries { get; }
+
+    public IReadOnlyList<string> NamedListKeys { get; }
 
     public ValueTask<string?> TryRenderAsync(
         HelperNode node,

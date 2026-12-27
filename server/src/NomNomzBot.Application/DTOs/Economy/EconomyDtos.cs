@@ -142,6 +142,13 @@ public sealed record SavingsJarMembershipDto(
     DateTime? AcceptedAt
 );
 
+/// <summary>An invite into a savings jar that the invited channel has not accepted yet.</summary>
+public sealed record PendingJarInviteDto(
+    Guid MembershipId,
+    string JarName,
+    string OwnerChannelName
+);
+
 /// <summary>An audited jar movement (economy.md §4).</summary>
 public sealed record JarMovementDto(
     long Id,

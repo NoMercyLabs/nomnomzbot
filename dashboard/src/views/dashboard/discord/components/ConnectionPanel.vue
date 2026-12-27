@@ -29,7 +29,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
-import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
+import { consequenceLines } from '@/views/dashboard/scripts/components/blastLines';
 
 import { useDiscordInstall } from '../useDiscordInstall';
 
@@ -62,15 +62,12 @@ async function askDisconnect(): Promise<void> {
   actionError.value = undefined;
 
   try {
-    const lines = blastLines(
+    consequences.value = consequenceLines(
       await fetchDiscordBlastRadius(channelId.value as string, props.connection.id),
       t,
       te,
+      t('dashboard.discord.connection.disconnectNothing'),
     );
-
-    consequences.value = lines.length > 0
-      ? lines
-      : [t('dashboard.discord.connection.disconnectNothing')];
 
     disconnectOpen.value = true;
   } catch (failure) {

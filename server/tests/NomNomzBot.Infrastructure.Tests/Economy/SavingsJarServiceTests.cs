@@ -131,6 +131,58 @@ public sealed class SavingsJarServiceTests
     }
 
     [Fact]
+    public async Task UpdateJar_clears_a_goal_and_a_take_out_cap_when_asked()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (SavingsJarService sut, _, _) = New(database);
+        Guid jarId = await CreateJarAsync(sut, goal: 1000);
+        await sut.UpdateJarAsync(Owner, jarId, new(MaxWithdrawalPerChannel: 40));
+
+        await sut.UpdateJarAsync(
+            Owner,
+            jarId,
+            new(ClearGoalAmount: true, ClearMaxWithdrawalPerChannel: true)
+        );
+
+        SavingsJarDto stored = (await sut.GetJarAsync(Owner, jarId)).Value;
+        stored.GoalAmount.Should().BeNull();
+        stored.MaxWithdrawalPerChannel.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Pending_invites_are_listed_for_the_invited_channel_only_until_accepted()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (SavingsJarService sut, EventStoreTestDbContext db, _) = New(database);
+        db.Channels.Add(
+            new()
+            {
+                Id = Owner,
+                OwnerUserId = Owner,
+                Name = "jar-owner",
+                NameNormalized = "jar-owner",
+            }
+        );
+        db.SaveChanges();
+        Guid jarId = await CreateJarAsync(sut);
+        Guid membershipId = (
+            await sut.InviteChannelAsync(Owner, new(jarId, Partner, "Partner", null, null))
+        )
+            .Value
+            .Id;
+
+        (await sut.ListPendingInvitesAsync(Partner))
+            .Value.Should()
+            .Equal(new PendingJarInviteDto(membershipId, "Charity Pot", "jar-owner"));
+        (await sut.ListPendingInvitesAsync(Owner)).Value.Should().BeEmpty();
+        (await sut.ListPendingInvitesAsync(Viewer)).Value.Should().BeEmpty();
+
+        await sut.AcceptMembershipAsync(Partner, membershipId);
+
+        (await sut.ListPendingInvitesAsync(Partner)).Value.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task UpdateJar_by_a_non_owner_channel_is_forbidden()
     {
         using SqliteTestDatabase database = SqliteTestDatabase.Open();

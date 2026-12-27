@@ -60,7 +60,8 @@ export type EarningRule = components['schemas']['EarningRule'];
 export type EarningRuleChange = components['schemas']['UpsertEarningRuleRequest'];
 export type SavingsJar = components['schemas']['SavingsJar'];
 export type NewSavingsJar = components['schemas']['CreateSavingsJarRequest'];
-export type SavingsJarChange = components['schemas']['UpdateSavingsJarRequest'];
+export type SavingsJarChange = Partial<components['schemas']['UpdateSavingsJarRequest']>;
+export type PendingJarInvite = components['schemas']['PendingJarInvite'];
 
 const version = '1';
 
@@ -250,7 +251,11 @@ export function useUpdateSavingsJar(
               jarId,
             },
           },
-          body: change,
+          body: {
+            clearGoalAmount: false,
+            clearMaxWithdrawalPerChannel: false,
+            ...change,
+          },
         },
       );
 
@@ -282,6 +287,53 @@ export function useDeleteSavingsJar(
 
       if (error !== undefined)
         throw refusal('delete savings jar', error, response.status);
+    },
+  );
+}
+
+// Under the jars key, so a change to the jars reads the invites again too.
+export function usePendingJarInvites(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<readonly PendingJarInvite[], Error> {
+  return channelQuery(
+    channelId,
+    (id: string | null): KeyParts => [...savingsJarsKey(id), 'invites'],
+    async (id: string): Promise<readonly PendingJarInvite[]> => {
+      const { data, error, response } = await client.GET(
+        '/api/v{version}/channels/{channelId}/economy/jars/invites',
+        { params: { path: { version, channelId: id } } },
+      );
+
+      if (error !== undefined)
+        throw failed('jar invites', response.status, error);
+
+      return data?.data ?? [];
+    },
+  );
+}
+
+export function useAcceptJarInvite(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<void, Error, string, undefined> {
+  return useEconomyWrite(
+    channelId,
+    savingsJarsKey,
+    async (id: string, membershipId: string): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/economy/jars/memberships/{membershipId}/accept',
+        {
+          params: {
+            path: {
+              version,
+              channelId: id,
+              membershipId,
+            },
+          },
+        },
+      );
+
+      if (error !== undefined)
+        throw refusal('accept jar invite', error, response.status);
     },
   );
 }

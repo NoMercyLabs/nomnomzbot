@@ -33,7 +33,7 @@ import {
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
-import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
+import { consequenceLines } from '@/views/dashboard/scripts/components/blastLines';
 
 import {
   changeFromForm,
@@ -89,11 +89,9 @@ const { form, failure, dirtyCount, attempt, submit, discard } = useEditorForm<Ed
 });
 
 async function countConsequences(): Promise<string[]> {
-  const lines = blastLines(await fetchSoundClipBlastRadius(props.clip.id), t, te);
+  const radius = await fetchSoundClipBlastRadius(props.clip.id);
 
-  return lines.length > 0
-    ? lines
-    : [t('dashboard.sounds.delete.nothing')];
+  return consequenceLines(radius, t, te, t('dashboard.sounds.delete.nothing'));
 }
 </script>
 

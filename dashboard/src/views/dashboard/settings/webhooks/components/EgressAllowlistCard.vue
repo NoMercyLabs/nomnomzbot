@@ -36,7 +36,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { useTargetOpen } from '@/composables/useTargetOpen';
 import { errorText } from '@/lib/errors';
 
-import { blastLines } from '../../../scripts/components/blastLines';
+import { consequenceLines } from '../../../scripts/components/blastLines';
 
 const { t, te } = useI18n();
 const { can } = useCan();
@@ -81,15 +81,12 @@ function setEnabled(host: AllowedHost, isEnabled: boolean): void {
 // The bot counts what relies on the host first; a host whose reach cannot be read is not offered for removal.
 async function askRemove(host: AllowedHost): Promise<void> {
   try {
-    const lines = blastLines(
+    consequences.value = consequenceLines(
       await fetchAllowedHostBlastRadius(channelId.value as string, host),
       t,
       te,
+      t('dashboard.settings.webhooks.allowlist.nothing'),
     );
-
-    consequences.value = lines.length > 0
-      ? lines
-      : [t('dashboard.settings.webhooks.allowlist.nothing')];
 
     removing.value = host;
   } catch (failure) {

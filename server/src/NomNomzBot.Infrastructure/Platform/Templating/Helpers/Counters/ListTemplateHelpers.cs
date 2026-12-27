@@ -44,6 +44,12 @@ public sealed class ListTemplateHelpers : ITemplateHelperProvider
         Entries = entries;
     }
 
+    /// <summary>Every <c>list.*</c> key that reads a named pick list, taken from the rows themselves.</summary>
+    internal static IReadOnlySet<string> NamedListKeys { get; } =
+        DiscoverGroups()
+            .SelectMany(group => group.NamedListKeys)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     public string Namespace => "list";
 
     public IReadOnlyList<TemplateHelperEntry> Entries { get; }
