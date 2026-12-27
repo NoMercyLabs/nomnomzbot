@@ -165,19 +165,22 @@ function focusFirstField(event: Event): void {
         <!-- On a phone the header action sits on its own row, so the title keeps the width. -->
         <div
           data-form-header
-          class="grid flex-none grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-3 px-6
+          class="grid flex-none grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1.5 px-6
             pt-6 pb-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-x-2"
         >
-          <div class="grid gap-1.5">
-            <DialogTitle class="text-lg font-semibold text-balance">{{ title }}</DialogTitle>
-            <DialogDescription v-if="description" class="text-sm text-balance text-muted-foreground">
-              {{ description }}
-            </DialogDescription>
-          </div>
+          <DialogTitle class="text-lg font-semibold text-balance">{{ title }}</DialogTitle>
+          <!-- Under the title and the close button, so it has the whole width of the dialog. -->
+          <DialogDescription
+            v-if="description"
+            class="col-span-full row-start-2 text-sm text-pretty text-muted-foreground"
+          >
+            {{ description }}
+          </DialogDescription>
+          <!-- The negative margins keep the taller controls from pushing the description down. -->
           <div
             v-if="$slots['header-action']"
-            class="col-span-2 row-start-2 flex min-h-9 items-center sm:col-span-1 sm:col-start-2
-              sm:row-start-1"
+            class="col-span-full row-start-3 mt-1.5 flex min-h-9 items-center sm:col-span-1
+              sm:col-start-2 sm:row-start-1 sm:-my-1.5"
           >
             <slot name="header-action" />
           </div>
@@ -188,7 +191,7 @@ function focusFirstField(event: Event): void {
               type="button"
               variant="ghost"
               size="icon"
-              class="col-start-2 row-start-1 sm:col-start-3"
+              class="-my-1.5 col-start-2 row-start-1 sm:col-start-3"
               :aria-label="$t('common.close')"
             >
               <Cross class="size-5" aria-hidden="true" />
