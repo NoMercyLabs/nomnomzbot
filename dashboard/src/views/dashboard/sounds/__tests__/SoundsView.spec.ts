@@ -278,6 +278,32 @@ describe('SoundsView', () => {
     expect(rows()).toHaveLength(1);
   });
 
+  it('offers the file choice in the language of the page', async () => {
+    await open();
+
+    document.querySelector<HTMLElement>('[data-sound-new]')?.click();
+    await settle();
+
+    const pick = (): string =>
+      document.querySelector('[data-sound-pick]')?.parentElement?.textContent ?? '';
+
+    expect(pick()).toContain('Choose audio file');
+    expect(pick()).toContain('No file chosen');
+
+    await chooseFile(new File(['abc'], 'boom.mp3', { type: 'audio/mpeg' }));
+
+    expect(pick()).toContain('boom.mp3');
+  });
+
+  it('names the role that may play the clip as people read it', async () => {
+    clips = [{ ...clip('boom', 'Boom'), minPermissionLevel: 'LeadModerator' }];
+    await open();
+
+    await openClip();
+
+    expect(document.querySelector('[data-sound-permission]')?.textContent).toContain('Lead moderator');
+  });
+
   it('names the loudest volume in the add dialog label', async () => {
     await open();
 

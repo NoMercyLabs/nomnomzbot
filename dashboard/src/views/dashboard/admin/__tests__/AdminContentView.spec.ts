@@ -914,11 +914,13 @@ describe('AdminContentView', () => {
       await type('[data-soundclip-payload-editor] #soundclip-name', 'raid-horn');
       await chooseOption('[data-soundclip-payload-editor] [aria-label="Audio file"]', 'Raid stinger');
       await type('[data-soundclip-payload-editor] #soundclip-display-name', 'Raid horn');
+      await type('[data-soundclip-payload-editor] #soundclip-cooldown', '30');
       await click(first('[data-soundclip-save]'));
 
       expect(await createdPayload()).toMatchObject({
         name: 'raid-horn',
         assetId: 'asset1',
+        cooldownSeconds: 30,
       });
     });
   });
