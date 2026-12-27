@@ -48,7 +48,6 @@ import RenameControl from '@/components/layout/RenameControl.vue';
 import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
 import { errorText } from '@/lib/errors';
 import type { JsonObject } from '@/lib/json';
-import { humanize } from '@/lib/text';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { usePanelState } from '@/composables/usePanelState';
@@ -60,6 +59,7 @@ import type { SettingsFormLabels } from '@/views/dashboard/overlays/components/s
 import { blastLines } from './blastLines';
 import { powerLabel } from './powerLabel';
 import { inputLines } from './scriptInputs';
+import { languageName } from './languageName';
 import { isLibrary, libraryImportLine } from './scriptKind';
 import ScriptTestCard from './ScriptTestCard.vue';
 import type { SessionRun } from './sessionRun';
@@ -124,7 +124,10 @@ const runTitle = computed<string>(() => {
 
 const facts = computed<KeyValueItem[]>(() => [
   { label: t('dashboard.scripts.detail.version'), value: script.value?.currentVersion?.version },
-  { label: t('dashboard.scripts.detail.language'), value: humanize(script.value?.language ?? '') },
+  {
+    label: t('dashboard.scripts.detail.language'),
+    value: languageName(script.value?.language ?? ''),
+  },
 ]);
 const source = computed<string>(() => script.value?.currentVersion?.sourceCode ?? '');
 const reads = computed<string[]>(() => inputLines(readInputs(source.value), t, te));
