@@ -48,7 +48,7 @@ public class RaidWave : BaseEntity, ITenantScoped
 
     public DateTime? ClosedAt { get; set; }
 
-    /// <summary>When the newest stranger was marked. The quiet-close timer counts from here.</summary>
+    /// <summary>When a stranger was last marked, or a marked one last wrote. The quiet-close timer counts from here.</summary>
     public DateTime? LastMarkedAt { get; set; }
 
     /// <summary>True when the bot turned Shield Mode on for this wave, so the bot turns it off again.</summary>

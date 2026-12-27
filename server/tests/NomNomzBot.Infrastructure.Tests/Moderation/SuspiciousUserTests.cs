@@ -106,7 +106,10 @@ public sealed class SuspiciousUserTests
             Bus = bus,
             Twitch = twitch,
             Statuses = statuses,
-            UpdatedHandler = new SuspiciousUserUpdatedHandler(statuses),
+            UpdatedHandler = new SuspiciousUserUpdatedHandler(
+                statuses,
+                Substitute.For<IRaidDefenceService>()
+            ),
             // An empty provider makes the check fail open (null), so these tests keep covering the queue path.
             MessageHandler = new SuspiciousUserMessageHandler(
                 statuses,

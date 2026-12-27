@@ -13,7 +13,7 @@ using NomNomzBot.Domain.Platform;
 
 namespace NomNomzBot.Domain.Moderation.Events;
 
-/// <summary>A wave of strangers looks like a hate raid and the bot silenced the marked ones.</summary>
+/// <summary>A wave of strangers looks like a hate raid. The bot silences the marked ones, unless the channel is watch-only.</summary>
 public sealed class RaidWaveSuspectedEvent : DomainEventBase
 {
     /// <summary>The raid wave the bot is defending against.</summary>

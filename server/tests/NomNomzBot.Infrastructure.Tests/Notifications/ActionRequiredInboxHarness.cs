@@ -59,6 +59,7 @@ internal static class ActionRequiredInboxHarness
             new BotSendRefusedSource(db, clock),
             new SpamNotRemovedSource(db, clock),
             new MediaRefundFailedSource(db, clock),
+            new RaidDefenceFailedSource(db, clock),
         ];
 
     // The real unban source fails for a channel with no row, which most inbox tests do not seed. Those tests

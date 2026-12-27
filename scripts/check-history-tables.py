@@ -31,6 +31,8 @@ EXEMPT = {
     'Users': 'identity rows created on first sight of a Twitch user, not history',
     'Rewards': 'current state of the Twitch reward definitions, not history',
     'MusicHeldWrites': 'outbox of held favorite and banger writes, a row is deleted once sent, not history',
+    'RaidWaves': 'live state of the raid defense; a rebuild must never act on an old raid again, not history',
+    'RaidWaveMembers': 'who the raid defense holds back now; a rebuild must never silence people again, not history',
     'Streams': 'DEBT 2026-10-12: history with no projection; S-STREAMS-PROJECTION adds it',
 }
 

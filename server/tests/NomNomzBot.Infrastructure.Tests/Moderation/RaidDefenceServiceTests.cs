@@ -13,10 +13,14 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
+using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
@@ -24,7 +28,11 @@ using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Moderation.RaidDefence;
 using NomNomzBot.Domain.Stream.Events;
 using NomNomzBot.Infrastructure.DevPlatform;
+using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Moderation.EventHandlers;
 using NomNomzBot.Infrastructure.Moderation.RaidDefence;
+using NomNomzBot.Infrastructure.Notifications.Sources;
+using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Eventing.Translators;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix;
@@ -54,6 +62,9 @@ public sealed class RaidDefenceServiceTests : IDisposable
         using AppDbContext db = NewDb();
         db.Database.EnsureCreated();
         db.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF;");
+        // The channel let the bot act. A channel that never chose is watch-only.
+        db.SpamDefensePolicies.Add(new() { BroadcasterId = Tenant, DryRun = false });
+        db.SaveChanges();
 
         _twitch
             .AddSuspiciousStatusAsync(
@@ -308,8 +319,152 @@ public sealed class RaidDefenceServiceTests : IDisposable
         marked.Should().OnlyContain(m => m.Mark == RaidWaveMarks.GeneratedNames);
     }
 
-    private RaidDefenceService NewService() =>
-        new(NewDb(), new(_twitch, _bus), _windows, _bus, _clock);
+    [Theory]
+    [InlineData("chosen")]
+    [InlineData("never configured")]
+    [InlineData("observation week")]
+    public async Task Watch_only_records_the_wave_warns_and_changes_nothing_in_the_channel(
+        string why
+    )
+    {
+        await SetPolicyAsync(
+            why switch
+            {
+                "chosen" => new() { BroadcasterId = Tenant, DryRun = true },
+                "observation week" => new()
+                {
+                    BroadcasterId = Tenant,
+                    DryRun = false,
+                    EnforcementEligibleAt = _clock.GetUtcNow().UtcDateTime.AddDays(3),
+                },
+                _ => null,
+            }
+        );
+
+        await OpenRaidAsync();
+        await PostHateRaidAsync(20);
+
+        await Restricts(0);
+        await _twitch.DidNotReceiveWithAnyArgs().UpdateShieldModeStatusAsync(default, default);
+        await _twitch.DidNotReceiveWithAnyArgs().BanUserAsync(default, default!, default);
+        _bus.EventsOf<RaidWaveSuspectedEvent>().Should().ContainSingle();
+        await using AppDbContext db = NewDb();
+        (await db.RaidWaveMembers.CountAsync()).Should().Be(20);
+        (await new RaidSilenceGate(db).IsSilencedAsync(Tenant, StrangerId(0))).Should().BeFalse();
+        ActionRequiredItemDto notice = await SingleNoticeAsync(db);
+        notice.MessageKey.Should().Be("attention_raid_wave_watch_only_message");
+        notice.Parameters["count"].Should().Be("20");
+    }
+
+    [Fact]
+    public async Task Spam_defense_switched_off_switches_the_raid_defense_off_too()
+    {
+        await SetPolicyAsync(
+            new()
+            {
+                BroadcasterId = Tenant,
+                IsEnabled = false,
+                DryRun = false,
+            }
+        );
+
+        await OpenRaidAsync();
+        await PostHateRaidAsync(20);
+
+        await Restricts(0);
+        await using AppDbContext db = NewDb();
+        (await db.RaidWaves.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task A_cleared_flag_on_Twitch_lets_that_viewer_through_and_nobody_else()
+    {
+        await OpenRaidAsync();
+        await PostHateRaidAsync(20);
+        await using AppDbContext db = NewDb();
+        (await SingleNoticeAsync(db)).Parameters["count"].Should().Be("20");
+        SuspiciousUserUpdatedHandler handler = new(
+            new LowTrustStatusService(db, _bus, _clock),
+            NewService()
+        );
+
+        await handler.HandleAsync(
+            new()
+            {
+                BroadcasterId = Tenant,
+                UserId = StrangerId(0),
+                UserDisplayName = StrangerLogin(0),
+                UserLogin = StrangerLogin(0),
+                ModeratorId = "42",
+                ModeratorDisplayName = "Mod",
+                LowTrustStatus = LowTrustStatuses.None,
+            }
+        );
+
+        RaidSilenceGate gate = new(db);
+        (await gate.IsSilencedAsync(Tenant, StrangerId(0))).Should().BeFalse();
+        (await gate.IsSilencedAsync(Tenant, StrangerId(1))).Should().BeTrue();
+        ActionRequiredItemDto notice = await SingleNoticeAsync(db);
+        notice.MessageKey.Should().Be("attention_raid_wave_held_message");
+        notice.Parameters["count"].Should().Be("19");
+    }
+
+    [Fact]
+    public async Task An_unrelated_line_does_not_keep_shield_mode_on()
+    {
+        await OpenRaidAsync();
+        await PostHateRaidAsync(20);
+
+        _clock.Advance(TimeSpan.FromMinutes(14));
+        await ChatAsync("passerby", VariedLine(1));
+        _clock.Advance(TimeSpan.FromMinutes(2));
+
+        (await NewService().CloseQuietWavesAsync()).Should().Be(1);
+        await _twitch
+            .Received(1)
+            .UpdateShieldModeStatusAsync(Tenant, false, Arg.Any<CancellationToken>());
+    }
+
+    private async Task SetPolicyAsync(SpamDefensePolicy? policy)
+    {
+        await using AppDbContext db = NewDb();
+        await db.SpamDefensePolicies.ExecuteDeleteAsync();
+        if (policy is not null)
+            db.SpamDefensePolicies.Add(policy);
+        await db.SaveChangesAsync();
+    }
+
+    private async Task<ActionRequiredItemDto> SingleNoticeAsync(AppDbContext db)
+    {
+        Result<List<ActionRequiredItemDto>> notices = await new RaidWaveSource(
+            db,
+            _clock
+        ).GetItemsAsync(Tenant, new HashSet<string>());
+        return notices.Value.Should().ContainSingle().Subject;
+    }
+
+    private RaidDefenceService NewService()
+    {
+        AppDbContext db = NewDb();
+        return new(db, new(_twitch, _bus), _windows, NewSpamDefense(db), _bus, _clock);
+    }
+
+    private SpamDefenseService NewSpamDefense(AppDbContext db) =>
+        new(
+            db,
+            _clock,
+            Substitute.For<IModerationService>(),
+            new CurrentTenantService(),
+            Substitute.For<ITwitchUsersApi>(),
+            Substitute.For<IFollowStateService>(),
+            new StaffMessageEchoes(db, _clock),
+            new OperatorModeratedSenders(
+                db,
+                SpamDefenseServiceTests.NoModeratedChannels(),
+                new MemoryCache(new MemoryCacheOptions())
+            ),
+            new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>())
+        );
 
     private AppDbContext NewDb() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);

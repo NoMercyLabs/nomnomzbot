@@ -479,7 +479,9 @@ Status: backend built, dashboard and a few routes open. Read on master `8616138e
 
 Built (checked this round): `RaidWave`, `RaidWaveMember`, `RaidWaveJudge` in Domain; `Infrastructure/Moderation/RaidDefence/` (`RaidDefenceService`, `RaidDefenceActions`, `RaidObservationWindow`, `RaidSilenceGate`, `RaidWaveSweepWorker`), `RaidDefenceHandlers.cs`, `RaidWaveConfiguration`; `SpamDefensePolicy` columns `RaidDefenceEnabled`, `ShieldAuto`, `BurstOpensWave`, `WatchMinutes`; `IRaidDefenceService.ReleaseAllAsync`. Commits ab2795c4b (restrict-and-hide with release-all) and a906a6e12 (raider assessment). Tests: `RaidDefenceServiceTests.cs`, `RaidAssessmentServiceTests.cs`.
 
-Still open: an API route that calls `ReleaseAllAsync`, the dashboard raid-wave banner and review list (nothing in `dashboard/src`), and Q1 to Q4 below.
+Watch-only (chosen, never configured, or the first seven days): the wave is recorded and a notice shows, nothing in the channel changes. A flag cleared on Twitch releases that person too. Routes: `RaidWavesController` (release all, release one).
+
+Still open: the dashboard raid-wave banner and review list (nothing in `dashboard/src`), and Q1 to Q4 below.
 
 Stoney's words (2026-12-12 rate-defense quote, 2026-10-11 "Never punish the wrong person") are in owner-words.md.
 

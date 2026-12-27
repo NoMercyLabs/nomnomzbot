@@ -69,8 +69,11 @@ public sealed class RaidChannelWindow
 }
 
 /// <summary>The raid defence settings of one channel, copied from its spam defence policy.</summary>
+/// <param name="Enabled">Both the raid defence and the spam defence it belongs to are on.</param>
+/// <param name="WatchOnly">The bot records and warns, and changes nothing in the channel.</param>
 public sealed record RaidDefenceSettings(
     bool Enabled,
+    bool WatchOnly,
     bool ShieldAuto,
     bool BurstOpensWave,
     int WatchMinutes,

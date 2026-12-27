@@ -18,6 +18,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Moderation.RaidDefence;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Events;
@@ -30,6 +31,7 @@ public sealed class RaidDefenceService(
     AppDbContext db,
     RaidDefenceActions actions,
     RaidObservationWindow windows,
+    ISpamDefenseService spamDefense,
     IEventBus bus,
     TimeProvider time
 ) : IRaidDefenceService
@@ -110,7 +112,7 @@ public sealed class RaidDefenceService(
 
             IReadOnlyList<RaidMarkedStranger> marked = await JudgeAsync(window, from, now, ct);
             if (marked.Count > 0)
-                await SilenceAsync(window, message.BroadcasterId, settings, marked, from, now, ct);
+                await RecordAsync(window, message, marked, from, now, ct);
         }
         finally
         {
@@ -131,7 +133,7 @@ public sealed class RaidDefenceService(
         {
             RaidWave? wave = await LoadWaveAsync(broadcasterId, waveId, ct);
             if (wave is null)
-                return Result.Failure<int>("Wave not found.", "WAVE_NOT_FOUND");
+                return Result.Failure<int>("Wave not found.", "NOT_FOUND");
 
             int released = 0;
             foreach (RaidWaveMember member in wave.Members.Where(m => m.ReleasedAt is null))
@@ -156,7 +158,7 @@ public sealed class RaidDefenceService(
                 true => Result.Success(released),
                 false => Result.Failure<int>(
                     "Twitch did not lift every restriction. Release again to retry.",
-                    "RELEASE_PARTIAL"
+                    "SERVICE_UNAVAILABLE"
                 ),
             };
         }
@@ -183,7 +185,7 @@ public sealed class RaidDefenceService(
                 m.PlatformUserId == platformUserId && m.ReleasedAt is null
             );
             if (member is null)
-                return Result.Failure("Member not found.", "MEMBER_NOT_FOUND");
+                return Result.Failure("Member not found.", "NOT_FOUND");
 
             bool lifted = await ReleaseMemberAsync(broadcasterId, member, releasedBy, ct);
             await db.SaveChangesAsync(ct);
@@ -193,8 +195,55 @@ public sealed class RaidDefenceService(
             return lifted switch
             {
                 true => Result.Success(),
-                false => Result.Failure("Twitch did not lift the restriction.", "RELEASE_FAILED"),
+                false => Result.Failure(
+                    "Twitch did not lift the restriction.",
+                    "SERVICE_UNAVAILABLE"
+                ),
             };
+        }
+        finally
+        {
+            window.Gate.Release();
+        }
+    }
+
+    public async Task<int> ReleaseLiftedAsync(
+        Guid broadcasterId,
+        string platformUserId,
+        string lowTrustStatus,
+        string releasedBy,
+        CancellationToken ct = default
+    )
+    {
+        string status = LowTrustStatuses.Normalize(lowTrustStatus);
+        if (status == LowTrustStatuses.Restricted)
+            return 0;
+
+        // Monitoring lifts a restriction Twitch had accepted. For a stranger Twitch never restricted it is no
+        // release: only a cleared flag is.
+        bool cleared = status == LowTrustStatuses.None;
+        RaidChannelWindow window = windows.For(broadcasterId);
+        await window.Gate.WaitAsync(ct);
+        try
+        {
+            List<RaidWaveMember> lifted = await db
+                .RaidWaveMembers.Where(m =>
+                    m.PlatformUserId == platformUserId
+                    && m.ReleasedAt == null
+                    && m.Wave!.BroadcasterId == broadcasterId
+                    && (cleared || m.RestrictApplied)
+                )
+                .ToListAsync(ct);
+            if (lifted.Count == 0)
+                return 0;
+
+            foreach (RaidWaveMember member in lifted)
+                MarkReleased(member, releasedBy);
+            await db.SaveChangesAsync(ct);
+
+            foreach (Guid waveId in lifted.Select(m => m.WaveId).Distinct())
+                await PublishChangedAsync(broadcasterId, waveId, "updated", ct);
+            return lifted.Count;
         }
         finally
         {
@@ -237,19 +286,37 @@ public sealed class RaidDefenceService(
             _ => now - wave.OpenedAt >= TimeSpan.FromMinutes(settings.WatchMinutes),
         };
 
-    private async Task SilenceAsync(
+    /// <summary>
+    /// Stores the marked strangers and warns. Unless the channel is watch-only, it also silences them on every
+    /// output, restricts them on Twitch and turns Shield Mode on.
+    /// </summary>
+    private async Task RecordAsync(
         RaidChannelWindow window,
-        Guid broadcasterId,
-        RaidDefenceSettings settings,
+        ChatMessageReceivedEvent message,
         IReadOnlyList<RaidMarkedStranger> marked,
         DateTime from,
         DateTime now,
         CancellationToken ct
     )
     {
+        Guid broadcasterId = message.BroadcasterId;
         RaidWave? wave = null;
         if (window.WaveId is Guid id)
             wave = await LoadWaveAsync(broadcasterId, id, ct);
+
+        HashSet<string> already = wave?.Members.Select(m => m.PlatformUserId).ToHashSet() ?? [];
+        List<RaidMarkedStranger> fresh = marked.Where(m => already.Add(m.UserId)).ToList();
+        if (fresh.Count == 0)
+        {
+            await KeepOpenWhileMarkedWriteAsync(wave, message.UserId, now, ct);
+            return;
+        }
+
+        // Read again right before acting: a streamer who just chose watch-only must not wait for the cache.
+        RaidDefenceSettings settings = await RefreshSettingsAsync(window, broadcasterId, now, ct);
+        if (!settings.Enabled)
+            return;
+
         bool becameSuspected = wave?.State != RaidWaveStates.Suspected;
         if (wave is null)
         {
@@ -266,11 +333,9 @@ public sealed class RaidDefenceService(
         wave.State = RaidWaveStates.Suspected;
         wave.LastMarkedAt = now;
 
-        HashSet<string> already = wave.Members.Select(m => m.PlatformUserId).ToHashSet();
-        List<RaidWaveMember> added = marked
-            .Where(m => already.Add(m.UserId))
-            .Select(m => ToMember(wave, m, now))
-            .ToList();
+        List<RaidWaveMember> added = fresh.Select(m => ToMember(wave, m, now)).ToList();
+        if (settings.WatchOnly)
+            added.ForEach(m => MarkReleased(m, RaidWaveMember.WatchOnly));
         db.RaidWaveMembers.AddRange(added);
 
         // The silence is stored before Twitch is asked, so it holds even when the restrict call fails.
@@ -279,17 +344,17 @@ public sealed class RaidDefenceService(
         window.WaveId = wave.Id;
         window.WaveOpenedAt = wave.OpenedAt;
 
-        foreach (RaidWaveMember member in added)
-            member.RestrictApplied = await actions.RestrictAsync(
-                window,
-                broadcasterId,
-                wave.Id,
-                member.PlatformUserId,
-                ct
-            );
+        if (!settings.WatchOnly)
+            foreach (RaidWaveMember member in added)
+                member.RestrictApplied = await actions.RestrictAsync(
+                    window,
+                    broadcasterId,
+                    wave.Id,
+                    member.PlatformUserId,
+                    ct
+                );
 
         if (becameSuspected)
-        {
             await bus.PublishAsync(
                 new RaidWaveSuspectedEvent
                 {
@@ -299,17 +364,37 @@ public sealed class RaidDefenceService(
                 },
                 ct
             );
-            if (settings.ShieldAuto)
-                wave.ShieldStartedByBot = await actions.StartShieldAsync(
-                    window,
-                    broadcasterId,
-                    wave.Id,
-                    ct
-                );
-        }
+        if (becameSuspected && settings is { ShieldAuto: true, WatchOnly: false })
+            wave.ShieldStartedByBot = await actions.StartShieldAsync(
+                window,
+                broadcasterId,
+                wave.Id,
+                ct
+            );
 
         await db.SaveChangesAsync(ct);
         await PublishChangedAsync(broadcasterId, wave.Id, "updated", ct);
+    }
+
+    // A line from anyone else must not move the quiet-close timer, or ordinary chat keeps Shield Mode on. A
+    // stranger a person released is ordinary chat too.
+    private async Task KeepOpenWhileMarkedWriteAsync(
+        RaidWave? wave,
+        string platformUserId,
+        DateTime now,
+        CancellationToken ct
+    )
+    {
+        bool stillWriting =
+            wave?.Members.Any(m =>
+                m.PlatformUserId == platformUserId
+                && (m.ReleasedAt is null || m.ReleasedBy == RaidWaveMember.WatchOnly)
+            ) ?? false;
+        if (wave is null || !stillWriting)
+            return;
+
+        wave.LastMarkedAt = now;
+        await db.SaveChangesAsync(ct);
     }
 
     private static RaidWaveMember ToMember(
@@ -341,9 +426,14 @@ public sealed class RaidDefenceService(
         if (!lifted)
             return false;
 
+        MarkReleased(member, releasedBy);
+        return true;
+    }
+
+    private void MarkReleased(RaidWaveMember member, string releasedBy)
+    {
         member.ReleasedAt = time.GetUtcNow().UtcDateTime;
         member.ReleasedBy = releasedBy;
-        return true;
     }
 
     private async Task StopBotShieldAsync(RaidWave wave, Guid broadcasterId, CancellationToken ct)
@@ -455,9 +545,20 @@ public sealed class RaidDefenceService(
         if (window.Settings is not null && now - window.SettingsLoadedAt < SettingsCache)
             return window.Settings;
 
-        window.Settings = await ReadSettingsAsync(broadcasterId, ct);
+        return await RefreshSettingsAsync(window, broadcasterId, now, ct);
+    }
+
+    private async Task<RaidDefenceSettings> RefreshSettingsAsync(
+        RaidChannelWindow window,
+        Guid broadcasterId,
+        DateTime now,
+        CancellationToken ct
+    )
+    {
+        RaidDefenceSettings settings = await ReadSettingsAsync(broadcasterId, ct);
+        window.Settings = settings;
         window.SettingsLoadedAt = now;
-        return window.Settings;
+        return settings;
     }
 
     private async Task<RaidDefenceSettings> ReadSettingsAsync(
@@ -470,8 +571,12 @@ public sealed class RaidDefenceService(
                 .SpamDefensePolicies.AsNoTracking()
                 .FirstOrDefaultAsync(p => p.BroadcasterId == broadcasterId, ct)
             ?? new SpamDefensePolicy();
+        SpamDefenseSettings spam = await spamDefense.GetSettingsAsync(broadcasterId, ct);
+        bool watchOnly =
+            spam.DryRun || await SpamObservationWindow.IsActiveAsync(db, time, broadcasterId, ct);
         return new(
-            policy.RaidDefenceEnabled,
+            policy.RaidDefenceEnabled && spam.IsEnabled,
+            watchOnly,
             policy.RaidDefenceShieldAuto,
             policy.RaidDefenceBurstOpensWave,
             policy.RaidDefenceWatchMinutes,

@@ -20,15 +20,16 @@ namespace NomNomzBot.Infrastructure.Moderation.EventHandlers;
 
 /// <summary>
 /// A moderator changed a chatter's suspicious-user flag on Twitch (<c>channel.suspicious_user.update</c>):
-/// store the new flag so chat, the viewer card and the trust ladder see it, and push it to the dashboard.
+/// store the new flag so chat, the viewer card and the trust ladder see it, and push it to the dashboard. A
+/// lifted restriction also ends the silence the raid defence put on that chatter.
 /// </summary>
-public sealed class SuspiciousUserUpdatedHandler(ILowTrustStatusService statuses)
-    : IEventHandler<SuspiciousUserUpdatedEvent>
+public sealed class SuspiciousUserUpdatedHandler(
+    ILowTrustStatusService statuses,
+    IRaidDefenceService raidDefence
+) : IEventHandler<SuspiciousUserUpdatedEvent>
 {
-    public async Task HandleAsync(
-        SuspiciousUserUpdatedEvent @event,
-        CancellationToken ct = default
-    ) =>
+    public async Task HandleAsync(SuspiciousUserUpdatedEvent @event, CancellationToken ct = default)
+    {
         await statuses.ApplyAsync(
             @event.BroadcasterId,
             @event.UserId,
@@ -36,6 +37,14 @@ public sealed class SuspiciousUserUpdatedHandler(ILowTrustStatusService statuses
             banEvasionEvaluation: null,
             ct
         );
+        await raidDefence.ReleaseLiftedAsync(
+            @event.BroadcasterId,
+            @event.UserId,
+            @event.LowTrustStatus,
+            @event.ModeratorId,
+            ct
+        );
+    }
 }
 
 /// <summary>

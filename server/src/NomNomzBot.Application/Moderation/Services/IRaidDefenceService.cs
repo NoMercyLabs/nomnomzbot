@@ -18,7 +18,8 @@ namespace NomNomzBot.Application.Moderation.Services;
 /// <summary>
 /// Defends a channel against a hate raid: a wave of strangers with a shared attack pattern. The bot only
 /// restricts the marked strangers and hides them from outputs; it never bans in this flow. A person releases
-/// them with <see cref="ReleaseAllAsync"/> (the "Friendly raid: release all" button) or one by one.
+/// them with <see cref="ReleaseAllAsync"/> (the "Friendly raid: release all" button) or one by one. In a
+/// watch-only channel the bot records the wave and warns, and changes nothing in the channel.
 /// </summary>
 public interface IRaidDefenceService
 {
@@ -41,6 +42,18 @@ public interface IRaidDefenceService
         Guid broadcasterId,
         Guid waveId,
         string platformUserId,
+        string releasedBy,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// A moderator changed the flag of a stranger on Twitch. When the restriction is gone, the outputs open
+    /// for them again too. Returns how many wave rows were released.
+    /// </summary>
+    Task<int> ReleaseLiftedAsync(
+        Guid broadcasterId,
+        string platformUserId,
+        string lowTrustStatus,
         string releasedBy,
         CancellationToken ct = default
     );
