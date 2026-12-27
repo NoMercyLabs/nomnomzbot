@@ -44,7 +44,7 @@ public sealed record FirstPartyWidgetDefinition(
 }
 
 /// <summary>
-/// The 23 first-party overlay widgets shipped in-repo (widgets-overlays.md). Each declares its <c>key</c>, display
+/// The first-party overlay widgets shipped in-repo (widgets-overlays.md). Each declares its <c>key</c>, display
 /// metadata, the settings keys + defaults its Vue <c>cfg</c> honours, and the event topics it subscribes to by
 /// default. Kept as one static list so the seeder and the settings-schema provider share exactly one definition.
 /// </summary>
@@ -109,8 +109,8 @@ public static class FirstPartyWidgetCatalogue
     /// <summary>
     /// The overlays whose content really spans the screen, so their source is the whole 1920 x 1080 canvas: the
     /// emote wall floats emotes the full screen height, the stage runs text and confetti edge to edge, the drop
-    /// game drops parachutes down the screen onto a ground that spans its width, and the raid recap is a full
-    /// scene whose type sizes follow the 1920 x 1080 frame. Every other drawing widget declares a smaller size.
+    /// game drops parachutes down the screen onto a ground that spans its width, and the raid recap and the
+    /// starting, break and ending scenes are full scenes whose type sizes follow the 1920 x 1080 frame. Every other drawing widget declares a smaller size.
     /// </summary>
     private static readonly ObsBrowserSource FullCanvas = new(1920, 1080, false, false);
 
@@ -481,6 +481,42 @@ public static class FirstPartyWidgetCatalogue
             Name: "Lucky Feather",
             Description: "Shows who holds the Lucky Feather and announces every steal.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("lucky_feather"),
+            DefaultEventSubscriptions: []
+        ),
+        new(
+            Key: "scene_starting",
+            // Full screen: a whole scene that fills the canvas behind its card.
+            ObsSetup: FullCanvas,
+            Name: "Starting Soon",
+            Description: "A full-screen start scene with a countdown.",
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("scene_starting"),
+            DefaultEventSubscriptions: []
+        ),
+        new(
+            Key: "scene_brb",
+            // Full screen: a whole scene that fills the canvas behind its card.
+            ObsSetup: FullCanvas,
+            Name: "Be Right Back",
+            Description: "A full-screen scene for your breaks.",
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("scene_brb"),
+            DefaultEventSubscriptions: []
+        ),
+        new(
+            Key: "scene_ending",
+            // Full screen: a whole scene that fills the canvas behind its card.
+            ObsSetup: FullCanvas,
+            Name: "Stream Ending",
+            Description: "A full-screen scene to thank your viewers at the end.",
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("scene_ending"),
+            DefaultEventSubscriptions: []
+        ),
+        new(
+            Key: "camera_frame",
+            // A 480 x 270 opening, and on each side a 12 px band, a 5 px border and room for the shadow.
+            ObsSetup: Overlay(552, 342),
+            Name: "Camera Frame",
+            Description: "A frame around your camera, with your name on it.",
+            DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("camera_frame"),
             DefaultEventSubscriptions: []
         ),
     ];

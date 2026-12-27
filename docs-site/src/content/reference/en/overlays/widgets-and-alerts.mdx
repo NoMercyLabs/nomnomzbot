@@ -352,6 +352,38 @@ When you set both, the target time wins.
 | **Label** | The text with the time. | "Starting soon" |
 | **On-complete text** | The text at the end. Leave it blank to show "00:00". | Blank |
 
+### Starting Soon, Be Right Back and Stream Ending
+
+Three full-screen scenes for before, during and after your stream.
+Put each one in its own OBS scene.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Big line** | The main text. | "Starting soon", "Be right back" or "Thanks for watching" |
+| **Small line** | The text under it. Leave it empty to hide it. | A short line for each scene |
+| **Fill the background** | Turn it off to show your own video or picture from OBS behind the card. | On |
+
+**Starting Soon** also has a countdown:
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Start time** | The time you go live on the computer that runs OBS, such as `20:00`. It wins over the minutes. | Empty |
+| **Minutes to count down** | How long it counts, up to 600. It starts again each time the scene goes on screen. 0 shows no countdown. | 5 |
+| **Text when the time is up** | The text that takes the place of the clock. | "Any moment now" |
+
+**Stream Ending** also has **Where to find you**, for a link or a name such as `discord.gg/yourname`.
+
+### Camera Frame
+
+A frame to lay over your camera.
+The middle is empty, so put this source above your camera in the OBS source list.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Camera width (px)**, **Camera height (px)** | The size of the open middle. Use the size your camera has in OBS. | 480 and 270 |
+| **Name on the frame** | The text at the bottom of the frame. | Empty |
+| **Corners** | **Like the theme**, **Square**, **Round** or **Circle**. For a circle, also give the camera in OBS a round mask. | **Like the theme** |
+
 ### Drop Game
 
 Shows the game where chatters type `!drop` and try to land on the target.

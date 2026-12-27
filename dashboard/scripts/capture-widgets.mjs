@@ -229,6 +229,28 @@ const THEMES = ['ink', 'print', 'classic'];
 const themed = ['now_playing', 'sr_queue', 'tts_caption', 'chat_box', 'lucky_feather', 'redemption_alert', 'top_cheerers', 'recent_followers', 'socials', 'event_ticker', 'alerts', 'goal_bar', 'countdown_timer', 'poll_prediction'];
 // Widgets with text that the home page shows no picture of; only the contrast check plays them.
 const checkOnly = {
+  scene_starting: {
+    file: 'scene_starting.vue',
+    events: [],
+    stillAfter: 1000,
+  },
+  scene_brb: {
+    file: 'scene_brb.vue',
+    events: [],
+    stillAfter: 1000,
+  },
+  scene_ending: {
+    file: 'scene_ending.vue',
+    settings: { where: 'discord.gg/crumbs' },
+    events: [],
+    stillAfter: 1000,
+  },
+  camera_frame: {
+    file: 'camera_frame.vue',
+    settings: { label: 'crumb_tv' },
+    events: [],
+    stillAfter: 1000,
+  },
   labels: {
     file: 'labels.vue',
     events: [['follow', { displayName: 'pixel_moth' }, 0]],

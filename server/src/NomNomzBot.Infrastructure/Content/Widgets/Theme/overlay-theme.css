@@ -542,6 +542,62 @@ html:has(.nnz-widget, .nnz-page) {
   --nnz-tx: calc(-50% + (var(--nnz-ml) - var(--nnz-mr)) / 2);
 }
 
+/* ── Scene: a full-screen page with one card in the middle ──────────────── */
+
+.nnz-scene {
+  /* The dots take the one main color of the look. */
+  --nnz-scene-dot: var(--nnz-accent);
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 4rem;
+}
+[data-nnz-theme='print'] .nnz-scene {
+  --nnz-scene-dot: var(--nnz-surface);
+}
+.nnz-scene.is-filled {
+  background: #121212;
+}
+.nnz-scene.is-filled::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(var(--nnz-scene-dot) 34%, transparent 36%) 0 0 / 1.5rem 1.5rem;
+  opacity: 0.4;
+  -webkit-mask: linear-gradient(160deg, transparent 50%, #000 120%);
+  mask: linear-gradient(160deg, transparent 50%, #000 120%);
+}
+.nnz-scene-card {
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+  min-width: min(44rem, 100%);
+  max-width: min(96rem, 100%);
+  padding: 3.5rem 4.5rem;
+  text-align: center;
+}
+/* A scene text wraps, also inside a long word, so it never runs out of the card. */
+.nnz-scene-line,
+.nnz-scene-note {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.nnz-scene-line {
+  font-size: 6.5rem;
+}
+.nnz-scene-line[data-long] {
+  font-size: 3rem;
+  line-height: 1.2;
+}
+.nnz-scene-note {
+  font-size: 2.25rem;
+}
+
 /* ── Motion: every widget enters and leaves the same way ────────────────── */
 
 .nnz-enter {

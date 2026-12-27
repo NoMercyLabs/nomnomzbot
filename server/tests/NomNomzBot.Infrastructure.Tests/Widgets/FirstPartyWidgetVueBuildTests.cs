@@ -71,6 +71,10 @@ public sealed class FirstPartyWidgetVueBuildTests : IClassFixture<VueSfcCompiler
     [InlineData("custom_data")]
     [InlineData("raid_recap")]
     [InlineData("shoutout_clip")]
+    [InlineData("scene_starting")]
+    [InlineData("scene_brb")]
+    [InlineData("scene_ending")]
+    [InlineData("camera_frame")]
     public async Task First_party_sfc_compiles_and_bundles_to_a_vue_iife(string key)
     {
         string sfc = LoadAsset(key);
