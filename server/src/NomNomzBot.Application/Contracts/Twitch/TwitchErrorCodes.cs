@@ -32,4 +32,7 @@ public static class TwitchErrorCodes
 
     /// <summary>A chat message Twitch accepted but AutoMod holds for review (Send Chat Message drop_reason).</summary>
     public const string AutoModHeld = "automod_held";
+
+    /// <summary>Our own text filter refused the text before Twitch saw it.</summary>
+    public const string TextFlagged = "TEXT_FLAGGED";
 }

@@ -16,7 +16,6 @@ using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Raids;
@@ -44,10 +43,9 @@ public sealed class LiveOpsScheduleICalendarTests
             Substitute.For<ITwitchAdsApi>(),
             Substitute.For<ITwitchClipsApi>(),
             schedule,
-            Substitute.For<ITwitchStreamsApi>(),
+            Substitute.For<ILiveOpsService>(),
             Substitute.For<IChannelService>(),
-            Substitute.For<IRaidScoringRulesStore>(),
-            Substitute.For<ITtsProfanityCensor>()
+            Substitute.For<IRaidScoringRulesStore>()
         );
         return (controller, schedule);
     }

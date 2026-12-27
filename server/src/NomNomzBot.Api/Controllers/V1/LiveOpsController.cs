@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
@@ -36,10 +35,9 @@ public class LiveOpsController : BaseController
     private readonly ITwitchAdsApi _ads;
     private readonly ITwitchClipsApi _clips;
     private readonly ITwitchScheduleApi _schedule;
-    private readonly ITwitchStreamsApi _streams;
+    private readonly ILiveOpsService _liveOps;
     private readonly IChannelService _channels;
     private readonly IRaidScoringRulesStore _raidRules;
-    private readonly ITtsProfanityCensor _censor;
 
     public LiveOpsController(
         ITwitchPollsApi polls,
@@ -48,10 +46,9 @@ public class LiveOpsController : BaseController
         ITwitchAdsApi ads,
         ITwitchClipsApi clips,
         ITwitchScheduleApi schedule,
-        ITwitchStreamsApi streams,
+        ILiveOpsService liveOps,
         IChannelService channels,
-        IRaidScoringRulesStore raidRules,
-        ITtsProfanityCensor censor
+        IRaidScoringRulesStore raidRules
     )
     {
         _polls = polls;
@@ -60,27 +57,13 @@ public class LiveOpsController : BaseController
         _ads = ads;
         _clips = clips;
         _schedule = schedule;
-        _streams = streams;
+        _liveOps = liveOps;
         _channels = channels;
         _raidRules = raidRules;
-        _censor = censor;
     }
-
-    private const string FlaggedTextMessage =
-        "The title or an option contains a word the text filter blocks. Change the wording and try again.";
 
     private const string FlaggedSegmentTitleMessage =
         "The segment title contains a word the text filter blocks. Change the wording and try again.";
-
-    private const string FlaggedMarkerDescriptionMessage =
-        "The marker description contains a word the text filter blocks. Change the wording and try again.";
-
-    /// <summary>
-    /// The outbound text gate for text typed into a poll, prediction, schedule segment or marker: true when the light profanity
-    /// filter flags any of the texts, so the caller refuses it before Twitch sees it.
-    /// </summary>
-    private bool IsFlagged(IEnumerable<string?> texts) =>
-        texts.Any(t => !string.IsNullOrWhiteSpace(t) && _censor.Censor(t).WasCensored);
 
     // ─── Polls ────────────────────────────────────────────────────────────────
 
@@ -131,9 +114,6 @@ public class LiveOpsController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        if (IsFlagged([dto.Title, .. dto.Choices]))
-            return BadRequestResponse(FlaggedTextMessage, "TEXT_FLAGGED");
-
         List<CreatePollChoiceRequest> choices =
         [
             .. dto.Choices.Select(c => new CreatePollChoiceRequest(c)),
@@ -151,7 +131,7 @@ public class LiveOpsController : BaseController
             }
         );
 
-        Result<TwitchPoll> result = await _polls.CreatePollAsync(broadcasterId, request, ct);
+        Result<TwitchPoll> result = await _liveOps.CreatePollAsync(broadcasterId, request, ct);
         return result.IsFailure switch
         {
             true => TwitchResultResponse(result),
@@ -238,9 +218,6 @@ public class LiveOpsController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        if (IsFlagged([dto.Title, .. dto.Outcomes]))
-            return BadRequestResponse(FlaggedTextMessage, "TEXT_FLAGGED");
-
         List<CreatePredictionOutcome> outcomes =
         [
             .. dto.Outcomes.Select(o => new CreatePredictionOutcome(o)),
@@ -248,7 +225,7 @@ public class LiveOpsController : BaseController
 
         CreatePredictionRequest request = new(dto.Title, outcomes, dto.PredictionWindowSeconds);
 
-        Result<TwitchPrediction> result = await _predictions.CreatePredictionAsync(
+        Result<TwitchPrediction> result = await _liveOps.CreatePredictionAsync(
             broadcasterId,
             request,
             ct
@@ -544,8 +521,9 @@ public class LiveOpsController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        if (IsFlagged([request.Title]))
-            return BadRequestResponse(FlaggedSegmentTitleMessage, "TEXT_FLAGGED");
+        Result titleCheck = _liveOps.CheckText([request.Title], FlaggedSegmentTitleMessage);
+        if (titleCheck.IsFailure)
+            return TwitchResultResponse(titleCheck);
 
         if (!ScheduleTimezone.IsValid(request.Timezone))
             return InvalidTimezoneResponse();
@@ -584,8 +562,9 @@ public class LiveOpsController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        if (IsFlagged([request.Title]))
-            return BadRequestResponse(FlaggedSegmentTitleMessage, "TEXT_FLAGGED");
+        Result titleCheck = _liveOps.CheckText([request.Title], FlaggedSegmentTitleMessage);
+        if (titleCheck.IsFailure)
+            return TwitchResultResponse(titleCheck);
 
         if (request.Timezone is not null && !ScheduleTimezone.IsValid(request.Timezone))
             return InvalidTimezoneResponse();
@@ -687,10 +666,7 @@ public class LiveOpsController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        if (IsFlagged([dto.Description]))
-            return BadRequestResponse(FlaggedMarkerDescriptionMessage, "TEXT_FLAGGED");
-
-        Result<TwitchStreamMarker> result = await _streams.CreateStreamMarkerAsync(
+        Result<TwitchStreamMarker> result = await _liveOps.CreateMarkerAsync(
             broadcasterId,
             dto.Description,
             ct
