@@ -21,14 +21,15 @@ namespace NomNomzBot.Application.Moderation.Services;
 /// ends. <c>!disallow massban</c> stops them. Opt-in only (owner 2026-10-06): besides the moderator's own and the
 /// attacked channels, a channel takes part only when its owner turned <c>Channel.AcceptsModeratorMassBans</c> on,
 /// or when the moderator recorded the streamer's permission (<see cref="OptInChannelAsync"/>) — the way in for a
-/// channel that never joined the bot. A channel the moderator excludes gets no batch either.
+/// channel that never joined the bot. Once the streamer signed up, only their own switch counts. A channel the
+/// moderator excludes gets no batch either.
 /// </summary>
 public interface IMassBanConsentService
 {
     /// <summary>
     /// Records, on the streamer's word, that <paramref name="broadcasterLogin"/> takes part in this moderator's mass
-    /// bans. Fails when the moderator does not moderate that channel on Twitch, or when the note is empty.
-    /// Recording twice updates the note.
+    /// bans. Fails when the moderator does not moderate that channel on Twitch, when its streamer signed up here
+    /// (then only the streamer's own switch counts), or when the note is empty. Recording twice updates the note.
     /// </summary>
     Task<Result<ModeratorMassBanOptInRecord>> OptInChannelAsync(
         Guid operatorUserId,

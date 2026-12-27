@@ -16,6 +16,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
+import type { MassBanChannel } from '@/api/massBanOptIn';
 import type { ChatSettings } from '@/api/modTools';
 import globalEn from '@/i18n/locales/en.json';
 
@@ -72,7 +73,30 @@ let everywhere = false;
 let lockdown: unknown[] = [];
 let protection: unknown[] = [];
 
+const massBanChannel = (broadcasterLogin: string, extra: Partial<MassBanChannel>) => ({
+  broadcasterId: `id-${broadcasterLogin}`,
+  broadcasterLogin,
+  status: 'banning',
+  isOwnChannel: false,
+  isAttacked: false,
+  isLive: false,
+  usesBot: true,
+  ...extra,
+});
+
+// As the bot sends them: `optIn` is left out for a channel nobody switched on.
+const massBanChannels = [
+  massBanChannel('zoe', { optIn: 'owner' }),
+  massBanChannel('never_asked', { status: 'not_opted_in' }),
+  massBanChannel('no_bot', { status: 'not_opted_in', usesBot: false }),
+  massBanChannel('live_one', { status: 'awaiting_approval', optIn: 'owner', isLive: true }),
+  massBanChannel('mine', { optIn: 'own', isOwnChannel: true }),
+];
+
 function answerFor(path: string): unknown {
+  if (path.includes('mass-ban/channels'))
+    return massBanChannels;
+
   if (path.includes('users/me/own-name-spam-removal'))
     return { enabled: everywhere };
 
@@ -307,6 +331,36 @@ describe('Mod tools', () => {
 
     expect(withMassBan.wrapper.findAll('button').some((button) => button.text().includes('Mass ban'))).toBe(true);
     withMassBan.wrapper.unmount();
+  });
+
+  it('marks each channel a mass ban reaches or skips, and offers a moderator no switch for them', async () => {
+    const { wrapper } = setup();
+
+    await flushPromises();
+    const trigger = wrapper.find('[data-mass-ban-channels-trigger]');
+
+    expect(trigger.text()).toContain('3 of 5');
+
+    await trigger.trigger('click');
+    await flushPromises();
+
+    const rows = wrapper.findAll('[data-mass-ban-channel]');
+    const marks = rows.map((row) => [
+      row.attributes('data-mass-ban-channel'),
+      row.attributes('data-mark'),
+    ]);
+
+    expect(marks).toEqual([
+      ['mine', 'own'],
+      ['live_one', 'asksFirst'],
+      ['zoe', 'on'],
+      ['never_asked', 'off'],
+      ['no_bot', 'notHere'],
+    ]);
+
+    expect(rows.some((row) => row.find('button').exists())).toBe(false);
+
+    wrapper.unmount();
   });
 
   it('hides the spam switch where the bot is installed or the reader holds no role', async () => {

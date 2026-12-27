@@ -83,7 +83,7 @@ While your channel is live, a mass ban from another channel is held, and the bot
 While you are offline, it starts at once, and the bot says in your chat who started it.
 It also starts at once when a [lockdown](/reference/moderation/spam-defense#raid-lockdown) is on in your channel, even while you are live.
 
-Turning **Accept** off does not stop a mass ban that is already held; decline that one in chat.
+Turning **Accept** off also stops every mass ban that is still held for your channel.
 Accounts already restricted stay restricted until a moderator lifts it, for example with [**Clear flag**](/reference/community/people#ask-twitch-to-watch-someone) on the person's page.
 
 ### Approve or decline a held mass ban
@@ -100,9 +100,8 @@ Both commands are listed in [Built-in commands](/reference/commands/built-in-com
 
 ### When a moderator adds your channel
 
-A mass ban can reach your channel while **Accept** is off.
-That happens when one of your Twitch moderators added your channel to their own mass ban list, with a note of where your permission came from.
-Ask that moderator to take your channel off the list if you did not agree to it.
+A moderator can add a channel that never used NomNomzBot to their own mass ban list, with a note of where the streamer's permission came from.
+Once you use the bot, only your own **Accept** switch counts: while it is off, no mass ban reaches your channel, whatever a moderator noted before.
 
 ## Troubleshooting
 

@@ -770,6 +770,22 @@
         "raids": "Raidaccounts",
         "raidCount": "{count} vijandige raidaccounts beoordeeld en nog niet verbannen.",
         "massBan": "Massaal verbannen...",
+        "massBanChannels": {
+          "title": "Kanalen die het bereikt",
+          "summary": "{on} van {total}",
+          "hint": "Een streamer die de bot gebruikt, zet dit zelf aan voor het eigen kanaal, op de pagina Federatie bij Instellingen. Jij kunt het niet voor een ander aanzetten.",
+          "loading": "De kanalen die een massaban bereikt, worden geladen...",
+          "loadFailed": "De kanalen die een massaban bereikt, konden niet worden geladen.",
+          "mark": {
+            "own": "Jouw kanaal",
+            "on": "Aan",
+            "onTheirWord": "Aan, jij noteerde hun ja",
+            "asksFirst": "Aan, live: vraagt eerst de chat",
+            "waits": "Aan, live: wacht op einde stream",
+            "off": "Uit",
+            "notHere": "Uit, bot niet in gebruik"
+          }
+        },
         "cleanup": "Opruimen",
         "clearHint": "Verwijdert alle berichten in de chat van {name} voor iedereen.",
         "clear": "Chat wissen",

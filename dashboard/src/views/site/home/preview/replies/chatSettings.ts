@@ -102,9 +102,43 @@ const chatIdentity = {
   ],
 } as const;
 
+// The own channel, one whose streamer switched mass bans on, and one that is off.
+const massBanChannels = [
+  {
+    broadcasterId: 'sample-twitch-own',
+    broadcasterLogin: sampleChannel.handle,
+    status: 'banning',
+    optIn: 'own',
+    isOwnChannel: true,
+    isAttacked: false,
+    isLive: true,
+    usesBot: true,
+  },
+  {
+    broadcasterId: 'sample-twitch-daisy',
+    broadcasterLogin: 'daisy_plays',
+    status: 'banning',
+    optIn: 'owner',
+    isOwnChannel: false,
+    isAttacked: false,
+    isLive: false,
+    usesBot: true,
+  },
+  {
+    broadcasterId: 'sample-twitch-nite',
+    broadcasterLogin: 'nite_owl22',
+    status: 'not_opted_in',
+    isOwnChannel: false,
+    isAttacked: false,
+    isLive: false,
+    usesBot: true,
+  },
+] as const;
+
 export const chatSettingReplies: FakeReply[] = [
   get(`${channelPath}/chat/settings`, one(chatModes)),
   get(`${channelPath}/moderation/raid-assessments`, list(raidAssessments)),
+  get(`${channelPath}/moderation/actions/mass-ban/channels`, list(massBanChannels)),
   get(
     `${channelPath}/moderation/spam-defense/own-name-removal`,
     one({

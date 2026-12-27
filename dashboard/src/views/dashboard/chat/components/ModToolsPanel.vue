@@ -29,6 +29,7 @@ import { useOwnNameSpamEverywhere } from '@/api/ownNameSpamEverywhere';
 import { useShieldMode } from '@/api/shield';
 import { channelIdWhen } from '@/composables/useCan';
 import LockdownSection from './LockdownSection.vue';
+import MassBanChannelsSection from './MassBanChannelsSection.vue';
 import ProtectionStatusSection from './ProtectionStatusSection.vue';
 import SpamEverywhereSwitch from '@/components/spam/SpamEverywhereSwitch.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
@@ -380,6 +381,8 @@ async function confirm(): Promise<void> {
         <p v-else class="text-sm text-muted-foreground">
           {{ $t('dashboard.chat.modTools.raidCount', { count: targets.length }) }}
         </p>
+        <!-- What the button reaches, read before it is pressed; the bot answers it to who may ban here. -->
+        <MassBanChannelsSection v-if="canMassBan && canBan" :channel-id="channelId" />
         <Button
           v-if="canMassBan"
           variant="destructive"

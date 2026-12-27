@@ -55,6 +55,39 @@ export function useMassBanOptIn(
   return channelQuery(channelId, massBanOptInKey, readOptIn);
 }
 
+// One channel the signed-in moderator moderates, and whether their mass ban reaches it. `optIn` names who let it in;
+// the bot leaves it out for a channel that is off.
+export type MassBanChannel = components['schemas']['MassBanChannelPreview'];
+
+// Another streamer's switch and stream send no event to this page, so the marks refresh on a timer.
+const marksRefreshMs = 60_000;
+
+export const massBanChannelsKey = (channelId: string | null): KeyParts => [
+  'channels',
+  channelId,
+  'mass-ban-channels',
+];
+
+async function readChannels(channelId: string): Promise<MassBanChannel[]> {
+  const { data, error, response } = await client.GET(
+    '/api/v{version}/channels/{channelId}/moderation/actions/mass-ban/channels',
+    { params: { path: { version, channelId } } },
+  );
+
+  const channels = data?.data;
+
+  if (error !== undefined || channels === undefined || channels === null)
+    throw failed('mass ban channels', response.status, error);
+
+  return channels;
+}
+
+export function useMassBanChannels(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<MassBanChannel[], Error> {
+  return channelQuery(channelId, massBanChannelsKey, readChannels, marksRefreshMs);
+}
+
 // Only the broadcaster may change it. The bot answers 204, so the refetch is the source of the saved value.
 export function useSaveMassBanOptIn(
   channelId: MaybeRefOrGetter<string | null>,
