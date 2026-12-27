@@ -54,7 +54,9 @@ function submit(): void {
       draft.value = '';
     },
     onError: (error: Error) =>
-      toast.error(t('dashboard.settings.blockedTerms.addError', { reason: describeError(error, t) })),
+      toast.error(t('dashboard.settings.blockedTerms.addError', {
+        reason: describeError(error, t),
+      })),
   });
 }
 
