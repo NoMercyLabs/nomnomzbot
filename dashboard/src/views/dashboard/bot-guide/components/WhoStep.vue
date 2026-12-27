@@ -22,13 +22,14 @@ import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Spinner } from '@/components/ui/spinner';
-import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import ChatIdentityPreview from '@/views/dashboard/chat/components/ChatIdentityPreview.vue';
 import WizardActions from '@/views/site/components/WizardActions.vue';
 
 import { botVoices, type BotVoice } from '../botVoice';
+import { useGuideChannel } from '../useGuideChannel';
 
 const words = 'dashboard.botGuide.who';
+const kickWords = 'dashboard.botGuide.kick.who';
 
 const props = defineProps<{
   setup: BotSetup;
@@ -40,10 +41,26 @@ const pick = defineModel<BotVoice | undefined>('pick', { required: true });
 defineEmits<{ next: [] }>();
 
 const { t } = useI18n();
-const { current } = useCurrentChannel();
+const { platform, channel } = useGuideChannel();
+const onKick = computed(() => platform.value === 'kick');
 
 const selected = computed<BotVoice | undefined>(() => pick.value ?? props.stored);
-const sharedName = computed(() => props.setup.sharedBot?.login ?? '');
+// On Kick our bot writes through Kick itself, so it has no account of its own to name or to lose.
+const sharedName = computed(() =>
+  onKick.value
+    ? t(`${words}.shared.fallback`)
+    : props.setup.sharedBot?.login ?? '');
+const sharedAway = computed(() => !onKick.value && !props.setup.sharedBot);
+const title = computed(() =>
+  onKick.value
+    ? t(`${kickWords}.title`)
+    : t(`${words}.title`));
+
+function described(voice: BotVoice): string {
+  return onKick.value
+    ? t(`${kickWords}.${voice}`)
+    : t(`${words}.${voice}.description`);
+}
 const ownBot = computed(() =>
   props.stored === 'own'
     ? props.setup.speakingBot
@@ -55,7 +72,7 @@ const choices = computed(() => [
   {
     value: 'own',
     title: t(`${words}.own.title`),
-    description: t(`${words}.own.description`),
+    description: described('own'),
     name: ownBot.value?.login ?? t(`${words}.own.sampleName`),
     picture: ownBot.value?.pictureUrl,
     color: null,
@@ -67,22 +84,22 @@ const choices = computed(() => [
   {
     value: 'shared',
     title: t(`${words}.shared.title`, { name: sharedName.value || t(`${words}.shared.fallback`) }),
-    description: t(`${words}.shared.description`),
+    description: described('shared'),
     name: sharedName.value,
     picture: props.setup.sharedBot?.pictureUrl,
     color: null,
     line: t(`${words}.botLine`),
-    refusal: props.setup.sharedBot
-      ? undefined
-      : t(`${words}.shared.away`),
+    refusal: sharedAway.value
+      ? t(`${words}.shared.away`)
+      : undefined,
   },
   {
     value: 'streamer',
     title: t(`${words}.streamer.title`),
-    description: t(`${words}.streamer.description`),
-    name: streamer.value?.login ?? current.value?.displayName ?? '',
-    picture: streamer.value?.pictureUrl ?? current.value?.profileImageUrl,
-    color: current.value?.chatColor,
+    description: described('streamer'),
+    name: streamer.value?.login ?? channel.value?.displayName ?? '',
+    picture: streamer.value?.pictureUrl ?? channel.value?.profileImageUrl,
+    color: channel.value?.chatColor,
     line: t(`${words}.streamer.line`),
     refusal: undefined,
   },
@@ -100,13 +117,13 @@ function choose(value: AcceptableValue): void {
   <PanelCard
     pad
     tier="lead"
-    :title="$t('dashboard.botGuide.who.title')"
+    :title="title"
     :description="$t('dashboard.botGuide.who.description')"
   >
     <RadioGroup
       class="gap-0"
       :model-value="selected"
-      :aria-label="$t('dashboard.botGuide.who.title')"
+      :aria-label="title"
       @update:model-value="choose"
     >
       <RowGroup>
@@ -151,7 +168,7 @@ function choose(value: AcceptableValue): void {
             </Button>
           </div>
           <!-- Right under the pick, so nobody reaches Next on a phone without seeing it. -->
-          <div v-else-if="choice.value === 'shared' && selected === 'shared'" class="p-3">
+          <div v-else-if="choice.value === 'shared' && selected === 'shared' && !onKick" class="p-3">
             <InlineNotice
               tone="info"
               role="status"

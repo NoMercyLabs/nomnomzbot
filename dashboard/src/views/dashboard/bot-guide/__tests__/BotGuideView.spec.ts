@@ -33,7 +33,10 @@ type Sent = {
   method: string;
   path: string;
   body: unknown;
+  channel?: string;
+  provider?: string;
 };
+type SignInWindow = { settled: (outcome: { error: string | null }) => void };
 
 const base = {
   choice: null as string | null,
@@ -70,13 +73,16 @@ const server = vi.hoisted(() => ({
   refuse: {} as Record<string, number>,
   sent: [] as unknown[],
   onSent: undefined as ((path: string) => void) | undefined,
+  kick: null as unknown,
+  openOn: 'twitch' as 'twitch' | 'kick',
+  windows: [] as unknown[],
 }));
 
 const ok = (data: unknown): Answer => ({ data: { data }, response: { ok: true, status: 200 } });
 
-function read(path: string): Answer {
+function read(path: string, channel?: string): Answer {
   if (path.endsWith('/bot/setup'))
-    return ok(server.setup);
+    return ok(channel === 'k1' ? server.kick : server.setup);
 
   if (path.endsWith('/missing-scopes'))
     return ok({ connectionStatus: 'connected', scopes: server.scopes });
@@ -93,11 +99,13 @@ function read(path: string): Answer {
     : ok(null);
 }
 
-function write(method: string, path: string, body: unknown): Answer {
+function write(method: string, path: string, init?: Init): Answer {
   server.sent.push({
     method,
     path,
-    body,
+    body: init?.body,
+    channel: init?.params?.path.channelId,
+    provider: init?.params?.path.provider,
   });
 
   const refusal = Object.keys(server.refuse).find((end) => path.endsWith(end));
@@ -113,6 +121,9 @@ function write(method: string, path: string, body: unknown): Answer {
   if (path.endsWith('/device/poll'))
     return ok(server.poll);
 
+  if (path.endsWith('/connect'))
+    return ok({ authorizeUrl: 'https://kick.test/authorize' });
+
   return ok({
     deviceCode: 'd1',
     userCode: 'ABCD',
@@ -122,27 +133,48 @@ function write(method: string, path: string, body: unknown): Answer {
   });
 }
 
-type Init = { body?: unknown };
+type Init = {
+  body?: unknown;
+  params?: { path: { channelId?: string; provider?: string } };
+};
 
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
-    GET: async (path: string) => read(path),
-    PUT: async (path: string, init?: Init) => write('PUT', path, init?.body),
-    POST: async (path: string, init?: Init) => write('POST', path, init?.body),
+    GET: async (path: string, init?: Init) => read(path, init?.params?.path.channelId),
+    PUT: async (path: string, init?: Init) => write('PUT', path, init),
+    POST: async (path: string, init?: Init) => write('POST', path, init),
+  },
+}));
+
+vi.mock('@/lib/oauthPopup', () => ({
+  openOAuthPopup: (url: string, settled: unknown) => {
+    server.windows.push({ url, settled });
+
+    return true;
   },
 }));
 
 vi.mock('@/composables/useCurrentChannel', () => ({
-  useCurrentChannel: () => ({
-    channelId: ref('c1'),
-    current: ref({
+  useCurrentChannel: () => {
+    const rows = ['twitch', 'kick'].map((provider) => ({
       kind: 'own',
+      provider,
+      channelId: provider === 'kick'
+        ? 'k1'
+        : 'c1',
       displayName: 'Streamer',
       profileImageUrl: null,
       chatColor: '#ff0000',
-    }),
-  }),
+    }));
+    const open = rows.find((row) => row.provider === server.openOn)!;
+
+    return {
+      channels: ref(rows),
+      channelId: ref(open.channelId),
+      current: ref(open),
+    };
+  },
 }));
 
 vi.mock('@/api/access', () => ({
@@ -157,7 +189,7 @@ async function settle(): Promise<void> {
   await flushPromises();
 }
 
-async function open(setup: Partial<typeof base> = {}): Promise<Router> {
+async function open(setup: Partial<typeof base> = {}, path = '/guide'): Promise<Router> {
   server.setup = { ...base, ...setup };
   const names = ['dashboard-home', 'dashboard-settings-billing', 'dashboard-settings-white-label-bot'];
   const others = names.map((name) => ({
@@ -177,7 +209,7 @@ async function open(setup: Partial<typeof base> = {}): Promise<Router> {
     ],
   });
 
-  await router.push('/guide');
+  await router.push(path);
 
   mounted = mount(RouterView, {
     attachTo: document.body,
@@ -217,6 +249,9 @@ beforeEach(() => {
   server.refuse = {};
   server.sent = [];
   server.onSent = undefined;
+  server.openOn = 'twitch';
+  server.kick = null;
+  server.windows = [];
 });
 
 afterEach(() => {
@@ -489,5 +524,138 @@ describe('Bot guide: around the steps', () => {
 
     expect(step()).toBe('who');
     expect(at('[data-choice="shared"] [role="radio"]')?.getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+const kickSetup = {
+  ...base,
+  sharedBot: undefined,
+  ownAccount: {
+    twitchUserId: '50',
+    login: 'kickstreamer',
+    pictureUrl: null,
+  },
+};
+const kickBot = {
+  twitchUserId: '51',
+  login: 'kick_helper',
+  pictureUrl: null,
+};
+
+async function openKick(
+  setup: Partial<typeof base> = {},
+  openOn: 'twitch' | 'kick' = 'kick',
+): Promise<void> {
+  server.openOn = openOn;
+  server.kick = { ...kickSetup, ...setup };
+  await open(
+    {},
+    openOn === 'twitch'
+      ? '/guide?on=kick'
+      : '/guide',
+  );
+}
+
+// The sign-in window closed with a yes, and the setup now holds what Kick gave.
+async function closeWindow(setup: Partial<typeof base>): Promise<void> {
+  server.kick = { ...kickSetup, ...setup };
+  (server.windows as SignInWindow[]).at(-1)!.settled({ error: null });
+  await settle();
+}
+
+describe('Bot guide: who speaks on Kick', () => {
+  it('offers the same three choices, each with what viewers see and what it needs', async () => {
+    await openKick();
+
+    expect(at('[data-choice="own"]')?.textContent).toContain('You need a second Kick account');
+    expect(at('[data-choice="shared"]')?.textContent).toContain('Viewers see the name of our bot');
+    expect(at('[data-choice="shared"] [data-test="name"]')?.textContent).toBe('NomNomz');
+    expect(at('[data-choice="streamer"]')?.textContent).toContain('under your own name');
+    expect(at<HTMLButtonElement>('[data-choice="shared"] [role="radio"]')?.disabled).toBe(false);
+
+    await pick('shared');
+
+    expect(at('[data-slot="shared-consequences"]')).toBeNull();
+  });
+
+  it('stores the pick on the Kick channel from the Twitch channel, with no moderator', async () => {
+    server.onSent = (path) => {
+      if (path.endsWith('/bot/choice')) server.kick = { ...kickSetup, choice: 'shared' };
+    };
+
+    await openKick({}, 'twitch');
+    await pick('shared');
+    await press('guide-next');
+
+    expect(sent('/bot/choice')[0]?.channel).toBe('k1');
+    expect(text()).toContain('NomNomz speaks in your Kick chat');
+    expect(at('[data-slot="bot-moderator"]')).toBeNull();
+    expect(text()).not.toContain('/mod');
+  });
+
+  it('signs the own bot in with Kick and goes straight to the result', async () => {
+    await openKick();
+    await pick('own');
+    await press('guide-next');
+
+    expect(at('[data-action="guide-signup"]')?.getAttribute('href')).toBe('https://kick.com');
+    expect(text()).toContain('Sign out on kick.com first');
+
+    await press('guide-sign-in-bot');
+
+    expect(sent('/connect')[0]?.provider).toBe('kick_bot');
+    expect(sent('/connect')[0]?.body).toMatchObject({ scopeSetKey: 'kick_bot.chat' });
+
+    await closeWindow({ choice: 'own', speakingBot: kickBot });
+
+    expect(step()).toBe('finish');
+    expect(text()).toContain('kick_helper speaks in your Kick chat');
+    expect(at('[data-action="guide-say-hi"]')).not.toBeNull();
+    expect(at('[data-slot="bot-moderator"]')).toBeNull();
+  });
+
+  it('stays and says so when the sign-in gave the streamer their own account', async () => {
+    await openKick();
+    await pick('own');
+    await press('guide-next');
+    await press('guide-sign-in-bot');
+    await closeWindow({ choice: 'own', speakingBot: kickSetup.ownAccount });
+
+    expect(step()).toBe('connect');
+    expect(at('[data-slot="kick-own-account"]')?.textContent).toContain('your own account');
+  });
+
+  it('asks to connect Kick again before any step while the sign-in may not write', async () => {
+    await openKick({ ownAccountCanChat: false });
+
+    expect(step()).toBeUndefined();
+    expect(at('[data-action="guide-sign-in-again"]')?.textContent).toContain('Connect Kick again');
+
+    await press('guide-sign-in-again');
+
+    expect(sent('/connect')[0]?.provider).toBe('kick');
+    expect(sent('/connect')[0]?.body).toMatchObject({ scopeSetKey: 'kick.chat' });
+  });
+
+  it('shows no away row for our bot on Kick, only the sign-in that is missing', async () => {
+    await openKick({ choice: 'shared', ownAccountCanChat: false });
+
+    expect(at('[data-slot="bot-away"]')).toBeNull();
+    expect(at('[data-slot="streamer-sign-in"]')?.textContent).toContain('Kick');
+  });
+
+  it('says that the own Kick bot is signed out before another voice counts', async () => {
+    await openKick({ choice: 'own', speakingBot: kickBot });
+    await press('guide-again');
+    await pick('shared');
+    await press('guide-next');
+
+    expect(text()).toContain('Sign out kick_helper?');
+    expect(sent('/bot/choice')).toEqual([]);
+
+    at('[data-confirm-action]')!.click();
+    await settle();
+
+    expect(sent('/bot/choice')[0]?.body).toEqual({ choice: 'shared' });
   });
 });

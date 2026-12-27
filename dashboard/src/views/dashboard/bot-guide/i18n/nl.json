@@ -86,6 +86,46 @@
         "byHand": "Of typ dit in je eigen chat:",
         "copy": "Kopieer het commando"
       },
+      "kick": {
+        "who": {
+          "title": "Wie praat er in je Kick-chat?",
+          "own": "Kijkers zien de naam en foto van je bot. Je hebt er een tweede Kick-account voor nodig.",
+          "shared": "Kijkers zien de naam van onze bot. Je hebt geen tweede account nodig.",
+          "streamer": "Kijkers zien elke regel onder je eigen naam, alsof je die zelf typte. Je hebt geen tweede account nodig."
+        },
+        "connect": {
+          "account": {
+            "title": "Zorg voor een tweede Kick-account voor de bot",
+            "description": "De naam en foto ervan zien je kijkers. Nog geen account? Maak er eerst een.",
+            "action": "Maak een Kick-account"
+          },
+          "asBot": {
+            "title": "Meld je aan als de bot, niet als {name}",
+            "description": "Meld je eerst af op kick.com en meld je dan als de bot aan in het venster dat opent."
+          },
+          "ownAccount": {
+            "title": "Dat was je eigen account",
+            "description": "Je meldde je aan met je eigen account, dus er praat nog geen bot. Meld je af op kick.com en meld je aan als de bot."
+          }
+        },
+        "signIn": {
+          "title": "NomNomz mag niet in je Kick-chat schrijven",
+          "description": "Verbind Kick eerst opnieuw, met je eigen account, en keur het goed.",
+          "action": "Verbind Kick opnieuw",
+          "works": "Je eigen Kick-aanmelding werkt"
+        },
+        "result": {
+          "title": "{name} praat in je Kick-chat"
+        },
+        "signOut": {
+          "title": "{name} afmelden?",
+          "signedOut": "{name} wordt afgemeld bij NomNomz.",
+          "shared": "NomNomz praat vanaf nu in je Kick-chat.",
+          "streamer": "Elke regel staat dan onder je eigen naam.",
+          "again": "Je kunt de bot later opnieuw aanmelden.",
+          "action": "Afmelden en wisselen"
+        }
+      },
       "result": {
         "title": "{name} praat in je chat",
         "silent": "Er praat nu niemand in je chat",

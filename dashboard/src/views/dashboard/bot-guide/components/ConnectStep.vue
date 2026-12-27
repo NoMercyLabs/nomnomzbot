@@ -10,36 +10,72 @@
 -->
 <script setup lang="ts">
 // Step two of an own bot: what is needed, and the sign-in as that bot. The usual mistake is a browser that is still
-// signed in to Twitch as the streamer, so the account to use is named before the code shows.
+// signed in to Twitch as the streamer, so the account to use is named before the code shows. Kick signs in through
+// its own window and gives whichever account is signed in on kick.com, so that mistake is named afterwards.
 import { useQueryClient } from '@tanstack/vue-query';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { botStatusKey } from '@/api/home';
 import type { BotSetup } from '@/api/whiteLabelBot';
 import ConnectionRow from '@/components/layout/ConnectionRow.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { Spinner } from '@/components/ui/spinner';
+import { useKickConnect } from '@/composables/useKickConnect';
 import BotLoginPanel from '@/views/dashboard/settings/white-label-bot/components/BotLoginPanel.vue';
 import WizardActions from '@/views/site/components/WizardActions.vue';
 import ChatBot from '~icons/nnz/chat-bot';
 
-const signupUrl = 'https://www.twitch.tv/signup';
+import { useGuideChannel } from '../useGuideChannel';
 
 const props = defineProps<{ setup: BotSetup }>();
 const emit = defineEmits<{ back: []; next: [] }>();
 
+const { t } = useI18n();
 const queries = useQueryClient();
-const { channelId, current } = useCurrentChannel();
+const { platform, channel, channelId } = useGuideChannel();
+const kick = useKickConnect();
 const signingIn = ref(false);
 
-const bot = computed(() =>
+const onKick = computed(() => platform.value === 'kick');
+const signupUrl = computed(() =>
+  onKick.value
+    ? 'https://kick.com'
+    : 'https://www.twitch.tv/signup');
+const words = computed(() =>
+  onKick.value
+    ? 'dashboard.botGuide.kick.connect'
+    : 'dashboard.botGuide.connect');
+const speaking = computed(() =>
   props.setup.choice === 'own'
     ? props.setup.speakingBot ?? null
     : null);
-const streamer = computed(() => props.setup.ownAccount?.login ?? current.value?.displayName ?? '');
+const isStreamerItself = computed(() =>
+  speaking.value !== null
+  && speaking.value.twitchUserId === props.setup.ownAccount?.twitchUserId);
+const bot = computed(() =>
+  isStreamerItself.value
+    ? null
+    : speaking.value);
+const streamer = computed(() => props.setup.ownAccount?.login ?? channel.value?.displayName ?? '');
+
+// The Kick window closes without a word, so a new bot account is how this step knows the sign-in worked.
+watch(() => bot.value?.twitchUserId, (account) => {
+  if (onKick.value && account !== undefined) {
+    emit('next');
+  }
+});
+
+function signIn(): void {
+  if (onKick.value)
+    void kick.start('kick_bot');
+  else
+    signingIn.value = true;
+}
 
 function onConnected(): void {
   signingIn.value = false;
@@ -68,7 +104,12 @@ function onConnected(): void {
           </Avatar>
         </template>
         <template #actions>
-          <Button variant="outline" data-action="guide-other-account" @click="signingIn = true">
+          <Button
+            variant="outline"
+            data-action="guide-other-account"
+            :disabled="kick.pending.value"
+            @click="signIn"
+          >
             {{ $t('dashboard.botGuide.connect.other') }}
           </Button>
         </template>
@@ -76,28 +117,32 @@ function onConnected(): void {
     </RowGroup>
     <ol v-else class="m-0 flex list-decimal flex-col gap-4 pl-5 text-sm">
       <li class="pl-1">
-        <p class="font-medium text-balance">{{ $t('dashboard.botGuide.connect.account.title') }}</p>
-        <p class="text-balance text-muted-foreground">
-          {{ $t('dashboard.botGuide.connect.account.description') }}
-        </p>
+        <p class="font-medium text-balance">{{ t(`${words}.account.title`) }}</p>
+        <p class="text-balance text-muted-foreground">{{ t(`${words}.account.description`) }}</p>
         <Button as-child variant="outline" class="mt-2">
           <a
             :href="signupUrl"
             target="_blank"
             rel="noopener noreferrer"
             data-action="guide-signup"
-          >{{ $t('dashboard.botGuide.connect.account.action') }}</a>
+          >{{ t(`${words}.account.action`) }}</a>
         </Button>
       </li>
       <li class="pl-1">
-        <p class="font-medium text-balance">
-          {{ $t('dashboard.botGuide.connect.asBot.title', { name: streamer }) }}
-        </p>
-        <p class="text-balance text-muted-foreground">
-          {{ $t('dashboard.botGuide.connect.asBot.description') }}
-        </p>
+        <p class="font-medium text-balance">{{ t(`${words}.asBot.title`, { name: streamer }) }}</p>
+        <p class="text-balance text-muted-foreground">{{ t(`${words}.asBot.description`) }}</p>
       </li>
     </ol>
+    <InlineNotice
+      v-if="onKick && isStreamerItself"
+      tone="warning"
+      role="status"
+      class="mt-4"
+      data-slot="kick-own-account"
+      :title="$t('dashboard.botGuide.kick.connect.ownAccount.title')"
+    >
+      <p class="text-balance">{{ $t('dashboard.botGuide.kick.connect.ownAccount.description') }}</p>
+    </InlineNotice>
     <template v-if="!signingIn" #footer>
       <WizardActions>
         <template #back>
@@ -109,7 +154,13 @@ function onConnected(): void {
           <Button v-if="bot" data-action="guide-next" @click="$emit('next')">
             {{ $t('dashboard.botGuide.next') }}
           </Button>
-          <Button v-else data-action="guide-sign-in-bot" @click="signingIn = true">
+          <Button
+            v-else
+            data-action="guide-sign-in-bot"
+            :disabled="kick.pending.value"
+            @click="signIn"
+          >
+            <Spinner v-if="kick.pending.value" aria-hidden="true" />
             {{ $t('dashboard.botGuide.connect.action') }}
           </Button>
         </template>

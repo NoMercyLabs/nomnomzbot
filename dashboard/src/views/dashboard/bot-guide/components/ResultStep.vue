@@ -23,9 +23,10 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import ChatIdentityPreview from '@/views/dashboard/chat/components/ChatIdentityPreview.vue';
 import WizardActions from '@/views/site/components/WizardActions.vue';
+
+import { useGuideChannel } from '../useGuideChannel';
 
 import BotModeratorRow from './BotModeratorRow.vue';
 import SignInAgain from './SignInAgain.vue';
@@ -41,7 +42,12 @@ defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { channelId, current } = useCurrentChannel();
+const { platform, channel, channelId } = useGuideChannel();
+const onKick = computed(() => platform.value === 'kick');
+const signInWords = computed(() =>
+  onKick.value
+    ? 'dashboard.botGuide.kick.signIn'
+    : 'dashboard.botGuide.signIn');
 const hello = useSayHello(channelId);
 const failure = ref('');
 
@@ -51,10 +57,25 @@ const bot = computed(() =>
   isStreamer.value
     ? null
     : props.setup.speakingBot ?? null);
+// Our bot writes on Kick through the streamer's sign-in, so it has no account to report there.
+const kickShared = computed(() =>
+  onKick.value && props.setup.choice === 'shared' && props.setup.ownAccountCanChat
+    ? { login: t('dashboard.botGuide.who.shared.fallback'), pictureUrl: null }
+    : null);
 const speaker = computed(() =>
   isStreamer.value
     ? props.setup.ownAccount ?? null
-    : bot.value);
+    : bot.value ?? kickShared.value);
+const title = computed(() => {
+  const name = speaker.value?.login;
+
+  if (name === undefined)
+    return t(`${words}.silent`);
+
+  return onKick.value
+    ? t('dashboard.botGuide.kick.result.title', { name })
+    : t(`${words}.title`, { name });
+});
 // The shared bot stays a moderator where it was one before; taking that away is the streamer's own decision.
 const formerBot = computed(() =>
   isOwnBot.value && bot.value
@@ -75,18 +96,12 @@ function sayHi(): void {
 </script>
 
 <template>
-  <PanelCard
-    pad
-    tier="lead"
-    :title="speaker
-      ? $t('dashboard.botGuide.result.title', { name: speaker.login })
-      : $t('dashboard.botGuide.result.silent')"
-  >
+  <PanelCard pad tier="lead" :title="title">
     <div class="flex flex-col gap-4">
       <ChatIdentityPreview
         v-if="speaker"
         :name="speaker.login"
-        :color="isStreamer ? current?.chatColor : null"
+        :color="isStreamer ? channel?.chatColor : null"
         :picture="speaker.pictureUrl"
         :badges="[]"
         :text="isStreamer
@@ -95,7 +110,7 @@ function sayHi(): void {
       />
       <RowGroup>
         <ActionRow
-          v-if="!speaker"
+          v-if="!speaker && (!onKick || isOwnBot)"
           data-slot="bot-away"
           :title="isOwnBot
             ? $t('dashboard.botGuide.result.ownAway.title')
@@ -108,18 +123,18 @@ function sayHi(): void {
             {{ $t('dashboard.botGuide.result.ownAway.action') }}
           </Button>
         </ActionRow>
-        <BotModeratorRow v-if="bot" :bot="bot" :is-moderator="setup.isModerator" />
+        <BotModeratorRow v-if="bot && !onKick" :bot="bot" :is-moderator="setup.isModerator" />
         <ActionRow
           v-if="signInBroken"
           data-slot="streamer-sign-in"
-          :title="$t('dashboard.botGuide.signIn.title')"
-          :description="$t('dashboard.botGuide.signIn.description')"
+          :title="$t(`${signInWords}.title`)"
+          :description="$t(`${signInWords}.description`)"
         >
           <SignInAgain />
         </ActionRow>
         <ActionRow v-else data-slot="streamer-sign-in">
           <template #text>
-            <StatusBadge tone="ok" class="whitespace-normal" :label="$t('dashboard.botGuide.signIn.works')" />
+            <StatusBadge tone="ok" class="whitespace-normal" :label="$t(`${signInWords}.works`)" />
           </template>
         </ActionRow>
         <ActionRow

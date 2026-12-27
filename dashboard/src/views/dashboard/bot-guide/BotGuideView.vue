@@ -18,6 +18,7 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router';
 import { ApiError } from '@/api/errors';
 import { useConnections } from '@/api/home';
 import { useBotSetup, useChooseBot, type BotPick } from '@/api/whiteLabelBot';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -37,6 +38,7 @@ import ResultStep from './components/ResultStep.vue';
 import SignInFirst from './components/SignInFirst.vue';
 import WhoStep from './components/WhoStep.vue';
 import { botVoices, type BotVoice } from './botVoice';
+import { useGuideChannel } from './useGuideChannel';
 
 type Step = 'who' | 'name' | 'connect' | 'moderator' | 'finish';
 
@@ -47,17 +49,25 @@ const paths = {
   streamer: ['who', 'name'],
 } as const satisfies Record<BotVoice, readonly Step[]>;
 
+// Kick has no moderator role to give, so an own bot is ready once it is signed in.
+const kickPaths = {
+  ...paths,
+  own: ['who', 'connect'],
+} as const satisfies Record<BotVoice, readonly Step[]>;
+
 // The result page follows a role given or a bot signed out elsewhere without a reload.
 const refreshMs = 5000;
 
 const { t } = useI18n();
 const router = useRouter();
-const { channelId } = useCurrentChannel();
+const { channelId: openId } = useCurrentChannel();
+const { platform, channel, channelId } = useGuideChannel();
 const { can } = useCan();
 const setup = useBotSetup(channelId, refreshMs);
-const connections = useConnections(channelId);
+// The sign-ins belong to the channel that is open, also while the guide asks for its Kick channel.
+const connections = useConnections(openId);
 const choose = useChooseBot(channelId);
-const { needsChoice, postpone } = useBotChoice();
+const { needsChoice, postpone } = useBotChoice(channel);
 
 const pick = ref<BotVoice>();
 const opened = ref<Step>();
@@ -76,7 +86,13 @@ const step = computed<Step>(() => {
     : 'finish';
 });
 
-const path = computed<readonly Step[]>(() => paths[picked.value ?? 'shared']);
+const path = computed<readonly Step[]>(() => {
+  const voice = picked.value ?? 'shared';
+
+  return platform.value === 'kick'
+    ? kickPaths[voice]
+    : paths[voice];
+});
 const position = computed(() =>
   step.value === 'finish'
     ? path.value.length
@@ -88,8 +104,35 @@ const steps = computed(() =>
     complete: index < position.value,
   })));
 
-const signInBroken = computed(() =>
-  connections.data.value?.some((row) => row.provider === 'twitch' && row.needsReauth) ?? false);
+const signInBroken = computed(() => {
+  const expired = connections.data.value?.some(
+    (row) => row.provider === platform.value && row.needsReauth,
+  ) ?? false;
+
+  // A Kick sign-in that may not write is as dead as an expired one: nothing can speak until it is renewed.
+  return platform.value === 'kick'
+    ? expired || setup.data.value?.ownAccountCanChat === false
+    : expired;
+});
+
+// The own Kick bot that another choice would sign out, and the choice that waits for the yes.
+const signingOut = computed(() =>
+  platform.value === 'kick'
+    ? setup.data.value?.speakingBot?.login
+    : undefined);
+const waiting = ref<'shared' | 'streamer'>();
+const consequences = computed(() => {
+  const name = signingOut.value;
+
+  if (name === undefined || waiting.value === undefined)
+    return [];
+
+  return [
+    t('dashboard.botGuide.kick.signOut.signedOut', { name }),
+    t(`dashboard.botGuide.kick.signOut.${waiting.value}`),
+    t('dashboard.botGuide.kick.signOut.again'),
+  ];
+});
 
 function goTo(next: Step): void {
   failure.value = '';
@@ -100,7 +143,10 @@ function store(choice: BotPick): void {
   failure.value = '';
 
   choose.mutate(choice, {
-    onSuccess: () => goTo('finish'),
+    onSuccess: () => {
+      waiting.value = undefined;
+      goTo('finish');
+    },
     onError: (error: Error) => {
       failure.value = error instanceof ApiError
         ? t(error.messageKey)
@@ -109,14 +155,40 @@ function store(choice: BotPick): void {
   });
 }
 
+// Another voice signs the own Kick bot out, so that is asked first.
+function decide(choice: 'shared' | 'streamer'): void {
+  if (signingOut.value === undefined)
+    store(choice);
+  else
+    waiting.value = choice;
+}
+
+function confirmSignOut(): void {
+  if (waiting.value !== undefined) {
+    store(waiting.value);
+  }
+}
+
+function closeSignOut(open: boolean): void {
+  if (!open) {
+    waiting.value = undefined;
+  }
+}
+
 function afterWho(): void {
   if (picked.value === 'own') {
     goTo('connect');
   } else if (picked.value === 'streamer') {
     goTo('name');
   } else {
-    store('shared');
+    decide('shared');
   }
+}
+
+function afterConnect(): void {
+  goTo(platform.value === 'kick'
+    ? 'finish'
+    : 'moderator');
 }
 
 function leave(): void {
@@ -182,13 +254,13 @@ watch(step, async () => {
             :setup="setup.data.value"
             :pending="choose.isPending.value"
             @back="goTo('who')"
-            @confirm="store('streamer')"
+            @confirm="decide('streamer')"
           />
           <ConnectStep
             v-else-if="step === 'connect'"
             :setup="setup.data.value"
             @back="goTo('who')"
-            @next="goTo('moderator')"
+            @next="afterConnect"
           />
           <ModeratorStep
             v-else-if="step === 'moderator'"
@@ -207,6 +279,15 @@ watch(step, async () => {
           <InlineNotice v-if="failure" tone="error">{{ failure }}</InlineNotice>
         </div>
       </template>
+      <ConfirmDialog
+        :open="waiting !== undefined"
+        :title="$t('dashboard.botGuide.kick.signOut.title', { name: signingOut })"
+        :consequences="consequences"
+        :action="$t('dashboard.botGuide.kick.signOut.action')"
+        :pending="choose.isPending.value"
+        @update:open="closeSignOut"
+        @confirm="confirmSignOut"
+      />
     </div>
   </PageBody>
 </template>

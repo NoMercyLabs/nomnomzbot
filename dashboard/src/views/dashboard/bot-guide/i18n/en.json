@@ -86,6 +86,46 @@
         "byHand": "Or type this in your own chat:",
         "copy": "Copy the command"
       },
+      "kick": {
+        "who": {
+          "title": "Who speaks in your Kick chat?",
+          "own": "Viewers see the name and picture of your bot. You need a second Kick account for it.",
+          "shared": "Viewers see the name of our bot. You do not need a second account.",
+          "streamer": "Viewers see every line under your own name, as if you typed it. You do not need a second account."
+        },
+        "connect": {
+          "account": {
+            "title": "Have a second Kick account for the bot",
+            "description": "Its name and picture are what your viewers see. No account yet? Make one first.",
+            "action": "Make a Kick account"
+          },
+          "asBot": {
+            "title": "Sign in as the bot, not as {name}",
+            "description": "Sign out on kick.com first, then sign in as the bot in the window that opens."
+          },
+          "ownAccount": {
+            "title": "That was your own account",
+            "description": "You signed in with your own account, so no bot speaks yet. Sign out on kick.com, then sign in as the bot."
+          }
+        },
+        "signIn": {
+          "title": "NomNomz may not write in your Kick chat",
+          "description": "Connect Kick again first, with your own account, and approve it.",
+          "action": "Connect Kick again",
+          "works": "Your own Kick sign-in works"
+        },
+        "result": {
+          "title": "{name} speaks in your Kick chat"
+        },
+        "signOut": {
+          "title": "Sign out {name}?",
+          "signedOut": "{name} is signed out of NomNomz.",
+          "shared": "NomNomz speaks in your Kick chat from now on.",
+          "streamer": "Every line then appears under your own name.",
+          "again": "You can sign the bot in again later.",
+          "action": "Sign out and switch"
+        }
+      },
       "result": {
         "title": "{name} speaks in your chat",
         "silent": "Nobody speaks in your chat right now",

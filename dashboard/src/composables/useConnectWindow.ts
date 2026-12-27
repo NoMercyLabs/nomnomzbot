@@ -20,9 +20,10 @@ import { openOAuthPopup, type OAuthOutcome } from '@/lib/oauthPopup';
 
 // A connect to a platform or service runs in its own window, so the dashboard stays where it is. When the window
 // settles, the connection lists are read again and a failure is named. A browser that blocks the popup gets the
-// whole tab instead.
+// whole tab instead. `afterSettled` reads again what else the connect changed.
 export function useConnectWindow(
   channelId: MaybeRefOrGetter<string | null>,
+  afterSettled?: () => void,
 ): (url: string) => void {
   const queries = useQueryClient();
   const { t } = useI18n();
@@ -30,6 +31,7 @@ export function useConnectWindow(
   function settled(outcome: OAuthOutcome): void {
     void queries.invalidateQueries({ queryKey: connectionsKey(toValue(channelId)) });
     void queries.invalidateQueries({ queryKey: integrationsKey(toValue(channelId)) });
+    afterSettled?.();
 
     if (outcome.error !== null) {
       toast.error(t('common.connectFailed', { reason: outcome.error }));

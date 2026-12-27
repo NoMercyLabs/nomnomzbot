@@ -18,9 +18,10 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import ChatIdentityPreview from '@/views/dashboard/chat/components/ChatIdentityPreview.vue';
 import WizardActions from '@/views/site/components/WizardActions.vue';
+
+import { useGuideChannel } from '../useGuideChannel';
 
 import SignInAgain from './SignInAgain.vue';
 
@@ -28,10 +29,10 @@ const props = defineProps<{ setup: BotSetup; pending: boolean }>();
 
 defineEmits<{ back: []; confirm: [] }>();
 
-const { current } = useCurrentChannel();
-const name = computed(() => props.setup.ownAccount?.login ?? current.value?.displayName ?? '');
+const { channel } = useGuideChannel();
+const name = computed(() => props.setup.ownAccount?.login ?? channel.value?.displayName ?? '');
 const picture = computed(() =>
-  props.setup.ownAccount?.pictureUrl ?? current.value?.profileImageUrl);
+  props.setup.ownAccount?.pictureUrl ?? channel.value?.profileImageUrl);
 
 const lines = ['command', 'timer', 'alert'] as const;
 </script>
@@ -48,7 +49,7 @@ const lines = ['command', 'timer', 'alert'] as const;
           v-for="line in lines"
           :key="line"
           :name="name"
-          :color="current?.chatColor"
+          :color="channel?.chatColor"
           :picture="picture"
           :badges="[]"
           :text="$t(`dashboard.botGuide.name.lines.${line}`)"
