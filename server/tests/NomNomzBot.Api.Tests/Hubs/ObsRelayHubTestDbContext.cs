@@ -87,6 +87,7 @@ internal sealed class ObsRelayHubTestDbContext : DbContext, IApplicationDbContex
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<ObsConnection>(e => e.HasKey(c => c.Id));
+        b.Entity<Domain.Vts.Entities.VtsConnection>(e => e.HasKey(c => c.Id));
 
         // EF discovers entity types from the DbSet<T> property declarations regardless of the throwing getter
         // bodies; ignore every entity these tests do not exercise so the model stays minimal + provider-agnostic.
@@ -96,7 +97,11 @@ internal sealed class ObsRelayHubTestDbContext : DbContext, IApplicationDbContex
         b.ApplySqliteCompatibility();
     }
 
-    private static readonly HashSet<Type> Mapped = [typeof(ObsConnection)];
+    private static readonly HashSet<Type> Mapped =
+    [
+        typeof(ObsConnection),
+        typeof(Domain.Vts.Entities.VtsConnection),
+    ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
     [
@@ -242,7 +247,7 @@ internal sealed class ObsRelayHubTestDbContext : DbContext, IApplicationDbContex
         throw new NotSupportedException();
     public DbSet<ChannelSubscription> ChannelSubscriptions => throw new NotSupportedException();
     public DbSet<Domain.Vts.Entities.VtsConnection> VtsConnections =>
-        throw new NotSupportedException();
+        Set<Domain.Vts.Entities.VtsConnection>();
     public DbSet<Domain.Automation.Entities.AutomationApiToken> AutomationApiTokens =>
         throw new NotSupportedException();
     public DbSet<TtsConfig> TtsConfigs => throw new NotSupportedException();

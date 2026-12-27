@@ -349,8 +349,20 @@ public sealed class ObsBridgeHostController : ControllerBase
                   q.forEach(function (c) { run(c.commandId, c.requestType, c.dataObj); });
                 }
 
+                // The bot sends the chosen events with each command; subscribe what is new, drop what is off.
+                var chosen = [], subscribed = {};
+                function syncEvents() {
+                  chosen.forEach(function (name) { if (!subscribed[name]) subscribe(name, true); });
+                  Object.keys(subscribed).forEach(function (name) { if (chosen.indexOf(name) < 0) subscribe(name, false); });
+                }
+                function subscribe(name, on) {
+                  if (on) subscribed[name] = true; else delete subscribed[name];
+                  send("EventSubscriptionRequest", "vts-sub-" + name, { eventName: name, subscribe: on }, null);
+                }
+
                 function reset(reason) {
                   authed = false; connecting = false; requestedToken = false; sock = null;
+                  subscribed = {};
                   var ids = Object.keys(pending);
                   ids.forEach(function (id) { var cb = pending[id]; delete pending[id]; if (cb) cb(null, reason); });
                   failAll(reason);
@@ -361,6 +373,7 @@ public sealed class ObsBridgeHostController : ControllerBase
                 }
 
                 function run(commandId, requestType, dataObj) {
+                  syncEvents();
                   send(requestType, commandId, dataObj, function (doc, err) {
                     if (!doc) { relay.ack(commandId, false, LINK_DOWN, err || "VTS connection dropped"); return; }
                     if (doc.messageType === "APIError") {
@@ -378,6 +391,7 @@ public sealed class ObsBridgeHostController : ControllerBase
                     // The relay stringifies the request data (BridgeVtsTransport): payload.data is a JSON string.
                     try { dataObj = typeof payload.data === "string" ? JSON.parse(payload.data || "{}") : (payload.data || {}); }
                     catch (_) { dataObj = {}; }
+                    if (Array.isArray(payload.events)) chosen = payload.events;
                     if (authed && sock && sock.readyState === WebSocket.OPEN) { run(commandId, payload.requestType, dataObj); return; }
                     queue.push({ commandId: commandId, requestType: payload.requestType, dataObj: dataObj });
                     connect();

@@ -20,6 +20,7 @@ using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Vts.Events;
 using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.Bridge;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -303,6 +304,55 @@ public sealed class OBSRelayHubTests
                     e.BroadcasterId == Broadcaster
                     && e.ObsEventType == "CurrentProgramSceneChanged"
                     && e.DataJson == """{"sceneName":"Game"}"""
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Theory]
+    [InlineData("bridge", true, "HotkeyTriggeredEvent", 1)]
+    [InlineData("bridge", true, "ModelMovedEvent", 0)]
+    [InlineData("bridge", false, "HotkeyTriggeredEvent", 0)]
+    [InlineData("direct", true, "HotkeyTriggeredEvent", 0)]
+    public async Task A_vts_event_from_the_bridge_fires_only_when_the_channel_chose_it(
+        string vtsMode,
+        bool vtsEnabled,
+        string eventType,
+        int published
+    )
+    {
+        using ObsRelayHubTestDbContext db = ObsRelayHubTestDbContext.New();
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Mode = "bridge",
+                BridgeTokenHash = BridgeTokenSeal.Hash(Token),
+                IsEnabled = true,
+            }
+        );
+        db.VtsConnections.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Mode = vtsMode,
+                IsEnabled = vtsEnabled,
+            }
+        );
+        await db.SaveChangesAsync();
+        Fixture f = Build(db, Substitute.For<IObsConnectionService>());
+        await f.ConnectAsync();
+        f.Registry.GetLeaderAsync(Broadcaster, Arg.Any<CancellationToken>()).Returns("bridge-conn");
+
+        await f.Hub.ForwardVtsEvent(eventType, """{"hotkeyName":"Wave"}""");
+
+        await f
+            .Bus.Received(published)
+            .PublishAsync(
+                Arg.Is<VtsEventReceived>(e =>
+                    e.BroadcasterId == Broadcaster
+                    && e.EventType == eventType
+                    && e.PayloadJson == """{"hotkeyName":"Wave"}"""
                 ),
                 Arg.Any<CancellationToken>()
             );

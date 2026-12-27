@@ -19,11 +19,13 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Application.Vts.Dtos;
 using NomNomzBot.Application.Vts.Services;
 using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Domain.Vts.Events;
+using NomNomzBot.Infrastructure.Obs.Bridge;
 using NomNomzBot.Infrastructure.Obs.Transport;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -383,7 +385,19 @@ public sealed class VtsTransportTests
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
             scope.ServiceProvider.GetRequiredService<IVtsConnectionService>(),
             new FakeTimeProvider(),
-            NullLogger<VtsPluginAuthorizer>.Instance
+            NullLogger<VtsPluginAuthorizer>.Instance,
+            new(
+                new(
+                    Substitute.For<IObsBridgeRegistry>(),
+                    Substitute.For<IObsBridgePusher>(),
+                    new(),
+                    new FakeTimeProvider(),
+                    NullLogger<ObsBridgeRoundTrip>.Instance
+                ),
+                h.ScopeFactory,
+                h.Bus,
+                new FakeTimeProvider()
+            )
         );
 
         // Grant path: VTS answers with a token after the streamer clicks Allow.

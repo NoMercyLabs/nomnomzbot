@@ -25,6 +25,7 @@ namespace NomNomzBot.Infrastructure.Vts.Transport;
 /// <c>AuthenticationTokenRequest</c>, and WAIT — VTube Studio answers only after the streamer clicks
 /// Allow (or Deny) on the in-app popup. A granted token is sealed onto the connection row; a denial
 /// or timeout stores nothing. Runs on a short-lived socket of its own, not the control session.
+/// In bridge mode the page in OBS asks and keeps the token; this side only waits for its answer.
 /// </summary>
 public sealed class VtsPluginAuthorizer : IVtsPluginAuthorizer
 {
@@ -37,15 +38,18 @@ public sealed class VtsPluginAuthorizer : IVtsPluginAuthorizer
     private readonly IVtsConnectionService _connections;
     private readonly TimeProvider _clock;
     private readonly ILogger<VtsPluginAuthorizer> _logger;
+    private readonly BridgeVtsTransport _bridge;
 
     public VtsPluginAuthorizer(
         IObsSocketFactory socketFactory,
         IApplicationDbContext db,
         IVtsConnectionService connections,
         TimeProvider clock,
-        ILogger<VtsPluginAuthorizer> logger
+        ILogger<VtsPluginAuthorizer> logger,
+        BridgeVtsTransport bridge
     )
     {
+        _bridge = bridge;
         _socketFactory = socketFactory;
         _db = db;
         _connections = connections;
@@ -64,11 +68,8 @@ public sealed class VtsPluginAuthorizer : IVtsPluginAuthorizer
                 "VTube Studio control is not enabled for this channel.",
                 "VTS_DISABLED"
             );
-        if (config.Mode != "direct")
-            return Result.Failure(
-                "The authorize flow runs on the direct connection; bridge channels authorize through the bridge.",
-                "VTS_WRONG_MODE"
-            );
+        if (config.Mode == "bridge")
+            return await _bridge.ApproveAsync(broadcasterId, ApprovalTimeout, ct);
 
         IObsSocket socket;
         try

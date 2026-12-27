@@ -12,14 +12,19 @@
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Application.Vts.Dtos;
+using NomNomzBot.Application.Vts.Services;
 using NomNomzBot.Domain.Vts.Events;
 using NomNomzBot.Infrastructure.Obs.Bridge;
+using NomNomzBot.Infrastructure.Obs.Transport;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Vts;
 using NomNomzBot.Infrastructure.Vts.Transport;
 using NSubstitute;
 
@@ -101,7 +106,7 @@ public sealed class VtsBridgeTests
                 pusher,
                 commands,
                 new FakeTimeProvider(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<ObsBridgeRoundTrip>.Instance
+                NullLogger<ObsBridgeRoundTrip>.Instance
             ),
             ScopeFor(VtsTestDbContext.New()),
             new RecordingEventBus(),
@@ -176,7 +181,7 @@ public sealed class VtsBridgeTests
                 pusher,
                 commands,
                 new FakeTimeProvider(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<ObsBridgeRoundTrip>.Instance
+                NullLogger<ObsBridgeRoundTrip>.Instance
             ),
             ScopeFor(db),
             bus,
@@ -194,6 +199,152 @@ public sealed class VtsBridgeTests
     }
 
     [Fact]
+    public async Task Authorize_over_the_bridge_waits_for_the_streamer_and_keeps_the_leader()
+    {
+        VtsTestDbContext db = VtsTestDbContext.New();
+        db.VtsConnections.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                Mode = "bridge",
+                IsEnabled = true,
+                Status = "unauthorized",
+            }
+        );
+        db.SaveChanges();
+        FakeTimeProvider clock = new();
+        ObsBridgeRegistry registry = new(new FakeCache(), new RecordingEventBus(), clock);
+        await registry.RegisterAsync(Channel, "leader-conn", T0);
+        ObsBridgeCommandBook commands = new();
+        TaskCompletionSource<(Guid Command, string Payload)> pushed = new();
+        IObsBridgePusher pusher = Substitute.For<IObsBridgePusher>();
+        pusher
+            .PushExecuteAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(ci =>
+            {
+                pushed.TrySetResult((ci.ArgAt<Guid>(1), ci.ArgAt<string>(2)));
+                return Task.CompletedTask;
+            });
+        IObsSocketFactory sockets = Substitute.For<IObsSocketFactory>();
+        VtsPluginAuthorizer authorizer = new(
+            sockets,
+            db,
+            Substitute.For<IVtsConnectionService>(),
+            clock,
+            NullLogger<VtsPluginAuthorizer>.Instance,
+            new(
+                new(registry, pusher, commands, clock, NullLogger<ObsBridgeRoundTrip>.Instance),
+                ScopeFor(db),
+                new RecordingEventBus(),
+                clock
+            )
+        );
+
+        Task<Result> approval = authorizer.AuthorizeAsync(Channel);
+        (Guid command, string payload) = await pushed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        // Longer than an ordinary command may take: the streamer is still reaching for the popup.
+        clock.Advance(TimeSpan.FromSeconds(30));
+        commands.Complete(Channel, command, new(true, """{ "active": true }""", null));
+        Result result = await approval.WaitAsync(TimeSpan.FromSeconds(10));
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        JsonDocument
+            .Parse(payload)
+            .RootElement.GetProperty("requestType")
+            .GetString()
+            .Should()
+            .Be("APIStateRequest");
+        (await registry.GetLeaderAsync(Channel)).Should().Be("leader-conn");
+        db.VtsConnections.Single().Status.Should().Be("connected");
+        sockets.ReceivedCalls().Should().BeEmpty("the bot never dials in bridge mode");
+    }
+
+    [Fact]
+    public async Task The_lists_load_over_the_bridge_and_every_command_names_the_chosen_events()
+    {
+        VtsTestDbContext db = VtsTestDbContext.New();
+        db.VtsConnections.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                Mode = "bridge",
+                IsEnabled = true,
+                Status = "unauthorized",
+                EventSubscriptionsMask = 1 | 16,
+            }
+        );
+        db.SaveChanges();
+        ObsBridgeRegistry registry = new(
+            new FakeCache(),
+            new RecordingEventBus(),
+            new FakeTimeProvider()
+        );
+        await registry.RegisterAsync(Channel, "leader-conn", T0);
+        ObsBridgeCommandBook commands = new();
+        List<JsonElement> payloads = [];
+        IObsBridgePusher pusher = Substitute.For<IObsBridgePusher>();
+        pusher
+            .PushExecuteAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(ci =>
+            {
+                JsonElement payload = JsonDocument.Parse(ci.ArgAt<string>(2)).RootElement;
+                payloads.Add(payload);
+                string answer = payload.GetProperty("requestType").GetString() switch
+                {
+                    "HotkeysInCurrentModelRequest" =>
+                        """{ "availableHotkeys": [ { "hotkeyID": "h1", "name": "Wave" } ] }""",
+                    "ExpressionStateRequest" =>
+                        """{ "expressions": [ { "file": "happy.exp3.json" } ] }""",
+                    _ => "{}",
+                };
+                commands.Complete(Channel, ci.ArgAt<Guid>(1), new(true, answer, null));
+                return Task.CompletedTask;
+            });
+        VtsControlService control = new(
+            new BridgeVtsTransport(
+                new(
+                    registry,
+                    pusher,
+                    commands,
+                    new FakeTimeProvider(),
+                    NullLogger<ObsBridgeRoundTrip>.Instance
+                ),
+                ScopeFor(db),
+                new RecordingEventBus(),
+                new FakeTimeProvider()
+            )
+        );
+
+        Result<VtsModelInventory> inventory = await control.GetInventoryAsync(Channel);
+
+        inventory.IsSuccess.Should().BeTrue(inventory.ErrorMessage);
+        inventory.Value.Hotkeys.Select(hotkey => hotkey.Name).Should().Equal("Wave");
+        inventory.Value.Expressions.Should().Equal("happy.exp3.json");
+        payloads
+            .Should()
+            .NotBeEmpty()
+            .And.AllSatisfy(payload =>
+                payload
+                    .GetProperty("events")
+                    .EnumerateArray()
+                    .Select(name => name.GetString())
+                    .Should()
+                    .Equal("ModelLoadedEvent", "HotkeyTriggeredEvent")
+            );
+        db.VtsConnections.Single().Status.Should().Be("connected", "the tabs open on this");
+    }
+
+    [Fact]
     public async Task No_leader_is_VTS_BRIDGE_OFFLINE_and_nothing_pushes()
     {
         IObsBridgePusher pusher = Substitute.For<IObsBridgePusher>();
@@ -207,7 +358,7 @@ public sealed class VtsBridgeTests
                 pusher,
                 new(),
                 new FakeTimeProvider(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<ObsBridgeRoundTrip>.Instance
+                NullLogger<ObsBridgeRoundTrip>.Instance
             ),
             ScopeFor(VtsTestDbContext.New()),
             new RecordingEventBus(),
@@ -255,18 +406,18 @@ public sealed class VtsBridgeTests
                 Substitute.For<IObsBridgePusher>(),
                 new(),
                 new FakeTimeProvider(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<ObsBridgeRoundTrip>.Instance
+                NullLogger<ObsBridgeRoundTrip>.Instance
             ),
             scopeFactory,
             new RecordingEventBus(),
             new FakeTimeProvider()
         );
         DirectVtsTransport direct = new(
-            Substitute.For<NomNomzBot.Infrastructure.Obs.Transport.IObsSocketFactory>(),
+            Substitute.For<IObsSocketFactory>(),
             scopeFactory,
             new RecordingEventBus(),
             new FakeTimeProvider(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<DirectVtsTransport>.Instance
+            NullLogger<DirectVtsTransport>.Instance
         );
         VtsTransportRouter router = new(direct, bridge, scopeFactory);
 

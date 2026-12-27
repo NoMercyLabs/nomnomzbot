@@ -56,25 +56,71 @@ public sealed class BridgeVtsTransport : IVtsTransport
         CancellationToken ct = default
     )
     {
-        Guid commandId = Guid.CreateVersion7();
-        string payload = JsonSerializer.Serialize(
+        ObsBridgeRoundTripOutcome outcome = await _roundTrip.SendAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            await PayloadAsync(broadcasterId, requestType, dataJson, ct),
+            ct
+        );
+        await RecordAsync(broadcasterId, outcome, ct);
+        return ToResult(outcome);
+    }
+
+    /// <summary>
+    /// The one-time approval over the bridge: a harmless request makes the page ask VTube Studio for its
+    /// key, and the answer comes after the streamer clicks Allow.
+    /// </summary>
+    public async Task<Result> ApproveAsync(
+        Guid broadcasterId,
+        TimeSpan window,
+        CancellationToken ct = default
+    )
+    {
+        ObsBridgeRoundTripOutcome outcome = await _roundTrip.SendAndWaitAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            await PayloadAsync(broadcasterId, "APIStateRequest", null, ct),
+            window,
+            ct
+        );
+        await RecordAsync(broadcasterId, outcome, ct);
+        Result<string> answer = ToResult(outcome);
+        return answer.IsSuccess switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(answer.ErrorMessage!, answer.ErrorCode!),
+        };
+    }
+
+    // Every command carries the chosen events, so the page subscribes what a direct link would.
+    private async Task<string> PayloadAsync(
+        Guid broadcasterId,
+        string requestType,
+        string? dataJson,
+        CancellationToken ct
+    )
+    {
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        IApplicationDbContext db =
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        VtsConnection? connection = await db.VtsConnections.FirstOrDefaultAsync(
+            c => c.BroadcasterId == broadcasterId,
+            ct
+        );
+        return JsonSerializer.Serialize(
             new
             {
                 kind = "vts_request",
                 requestType,
                 data = dataJson ?? "{}",
+                events = DirectVtsTransport.MaskedEvents(connection?.EventSubscriptionsMask ?? 0),
             },
             WireJson
         );
+    }
 
-        ObsBridgeRoundTripOutcome outcome = await _roundTrip.SendAsync(
-            broadcasterId,
-            commandId,
-            payload,
-            ct
-        );
-        await RecordAsync(broadcasterId, outcome, ct);
-        return outcome.State switch
+    private static Result<string> ToResult(ObsBridgeRoundTripOutcome outcome) =>
+        outcome.State switch
         {
             ObsBridgeRoundTripState.Acked when outcome.Ack!.Ok => Result.Success(
                 outcome.Ack.DataJson ?? "{}"
@@ -100,7 +146,6 @@ public sealed class BridgeVtsTransport : IVtsTransport
                 "VTS_BRIDGE_OFFLINE"
             ),
         };
-    }
 
     // The page marks an answer VTube Studio never gave; an error without the mark came from VTube Studio
     // or from an older page, and says nothing about the link.
