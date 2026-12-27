@@ -583,8 +583,21 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
             )
                 return false;
 
+            // Chat mentions a viewer by login; speech says the display name.
+            (text, parts) = RewriteAnnouncement(
+                text,
+                parts,
+                line => ChatMentionName.ToSpoken(line, variables)
+            );
             if (await TtsReadingRules.HidesUsernamesAsync(_ttsConfig, broadcasterId, ct))
-                (text, parts) = WithoutNames(text, parts, SpokenNameVariables.From(variables));
+            {
+                List<string> names = SpokenNameVariables.From(variables);
+                (text, parts) = RewriteAnnouncement(
+                    text,
+                    parts,
+                    line => TtsReadingRules.WithoutNames(line, names)
+                );
+            }
 
             Result<TtsDispatchOutcome> result = await _tts.RequestSpeakAsync(
                 new(
@@ -631,11 +644,11 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         }
     }
 
-    /// <summary>The bot's announcement without the viewer's name; the words the viewer wrote stay as written.</summary>
-    private static (string Text, List<TtsSpeakSegment>? Parts) WithoutNames(
+    /// <summary>Rewrites the bot's announcement; the words the viewer wrote stay as written.</summary>
+    private static (string Text, List<TtsSpeakSegment>? Parts) RewriteAnnouncement(
         string text,
         List<TtsSpeakSegment>? parts,
-        List<string> names
+        Func<string, string> rewrite
     )
     {
         List<TtsSpeakSegment>? announcement = parts
@@ -643,15 +656,12 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                 part.Speaker switch
                 {
                     TtsSpeaker.Viewer => part,
-                    _ => part with { Text = TtsReadingRules.WithoutNames(part.Text, names) },
+                    _ => part with { Text = rewrite(part.Text) },
                 }
             )
             .Where(part => part.Text.Length > 0)
             .ToList();
-        return (
-            TtsReadingRules.WithoutNames(text, names),
-            announcement is { Count: > 0 } ? announcement : null
-        );
+        return (rewrite(text), announcement is { Count: > 0 } ? announcement : null);
     }
 
     private async Task<EventResponseOutcome> SendOverlayAsync(

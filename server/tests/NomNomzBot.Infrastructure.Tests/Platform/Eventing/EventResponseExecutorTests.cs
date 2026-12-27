@@ -388,6 +388,54 @@ public sealed class EventResponseExecutorTests
     }
 
     [Fact]
+    public async Task An_event_response_read_aloud_says_the_display_name_while_chat_keeps_the_login()
+    {
+        ITtsDispatchService tts = Substitute.For<ITtsDispatchService>();
+        tts.RequestSpeakAsync(Arg.Any<TtsSpeakRequest>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new TtsDispatchOutcome(
+                        TtsDispatchDisposition.Dispatched,
+                        "voice",
+                        "edge",
+                        10,
+                        1000,
+                        null
+                    )
+                )
+            );
+        (EventResponseExecutor executor, SupporterTestDbContext db, IChatProvider chat, _, _) =
+            Build(tts, substituteVariables: true);
+        await SeedResponseAsync(
+            db,
+            "channel.follow",
+            "chat_message",
+            message: "Thanks for the follow @{user.name}!",
+            speakWithTts: true
+        );
+
+        await executor.ExecuteAsync(
+            Tenant,
+            "channel.follow",
+            userId: "alice-1",
+            userDisplayName: "アリス",
+            new() { ["user"] = "アリス", ["user.name"] = "alice" }
+        );
+
+        await chat.Received(1)
+            .SendMessageAsync(
+                Tenant,
+                "Thanks for the follow @alice!",
+                Arg.Any<CancellationToken>()
+            );
+        await tts.Received(1)
+            .RequestSpeakAsync(
+                Arg.Is<TtsSpeakRequest>(r => r.Text == "Thanks for the follow @アリス!"),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
     public async Task A_chat_message_row_without_tts_never_reaches_tts()
     {
         ITtsDispatchService tts = Substitute.For<ITtsDispatchService>();
