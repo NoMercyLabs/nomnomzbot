@@ -37,6 +37,7 @@ import { errorText } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
 
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
+import { deliveryOf, sameDelivery } from '@/components/layout/replyMode';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
 import { providePendingSaves } from '@/composables/usePendingSaves';
 
@@ -138,6 +139,16 @@ const resetLoses = computed<string[]>(() => {
 
   if (bound !== null) {
     lines.push(t(`dashboard.eventResponses.editor.resetLosesBinding.${bound.kind}`, { action: bound.actionType ?? '' }));
+  }
+
+  lines.push(t('dashboard.eventResponses.editor.resetEnabled'));
+
+  if (response.data.value?.speakWithTts) {
+    lines.push(t('dashboard.eventResponses.editor.resetSpeech'));
+  }
+
+  if (!sameDelivery(deliveryOf(response.data.value?.replyDelivery), deliveryOf(null))) {
+    lines.push(t('dashboard.eventResponses.editor.resetDelivery'));
   }
 
   return lines;

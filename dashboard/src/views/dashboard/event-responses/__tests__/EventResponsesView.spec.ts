@@ -651,6 +651,112 @@ describe('Event response reply delivery', () => {
   });
 });
 
+describe('Event response screen says what is true', () => {
+  const saved = [
+    ['its own text', {
+      message: 'Hi {user}, welcome in',
+      speakWithTts: true,
+      replyDelivery: {
+        target: 'both',
+        html: true,
+      },
+    }],
+    ['a bound pipeline', {
+      responseType: 'pipeline',
+      pipelineId: 'p1',
+      target: {
+        kind: 1,
+        id: 'p1',
+      },
+    }],
+    ['a bound command', {
+      responseType: 'pipeline',
+      target: {
+        kind: 0,
+        id: 'c1',
+      },
+    }],
+  ] as const;
+
+  it.each(saved)('changes nothing when %s is opened and saved as it is', async (_name, row) => {
+    rows = [response('channel.follow', row)];
+
+    await open();
+    await click(rowOf('channel.follow'));
+
+    const save = buttonByText('Save changes');
+
+    expect(save.disabled).toBe(true);
+    await click(save);
+    expect(writes('PUT')).toHaveLength(0);
+  });
+
+  it('saves Nothing over a saved target, which clears it', async () => {
+    Element.prototype.hasPointerCapture = (): boolean => false;
+    Element.prototype.releasePointerCapture = (): void => undefined;
+    Element.prototype.scrollIntoView = (): void => undefined;
+
+    rows = [response('channel.follow', {
+      responseType: 'pipeline',
+      target: {
+        kind: 0,
+        id: 'c1',
+      },
+    })];
+
+    await open();
+    await click(rowOf('channel.follow'));
+    await openTargetPicker(editor()!);
+    await chooseTarget('Nothing');
+    await settle();
+
+    expect(buttonByText('Save changes').disabled).toBe(false);
+    await click(buttonByText('Save changes'));
+
+    expect(writes('PUT')[0]!.body).toEqual({ target: { kind: 1, id: '' } });
+  });
+
+  it('names every setting the reset changes on an enabled, spoken response', async () => {
+    rows = [response('channel.follow', {
+      speakWithTts: true,
+      replyDelivery: {
+        target: 'overlay',
+        html: false,
+      },
+    })];
+
+    await open();
+    await click(rowOf('channel.follow'));
+    await click(buttonByText('Reset to default'));
+
+    const dialog = document.body.querySelector('[role="alertdialog"]')!.textContent;
+
+    expect(dialog).toContain('On or off goes back to the platform default');
+    expect(dialog).toContain('Read it aloud goes back to the platform default');
+    expect(dialog).toContain('The reply goes back to Twitch chat');
+  });
+
+  it('does not call an untouched Cheer or Incoming raid your own text', async () => {
+    rows = [
+      response('channel.cheer', {
+        responseType: 'pipeline',
+        message: null,
+      }),
+      response('channel.raid', {
+        responseType: 'pipeline',
+        message: null,
+      }),
+    ];
+
+    await open();
+
+    for (const eventType of ['channel.cheer', 'channel.raid']) {
+      expect(rowOf(eventType).textContent).not.toContain('Your own text');
+      expect(rowOf(eventType).textContent).toContain('Runs actions');
+    }
+  });
+});
+
 describe('Event responses permission gating', () => {
   it('shows a reader the event list and no editor for the open event', async () => {
     held = ['eventresponses:read'];

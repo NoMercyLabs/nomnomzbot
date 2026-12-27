@@ -31,7 +31,31 @@
         "channel_ad_break_upcoming": "Advertentiepauze komt eraan",
         "channel_ad_break_begin": "Advertentiepauze begint",
         "channel_ad_break_end": "Advertentiepauze eindigt",
-        "channel_channel_points_custom_reward_redemption_add": "Beloning ingewisseld"
+        "channel_channel_points_custom_reward_redemption_add": "Beloning ingewisseld",
+        "reward_paused": "Beloning gepauzeerd",
+        "reward_resumed": "Beloning hervat",
+        "reward_enabled": "Beloning aangezet",
+        "reward_disabled": "Beloning uitgezet",
+        "channel_clip_created": "Nieuwe clip",
+        "engagement_first_time_chatter": "Eerste bericht ooit",
+        "engagement_returning_chatter": "Kijker komt terug",
+        "engagement_watch_streak": "Kijkreeks",
+        "engagement_session_first_message": "Eerste bericht deze stream",
+        "engagement_modiversary": "Jubileum als moderator",
+        "voice_trigger_fired": "Spraakwoord gehoord",
+        "supporter_tip": "Nieuwe fooi",
+        "supporter_membership": "Nieuw lidmaatschap",
+        "supporter_merch": "Merchbestelling",
+        "supporter_charity": "Donatie aan goed doel",
+        "supporter_any": "Elke vorm van steun",
+        "obs_CurrentProgramSceneChanged": "OBS-scène gewisseld",
+        "obs_StreamStateChanged": "OBS-stream start of stopt",
+        "obs_RecordStateChanged": "OBS-opname start of stopt",
+        "obs_ReplayBufferSaved": "OBS-replay opgeslagen",
+        "obs_VendorEvent": "Event van een OBS-plug-in",
+        "vts_ModelLoadedEvent": "VTube Studio-model geladen",
+        "vts_HotkeyTriggeredEvent": "VTube Studio-sneltoets ingedrukt",
+        "vts_ModelClickedEvent": "Klik op VTube Studio-model"
       },
       "list": {
         "title": "Events",
@@ -43,6 +67,7 @@
         "off": "Uit",
         "default": "Standaard van het platform",
         "own": "Je eigen tekst",
+        "actions": "Voert acties uit",
         "pick": "Kies een event om de reactie aan te passen.",
         "pickTitle": "Geen event open"
       },
@@ -67,6 +92,9 @@
         "resetTitle": "Terug naar de standaard van het platform?",
         "resetDescription": "De bot plaatst weer de standaardregels van het platform voor dit event.",
         "resetLoses": "Je eigen regel verdwijnt: {line}",
+        "resetEnabled": "Aan of uit volgt weer de standaard van het platform, dus dit event kan uitgaan.",
+        "resetSpeech": "Voorlezen volgt weer de standaard van het platform.",
+        "resetDelivery": "De reactie gaat weer naar de Twitch-chat.",
         "resetLosesBinding": {
           "pipeline": "De pipeline die dit event draait wordt losgekoppeld.",
           "command": "Het commando dat dit event draait wordt losgekoppeld.",
@@ -83,7 +111,7 @@
         "live": {
           "button": "Live versturen",
           "title": "De test van {event} naar je stream sturen?",
-          "description": "Dit voert de reactie echt uit, zoals bij een echt event. Kijkers zien en horen het. Er wordt niets uitgekeerd of geteld.",
+          "description": "Dit voert de reactie echt uit, zoals bij een echt event. Kijkers zien en horen het. Het event zelf telt niets, maar een stap die punten geeft of neemt doet dat echt.",
           "chat": "Stuurt de regel naar je live chat.",
           "speech": "Leest de regel voor als spraak aan staat.",
           "overlay": "Toont de melding op je overlay.",
@@ -107,7 +135,7 @@
         "warnings": {
           "no_overlay_source": "Open je overlay in OBS of een browser om de melding te zien. Er is geen overlay open, dus de melding kan nergens verschijnen.",
           "response_disabled": "Deze reactie staat uit, dus er is niets getoond. Zet Ingeschakeld aan om hem te gebruiken.",
-          "no_pipeline": "Deze reactie heeft geen pipeline om te draaien. Kies een pipeline, of schakel over naar een simpel antwoord."
+          "no_pipeline": "Deze reactie heeft geen pipeline om te draaien. Kies een pipeline, of schakel over naar Tekst."
         },
         "warningOther": "De test gaf een waarschuwing: {code}"
       }

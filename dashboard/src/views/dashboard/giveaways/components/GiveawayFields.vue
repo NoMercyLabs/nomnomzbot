@@ -241,7 +241,7 @@ const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
       </Select>
     </Field>
     <template v-if="form.prizeMode === 'currency'">
-      <Field>
+      <Field v-if="!form.prizeFromPot">
         <FieldLabel for="giveaway-prize-amount">{{
           $t("dashboard.giveaways.dialog.prize.amount")
         }}</FieldLabel>

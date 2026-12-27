@@ -173,7 +173,7 @@ public sealed class GiveawayCodePoolService : IGiveawayCodePoolService
         );
         if (inUse)
             return Result.Failure(
-                "The pool backs an active giveaway — draw or archive it first.",
+                "The pool backs an active giveaway — draw or delete it first.",
                 "VALIDATION_FAILED"
             );
 

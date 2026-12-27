@@ -206,6 +206,29 @@ public sealed class GiveawayServiceTests
 
         opened.IsFailure.Should().BeTrue();
         opened.ErrorCode.Should().Be("GIVEAWAY_ALREADY_ACTIVE");
+        opened.ErrorMessage.Should().Contain("draw or delete it first");
+    }
+
+    // The auto-close worker closes any open giveaway whose planned time has passed, so keeping the old time
+    // would close a reopened one again within a tick.
+    [Fact]
+    public async Task Reopening_a_giveaway_drops_a_close_time_that_has_passed()
+    {
+        Harness harness = Build();
+        Guid giveawayId = await SeedOpenGiveawayAsync(harness);
+        await harness.Service.CloseAsync(Tenant, giveawayId, CancellationToken.None);
+        Giveaway row = harness.Db.Giveaways.Single(g => g.Id == giveawayId);
+        row.ScheduledCloseAt = DateTime.UtcNow.AddMinutes(-5);
+        await harness.Db.SaveChangesAsync();
+
+        Result<GiveawayDto> opened = await harness.Service.OpenAsync(
+            Tenant,
+            giveawayId,
+            CancellationToken.None
+        );
+
+        opened.IsSuccess.Should().BeTrue(opened.ErrorMessage);
+        opened.Value.ScheduledCloseAt.Should().BeNull();
     }
 
     // ─── Live refresh: every change publishes one GiveawayChangedEvent so open pages reload ──
