@@ -49,6 +49,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         typeof(ChannelEvent),
         typeof(Record),
         typeof(Service),
+        typeof(Configuration),
         typeof(NomNomzBot.Domain.ViewerData.Entities.ViewerDatum),
         typeof(IntegrationConnection),
         typeof(IntegrationToken),
@@ -192,6 +193,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
 
         b.Entity<Record>().HasKey(e => e.Id);
         b.Entity<Service>().HasKey(e => e.Id);
+        b.Entity<Configuration>().HasKey(e => e.Id);
         b.Entity<NomNomzBot.Domain.ViewerData.Entities.ViewerDatum>().HasKey(e => e.Id);
 
         b.Entity<IntegrationConnection>().HasKey(e => e.Id);
@@ -365,7 +367,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Stream.Entities.StreamRecap> StreamRecaps =>
         throw new NotSupportedException();
-    public DbSet<Configuration> Configurations => throw new NotSupportedException();
+    public DbSet<Configuration> Configurations => Set<Configuration>();
     public DbSet<Storage> Storages => throw new NotSupportedException();
     public DbSet<Permission> Permissions => throw new NotSupportedException();
     public DbSet<ChannelFeature> ChannelFeatures => throw new NotSupportedException();

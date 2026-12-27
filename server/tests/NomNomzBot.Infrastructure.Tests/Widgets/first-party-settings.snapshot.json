@@ -13,7 +13,8 @@
         "supporter.tip",
         "supporter.membership",
         "supporter.merch",
-        "supporter.charity"
+        "supporter.charity",
+        "voice_trigger"
       ],
       "Fields": [
         {
@@ -2233,7 +2234,8 @@
         "supporter.tip",
         "supporter.membership",
         "supporter.merch",
-        "supporter.charity"
+        "supporter.charity",
+        "voice_trigger"
       ],
       "Fields": [
         {
@@ -10980,6 +10982,1083 @@
           "Default": "String #ff2d6f"
         }
       ]
+    },
+    {
+      "WidgetKey": "scene_starting",
+      "Name": "Starting Soon",
+      "EventSubscriptions": [],
+      "Fields": [
+        {
+          "Field": {
+            "Key": "overlayTheme",
+            "Label": {
+              "Key": "widget.shared.theme.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.theme.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "sticker",
+                "Label": {
+                  "Key": "widget.option.theme.sticker",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "ink",
+                "Label": {
+                  "Key": "widget.option.theme.ink",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "print",
+                "Label": {
+                  "Key": "widget.option.theme.print",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "classic",
+                "Label": {
+                  "Key": "widget.option.theme.classic",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String sticker"
+        },
+        {
+          "Field": {
+            "Key": "line",
+            "Label": {
+              "Key": "widget.scene_starting.line.label",
+              "Text": null
+            },
+            "Type": "text",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": null,
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String Starting soon"
+        },
+        {
+          "Field": {
+            "Key": "note",
+            "Label": {
+              "Key": "widget.scene_starting.note.label",
+              "Text": null
+            },
+            "Type": "text",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.scene_starting.note.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String Grab a snack and say hi in chat."
+        },
+        {
+          "Field": {
+            "Key": "startTime",
+            "Label": {
+              "Key": "widget.scene_starting.startTime.label",
+              "Text": null
+            },
+            "Type": "text",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.scene_starting.startTime.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String "
+        },
+        {
+          "Field": {
+            "Key": "minutes",
+            "Label": {
+              "Key": "widget.scene_starting.minutes.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.scene_starting.minutes.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 600,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 5"
+        },
+        {
+          "Field": {
+            "Key": "doneText",
+            "Label": {
+              "Key": "widget.scene_starting.doneText.label",
+              "Text": null
+            },
+            "Type": "text",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": null,
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String Any moment now"
+        },
+        {
+          "Field": {
+            "Key": "fillScreen",
+            "Label": {
+              "Key": "widget.scene_starting.fillScreen.label",
+              "Text": null
+            },
+            "Type": "bool",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.scene_starting.fillScreen.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Boolean True"
+        },
+        {
+          "Field": {
+            "Key": "accentColor",
+            "Label": {
+              "Key": "widget.scene_starting.accentColor.label",
+              "Text": null
+            },
+            "Type": "color",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": null,
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String #ff2d6f"
+        }
+      ]
+    },
+    {
+      "WidgetKey": "scene_brb",
+      "Name": "Be Right Back",
+      "EventSubscriptions": [],
+      "Fields": [
+        {
+          "Field": {
+            "Key": "overlayTheme",
+            "Label": {
+              "Key": "widget.shared.theme.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.theme.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "sticker",
+                "Label": {
+                  "Key": "widget.option.theme.sticker",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "ink",
+                "Label": {
+                  "Key": "widget.option.theme.ink",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "print",
+                "Label": {
+                  "Key": "widget.option.theme.print",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "classic",
+                "Label": {
+                  "Key": "widget.option.theme.classic",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String sticker"
+        },
+        {
+          "Field": {
+            "Key": "line",
+            "Label": {
+              "Key": "widget.scene_brb.line.label",
+              "Text": null
+            },
+            "Type": "text",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": null,
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String Be right back"
+        },
+        {
+          "Field": {
+            "Key": "note",
+            "Label": {
+              "Key": "widget.scene_brb.note.label",
+              "Text": null
+            },
+            "Type": "text",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.scene_brb.note.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String Stretch your legs and get some water."
+        },
+        {
+          "Field": {
+            "Key": "fillScreen",
+            "Label": {
+              "Key": "widget.scene_brb.fillScreen.label",
+              "Text": null
+            },
+            "Type": "bool",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.scene_brb.fillScreen.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Boolean True"
+        },
+        {
+          "Field": {
+            "Key": "accentColor",
+            "Label": {
+              "Key": "widget.scene_brb.accentColor.label",
+              "Text": null
+            },
+            "Type": "color",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": null,
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String #ff2d6f"
+        }
+      ]
+    },
+    {
+      "WidgetKey": "scene_ending",
+      "Name": "Stream Ending",
+      "EventSubscriptions": [],
+      "Fields": [
+        {
+          "Field": {
+            "Key": "overlayTheme",
+            "Label": {
+              "Key": "widget.shared.theme.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.theme.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "sticker",
+                "Label": {
+                  "Key": "widget.option.theme.sticker",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "ink",
+                "Label": {
+                  "Key": "widget.option.theme.ink",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "print",
+                "Label": {
+                  "Key": "widget.option.theme.print",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "classic",
+                "Label": {
+                  "Key": "widget.option.theme.classic",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String sticker"
+        },
+        {
+          "Field": {
+            "Key": "line",
+            "Label": {
+              "Key": "widget.scene_ending.line.label",
+              "Text": null
+            },
+            "Type": "text",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": null,
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String Thanks for watching"
+        },
+        {
+          "Field": {
+            "Key": "note",
+            "Label": {
+              "Key": "widget.scene_ending.note.label",
+              "Text": null
+            },
+            "Type": "text",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.scene_ending.note.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String See you next stream."
+        },
+        {
+          "Field": {
+            "Key": "where",
+            "Label": {
+              "Key": "widget.scene_ending.where.label",
+              "Text": null
+            },
+            "Type": "text",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.scene_ending.where.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String "
+        },
+        {
+          "Field": {
+            "Key": "fillScreen",
+            "Label": {
+              "Key": "widget.scene_ending.fillScreen.label",
+              "Text": null
+            },
+            "Type": "bool",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.scene_ending.fillScreen.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Boolean True"
+        },
+        {
+          "Field": {
+            "Key": "accentColor",
+            "Label": {
+              "Key": "widget.scene_ending.accentColor.label",
+              "Text": null
+            },
+            "Type": "color",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": null,
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String #ff2d6f"
+        }
+      ]
+    },
+    {
+      "WidgetKey": "camera_frame",
+      "Name": "Camera Frame",
+      "EventSubscriptions": [],
+      "Fields": [
+        {
+          "Field": {
+            "Key": "overlayTheme",
+            "Label": {
+              "Key": "widget.shared.theme.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.theme.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "sticker",
+                "Label": {
+                  "Key": "widget.option.theme.sticker",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "ink",
+                "Label": {
+                  "Key": "widget.option.theme.ink",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "print",
+                "Label": {
+                  "Key": "widget.option.theme.print",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "classic",
+                "Label": {
+                  "Key": "widget.option.theme.classic",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String sticker"
+        },
+        {
+          "Field": {
+            "Key": "anchor",
+            "Label": {
+              "Key": "widget.shared.anchor.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.anchor.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "top-left",
+                "Label": {
+                  "Key": "widget.option.anchor.top_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top",
+                "Label": {
+                  "Key": "widget.option.anchor.top",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top-right",
+                "Label": {
+                  "Key": "widget.option.anchor.top_right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "left",
+                "Label": {
+                  "Key": "widget.option.anchor.left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "center",
+                "Label": {
+                  "Key": "widget.option.anchor.center",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "right",
+                "Label": {
+                  "Key": "widget.option.anchor.right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-left",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-right",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_right",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String center"
+        },
+        {
+          "Field": {
+            "Key": "edgeOffset",
+            "Label": {
+              "Key": "widget.shared.edgeOffset.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.edgeOffset.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 2000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 4"
+        },
+        {
+          "Field": {
+            "Key": "scale",
+            "Label": {
+              "Key": "widget.shared.scale.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.scale.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 50,
+            "Max": 200,
+            "Step": 5,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 100"
+        },
+        {
+          "Field": {
+            "Key": "marginTop",
+            "Label": {
+              "Key": "widget.shared.marginTop.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.marginTop.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 2000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String "
+        },
+        {
+          "Field": {
+            "Key": "marginRight",
+            "Label": {
+              "Key": "widget.shared.marginRight.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.marginRight.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 2000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String "
+        },
+        {
+          "Field": {
+            "Key": "marginBottom",
+            "Label": {
+              "Key": "widget.shared.marginBottom.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.marginBottom.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 2000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String "
+        },
+        {
+          "Field": {
+            "Key": "marginLeft",
+            "Label": {
+              "Key": "widget.shared.marginLeft.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.marginLeft.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 2000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String "
+        },
+        {
+          "Field": {
+            "Key": "width",
+            "Label": {
+              "Key": "widget.camera_frame.width.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.camera_frame.width.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 160,
+            "Max": 1920,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 480"
+        },
+        {
+          "Field": {
+            "Key": "height",
+            "Label": {
+              "Key": "widget.camera_frame.height.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.camera_frame.height.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 90,
+            "Max": 1080,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 270"
+        },
+        {
+          "Field": {
+            "Key": "label",
+            "Label": {
+              "Key": "widget.camera_frame.label.label",
+              "Text": null
+            },
+            "Type": "text",
+            "Group": {
+              "Key": "widget.group.content",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.camera_frame.label.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String "
+        },
+        {
+          "Field": {
+            "Key": "corners",
+            "Label": {
+              "Key": "widget.camera_frame.corners.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.camera_frame.corners.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "theme",
+                "Label": {
+                  "Key": "widget.camera_frame.corners.option.theme",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "square",
+                "Label": {
+                  "Key": "widget.camera_frame.corners.option.square",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "round",
+                "Label": {
+                  "Key": "widget.camera_frame.corners.option.round",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "circle",
+                "Label": {
+                  "Key": "widget.camera_frame.corners.option.circle",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String theme"
+        },
+        {
+          "Field": {
+            "Key": "accentColor",
+            "Label": {
+              "Key": "widget.camera_frame.accentColor.label",
+              "Text": null
+            },
+            "Type": "color",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": null,
+            "Options": null,
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String #ff2d6f"
+        }
+      ]
     }
   ],
   "defaultSettings": {
@@ -11413,6 +12492,46 @@
       "overlayTheme": "String sticker",
       "scale": "Int32 100",
       "stolenTemplate": "String "
+    },
+    "scene_starting": {
+      "accentColor": "String #ff2d6f",
+      "doneText": "String Any moment now",
+      "fillScreen": "Boolean True",
+      "line": "String Starting soon",
+      "minutes": "Int32 5",
+      "note": "String Grab a snack and say hi in chat.",
+      "overlayTheme": "String sticker",
+      "startTime": "String "
+    },
+    "scene_brb": {
+      "accentColor": "String #ff2d6f",
+      "fillScreen": "Boolean True",
+      "line": "String Be right back",
+      "note": "String Stretch your legs and get some water.",
+      "overlayTheme": "String sticker"
+    },
+    "scene_ending": {
+      "accentColor": "String #ff2d6f",
+      "fillScreen": "Boolean True",
+      "line": "String Thanks for watching",
+      "note": "String See you next stream.",
+      "overlayTheme": "String sticker",
+      "where": "String "
+    },
+    "camera_frame": {
+      "accentColor": "String #ff2d6f",
+      "anchor": "String center",
+      "corners": "String theme",
+      "edgeOffset": "Int32 4",
+      "height": "Int32 270",
+      "label": "String ",
+      "marginBottom": "String ",
+      "marginLeft": "String ",
+      "marginRight": "String ",
+      "marginTop": "String ",
+      "overlayTheme": "String sticker",
+      "scale": "Int32 100",
+      "width": "Int32 480"
     }
   }
 }

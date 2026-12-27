@@ -163,6 +163,8 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
                 // The cheer board leaves opted-out people out, so it reads these two.
                 && t != typeof(NomNomzBot.Domain.Economy.Entities.LeaderboardOptOut)
                 && t != typeof(UserIdentity)
+                // The lists and labels leave out the names of a lockdown.
+                && t != typeof(NomNomzBot.Domain.Moderation.Entities.LockdownWindowRecord)
             ),
     ];
 
