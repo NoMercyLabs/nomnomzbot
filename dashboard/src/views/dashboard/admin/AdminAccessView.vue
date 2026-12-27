@@ -468,6 +468,7 @@ async function submit(): Promise<void> {
               v-else
               variant="outline"
               data-reactivate
+              :loading="reactivate.isPending.value && reactivate.variables.value === row.id"
               :disabled="reactivate.isPending.value"
               @click="reactivate.mutate(row.id)"
             >{{ $t("dashboard.admin.access.actions.reactivate") }}</Button>

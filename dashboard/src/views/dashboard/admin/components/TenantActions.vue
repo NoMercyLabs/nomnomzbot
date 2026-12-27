@@ -216,7 +216,7 @@ const pending = computed(
     <Button v-if="can('tenant:erase')"
             variant="outline"
             size="sm"
-            :disabled="exporter.isPending.value"
+            :loading="exporter.isPending.value"
             @click="exportData"
     >
       <Download aria-hidden="true" />

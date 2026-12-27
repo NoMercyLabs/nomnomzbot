@@ -40,6 +40,7 @@ import { usePlatformDefaultPreview } from '@/composables/usePlatformDefaultPrevi
 import { useActionAbout, useActionName } from '@/views/dashboard/settings/permissions/actionArea';
 
 import PlatformDefaultPreview from './PlatformDefaultPreview.vue';
+import { useApplyOffReason } from './useApplyOffReason';
 
 const SHIPPED = 'shipped';
 
@@ -95,6 +96,8 @@ const panelState = usePanelState(actions, (list: ActionDefault[]) =>
   list.length === 0);
 
 const listError = usePlatformDefaultListError(() => actions.error.value);
+
+const applyOff = useApplyOffReason(preview);
 
 const applyLabel = computed<string>(() =>
   t('dashboard.admin.platformDefaults.preview.apply', {
@@ -222,7 +225,7 @@ function apply(): void {
     :description="$t('dashboard.admin.platformDefaults.actions.dialog.description')"
     :action="applyLabel"
     :pending="save.isPending.value"
-    :disabled="!preview.canApply.value"
+    :disabled-reason="applyOff"
     :error="failure"
     @update:open="(open: boolean) => !open && close()"
     @submit="apply"

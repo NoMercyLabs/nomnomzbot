@@ -123,7 +123,8 @@ function editJson(): void {
         <Button
           v-bind="hooks.save"
           type="button"
-          :disabled="draft.saving.value || draft.blocked.value"
+          :loading="draft.saving.value"
+          :disabled-reason="draft.blocked.value ? $t('common.off.fixFields') : undefined"
           @click="save"
         >
           {{ $t("dashboard.admin.content.draft.save") }}

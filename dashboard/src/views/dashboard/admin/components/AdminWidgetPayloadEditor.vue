@@ -62,6 +62,7 @@ const events = ref(props.payload.defaultEventSubscriptions);
 
 const wordsReady = ref(false);
 const coding = ref(false);
+const opening = ref(false);
 const samples = ref<JsonObject>({});
 const samplesError = ref<string>();
 
@@ -71,6 +72,10 @@ void ensureWords(overlayWords).then(() => {
 
 // The fire bar sends the channel's sample events; a failed read still opens the editor, and the bar says so.
 async function openCode(): Promise<void> {
+  if (opening.value) return;
+
+  opening.value = true;
+
   try {
     samples.value = await fetchWidgetSamples(channelId.value as string);
     samplesError.value = undefined;
@@ -79,6 +84,7 @@ async function openCode(): Promise<void> {
   }
 
   coding.value = true;
+  opening.value = false;
 }
 
 function currentJson(): string {
@@ -167,6 +173,7 @@ async function saveFiles(files: EditorFiles): Promise<CompileFeedback> {
             type="button"
             variant="outline"
             class="w-fit"
+            :loading="opening"
             @click="openCode"
           >
             {{ $t("dashboard.admin.content.widgetEditor.openCode") }}

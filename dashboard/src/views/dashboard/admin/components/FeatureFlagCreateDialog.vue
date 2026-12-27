@@ -28,6 +28,14 @@ const save = useSaveAdminFeatureFlag();
 const form = ref<FlagForm>(flagForm(null));
 const error = ref<string | undefined>(undefined);
 const ready = computed(() => form.value.key.trim() !== '' && isRolloutValid(form.value));
+const notReady = computed<string | undefined>(() => {
+  if (ready.value)
+    return undefined;
+
+  return form.value.key.trim() === ''
+    ? t('common.off.fillIn')
+    : t('common.off.fixFields');
+});
 
 watch(open, (shown) => {
   if (!shown) return;
@@ -57,7 +65,7 @@ async function submit(): Promise<void> {
     :action="$t('dashboard.admin.featureFlags.create')"
     :pending="save.isPending.value"
     :error="error"
-    :disabled="!ready"
+    :disabled-reason="notReady"
     @submit="submit"
   >
     <FeatureFlagFields v-model:form="form" :saved="false" />

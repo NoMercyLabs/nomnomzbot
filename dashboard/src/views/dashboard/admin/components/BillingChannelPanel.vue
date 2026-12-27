@@ -122,6 +122,18 @@ const noGifts = computed<boolean>(() => (grants.data.value ?? []).length === 0);
 const giftReady = computed<boolean>(() =>
   giftTierId.value !== '' && reason.value.trim() !== '' && lengthValid.value);
 
+const giftOff = computed<string | undefined>(() => {
+  if (giftReady.value)
+    return undefined;
+
+  if (giftTierId.value === '')
+    return t('common.off.pick');
+
+  return lengthValid.value
+    ? t('common.off.fillIn')
+    : t('common.off.fixFields');
+});
+
 const giftSummary = computed<string>(() => {
   const tier = tierLabel(giftTierId.value);
 
@@ -347,7 +359,7 @@ async function confirmAction(): Promise<void> {
         <Button variant="outline"
                 size="sm"
                 data-grant-tier-go
-                :disabled="tierId === ''"
+                :disabled-reason="tierId === '' ? $t('common.off.pick') : undefined"
                 @click="action = 'tier'"
         >
           {{ t("dashboard.admin.billing.channel.grantTier") }}
@@ -389,7 +401,7 @@ async function confirmAction(): Promise<void> {
     :title="t('dashboard.admin.billing.channel.gift')"
     :action="t('dashboard.admin.billing.tiers.continue')"
     :pending="preview.isPending.value"
-    :disabled="!giftReady"
+    :disabled-reason="giftOff"
     :error="failure"
     @submit="startGift"
   >

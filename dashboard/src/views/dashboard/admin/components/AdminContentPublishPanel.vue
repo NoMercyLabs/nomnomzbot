@@ -63,6 +63,14 @@ const forcing = computed(() => mode.value === 'force');
 const forceNote = computed(() => note.value.trim());
 const noteMissing = computed(() => forcing.value && forceNote.value === '');
 const previewed = computed(() => preview.data.value ?? null);
+const publishOff = computed<string | undefined>(() => {
+  if (previewed.value === null)
+    return t('common.off.previewFirst');
+
+  return noteMissing.value
+    ? t('common.off.fillIn')
+    : undefined;
+});
 const affected = computed(() => Number(previewed.value?.affectedCount ?? 0));
 const shownJob = computed(() => job.data.value ?? publish.data.value ?? null);
 const failure = computed(() => preview.error.value ?? publish.error.value ?? job.error.value);
@@ -176,7 +184,7 @@ function confirm(): void {
       <Button
         variant="outline"
         data-publish-preview
-        :disabled="preview.isPending.value"
+        :loading="preview.isPending.value"
         @click="runPreview"
       >{{ $t("dashboard.admin.content.publish.preview") }}</Button>
       <Button
@@ -184,7 +192,8 @@ function confirm(): void {
           ? 'destructive'
           : 'default'"
         data-publish-confirm
-        :disabled="previewed === null || noteMissing || publish.isPending.value"
+        :loading="publish.isPending.value"
+        :disabled-reason="publishOff"
         @click="confirm"
       >{{
         forcing

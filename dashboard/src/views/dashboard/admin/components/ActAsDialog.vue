@@ -106,6 +106,14 @@ const title = computed<string>(() =>
 const ready = computed<boolean>(
   () => channelId.value !== null && personId.value !== '' && reason.value.trim() !== '',
 );
+const notReady = computed<string | undefined>(() => {
+  if (ready.value)
+    return undefined;
+
+  return channelId.value === null || personId.value === ''
+    ? t('common.off.pick')
+    : t('common.off.fillIn');
+});
 
 // The owner is the person to act as unless the admin picks another. The members may already be cached.
 watch(
@@ -154,7 +162,7 @@ async function submit(): Promise<void> {
     :description="t('dashboard.admin.actAs.description')"
     :action="t('dashboard.admin.actAs.action')"
     :pending="actAs.pending.value"
-    :disabled="!ready"
+    :disabled-reason="notReady"
     :error="failure || undefined"
     @update:open="emit('close')"
     @submit="submit"
