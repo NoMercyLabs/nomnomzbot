@@ -34,4 +34,15 @@ public interface IOperatorMessageDeleter
         string messageId,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// Records a deletion the platform accepted: the audit trail and the author's moderation history.
+    /// <see cref="DeleteAsUserAsync"/> calls this itself; a caller that deleted on another path calls it too.
+    /// </summary>
+    Task RecordDeletionAsync(
+        Guid operatorUserId,
+        Guid broadcasterId,
+        string messageId,
+        CancellationToken ct = default
+    );
 }

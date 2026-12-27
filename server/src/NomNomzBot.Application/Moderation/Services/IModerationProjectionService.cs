@@ -47,6 +47,20 @@ public interface IModerationProjectionService
     );
 
     /// <summary>
+    /// Records a deleted chat line as <c>delete_message</c> against its author. The platform echo, the
+    /// moderator notice and the dashboard delete all report the same line, in any order: it is counted once,
+    /// and a later report only adds the moderator's name. A line the bot never stored is skipped.
+    /// </summary>
+    Task<Result> ApplyDeletionAsync(
+        Guid broadcasterId,
+        string messageId,
+        DateTime occurredAtUtc,
+        string? moderatorTwitchUserId = null,
+        string? moderatorDisplayName = null,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// Records that the subject acknowledged a warning (<c>channel.warning.acknowledge</c>): stamps the latest
     /// still-open <c>warn</c> history row at or before <paramref name="acknowledgedAtUtc"/>. With no such warning
     /// the acknowledgement is appended as its own <c>warn_ack</c> row so it is not lost. Never bumps the rollup

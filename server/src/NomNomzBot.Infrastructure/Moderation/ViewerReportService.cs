@@ -44,14 +44,17 @@ public sealed class ViewerReportService : IViewerReportService
     private readonly IUserService _users;
     private readonly IEventBus _eventBus;
     private readonly TimeProvider _timeProvider;
+    private readonly IModerationProjectionService _history;
 
     public ViewerReportService(
         IApplicationDbContext db,
         IUserService users,
         IEventBus eventBus,
-        TimeProvider timeProvider
+        TimeProvider timeProvider,
+        IModerationProjectionService history
     )
     {
+        _history = history;
         _db = db;
         _users = users;
         _eventBus = eventBus;
@@ -193,6 +196,7 @@ public sealed class ViewerReportService : IViewerReportService
         if (report is null)
             return Errors.NotFound<ViewerReportDto>("Viewer report", reportId.ToString());
 
+        bool newlyValidated = status == "escalated" && report.Status != status;
         report.Status = status;
         report.ResolvedByUserId = Guid.TryParse(resolverUserId, out Guid resolverGuid) switch
         {
@@ -201,6 +205,8 @@ public sealed class ViewerReportService : IViewerReportService
         };
         report.ResolvedAt = _timeProvider.GetUtcNow().UtcDateTime;
         await _db.SaveChangesAsync(cancellationToken);
+        if (newlyValidated)
+            await RecordValidatedAsync(report, cancellationToken);
         await PublishAsync(tenantId, report.Id, "updated", cancellationToken);
 
         Dictionary<Guid, string> names = await _db.DisplayNamesAsync(
@@ -208,6 +214,27 @@ public sealed class ViewerReportService : IViewerReportService
             cancellationToken
         );
         return Result.Success(ToDto(report, names.GetValueOrDefault(report.ReportedUserId), names));
+    }
+
+    /// <summary>An escalated report is a validated one: it goes on the reported viewer's history.</summary>
+    private async Task RecordValidatedAsync(ViewerReport report, CancellationToken ct)
+    {
+        // A resolver that is not a user id reads as no user, which names nobody.
+        ModeratorActor actor = await ModeratorActor.ReadAsync(
+            _db,
+            report.ResolvedByUserId ?? Guid.Empty,
+            ct
+        );
+        await _history.ApplyActionAsync(
+            report.BroadcasterId,
+            report.ReportedTwitchUserId,
+            ModerationHistoryEntryKinds.ReportValidated,
+            _timeProvider.GetUtcNow().UtcDateTime,
+            actor.TwitchUserId,
+            actor.DisplayName,
+            report.Reason,
+            ct: ct
+        );
     }
 
     private Task PublishAsync(

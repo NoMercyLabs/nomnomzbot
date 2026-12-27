@@ -142,6 +142,17 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
             e.Ignore(r => r.Channel);
         });
 
+        // The chat rows a deleted line is looked up in.
+        b.Entity<ChatMessage>(e =>
+        {
+            e.HasKey(m => m.Id);
+            e.Ignore(m => m.Channel);
+            e.Ignore(m => m.Stream);
+            e.Ignore(m => m.Fragments);
+            e.Ignore(m => m.Badges);
+            e.Ignore(m => m.SourceBadges);
+        });
+
         // The `ban:` rows every ban and unban keeps.
         b.Entity<Configuration>(e =>
         {
@@ -218,6 +229,7 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
         typeof(Configuration),
         typeof(Channel),
         typeof(User),
+        typeof(ChatMessage),
         typeof(NomNomzBot.Domain.Moderation.Entities.ViewerReport),
         // The bot-side standing rows (J.12) — nav-free, convention-mapped.
         typeof(NomNomzBot.Domain.Moderation.Entities.ChannelModerationStanding),
@@ -334,7 +346,7 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
     public DbSet<EventSubConduit> EventSubConduits => throw new NotSupportedException();
     public DbSet<EventSubConduitShard> EventSubConduitShards => throw new NotSupportedException();
     public DbSet<IdempotencyKey> IdempotencyKeys => throw new NotSupportedException();
-    public DbSet<ChatMessage> ChatMessages => throw new NotSupportedException();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<FavoriteEmote> FavoriteEmotes => throw new NotSupportedException();
     public DbSet<ChatterAssignedColor> ChatterAssignedColors => throw new NotSupportedException();
     public DbSet<YouTubeLiveChatBan> YouTubeLiveChatBans => Set<YouTubeLiveChatBan>();

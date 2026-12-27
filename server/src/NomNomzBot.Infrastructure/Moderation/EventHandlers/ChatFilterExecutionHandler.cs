@@ -65,7 +65,8 @@ public sealed class ChatFilterExecutionHandler(
     IEventBus bus,
     ICommandInvoker invoker,
     ILogger<ChatFilterExecutionHandler> logger,
-    IChannelRegistry? channels = null
+    IChannelRegistry? channels = null,
+    IModerationProjectionService? history = null
 ) : IEventHandler<ChatMessageReceivedEvent>, IOrderedEventHandler
 {
     /// <summary>Runs before every handler that acts on the line, so they can read <c>WasFiltered</c>.</summary>
@@ -149,6 +150,16 @@ public sealed class ChatFilterExecutionHandler(
             {
                 filter.MatchCount++;
                 await db.SaveChangesAsync(cancellationToken);
+                if (history is not null)
+                    await history.ApplyActionAsync(
+                        broadcasterId,
+                        @event.UserId,
+                        ModerationHistoryEntryKinds.FilterHit,
+                        @event.OccurredAt.UtcDateTime,
+                        reason: $"Chat filter: {filter.Name}",
+                        subjectProvider: @event.Provider,
+                        ct: cancellationToken
+                    );
             }
 
             await RunTargetAsync(filter, @event, broadcasterId, cancellationToken);

@@ -18,6 +18,7 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Trust.Services;
+using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
@@ -134,6 +135,61 @@ public sealed class ModerationProjectionService(
             ct
         );
         await db.SaveChangesAsync(ct);
+        return Result.Success();
+    }
+
+    public async Task<Result> ApplyDeletionAsync(
+        Guid broadcasterId,
+        string messageId,
+        DateTime occurredAtUtc,
+        string? moderatorTwitchUserId = null,
+        string? moderatorDisplayName = null,
+        CancellationToken ct = default
+    )
+    {
+        ChatMessage? message = await db
+            .ChatMessages.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                m => m.Id == messageId && m.BroadcasterId == broadcasterId && m.Kind == "message",
+                ct
+            );
+        if (message is null)
+            return Result.Success();
+
+        // The first deletion time is what every later report of the same line is matched on.
+        if (message.DeletedAt is null)
+        {
+            message.DeletedAt = occurredAtUtc;
+            await db.SaveChangesAsync(ct);
+        }
+        DateTime deletedAt = message.DeletedAt.Value;
+
+        ModerationHistoryEntry? counted = await db.ModerationHistoryEntries.FirstOrDefaultAsync(
+            e =>
+                e.BroadcasterId == broadcasterId
+                && e.SubjectTwitchUserId == message.UserId
+                && e.ActionType == ModerationHistoryEntryKinds.DeleteMessage
+                && e.OccurredAt == deletedAt,
+            ct
+        );
+        if (counted is null)
+            return await ApplyActionAsync(
+                broadcasterId,
+                message.UserId,
+                ModerationHistoryEntryKinds.DeleteMessage,
+                deletedAt,
+                moderatorTwitchUserId,
+                moderatorDisplayName,
+                subjectProvider: message.Provider,
+                ct: ct
+            );
+
+        if (counted.ModeratorDisplayName is null && moderatorDisplayName is not null)
+        {
+            counted.ModeratorTwitchUserId = moderatorTwitchUserId;
+            counted.ModeratorDisplayName = moderatorDisplayName;
+            await db.SaveChangesAsync(ct);
+        }
         return Result.Success();
     }
 

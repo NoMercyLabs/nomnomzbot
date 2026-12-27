@@ -37,14 +37,21 @@ public sealed class OperatorMessageDeleter : IOperatorMessageDeleter
     private readonly ILogger<OperatorMessageDeleter> _logger;
     private readonly IChannelPlatformModerator _platformModerator;
 
+    private readonly IModerationProjectionService _history;
+    private readonly TimeProvider _clock;
+
     public OperatorMessageDeleter(
         ITwitchModerationApi moderation,
         ITwitchIdentityResolver identity,
         IApplicationDbContext db,
         ILogger<OperatorMessageDeleter> logger,
-        IChannelPlatformModerator platformModerator
+        IChannelPlatformModerator platformModerator,
+        IModerationProjectionService history,
+        TimeProvider clock
     )
     {
+        _history = history;
+        _clock = clock;
         _moderation = moderation;
         _identity = identity;
         _db = db;
@@ -140,11 +147,11 @@ public sealed class OperatorMessageDeleter : IOperatorMessageDeleter
         return result;
     }
 
-    private async Task RecordDeletionAsync(
+    public async Task RecordDeletionAsync(
         Guid operatorUserId,
         Guid broadcasterId,
         string messageId,
-        CancellationToken ct
+        CancellationToken ct = default
     )
     {
         _db.Records.Add(
@@ -158,5 +165,15 @@ public sealed class OperatorMessageDeleter : IOperatorMessageDeleter
             }
         );
         await _db.SaveChangesAsync(ct);
+
+        ModeratorActor actor = await ModeratorActor.ReadAsync(_db, operatorUserId, ct);
+        await _history.ApplyDeletionAsync(
+            broadcasterId,
+            messageId,
+            _clock.GetUtcNow().UtcDateTime,
+            actor.TwitchUserId,
+            actor.DisplayName,
+            ct
+        );
     }
 }

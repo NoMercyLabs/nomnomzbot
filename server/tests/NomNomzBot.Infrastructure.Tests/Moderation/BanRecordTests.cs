@@ -150,9 +150,10 @@ public sealed class BanRecordTests : IDisposable
         );
 
         await new UserBannedRecordHandler(_db).HandleAsync(Banned(Noon));
-        await new UserBannedProjectionHandler(projections).HandleAsync(Banned(Noon));
+        IBotModerationMarks marks = Substitute.For<IBotModerationMarks>();
+        await new UserBannedProjectionHandler(projections, marks).HandleAsync(Banned(Noon));
         await new UserUnbannedRecordHandler(_db).HandleAsync(Unbanned(Noon.AddHours(1)));
-        await new UserUnbannedProjectionHandler(projections).HandleAsync(
+        await new UserUnbannedProjectionHandler(projections, marks).HandleAsync(
             Unbanned(Noon.AddHours(1))
         );
 

@@ -12,7 +12,8 @@
 namespace NomNomzBot.Application.Moderation.Services;
 
 /// <summary>
-/// Remembers the bans, timeouts and unbans the bot made on its own, so only those announce in chat.
+/// Remembers the actions the bot took on its own, so only those bans announce in chat and the history
+/// names no person for them.
 /// Twitch signs every action with a person's token, so the event's moderator cannot tell them apart.
 /// A ban a person made by hand gives the banned viewer no attention (Stoney, 2026-10-17).
 /// </summary>
@@ -35,4 +36,8 @@ public static class BotModerationActions
     public const string Ban = "ban";
     public const string Timeout = "timeout";
     public const string Unban = "unban";
+    public const string Warn = "warn";
+
+    /// <summary>Marked by the chat message id, not by the viewer.</summary>
+    public const string Delete = "delete";
 }

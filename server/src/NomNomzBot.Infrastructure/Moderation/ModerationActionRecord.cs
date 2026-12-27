@@ -123,16 +123,7 @@ internal static class ModerationActionRecord
         if (!Guid.TryParse(moderatorId, out Guid userId))
             return "";
 
-        User? moderator = await db
-            .Users.AsNoTracking()
-            .FirstOrDefaultAsync(user => user.Id == userId, cancellationToken);
-        if (moderator is null)
-            return "";
-
-        return string.IsNullOrEmpty(moderator.DisplayName) switch
-        {
-            true => moderator.Username,
-            false => moderator.DisplayName,
-        };
+        ModeratorActor actor = await ModeratorActor.ReadAsync(db, userId, cancellationToken);
+        return actor.DisplayName ?? "";
     }
 }

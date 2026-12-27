@@ -734,7 +734,10 @@ public sealed class TwitchModerationApi(
             Priority: TwitchCallPriority.UserInteractive
         );
 
-        return await transport.SendAsync(request, ct);
+        Result result = await transport.SendAsync(request, ct);
+        if (messageId is not null)
+            MarkWhenBotMade(result.IsSuccess, messageId, BotModerationActions.Delete);
+        return result;
     }
 
     public async Task<Result> DeleteChatMessageAsOperatorAsync(
@@ -930,7 +933,12 @@ public sealed class TwitchModerationApi(
             Priority: TwitchCallPriority.UserInteractive
         );
 
-        return await transport.SendWithResultAsync<TwitchWarningResult>(request, ct);
+        Result<TwitchWarningResult> sent = await transport.SendWithResultAsync<TwitchWarningResult>(
+            request,
+            ct
+        );
+        MarkWhenBotMade(sent.IsSuccess, targetTwitchUserId, BotModerationActions.Warn);
+        return sent;
     }
 
     public async Task<Result<TwitchWarningResult>> WarnChatUserAsOperatorAsync(

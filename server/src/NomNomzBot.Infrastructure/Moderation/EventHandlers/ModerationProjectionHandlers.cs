@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -20,9 +22,12 @@ namespace NomNomzBot.Infrastructure.Moderation.EventHandlers;
 /// EventSub-translated, so EVERY Twitch-side action counts, not only bot-issued ones. Heat deltas per §3.8:
 /// ban +40, timeout +15, AutoMod +5; warns shape the rollup only. (The filter-hit and validated-report
 /// deltas wire in the same way once their events exist.)
+/// An action the bot took on its own carries no moderator name, so the history reads it as automatic.
 /// </summary>
-public sealed class UserBannedProjectionHandler(IModerationProjectionService projections)
-    : IEventHandler<UserBannedEvent>
+public sealed class UserBannedProjectionHandler(
+    IModerationProjectionService projections,
+    IBotModerationMarks marks
+) : IEventHandler<UserBannedEvent>
 {
     public Task HandleAsync(UserBannedEvent @event, CancellationToken ct = default) =>
         projections.ApplyActionAsync(
@@ -31,7 +36,12 @@ public sealed class UserBannedProjectionHandler(IModerationProjectionService pro
             "ban",
             @event.OccurredAt.UtcDateTime,
             @event.ModeratorUserId,
-            @event.ModeratorDisplayName,
+            marks.PersonName(
+                @event.Provider,
+                @event.TargetUserId,
+                BotModerationActions.Ban,
+                @event.ModeratorDisplayName
+            ),
             @event.Reason,
             subjectProvider: @event.Provider,
             ct: ct
@@ -39,8 +49,10 @@ public sealed class UserBannedProjectionHandler(IModerationProjectionService pro
 }
 
 /// <summary>The timeout leg (+15 heat).</summary>
-public sealed class UserTimedOutProjectionHandler(IModerationProjectionService projections)
-    : IEventHandler<UserTimedOutEvent>
+public sealed class UserTimedOutProjectionHandler(
+    IModerationProjectionService projections,
+    IBotModerationMarks marks
+) : IEventHandler<UserTimedOutEvent>
 {
     public Task HandleAsync(UserTimedOutEvent @event, CancellationToken ct = default) =>
         projections.ApplyActionAsync(
@@ -49,7 +61,12 @@ public sealed class UserTimedOutProjectionHandler(IModerationProjectionService p
             "timeout",
             @event.OccurredAt.UtcDateTime,
             @event.ModeratorUserId,
-            @event.ModeratorDisplayName,
+            marks.PersonName(
+                @event.Provider,
+                @event.TargetUserId,
+                BotModerationActions.Timeout,
+                @event.ModeratorDisplayName
+            ),
             @event.Reason,
             @event.DurationSeconds,
             @event.Provider,
@@ -58,8 +75,10 @@ public sealed class UserTimedOutProjectionHandler(IModerationProjectionService p
 }
 
 /// <summary>The unban leg — rollup bookkeeping only (LastAction), no heat.</summary>
-public sealed class UserUnbannedProjectionHandler(IModerationProjectionService projections)
-    : IEventHandler<UserUnbannedEvent>
+public sealed class UserUnbannedProjectionHandler(
+    IModerationProjectionService projections,
+    IBotModerationMarks marks
+) : IEventHandler<UserUnbannedEvent>
 {
     public Task HandleAsync(UserUnbannedEvent @event, CancellationToken ct = default) =>
         projections.ApplyActionAsync(
@@ -68,14 +87,21 @@ public sealed class UserUnbannedProjectionHandler(IModerationProjectionService p
             "unban",
             @event.OccurredAt.UtcDateTime,
             @event.ModeratorUserId,
-            @event.ModeratorDisplayName,
+            marks.PersonName(
+                AuthEnums.Platform.Twitch,
+                @event.TargetUserId,
+                BotModerationActions.Unban,
+                @event.ModeratorDisplayName
+            ),
             ct: ct
         );
 }
 
 /// <summary>The warn leg — counts in the rollup, no heat delta (§3.8 lists none for warnings).</summary>
-public sealed class WarningSentProjectionHandler(IModerationProjectionService projections)
-    : IEventHandler<WarningSentEvent>
+public sealed class WarningSentProjectionHandler(
+    IModerationProjectionService projections,
+    IBotModerationMarks marks
+) : IEventHandler<WarningSentEvent>
 {
     public Task HandleAsync(WarningSentEvent @event, CancellationToken ct = default) =>
         projections.ApplyActionAsync(
@@ -84,10 +110,62 @@ public sealed class WarningSentProjectionHandler(IModerationProjectionService pr
             "warn",
             @event.OccurredAt.UtcDateTime,
             @event.ModeratorId,
-            @event.ModeratorDisplayName,
+            marks.PersonName(
+                AuthEnums.Platform.Twitch,
+                @event.UserId,
+                BotModerationActions.Warn,
+                @event.ModeratorDisplayName
+            ),
             @event.Reason,
             ct: ct
         );
+}
+
+/// <summary>A deleted line, from any platform. The event names no person.</summary>
+public sealed class ChatDeletionProjectionHandler(IModerationProjectionService projections)
+    : IEventHandler<ChatMessageDeletedEvent>
+{
+    public Task HandleAsync(ChatMessageDeletedEvent @event, CancellationToken ct = default) =>
+        projections.ApplyDeletionAsync(
+            @event.BroadcasterId,
+            @event.MessageId,
+            @event.OccurredAt.UtcDateTime,
+            ct: ct
+        );
+}
+
+/// <summary>The moderator notice of a deleted line: the one source that names who deleted it on Twitch.</summary>
+public sealed class ModeratorDeletionProjectionHandler(
+    IModerationProjectionService projections,
+    IBotModerationMarks marks
+) : IEventHandler<ModerationActionTakenEvent>
+{
+    private const string DeleteActionType = "delete";
+
+    public Task HandleAsync(ModerationActionTakenEvent @event, CancellationToken ct = default)
+    {
+        if (@event.ActionType != DeleteActionType || string.IsNullOrEmpty(@event.MessageId))
+            return Task.CompletedTask;
+
+        string? name = marks.PersonName(
+            AuthEnums.Platform.Twitch,
+            @event.MessageId,
+            BotModerationActions.Delete,
+            @event.ModeratorDisplayName
+        );
+        return projections.ApplyDeletionAsync(
+            @event.BroadcasterId,
+            @event.MessageId,
+            @event.OccurredAt.UtcDateTime,
+            @event.ModeratorId,
+            string.IsNullOrEmpty(name) switch
+            {
+                true => null,
+                false => name,
+            },
+            ct
+        );
+    }
 }
 
 /// <summary>The acknowledge leg — the warned viewer accepted the warning; marks it on the log, no heat, no count.</summary>
