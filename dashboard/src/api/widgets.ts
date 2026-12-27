@@ -27,7 +27,7 @@ import { channelOptions, channelQuery, failed, refusal } from './channelQuery';
 import type { ApiOperation } from './errors';
 import { client } from './client';
 import type { components } from './schema';
-import type { KeyParts } from '@/lib/array';
+import { rowName, type KeyParts } from '@/lib/array';
 import { fetchWidgetProject, fetchWidgetSamples } from './widgetCode';
 
 export type Widget = components['schemas']['WidgetDetail'];
@@ -294,9 +294,12 @@ export function useSetWidgetEnabled(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<Widget[], Error, WidgetEnabledInput, number> {
   return useOptimisticSave<Widget[], WidgetEnabledInput>({
-    describe: ({ widgetId, isEnabled }) => ({ key: isEnabled
-      ? 'turnOnWidget'
-      : 'turnOffWidget', params: { id: widgetId } }),
+    describe: ({ widgetId, isEnabled }, widgets) => ({
+      key: isEnabled
+        ? 'turnOnWidget'
+        : 'turnOffWidget',
+      params: { name: rowName(widgets, widgetId, (widget) => widget.name) },
+    }),
     queryKey: () => widgetsKey(toValue(channelId)),
     mutationFn: ({ widgetId, isEnabled }: WidgetEnabledInput): Promise<Widget[]> =>
       putWidget(toValue(channelId) as string, widgetId, { isEnabled }, 'switch widget'),
@@ -310,7 +313,10 @@ export function useSaveWidgetSettings(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<Widget[], Error, WidgetSettingsInput, number> {
   return useOptimisticSave<Widget[], WidgetSettingsInput>({
-    describe: ({ widgetId }) => ({ key: 'saveWidgetSettings', params: { id: widgetId } }),
+    describe: ({ widgetId }, widgets) => ({
+      key: 'saveWidgetSettings',
+      params: { name: rowName(widgets, widgetId, (widget) => widget.name) },
+    }),
     queryKey: () => widgetsKey(toValue(channelId)),
     mutationFn: ({ widgetId, settings }: WidgetSettingsInput): Promise<Widget[]> =>
       putWidget(toValue(channelId) as string, widgetId, { settings }, 'save widget settings'),

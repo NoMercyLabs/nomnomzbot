@@ -170,9 +170,16 @@ describe('Mod tools', () => {
     await wrapper.find('[data-mode="slowMode"]').trigger('click');
     await flushPromises();
 
-    expect(toast.error).toHaveBeenCalledWith(
-      'errors.invalid Slow mode needs a delay of at least 3 seconds. errors.next.invalid',
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Not saved: Save chat modes',
+        expect.objectContaining({
+          description: expect.stringContaining('Slow mode needs a delay of at least 3 seconds.'),
+        }),
+      ),
     );
+
+    expect(toast.error).toHaveBeenCalledTimes(1);
     expect(queries.getQueryData(['channels', 'channel', 'chat-settings'])).toEqual(initial);
     wrapper.unmount();
   });
@@ -360,15 +367,23 @@ describe('Mod tools', () => {
     expect(queries.getQueryState(inbox)?.isInvalidated).toBe(true);
 
     http.PUT.mockResolvedValue({ error: { detail: 'You hold no moderator role on this channel.' }, response: { status: 403, ok: false } });
+    vi.mocked(toast.error).mockClear();
     await wrapper.find('[data-own-name-removal]').trigger('click');
     await flushPromises();
 
     expect(queries.getQueryData(['channels', 'channel', 'own-name-spam-removal']))
       .toEqual({ enabled: true, applies: true });
 
-    expect(toast.error).toHaveBeenCalledWith(
-      'errors.forbidden You hold no moderator role on this channel. errors.next.forbidden',
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Not saved: Save spam removal in your name',
+        expect.objectContaining({
+          description: expect.stringContaining('You hold no moderator role on this channel.'),
+        }),
+      ),
     );
+
+    expect(toast.error).toHaveBeenCalledTimes(1);
 
     wrapper.unmount();
   });

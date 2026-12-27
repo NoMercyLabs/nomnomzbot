@@ -30,7 +30,7 @@ import type {
 import { channelQuery, refusal } from './channelQuery';
 import type { components } from './schema';
 import { client } from './client';
-import type { KeyParts } from '@/lib/array';
+import { rowName, type KeyParts } from '@/lib/array';
 
 import { problemError } from './errors';
 
@@ -145,9 +145,12 @@ export function useSetScriptEnabled(): UseMutationReturnType<
   const queries = useQueryClient();
 
   return useOptimisticSave<CodeScriptSummary[], EnabledChange>({
-    describe: ({ id, isEnabled }) => ({ key: isEnabled
-      ? 'turnOnScript'
-      : 'turnOffScript', params: { id } }),
+    describe: ({ id, isEnabled }, scripts) => ({
+      key: isEnabled
+        ? 'turnOnScript'
+        : 'turnOffScript',
+      params: { name: rowName(scripts, id, (script) => script.name) },
+    }),
     queryKey: codeScriptsKey,
     mutationFn: async ({ id, isEnabled }: EnabledChange): Promise<CodeScriptSummary[]> => {
       const { error, response } = await client.PATCH('/api/v{version}/code-scripts/{id}/enabled', {

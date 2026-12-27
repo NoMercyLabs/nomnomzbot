@@ -24,7 +24,7 @@ import { channelOptions } from './channelQuery';
 import { client } from './client';
 import { failed } from './errors';
 import type { components } from './schema';
-import type { KeyParts } from '@/lib/array';
+import { rowName, type KeyParts } from '@/lib/array';
 
 export type MusicQueue = components['schemas']['MusicQueue'];
 export type QueueItem = components['schemas']['QueueItem'];
@@ -569,7 +569,10 @@ export function useUnblockTrack(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<BlockedTrack[], Error, { blockedTrackId: string }, number> {
   return useOptimisticSave<BlockedTrack[], { blockedTrackId: string }>({
-    describe: ({ blockedTrackId }) => ({ key: 'unblockTrack', params: { id: blockedTrackId } }),
+    describe: ({ blockedTrackId }, tracks) => ({
+      key: 'unblockTrack',
+      params: { name: rowName(tracks, blockedTrackId, (track) => track.title) },
+    }),
     queryKey: () => blockedTracksKey(toValue(channelId)),
     mutationFn: async ({ blockedTrackId }: { blockedTrackId: string }): Promise<BlockedTrack[]> => {
       const id = toValue(channelId) as string;

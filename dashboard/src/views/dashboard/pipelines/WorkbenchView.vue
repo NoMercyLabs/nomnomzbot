@@ -631,15 +631,11 @@ async function save(): Promise<void> {
 
     toast.success(t(`${page}.saved`));
   } catch (error: unknown) {
+    // Any other refusal is shown by the save itself.
     if (error instanceof ApiError && error.serverCode === 'CONCURRENCY_CONFLICT') {
+      claimError(error);
       await askAboutNewerVersion();
-
-      return;
     }
-
-    toast.error(error instanceof Error
-      ? errorText(error, t)
-      : t(`${page}.saveFailed`));
   }
 }
 

@@ -69,6 +69,7 @@ async function save(): Promise<void> {
 
   const change = {
     person: props.who,
+    name: props.name,
     level,
     reason: trimmed.length > 0
       ? trimmed

@@ -163,16 +163,17 @@ export function useCommunityFirstPage(
   });
 }
 
-export type VipChange = { person: PersonRef; vip: boolean };
+// `name` is what the person is called, for the words of a failed save.
+export type VipChange = { person: PersonRef; name: string; vip: boolean };
 
 // Grant or revoke VIP. That member's record changes at once; a failed save rolls it back and reaches the error inbox.
 export function useVipChange(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<CommunityMember | null, Error, VipChange, number> {
   return useOptimisticSave<CommunityMember | null, VipChange>({
-    describe: ({ person, vip }) => ({ key: vip
+    describe: ({ name, vip }) => ({ key: vip
       ? 'addVip'
-      : 'removeVip', params: { userId: person.id } }),
+      : 'removeVip', params: { name } }),
     queryKey: ({ person }: VipChange) => memberKey(toValue(channelId), person),
     mutationFn: async ({ person, vip }: VipChange): Promise<CommunityMember | null> => {
       const id = toValue(channelId) as string;

@@ -30,8 +30,9 @@ export interface OptimisticSaveOptions<TData, TVariables> {
   apply: (current: TData | undefined, variables: TVariables) => TData | undefined;
   titleKey?: string;
   messageKey?: string;
-  // What the change was, in words, for the error inbox when it fails.
-  describe?: (variables: TVariables) => SaveWhat;
+  // What the change was, in words, for the error inbox when it fails. `cached` is the entry as it
+  // stood before the change, so the words can name the row.
+  describe?: (variables: TVariables, cached: TData | undefined) => SaveWhat;
 }
 
 export const SAVE_FAILED_TITLE: string = 'frame.inbox.saveFailedTitle';
@@ -135,7 +136,7 @@ export function useOptimisticSave<TData, TVariables>(
         queries.setQueryData<TData>(queryKey, entry.confirmed);
       }
 
-      const what = options.describe?.(variables) ?? null;
+      const what = options.describe?.(variables, entry.confirmed) ?? null;
       const where = pages.get(saveId(queryKey, ticket));
 
       errors.report(

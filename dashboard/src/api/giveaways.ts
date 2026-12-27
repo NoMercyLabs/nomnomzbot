@@ -18,7 +18,7 @@ import {
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
-import type { KeyParts } from '@/lib/array';
+import { rowName, type KeyParts } from '@/lib/array';
 import { targetToWire, type PickedTarget } from '@/lib/bindingTarget';
 
 import { channelQuery, failed } from './channelQuery';
@@ -527,9 +527,9 @@ export function useGiveawayAction(
   const queries = useQueryClient();
 
   return useOptimisticSave<Giveaway[], GiveawayChange>({
-    describe: ({ id, action }: GiveawayChange) => ({
+    describe: ({ id, action }: GiveawayChange, giveaways) => ({
       key: `${action}Giveaway`,
-      params: { id },
+      params: { name: rowName(giveaways, id, (giveaway) => giveaway.title) },
     }),
     queryKey: () => giveawaysKey(toValue(channelId)),
     mutationFn: async (change: GiveawayChange): Promise<Giveaway[]> => {
@@ -577,7 +577,10 @@ export function useRedrawWinner(
   giveawayId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<GiveawayWinner[], Error, string, number> {
   return useOptimisticSave<GiveawayWinner[], string>({
-    describe: (winnerId) => ({ key: 'redrawWinner', params: { id: winnerId } }),
+    describe: (winnerId, winners) => ({
+      key: 'redrawWinner',
+      params: { name: rowName(winners, winnerId, (winner) => winner.viewerDisplayName) },
+    }),
     queryKey: () => giveawayWinnersKey(toValue(channelId), toValue(giveawayId)),
     mutationFn: async (winnerId: string): Promise<GiveawayWinner[]> => {
       const id = toValue(giveawayId) as string;

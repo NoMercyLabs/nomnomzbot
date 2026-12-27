@@ -23,7 +23,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useSaveFailure } from '@/composables/useSaveFailure';
 import type { PersonRef } from '@/lib/person';
 
-const props = defineProps<{ who: PersonRef; note: UserNote | null }>();
+const props = defineProps<{ who: PersonRef; name: string; note: UserNote | null }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
@@ -59,6 +59,7 @@ async function save(): Promise<void> {
 
   const change = {
     person: props.who,
+    name: props.name,
     noteId: Number(props.note.id),
     content: trimmed.value,
     pinned: pinned.value,

@@ -182,11 +182,13 @@ function toggleAll(on: boolean | 'indeterminate'): void {
 }
 
 function decide(ids: string[], action: RedemptionAction): void {
+  // Not onError: a call-site onError takes the failure over, and the save's toast stays away.
   decision.mutate(
     { ids, action },
     {
-      onError: () => {
-        void queue.refetch();
+      onSettled: (_data, error) => {
+        if (error !== null)
+          void queue.refetch();
       },
     },
   );

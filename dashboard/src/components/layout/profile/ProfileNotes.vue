@@ -35,7 +35,7 @@ import { shortDate } from '@/lib/time';
 import PlatformNotKnown from './PlatformNotKnown.vue';
 import ProfileNoteEdit from './ProfileNoteEdit.vue';
 
-const props = defineProps<{ who: PersonRef }>();
+const props = defineProps<{ who: PersonRef; name: string }>();
 
 const { t, locale } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -93,6 +93,7 @@ async function add(): Promise<void> {
   const about = personKey(props.who);
   const note = {
     person: props.who,
+    name: props.name,
     content: content.value,
     pinned: pinned.value,
   };
@@ -128,7 +129,7 @@ function askDelete(note: UserNote): void {
 
 function confirmDelete(): void {
   if (chosen.value) {
-    deleteNote.mutate({ person: props.who, noteId: Number(chosen.value.id) });
+    deleteNote.mutate({ person: props.who, name: props.name, noteId: Number(chosen.value.id) });
   }
 
   deleteOpen.value = false;
@@ -190,7 +191,7 @@ function confirmDelete(): void {
         </span>
       </li>
     </ul>
-    <ProfileNoteEdit v-model:open="editOpen" :who="who" :note="chosen" />
+    <ProfileNoteEdit v-model:open="editOpen" :who="who" :name="name" :note="chosen" />
     <ConfirmDialog
       v-model:open="deleteOpen"
       :title="$t('profile.notes.deleteTitle')"

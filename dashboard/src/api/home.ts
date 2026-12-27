@@ -289,9 +289,17 @@ export function useResolveQueueItem(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<ReviewQueueItem[], Error, QueueResolution, number> {
   return useOptimisticSave<ReviewQueueItem[], QueueResolution>({
-    describe: ({ action }) => ({ key: action === 'approve'
-      ? 'approveReview'
-      : 'denyReview' }),
+    describe: ({ queueItemId, action }, queue) => {
+      const verdict = action === 'approve'
+        ? 'approveReview'
+        : 'denyReview';
+      const name = queue?.find((item) => item.id === queueItemId)?.targetUsernameSnapshot;
+
+      // An item can come without a name; its words then name no one.
+      return name
+        ? { key: `${verdict}Of`, params: { name } }
+        : { key: verdict };
+    },
     queryKey: () => reviewQueueKey(toValue(channelId)),
     mutationFn: async ({ queueItemId, action }: QueueResolution): Promise<ReviewQueueItem[]> => {
       const id = toValue(channelId) as string;

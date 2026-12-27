@@ -283,8 +283,10 @@ export function useUserNotes(
   });
 }
 
+// `name` is what the person is called, for the words of a failed save.
 export type NoteInput = {
   person: PersonRef;
+  name: string;
   content: string;
   pinned: boolean;
 };
@@ -294,7 +296,7 @@ export function useAddNote(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<UserNote[], Error, NoteInput, number> {
   return useOptimisticSave<UserNote[], NoteInput>({
-    describe: ({ person }) => ({ key: 'addUserNote', params: { userId: person.id } }),
+    describe: ({ name }) => ({ key: 'addUserNote', params: { name } }),
     queryKey: ({ person }: NoteInput) => userNotesKey(toValue(channelId), person),
     mutationFn: async ({ person, content, pinned }: NoteInput): Promise<UserNote[]> => {
       const id = toValue(channelId) as string;
@@ -346,7 +348,7 @@ export function useEditNote(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<UserNote[], Error, NoteChange, number> {
   return useOptimisticSave<UserNote[], NoteChange>({
-    describe: ({ person }) => ({ key: 'editUserNote', params: { userId: person.id } }),
+    describe: ({ name }) => ({ key: 'editUserNote', params: { name } }),
     queryKey: ({ person }: NoteChange) => userNotesKey(toValue(channelId), person),
     mutationFn: async ({ person, noteId, content, pinned }: NoteChange): Promise<UserNote[]> => {
       const id = toValue(channelId) as string;
@@ -382,13 +384,13 @@ export function useEditNote(
   });
 }
 
-export type NoteRemoval = { person: PersonRef; noteId: number };
+export type NoteRemoval = { person: PersonRef; name: string; noteId: number };
 
 export function useDeleteNote(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<UserNote[], Error, NoteRemoval, number> {
   return useOptimisticSave<UserNote[], NoteRemoval>({
-    describe: ({ person }) => ({ key: 'deleteUserNote', params: { userId: person.id } }),
+    describe: ({ name }) => ({ key: 'deleteUserNote', params: { name } }),
     queryKey: ({ person }: NoteRemoval) => userNotesKey(toValue(channelId), person),
     mutationFn: async ({ person, noteId }: NoteRemoval): Promise<UserNote[]> => {
       const id = toValue(channelId) as string;

@@ -11,8 +11,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { toast } from 'vue-sonner';
 
 import { useChannelAccess } from '@/api/access';
 import { actionRequiredKey } from '@/api/actionRequired';
@@ -40,11 +38,10 @@ import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { claimError, errorText, ownPermissionOf } from '@/lib/errors';
+import { claimError, ownPermissionOf } from '@/lib/errors';
 
 const props = defineProps<{ channelId: string | null; channelName: string }>();
 
-const { t } = useI18n();
 const access = useChannelAccess(() => props.channelId);
 const canRead = computed(() => access.can('moderation:chat:settings:read'));
 const canWrite = computed(() => access.can('moderation:chat:settings:write'));
@@ -162,17 +159,13 @@ function toggle(mode: Mode, value: boolean): void {
   void saveSettings(next);
 }
 
-// A refused save rolls the cache back to the saved value; the toast carries the bot's reason.
+// A refused save rolls the cache back to the saved value; the save itself shows the failure.
 async function saveSettings(next: ChatSettings): Promise<boolean> {
   try {
     await save.mutateAsync(next);
 
     return true;
-  } catch (error) {
-    toast.error(error instanceof Error
-      ? errorText(error, t)
-      : t('dashboard.chat.modTools.saveFailed'));
-
+  } catch {
     return false;
   }
 }
@@ -182,10 +175,8 @@ async function setOwnRemoval(enabled: boolean): Promise<void> {
   try {
     await saveOwnRemoval.mutateAsync(enabled);
     await queries.invalidateQueries({ queryKey: actionRequiredKey(props.channelId) });
-  } catch (error) {
-    toast.error(error instanceof Error
-      ? errorText(error, t)
-      : t('dashboard.chat.modTools.saveFailed'));
+  } catch {
+    // The save shows the failure.
   }
 }
 

@@ -242,7 +242,7 @@ describe('useSavePipeline', () => {
       'frame.inbox.saveFailedTitle',
     ]);
 
-    expect(inbox.items[0]?.what).toEqual({ key: 'savePipeline', params: { name: 'p1' } });
+    expect(inbox.items[0]?.what).toEqual({ key: 'savePipeline', params: { name: 'Shout' } });
   });
 });
 

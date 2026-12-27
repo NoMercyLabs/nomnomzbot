@@ -61,7 +61,7 @@ async function apply(status: SuspiciousStatusKind | null): Promise<void> {
   const before = flag.data.value ?? null;
 
   try {
-    await change.mutateAsync({ userId, status });
+    await change.mutateAsync({ userId, name, status });
   } catch {
     // The save itself put the refusal in the error inbox.
     return;
@@ -70,7 +70,7 @@ async function apply(status: SuspiciousStatusKind | null): Promise<void> {
   undoOffer.offer({
     about: `flag:${userId}`,
     message: changedText(status, name),
-    undo: () => change.mutate({ userId, status: before }),
+    undo: () => change.mutate({ userId, name, status: before }),
   });
 }
 </script>
