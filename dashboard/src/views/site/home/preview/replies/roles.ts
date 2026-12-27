@@ -80,13 +80,6 @@ const actions = [
     text: 'Ban a viewer',
   },
   {
-    key: 'moderation:timeout',
-    default: moderator,
-    floor: moderator,
-    tier: 2,
-    text: 'Time out a viewer',
-  },
-  {
     key: 'moderation:delete_message',
     default: moderator,
     floor: moderator,

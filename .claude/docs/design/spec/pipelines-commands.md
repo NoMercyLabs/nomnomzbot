@@ -158,7 +158,7 @@ The registry is the source of truth: `GET pipelines/actions` lists over 100 acti
 Facts the registry does not show:
 - `wait` is the shipped delay type (there is no `delay`). `counter` actions are tenant-scoped atomic upserts and return the new value as `Output`. `run_code` takes only a `CodeScriptId` Guid (no inline source) and resolves `CurrentVersionId` for `IScriptExecutor`. `send_webhook` takes only an opaque `OutboundWebhookEndpointId` Guid; the URL, secret and SSRF boundary live on the endpoint and its egress row.
 - `run_pipeline` (inline shares and merges the variable bag, detached is independent, depth-capped), `break` and `continue` belong to `pipeline-control-flow`. `schedule_pipeline` is §10.
-- **Unbuilt:** `random_response` (pick one message, send it), `http_request` (egress only to an enabled `HttpEgressAllowlist` row: FQDN-pinned, no redirects, method in `AllowedMethods`, body only when `AllowRequestBody` and under `MaxRequestBytes`, path under `PathPrefix`, result into `ResultVariable`) and `send_whisper` (would call `ITwitchWhispersApi.SendWhisperAsync` on the bot identity's own user token, gated by `chat:whisper:send`, rate-limited per tenant).
+- **Unbuilt:** `random_response` (pick one message, send it), `http_request` (egress only to an enabled `HttpEgressAllowlist` row: FQDN-pinned, no redirects, method in `AllowedMethods`, body only when `AllowRequestBody` and under `MaxRequestBytes`, path under `PathPrefix`, result into `ResultVariable`) and `send_whisper` (would call `ITwitchWhispersApi.SendWhisperAsync` on the bot identity's own user token, gated by `chat:whisper:send` (not seeded; seed it with the action), rate-limited per tenant).
 
 #### 6.2 Conditions
 
