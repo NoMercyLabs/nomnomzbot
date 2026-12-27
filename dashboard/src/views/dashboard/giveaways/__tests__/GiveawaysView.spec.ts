@@ -342,6 +342,30 @@ describe('GiveawaysView', () => {
     expect(posts).toEqual(['/api/v{version}/giveaways/{id}/winners/{winnerId}/redraw']);
   });
 
+  it('offers no redraw for a winner who was already replaced', async () => {
+    giveaways = [giveaway('g1', 'Summer key', 'drawn', 12)];
+
+    winners = [
+      {
+        id: 'w1',
+        viewerDisplayName: 'Kitte',
+        status: 'redrawn',
+        isRedraw: false,
+      },
+      {
+        id: 'w2',
+        viewerDisplayName: 'Luna',
+        status: 'pending',
+        isRedraw: true,
+      },
+    ];
+
+    await open('?giveaway=g1');
+
+    expect(document.querySelectorAll('[data-winner-row]')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-winner-redraw]')).toHaveLength(1);
+  });
+
   it('lists the entries of the open giveaway', async () => {
     giveaways = [giveaway('g1', 'Summer key', 'open', 2)];
 

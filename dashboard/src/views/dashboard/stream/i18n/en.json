@@ -66,6 +66,15 @@
         "connectAsk": "Open {platform} to connect?",
         "connectLabel": "Connect {platform}",
         "connectFailed": "Could not start the connection.",
+        "disconnect": "Disconnect",
+        "disconnectLabel": "Disconnect {platform}",
+        "disconnectTitle": "Disconnect {platform}?",
+        "disconnectStops": {
+          "chat": "The bot stops reading and writing your {platform} chat.",
+          "commands": "Your commands stop working in your {platform} chat.",
+          "events": "What happens on {platform} no longer reaches the bot.",
+          "streamInfo": "Your stream info is no longer sent to {platform}."
+        },
         "xlive": "X Live",
         "unavailable": "Not available yet"
       },

@@ -42,7 +42,7 @@ import NeedsAttentionPanel from './components/NeedsAttentionPanel.vue';
 import QuickActionsPanel from './components/QuickActionsPanel.vue';
 import ReviewQueuePanel from './components/ReviewQueuePanel.vue';
 
-const { t } = useI18n();
+const { t, n } = useI18n();
 const time = useTime();
 const router = useRouter();
 const { channelId } = useCurrentChannel();
@@ -76,6 +76,15 @@ const uptime = computed(() => {
   return formatCountdown(Number(stats.value?.uptime ?? 0) + sinceFetch);
 });
 
+// A count the bot did not send stays empty.
+function counted(count: HomeStats['viewerCount'] | undefined): string {
+  if (count === undefined) {
+    return '';
+  }
+
+  return n(Number(count));
+}
+
 // Each number stands on its own with an icon, so the eye finds it without reading a sentence.
 const liveStats = computed(() => [
   {
@@ -86,12 +95,12 @@ const liveStats = computed(() => [
   {
     key: 'viewers',
     icon: IconUsers,
-    value: stats.value?.viewerCount,
+    value: counted(stats.value?.viewerCount),
   },
   {
     key: 'followers',
     icon: IconUserAdd,
-    value: stats.value?.followerCount,
+    value: counted(stats.value?.followerCount),
   },
 ] as const);
 

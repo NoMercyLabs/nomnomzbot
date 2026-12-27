@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 import { useSaveErrorsStore } from '@/stores/saveErrors';
 
@@ -250,7 +251,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function open(view?: string): Promise<void> {
+async function open(
+  view?: string,
+  queries: QueryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+): Promise<void> {
   // The frame's sticky footer, where a phone-width page moves its Save and Discard.
   document.body.insertAdjacentHTML('beforeend', '<div data-slot="frame-action-footer"></div>');
 
@@ -277,10 +281,7 @@ async function open(view?: string): Promise<void> {
         i18n,
         pinia,
         router,
-        [
-          VueQueryPlugin,
-          { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
-        ],
+        [VueQueryPlugin, { queryClient: queries }],
       ],
     },
   });
@@ -730,7 +731,92 @@ describe('where it goes', () => {
     expect(connect?.body).toMatchObject({ scopeSetKey: 'kick.chat' });
     expect(assign).toHaveBeenCalledWith('https://id.kick.com/oauth?x=1');
   });
+
+  it('disconnects Kick only after it said what stops working', async () => {
+    kickConnected();
+    await open();
+
+    document.body.querySelector<HTMLButtonElement>('[data-disconnect="kick"]')?.click();
+    await settle();
+
+    expect(text()).toContain(
+      i18n.global.t('dashboard.stream.platforms.disconnectStops.chat', { platform: 'Kick' }),
+    );
+
+    expect(disconnects()).toHaveLength(0);
+
+    document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
+    await settle();
+
+    expect(disconnects()).toHaveLength(1);
+    expect(disconnects()[0]?.pathParams).toMatchObject({ channelId: 'c1', provider: 'kick' });
+  });
+
+  it('says why Kick stays connected when it is the only platform', async () => {
+    kickConnected();
+
+    answers['/integrations/{provider}/disconnect'] = () => ({
+      error: {
+        status: 'error',
+        message: 'Connect another platform.',
+        code: 'LAST_PLATFORM',
+      },
+      response: { status: 409, ok: false },
+    });
+
+    // The confirm dialog watches the app's own query client for the failure it shows.
+    queryClient.clear();
+    await open(undefined, queryClient);
+
+    document.body.querySelector<HTMLButtonElement>('[data-disconnect="kick"]')?.click();
+    await settle();
+    document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
+    await settle();
+
+    expect(document.querySelector('[data-confirm-error]')?.textContent?.trim())
+      .toBe(i18n.global.t('errors.lastPlatform'));
+  });
+
+  it('keeps the connected Kick row short: a dot by the name and only Disconnect at the end', async () => {
+    kickConnected();
+    await open();
+
+    const kick = document.body.querySelector('[data-platform="kick"]')!;
+    const word = kick.querySelector('[data-slot="status-badge"] .sr-only');
+
+    expect(kick.querySelector('[data-slot="summary-row-trailing"]')?.textContent?.trim())
+      .toBe('Disconnect');
+    expect(word?.textContent).toBe('Connected');
+  });
+
+  it('offers no disconnect without the right to change integrations', async () => {
+    kickConnected();
+    access.held = ['integration:read'];
+    await open();
+
+    expect(document.body.querySelector('[data-disconnect="kick"]')).toBeNull();
+  });
 });
+
+function kickConnected(): void {
+  answers['/integrations/status'] = () =>
+    ok([
+      {
+        provider: 'kick',
+        connected: true,
+        accountName: 'stoney_kick',
+        needsReauth: false,
+        grantedScopeSets: [],
+        capabilities: {},
+        loginOnly: false,
+      },
+    ]);
+}
+
+const disconnects = (): Call[] =>
+  calls.filter(
+    (call) => call.method === 'POST' && call.path.endsWith('/integrations/{provider}/disconnect'),
+  );
 
 describe('before you go live', () => {
   it('counts the rewards that are on and names the shield state', async () => {

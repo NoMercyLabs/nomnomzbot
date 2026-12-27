@@ -14,7 +14,14 @@
 // person can fix (a sign-in to redo, a missing permission).
 export type StatusTone = 'ok' | 'bad' | 'live' | 'off' | 'attention';
 
-defineProps<{ tone: StatusTone; label: string }>();
+// dotOnly: a place with no room for the word shows the dot; screen readers still read the word.
+type StatusBadgeProps = {
+  tone: StatusTone;
+  label: string;
+  dotOnly?: boolean;
+};
+
+withDefaults(defineProps<StatusBadgeProps>(), { dotOnly: false });
 
 const dotClass = {
   ok: 'bg-success',
@@ -32,6 +39,6 @@ const dotClass = {
     class="inline-flex items-center gap-2 text-sm whitespace-nowrap"
   >
     <span aria-hidden="true" class="size-2 flex-none rounded-full" :class="dotClass[tone]" />
-    {{ label }}
+    <span :class="{ 'sr-only': dotOnly }">{{ label }}</span>
   </span>
 </template>

@@ -136,7 +136,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'giveaways/winners/code': ['GET /giveaways/{id}/winners/{winnerId}/code'],
   'import/streamelements': ['POST /channels/{channelId}/import/streamelements'],
   'integrations/callback': ['GET /integrations/{provider}/callback'],
-  'integrations/disconnect': ['POST /channels/{channelId}/integrations/{provider}/disconnect'],
   'integrations/discord/callback': ['GET /integrations/discord/callback'],
   'integrations/discord/callback/start': [
     'GET /channels/{channelId}/integrations/discord/callback/start',

@@ -147,6 +147,33 @@ export function useDisconnectIntegration(
   });
 }
 
+// Takes one chat platform off the channel. The server refuses it for the only platform (LAST_PLATFORM).
+export function useDisconnectPlatform(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<void, Error, string, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, string, undefined>({
+    mutationFn: async (provider: string): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/integrations/{provider}/disconnect',
+        { params: { path: {
+          channelId: toValue(channelId) as string,
+          provider,
+          version,
+        } } },
+      );
+
+      if (error !== undefined)
+        throw refusal('disconnect integration', error, response.status);
+    },
+    onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: integrationsKey(toValue(channelId)) });
+      await queries.invalidateQueries({ queryKey: connectionsKey(toValue(channelId)) });
+    },
+  });
+}
+
 // What the streamer still has to do after all access is taken back: the ids of services and parts, not words.
 export type AccessLeft = {
   // Ended here, but the service refused or could not be reached.

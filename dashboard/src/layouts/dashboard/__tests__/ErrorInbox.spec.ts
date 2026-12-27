@@ -17,8 +17,10 @@ import { ref } from 'vue';
 
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { ApiError } from '@/api/errors';
 import { SAVE_FAILED_MESSAGE, SAVE_FAILED_TITLE } from '@/composables/useOptimisticSave';
 import { i18n } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { useSaveErrorsStore } from '@/stores/saveErrors';
 
 import ErrorInbox from '../ErrorInbox.vue';
@@ -154,11 +156,13 @@ describe('a notice from the operator in the inbox', () => {
     await openInbox();
 
     const row = rows()[0]!;
-    const message = row.querySelectorAll('span')[1]!;
+    const lines = [...row.querySelectorAll('[data-typed-line]')].map((line) => line.textContent);
 
     expect(row.textContent).toContain('A message from the NomNomzBot team');
-    expect(message.textContent).toBe('Unban @the_bot | in chat.\nThen reload {this}.');
-    expect(message.className).toContain('whitespace-pre-line');
+    expect(lines).toEqual([
+      'Unban @the_bot | in chat.',
+      'Then reload {this}.',
+    ]);
     expect(row.querySelectorAll('a, button')).toHaveLength(1);
 
     dismissIn(row).click();
@@ -195,11 +199,17 @@ describe('a failed save in the inbox', () => {
   it('says why the server refused the change, and does not ask to try again', async () => {
     const reason = 'Only a person who may start the stream can change "Go live".';
 
+    const refusal = new ApiError('poll-start', 502, { detail: reason });
+
     held = [];
-    useSaveErrorsStore().report(SAVE_FAILED_TITLE, SAVE_FAILED_MESSAGE, null, '/app/chat', reason);
+    useSaveErrorsStore().report(SAVE_FAILED_TITLE, SAVE_FAILED_MESSAGE, null, '/app/chat', refusal);
     await openInbox();
 
-    expect(rows()[0]!.querySelector('[data-save-why]')?.textContent).toBe(reason);
+    const why = rows()[0]!.querySelector('[data-save-why]')?.textContent;
+
+    expect(why).toBe(errorText(refusal, i18n.global.t));
+    expect(why).toContain(reason);
+    expect(why).not.toContain('Try the change again.');
   });
 });
 
@@ -328,6 +338,17 @@ describe('the inbox button when something waits', () => {
 });
 
 describe('ErrorInbox dismiss', () => {
+  it('updates the button without two parts sharing a key', async () => {
+    const warn = vi.spyOn(console, 'warn');
+
+    await openInbox();
+    dismissIn(rows()[0]!).click();
+    await settle();
+
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('Duplicate keys');
+    warn.mockRestore();
+  });
+
   it('posts the id of the dismissed item and drops only that item from the list', async () => {
     await openInbox();
 

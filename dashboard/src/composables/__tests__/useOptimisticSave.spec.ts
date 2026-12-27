@@ -128,15 +128,18 @@ describe('useOptimisticSave', () => {
   });
 
   it.each([
-    [403, 'You may not change this.'],
+    [400, 'A poll is already running.'],
+    [403, 'A poll is already running.'],
+    [409, 'A poll is already running.'],
+    [502, 'A poll is already running.'],
     [500, undefined],
-  ])('gives the inbox the sentence of the server only for a refusal (%s)', async (status, reason) => {
-    const refusal = new ApiError('pipelines', status, { detail: 'You may not change this.' });
+  ])('gives the inbox the sentence of the server for a refusal (%s)', async (status, reason) => {
+    const refusal = new ApiError('poll-start', status, { detail: 'A poll is already running.' });
     const { save, inbox } = setup(() => Promise.reject(refusal));
 
     await save.mutateAsync('after').catch<unknown>((error: Error) => error);
 
-    expect(inbox.items[0]?.reason).toBe(reason);
+    expect(inbox.items[0]?.refusal?.detail).toBe(reason);
   });
 
   it('keeps the value the server returned on success', async () => {
