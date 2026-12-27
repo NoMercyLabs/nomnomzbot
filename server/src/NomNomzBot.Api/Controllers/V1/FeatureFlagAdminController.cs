@@ -80,15 +80,37 @@ public class FeatureFlagAdminController(
         ResultResponse(await flags.SetOverrideAsync(flagKey, broadcasterId, request, Caller(), ct));
 
     /// <summary>
-    /// Preview the counted blast radius of flipping a flag's global toggle — the active channels with no
-    /// unexpired override, who would actually feel the change. Called by the dashboard before a kill-switch
-    /// commit so the operator sees the count first (consequences-must-be-visible).
+    /// Count the active channels a flag change turns on or off, before it is saved. The query holds the whole new
+    /// definition; without `isEnabledGlobally` it counts a flip of the global toggle.
     /// </summary>
     [HttpGet("{flagKey}/blast-radius")]
     [EnableRateLimiting(RateLimitPolicyNames.Read)]
     [ProducesResponseType<StatusResponseDto<FeatureFlagBlastRadiusDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> PreviewGlobalToggle(string flagKey, CancellationToken ct) =>
-        ResultResponse(await flags.PreviewGlobalToggleAsync(flagKey, ct));
+    public async Task<IActionResult> PreviewGlobalToggle(
+        string flagKey,
+        [FromQuery] bool? isEnabledGlobally,
+        [FromQuery] int? rolloutPercentage,
+        [FromQuery] string? minTierKey,
+        [FromQuery] string? requiresConsent,
+        [FromQuery] string? deploymentMode,
+        CancellationToken ct
+    )
+    {
+        SetFeatureFlagRequest? proposed = isEnabledGlobally switch
+        {
+            { } enabled => new(
+                flagKey,
+                Description: null,
+                enabled,
+                rolloutPercentage ?? 100,
+                minTierKey,
+                requiresConsent,
+                deploymentMode
+            ),
+            null => null,
+        };
+        return ResultResponse(await flags.PreviewGlobalToggleAsync(flagKey, proposed, ct));
+    }
 
     /// <summary>Clear a channel's feature-flag override, returning it to the global ramp.</summary>
     [NotDestructive(

@@ -15,7 +15,8 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
-import { fieldErrors, fieldLabels, unlinkedLabels } from '@/__tests__/fieldLinks';
+import { chooseOption } from '@/__tests__/chooseOption';
+import { fieldErrors,fieldLabels, unlinkedLabels } from '@/__tests__/fieldLinks';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 
@@ -39,6 +40,7 @@ type Call = {
 const puts: Call[] = [];
 const deletes: Call[] = [];
 const reads: string[] = [];
+const previews: Call['params'][] = [];
 let refused: boolean = false;
 
 const flags = [
@@ -90,8 +92,11 @@ vi.mock('vue-sonner', () => ({
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
-    GET: async (path: string): Promise<Answer> => {
+    GET: async (path: string, options?: Call): Promise<Answer> => {
       reads.push(path);
+
+      if (path.endsWith('/blast-radius'))
+        previews.push(options?.params);
 
       if (refused)
         return { error: { message: 'no' }, response: { status: 403, ok: false } };
@@ -129,6 +134,7 @@ beforeEach(() => {
   puts.length = 0;
   deletes.length = 0;
   reads.length = 0;
+  previews.length = 0;
   refused = false;
   pinia = createPinia();
   setActivePinia(pinia);
@@ -240,15 +246,26 @@ describe('AdminFeatureFlagsView', () => {
     expect(field('description').value).toBe('New widget runtime');
     expect(field('rolloutPercentage').value).toBe('25');
     expect(field('minTierKey').value).toBe('pro');
-    expect(field('deploymentMode').value).toBe('saas');
+    expect(field('deploymentMode').textContent).toContain('Hosted (SaaS)');
 
     await type('[data-field="rolloutPercentage"]', '50');
-    await type('[data-field="requiresConsent"]', 'tracking');
+    await chooseOption('[data-field="requiresConsent"]', 'age_18_gambling');
     await click('[data-field="isEnabledGlobally"] [role="switch"]');
     await click('[data-editor-save]');
 
     expect(puts).toHaveLength(0);
-    expect(reads.some((path) => path.endsWith('/{flagKey}/blast-radius'))).toBe(true);
+    expect(previews).toHaveLength(1);
+
+    expect(previews[0]).toMatchObject({
+      path: { flagKey: 'beta-widgets' },
+      query: {
+        isEnabledGlobally: true,
+        rolloutPercentage: 50,
+        minTierKey: 'pro',
+        requiresConsent: 'age_18_gambling',
+        deploymentMode: 'saas',
+      },
+    });
     expect(one('[role="alertdialog"]').textContent).toContain('12 active channels');
     expect(one('[role="alertdialog"]').textContent).toContain('geennoob');
 
@@ -262,7 +279,7 @@ describe('AdminFeatureFlagsView', () => {
       isEnabledGlobally: true,
       rolloutPercentage: 50,
       minTierKey: 'pro',
-      requiresConsent: 'tracking',
+      requiresConsent: 'age_18_gambling',
       deploymentMode: 'saas',
     });
   });

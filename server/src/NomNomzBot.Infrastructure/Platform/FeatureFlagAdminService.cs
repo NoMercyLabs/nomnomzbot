@@ -14,6 +14,8 @@ using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Platform;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
+using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
@@ -27,6 +29,7 @@ public sealed class FeatureFlagAdminService(
     IApplicationDbContext db,
     IEventBus eventBus,
     ICacheService cache,
+    IBillingTierService billingTiers,
     TimeProvider clock
 ) : IFeatureFlagAdminService
 {
@@ -55,11 +58,10 @@ public sealed class FeatureFlagAdminService(
         CancellationToken ct = default
     )
     {
-        if (string.IsNullOrWhiteSpace(request.Key) || request.RolloutPercentage is < 0 or > 100)
-            return Result.Failure<FeatureFlagDto>(
-                "Key is required and rollout must be 0–100.",
-                "VALIDATION_FAILED"
-            );
+        if (string.IsNullOrWhiteSpace(request.Key))
+            return Result.Failure<FeatureFlagDto>("Key is required.", "VALIDATION_FAILED");
+        if (await RuleProblemAsync(request, ct) is { } problem)
+            return Result.Failure<FeatureFlagDto>(problem, "VALIDATION_FAILED");
 
         DateTime now = clock.GetUtcNow().UtcDateTime;
         FeatureFlag? flag = await db.FeatureFlags.FirstOrDefaultAsync(
@@ -69,8 +71,7 @@ public sealed class FeatureFlagAdminService(
         string oldValue = (flag is null) switch
         {
             true => "(new)",
-            false =>
-                $"enabled={flag.IsEnabledGlobally};rollout={flag.RolloutPercentage};tier={flag.MinTierKey ?? "-"}",
+            false => DescribeRules(flag),
         };
         if (flag is null)
         {
@@ -79,11 +80,7 @@ public sealed class FeatureFlagAdminService(
         }
 
         flag.Description = request.Description;
-        flag.IsEnabledGlobally = request.IsEnabledGlobally;
-        flag.RolloutPercentage = request.RolloutPercentage;
-        flag.RequiresConsent = request.RequiresConsent;
-        flag.DeploymentMode = request.DeploymentMode;
-        flag.MinTierKey = request.MinTierKey;
+        ApplyRules(flag, request);
         flag.MinTierId = (request.MinTierKey is null) switch
         {
             true => null,
@@ -94,9 +91,7 @@ public sealed class FeatureFlagAdminService(
         };
         flag.UpdatedAt = now;
 
-        string newValue =
-            $"enabled={flag.IsEnabledGlobally};rollout={flag.RolloutPercentage};tier={flag.MinTierKey ?? "-"}";
-        AuditFlagChange(request.Key, null, actorUserId, oldValue, newValue, now);
+        AuditFlagChange(request.Key, null, actorUserId, oldValue, DescribeRules(flag), now);
 
         await db.SaveChangesAsync(ct);
         await EmitAsync(request.Key, Guid.Empty, "flag_set", actorUserId, ct);
@@ -254,35 +249,133 @@ public sealed class FeatureFlagAdminService(
 
     public async Task<Result<FeatureFlagBlastRadiusDto>> PreviewGlobalToggleAsync(
         string flagKey,
+        SetFeatureFlagRequest? proposed = null,
         CancellationToken ct = default
     )
     {
-        FeatureFlag? flag = await db.FeatureFlags.FirstOrDefaultAsync(f => f.Key == flagKey, ct);
-        if (flag is null)
+        FeatureFlag? stored = await db
+            .FeatureFlags.AsNoTracking()
+            .FirstOrDefaultAsync(flag => flag.Key == flagKey, ct);
+        if (stored is null)
             return Result.Failure<FeatureFlagBlastRadiusDto>(
                 "Feature flag not found.",
                 "NOT_FOUND"
             );
 
+        SetFeatureFlagRequest change = proposed ?? FlippedToggle(stored);
+        if (await RuleProblemAsync(change, ct) is { } problem)
+            return Result.Failure<FeatureFlagBlastRadiusDto>(problem, "VALIDATION_FAILED");
+        FeatureFlag planned = new() { Key = stored.Key };
+        ApplyRules(planned, change);
+
+        List<string> affected = [];
+        foreach (FlagChannel channel in await LoadFollowersAsync(stored, planned, ct))
+        {
+            if (await StateChangesAsync(stored, planned, channel, ct))
+                affected.Add(channel.Name);
+        }
+
+        List<string> sample = affected.Order(StringComparer.OrdinalIgnoreCase).Take(5).ToList();
+        return Result.Success(new FeatureFlagBlastRadiusDto(affected.Count, sample));
+    }
+
+    /// <summary>The active channels without an unexpired override: only they follow the global definition.</summary>
+    private async Task<List<FlagChannel>> LoadFollowersAsync(
+        FeatureFlag stored,
+        FeatureFlag planned,
+        CancellationToken ct
+    )
+    {
         DateTime now = clock.GetUtcNow().UtcDateTime;
-        IQueryable<Guid> overriddenBroadcasterIds = db
-            .FeatureFlagOverrides.Where(o =>
-                o.FeatureFlagId == flag.Id && (o.ExpiresAt == null || o.ExpiresAt > now)
+        // Across every channel, also when the operator has one selected. Read on its own: inside the channel
+        // query, IgnoreQueryFilters would bring deleted channels and consents back too.
+        List<Guid> overriddenIds = await db
+            .FeatureFlagOverrides.IgnoreQueryFilters()
+            .Where(over =>
+                over.FeatureFlagId == stored.Id && (over.ExpiresAt == null || over.ExpiresAt > now)
             )
-            .Select(o => o.BroadcasterId);
-
-        IQueryable<Channel> affected = db
-            .Channels.Where(c => c.Status == AuthEnums.ChannelStatus.Active)
-            .Where(c => !overriddenBroadcasterIds.Contains(c.Id));
-
-        int tenantsAffected = await affected.CountAsync(ct);
-        List<string> sample = await affected
-            .OrderBy(c => c.Name)
-            .Select(c => c.Name)
-            .Take(5)
+            .Select(over => over.BroadcasterId)
             .ToListAsync(ct);
+        List<string> consentTypes = new[] { stored.RequiresConsent, planned.RequiresConsent }
+            .OfType<string>()
+            .Distinct()
+            .ToList();
+        return await FeatureFlagGates.LoadChannelsAsync(
+            db,
+            db.Channels.Where(channel =>
+                channel.Status == AuthEnums.ChannelStatus.Active
+                && !overriddenIds.Contains(channel.Id)
+            ),
+            consentTypes,
+            now,
+            ct
+        );
+    }
 
-        return Result.Success(new FeatureFlagBlastRadiusDto(tenantsAffected, sample));
+    /// <summary>Asks for the tier last, and only when it can decide: each tier read costs queries per channel.</summary>
+    private async Task<bool> StateChangesAsync(
+        FeatureFlag stored,
+        FeatureFlag planned,
+        FlagChannel channel,
+        CancellationToken ct
+    )
+    {
+        bool openBefore = FeatureFlagGates.ClosedGate(stored, channel) is null;
+        bool openAfter = FeatureFlagGates.ClosedGate(planned, channel) is null;
+        if (openBefore == openAfter && (!openBefore || stored.MinTierKey == planned.MinTierKey))
+            return false;
+
+        bool onBefore =
+            openBefore && await FeatureFlagGates.TierMetAsync(stored, channel.Id, billingTiers, ct);
+        bool onAfter =
+            openAfter && await FeatureFlagGates.TierMetAsync(planned, channel.Id, billingTiers, ct);
+        return onBefore != onAfter;
+    }
+
+    private static SetFeatureFlagRequest FlippedToggle(FeatureFlag flag) =>
+        new(
+            flag.Key,
+            flag.Description,
+            !flag.IsEnabledGlobally,
+            flag.RolloutPercentage,
+            flag.MinTierKey,
+            flag.RequiresConsent,
+            flag.DeploymentMode
+        );
+
+    private static void ApplyRules(FeatureFlag flag, SetFeatureFlagRequest request)
+    {
+        flag.IsEnabledGlobally = request.IsEnabledGlobally;
+        flag.RolloutPercentage = request.RolloutPercentage;
+        flag.RequiresConsent = request.RequiresConsent;
+        flag.DeploymentMode = request.DeploymentMode;
+        flag.MinTierKey = request.MinTierKey;
+    }
+
+    private static string DescribeRules(FeatureFlag flag) =>
+        $"enabled={flag.IsEnabledGlobally};rollout={flag.RolloutPercentage};tier={flag.MinTierKey ?? "-"};consent={flag.RequiresConsent ?? "-"};mode={flag.DeploymentMode ?? "-"}";
+
+    /// <summary>A rule the evaluation cannot apply is refused, so no stored flag promises a gate that does nothing.</summary>
+    private async Task<string?> RuleProblemAsync(
+        SetFeatureFlagRequest request,
+        CancellationToken ct
+    )
+    {
+        if (request.RolloutPercentage is < 0 or > 100)
+            return "Rollout must be 0–100.";
+        if (request.RequiresConsent is { } consent && !ConsentTypes.All.Contains(consent))
+            return $"Unknown consent type '{consent}'.";
+        if (
+            request.DeploymentMode
+            is not (null or FeatureFlagGates.SaasOnly or FeatureFlagGates.SelfHostOnly)
+        )
+            return $"Unknown deployment mode '{request.DeploymentMode}'.";
+        if (
+            request.MinTierKey is { } tierKey
+            && !await db.BillingTiers.AnyAsync(tier => tier.Key == tierKey, ct)
+        )
+            return $"Unknown tier '{tierKey}'.";
+        return null;
     }
 
     private Task InvalidateAsync(string flagKey, Guid broadcasterId, CancellationToken ct) =>

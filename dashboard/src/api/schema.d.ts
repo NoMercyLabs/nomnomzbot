@@ -39269,13 +39269,18 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Preview the counted blast radius of flipping a flag's global toggle — the active channels with no
-         *     unexpired override, who would actually feel the change. Called by the dashboard before a kill-switch
-         *     commit so the operator sees the count first (consequences-must-be-visible).
+         * Count the active channels a flag change turns on or off, before it is saved. The query holds the whole new
+         *     definition; without `isEnabledGlobally` it counts a flip of the global toggle.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    isEnabledGlobally?: boolean;
+                    rolloutPercentage?: number | string;
+                    minTierKey?: string;
+                    requiresConsent?: string;
+                    deploymentMode?: string;
+                };
                 header?: never;
                 path: {
                     flagKey: string;
@@ -101420,17 +101425,13 @@ export interface components {
             deploymentMode?: null | string;
         };
         /**
-         * @description The counted blast radius of flipping a flag's GLOBAL toggle — shown to the operator BEFORE the toggle
-         *     commits (consequences-must-be-visible). int FeatureFlagBlastRadiusDto.TenantsAffected is the number of active channels
-         *     whose effective state is actually governed by the global toggle right now: an unexpired per-tenant
-         *     override insulates a channel from the global switch, so an overridden channel is never counted here — it
-         *     will not change. This is the same reasoning that makes a per-integration kill switch safe to flip: the
-         *     operator sees exactly how many tenants lose the integration, not an estimate.
+         * @description The counted reach of a flag change, shown to the operator before it is saved. A channel counts only when
+         *     the change turns the flag on or off for it. A channel with an unexpired override never counts.
          */
         FeatureFlagBlastRadius: {
             /**
              * Format: int32
-             * @description Real, counted number of active channels with no unexpired override for this flag.
+             * @description Real, counted number of active channels whose state changes.
              */
             tenantsAffected: number | string;
             /** @description Up to 5 channel names from that set, so the operator recognises who is affected. */

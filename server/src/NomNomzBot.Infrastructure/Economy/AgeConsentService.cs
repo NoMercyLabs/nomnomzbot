@@ -14,6 +14,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Domain.Economy.Entities;
@@ -38,7 +39,7 @@ public sealed class AgeConsentService(
 ) : IAgeConsentService
 {
     private const int Age18AccountYears = 7; // ≥5y is the proven floor (Twitch min signup age 13); 7 hedges
-    private const string ConsentType = "age_18_gambling";
+    private const string ConsentType = ConsentTypes.Age18Gambling;
     private const string SelfConfirm = "self_confirm";
     private const string InferredAccountAge = "inferred_account_age";
     private const string InferredPersonnel = "inferred_twitch_personnel";

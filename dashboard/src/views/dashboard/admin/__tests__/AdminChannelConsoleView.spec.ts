@@ -15,6 +15,7 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { chooseOption } from '@/__tests__/chooseOption';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 import { dashboardRoutes } from '@/router/dashboard';
@@ -472,14 +473,14 @@ describe('AdminChannelConsoleView actions', () => {
     byText('button', 'Add limit')!.click();
     await settle();
 
-    await type('[data-limit-key]', 'pipelines.max');
+    await chooseOption('[data-limit-key]', 'timers');
     await type('[data-limit-value]', '12');
     await type('[data-limit-reason]', 'Trial');
     document.body.querySelector<HTMLElement>('[data-form-action]')!.click();
     await settle();
 
     expect(sent('PUT', '/limits')!.options.body).toEqual({
-      limitKey: 'pipelines.max',
+      limitKey: 'timers',
       limitValue: 12,
       reason: 'Trial',
       expiresAt: null,

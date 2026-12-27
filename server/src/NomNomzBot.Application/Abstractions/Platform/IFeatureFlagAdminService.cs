@@ -55,12 +55,13 @@ public interface IFeatureFlagAdminService
     );
 
     /// <summary>
-    /// Count the active channels that would actually feel a flip of this flag's GLOBAL toggle (consequences
-    /// must be visible before a kill-switch commits) — every active, non-overridden channel; an unexpired
-    /// per-tenant override is unaffected either way.
+    /// Count the active channels whose state changes when <paramref name="proposed"/> replaces the stored
+    /// definition (consequences must be visible before a save), with the same gates the evaluation applies. No
+    /// proposal means a flip of the GLOBAL toggle. A channel with an unexpired override never changes.
     /// </summary>
     Task<Result<FeatureFlagBlastRadiusDto>> PreviewGlobalToggleAsync(
         string flagKey,
+        SetFeatureFlagRequest? proposed = null,
         CancellationToken ct = default
     );
 }

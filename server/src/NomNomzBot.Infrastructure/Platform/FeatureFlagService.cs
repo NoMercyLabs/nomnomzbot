@@ -9,12 +9,10 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Platform;
-using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Domain.Platform.Entities;
 
@@ -22,12 +20,12 @@ namespace NomNomzBot.Infrastructure.Platform;
 
 /// <summary>
 /// Evaluates feature flags with the staged-rollout precedence (rollout-updates §5): an unexpired tenant override
-/// wins; else the global toggle, gated by a deterministic rollout-% bucket and the deployment-mode gate. The
-/// rollout bucket uses a process-independent FNV-1a hash of <c>BroadcasterId:Key</c> — never <c>GetHashCode</c> —
-/// so a channel's in/out decision is stable across instances and monotonic as the percentage climbs. Results are
-/// cached through <see cref="IFeatureFlagCacheService"/> with a short TTL; a tier edit drops every cached
-/// verdict at once. (Deferred — documented: the consent gate (per-subject, ambiguous for a channel flag), and
-/// live cache invalidation on FeatureFlagChangedEvent for global changes; the TTL bounds staleness meanwhile.)
+/// wins; else the gates of the global definition (<see cref="FeatureFlagGates"/>). The consent gate reads the
+/// consents of the channel's owner. The rollout bucket uses a process-independent FNV-1a hash of
+/// <c>BroadcasterId:Key</c> — never <c>GetHashCode</c> — so a channel's in/out decision is stable across instances
+/// and monotonic as the percentage climbs. Results are cached through <see cref="IFeatureFlagCacheService"/> with
+/// a short TTL; a tier edit drops every cached verdict at once. (Deferred — documented: live cache invalidation on
+/// a global flag change or a consent change; the TTL bounds staleness meanwhile.)
 /// </summary>
 public sealed class FeatureFlagService(
     IApplicationDbContext db,
@@ -87,35 +85,12 @@ public sealed class FeatureFlagService(
                 ),
             };
 
-        // 2. Global toggle.
-        if (!flag.IsEnabledGlobally)
-            return new(true, false, FeatureEntitlementReason.Unavailable, null);
-
-        // 3. Deterministic rollout-% bucket.
-        if (
-            flag.RolloutPercentage < 100
-            && Bucket(broadcasterId, flagKey) >= flag.RolloutPercentage
-        )
-            return new(true, false, FeatureEntitlementReason.Unavailable, null);
-
-        // 4. Deployment-mode gate.
-        if (
-            flag.DeploymentMode is not null
-            && !await DeploymentModeMatchesAsync(flag, broadcasterId, ct)
-        )
-            return new(true, false, FeatureEntitlementReason.Deployment, null);
-
-        // 5. Tier floor — the tenant's active tier must rank at or above the flag's minimum (fail closed).
-        if (flag.MinTierKey is not null)
-        {
-            Result<bool> atLeast = await billingTiers.IsTierAtLeastAsync(
-                broadcasterId,
-                flag.MinTierKey,
-                ct
-            );
-            if (atLeast.IsFailure || !atLeast.Value)
-                return new(true, false, FeatureEntitlementReason.RequiresTier, flag.MinTierKey);
-        }
+        // 2. The gates of the global definition.
+        FlagChannel channel = await LoadChannelAsync(flag, broadcasterId, now, ct);
+        if (FeatureFlagGates.ClosedGate(flag, channel) is { } reason)
+            return new(true, false, reason, null);
+        if (!await FeatureFlagGates.TierMetAsync(flag, broadcasterId, billingTiers, ct))
+            return new(true, false, FeatureEntitlementReason.RequiresTier, flag.MinTierKey);
 
         return new(true, true, null, null);
     }
@@ -123,39 +98,27 @@ public sealed class FeatureFlagService(
     private async Task<bool> EvaluateGlobalOnlyAsync(string flagKey, CancellationToken ct)
     {
         FeatureFlag? flag = await db.FeatureFlags.FirstOrDefaultAsync(f => f.Key == flagKey, ct);
-        return flag is { IsEnabledGlobally: true, RolloutPercentage: 100 };
+        return flag is { IsEnabledGlobally: true, RolloutPercentage: 100, RequiresConsent: null };
     }
 
-    private async Task<bool> DeploymentModeMatchesAsync(
+    /// <summary>Reads the channel only for a flag that a mode or a consent gates; other flags need just the id.</summary>
+    private async Task<FlagChannel> LoadChannelAsync(
         FeatureFlag flag,
         Guid broadcasterId,
+        DateTime now,
         CancellationToken ct
     )
     {
-        string? mode = await db
-            .Channels.Where(c => c.Id == broadcasterId)
-            .Select(c => c.DeploymentMode)
-            .FirstOrDefaultAsync(ct);
-        bool selfHost =
-            mode is not null && mode.StartsWith("self_host", StringComparison.OrdinalIgnoreCase);
-        return flag.DeploymentMode switch
-        {
-            "saas" => !selfHost,
-            "self_host" => selfHost,
-            _ => true,
-        };
-    }
-
-    /// <summary>Stable 0–99 bucket from an FNV-1a hash of <c>BroadcasterId:Key</c> (process-independent).</summary>
-    private static int Bucket(Guid broadcasterId, string flagKey)
-    {
-        byte[] input = Encoding.UTF8.GetBytes($"{broadcasterId}:{flagKey}");
-        uint hash = 2166136261u; // FNV offset basis
-        foreach (byte b in input)
-        {
-            hash ^= b;
-            hash *= 16777619u; // FNV prime
-        }
-        return (int)(hash % 100u);
+        List<FlagChannel> found = [];
+        if (flag.DeploymentMode is not null || flag.RequiresConsent is not null)
+            found = await FeatureFlagGates.LoadChannelsAsync(
+                db,
+                db.Channels.Where(channel => channel.Id == broadcasterId),
+                flag.RequiresConsent is { } consent ? [consent] : [],
+                now,
+                ct
+            );
+        return found.FirstOrDefault()
+            ?? new FlagChannel(broadcasterId, string.Empty, null, new HashSet<string>());
     }
 }

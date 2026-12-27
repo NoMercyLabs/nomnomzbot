@@ -11,8 +11,10 @@
 <script setup lang="ts">
 // The fields of one platform feature flag. The key is fixed once the flag exists.
 import { computed, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
@@ -25,7 +27,31 @@ const form = defineModel<FlagForm>('form', { required: true });
 const base = useId();
 const rolloutValid = computed(() => isRolloutValid(form.value));
 
-const conditions = ['minTierKey', 'requiresConsent', 'deploymentMode'] as const;
+const { t } = useI18n();
+
+// Only what can really gate a channel: the one consent a person can give in the product, and the two modes.
+const known = {
+  requiresConsent: ['age_18_gambling'],
+  deploymentMode: ['saas', 'self_host'],
+} as const;
+
+type Condition = keyof typeof known;
+
+const conditions = ['requiresConsent', 'deploymentMode'] as const satisfies readonly Condition[];
+
+// A stored value outside the list stays visible, so an old flag never looks as if it has no condition.
+function choices(condition: Condition): Choice[] {
+  const path = `dashboard.admin.featureFlags.choices.${condition}`;
+  const stored = form.value[condition];
+  const listed: Choice[] = [
+    { value: '', label: t(`${path}.none`) },
+    ...known[condition].map((value) => ({ value, label: t(`${path}.${value}`) })),
+  ];
+
+  return listed.some((choice) => choice.value === stored)
+    ? listed
+    : [...listed, { value: stored, label: stored }];
+}
 </script>
 
 <template>
@@ -62,10 +88,21 @@ const conditions = ['minTierKey', 'requiresConsent', 'deploymentMode'] as const;
       {{ $t('dashboard.admin.featureFlags.rolloutRange') }}
     </FieldError>
   </Field>
+  <Field>
+    <FieldLabel :for="`${base}-tier`">
+      {{ $t('dashboard.admin.featureFlags.fields.minTierKey') }}
+    </FieldLabel>
+    <Input :id="`${base}-tier`" v-model="form.minTierKey" data-field="minTierKey" />
+  </Field>
   <Field v-for="condition in conditions" :key="condition">
     <FieldLabel :for="`${base}-${condition}`">
       {{ $t(`dashboard.admin.featureFlags.fields.${condition}`) }}
     </FieldLabel>
-    <Input :id="`${base}-${condition}`" v-model="form[condition]" :data-field="condition" />
+    <OptionSelect
+      :id="`${base}-${condition}`"
+      v-model="form[condition]"
+      :data-field="condition"
+      :options="choices(condition)"
+    />
   </Field>
 </template>

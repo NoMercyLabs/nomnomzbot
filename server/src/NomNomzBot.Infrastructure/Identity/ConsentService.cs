@@ -32,19 +32,7 @@ namespace NomNomzBot.Infrastructure.Identity;
 /// </summary>
 public sealed class ConsentService : IConsentService
 {
-    /// <summary>The closed consent-type vocabulary (gdpr-crypto.md O.5 [VC:enum]).</summary>
-    private const string AgeConsentType = "age_18_gambling";
-
-    private static readonly IReadOnlySet<string> ConsentTypes = new HashSet<string>(
-        StringComparer.Ordinal
-    )
-    {
-        "tos_privacy",
-        AgeConsentType,
-        "pronoun_special_category",
-        "leaderboard_opt_in",
-        "marketing",
-    };
+    private const string AgeConsentType = ConsentTypes.Age18Gambling;
 
     private static readonly IReadOnlySet<string> LawfulBases = new HashSet<string>(
         StringComparer.Ordinal
@@ -78,7 +66,7 @@ public sealed class ConsentService : IConsentService
         CancellationToken cancellationToken = default
     )
     {
-        if (!ConsentTypes.Contains(request.ConsentType))
+        if (!ConsentTypes.All.Contains(request.ConsentType))
             return Result.Failure<ConsentRecordDto>(
                 $"Unknown consent type '{request.ConsentType}'.",
                 "VALIDATION_FAILED"

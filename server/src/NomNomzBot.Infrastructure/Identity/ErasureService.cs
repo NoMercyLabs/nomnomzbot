@@ -86,8 +86,8 @@ public sealed class ErasureService : IErasureService
     /// <summary>Consent types an opt-out withdraws (legitimate-interest processing, gdpr-crypto.md §3.7).</summary>
     private static readonly IReadOnlyList<string> OptOutConsentTypes =
     [
-        "marketing",
-        "leaderboard_opt_in",
+        ConsentTypes.Marketing,
+        ConsentTypes.LeaderboardOptIn,
     ];
 
     private readonly IApplicationDbContext _db;
