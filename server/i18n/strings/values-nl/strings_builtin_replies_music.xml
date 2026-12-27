@@ -209,6 +209,7 @@
     <string name="builtin_reply_var_song_provider">De muziekdienst</string>
     <string name="builtin_reply_var_song_attribution">Wie het aanvroeg, of waar het vandaan komt</string>
     <string name="builtin_reply_var_song_link">Een link naar het nummer</string>
+    <string name="builtin_reply_var_ban_count">Hoeveel nummers deze persoon heeft geblokkeerd</string>
     <string name="builtin_reply_var_count">Hoeveel nummers zijn verwijderd</string>
     <string name="builtin_reply_var_target">De kijker wiens nummers zijn gewist</string>
     <string name="builtin_reply_clearsongs_usage_label">Gebruik van clearsongs</string>

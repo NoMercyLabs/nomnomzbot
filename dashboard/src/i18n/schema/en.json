@@ -1331,6 +1331,7 @@
       },
       "var": {
         "age": "How old the account is",
+        "ban_count": "How many songs this person has banned",
         "bot_link": "The link to the bot's website",
         "command": "The command's name",
         "commands": "The list of commands",

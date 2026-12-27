@@ -1331,6 +1331,7 @@
       },
       "var": {
         "age": "Hoe oud het account is",
+        "ban_count": "Hoeveel nummers deze persoon heeft geblokkeerd",
         "bot_link": "De link naar de website van de bot",
         "command": "De naam van het commando",
         "commands": "De lijst met commando's",
