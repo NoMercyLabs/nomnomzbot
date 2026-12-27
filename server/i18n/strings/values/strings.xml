@@ -3109,6 +3109,12 @@
     <string name="pipelines_block_start_prediction">Start prediction</string>
     <string name="pipelines_field_outcomes">Outcomes</string>
     <string name="pipelines_field_window_seconds">Time to predict (seconds)</string>
+    <string name="pipelines_block_end_prediction">End prediction</string>
+    <string name="pipelines_field_result">What to do</string>
+    <string name="pipelines_field_winner">Winner</string>
+    <string name="pipelines_option_resolve">Pay out the winner</string>
+    <string name="pipelines_option_cancel">Cancel and give the points back</string>
+    <string name="pipelines_option_lock">Lock: no new points</string>
     <string name="pipelines_block_start_raid">Start raid</string>
     <string name="pipelines_block_wait_until_raid_fires">Wait until raid fires</string>
     <string name="pipelines_block_widget_event">Send widget event</string>
@@ -5953,6 +5959,9 @@
     <string name="pipeline_start_prediction_title_help">The question of the prediction, at most 45 characters.</string>
     <string name="pipeline_start_prediction_outcomes_help">Two to ten outcomes, each at most 25 characters. An outcome that stays empty is left out.</string>
     <string name="pipeline_start_prediction_window_seconds_help">How long viewers can put in points, from 1 to 1800 seconds. Leave blank for 2 minutes.</string>
+    <string name="pipeline_end_prediction_description">Pay out, cancel or lock the open prediction</string>
+    <string name="pipeline_end_prediction_result_help">A payout cannot be undone. Cancel gives every viewer their points back. Lock stops new points and keeps the prediction open.</string>
+    <string name="pipeline_end_prediction_winner_help">The name or the number of the outcome that won. Needed to pay out. When it matches no outcome, the step fails and nobody is paid.</string>
     <string name="pipeline_start_raid_delay_seconds_help">How many seconds to wait before starting the raid. Leave blank to raid immediately.</string>
     <string name="pipeline_start_raid_raid_window_seconds_help">How many seconds Twitch takes to auto-fire the raid after this step runs. Twitch doesn't publish this number, so if a countdown timed against it lands early or late, adjust it here. No code change is needed. Leave blank for the default.</string>
     <string name="pipeline_start_raid_target_help">The channel to raid.</string>
