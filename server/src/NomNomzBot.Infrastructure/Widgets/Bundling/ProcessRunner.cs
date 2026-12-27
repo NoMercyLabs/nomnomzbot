@@ -11,6 +11,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text;
 using Microsoft.Extensions.Configuration;
 
 namespace NomNomzBot.Infrastructure.Widgets.Bundling;
@@ -24,7 +25,10 @@ public sealed class ProcessRunner : IProcessRunner
     /// <summary>How long a run may take when the request sets no timeout.</summary>
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(60);
 
-    /// <summary>The esbuild timeout: <c>Widgets:EsbuildTimeoutSeconds</c>, or <see cref="DefaultTimeout"/>.</summary>
+    // Windows would use the console code page, where a music note in a widget becomes a line break.
+    private static readonly UTF8Encoding PipeEncoding = new(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>The esbuild timeout:<c>Widgets:EsbuildTimeoutSeconds</c>, or <see cref="DefaultTimeout"/>.</summary>
     public static TimeSpan EsbuildTimeout(IConfiguration configuration) =>
         configuration.GetValue<int?>("Widgets:EsbuildTimeoutSeconds") switch
         {
@@ -43,9 +47,14 @@ public sealed class ProcessRunner : IProcessRunner
             RedirectStandardInput = request.StandardInput is not null,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardOutputEncoding = PipeEncoding,
+            StandardErrorEncoding = PipeEncoding,
             UseShellExecute = false,
             CreateNoWindow = true,
         };
+        // .NET refuses an input encoding without a redirected input.
+        if (request.StandardInput is not null)
+            startInfo.StandardInputEncoding = PipeEncoding;
         if (request.WorkingDirectory is not null)
             startInfo.WorkingDirectory = request.WorkingDirectory;
         foreach (string argument in request.Arguments)

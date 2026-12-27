@@ -67,6 +67,25 @@ public sealed class ProcessRunnerTests
         }
     }
 
+    [Fact]
+    public async Task Symbols_and_accents_reach_the_child_and_come_back_unchanged()
+    {
+        const string text = "♪ ♥ Zoë";
+
+        ProcessRunResult result = await new ProcessRunner().RunAsync(EchoingChild(text));
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Equal(text, result.StandardOutput.TrimEnd());
+    }
+
+    // A child that writes its input back byte for byte.
+    private static ProcessRunRequest EchoingChild(string input) =>
+        OperatingSystem.IsWindows() switch
+        {
+            true => new("findstr", ["^"], input),
+            false => new("cat", [], input),
+        };
+
     private static string NewPidFile() =>
         Path.Combine(Path.GetTempPath(), $"processrunner-{Guid.NewGuid():N}.pid");
 
