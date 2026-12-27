@@ -518,7 +518,8 @@ describe('OverlaysView', () => {
       ...document.body.querySelectorAll<HTMLElement>('[data-overlay-row]'),
     ];
 
-    expect(rows[0]!.textContent).toContain('A browser source is open');
+    // Short, because the row of a phone cuts a longer text.
+    expect(rows[0]!.textContent).toContain('Open in a source');
     expect(rows[1]!.textContent).toContain('Fails');
     expect(rows[2]!.textContent).toContain('Off');
     expect(rows[0]!.textContent).not.toContain('Fails');
@@ -535,7 +536,7 @@ describe('OverlaysView', () => {
     expect(dotOf(rows[0])?.className).toContain('ok');
     expect(dotOf(rows[1])?.className).toContain('bad');
     expect(dotOf(rows[2])?.className).not.toMatch(/ok|bad|warn/);
-    expect(rows[0]!.textContent).toContain('A browser source is open');
+    expect(rows[0]!.textContent).toContain('Open in a source');
   });
 
   it('shows an orange dot for an enabled overlay with nothing attached', () => {

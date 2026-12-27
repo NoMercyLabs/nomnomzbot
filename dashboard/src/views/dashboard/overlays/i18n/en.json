@@ -113,7 +113,7 @@
         "emptyTab": "No overlay in this list.",
         "error": "The overlays could not load.",
         "fails": "Fails",
-        "attached": "A browser source is open",
+        "attached": "Open in a source",
         "notAttached": "Nothing attached",
         "off": "Off"
       },
