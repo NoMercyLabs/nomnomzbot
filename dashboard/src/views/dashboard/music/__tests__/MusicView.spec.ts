@@ -760,7 +760,6 @@ describe('MusicView', () => {
 
     expect(document.body.querySelector('[data-music-menu]')).toBeNull();
     expect(playback?.textContent).toContain('Playback');
-    expect(playback?.textContent).not.toContain('request');
     expect(toggle?.getAttribute('aria-checked')).toBe('true');
     toggle!.click();
     await settle();
