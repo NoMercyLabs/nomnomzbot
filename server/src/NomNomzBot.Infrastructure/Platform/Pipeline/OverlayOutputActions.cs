@@ -38,6 +38,7 @@ internal static class OverlayOutputActions
         ["stop_sound"] = WidgetKeyAliases.Audio,
         ["play_tts"] = TtsSurface,
         ["tts_synthesize"] = TtsSurface,
+        ["tts_playback"] = TtsSurface,
         ["media_playback"] = WidgetKeyAliases.MediaShare,
         ["stage_effect"] = StageSurface.WidgetKey,
         [MediaPopSurface.ActionType] = MediaPopSurface.WidgetKey,

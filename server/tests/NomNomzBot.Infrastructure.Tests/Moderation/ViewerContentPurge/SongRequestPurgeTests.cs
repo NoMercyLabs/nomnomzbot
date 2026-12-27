@@ -54,7 +54,7 @@ public sealed class SongRequestPurgeTests
         before.IsPlaying.Should().BeTrue();
         before.RequestedBy.Should().Be("viewer-s1");
         ViewerContentPurgeHandler purgeHandler = new(
-            [new SongRequestPurge(sut)],
+            [new SongRequestPurge(sut, new())],
             new(AuthTestBuilder.NewContext()),
             NullLogger<ViewerContentPurgeHandler>.Instance
         );

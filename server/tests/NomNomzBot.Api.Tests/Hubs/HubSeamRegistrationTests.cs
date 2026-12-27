@@ -21,6 +21,7 @@ using NomNomzBot.Application.Abstractions.Eventing;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Contracts.EventStore;
+using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Application.Overlays.Services;
@@ -42,6 +43,7 @@ public sealed class HubSeamRegistrationTests
     private static readonly (Type Service, Type Real)[] Seams =
     [
         (typeof(ISoundClipOverlayNotifier), typeof(SoundClipOverlayNotifierAdapter)),
+        (typeof(ITtsPlaybackControl), typeof(TtsPlaybackControlAdapter)),
         (typeof(IWidgetEventNotifier), typeof(WidgetEventNotifierAdapter)),
         (typeof(IOverlayRetractionNotifier), typeof(OverlayRetractionNotifierAdapter)),
         (typeof(IEventResponseOverlayNotifier), typeof(EventResponseOverlayNotifierAdapter)),

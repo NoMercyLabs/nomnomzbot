@@ -43,8 +43,7 @@ public sealed class TtsConfigControllerTestOverlayTests
             Substitute.For<ICurrentUserService>(),
             widgetService ?? Substitute.For<IWidgetService>(),
             dispatch,
-            Substitute.For<NomNomzBot.Api.Hubs.IWidgetNotifier>(),
-            Substitute.For<ITtsClearedQueueRefund>()
+            Substitute.For<ITtsPlaybackControl>()
         );
 
     [Fact]

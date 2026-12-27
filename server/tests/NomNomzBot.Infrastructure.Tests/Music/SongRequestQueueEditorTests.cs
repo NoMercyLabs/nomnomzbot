@@ -19,6 +19,7 @@ using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Infrastructure.Integrations;
+using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -37,9 +38,11 @@ public sealed class SongRequestQueueEditorTests
     private static readonly string Channel = ChannelId.ToString();
 
     private readonly SongRequestQueueStore _store = new();
+    private readonly RemovedSongRequestStore _removedSongs = new();
     private readonly RecordingEventBus _bus = new();
     private readonly ICurrencyAccountService _accounts = Substitute.For<ICurrencyAccountService>();
     private readonly BlockedTrackService _blockedTracks;
+    private readonly MusicService _music;
     private readonly SongRequestQueueEditor _sut;
 
     public SongRequestQueueEditorTests()
@@ -64,16 +67,51 @@ public sealed class SongRequestQueueEditorTests
             Substitute.For<IUserIdentityService>(),
             Substitute.For<IForeignLinkTitleLookup>(),
             DirectorRig.Of(_store).Registry,
-            DirectorRig.Of(_store).Registry
+            DirectorRig.Of(_store).Registry,
+            removed: _removedSongs
         );
+        _music = music;
         _sut = new(
             music,
             _store,
             new NoOpSongRequestQueuePersistence(),
             _blockedTracks,
-            new RemovedSongRequestStore(),
+            _removedSongs,
             _bus
         );
+    }
+
+    [Fact]
+    public async Task Undoing_a_cleared_requester_puts_all_their_songs_back_at_their_places()
+    {
+        QueueSongs("AAAA", "CCCC", "DDDD", "EEEE");
+        QueueSong("FFFF", cost: 0, requestedBy: "viewer-CCCC");
+        List<string> before = QueuedCodes();
+        await _music.RemoveAllFromRequesterAsync(Channel, "viewer-CCCC");
+
+        Result<int> restored = await _sut.RestoreNewestAsync(Channel);
+
+        restored.Value.Should().Be(2);
+        QueuedCodes().Should().Equal(before);
+    }
+
+    [Fact]
+    public async Task No_undo_brings_back_the_songs_of_a_banned_viewer()
+    {
+        QueueSongs("AAAA", "CCCC");
+        QueueSong("FFFF", cost: 0, requestedBy: "viewer-CCCC");
+        // One song went before the ban, the other goes with it.
+        await _sut.RemoveAsync(Channel, new(1, "CCCC"));
+
+        int purged = await new SongRequestPurge(_music, _removedSongs).PurgeAsync(
+            new(ChannelId, "twitch", "troll-1", "viewer-CCCC", "viewer-CCCC", "moderator")
+        );
+        Result<int> restored = await _sut.RestoreNewestAsync(Channel);
+
+        purged.Should().Be(1);
+        restored.IsFailure.Should().BeTrue();
+        (await _sut.RestoreAsync(Channel, "CCCC")).IsFailure.Should().BeTrue();
+        QueuedCodes().Should().Equal("AAAA");
     }
 
     [Fact]
@@ -200,18 +238,18 @@ public sealed class SongRequestQueueEditorTests
             QueueSong(code, cost: 0);
     }
 
-    private void QueueSong(string code, int cost) =>
+    private void QueueSong(string code, int cost, string? requestedBy = null) =>
         _store
             .GetOrCreate(Channel)
             .Enqueue(
-                $"viewer-{code}",
+                requestedBy ?? $"viewer-{code}",
                 new(
                     TrackUriOf(code),
                     $"Song {code}",
                     "Artist",
                     null,
                     200_000,
-                    $"viewer-{code}",
+                    requestedBy ?? $"viewer-{code}",
                     cost,
                     ViewerId,
                     code,

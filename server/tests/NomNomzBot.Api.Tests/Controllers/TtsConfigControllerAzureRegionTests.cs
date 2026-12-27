@@ -106,8 +106,7 @@ public sealed class TtsConfigControllerAzureRegionTests
             Substitute.For<ICurrentUserService>(),
             Substitute.For<IWidgetService>(),
             Substitute.For<ITtsDispatchService>(),
-            Substitute.For<NomNomzBot.Api.Hubs.IWidgetNotifier>(),
-            Substitute.For<ITtsClearedQueueRefund>()
+            Substitute.For<ITtsPlaybackControl>()
         );
     }
 

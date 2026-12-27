@@ -11,15 +11,18 @@
 
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Infrastructure.Music;
 
 namespace NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 
 /// <summary>
 /// Takes the viewer's song requests off the queue. The music service removes each one the same way the
 /// dashboard does: it refunds, skips the one that plays now, and pushes the queue change to the overlay.
-/// A request carries the viewer's name, so every name the viewer is known by is tried.
+/// A request carries the viewer's name, so every name the viewer is known by is tried. No undo can put the
+/// songs back.
 /// </summary>
-public sealed class SongRequestPurge(IMusicService music) : IViewerContentPurge
+public sealed class SongRequestPurge(IMusicService music, RemovedSongRequestStore removedSongs)
+    : IViewerContentPurge
 {
     public string Place => "song-requests";
 
@@ -37,6 +40,7 @@ public sealed class SongRequestPurge(IMusicService music) : IViewerContentPurge
                 name,
                 ct
             );
+        removedSongs.ForgetRequester(viewer.BroadcasterId.ToString(), viewer.Names);
 
         // The queued songs go first, so the skip cannot start another song of the same viewer.
         return removed + (playsTheirs ? await SkipPlayingSongAsync(viewer, ct) : 0);

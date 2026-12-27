@@ -129,6 +129,15 @@ The first time, Twitch may need an extra permission; the step then fails and you
 To act on the result of a chat poll, use **Start chat poll**, then **Wait**, then **End chat poll**.
 `{chat_poll.outcome}` is `winner`, `tie` or `no_votes`.
 On a tie or without votes, `{chat_poll.winner}` is empty.
+### Steps for the song queue and speech
+
+- **Move a queued song** gives a song another place in the queue.
+- **Play a queued song next** puts a song at the front.
+- **Put removed songs back** undoes the last removal of the past two minutes. Leave **Song** empty to bring back everything that removal took out. The songs of a banned viewer stay away.
+- **TTS: pause, skip or clear** controls the speech on stream. **Clear** stops the line that plays, drops the lines that wait, and gives back the points of paid lines that did not play. The step fails when the TTS Caption page is not open in OBS.
+
+To name a song, use its code or the number `!queue` shows. **Put removed songs back** takes only the code.
+A paid song that was refunded comes back free, so let only moderators use **Put removed songs back**.
 
 ## Check it with a dry run
 
