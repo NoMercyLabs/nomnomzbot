@@ -10,10 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.DependencyInjection;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Dashboard.Dtos;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Templating.Helpers.Stream;
 
@@ -31,9 +34,13 @@ internal sealed class ActivityData
     // Enough to step over every opted-out viewer at the head of the day's ranking.
     private const int TopViewerCandidates = 1000;
 
-    private readonly TemplateRenderScope _scope;
     private readonly IServiceScopeFactory _scopes;
     private readonly Guid _channelId;
+
+    // The channel whose config the reply runs: the one key all platforms of the streamer share.
+    private readonly Guid _streamerId;
+    private readonly BroadcastMemo<IReadOnlyList<Guid>> _platformIds;
+    private readonly BroadcastMemo<HiddenPeople> _hidden;
     private readonly ChatActivityRing _ring;
     private readonly StreamHelperData _stream;
     private readonly BroadcastMemo<long?> _messagesToday;
@@ -49,9 +56,11 @@ internal sealed class ActivityData
         Random random
     )
     {
-        _scope = scope;
         _scopes = scopes;
         _channelId = channelId;
+        _streamerId = scope.Channel?.ConfigBroadcasterId ?? channelId;
+        _platformIds = new(ReadPlatformIdsAsync);
+        _hidden = new(ReadHiddenAsync);
         _ring = ring;
         Random = random;
         _stream = StreamHelperData.For(scope, scopes);
@@ -59,20 +68,7 @@ internal sealed class ActivityData
             BroadcastText.Local(scope.Now, scope.Timezone).DateTime
         );
 
-        _messagesToday = new(async ct =>
-            await BroadcastFetch.RunAsync<
-                IChannelAnalyticsService,
-                IReadOnlyList<ChannelAnalyticsDailyDto>
-            >(
-                scopes,
-                (api, token) => api.GetDailySeriesAsync(channelId, today, today, token),
-                ct
-            ) switch
-            {
-                { } days => days.Sum(d => d.TotalMessages),
-                _ => null,
-            }
-        );
+        _messagesToday = new(ct => ReadMessagesTodayAsync(today, ct));
         _topToday = new(ct => ReadTopShownAsync(today, ct));
         _chattersNow = new(async ct =>
             await BroadcastFetch.RunAsync<ITwitchChatAssetsApi, TwitchPage<TwitchChatter>>(
@@ -123,7 +119,22 @@ internal sealed class ActivityData
     }
 
     /// <summary>The messages of the last <paramref name="span"/>, oldest first.</summary>
-    public IReadOnlyList<ChatActivityEntry> Recent(TimeSpan span) => _ring.Since(_channelId, span);
+    public IReadOnlyList<ChatActivityEntry> Recent(TimeSpan span) => _ring.Since(_streamerId, span);
+
+    /// <summary>The loaded live state of every platform of the streamer, <paramref name="own"/> first.</summary>
+    public IReadOnlyList<ChannelContext> PlatformChannels(ChannelContext own)
+    {
+        using IServiceScope services = _scopes.CreateScope();
+        IChannelRegistry? registry = services.ServiceProvider.GetService<IChannelRegistry>();
+        return
+        [
+            own,
+            .. (registry?.GetAll() ?? []).Where(channel =>
+                channel.ConfigBroadcasterId == _streamerId
+                && channel.BroadcasterId != own.BroadcasterId
+            ),
+        ];
+    }
 
     /// <summary>The latest stream's stats for one metric; null when there is no stream or the read fails.</summary>
     public Task<StreamStatsDto?> StatsAsync(string metric, CancellationToken ct) =>
@@ -148,7 +159,7 @@ internal sealed class ActivityData
         if (recent.Count == 0)
             return [];
 
-        HiddenPeople hidden = await HiddenViewers.ForAsync(_scope, _scopes, _channelId, ct);
+        HiddenPeople hidden = await _hidden.GetAsync(ct);
         return
         [
             .. recent
@@ -158,28 +169,96 @@ internal sealed class ActivityData
         ];
     }
 
-    private async Task<TopViewerDto?> ReadTopShownAsync(DateOnly today, CancellationToken ct)
+    // A database that cannot be read leaves the reply's own channel, never another one.
+    private async Task<IReadOnlyList<Guid>> ReadPlatformIdsAsync(CancellationToken ct)
     {
-        IReadOnlyList<TopViewerDto>? top = await BroadcastFetch.RunAsync<
-            IChannelAnalyticsService,
-            IReadOnlyList<TopViewerDto>
-        >(
+        List<Guid>? ids = await BroadcastFetch.RunAsync<IApplicationDbContext, List<Guid>>(
             _scopes,
-            (api, token) =>
-                api.GetTopViewersAsync(
-                    _channelId,
-                    TopViewerMetric.Messages,
-                    today,
-                    today,
-                    TopViewerCandidates,
-                    token
-                ),
+            async (db, token) =>
+                Result.Success(await ConfigOwner.ChannelsRunningAsync(db, _streamerId, token)),
             ct
         );
-        if (top is not { Count: > 0 })
+        return ids is null ? [_channelId] : [.. ids.Union([_channelId])];
+    }
+
+    // Opted out on one platform of the streamer is opted out of the sums over all of them.
+    private async Task<HiddenPeople> ReadHiddenAsync(CancellationToken ct)
+    {
+        IReadOnlyList<Guid> channels = await _platformIds.GetAsync(ct);
+        using IServiceScope services = _scopes.CreateScope();
+        IApplicationDbContext db =
+            services.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        HashSet<Guid> userIds = [];
+        HashSet<(string Platform, string Id)> accounts = [];
+        foreach (Guid channel in channels)
+        {
+            HiddenPeople hidden = await db.HiddenFromBoardsAsync(channel, ct);
+            userIds.UnionWith(hidden.UserIds);
+            accounts.UnionWith(hidden.Accounts);
+        }
+
+        return new(userIds, accounts);
+    }
+
+    private async Task<long?> ReadMessagesTodayAsync(DateOnly today, CancellationToken ct)
+    {
+        long total = 0;
+        foreach (Guid channel in await _platformIds.GetAsync(ct))
+        {
+            IReadOnlyList<ChannelAnalyticsDailyDto>? days = await BroadcastFetch.RunAsync<
+                IChannelAnalyticsService,
+                IReadOnlyList<ChannelAnalyticsDailyDto>
+            >(_scopes, (api, token) => api.GetDailySeriesAsync(channel, today, today, token), ct);
+            // Half a sum is a wrong number; print none.
+            if (days is null)
+                return null;
+
+            total += days.Sum(d => d.TotalMessages);
+        }
+
+        return total;
+    }
+
+    private async Task<TopViewerDto?> ReadTopShownAsync(DateOnly today, CancellationToken ct)
+    {
+        List<TopViewerDto> rows = [];
+        foreach (Guid channel in await _platformIds.GetAsync(ct))
+        {
+            IReadOnlyList<TopViewerDto>? top = await BroadcastFetch.RunAsync<
+                IChannelAnalyticsService,
+                IReadOnlyList<TopViewerDto>
+            >(
+                _scopes,
+                (api, token) =>
+                    api.GetTopViewersAsync(
+                        channel,
+                        TopViewerMetric.Messages,
+                        today,
+                        today,
+                        TopViewerCandidates,
+                        token
+                    ),
+                ct
+            );
+            if (top is null)
+                return null;
+
+            rows.AddRange(top);
+        }
+
+        if (rows.Count == 0)
             return null;
 
-        HiddenPeople hidden = await HiddenViewers.ForAsync(_scope, _scopes, _channelId, ct);
-        return top.FirstOrDefault(viewer => !hidden.UserIds.Contains(viewer.ViewerUserId));
+        HiddenPeople hidden = await _hidden.GetAsync(ct);
+        return rows.GroupBy(viewer => viewer.ViewerUserId)
+            .Where(viewer => !hidden.UserIds.Contains(viewer.Key))
+            .Select(viewer =>
+                viewer.First() with
+                {
+                    MetricValue = viewer.Sum(row => row.MetricValue),
+                }
+            )
+            .OrderByDescending(viewer => viewer.MetricValue)
+            .FirstOrDefault();
     }
 }

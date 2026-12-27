@@ -16,6 +16,8 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Templating.Helpers.Broadcast;
 using NSubstitute;
 
@@ -37,7 +39,8 @@ public sealed class ActivityHelpersBehaviorTests
     {
         await using BroadcastHelperFixture fixture = new();
         ChatActivityRecorder recorder = new(
-            fixture.Services.GetServices<ITemplateHelperProvider>()
+            fixture.Services.GetServices<ITemplateHelperProvider>(),
+            fixture.Channels
         );
 
         await recorder.HandleAsync(Message("3001", "NewPerson"));
@@ -49,11 +52,77 @@ public sealed class ActivityHelpersBehaviorTests
     }
 
     [Fact]
+    public async Task The_counts_add_the_twitch_and_youtube_activity_of_one_streamer()
+    {
+        await using BroadcastHelperFixture fixture = new();
+        Guid youTube = Guid.Parse("00000000-0000-0000-0000-0000000000c7");
+        ChannelContext youTubeContext = new()
+        {
+            BroadcasterId = youTube,
+            ConfigBroadcasterId = BroadcastHelperFixture.ChannelA,
+            TwitchChannelId = "UCsample",
+            ChannelName = "samplechannel",
+            DisplayName = "SampleChannel",
+            CommandsUsed = 2,
+        };
+        fixture.Channels.Get(youTube).Returns(youTubeContext);
+        fixture.Channels.GetAll().Returns([youTubeContext]);
+        Guid owner = Guid.Parse("00000000-0000-0000-0000-0000000000c8");
+        fixture.Privacy.Save(db =>
+            db.Channels.AddRange(
+                new Channel
+                {
+                    Id = BroadcastHelperFixture.ChannelA,
+                    OwnerUserId = owner,
+                    Name = "samplechannel",
+                    NameNormalized = "samplechannel",
+                },
+                new Channel
+                {
+                    Id = youTube,
+                    OwnerUserId = owner,
+                    Provider = "youtube",
+                    ExternalChannelId = "UCsample",
+                    Name = "samplechannel",
+                    NameNormalized = "samplechannel",
+                }
+            )
+        );
+        DateOnly today = new(2026, 10, 26);
+        fixture
+            .Analytics.GetDailySeriesAsync(
+                youTube,
+                Arg.Any<DateOnly>(),
+                Arg.Any<DateOnly>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Success<IReadOnlyList<ChannelAnalyticsDailyDto>>([
+                    new ChannelAnalyticsDailyDto(today, 1, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null),
+                ])
+            );
+        ChatActivityRecorder recorder = new(
+            fixture.Services.GetServices<ITemplateHelperProvider>(),
+            fixture.Channels
+        );
+
+        // The same account id as ViewerOne on Twitch: another platform, so another chatter.
+        await recorder.HandleAsync(Message("1001", "TubeViewer", youTube, "youtube"));
+        string rendered = await fixture.RenderAsync(
+            "{activity.messages.hour} {activity.chatters.active:10} {activity.messages.today} "
+                + "{activity.commands.stream}"
+        );
+
+        rendered.Should().Be("1,081 13 2,650 90");
+    }
+
+    [Fact]
     public async Task The_trigger_viewer_is_never_the_last_chatter()
     {
         await using BroadcastHelperFixture fixture = new();
         ChatActivityRecorder recorder = new(
-            fixture.Services.GetServices<ITemplateHelperProvider>()
+            fixture.Services.GetServices<ITemplateHelperProvider>(),
+            fixture.Channels
         );
 
         await recorder.HandleAsync(Message("1002", "ViewerTwo"));
@@ -239,10 +308,16 @@ public sealed class ActivityHelpersBehaviorTests
         }
     }
 
-    private static ChatMessageReceivedEvent Message(string userId, string name) =>
+    private static ChatMessageReceivedEvent Message(
+        string userId,
+        string name,
+        Guid? channel = null,
+        string provider = "twitch"
+    ) =>
         new()
         {
-            BroadcasterId = BroadcastHelperFixture.ChannelA,
+            BroadcasterId = channel ?? BroadcastHelperFixture.ChannelA,
+            Provider = provider,
             MessageId = Guid.NewGuid().ToString(),
             TwitchBroadcasterId = "123456",
             UserId = userId,

@@ -53,7 +53,11 @@ internal sealed class ActivityStreamHelpers()
         ActivityRows.OverChannel(
             "activity.chatters.unique",
             "33",
-            (channel, call) => PeopleText.Count(channel.SessionChatters.Count, call.Culture)
+            (channel, call) =>
+                PeopleText.Count(
+                    call.Data.PlatformChannels(channel).Sum(c => c.SessionChatters.Count),
+                    call.Culture
+                )
         ),
         ActivityRows.OverChannel(
             "activity.last.message.ago",
@@ -63,7 +67,11 @@ internal sealed class ActivityStreamHelpers()
         ActivityRows.OverChannel(
             "activity.commands.stream",
             "88",
-            (channel, call) => PeopleText.Count(channel.CommandsUsed, call.Culture)
+            (channel, call) =>
+                PeopleText.Count(
+                    call.Data.PlatformChannels(channel).Sum(c => c.CommandsUsed),
+                    call.Culture
+                )
         )
     )
 {

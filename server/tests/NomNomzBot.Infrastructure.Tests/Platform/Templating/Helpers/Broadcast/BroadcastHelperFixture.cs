@@ -92,6 +92,7 @@ internal sealed partial class BroadcastHelperFixture : IAsyncDisposable
             .AddSingleton(ChatAssets)
             .AddSingleton(YouTubeTokens)
             .AddSingleton(YouTubeChat)
+            .AddSingleton(Channels)
             .AddSingleton<TimeProvider>(Clock)
             .AddTemplateHelpers(typeof(TemplateResolver).Assembly);
         Privacy.AddTo(services);
