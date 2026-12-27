@@ -90,6 +90,7 @@ async function confirmDelete(): Promise<void> {
     :state="state"
     :empty-text="$t('dashboard.settings.resourceLimits.files.empty')"
     :error-text="$t('dashboard.settings.resourceLimits.files.error')"
+    :error="assets.error.value"
     @retry="assets.refetch()"
   >
     <RowGroup>

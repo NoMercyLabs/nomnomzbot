@@ -98,6 +98,7 @@ function settle(): void {
       :state="missing ? 'ready' : state"
       :empty-text="$t('dashboard.settings.unbanRequests.empty')"
       :error-text="$t('dashboard.settings.unbanRequests.loadError')"
+      :error="requests.error.value"
       @retry="requests.refetch()"
     >
       <OwnPermissionNotice v-if="missing" :permission="missing" />

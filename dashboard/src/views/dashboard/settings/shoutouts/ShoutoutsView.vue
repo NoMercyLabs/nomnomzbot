@@ -163,6 +163,7 @@ const unsaved = {
       :description="$t('dashboard.settings.shoutouts.auto.description')"
       :state="autoState"
       :error-text="$t('dashboard.settings.shoutouts.auto.loadError')"
+      :error="auto.error.value"
       @retry="auto.refetch()"
     >
       <RowGroup>
@@ -183,6 +184,7 @@ const unsaved = {
       :description="$t('dashboard.settings.shoutouts.message.description')"
       :state="templateState"
       :error-text="$t('dashboard.settings.shoutouts.message.loadError')"
+      :error="template.error.value"
       @retry="template.refetch()"
     >
       <ReplyModeField

@@ -67,6 +67,7 @@ async function flip(record: ConsentRecord): Promise<void> {
     :state="state"
     :empty-text="$t('dashboard.settings.yourData.consents.empty')"
     :error-text="$t('dashboard.settings.yourData.consents.loadFailed')"
+    :error="consents.error.value"
     @retry="consents.refetch()"
   >
     <RowGroup>

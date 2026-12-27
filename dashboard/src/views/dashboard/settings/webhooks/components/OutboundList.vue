@@ -93,6 +93,7 @@ function removeWebhook(row: OutboundWebhook, close: () => void): void {
     :is-off="(row) => !row.isEnabled && !row.disabledAt && can('webhooks:outbound:write')"
     :can-create="can('webhooks:outbound:write')"
     @create="adding = true"
+    :error="webhooks.error.value"
     @retry="webhooks.refetch()"
   >
     <template #end="{ row }">

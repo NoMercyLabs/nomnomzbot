@@ -122,6 +122,7 @@ const changeLevel = (actionKey: string, rung: RungName): Promise<void> =>
     :state="state"
     :empty-text="$t('dashboard.settings.permissions.matrix.empty')"
     :error-text="$t('dashboard.settings.permissions.matrix.loadFailed')"
+    :error="matrix.error.value"
     @retry="matrix.refetch()"
   >
     <template #actions>

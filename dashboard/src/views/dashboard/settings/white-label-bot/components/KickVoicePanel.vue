@@ -98,6 +98,7 @@ const row = computed(() => {
     :description="$t('dashboard.settings.whiteLabelBot.kick.description')"
     :state="state"
     :error-text="$t('dashboard.settings.whiteLabelBot.loadFailed')"
+    :error="setup.error.value"
     @retry="setup.refetch()"
   >
     <RowGroup>

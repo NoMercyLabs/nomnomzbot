@@ -199,6 +199,7 @@ function takeOut(): void {
       :description="$t('dashboard.settings.whiteLabelBot.description')"
       :state="state"
       :error-text="$t('dashboard.settings.whiteLabelBot.loadFailed')"
+      :error="status.error.value"
       @retry="status.refetch()"
     >
       <RowGroup>
