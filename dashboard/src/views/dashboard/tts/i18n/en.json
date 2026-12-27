@@ -112,7 +112,7 @@
         "title": "Rewards that speak",
         "description": "Channel point rewards whose viewer text the bot reads aloud.",
         "empty": "No rewards yet. Create a reward first.",
-        "cost": "{count} points"
+        "cost": "{count} point | {count} points"
       },
       "rules": {
         "title": "Message rules",

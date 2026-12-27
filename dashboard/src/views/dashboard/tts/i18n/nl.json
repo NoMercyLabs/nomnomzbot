@@ -112,7 +112,7 @@
         "title": "Beloningen die spreken",
         "description": "Kanaalpunten-beloningen waarvan de tekst van de kijker hardop wordt gelezen.",
         "empty": "Nog geen beloningen. Maak eerst een beloning.",
-        "cost": "{count} punten"
+        "cost": "{count} punt | {count} punten"
       },
       "rules": {
         "title": "Berichtregels",

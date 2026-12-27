@@ -43,7 +43,7 @@ const state = computed<PanelState>(() => {
 });
 
 function cost(count: number | string): string {
-  return t('dashboard.tts.rewards.cost', { count: String(count) });
+  return t('dashboard.tts.rewards.cost', { count: Number(count) });
 }
 
 function speak(rewardId: string, speaksViaTts: boolean): void {
