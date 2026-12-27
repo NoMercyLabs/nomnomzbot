@@ -77,7 +77,8 @@ public sealed class ShoutoutActionTests
         );
 
     private static (ShoutoutAction Sut, ITwitchChatApi Chat, ITwitchUsersApi Users) Build(
-        AuthDbContext? db = null
+        AuthDbContext? db = null,
+        ITtsDispatchService? tts = null
     )
     {
         ITwitchChatApi chat = Substitute.For<ITwitchChatApi>();
@@ -106,7 +107,7 @@ public sealed class ShoutoutActionTests
             Substitute.For<IChannelRegistry>(),
             db ?? AuthTestBuilder.NewContext(),
             TestTemplateResolver.Create(),
-            Substitute.For<ITtsDispatchService>(),
+            tts ?? Substitute.For<ITtsDispatchService>(),
             TimeProvider.System
         );
         return (sut, chat, users);
@@ -119,7 +120,25 @@ public sealed class ShoutoutActionTests
     [Fact]
     public async Task A_replay_announces_and_speaks_but_never_calls_the_native_shoutout()
     {
-        (ShoutoutAction sut, ITwitchChatApi chat, ITwitchUsersApi _) = Build();
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        db.Channels.Add(
+            new()
+            {
+                Id = Channel,
+                Name = "stoney",
+                NameNormalized = "stoney",
+                OwnerUserId = Guid.NewGuid(),
+            }
+        );
+        await db.SaveChangesAsync();
+        ITtsDispatchService tts = Substitute.For<ITtsDispatchService>();
+        tts.RequestSpeakAsync(Arg.Any<TtsSpeakRequest>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new TtsDispatchOutcome(TtsDispatchDisposition.Dispatched, "v", "p", 0, 0, null)
+                )
+            );
+        (ShoutoutAction sut, ITwitchChatApi chat, ITwitchUsersApi _) = Build(db, tts);
         PipelineExecutionContext ctx = new()
         {
             BroadcasterId = Channel,
@@ -134,15 +153,20 @@ public sealed class ShoutoutActionTests
             Type = "shoutout",
             Parameters = new()
             {
-                ["user_id"] = JsonSerializer.SerializeToElement("target"),
+                ["user_id"] = JsonSerializer.SerializeToElement("123456"),
                 ["tts"] = JsonSerializer.SerializeToElement(value: true),
             },
         };
 
         ActionResult result = await sut.ExecuteAsync(ctx, step);
 
-        result.Succeeded.Should().BeTrue();
-        await chat.DidNotReceiveWithAnyArgs().SendShoutoutAsync(default, default!, default);
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        await tts.Received(1)
+            .RequestSpeakAsync(
+                Arg.Is<TtsSpeakRequest>(r => r.RequestedByTwitchUserId == "123456"),
+                Arg.Any<CancellationToken>()
+            );
+        await chat.DidNotReceiveWithAnyArgs().SendShoutoutAsync(default, default!);
         await chat.Received(1)
             .SendAnnouncementAsync(
                 Channel,
