@@ -70,8 +70,8 @@ const status = {
     baselineMessagesPerMinute: 12,
   },
   nextAdAt: null,
-  lastDecision: 'Snooze',
-  lastDecisionReason: 'Chat is busy',
+  lastDecision: 'snoozed',
+  lastDecisionReason: 'busy_chat:42',
   lastError: null,
   errorBlocked: false,
   platforms: [
@@ -117,7 +117,11 @@ describe('AdSchedulerView', () => {
 
     expect(page.get('[data-signal-rate]').text()).toContain('42.3');
     expect(page.get('[data-signal-rate]').text()).toContain('12.0');
-    expect(page.get('[data-last-decision]').text()).toBe('Chat is busy');
+
+    expect(page.get('[data-last-decision]').text()).toBe(
+      'The bot delayed the next ad. Chat was busy: 42 messages per minute.',
+    );
+
     expect(page.get('[data-platforms]').text()).toContain('Not supported on Kick');
     expect(page.get('[data-platforms]').text()).toContain('Twitch: ad control available');
   });
@@ -174,7 +178,7 @@ describe('AdSchedulerView', () => {
     http.GET.mockImplementation(async () => ({
       data: { data: {
         ...status,
-        lastError: 'twitch.missing_scope',
+        lastError: 'missing_scope',
         errorBlocked: true,
       } },
       response: { ok: true, status: 200 },
@@ -182,7 +186,77 @@ describe('AdSchedulerView', () => {
 
     const page = await open();
 
-    expect(page.get('[data-last-error]').text()).toContain('twitch.missing_scope');
+    expect(page.get('[data-last-error]').text()).toContain('Reconnect Twitch on the Integrations page');
+    expect(page.get('[data-last-error]').text()).not.toContain('missing_scope');
     expect(page.get('[data-last-error]').text()).toContain('stopped trying');
+  });
+
+  async function openWith(extra: Record<string, unknown>): Promise<VueWrapper> {
+    http.GET.mockImplementation(async () => ({
+      data: { data: { ...status, ...extra } },
+      response: { ok: true, status: 200 },
+    }));
+
+    return open();
+  }
+
+  it('words a hold-off reason code as a sentence', async () => {
+    const page = await openWith({
+      lastDecision: 'held_off',
+      lastDecisionReason: 'hold_off_raid:5',
+    });
+    const text = page.get('[data-last-decision]').text();
+
+    expect(text).toContain('A raid came in 5 minutes ago.');
+    expect(text).not.toContain('hold_off');
+  });
+
+  it('says that Twitch has no snooze left', async () => {
+    const page = await openWith({
+      lastDecision: 'no_snooze_left',
+      lastDecisionReason: 'busy_chat:30',
+    });
+    const text = page.get('[data-last-decision]').text();
+
+    expect(text).toContain('Twitch has no snooze left');
+    expect(text).not.toContain('no_snooze_left');
+  });
+
+  it('names every platform that reports gifts in the gift setting', () => {
+    const label = en.dashboard.settings.adScheduler.holdOff.holdOffOnSubBurst;
+
+    expect(label).toBe('A burst of gifted Twitch or Kick subs, or YouTube memberships');
+  });
+
+  it('sends the saved policy again on Try again after the bot stopped', async () => {
+    const page = await openWith({ lastError: 'missing_scope', errorBlocked: true });
+
+    await page.get('[data-notice-retry]').trigger('click');
+    await flushPromises();
+
+    expect(http.PUT).toHaveBeenCalledExactlyOnceWith(
+      '/api/v{version}/channels/{channelId}/ad-scheduler',
+      expect.objectContaining({ body: settings }),
+    );
+  });
+
+  it('offers no Try again while the bot still retries by itself', async () => {
+    const page = await openWith({ lastError: 'missing_scope', errorBlocked: false });
+
+    expect(page.find('[data-notice-retry]').exists()).toBe(false);
+  });
+
+  it('offers no Try again to someone who may not manage the policy', async () => {
+    access.manage = false;
+
+    const page = await openWith({ lastError: 'missing_scope', errorBlocked: true });
+
+    expect(page.find('[data-notice-retry]').exists()).toBe(false);
+  });
+
+  it('keeps the normal page margin on a phone', async () => {
+    const page = await open();
+
+    expect(page.find('[data-page-body]').exists()).toBe(false);
   });
 });

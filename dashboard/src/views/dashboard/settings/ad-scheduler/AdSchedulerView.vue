@@ -37,6 +37,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { clockTime } from '@/lib/time';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
+import { errorKey, outcomeKey, reasonSentence } from './adWords';
 
 const MANAGE = 'ads:policy:manage';
 const MODES = ['Off', 'WarnOnly', 'DelayOnly', 'Full'] as const satisfies readonly AdSchedulerMode[];
@@ -82,6 +83,21 @@ const numberFields = [
 
 const holdOffFields = ['holdOffOnRaid', 'holdOffOnHypeTrain', 'holdOffOnSubBurst', 'holdOffOnGoal'] as const;
 
+// The last decision in words: what happened, then why.
+const lastDecisionText = computed<string>(() => {
+  const code = status.data.value?.lastDecision;
+
+  if (!code)
+    return t('dashboard.settings.adScheduler.status.none');
+
+  const outcome = t(outcomeKey(code));
+  const why = reasonSentence(status.data.value?.lastDecisionReason);
+
+  return why
+    ? `${outcome} ${t(why.key, { count: why.count })}`
+    : outcome;
+});
+
 // The contract types a double as number or string, so the rate is read as a number first.
 function rate(value: number | string): string {
   return Number(value).toFixed(1);
@@ -94,19 +110,37 @@ function nextAdText(iso: string | null | undefined): string {
   return clockTime(iso, new Date(), locale.value);
 }
 
-function submit(): void {
-  if (draft.value === null) return;
-
-  save.mutate(draft.value, {
+function send(policy: AdSchedulerSettings): void {
+  save.mutate(policy, {
     onSuccess: () => toast.success(t('dashboard.settings.adScheduler.saved')),
     onError: (error: Error) =>
       toast.error(t('dashboard.settings.adScheduler.saveError', { reason: error.message })),
   });
 }
+
+function submit(): void {
+  if (draft.value !== null) {
+    send(draft.value);
+  }
+}
+
+// Saving the policy clears the block, so Try again sends the saved policy once more.
+function retry(): void {
+  const saved = status.data.value?.settings;
+
+  if (saved !== undefined && !save.isPending.value) {
+    send(saved);
+  }
+}
+
+const blockedRetry = computed<(() => void) | undefined>(() =>
+  canManage.value && status.data.value?.errorBlocked
+    ? retry
+    : undefined);
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.adScheduler.crumb')" data-page-body>
+  <SettingsPageFrame :crumb="$t('dashboard.settings.adScheduler.crumb')">
     <template v-if="canManage" #actions>
       <Button
         data-save
@@ -149,7 +183,7 @@ function submit(): void {
           <div>
             <dt class="text-muted-foreground">{{ $t("dashboard.settings.adScheduler.status.lastDecision") }}</dt>
             <dd data-last-decision>
-              {{ status.data.value.lastDecisionReason ?? $t("dashboard.settings.adScheduler.status.none") }}
+              {{ lastDecisionText }}
             </dd>
           </div>
         </dl>
@@ -159,8 +193,9 @@ function submit(): void {
           tone="error"
           compact
           class="mt-4"
+          :on-retry="blockedRetry"
         >
-          {{ $t("dashboard.settings.adScheduler.status.error", { code: status.data.value.lastError }) }}
+          {{ $t(errorKey(status.data.value.lastError)) }}
           <template v-if="status.data.value.errorBlocked">
             {{ $t("dashboard.settings.adScheduler.status.blocked") }}
           </template>

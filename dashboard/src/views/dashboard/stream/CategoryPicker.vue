@@ -18,6 +18,7 @@ import { useCategorySearch, type Category } from '@/api/stream';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ensureWords } from '@/i18n';
+import Cross from '~icons/nnz/cross';
 
 import { streamWords } from './words';
 
@@ -30,6 +31,7 @@ const props = defineProps<{
   channelId: string | null;
   recent: string[];
   allowFree?: boolean;
+  clearable?: boolean;
   inputId?: string;
 }>();
 const { t } = useI18n();
@@ -48,6 +50,11 @@ function pick(name: string): void {
   search.value = '';
 }
 
+function clear(): void {
+  game.value = '';
+  search.value = '';
+}
+
 function pickFound(category: Category): void {
   pick(category.name);
   emit('picked', category);
@@ -56,7 +63,26 @@ function pickFound(category: Category): void {
 
 <template>
   <div class="flex flex-col gap-2">
-    <p v-if="game !== ''" class="text-sm font-medium">{{ game }}</p>
+    <!-- A clearable picker is an optional form field: the search box comes first, so it lines up with the
+         field beside it, and the picked game sits under it. -->
+    <div
+      v-if="game !== ''"
+      class="flex items-center gap-1"
+      :class="clearable ? 'order-last' : ''"
+    >
+      <p class="min-w-0 text-sm font-medium">{{ game }}</p>
+      <Button
+        v-if="clearable"
+        type="button"
+        variant="ghost"
+        size="icon"
+        data-category-clear
+        :aria-label="t('dashboard.stream.info.categoryClear')"
+        @click="clear"
+      >
+        <Cross class="size-5" aria-hidden="true" />
+      </Button>
+    </div>
     <Input
       :id="inputId"
       v-model="search"

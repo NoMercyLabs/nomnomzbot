@@ -26,7 +26,14 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 import CategoryPicker from '@/views/dashboard/stream/CategoryPicker.vue';
 
-import { draftFromForm, formFromQuote, formProblem, maxQuoteLength, type QuoteForm } from './quoteForm';
+import {
+  draftFromForm,
+  formFromQuote,
+  formProblem,
+  maxQuoteLength,
+  withTypedGame,
+  type QuoteForm,
+} from './quoteForm';
 
 const open = defineModel<boolean>('open', { required: true });
 
@@ -72,9 +79,7 @@ watch(liveGame, (game: string): void => {
 });
 
 async function submit(): Promise<void> {
-  if (typedGame.value.trim() !== '') {
-    form.value.contextGame = typedGame.value.trim();
-  }
+  form.value = withTypedGame(form.value, typedGame.value);
 
   const problem = formProblem(form.value);
 
@@ -140,6 +145,7 @@ async function submit(): Promise<void> {
             :channel-id="channelId"
             :recent="[]"
             allow-free
+            clearable
           />
         </div>
       </Field>

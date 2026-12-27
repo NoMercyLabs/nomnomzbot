@@ -12,10 +12,10 @@
 import type { FakeReply } from '../fakeApi';
 import { channelPath, get, minutesAgo, one } from './shape';
 
-// The server's ad scheduler defaults (AdSchedulerDefaults.cs), in the mode that only warns before an ad.
+// The server's ad scheduler defaults (AdSchedulerDefaults.cs), in the mode that also starts ads.
 const adSettings = {
-  mode: 'WarnOnly',
-  fullModeOptIn: false,
+  mode: 'Full',
+  fullModeOptIn: true,
   busyMessagesPerMinute: 20,
   quietMessagesPerMinute: 5,
   holdOffMinutes: 10,
@@ -35,8 +35,8 @@ const adStatus = {
     baselineMessagesPerMinute: 11.2,
   },
   nextAdAt: minutesAgo(-18),
-  lastDecision: 'Warned',
-  lastDecisionReason: 'Chat was quiet, so the ad break was announced five minutes ahead.',
+  lastDecision: 'started',
+  lastDecisionReason: 'quiet_chat:4',
   lastDecisionAt: minutesAgo(41),
   lastError: null,
   lastErrorAt: null,
