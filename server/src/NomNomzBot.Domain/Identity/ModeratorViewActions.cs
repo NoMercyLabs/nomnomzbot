@@ -46,9 +46,6 @@ public static class ModeratorViewActions
         "moderation:suspicioususer:write",
     ];
 
-    // The bot's own chat color: a bot setting, not a moderator power.
-    private const string BotChatColor = "moderation:chatcolor:write";
-
     // The channel economy runs on the bot, and the bot does not run in a channel that did not onboard.
     private const string EconomyPrefix = "economy:";
 
@@ -66,9 +63,6 @@ public static class ModeratorViewActions
     /// <summary>True when <paramref name="actionKey"/> works without the streamer's own token.</summary>
     public static bool Covers(string actionKey)
     {
-        if (string.Equals(actionKey, BotChatColor, StringComparison.Ordinal))
-            return false;
-
         foreach (string member in Members)
         {
             bool matches = member.EndsWith('*') switch

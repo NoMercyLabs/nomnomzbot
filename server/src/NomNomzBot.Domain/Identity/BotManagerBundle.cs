@@ -44,7 +44,6 @@ public static class BotManagerBundle
         "tts:voice:*",
         "music:config:*",
         "music:library:read",
-        "music:library:write",
     ];
 
     /// <summary>True when holding the bundle satisfies <paramref name="actionKey"/>.</summary>
