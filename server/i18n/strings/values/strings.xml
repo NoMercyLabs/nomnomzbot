@@ -3222,7 +3222,6 @@
     <string name="pipelines_field_category">Category</string>
     <string name="pipelines_field_tags">Tags</string>
     <string name="pipelines_field_user_id">User ID</string>
-    <string name="pipelines_field_state">On or off</string>
     <string name="pipelines_field_duration_seconds">Duration (seconds)</string>
     <string name="pipelines_field_reason">Reason</string>
     <string name="pipelines_field_message_id">Message ID</string>
@@ -3313,7 +3312,6 @@
     <string name="pipelines_option_contain">Whole picture</string>
     <string name="pipelines_option_cover">Fill and crop</string>
     <string name="pipelines_option_fill">Stretch</string>
-    <string name="pipelines_option_on">On</string>
     <string name="pipelines_option_off">Off</string>
     <string name="pipelines_option_add">Add</string>
     <string name="pipelines_option_remove">Remove</string>
@@ -3377,7 +3375,6 @@
     <string name="pipelines_field_widget_id">Widget</string>
     <string name="pipelines_field_data">Data (JSON)</string>
     <string name="pipelines_field_mode">Mode</string>
-    <string name="pipelines_field_state">On or off</string>
     <string name="pipelines_field_slow_seconds">Seconds between messages</string>
     <string name="pipelines_field_follow_minutes">Minutes a viewer must follow</string>
     <string name="pipelines_field_controls">Room settings</string>

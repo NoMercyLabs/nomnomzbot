@@ -3217,7 +3217,6 @@
     <string name="pipelines_field_category">Categorie</string>
     <string name="pipelines_field_tags">Tags</string>
     <string name="pipelines_field_user_id">Gebruikers-ID</string>
-    <string name="pipelines_field_state">Aan of uit</string>
     <string name="pipelines_field_duration_seconds">Duur (seconden)</string>
     <string name="pipelines_field_reason">Reden</string>
     <string name="pipelines_field_message_id">Bericht-ID</string>
@@ -3308,7 +3307,6 @@
     <string name="pipelines_option_contain">Heel plaatje</string>
     <string name="pipelines_option_cover">Vullen en bijsnijden</string>
     <string name="pipelines_option_fill">Uitrekken</string>
-    <string name="pipelines_option_on">Aan</string>
     <string name="pipelines_option_off">Uit</string>
     <string name="pipelines_option_add">Toevoegen</string>
     <string name="pipelines_option_remove">Verwijderen</string>
@@ -3372,7 +3370,6 @@
     <string name="pipelines_field_widget_id">Widget</string>
     <string name="pipelines_field_data">Data (JSON)</string>
     <string name="pipelines_field_mode">Modus</string>
-    <string name="pipelines_field_state">Aan of uit</string>
     <string name="pipelines_field_slow_seconds">Seconden tussen berichten</string>
     <string name="pipelines_field_follow_minutes">Minuten dat een kijker moet volgen</string>
     <string name="pipelines_field_controls">Chatinstellingen</string>
