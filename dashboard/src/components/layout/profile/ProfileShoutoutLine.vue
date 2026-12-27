@@ -20,6 +20,7 @@ import FormDialog from '@/components/layout/FormDialog.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useSaveFailure } from '@/composables/useSaveFailure';
 
 const props = defineProps<{
   twitchUserId: string;
@@ -33,6 +34,7 @@ const canWrite = computed(() => access.can('moderation:shoutout'));
 
 const setLine = useSetShoutoutLine(channelId);
 const removeLine = useRemoveShoutoutLine(channelId);
+const { failure, clear, attempt } = useSaveFailure();
 
 const editOpen = ref(false);
 const removeOpen = ref(false);
@@ -43,19 +45,22 @@ const trimmed = computed(() => draft.value.trim());
 watch(editOpen, (isOpen: boolean) => {
   if (isOpen) {
     draft.value = props.line ?? '';
+    clear();
   }
 });
 
-function save(): void {
-  if (trimmed.value.length === 0) return;
+async function save(): Promise<void> {
+  if (trimmed.value.length === 0 || setLine.isPending.value) return;
 
-  setLine.mutate({
+  const line = {
     targetTwitchUserId: props.twitchUserId,
     targetDisplayName: props.name,
     messageTemplate: trimmed.value,
-  });
+  };
 
-  editOpen.value = false;
+  if (await attempt(() => setLine.mutateAsync(line))) {
+    editOpen.value = false;
+  }
 }
 
 function remove(): void {
@@ -102,6 +107,8 @@ function remove(): void {
     :title="$t('profile.shoutout.editTitle', { name })"
     :description="$t('profile.shoutout.help')"
     :action="$t('profile.shoutout.save')"
+    :pending="setLine.isPending.value"
+    :error="failure"
     @submit="save"
   >
     <TemplateField

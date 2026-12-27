@@ -22,14 +22,12 @@ export interface ToastAction {
 
 export const actionToastDurationMs = 10_000;
 
-export function toastSuccess(message: string, action?: ToastAction): void {
-  if (action === undefined) {
-    toast.success(message);
+// Returns the id of the toast, so an owner can take it away before its time is up.
+export function toastSuccess(message: string, action?: ToastAction): string | number {
+  if (action === undefined)
+    return toast.success(message);
 
-    return;
-  }
-
-  toast.success(message, { action, duration: actionToastDurationMs });
+  return toast.success(message, { action, duration: actionToastDurationMs });
 }
 
 export function toastError(message: string, action?: ToastAction): void {
@@ -42,8 +40,8 @@ export function toastError(message: string, action?: ToastAction): void {
   toast.error(message, { action });
 }
 
-export function toastWithUndo(message: string, onUndo: () => void): void {
-  toastSuccess(message, { label: i18n.global.t('common.flow.undo'), onClick: onUndo });
+export function toastWithUndo(message: string, onUndo: () => void): string | number {
+  return toastSuccess(message, { label: i18n.global.t('common.flow.undo'), onClick: onUndo });
 }
 
 export function toastWithRetry(message: string, onRetry: () => void): void {

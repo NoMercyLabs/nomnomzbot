@@ -10,7 +10,7 @@
 -->
 <script setup lang="ts">
 // Picks the bot standing for one person. Every choice lists what it does, so the moderator sees the effect
-// before saving. The change shows at once; a refused save rolls back and reaches the error inbox.
+// before saving. The change shows at once; a refused save rolls back and keeps this dialog open.
 import { ref, watch } from 'vue';
 
 import { STANDING_LEVELS, useSetStanding, type StandingLevel } from '@/api/moderation';
@@ -26,6 +26,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useProviderName } from '@/composables/useProviderName';
+import { useSaveFailure } from '@/composables/useSaveFailure';
 import { merge } from '@/lib/array';
 import type { PersonRef } from '@/lib/person';
 
@@ -45,6 +46,7 @@ const open = defineModel<boolean>('open', { required: true });
 const platformName = useProviderName();
 const { channelId } = useCurrentChannel();
 const setStanding = useSetStanding(channelId);
+const { failure, clear, attempt } = useSaveFailure();
 
 const choice = ref<Choice>('normal');
 const reason = ref('');
@@ -54,23 +56,28 @@ watch(open, (isOpen: boolean) => {
 
   choice.value = props.level ?? 'normal';
   reason.value = props.savedReason ?? '';
+  clear();
 });
 
-function save(): void {
+async function save(): Promise<void> {
+  if (setStanding.isPending.value) return;
+
   const level = choice.value === 'normal'
     ? null
     : choice.value;
   const trimmed = reason.value.trim();
 
-  setStanding.mutate({
+  const change = {
     person: props.who,
     level,
     reason: trimmed.length > 0
       ? trimmed
       : null,
-  });
+  };
 
-  open.value = false;
+  if (await attempt(() => setStanding.mutateAsync(change))) {
+    open.value = false;
+  }
 }
 </script>
 
@@ -81,6 +88,8 @@ function save(): void {
     :title="$t('profile.botStanding.editTitle', { name })"
     :description="$t('profile.botStanding.editDescription', { platform: platformName(who.platform) })"
     :action="$t('profile.botStanding.save')"
+    :pending="setStanding.isPending.value"
+    :error="failure"
     @submit="save"
   >
     <RadioGroup v-model="choice" data-profile-standing-choices class="gap-2">

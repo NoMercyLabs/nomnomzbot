@@ -74,6 +74,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePageView } from '@/composables/usePageView';
 import { useProviderName } from '@/composables/useProviderName';
 import { useScrollFade } from '@/composables/useScrollFade';
+import { useUndoOffer } from '@/composables/useUndoOffer';
 import { useWheelSideways } from '@/composables/useWheelSideways';
 import { merge } from '@/lib/array';
 import { personKey, type PersonRef } from '@/lib/person';
@@ -125,6 +126,7 @@ const tabFade = useScrollFade(tabStrip);
 useWheelSideways(tabStrip);
 
 const confirmBan = ref(false);
+const confirmModerator = ref(false);
 const warnOpen = ref(false);
 
 const member = useCommunityMember(channelId, () => props.who);
@@ -264,6 +266,7 @@ watch(
   () => {
     dialogTab.value = 'overview';
     confirmBan.value = false;
+    confirmModerator.value = false;
     warnOpen.value = false;
   },
   { immediate: true },
@@ -287,47 +290,62 @@ const moderatorLabel = computed<string>(() =>
     ? t('profile.moderator.remove')
     : t('profile.moderator.make'));
 
-async function toggleTeamModerator(): Promise<void> {
-  const userId = person.value?.internalUserId;
-  const moderator = !isModerator.value;
+const removeModeratorText = computed<string>(() => {
   const words = { name: title.value, platform: platformName(props.who.platform) };
 
-  try {
-    if (moderator) {
-      await addMember.mutateAsync({ person: props.who, role: 'Moderator' });
-    } else if (userId) {
-      await removeMember.mutateAsync(userId);
-    }
-  } catch {
-    // The default failure toast gives the reason.
-    return;
+  return canTeamModerator.value
+    ? t('profile.moderator.askTeam', words)
+    : t('profile.moderator.ask', words);
+});
+
+async function changeTeamModerator(moderator: boolean): Promise<void> {
+  const userId = person.value?.internalUserId;
+  const words = { name: title.value, platform: platformName(props.who.platform) };
+
+  if (moderator) {
+    await addMember.mutateAsync({ person: props.who, role: 'Moderator' });
+  } else if (userId) {
+    await removeMember.mutateAsync(userId);
   }
 
   toast.success(t(moderator
     ? 'profile.moderator.teamMade'
     : 'profile.moderator.teamRemoved', words));
 
-  await viewer.refetch();
+  void viewer.refetch();
+}
+
+async function changeTwitchModerator(moderator: boolean): Promise<void> {
+  const name = title.value;
+
+  await moderatorChange.mutateAsync({ person: props.who, moderator });
+
+  toast.success(t(moderator
+    ? 'profile.moderator.made'
+    : 'profile.moderator.removed', { name }));
+}
+
+async function changeModerator(moderator: boolean): Promise<void> {
+  const change = canTeamModerator.value
+    ? changeTeamModerator
+    : changeTwitchModerator;
+
+  try {
+    await change(moderator);
+    confirmModerator.value = false;
+  } catch {
+    // The open question shows the reason; without one the default failure toast does.
+  }
 }
 
 function toggleModerator(): void {
-  if (canTeamModerator.value) {
-    void toggleTeamModerator();
+  if (isModerator.value) {
+    confirmModerator.value = true;
 
     return;
   }
 
-  const moderator = !isModerator.value;
-
-  moderatorChange.mutate(
-    { person: props.who, moderator },
-    {
-      onSuccess: () => toast.success(t(moderator
-        ? 'profile.moderator.made'
-        : 'profile.moderator.removed', { name: title.value })),
-      onError: () => toast.error(t('profile.moderator.failed', { name: title.value })),
-    },
-  );
+  void changeModerator(true);
 }
 
 function toggleVip(): void {
@@ -336,20 +354,51 @@ function toggleVip(): void {
   vipChange.mutate({ person: props.who, vip: !isVip.value });
 }
 
-async function timeoutFor(seconds: number): Promise<void> {
-  const length = formatLength(seconds, locale.value);
+const undoOffer = useUndoOffer(channelId);
+const timeoutOf = (who: PersonRef): string => `timeout:${personKey(who)}`;
 
+async function endTimeout(who: PersonRef, name: string): Promise<void> {
   try {
-    await timeouts.mutateAsync({ person: props.who, durationSeconds: seconds });
-    toast.success(t('profile.timeout.done', { name: title.value, length }));
+    await unban.mutateAsync({ person: who });
+    toast.success(t('profile.timeout.undone', { name }));
   } catch {
     // The default failure toast gives the reason.
   }
 }
 
-async function liftBan(): Promise<void> {
+// A moderator works fast: a timeout asks nothing and offers Undo. Lifting it needs its own right.
+async function timeoutFor(seconds: number): Promise<void> {
+  const { who } = props;
+  const name = title.value;
+  const mayUndo = canUnban.value;
+  const message = t('profile.timeout.done', { name, length: formatLength(seconds, locale.value) });
+
   try {
-    await unban.mutateAsync({ person: props.who });
+    await timeouts.mutateAsync({ person: who, durationSeconds: seconds });
+  } catch {
+    // The default failure toast gives the reason.
+    return;
+  }
+
+  if (!mayUndo) {
+    toast.success(message);
+
+    return;
+  }
+
+  undoOffer.offer({
+    about: timeoutOf(who),
+    message,
+    undo: () => void endTimeout(who, name),
+  });
+}
+
+async function liftBan(): Promise<void> {
+  const { who } = props;
+
+  try {
+    await unban.mutateAsync({ person: who });
+    undoOffer.withdraw(timeoutOf(who));
     toast.success(t('profile.unban.done', { name: title.value }));
   } catch {
     // The default failure toast gives the reason.
@@ -368,8 +417,12 @@ async function shoutOut(): Promise<void> {
 }
 
 async function banNow(): Promise<void> {
+  const { who } = props;
+
   try {
-    await ban.mutateAsync({ person: props.who, reason: t('profile.ban.reason') });
+    await ban.mutateAsync({ person: who, reason: t('profile.ban.reason') });
+    // The Undo of an earlier timeout would lift this ban.
+    undoOffer.withdraw(timeoutOf(who));
   } catch {
     // The default failure toast gives the server's reason once the dialog closes.
   }
@@ -465,7 +518,11 @@ async function banNow(): Promise<void> {
               <h3 class="text-sm font-semibold">{{ $t("profile.moderation.counts") }}</h3>
               <KeyValueList :items="actions" />
             </section>
-            <ProfileSuspicious v-if="!isOwner && reachedOnTwitch" :user-id="who.id" />
+            <ProfileSuspicious
+              v-if="!isOwner && reachedOnTwitch"
+              :user-id="who.id"
+              :name="title"
+            />
             <section data-profile-bans class="grid gap-3">
               <h3 class="text-sm font-semibold">{{ $t("profile.moderation.title") }}</h3>
               <p v-if="person.banHistory.length === 0" class="text-sm text-muted-foreground">
@@ -640,5 +697,13 @@ async function banNow(): Promise<void> {
     :action="$t('profile.ban.action', { name: title })"
     :pending="ban.isPending.value"
     @confirm="banNow"
+  />
+  <ConfirmDialog
+    v-model:open="confirmModerator"
+    :title="$t('profile.moderator.askTitle', { name: title })"
+    :description="removeModeratorText"
+    :action="$t('profile.moderator.remove')"
+    :pending="moderatorPending"
+    @confirm="changeModerator(false)"
   />
 </template>

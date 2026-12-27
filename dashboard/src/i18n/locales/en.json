@@ -297,6 +297,7 @@
       "yes": "Yes",
       "done": "Done",
       "undo": "Undo",
+      "undoOtherChannel": "Nothing was undone, because you opened another channel.",
       "retry": "Try again",
       "working": "Working",
       "failed": "That did not work."
@@ -905,14 +906,21 @@
         "active_monitoring": "Watch closely",
         "restricted": "Hold messages"
       },
-      "clear": "Clear flag"
+      "clear": "Clear flag",
+      "changed": {
+        "active_monitoring": "Twitch now watches {name} closely.",
+        "restricted": "Twitch now holds the messages of {name} for review.",
+        "none": "{name} has no Twitch flag now."
+      }
     },
     "moderator": {
       "make": "Make moderator",
       "remove": "Remove moderator",
       "made": "{name} is now a moderator.",
       "removed": "{name} is no longer a moderator.",
-      "failed": "Twitch did not change the moderator role for {name}.",
+      "askTitle": "Remove {name} as moderator?",
+      "ask": "{name} cannot moderate this channel on {platform} until someone makes them a moderator again.",
+      "askTeam": "{name} cannot moderate in this dashboard until someone makes them a moderator again. Their role on {platform} does not change.",
       "teamMade": "{name} can now moderate in this dashboard. Their role on {platform} did not change.",
       "teamRemoved": "{name} can no longer moderate in this dashboard. Their role on {platform} did not change."
     },
@@ -956,7 +964,8 @@
     "timeout": {
       "button": "Timeout",
       "menu": "Time out for",
-      "done": "{name} is timed out for {length}."
+      "done": "{name} is timed out for {length}.",
+      "undone": "{name} can chat again."
     },
     "unban": {
       "button": "Unban",
@@ -994,6 +1003,7 @@
       "editDescription": "Text to speech reads their messages with this voice.",
       "save": "Save voice",
       "search": "Search voices",
+      "noMatch": "No voice matches \"{query}\".",
       "more": "Show more voices"
     },
     "botStanding": {
@@ -1054,7 +1064,7 @@
     "ban": {
       "button": "Ban",
       "title": "Ban {name}?",
-      "description": "{name} can not chat until you unban them on {platform}.",
+      "description": "This ban has no end date. {name} cannot chat on {platform} until someone unbans them.",
       "action": "Ban {name}",
       "reason": "Banned from the profile dialog"
     }

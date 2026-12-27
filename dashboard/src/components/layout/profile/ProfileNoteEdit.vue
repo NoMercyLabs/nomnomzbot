@@ -10,7 +10,7 @@
 -->
 <script setup lang="ts">
 // Edits one moderator note: its text and its pin. The change shows at once; a refused save rolls back
-// and reaches the error inbox, like every save.
+// and keeps the dialog open with the typed text and the reason.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -20,6 +20,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useSaveFailure } from '@/composables/useSaveFailure';
 import type { PersonRef } from '@/lib/person';
 
 const props = defineProps<{ who: PersonRef; note: UserNote | null }>();
@@ -28,6 +29,7 @@ const open = defineModel<boolean>('open', { required: true });
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const edit = useEditNote(channelId);
+const { failure, clear, attempt } = useSaveFailure();
 
 const text = ref('');
 const pinned = ref(false);
@@ -47,21 +49,24 @@ watch(open, (isOpen: boolean) => {
   text.value = props.note.content;
   pinned.value = props.note.pinned;
   tried.value = false;
+  clear();
 });
 
-function save(): void {
+async function save(): Promise<void> {
   tried.value = true;
 
-  if (!props.note || trimmed.value.length === 0) return;
+  if (!props.note || trimmed.value.length === 0 || edit.isPending.value) return;
 
-  edit.mutate({
+  const change = {
     person: props.who,
     noteId: Number(props.note.id),
     content: trimmed.value,
     pinned: pinned.value,
-  });
+  };
 
-  open.value = false;
+  if (await attempt(() => edit.mutateAsync(change))) {
+    open.value = false;
+  }
 }
 </script>
 
@@ -71,6 +76,8 @@ function save(): void {
     data-profile-note-edit-dialog
     :title="$t('profile.notes.editTitle')"
     :action="$t('profile.notes.save')"
+    :pending="edit.isPending.value"
+    :error="failure"
     @submit="save"
   >
     <Field :data-invalid="textError ? true : undefined">

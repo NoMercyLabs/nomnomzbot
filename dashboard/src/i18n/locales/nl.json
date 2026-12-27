@@ -297,6 +297,7 @@
       "yes": "Ja",
       "done": "Klaar",
       "undo": "Ongedaan maken",
+      "undoOtherChannel": "Er is niets ongedaan gemaakt, omdat je een ander kanaal hebt geopend.",
       "retry": "Opnieuw proberen",
       "working": "Bezig",
       "failed": "Dat is niet gelukt."
@@ -905,14 +906,21 @@
         "active_monitoring": "Extra opletten",
         "restricted": "Berichten vasthouden"
       },
-      "clear": "Vlag wissen"
+      "clear": "Vlag wissen",
+      "changed": {
+        "active_monitoring": "Twitch let nu extra op {name}.",
+        "restricted": "Twitch houdt berichten van {name} nu vast voor controle.",
+        "none": "{name} heeft nu geen Twitch-vlag."
+      }
     },
     "moderator": {
       "make": "Moderator maken",
       "remove": "Moderator weghalen",
       "made": "{name} is nu moderator.",
       "removed": "{name} is geen moderator meer.",
-      "failed": "Twitch heeft de moderatorrol van {name} niet aangepast.",
+      "askTitle": "{name} weghalen als moderator?",
+      "ask": "{name} kan dit kanaal op {platform} niet meer modereren tot iemand deze persoon weer moderator maakt.",
+      "askTeam": "{name} kan niet meer modereren in dit dashboard tot iemand deze persoon weer moderator maakt. De rol op {platform} verandert niet.",
       "teamMade": "{name} kan nu modereren in dit dashboard. De rol op {platform} is niet veranderd.",
       "teamRemoved": "{name} kan niet meer modereren in dit dashboard. De rol op {platform} is niet veranderd."
     },
@@ -956,7 +964,8 @@
     "timeout": {
       "button": "Time-out",
       "menu": "Time-out voor",
-      "done": "{name} heeft een time-out van {length}."
+      "done": "{name} heeft een time-out van {length}.",
+      "undone": "{name} kan weer chatten."
     },
     "unban": {
       "button": "Ban opheffen",
@@ -994,6 +1003,7 @@
       "editDescription": "Tekst-naar-spraak leest hun berichten met deze stem.",
       "save": "Stem opslaan",
       "search": "Stemmen zoeken",
+      "noMatch": "Geen stem past bij \"{query}\".",
       "more": "Meer stemmen tonen"
     },
     "botStanding": {
@@ -1054,7 +1064,7 @@
     "ban": {
       "button": "Verbannen",
       "title": "{name} verbannen?",
-      "description": "{name} kan niet meer chatten tot je de ban op {platform} opheft.",
+      "description": "Deze ban heeft geen einddatum. {name} kan niet chatten op {platform} tot iemand de ban opheft.",
       "action": "{name} verbannen",
       "reason": "Verbannen via het profielvenster"
     }
