@@ -21,6 +21,7 @@ import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { refusalProblems } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
@@ -37,31 +38,28 @@ const policy = useTrustPolicy(channelId);
 const defaults = useTrustPolicyDefaults(channelId);
 const save = useSaveTrustPolicy(channelId);
 
-const draft = ref<TrustDraft | null>(null);
 const rowErrors = ref<Partial<Record<string, string>>>({});
 const saveError = ref('');
 
-const saved = computed(() =>
-  policy.data.value
-    ? toDraft(policy.data.value)
-    : null);
 const shipped = computed(() =>
   defaults.data.value
     ? toDraft(defaults.data.value)
     : null);
 
-// A fresh policy replaces the draft only when the person has not edited it.
-watch(
-  saved,
-  (next, previous) => {
-    if (next === null) return;
-
-    if (draft.value === null || !previous || sameDraft(draft.value, previous)) {
-      draft.value = { ...next };
-    }
-  },
-  { immediate: true },
-);
+const {
+  draft,
+  dirty,
+  submit,
+  unsaved,
+} = useSettingsDraft<TrustDraft | null>({
+  saved: () =>
+    policy.data.value
+      ? toDraft(policy.data.value)
+      : null,
+  writable: () => canManage.value,
+  send,
+  refused: refuse,
+});
 
 watch(
   draft,
@@ -72,9 +70,6 @@ watch(
   { deep: true },
 );
 
-const dirty = computed(
-  () => draft.value !== null && saved.value !== null && !sameDraft(draft.value, saved.value),
-);
 const atDefaults = computed(
   () => draft.value === null || shipped.value === null || sameDraft(draft.value, shipped.value),
 );
@@ -111,15 +106,13 @@ function refuse(error: Error): void {
   rowErrors.value = Object.fromEntries(lines);
 }
 
-function submit(): void {
-  if (draft.value !== null) {
-    save.mutate(draft.value, { onError: refuse });
-  }
+async function send(form: TrustDraft): Promise<void> {
+  await save.mutateAsync(form);
 }
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.trustPolicy.crumb')">
+  <SettingsPageFrame :crumb="$t('dashboard.settings.trustPolicy.crumb')" :unsaved="unsaved">
     <template v-if="canManage" #actions>
       <Button variant="ghost"
               size="sm"

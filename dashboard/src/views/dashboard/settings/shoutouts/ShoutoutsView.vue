@@ -12,7 +12,7 @@
 // How the channel gives a shoutout: whether the bot shouts out a known streamer on their first chat of a stream,
 // and what it answers with: a message, or one target (pipeline, action or command) that runs instead. The
 // switch saves at once. Save sends the message and the target; Use the default clears the message.
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
@@ -33,6 +33,8 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { providePendingSaves } from '@/composables/usePendingSaves';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
+import type { UnsavedSource } from '@/composables/useUnsavedGuard';
 import { sameTarget, targetFromWire, targetToWire, type PickedTarget } from '@/lib/bindingTarget';
 import { errorText } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
@@ -69,83 +71,93 @@ const stored = computed<string>(() => template.data.value?.template ?? '');
 const storedTarget = computed<PickedTarget | null>(() =>
   targetFromWire(template.data.value?.target),
 );
-const text = ref('');
-const mode = ref<ReplyMode>('simple');
-const picked = ref<PickedTarget | null>(null);
 
-// A fresh read replaces the text only when the person has not edited it.
-watch(
-  stored,
-  (next, previous) => {
-    if (text.value === (previous ?? '') || text.value === '') {
-      text.value = next;
-    }
-  },
-  { immediate: true },
-);
+type AnswerForm = {
+  text: string;
+  mode: ReplyMode;
+  picked: PickedTarget | null;
+};
 
-// The same for the target: a fresh read replaces the choice only when the person has not changed it.
-watch(
-  storedTarget,
-  (next, previous) => {
-    if (sameTarget(picked.value, previous ?? null)) {
-      picked.value = next;
-
-      mode.value = next === null
-        ? 'simple'
-        : 'full';
-    }
-  },
-  { immediate: true },
-);
+const answer = useSettingsDraft<AnswerForm>({
+  saved: () => ({
+    text: stored.value,
+    mode: storedTarget.value === null
+      ? 'simple'
+      : 'full',
+    picked: storedTarget.value,
+  }),
+  writable: () => canEdit.value,
+  send,
+  refused: (error) => toast.error(errorText(error, t)),
+});
+const draft = answer.draft;
 
 // A simple reply runs no target, so the choice sent is the picked target only in the full mode.
-const chosen = computed<PickedTarget | null>(() =>
-  mode.value === 'full'
-    ? picked.value
-    : null);
-const targetChanged = computed<boolean>(() => !sameTarget(chosen.value, storedTarget.value));
+const chosenOf = (form: AnswerForm): PickedTarget | null =>
+  form.mode === 'full'
+    ? form.picked
+    : null;
+const isTargetChanged = (form: AnswerForm): boolean =>
+  !sameTarget(chosenOf(form), storedTarget.value);
+
 // The steps of a picked pipeline save with this Save.
 const parts = providePendingSaves();
-const ownDirty = computed<boolean>(() => text.value.trim() !== stored.value || targetChanged.value);
-const dirty = computed<boolean>(() => ownDirty.value || parts.dirty.value);
+const ownDirty = computed<boolean>(() =>
+  draft.value.text.trim() !== stored.value || isTargetChanged(draft.value));
+const dirty = computed<boolean>(() => canEdit.value && (ownDirty.value || parts.dirty.value));
 
 // The target is sent only when it changed: a request without one leaves the saved target as it is.
-async function submit(message: string): Promise<void> {
-  const empty = emptyReaction(mode.value, picked.value);
+async function send(form: AnswerForm): Promise<void> {
+  const template = form.text.trim();
+
+  await saveTemplate.mutateAsync(isTargetChanged(form)
+    ? { template, target: targetToWire(chosenOf(form)) }
+    : { template });
+
+  toast.success(t('dashboard.settings.shoutouts.saved'));
+}
+
+async function submit(): Promise<boolean> {
+  const empty = emptyReaction(draft.value.mode, draft.value.picked);
 
   if (empty !== null) {
     toast.error(t(empty));
 
-    return;
+    return false;
   }
 
-  if (!(await parts.saveAll())) return;
+  if (!(await parts.saveAll()))
+    return false;
 
-  if (!ownDirty.value && message === stored.value) {
-    toast.success(t('dashboard.settings.shoutouts.saved'));
+  if (ownDirty.value)
+    return answer.submit();
 
-    return;
-  }
+  toast.success(t('dashboard.settings.shoutouts.saved'));
 
-  const change = targetChanged.value
-    ? { template: message, target: targetToWire(chosen.value) }
-    : { template: message };
-
-  saveTemplate.mutate(change, {
-    onSuccess: () => toast.success(t('dashboard.settings.shoutouts.saved')),
-    onError: (error: Error) => toast.error(errorText(error, t)),
-  });
+  return true;
 }
 
 function useDefault(): void {
-  text.value = '';
-  void submit('');
+  draft.value.text = '';
+  void submit();
 }
+
+const unsaved = {
+  dirty: () => dirty.value,
+  save: submit,
+  discard: () => {
+    answer.discard();
+    parts.discardAll();
+  },
+} as const satisfies UnsavedSource;
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.shoutouts.crumb')" data-page-body>
+  <SettingsPageFrame
+    :crumb="$t('dashboard.settings.shoutouts.crumb')"
+    :unsaved="unsaved"
+    data-page-body
+  >
     <PanelCard
       :title="$t('dashboard.settings.shoutouts.auto.title')"
       :description="$t('dashboard.settings.shoutouts.auto.description')"
@@ -174,13 +186,13 @@ function useDefault(): void {
       @retry="template.refetch()"
     >
       <ReplyModeField
-        v-model:mode="mode"
-        v-model:target="picked"
+        v-model:mode="draft.mode"
+        v-model:target="draft.picked"
         :new-pipeline-name="$t('dashboard.settings.shoutouts.message.title')"
         :disabled="!canEdit"
       >
         <TemplateField
-          v-model="text"
+          v-model="draft.text"
           context="eventResponse"
           data-field="shoutoutTemplate"
           :label="$t('dashboard.settings.shoutouts.message.label')"
@@ -196,7 +208,7 @@ function useDefault(): void {
           data-action="save"
           :variant="dirty ? 'default' : 'outline'"
           :disabled="!dirty || saveTemplate.isPending.value"
-          @click="submit(text.trim())"
+          @click="submit"
         >
           {{ $t("dashboard.settings.shoutouts.message.save") }}
         </Button>

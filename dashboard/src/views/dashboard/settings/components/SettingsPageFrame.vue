@@ -25,7 +25,7 @@ import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelBeside from '@/components/layout/PanelBeside.vue';
 import UnsavedAskDialog from '@/components/layout/UnsavedAskDialog.vue';
-import { provideUnsavedGuard } from '@/composables/useUnsavedGuard';
+import { provideUnsavedGuard, type UnsavedSource } from '@/composables/useUnsavedGuard';
 
 defineOptions({ inheritAttrs: false });
 
@@ -34,12 +34,20 @@ const props = defineProps<{
   crumb?: string;
   body?: 'none';
   dense?: boolean;
+  // The form of a page that draws this frame itself. A panel inside the frame registers its own.
+  unsaved?: UnsavedSource;
 }>();
 
 const { t } = useI18n();
 
 // A form on the page reports its typed work here; a new route or a closed tab asks first.
 const guard = provideUnsavedGuard();
+
+guard.register({
+  dirty: () => props.unsaved?.dirty() ?? false,
+  save: () => props.unsaved?.save() ?? Promise.resolve(true),
+  discard: () => props.unsaved?.discard(),
+});
 
 // A page mounted without a router (a unit test of one panel) has no route and so no title.
 const route = inject(routeLocationKey, null);

@@ -13,7 +13,8 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { computed } from 'vue';
+import { computed, h } from 'vue';
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
 import { i18n } from '@/i18n';
 
@@ -124,6 +125,37 @@ describe('AdSchedulerView', () => {
 
     expect(page.get('[data-platforms]').text()).toContain('Not supported on Kick');
     expect(page.get('[data-platforms]').text()).toContain('Twitch: ad control available');
+  });
+
+  it('asks before a route change drops a changed policy', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/ads', component: AdSchedulerView },
+        { path: '/other', component: { render: () => null } },
+      ],
+    });
+
+    await router.push('/ads');
+
+    wrapper = mount({ render: () => h(RouterView) }, {
+      attachTo: document.body,
+      global: { plugins: [i18n, createPinia(), router, [VueQueryPlugin, { queryClient: new QueryClient() }]] },
+    });
+
+    await flushPromises();
+    await wrapper.get('#ad-holdOffMinutes').setValue(25);
+
+    const leaving = router.push('/other');
+
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe('/ads');
+
+    document.querySelector<HTMLButtonElement>('[data-unsaved-stay]')!.click();
+    await leaving;
+
+    expect(router.currentRoute.value.path).toBe('/ads');
+    expect((wrapper.get('#ad-holdOffMinutes').element as HTMLInputElement).value).toBe('25');
   });
 
   it('keeps Save off until the policy changes, then sends the whole policy', async () => {

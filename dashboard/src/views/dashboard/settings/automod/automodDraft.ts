@@ -59,10 +59,6 @@ export function toConfig(draft: AutomodDraft, loaded: AutomodConfig) {
   } as const satisfies AutomodConfig;
 }
 
-export function sameDraft(a: AutomodDraft, b: AutomodDraft): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
 // A number outside its range is refused before the bot sees it.
 export function problems(draft: AutomodDraft) {
   return {

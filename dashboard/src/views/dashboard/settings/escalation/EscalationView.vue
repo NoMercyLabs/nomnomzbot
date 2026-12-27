@@ -21,6 +21,7 @@ import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { refusalProblems } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
@@ -39,29 +40,26 @@ const canManage = computed(() => can('moderation:escalation:write'));
 const policy = useEscalationPolicy(channelId);
 const save = useSaveEscalationPolicy(channelId);
 
-const draft = ref<EscalationDraft | null>(null);
 const rowErrors = ref<Partial<Record<string, string>>>({});
 const saveError = ref('');
 
-const saved = computed(() =>
-  policy.data.value
-    ? toDraft(policy.data.value)
-    : null);
 const shipped = computed(() => policy.data.value?.defaults ?? null);
 const limits = computed(() => policy.data.value?.limits ?? null);
 
-// A fresh policy replaces the draft only when the person has not edited it.
-watch(
-  saved,
-  (next, previous) => {
-    if (next === null) return;
-
-    if (draft.value === null || !previous || sameDraft(draft.value, previous)) {
-      draft.value = structuredClone(next);
-    }
-  },
-  { immediate: true },
-);
+const {
+  draft,
+  dirty,
+  submit,
+  unsaved,
+} = useSettingsDraft<EscalationDraft | null>({
+  saved: () =>
+    policy.data.value
+      ? toDraft(policy.data.value)
+      : null,
+  writable: () => canManage.value,
+  send,
+  refused: refuse,
+});
 
 watch(
   draft,
@@ -72,9 +70,6 @@ watch(
   { deep: true },
 );
 
-const dirty = computed(
-  () => draft.value !== null && saved.value !== null && !sameDraft(draft.value, saved.value),
-);
 const atDefaults = computed(
   () =>
     draft.value === null ||
@@ -110,15 +105,13 @@ function refuse(error: Error): void {
   rowErrors.value = Object.fromEntries(lines);
 }
 
-function submit(): void {
-  if (draft.value !== null) {
-    save.mutate(toChange(draft.value), { onError: refuse });
-  }
+async function send(form: EscalationDraft): Promise<void> {
+  await save.mutateAsync(toChange(form));
 }
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.escalation.crumb')">
+  <SettingsPageFrame :crumb="$t('dashboard.settings.escalation.crumb')" :unsaved="unsaved">
     <template v-if="canManage" #actions>
       <Button
         variant="ghost"

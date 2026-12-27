@@ -16,6 +16,7 @@ import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import Check from '~icons/nnz/check';
 
+import type { SpamSettings } from '@/api/adminSpamDefaults';
 import { useSaveSpamDefensePolicy, useSpamDefenseDefaults, useSpamDefensePolicy } from '@/api/spamDefensePolicy';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import SpamEverywhereSwitch from '@/components/spam/SpamEverywhereSwitch.vue';
@@ -50,14 +51,13 @@ function resetToDefaults(): void {
   }
 }
 
-function submit(): void {
-  if (form.value === null) return;
+async function send(body: SpamSettings): Promise<void> {
+  await save.mutateAsync(body);
+  toast.success(t('dashboard.settings.spamDefense.saved'));
+}
 
-  save.mutate(form.value.body, {
-    onSuccess: () => toast.success(t('dashboard.settings.spamDefense.saved')),
-    onError: (error: Error) =>
-      toast.error(t('dashboard.settings.spamDefense.saveError', { reason: error.message })),
-  });
+function refused(error: Error): void {
+  toast.error(t('dashboard.settings.spamDefense.saveError', { reason: error.message }));
 }
 </script>
 
@@ -81,7 +81,7 @@ function submit(): void {
         data-save
         :variant="form?.dirty ? 'default' : 'outline'"
         :disabled="!form?.dirty || form.invalid || save.isPending.value"
-        @click="submit"
+        @click="formRef?.submit()"
       >
         <Check aria-hidden="true" />
         {{
@@ -103,6 +103,8 @@ function submit(): void {
       :policy="policy.data.value"
       :action="MANAGE"
       :refusal="save.error.value"
+      :send="send"
+      :refused="refused"
       @change="(state) => (form = state)"
     />
     <PanelCard

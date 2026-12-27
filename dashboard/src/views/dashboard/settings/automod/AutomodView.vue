@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The channel's four built-in AutoMod filters. The page edits a draft and sends the whole record in one save, so
 // Save is the one primary action. A message a filter catches is deleted.
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 
@@ -27,6 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
@@ -35,7 +36,6 @@ import {
   CAPS_RANGE,
   EMOTES_RANGE,
   problems,
-  sameDraft,
   toConfig,
   toDraft,
   type AutomodDraft,
@@ -49,48 +49,41 @@ const config = useAutomod(channelId);
 const save = useSaveAutomod(channelId);
 
 const canManage = computed<boolean>(() => can('moderation:automod:write'));
-const draft = ref<AutomodDraft | null>(null);
-const saved = computed<AutomodDraft | null>(() =>
-  config.data.value
-    ? toDraft(config.data.value)
-    : null);
 const state = usePanelState(config);
 
-// A fresh read replaces the draft only when the person has not edited it.
-watch(
-  saved,
-  (next, previous) => {
-    if (next === null) return;
+const {
+  draft,
+  dirty,
+  submit,
+  unsaved,
+} = useSettingsDraft<AutomodDraft | null>({
+  saved: () =>
+    config.data.value
+      ? toDraft(config.data.value)
+      : null,
+  writable: () => canManage.value,
+  canSend: (form) => Object.keys(problems(form)).length === 0,
+  send,
+  refused: (error) =>
+    toast.error(t('dashboard.settings.automod.saveError', { reason: error.message })),
+});
 
-    if (draft.value === null || !previous || sameDraft(draft.value, previous)) {
-      draft.value = structuredClone(next);
-    }
-  },
-  { immediate: true },
-);
-
-const dirty = computed<boolean>(
-  () => draft.value !== null && saved.value !== null && !sameDraft(draft.value, saved.value),
-);
 const refused = computed(() =>
   draft.value
     ? problems(draft.value)
     : {});
 const invalid = computed<boolean>(() => Object.keys(refused.value).length > 0);
 
-function submit(): void {
-  if (draft.value === null || !config.data.value || invalid.value) return;
+async function send(form: AutomodDraft): Promise<void> {
+  if (!config.data.value) return;
 
-  save.mutate(toConfig(draft.value, config.data.value), {
-    onSuccess: () => toast.success(t('dashboard.settings.automod.saved')),
-    onError: (error: Error) =>
-      toast.error(t('dashboard.settings.automod.saveError', { reason: error.message })),
-  });
+  await save.mutateAsync(toConfig(form, config.data.value));
+  toast.success(t('dashboard.settings.automod.saved'));
 }
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.automod.crumb')">
+  <SettingsPageFrame :crumb="$t('dashboard.settings.automod.crumb')" :unsaved="unsaved">
     <template v-if="canManage" #actions>
       <Button
         size="sm"

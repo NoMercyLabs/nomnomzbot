@@ -11,8 +11,8 @@
 <script setup lang="ts">
 // The channel basics: command prefix, bot line marker, language, timezone, auto-join and whether commands and
 // rewards stay on while offline. The fields are a
-// draft until Save; the bot echoes what it stored and the draft then matches it again.
-import { computed, reactive, watch } from 'vue';
+// draft until Save.
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
@@ -35,8 +35,9 @@ import {
 } from '@/components/ui/select';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { locales } from '@/i18n';
-import { keysOf, merge } from '@/lib/array';
+import { merge } from '@/lib/array';
 import { sortedByText } from '@/lib/order';
 
 import ActionRow from '@/components/layout/ActionRow.vue';
@@ -99,18 +100,6 @@ const { can } = useCan();
 const basics = useBasics(channelId);
 const save = useUpdateBasics(channelId);
 
-const draft = reactive<Draft>({
-  prefix: '',
-  botLinePrefix: '',
-  locale: '',
-  timezone: '',
-  autoJoin: false,
-  keepActiveWhileOffline: false,
-  viewerCasualFrom: '',
-  viewerRegularFrom: '',
-  viewerVeteranFrom: '',
-});
-
 function fromStored(stored: ChannelBasics) {
   return {
     prefix: stored.prefix,
@@ -125,16 +114,6 @@ function fromStored(stored: ChannelBasics) {
   } as const satisfies Draft;
 }
 
-watch(
-  () => basics.data.value,
-  (stored) => {
-    if (stored !== undefined) {
-      Object.assign(draft, fromStored(stored));
-    }
-  },
-  { immediate: true },
-);
-
 const stored = computed(() => fromStored(basics.data.value ?? {
   prefix: '',
   autoJoin: false,
@@ -144,19 +123,33 @@ const stored = computed(() => fromStored(basics.data.value ?? {
   viewerVeteranFrom: 500,
 }));
 
-const dirty = computed(() => keysOf(draft).some(
-  (key) => draft[key] !== stored.value[key],
-));
-const prefixValid = computed(() => prefixPattern.test(draft.prefix));
-const lineValid = computed(() => linePattern.test(draft.botLinePrefix));
+const {
+  draft,
+  dirty,
+  submit,
+  discard,
+} = useSettingsDraft<Draft>({
+  saved: () => stored.value,
+  writable: () => can('setup:write'),
+  canSend,
+  send,
+  refused: (error) => toast.error(failureText(error)),
+});
+
+const prefixValid = computed(() => prefixPattern.test(draft.value.prefix));
+const lineValid = computed(() => linePattern.test(draft.value.botLinePrefix));
 
 // A step is a whole number from 1 to the ceiling; the order rule is checked on the numbers together.
-const stepsAreNumbers = computed(() => steps.every((key) => inRange(draft[key])));
+const stepsAreNumbers = computed(() => steps.every((key) => inRange(draft.value[key])));
 const stepsAreOrdered = computed(
-  () => Number(draft.viewerCasualFrom) < Number(draft.viewerRegularFrom) &&
-    Number(draft.viewerRegularFrom) < Number(draft.viewerVeteranFrom),
+  () => Number(draft.value.viewerCasualFrom) < Number(draft.value.viewerRegularFrom) &&
+    Number(draft.value.viewerRegularFrom) < Number(draft.value.viewerVeteranFrom),
 );
 const stepsValid = computed(() => stepsAreNumbers.value && stepsAreOrdered.value);
+
+function canSend(): boolean {
+  return prefixValid.value && lineValid.value && stepsValid.value;
+}
 
 function inRange(text: string): boolean {
   return stepPattern.test(text) && Number(text) >= 1 && Number(text) <= stepCeiling;
@@ -164,22 +157,18 @@ function inRange(text: string): boolean {
 
 // The message sits on the step that breaks the rule: out of range, or not higher than the step before it.
 function stepError(key: StepKey, before: StepKey | null): string | null {
-  if (!inRange(draft[key]))
+  const form = draft.value;
+
+  if (!inRange(form[key]))
     return t('dashboard.settings.basics.activity.rangeError');
 
-  if (before !== null && inRange(draft[before]) && Number(draft[key]) <= Number(draft[before]))
+  if (before !== null && inRange(form[before]) && Number(form[key]) <= Number(form[before]))
     return t('dashboard.settings.basics.activity.orderError');
 
   return null;
 }
 
-const canSave = computed(
-  () => dirty.value &&
-    prefixValid.value &&
-    lineValid.value &&
-    stepsValid.value &&
-    !save.isPending.value,
-);
+const canSave = computed(() => dirty.value && canSend() && !save.isPending.value);
 
 const state = computed<PanelState>(() => {
   if (basics.isError.value)
@@ -198,9 +187,11 @@ function languageName(tag: string): string {
 const languages = computed(() => {
   const known: readonly string[] = locales;
 
-  const options = known.includes(draft.locale) || draft.locale === ''
+  const chosen = draft.value.locale;
+
+  const options = known.includes(chosen) || chosen === ''
     ? known
-    : merge(known, [draft.locale]);
+    : merge(known, [chosen]);
 
   return sortedByText(options, languageName);
 });
@@ -211,32 +202,24 @@ function failureText(error: Error): string {
     : t('dashboard.settings.basics.saveFailed');
 }
 
-function submit(): void {
-  save.mutate(
-    {
-      prefix: draft.prefix,
-      botLinePrefix: draft.botLinePrefix,
-      locale: draft.locale === ''
-        ? null
-        : draft.locale,
-      timezone: draft.timezone === ''
-        ? null
-        : draft.timezone,
-      autoJoin: draft.autoJoin,
-      keepActiveWhileOffline: draft.keepActiveWhileOffline,
-      viewerCasualFrom: Number(draft.viewerCasualFrom),
-      viewerRegularFrom: Number(draft.viewerRegularFrom),
-      viewerVeteranFrom: Number(draft.viewerVeteranFrom),
-    },
-    {
-      onSuccess: () => toast.success(t('dashboard.settings.basics.saved')),
-      onError: (error: Error) => toast.error(failureText(error)),
-    },
-  );
-}
+async function send(form: Draft): Promise<void> {
+  await save.mutateAsync({
+    prefix: form.prefix,
+    botLinePrefix: form.botLinePrefix,
+    locale: form.locale === ''
+      ? null
+      : form.locale,
+    timezone: form.timezone === ''
+      ? null
+      : form.timezone,
+    autoJoin: form.autoJoin,
+    keepActiveWhileOffline: form.keepActiveWhileOffline,
+    viewerCasualFrom: Number(form.viewerCasualFrom),
+    viewerRegularFrom: Number(form.viewerRegularFrom),
+    viewerVeteranFrom: Number(form.viewerVeteranFrom),
+  });
 
-function discard(): void {
-  Object.assign(draft, stored.value);
+  toast.success(t('dashboard.settings.basics.saved'));
 }
 </script>
 

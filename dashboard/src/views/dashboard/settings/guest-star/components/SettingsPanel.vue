@@ -11,11 +11,13 @@
 <script setup lang="ts">
 // The channel's Guest Star settings. The form holds a draft of what Twitch holds; Save sends the whole draft in one
 // change and stays off until the draft differs from Twitch.
-import { computed, reactive, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
 
 import { useGuestStarSettings, useSaveGuestStarSettings, type GuestStarSettings } from '@/api/guestStar';
 import ActionRow from '@/components/layout/ActionRow.vue';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import GatedSwitch from '@/components/layout/GatedSwitch.vue';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -25,6 +27,7 @@ import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 
 import { useGuestStarFailure } from '../guestStarFailure';
 
@@ -40,13 +43,15 @@ const save = useSaveGuestStarSettings(channelId);
 const state = usePanelState(settings);
 const canWrite = computed(() => can('guest-star:write'));
 
-const draft = reactive({
-  isModeratorSendLiveEnabled: false,
-  slotCount: 1,
-  isBrowserSourceAudioEnabled: false,
-  groupLayout: '',
-  regenerateBrowserSources: false,
-});
+const regenerate = useSaveGuestStarSettings(channelId);
+const confirming = ref(false);
+
+type SettingsForm = {
+  isModeratorSendLiveEnabled: boolean;
+  slotCount: number;
+  isBrowserSourceAudioEnabled: boolean;
+  groupLayout: string;
+};
 
 // Twitch reads the layout back as TILED but takes TILED_LAYOUT on write; the form holds the write name.
 function layoutName(held: string): string {
@@ -55,43 +60,47 @@ function layoutName(held: string): string {
     : `${held}_LAYOUT`;
 }
 
-function load(held: GuestStarSettings): void {
-  draft.isModeratorSendLiveEnabled = held.isModeratorSendLiveEnabled;
-  draft.slotCount = Number(held.slotCount);
-  draft.isBrowserSourceAudioEnabled = held.isBrowserSourceAudioEnabled;
-  draft.groupLayout = layoutName(held.groupLayout);
-  draft.regenerateBrowserSources = false;
+function toForm(held: GuestStarSettings | undefined): SettingsForm {
+  return {
+    isModeratorSendLiveEnabled: held?.isModeratorSendLiveEnabled ?? false,
+    slotCount: Number(held?.slotCount ?? 1),
+    isBrowserSourceAudioEnabled: held?.isBrowserSourceAudioEnabled ?? false,
+    groupLayout: layoutName(held?.groupLayout ?? ''),
+  };
 }
 
-watch(() => settings.data.value, (held) => {
-  if (held !== undefined) {
-    load(held);
-  }
-}, { immediate: true });
+const { draft, dirty, submit } = useSettingsDraft<SettingsForm>({
+  saved: () => toForm(settings.data.value),
+  writable: () => canWrite.value,
+  send,
+  refused: notify,
+});
 
 const layoutChoices = computed<Choice[]>(() =>
   layouts.map((layout) => ({ value: layout, label: t(`dashboard.settings.guestStar.settings.layouts.${layout}`) })));
 
 const layoutLabel = computed(() => {
-  const match = layoutChoices.value.find((choice) => choice.value === draft.groupLayout);
+  const held = draft.value.groupLayout;
 
-  return match?.label ?? draft.groupLayout;
+  return layoutChoices.value.find((choice) => choice.value === held)?.label ?? held;
 });
 
-const dirty = computed<boolean>(() => {
-  const held = settings.data.value;
+async function send(form: SettingsForm): Promise<void> {
+  await save.mutateAsync(form);
+}
 
-  return held !== undefined && (
-    draft.regenerateBrowserSources ||
-    draft.isModeratorSendLiveEnabled !== held.isModeratorSendLiveEnabled ||
-    draft.slotCount !== Number(held.slotCount) ||
-    draft.isBrowserSourceAudioEnabled !== held.isBrowserSourceAudioEnabled ||
-    draft.groupLayout !== layoutName(held.groupLayout)
-  );
-});
-
-function submit(): void {
-  save.mutate({ ...draft }, { onError: notify });
+// Only the links change: a typed setting stays in the form until Save.
+function makeNewLinks(): void {
+  regenerate.mutate({ regenerateBrowserSources: true }, {
+    onSuccess: () => {
+      confirming.value = false;
+      toast.success(t('dashboard.settings.guestStar.settings.regenerated'));
+    },
+    onError: (error) => {
+      confirming.value = false;
+      notify(error);
+    },
+  });
 }
 </script>
 
@@ -152,15 +161,19 @@ function submit(): void {
         <span v-else class="text-sm" data-setting="groupLayout">{{ layoutLabel }}</span>
       </ActionRow>
       <ActionRow
+        v-if="canWrite"
         :title="$t('dashboard.settings.guestStar.settings.regenerate')"
         :description="$t('dashboard.settings.guestStar.settings.regenerateHelp')"
       >
-        <GatedSwitch
-          v-model="draft.regenerateBrowserSources"
-          action="guest-star:write"
-          data-setting="regenerate"
-          :aria-label="$t('dashboard.settings.guestStar.settings.regenerate')"
-        />
+        <Button
+          variant="outline"
+          size="sm"
+          data-regenerate-open
+          :disabled="regenerate.isPending.value"
+          @click="confirming = true"
+        >
+          {{ $t("dashboard.settings.guestStar.settings.regenerateAction") }}
+        </Button>
       </ActionRow>
     </RowGroup>
     <template v-if="canWrite" #footer>
@@ -174,4 +187,12 @@ function submit(): void {
       </Button>
     </template>
   </PanelCard>
+  <ConfirmDialog
+    v-model:open="confirming"
+    :title="$t('dashboard.settings.guestStar.settings.regenerateTitle')"
+    :description="$t('dashboard.settings.guestStar.settings.regenerateDescription')"
+    :action="$t('dashboard.settings.guestStar.settings.regenerateAction')"
+    :pending="regenerate.isPending.value"
+    @confirm="makeNewLinks"
+  />
 </template>

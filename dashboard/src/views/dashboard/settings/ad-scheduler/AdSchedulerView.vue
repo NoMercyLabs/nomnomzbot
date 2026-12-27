@@ -13,7 +13,7 @@
 <script setup lang="ts">
 // The ad scheduler policy: how the bot snoozes or starts ads from chat activity while the channel is live.
 // The status card shows the live signal, the next ad and the last decision with its reason.
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import Check from '~icons/nnz/check';
@@ -34,6 +34,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { clockTime } from '@/lib/time';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
@@ -51,27 +52,25 @@ const save = useSaveAdScheduler(channelId);
 const panelState = usePanelState(status);
 const canManage = computed<boolean>(() => can(MANAGE));
 
-const draft = ref<AdSchedulerSettings | null>(null);
-const dirty = computed<boolean>(
-  () =>
-    draft.value !== null &&
-    JSON.stringify(draft.value) !== JSON.stringify(status.data.value?.settings),
-);
-
-watch(
-  () => status.data.value?.settings,
-  (settings) => {
-    if (settings !== undefined && !dirty.value) {
-      draft.value = { ...settings };
-    }
-  },
-  { immediate: true },
-);
-
 // Full mode starts ads, so it needs the streamer's own tick first.
-const fullNeedsOptIn = computed<boolean>(
-  () => draft.value?.mode === 'Full' && !draft.value.fullModeOptIn,
-);
+function needsOptIn(policy: AdSchedulerSettings): boolean {
+  return policy.mode === 'Full' && !policy.fullModeOptIn;
+}
+
+const {
+  draft,
+  dirty,
+  submit,
+  unsaved,
+} = useSettingsDraft<AdSchedulerSettings | null>({
+  saved: () => status.data.value?.settings ?? null,
+  writable: () => canManage.value,
+  canSend: (policy) => !needsOptIn(policy),
+  send,
+  refused,
+});
+
+const fullNeedsOptIn = computed<boolean>(() => draft.value !== null && needsOptIn(draft.value));
 
 const numberFields = [
   'busyMessagesPerMinute',
@@ -110,18 +109,13 @@ function nextAdText(iso: string | null | undefined): string {
   return clockTime(iso, new Date(), locale.value);
 }
 
-function send(policy: AdSchedulerSettings): void {
-  save.mutate(policy, {
-    onSuccess: () => toast.success(t('dashboard.settings.adScheduler.saved')),
-    onError: (error: Error) =>
-      toast.error(t('dashboard.settings.adScheduler.saveError', { reason: error.message })),
-  });
+async function send(policy: AdSchedulerSettings): Promise<void> {
+  await save.mutateAsync(policy);
+  toast.success(t('dashboard.settings.adScheduler.saved'));
 }
 
-function submit(): void {
-  if (draft.value !== null) {
-    send(draft.value);
-  }
+function refused(error: Error): void {
+  toast.error(t('dashboard.settings.adScheduler.saveError', { reason: error.message }));
 }
 
 // Saving the policy clears the block, so Try again sends the saved policy once more.
@@ -129,7 +123,10 @@ function retry(): void {
   const saved = status.data.value?.settings;
 
   if (saved !== undefined && !save.isPending.value) {
-    send(saved);
+    save.mutate(saved, {
+      onSuccess: () => toast.success(t('dashboard.settings.adScheduler.saved')),
+      onError: refused,
+    });
   }
 }
 
@@ -140,7 +137,7 @@ const blockedRetry = computed<(() => void) | undefined>(() =>
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.adScheduler.crumb')">
+  <SettingsPageFrame :crumb="$t('dashboard.settings.adScheduler.crumb')" :unsaved="unsaved">
     <template v-if="canManage" #actions>
       <Button
         data-save

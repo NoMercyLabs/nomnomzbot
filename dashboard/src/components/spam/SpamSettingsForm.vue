@@ -14,7 +14,7 @@
 // control per catalog entry and holds no list of its own. It keeps the draft, checks the same ranges the bot
 // checks, and reports the whole record to its page, which owns the Save button. Copy lives under
 // dashboard.admin.spamDefaults, so a page that shows this form loads the admin words beside its own.
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { SpamPolicy, SpamSetting, SpamSettings } from '@/api/adminSpamDefaults';
@@ -26,6 +26,7 @@ import { useCan } from '@/composables/useCan';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useRefusalLines } from '@/composables/useRefusalLines';
 import { useScrollFade } from '@/composables/useScrollFade';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { useWheelSideways } from '@/composables/useWheelSideways';
 import { lookup, merge } from '@/lib/array';
 
@@ -35,7 +36,6 @@ type Value = number | boolean | '';
 type Draft = Record<string, Value>;
 
 export type SpamFormState = {
-  body: SpamSettings;
   dirty: boolean;
   invalid: boolean;
 };
@@ -48,6 +48,9 @@ const props = defineProps<{
   platform?: boolean;
   // The error of the page's last refused save; the lines it names show next to their fields until the next edit.
   refusal?: Error | null;
+  // The page's save of the whole record, and what the page says when the bot refuses it.
+  send: (body: SpamSettings) => Promise<void>;
+  refused: (error: Error) => void;
 }>();
 
 const emit = defineEmits<{
@@ -74,9 +77,39 @@ const jumpFade = useScrollFade(jumpStrip);
 
 useWheelSideways(jumpStrip);
 
-const draft = ref<Draft>({});
-const thresholds = ref<Draft>({});
-const saved = ref('');
+// The trust thresholds sit in the draft under their own prefix, so each one follows the bot by itself.
+const thresholdKey = (field: string): string => `${THRESHOLDS_KEY}.${field}`;
+
+function toDraft(data: SpamPolicy): Draft {
+  const { trustThresholds, ...rest } = data.settings;
+  const thresholds = Object.entries(numbersOf({ ...trustThresholds }))
+    .map(([field, value]) => [thresholdKey(field), value] as const);
+
+  return { ...numbersOf(rest), ...Object.fromEntries(thresholds) };
+}
+
+function toBody(form: Draft): SpamSettings {
+  const prefix = thresholdKey('');
+  const entries = Object.entries(form);
+  const thresholds = entries
+    .filter(([key]) => key.startsWith(prefix))
+    .map(([key, value]) => [key.slice(prefix.length), value] as const);
+
+  const settings = {
+    ...Object.fromEntries(entries.filter(([key]) => !key.startsWith(prefix))),
+    [THRESHOLDS_KEY]: Object.fromEntries(thresholds),
+  } as const satisfies Record<string, Value | Draft>;
+
+  return settings as SpamSettings;
+}
+
+const { draft, dirty, submit } = useSettingsDraft<Draft>({
+  saved: () => toDraft(props.policy),
+  writable: () => writable.value,
+  canSend: () => !isInvalid(),
+  send: (form) => props.send(toBody(form)),
+  refused: (error) => props.refused(error),
+});
 
 const { refuse, clear, linesFor } = useRefusalLines('dashboard.admin.spamDefaults');
 
@@ -93,7 +126,7 @@ watch(
 );
 
 // An edit answers the refusal, so its lines go.
-watch([draft, thresholds], clear, { deep: true });
+watch(draft, clear, { deep: true });
 
 // The bot names a knob in PascalCase; its JSON and the copy keys are camelCase.
 const camel = (key: string): string => key.charAt(0).toLowerCase() + key.slice(1);
@@ -127,29 +160,12 @@ function set(setting: SpamSetting, text: string | number): void {
   draft.value[camel(setting.key)] = typed(text);
 }
 
-function snapshot(): string {
-  return JSON.stringify({ draft: draft.value, thresholds: thresholds.value });
-}
-
-function load(data: SpamPolicy): void {
-  const { trustThresholds, ...rest } = data.settings;
-
-  draft.value = numbersOf(rest);
-  thresholds.value = numbersOf({ ...trustThresholds });
-  saved.value = snapshot();
-}
-
-watch(() => props.policy, load, { immediate: true });
-
 // Puts the platform defaults into the boxes without saving them, so Save stays the one commit point.
 function resetTo(data: SpamPolicy): void {
-  const { trustThresholds, ...rest } = data.settings;
-
-  draft.value = numbersOf(rest);
-  thresholds.value = numbersOf({ ...trustThresholds });
+  draft.value = toDraft(data);
 }
 
-defineExpose({ resetTo });
+defineExpose({ resetTo, submit });
 
 // cspell:ignore catalogue (the bot's wire name for the list)
 const catalog = computed<SpamSetting[]>(() => props.policy.catalogue ?? []);
@@ -172,8 +188,6 @@ const groups = computed<{ group: string; settings: SpamSetting[] }[]>(() => {
 function jumpTo(group: string): void {
   document.querySelector(`[data-group="${group}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-
-const dirty = computed<boolean>(() => snapshot() !== saved.value);
 
 const number = (setting: SpamSetting, bound: 'minimum' | 'maximum'): number | undefined => {
   const value = setting[bound];
@@ -239,17 +253,16 @@ function capBelowFloor(setting: SpamSetting): boolean {
 }
 
 function thresholdInvalid(field: string): boolean {
-  const value = thresholds.value[field];
+  const value = draft.value[thresholdKey(field)];
 
   return value === '' || Number(value) < 0;
 }
 
-const invalid = computed<boolean>(
-  () =>
-    catalog.value.some((setting) => outOfRange(setting) || capBelowFloor(setting)) ||
+function isInvalid(): boolean {
+  return catalog.value.some((setting) => outOfRange(setting) || capBelowFloor(setting)) ||
     exonerationAboveCampaign.value ||
-    THRESHOLD_FIELDS.some((field) => thresholdInvalid(field)),
-);
+    THRESHOLD_FIELDS.some((field) => thresholdInvalid(field));
+}
 
 const copy = (key: string): string => t(`dashboard.admin.spamDefaults.${key}`);
 const hasCopy = (key: string): boolean => te(`dashboard.admin.spamDefaults.${key}`);
@@ -315,23 +328,10 @@ function inactiveReasonOf(setting: SpamSetting): string | undefined {
   return `${copy(`settings.${name}.inactive`)} ${copy('inactiveSaved')}`;
 }
 
-function body(): SpamSettings {
-  const settings = {
-    ...draft.value,
-    [THRESHOLDS_KEY]: { ...thresholds.value },
-  } as const satisfies Record<string, Value | Draft>;
-
-  return settings as SpamSettings;
-}
-
 watch(
-  [draft, thresholds, saved],
-  () => emit('change', {
-    body: body(),
-    dirty: dirty.value,
-    invalid: invalid.value,
-  }),
-  { deep: true, immediate: true },
+  [dirty, isInvalid],
+  ([isDirty, invalid]) => emit('change', { dirty: isDirty, invalid }),
+  { immediate: true },
 );
 </script>
 
@@ -414,8 +414,8 @@ watch(
             :invalid-text="thresholdInvalidTextOf(field)"
           >
             <Input
-              :model-value="shown(thresholds[field])"
-              @update:model-value="(text: string | number) => (thresholds[field] = typed(text))"
+              :model-value="shown(draft[thresholdKey(field)])"
+              @update:model-value="(text: string | number) => (draft[thresholdKey(field)] = typed(text))"
               type="number"
               min="0"
               :disabled="!writable"

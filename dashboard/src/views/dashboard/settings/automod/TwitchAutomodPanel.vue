@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // Twitch's own AutoMod levels, one row per category. Twitch keeps the levels, so the panel reads them live and
 // Save sends all eight. Save is outline: the page's Save belongs to the bot's own filters above.
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 
 const { t } = useI18n();
 const { can } = useCan();
@@ -40,7 +41,6 @@ const save = useSaveTwitchAutomod(channelId);
 const state = usePanelState(settings);
 
 const canManage = computed<boolean>(() => can('moderation:automod:twitch:manage'));
-const levels = ref<TwitchAutomodLevels | null>(null);
 
 function readLevels(): TwitchAutomodLevels | null {
   const row = settings.data.value;
@@ -53,28 +53,13 @@ function readLevels(): TwitchAutomodLevels | null {
   ) as TwitchAutomodLevels;
 }
 
-const stored = computed<TwitchAutomodLevels | null>(readLevels);
-
-// A fresh read replaces the levels only when the person has not edited them.
-watch(
-  stored,
-  (next, previous) => {
-    if (next === null) return;
-
-    const untouched = levels.value === null ||
-      !previous ||
-      JSON.stringify(levels.value) === JSON.stringify(previous);
-
-    if (untouched) {
-      levels.value = { ...next };
-    }
-  },
-  { immediate: true },
-);
-
-const dirty = computed<boolean>(
-  () => levels.value !== null && JSON.stringify(levels.value) !== JSON.stringify(stored.value),
-);
+const { draft: levels, dirty, submit } = useSettingsDraft<TwitchAutomodLevels | null>({
+  saved: readLevels,
+  writable: () => canManage.value,
+  send,
+  refused: (error) =>
+    toast.error(t('dashboard.settings.automod.twitch.saveError', { reason: error.message })),
+});
 
 const choices = computed<Choice[]>(() =>
   TWITCH_AUTOMOD_LEVELS.map((level: number) => ({
@@ -89,14 +74,9 @@ function setLevel(category: keyof TwitchAutomodLevels, value: string): void {
   }
 }
 
-function submit(): void {
-  if (levels.value === null) return;
-
-  save.mutate(levels.value, {
-    onSuccess: () => toast.success(t('dashboard.settings.automod.twitch.saved')),
-    onError: (error: Error) =>
-      toast.error(t('dashboard.settings.automod.twitch.saveError', { reason: error.message })),
-  });
+async function send(form: TwitchAutomodLevels): Promise<void> {
+  await save.mutateAsync(form);
+  toast.success(t('dashboard.settings.automod.twitch.saved'));
 }
 </script>
 

@@ -333,7 +333,6 @@ describe('the guest star settings form', () => {
         slotCount: 4,
         isBrowserSourceAudioEnabled: true,
         groupLayout: 'TILED_LAYOUT',
-        regenerateBrowserSources: false,
       },
     ]);
 
@@ -341,13 +340,24 @@ describe('the guest star settings form', () => {
     expect(q('[data-save-settings]').hasAttribute('disabled')).toBe(true);
   });
 
-  it('asks for new browser source links only when the switch is on', async () => {
+  it('makes new browser source links only after a confirm, and keeps a typed setting unsaved', async () => {
     await mountView();
+    await typeInto('[data-setting="slotCount"]', '4');
 
-    await click(q('[data-setting="regenerate"]'));
-    await click(q('[data-save-settings]'));
+    await click(q('[data-regenerate-open]'));
+    expect(called('PUT', '/settings')).toHaveLength(0);
 
-    expect(called('PUT', '/settings')[0]?.body?.regenerateBrowserSources).toBe(true);
+    const words = i18n.global.t('dashboard.settings.guestStar.settings.regenerateAction');
+    const confirm = [...document.querySelectorAll<HTMLElement>('[role="alertdialog"] button')]
+      .find((button) => button.textContent?.trim() === words)!;
+
+    await click(confirm);
+
+    expect(called('PUT', '/settings').map((row) => row.body)).toEqual([
+      { regenerateBrowserSources: true },
+    ]);
+
+    expect(q<HTMLInputElement>('[data-setting="slotCount"]').value).toBe('4');
   });
 });
 

@@ -13,13 +13,14 @@
 // between greetings, and the streak counts it celebrates. One save sends the whole config.
 import Add from '~icons/nnz/add';
 import Trash from '~icons/nnz/trash';
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
   useEngagementConfig,
   useEngagementDefaults,
   useSaveEngagementConfig,
+  type EngagementConfig,
 } from '@/api/engagement';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -30,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 
 import ActionRow from '@/components/layout/ActionRow.vue';
@@ -41,26 +43,26 @@ const config = useEngagementConfig(channelId);
 const defaults = useEngagementDefaults(channelId);
 const save = useSaveEngagementConfig(channelId);
 
-const firstTime = ref(false);
-const returning = ref(false);
-const streak = ref(false);
-const cooldown = ref(Number.NaN);
-const milestones = ref<number[]>([]);
 const error = ref<string | undefined>(undefined);
 
-watch(
-  () => config.data.value,
-  (row) => {
-    if (row === undefined) return;
+// Shown nowhere: the card shows the form once the saved config is in.
+const nothingLoaded: EngagementConfig = {
+  firstTimeChatterEnabled: false,
+  returningChatterEnabled: false,
+  watchStreakEnabled: false,
+  greetCooldownSeconds: 0,
+  streakMilestones: [],
+};
 
-    firstTime.value = row.firstTimeChatterEnabled;
-    returning.value = row.returningChatterEnabled;
-    streak.value = row.watchStreakEnabled;
-    cooldown.value = row.greetCooldownSeconds;
-    milestones.value = [...row.streakMilestones];
+const { draft, dirty, submit } = useSettingsDraft<EngagementConfig>({
+  saved: () => config.data.value ?? nothingLoaded,
+  writable: () => can('engagement:write'),
+  canSend,
+  send,
+  refused: (failure) => {
+    error.value = [errorText(failure, t), ...fieldErrorLines(failure)].join(' ');
   },
-  { immediate: true },
-);
+});
 
 const state = computed<PanelState>(() => {
   if (config.isError.value)
@@ -72,40 +74,32 @@ const state = computed<PanelState>(() => {
 });
 
 const isCountValid = (value: number): boolean => Number.isInteger(value) && value > 0;
-const cooldownValid = computed(() => Number.isInteger(cooldown.value) && cooldown.value >= 0);
-const milestonesValid = computed(() => milestones.value.every(isCountValid));
+const cooldownValid = computed(() => {
+  const seconds = draft.value.greetCooldownSeconds;
 
-const changed = computed(() => {
-  const row = config.data.value;
-
-  if (row === undefined)
-    return false;
-
-  return (
-    firstTime.value !== row.firstTimeChatterEnabled ||
-    returning.value !== row.returningChatterEnabled ||
-    streak.value !== row.watchStreakEnabled ||
-    cooldown.value !== row.greetCooldownSeconds ||
-    milestones.value.join(',') !== row.streakMilestones.join(',')
-  );
+  return Number.isInteger(seconds) && seconds >= 0;
 });
+const milestonesValid = computed(() => draft.value.streakMilestones.every(isCountValid));
 
-const canSave = computed(
-  () => changed.value && cooldownValid.value && milestonesValid.value && !save.isPending.value,
-);
+function canSend(): boolean {
+  return cooldownValid.value && milestonesValid.value;
+}
+
+const canSave = computed(() => dirty.value && canSend() && !save.isPending.value);
 
 const atDefaults = computed(() => {
   const row = defaults.data.value;
+  const form = draft.value;
 
   if (row === undefined)
     return true;
 
   return (
-    firstTime.value === row.firstTimeChatterEnabled &&
-    returning.value === row.returningChatterEnabled &&
-    streak.value === row.watchStreakEnabled &&
-    cooldown.value === row.greetCooldownSeconds &&
-    milestones.value.join(',') === row.streakMilestones.join(',')
+    form.firstTimeChatterEnabled === row.firstTimeChatterEnabled &&
+    form.returningChatterEnabled === row.returningChatterEnabled &&
+    form.watchStreakEnabled === row.watchStreakEnabled &&
+    form.greetCooldownSeconds === row.greetCooldownSeconds &&
+    form.streakMilestones.join(',') === row.streakMilestones.join(',')
   );
 });
 
@@ -113,13 +107,9 @@ const atDefaults = computed(() => {
 function resetToDefaults(): void {
   const row = defaults.data.value;
 
-  if (row === undefined) return;
-
-  firstTime.value = row.firstTimeChatterEnabled;
-  returning.value = row.returningChatterEnabled;
-  streak.value = row.watchStreakEnabled;
-  cooldown.value = row.greetCooldownSeconds;
-  milestones.value = [...row.streakMilestones];
+  if (row !== undefined) {
+    draft.value = { ...row, streakMilestones: [...row.streakMilestones] };
+  }
 }
 
 // Every default sentence reads the server's value, so a changed default needs no dashboard change.
@@ -166,41 +156,30 @@ const milestonesHelp = computed(() => {
 });
 
 function setCooldown(value: string | number): void {
-  cooldown.value = value === ''
+  draft.value.greetCooldownSeconds = value === ''
     ? Number.NaN
     : Number(value);
 }
 
 function setMilestone(index: number, value: string | number): void {
-  milestones.value[index] = value === ''
+  draft.value.streakMilestones[index] = value === ''
     ? Number.NaN
     : Number(value);
 }
 
 function addMilestone(): void {
-  const last = milestones.value.at(-1) ?? 0;
+  const last = draft.value.streakMilestones.at(-1) ?? 0;
 
-  milestones.value.push(last + 5);
+  draft.value.streakMilestones.push(last + 5);
 }
 
 function removeMilestone(index: number): void {
-  milestones.value.splice(index, 1);
+  draft.value.streakMilestones.splice(index, 1);
 }
 
-async function submit(): Promise<void> {
+async function send(form: EngagementConfig): Promise<void> {
   error.value = undefined;
-
-  try {
-    await save.mutateAsync({
-      firstTimeChatterEnabled: firstTime.value,
-      returningChatterEnabled: returning.value,
-      watchStreakEnabled: streak.value,
-      streakMilestones: milestones.value,
-      greetCooldownSeconds: cooldown.value,
-    });
-  } catch (failure) {
-    error.value = [errorText(failure, t), ...fieldErrorLines(failure)].join(' ');
-  }
+  await save.mutateAsync(form);
 }
 </script>
 
@@ -224,19 +203,19 @@ async function submit(): Promise<void> {
         </div>
         <RowGroup>
           <SettingRow
-            v-model="firstTime"
+            v-model="draft.firstTimeChatterEnabled"
             :disabled="!can('engagement:write')"
             :title="$t('dashboard.settings.engagement.firstTime.title')"
             :description="momentHelp('firstTime', defaults.data.value?.firstTimeChatterEnabled)"
           />
           <SettingRow
-            v-model="returning"
+            v-model="draft.returningChatterEnabled"
             :disabled="!can('engagement:write')"
             :title="$t('dashboard.settings.engagement.returning.title')"
             :description="momentHelp('returning', defaults.data.value?.returningChatterEnabled)"
           />
           <SettingRow
-            v-model="streak"
+            v-model="draft.watchStreakEnabled"
             :disabled="!can('engagement:write')"
             :title="$t('dashboard.settings.engagement.streak.title')"
             :description="momentHelp('streak', defaults.data.value?.watchStreakEnabled)"
@@ -262,7 +241,7 @@ async function submit(): Promise<void> {
               step="1"
               data-cooldown
               :disabled="!can('engagement:write')"
-              :model-value="cooldown"
+              :model-value="draft.greetCooldownSeconds"
               :aria-invalid="!cooldownValid"
               :aria-label="$t('dashboard.settings.engagement.cooldown.title')"
               @update:model-value="setCooldown"
@@ -285,7 +264,7 @@ async function submit(): Promise<void> {
         </div>
         <RowGroup>
           <ActionRow
-            v-for="(milestone, index) in milestones"
+            v-for="(milestone, index) in draft.streakMilestones"
             :key="index"
             :title="$t('dashboard.settings.engagement.milestones.item', { number: index + 1 })"
           >
@@ -320,7 +299,7 @@ async function submit(): Promise<void> {
               <Trash class="size-5" />
             </Button>
           </ActionRow>
-          <p v-if="milestones.length === 0" class="px-3 py-2 text-sm text-muted-foreground">
+          <p v-if="draft.streakMilestones.length === 0" class="px-3 py-2 text-sm text-muted-foreground">
             {{ $t("dashboard.settings.engagement.milestones.empty") }}
           </p>
         </RowGroup>
@@ -342,7 +321,7 @@ async function submit(): Promise<void> {
     </form>
     <template v-if="can('engagement:write')" #footer>
       <InlineNotice
-        v-if="changed && !(cooldownValid && milestonesValid)"
+        v-if="dirty && !(cooldownValid && milestonesValid)"
         tone="error"
         compact
         class="mr-auto"

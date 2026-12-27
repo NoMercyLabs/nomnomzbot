@@ -11,12 +11,16 @@
 <script setup lang="ts">
 // The platform's spam-defense defaults: the values every new channel starts with. The form beneath renders one
 // control per catalog entry the bot sends; this page owns the Save and sends the whole record.
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import Check from '~icons/nnz/check';
 
-import { useAdminSpamDefaults, useSaveAdminSpamDefaults } from '@/api/adminSpamDefaults';
+import {
+  useAdminSpamDefaults,
+  useSaveAdminSpamDefaults,
+  type SpamSettings,
+} from '@/api/adminSpamDefaults';
 import { ApiError } from '@/api/errors';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
@@ -44,14 +48,19 @@ const listError = computed<string>(() =>
 
 const copy = (key: string): string => t(`dashboard.admin.spamDefaults.${key}`);
 
-function submit(): void {
-  if (form.value === null) return;
+const formRef = useTemplateRef<InstanceType<typeof SpamSettingsForm>>('formRef');
 
-  save.mutate(form.value.body, {
-    onSuccess: () => toast.success(copy('saved')),
-    onError: (error: Error) =>
-      toastWithRetry(t('dashboard.admin.spamDefaults.saveError', { reason: error.message }), submit),
-  });
+function submit(): void {
+  void formRef.value?.submit();
+}
+
+async function send(body: SpamSettings): Promise<void> {
+  await save.mutateAsync(body);
+  toast.success(copy('saved'));
+}
+
+function refused(error: Error): void {
+  toastWithRetry(t('dashboard.admin.spamDefaults.saveError', { reason: error.message }), submit);
 }
 </script>
 
@@ -88,11 +97,14 @@ function submit(): void {
       {{ $t("dashboard.admin.spamDefaults.restricted") }}
     </p>
     <SpamSettingsForm
+      ref="formRef"
       v-if="panelState === 'ready' && policy.data.value"
       :policy="policy.data.value"
       action="featureflag:write"
       platform
       :refusal="save.error.value"
+      :send="send"
+      :refused="refused"
       @change="(state) => (form = state)"
     />
     <PanelCard
