@@ -12,7 +12,7 @@
 // The channel's own commands: one row per command that matches the search, in the page's sort. The open
 // command is the `selected` name. The bot's system commands live on their own tab, never in this list; a
 // channel command that repeats one is marked, and one confirmed action moves every copy out to system.
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -32,11 +32,13 @@ import ListSort from '@/components/layout/ListSort.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
+import { toastError } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useCan } from '@/composables/useCan';
 import { useScreenFrom } from '@/composables/useLayout';
 import type { ListSort as ListSortOf } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
+import { errorText } from '@/lib/errors';
 
 import CommandStarterCards from './CommandStarterCards.vue';
 
@@ -97,13 +99,51 @@ const moveOpen = ref(false);
 const moveNames = computed<string>(() =>
   copies.value.map((row): string => `!${row.name}`).join(', '));
 
+const moving = ref(false);
+const moveFailure = ref<string | undefined>(undefined);
+
+watch(moveOpen, (): void => {
+  moveFailure.value = undefined;
+});
+
+// A refused delete never stops the rest: every copy is tried, and the ones that stayed are named.
 async function moveCopies(): Promise<void> {
   const names = copies.value.map((row): string => row.name);
+  const left: string[] = [];
+  let reason = '';
 
-  moveOpen.value = false;
+  moveFailure.value = undefined;
+  moving.value = true;
 
   for (const commandName of names) {
-    await removeCommand.mutateAsync({ commandName });
+    try {
+      await removeCommand.mutateAsync({ commandName });
+    } catch (failure) {
+      left.push(`!${commandName}`);
+      reason = errorText(failure, t);
+    }
+  }
+
+  moving.value = false;
+
+  if (left.length === 0) {
+    moveOpen.value = false;
+
+    return;
+  }
+
+  const message = t('dashboard.commands.list.moveLeft', {
+    count: left.length,
+    total: names.length,
+    names: left.join(', '),
+    reason,
+  });
+
+  // Closed while the deletes ran: the message still has to reach the streamer.
+  if (moveOpen.value) {
+    moveFailure.value = message;
+  } else {
+    toastError(message);
   }
 }
 
@@ -258,6 +298,8 @@ function detailOf(row: CommandListItem): string {
       :title="$t('dashboard.commands.list.moveTitle', { count: duplicates })"
       :description="$t('dashboard.commands.list.moveBody', { names: moveNames })"
       :action="$t('dashboard.commands.list.moveAction')"
+      :pending="moving"
+      :error="moveFailure"
       @confirm="moveCopies"
     />
   </div>

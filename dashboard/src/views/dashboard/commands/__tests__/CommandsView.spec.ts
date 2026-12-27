@@ -48,6 +48,7 @@ let rows: Row[] = [];
 let scripts: Row[] = [];
 let refusePut: string | null = null;
 let refusePost: string | null = null;
+let refuseDelete: string | null = null;
 let held: string[] = ['commands:read', 'commands:write'];
 
 const ok = (data: unknown): Answer => ({ data: { data }, response: { status: 200, ok: true } });
@@ -188,6 +189,9 @@ function write(method: string, path: string, options?: Options): Answer {
     rows[index] = { ...rows[index], ...options?.body };
   }
 
+  if (method === 'DELETE' && options?.params?.path?.commandName === refuseDelete)
+    return refused('still in use', 409);
+
   if (method === 'DELETE') {
     rows = rows.filter((row) => row.name !== options?.params?.path?.commandName);
   }
@@ -293,6 +297,7 @@ beforeEach(() => {
 
   scripts = [];
   refusePut = null;
+  refuseDelete = null;
   refusePost = null;
   held = ['commands:read', 'commands:write'];
   answers = freshAnswers();
@@ -595,6 +600,29 @@ describe('CommandsView list', () => {
     expect(document.body.querySelector('[data-system-duplicates]')).toBeNull();
   });
 
+  it('names the copies that stayed when one delete of a move is refused', async () => {
+    rows = [
+      command('hello'),
+      command('permit'),
+      command('so', { aliases: ['shoutout'] }),
+    ];
+
+    refuseDelete = 'permit';
+    await open();
+
+    buttonByText('Move copies to system').click();
+    await settle();
+    document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')!.click();
+    await settle();
+
+    expect(writes('DELETE').map((write) => write.name).sort()).toEqual(['permit', 'so']);
+    const notice = document.body.querySelector('[data-confirm-error]')?.textContent ?? '';
+
+    expect(notice).toContain('1 of 2 not removed');
+    expect(notice).toContain('!permit');
+    expect(notice).not.toContain('!so');
+  });
+
   it('keeps the A to Z order after the page is opened again', async () => {
     await open('/app/commands?view=custom');
     buttonByText('A to Z').click();
@@ -643,6 +671,33 @@ describe('CommandsView list', () => {
     });
 
     expect(document.body.querySelectorAll('[data-starter-card]').length).toBe(0);
+  });
+
+  it('asks for the own link before a starter with a link goes live', async () => {
+    rows = [];
+    await open();
+
+    document.body.querySelector<HTMLButtonElement>('[data-starter-name="discord"]')!.click();
+    await settle();
+    expect(writes('POST')).toHaveLength(0);
+
+    buttonByText('Add command').click();
+    await settle();
+    expect(writes('POST')).toHaveLength(0);
+
+    await type(
+      document.body.querySelector<HTMLInputElement>('[data-starter-link-input]')!,
+      'https://discord.gg/abc123',
+    );
+
+    buttonByText('Add command').click();
+    await settle();
+
+    expect(writes('POST')[0]!.body).toEqual({
+      name: 'discord',
+      tier: 'template',
+      templateResponse: 'Join the community on Discord: https://discord.gg/abc123',
+    });
   });
 
   it('shows no starter cards when the channel has a command', async () => {
@@ -935,6 +990,9 @@ describe('CommandsView editor', () => {
     buttonByText('Edit replies').click();
     await settle();
     buttonByText('Use the replies of !dice').click();
+    await settle();
+    expect(document.body.textContent).toContain('Replace your reply?');
+    buttonByText('Replace replies').click();
     await settle();
     const inputs = [
       ...document.body.querySelectorAll<HTMLTextAreaElement>(

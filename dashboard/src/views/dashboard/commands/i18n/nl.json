@@ -6,12 +6,20 @@
       "back": "Terug naar de lijst",
       "starters": {
         "intro": "Of begin met een van deze. Je past het antwoord daarna aan.",
-        "discord": { "reply": "Kom bij de community op Discord: https://discord.gg/your-invite" },
+        "discord": { "reply": "Kom bij de community op Discord: {link}" },
+        "link": {
+          "title": "Zet je link in !{name}",
+          "help": "Het commando werkt in de chat zodra je het toevoegt.",
+          "label": "Jouw link",
+          "placeholder": "jouw link",
+          "action": "Commando toevoegen",
+          "invalid": "Vul een webadres in, bijvoorbeeld de uitnodigingslink van je server."
+        },
         "hydrate": { "reply": "Tijd voor een slok water. Blijf drinken, chat!" },
         "lurk": { "reply": "Lurken mag hier gewoon. Bedankt voor de steun!" },
         "rules": { "reply": "Wees aardig, geen spam, niet meekijken met tips tenzij erom gevraagd. Veel plezier!" },
         "schedule": { "reply": "Streams staan op de dagen in het schema onder de video." },
-        "socials": { "reply": "Vind me overal: https://example.com/links" }
+        "socials": { "reply": "Vind me overal: {link}" }
       },
       "tabs": {
         "custom": "Kanaalcommando's",
@@ -36,6 +44,7 @@
         "moveTitle": "{count} kopieën naar systeem verplaatsen?",
         "moveBody": "Deze kanaalcommando's worden voorgoed verwijderd: {names}. Tot dan antwoordt jouw kopie, tenzij het systeemcommando altijd aan staat. Daarna antwoordt het systeemcommando.",
         "moveAction": "Kopieën verwijderen",
+        "moveLeft": "{count} van de {total} niet verwijderd. Deze staan er nog: {names}. {reason}",
         "uses": "{count} keer gebruikt | {count} keer gebruikt",
         "kindText": "Tekstantwoord",
         "kindBuiltin": "Ingebouwd",
@@ -68,6 +77,9 @@
         "randomHelp": "Een antwoord per regel. De bot kiest er elke keer een.",
         "chooseSet": "Of begin met een lijst die je al hebt",
         "useSet": "Gebruik de antwoorden van !{name}",
+        "replaceTitle": "Je antwoord vervangen? | Alle {count} antwoorden vervangen?",
+        "replaceBody": "De antwoorden van !{name} komen ervoor in de plaats.",
+        "replaceAction": "Antwoorden vervangen",
         "addReply": "Antwoord toevoegen",
         "removeReply": "Antwoord {number} verwijderen",
         "replyNumber": "Antwoord {number}",
