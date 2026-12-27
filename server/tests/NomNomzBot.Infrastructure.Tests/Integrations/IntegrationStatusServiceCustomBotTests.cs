@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Music.Services;
@@ -123,7 +124,14 @@ public sealed class IntegrationStatusServiceCustomBotTests
 
     private static async Task<ChannelIntegrationDto> CustomBotRow(AuthDbContext db)
     {
-        IntegrationStatusService sut = new(db, Substitute.For<IMusicService>());
+        IntegrationStatusService sut = new(
+            db,
+            Substitute.For<IMusicService>(),
+            new ConnectionStateService(
+                db,
+                new OAuthProviderRegistry(new ConfigurationBuilder().Build())
+            )
+        );
         Result<List<ChannelIntegrationDto>> result = await sut.GetStatusesAsync(Channel);
         result.IsSuccess.Should().BeTrue();
         return result.Value.Single(i => i.Id == "custom_bot");

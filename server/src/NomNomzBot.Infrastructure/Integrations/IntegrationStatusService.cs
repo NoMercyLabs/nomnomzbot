@@ -20,21 +20,29 @@ using NomNomzBot.Domain.Identity.Enums;
 namespace NomNomzBot.Infrastructure.Integrations;
 
 /// <summary>
-/// Resolves the connection state of every known integration for a channel from the stored service
-/// tokens (<c>Service</c>), the crypto vault (<c>IntegrationConnection</c> — YouTube, S036c-b), and
-/// Discord guild connections. Owns the integration catalogue and the connection detection; the
-/// request-specific OAuth connect URLs are layered on by the integrations controller. Shared by the
-/// integrations list endpoint and the dashboard render manifest.
+/// The catalog of every service a channel can connect, each with its state. The state of a sign-in comes from
+/// <see cref="IConnectionStateService"/>; the own bot and OBS are no sign-in, so they are read here. The
+/// request-specific connect URLs are layered on by the integrations controller. Shared by the integrations list
+/// endpoint and the dashboard render manifest.
 /// </summary>
 public sealed class IntegrationStatusService : IIntegrationStatusService
 {
+    private const string CustomBotId = "custom_bot";
+    private const string ObsId = "obs";
+
     private readonly IApplicationDbContext _db;
     private readonly IMusicService _music;
+    private readonly IConnectionStateService _states;
 
-    public IntegrationStatusService(IApplicationDbContext db, IMusicService music)
+    public IntegrationStatusService(
+        IApplicationDbContext db,
+        IMusicService music,
+        IConnectionStateService states
+    )
     {
         _db = db;
         _music = music;
+        _states = states;
     }
 
     private static readonly Dictionary<
@@ -42,22 +50,58 @@ public sealed class IntegrationStatusService : IIntegrationStatusService
         (string Name, string Category, string Description)
     > Meta = new()
     {
-        ["twitch"] = (
+        [AuthEnums.IntegrationProvider.Twitch] = (
             "Twitch",
             "Platform",
             "Chat, alerts, channel points and moderation on Twitch"
         ),
-        // custom_bot = white-label bot for this channel (Pro tier). Uses BroadcasterId=channelId.
-        // The global platform bot (NomNomzBot) is managed in the admin panel, not here.
-        ["custom_bot"] = (
+        [AuthEnums.IntegrationProvider.Kick] = (
+            "Kick",
+            "Platform",
+            "Chat, alerts and stream info on Kick"
+        ),
+        // The white-label bot of this channel. The shared platform bot is managed in the admin panel, not here.
+        [CustomBotId] = (
             "Custom Bot",
             "Platform",
             "White-label bot — messages appear from your own bot account instead of NomNomzBot"
         ),
-        ["spotify"] = ("Spotify", "Music", "Now playing overlays and song request commands"),
-        ["discord"] = ("Discord", "Social", "Cross-post alerts and notifications to Discord"),
-        ["youtube"] = ("YouTube", "Video", "YouTube live stream management and stats"),
-        ["obs"] = ("OBS", "Streaming", "Scene switching, sources, and OBS remote control"),
+        [AuthEnums.IntegrationProvider.KickBot] = (
+            "Kick bot account",
+            "Platform",
+            "Your own bot account that chats on Kick"
+        ),
+        [AuthEnums.IntegrationProvider.Spotify] = (
+            "Spotify",
+            "Music",
+            "Now playing overlays and song request commands"
+        ),
+        [AuthEnums.IntegrationProvider.Discord] = (
+            "Discord",
+            "Social",
+            "Cross-post alerts and notifications to Discord"
+        ),
+        [AuthEnums.IntegrationProvider.YouTube] = (
+            "YouTube",
+            "Video",
+            "YouTube live stream management and stats"
+        ),
+        [ObsId] = ("OBS", "Streaming", "Scene switching, sources, and OBS remote control"),
+        [AuthEnums.IntegrationProvider.Patreon] = (
+            "Patreon",
+            "Supporters",
+            "Alerts and thanks for your Patreon members"
+        ),
+        [AuthEnums.IntegrationProvider.Shopify] = (
+            "Shopify",
+            "Supporters",
+            "Alerts for orders in your Shopify shop"
+        ),
+        [AuthEnums.IntegrationProvider.Treatstream] = (
+            "TreatStream",
+            "Supporters",
+            "Alerts for treats viewers send you"
+        ),
     };
 
     public async Task<Result<List<ChannelIntegrationDto>>> GetStatusesAsync(
@@ -65,52 +109,55 @@ public sealed class IntegrationStatusService : IIntegrationStatusService
         CancellationToken cancellationToken = default
     )
     {
-        // Load all Service records for this channel in one query.
-        List<string> connectedServiceNames = await _db
-            .Services.Where(s =>
-                s.BroadcasterId == broadcasterId && s.Enabled && s.AccessToken != null
-            )
-            .Select(s => s.Name.ToLower())
-            .ToListAsync(cancellationToken);
+        Dictionary<string, ConnectionStateDto> states = new(
+            await _states.GetStatesAsync(broadcasterId, cancellationToken)
+        )
+        {
+            [CustomBotId] = await ReadCustomBotAsync(broadcasterId, cancellationToken),
+            [ObsId] = await ReadObsAsync(broadcasterId, cancellationToken),
+        };
 
-        bool discordConnected = await _db.DiscordGuildConnections.AnyAsync(
-            d => d.BroadcasterId == broadcasterId,
-            cancellationToken
-        );
+        // S003 — only Spotify reports what its last live call was told; it qualifies a working sign-in.
+        string? spotifyAuthStatus = states[AuthEnums.IntegrationProvider.Spotify].Connected switch
+        {
+            true => await _music.GetActiveProviderAuthStatusAsync(
+                broadcasterId.ToString(),
+                cancellationToken
+            ),
+            false => null,
+        };
 
-        if (discordConnected && !connectedServiceNames.Contains("discord"))
-            connectedServiceNames.Add("discord");
+        List<ChannelIntegrationDto> result =
+        [
+            .. Meta.Select(entry =>
+            {
+                ConnectionStateDto state = states[entry.Key];
+                return new ChannelIntegrationDto(
+                    entry.Key,
+                    entry.Value.Name,
+                    entry.Value.Category,
+                    entry.Value.Description,
+                    state.Connected,
+                    state.Connected || state.NeedsReauth ? state.AccountName : null,
+                    entry.Key == AuthEnums.IntegrationProvider.Spotify ? spotifyAuthStatus : null,
+                    state.NeedsReauth,
+                    state.DecryptFailed,
+                    state.LoginOnly
+                );
+            }),
+        ];
 
-        // S036c-b — YouTube's custody moved to the vault; it no longer writes the legacy Service row,
-        // so its connectivity is resolved from IntegrationConnection instead of connectedServiceNames.
-        bool youtubeConnected = await _db.IntegrationConnections.AnyAsync(
-            c =>
-                c.BroadcasterId == broadcasterId
-                && c.Provider == AuthEnums.IntegrationProvider.YouTube
-                && c.Status == AuthEnums.IntegrationStatus.Connected,
-            cancellationToken
-        );
-        connectedServiceNames.Remove("youtube");
-        if (youtubeConnected)
-            connectedServiceNames.Add("youtube");
+        return Result.Success(result);
+    }
 
-        // Twitch is connected unless the streamer disconnected it.
-        bool twitchDisconnected = await _db.IntegrationConnections.AnyAsync(
-            c =>
-                c.BroadcasterId == broadcasterId
-                && c.Provider == AuthEnums.IntegrationProvider.Twitch
-                && c.Status == AuthEnums.IntegrationStatus.Revoked,
-            cancellationToken
-        );
-        var channel = await _db
-            .Channels.Where(c => c.Id == broadcasterId)
-            .Select(c => new { c.Id, c.Name })
-            .FirstOrDefaultAsync(cancellationToken);
-        bool twitchConnected = channel is not null && !twitchDisconnected;
-
-        // The channel's own bot: an active authorization to a CUSTOM bot account. The shared system bot
-        // is never one, so a channel on the shared bot reads as not connected here.
-        string? customBotLogin = await _db
+    // The channel's own bot: an active authorization to a CUSTOM bot account. The shared system bot is never one,
+    // so a channel on the shared bot reads as not connected here.
+    private async Task<ConnectionStateDto> ReadCustomBotAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken
+    )
+    {
+        string? login = await _db
             .ChannelBotAuthorizations.IgnoreQueryFilters()
             .Where(a => a.BroadcasterId == broadcasterId && a.IsActive && a.DeletedAt == null)
             .Join(
@@ -122,53 +169,38 @@ public sealed class IntegrationStatusService : IIntegrationStatusService
             )
             .FirstOrDefaultAsync(cancellationToken);
 
-        // S003 — only Spotify observes/reports a live auth status today; other providers surface null
-        // until they wire the same classification. Skipped entirely when Spotify isn't connected —
-        // AuthStatus only ever qualifies an already-connected entry.
-        string? spotifyAuthStatus = connectedServiceNames.Contains("spotify") switch
-        {
-            true => await _music.GetActiveProviderAuthStatusAsync(
-                broadcasterId.ToString(),
-                cancellationToken
-            ),
-            false => null,
-        };
-
-        List<ChannelIntegrationDto> result =
-        [
-            .. Meta.Select(kvp =>
-            {
-                string id = kvp.Key;
-                (string Name, string Category, string Description) = kvp.Value;
-
-                bool isConnected = id switch
-                {
-                    "twitch" => twitchConnected,
-                    "custom_bot" => customBotLogin is not null,
-                    _ => connectedServiceNames.Contains(id),
-                };
-
-                string? connectedAs = id switch
-                {
-                    "custom_bot" => customBotLogin,
-                    "twitch" => channel?.Name,
-                    _ => null,
-                };
-
-                string? authStatus = id == "spotify" ? spotifyAuthStatus : null;
-
-                return new ChannelIntegrationDto(
-                    id,
-                    Name,
-                    Category,
-                    Description,
-                    isConnected,
-                    connectedAs,
-                    authStatus
-                );
-            }),
-        ];
-
-        return Result.Success(result);
+        return WithoutSignIn(CustomBotId, login is not null, login);
     }
+
+    // Linked means switched on: opening the setup page already stores a row, and closing OBS does not unlink it.
+    private async Task<ConnectionStateDto> ReadObsAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken
+    )
+    {
+        bool linked = await _db
+            .ObsConnections.IgnoreQueryFilters()
+            .AnyAsync(
+                c => c.BroadcasterId == broadcasterId && c.DeletedAt == null && c.IsEnabled,
+                cancellationToken
+            );
+
+        return WithoutSignIn(ObsId, linked, null);
+    }
+
+    private static ConnectionStateDto WithoutSignIn(
+        string id,
+        bool connected,
+        string? accountName
+    ) =>
+        new(
+            id,
+            connected,
+            NeedsReauth: false,
+            DecryptFailed: false,
+            LoginOnly: false,
+            accountName,
+            Scopes: [],
+            ConnectionId: null
+        );
 }
