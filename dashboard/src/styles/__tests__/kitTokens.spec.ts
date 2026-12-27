@@ -12,13 +12,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { buttonVariants } from '@/components/ui/button';
-import type { Theme } from '@/lib/accent';
 import {
   accentTokens,
   contrast,
   defaultAccent,
   readableNameColor,
 } from '@/lib/accent';
+import type { Theme } from '@/lib/theme';
 
 import {
   kitColorNames,
@@ -52,13 +52,30 @@ const words = [
   ['--kit-outline-ink', '--background'],
   ['--kit-outline-ink', '--card'],
   ['--kit-outline-ink', '--muted'],
+  ['--foreground', '--card'],
+  ['--foreground', '--muted'],
+  ['--foreground', '--sidebar'],
+  ['--muted-foreground', '--card'],
+  ['--muted-foreground', '--muted'],
+  ['--muted-foreground', '--sidebar'],
+  ['--destructive', '--card'],
+  ['--destructive', '--muted'],
+  ['--destructive', '--sidebar'],
+  ['--success', '--card'],
+  ['--success', '--muted'],
+  ['--success', '--sidebar'],
+  ['--warning', '--card'],
+  ['--warning', '--muted'],
+  ['--warning', '--sidebar'],
+  ['--destructive-foreground', '--destructive'],
+  ['--warning-foreground', '--warning'],
 ] as const satisfies readonly (readonly [text: string, fill: string])[];
 
 // The parts that show where a control is and what state it is in: 3:1 on every surface. A see-through edge has no
 // contrast of its own; its carrier shows the control then.
 const carriers = new Map([
   ['--kit-quiet-edge', '--kit-quiet-text'],
-  ['--kit-switch-on-edge', '--kit-pill-to'],
+  ['--kit-switch-on-edge', '--kit-switch-on-to'],
 ]);
 const parts = [
   '--input',
@@ -68,14 +85,24 @@ const parts = [
   '--kit-quiet-edge',
   '--kit-switch-off-edge',
   '--kit-switch-on-edge',
+  // An off switch shows the surface itself, so a filled track at 3:1 is what tells on from off.
+  '--kit-switch-on-from',
+  '--kit-switch-on-to',
+  '--role-broadcaster',
+  '--role-vip',
+  '--role-moderator',
+  '--role-subscriber',
+  '--role-artist',
   '--kit-thumb-off-from',
   '--kit-thumb-off-to',
   '--kit-range-track',
   '--kit-range-fill',
 ] as const satisfies readonly string[];
 
-// Two parts of one slider that touch: 3:1.
+// Two parts of one control that touch: 3:1.
 const neighbors = [
+  ['--kit-switch-knob-from', '--kit-switch-on-from'],
+  ['--kit-switch-knob-to', '--kit-switch-on-to'],
   ['--kit-range-fill', '--kit-range-track'],
   ['--kit-range-thumb', '--kit-range-fill'],
 ] as const satisfies readonly (readonly [part: string, other: string])[];
@@ -107,8 +134,8 @@ describe.each(themes)('the %s kit tokens', (theme) => {
   });
 
   it.each(neighbors)('%s stands apart from %s at 3:1', (part, other) => {
-    const first = tokenColor(theme, part);
     const second = tokenColor(theme, other);
+    const first = tokenColor(theme, part, second);
 
     expect(contrast(first, second)).toBeGreaterThanOrEqual(3);
   });

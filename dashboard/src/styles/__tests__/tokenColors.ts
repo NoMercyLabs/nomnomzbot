@@ -15,7 +15,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import type { Rgb, Theme } from '@/lib/accent';
+import type { Rgb } from '@/lib/accent';
+import type { Theme } from '@/lib/theme';
 
 const tokens = readFileSync(resolve(__dirname, '../tokens.css'), 'utf8');
 

@@ -18,14 +18,18 @@ import './styles/main.css';
 import { queryClient } from './api/queryClient';
 import { i18n, startLocale } from './i18n';
 import { useReadability } from './composables/useReadability';
+import { useTheme } from './composables/useTheme';
 import { applyAccent, defaultAccent } from './lib/accent';
 import router from './router';
 import { installScrollRestoration } from './router/scrollRestoration';
 
 // The approved pink stands in until the channel color is known.
 applyAccent(defaultAccent);
-// The reading options of this device apply on every page, before the first one shows.
-effectScope(true).run(useReadability);
+// The theme and the reading options of this device apply on every page, before the first one shows.
+const pageLook = effectScope(true);
+
+pageLook.run(useTheme);
+pageLook.run(useReadability);
 
 const app = createApp(App);
 

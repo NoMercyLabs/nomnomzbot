@@ -133,6 +133,14 @@
         "description": "Hoe tekst eruitziet voor jou op elke pagina. De chat heeft eigen opmaakopties in het paneel Weergave.",
         "footer": "Wijzigingen werken direct en worden op dit apparaat bewaard.",
         "defaultIs": "Standaard: {value}.",
+        "theme": {
+          "group": "Kleuren",
+          "title": "Thema",
+          "description": "Zoals apparaat volgt de lichte of donkere instelling van je computer of telefoon. Overlays op je stream houden hun eigen kleuren.",
+          "dark": "Donker",
+          "light": "Licht",
+          "device": "Zoals apparaat"
+        },
         "presets": {
           "title": "Begin met een voorinstelling",
           "description": "Een voorinstelling zet alle opties hieronder. Pas daarna elke optie aan. Dyslexievriendelijk gebruikt Lexend op 16 px met meer ruimte en zonder beweging.",

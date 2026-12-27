@@ -109,11 +109,11 @@
   border-radius: var(--tray-radius);
   background: color-mix(in oklab, var(--foreground) 10%, var(--popover));
   border-color: var(--input);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
+  box-shadow: var(--tray-shadow);
 }
 [data-tray] .group\/button[data-size^='icon']:hover {
   background: color-mix(in oklab, var(--foreground) 24%, var(--popover));
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
+  box-shadow: var(--tray-button-shadow);
 }
 .group\/button:disabled {
   cursor: not-allowed;

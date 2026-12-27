@@ -13,17 +13,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="color-scheme" content="dark" />
-    <!-- The theme background (tokens.css :root), painted before any script or stylesheet loads, so a
-         light or dark system never flashes white first. -->
+    <!-- The theme background (tokens.css :root and :root.light), painted before any stylesheet loads, so a page
+         never flashes in the other theme first. first-paint.js below sets the light class. -->
     <style>
       html {
         background: oklch(0.14 0 0);
+      }
+      html.light {
+        background: oklch(1 0 0);
+        color-scheme: light;
       }
     </style>
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/icon.svg" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <meta name="theme-color" content="#121212" />
+    <!-- No defer, async or module: the browser waits for it before it paints. -->
+    <script src="/first-paint.js"></script>
     <!-- resizes-content: the on-screen keyboard shrinks the page instead of sliding it up (Stoney, 2026-11-08). -->
     <!-- viewport-fit=cover: the page draws to the screen edge; the safe area rules in styles/frame.css keep it clear. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />

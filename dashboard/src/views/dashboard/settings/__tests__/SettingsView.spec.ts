@@ -206,6 +206,19 @@ describe('Readability controls', () => {
 });
 
 describe('Readability options', () => {
+  it('keeps the chosen theme on this device, and a preset leaves it alone', async () => {
+    await open();
+    expect(states(group('Theme'))).toEqual(['on', 'off', 'off']);
+
+    await choose('Theme', 'Light');
+    await choose('Start from a preset', 'High contrast');
+
+    expect(states(group('Theme'))).toEqual(['off', 'on', 'off']);
+    expect(localStorage.getItem('nnz.theme')).toBe('light');
+
+    await choose('Theme', 'Dark');
+  });
+
   it('a changed option is stored and applied to the document', async () => {
     await open();
     await choose('Line spacing', 'Wider');
@@ -260,7 +273,7 @@ describe('Readability options', () => {
       ...document.body.querySelectorAll<HTMLElement>('[data-view="readability"] h3'),
     ];
 
-    expect(headings).toHaveLength(4);
+    expect(headings).toHaveLength(5);
 
     for (const heading of headings) {
       expect(heading.parentElement!.classList.contains('px-4')).toBe(false);

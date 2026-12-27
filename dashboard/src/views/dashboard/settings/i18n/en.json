@@ -133,6 +133,14 @@
         "description": "How text looks for you on every page. Chat has its own layout options in its Display panel.",
         "footer": "Changes apply at once and are saved on this device.",
         "defaultIs": "Default: {value}.",
+        "theme": {
+          "group": "Colors",
+          "title": "Theme",
+          "description": "Same as device follows the light or dark setting of your computer or phone. Overlays on your stream keep their own colors.",
+          "dark": "Dark",
+          "light": "Light",
+          "device": "Same as device"
+        },
         "presets": {
           "title": "Start from a preset",
           "description": "A preset sets all the options below. Change any of them after. Dyslexia-friendly uses Lexend at 16 px with wider spacing and no motion.",

@@ -28,6 +28,7 @@ import {
   type ReadabilityPreset,
   type UseReadability,
 } from '@/composables/useReadability';
+import { defaultThemeChoice, themeChoice, type ThemeChoice } from '@/composables/useTheme';
 
 import ActionRow from '@/components/layout/ActionRow.vue';
 
@@ -39,6 +40,11 @@ interface Choice<T extends string> {
   label: string;
 }
 
+const themes = computed<Choice<ThemeChoice>[]>(() => [
+  { value: 'dark', label: t('dashboard.settings.readability.theme.dark') },
+  { value: 'light', label: t('dashboard.settings.readability.theme.light') },
+  { value: 'device', label: t('dashboard.settings.readability.theme.device') },
+]);
 const presets = computed<Choice<ReadabilityPreset>[]>(() => [
   { value: 'default', label: t('dashboard.settings.readability.presets.default') },
   { value: 'dyslexia', label: t('dashboard.settings.readability.presets.dyslexia') },
@@ -108,6 +114,10 @@ const help = computed(() => {
   const defaults: Readability = readabilityDefaults;
 
   return {
+    theme: withDefault(
+      t(`${base}.theme.description`),
+      labelOf(themes.value, defaultThemeChoice),
+    ),
     font: withDefault(t(`${base}.font.description`), labelOf(fonts.value, defaults.font)),
     size: withDefault(
       t(`${base}.size.description`),
@@ -149,6 +159,27 @@ function setSize(next: number[] | undefined): void {
   >
     <!-- grid-cols-1: a wide control scrolls inside its own box instead of widening the whole panel. -->
     <div class="grid grid-cols-1 gap-6">
+      <!-- Above the presets: a preset sets everything below it, and never the theme. -->
+      <section class="grid grid-cols-1 gap-2" aria-labelledby="rd-colors">
+        <div>
+          <h3 id="rd-colors" class="text-sm font-semibold">
+            {{ $t("dashboard.settings.readability.theme.group") }}
+          </h3>
+        </div>
+        <RowGroup>
+          <ActionRow
+            :title="$t('dashboard.settings.readability.theme.title')"
+            :description="help.theme"
+          >
+            <SegmentedControl
+              v-model="themeChoice"
+              :label="$t('dashboard.settings.readability.theme.title')"
+              :options="themes"
+            />
+          </ActionRow>
+        </RowGroup>
+      </section>
+
       <section class="grid grid-cols-1 gap-2" aria-labelledby="rd-presets">
         <div>
           <h3 id="rd-presets" class="text-sm font-semibold">

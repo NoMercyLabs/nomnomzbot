@@ -12,9 +12,9 @@
 // The accent family comes from one channel color, as in the approved mockups (base/accent.js,
 // itself a port of Tokens.withAccent()). Blends happen in gamma sRGB, as Compose Color does.
 
-export type Rgb = [number, number, number];
+import { shownTheme, type Theme } from './theme';
 
-export type Theme = 'dark' | 'light';
+export type Rgb = [number, number, number];
 
 // The color the mockups were approved with; it stands in until a channel is chosen.
 export const defaultAccent: string = '#FF014F';
@@ -173,15 +173,24 @@ export function accentTokens(hex: string, theme: Theme): Record<string, string> 
   };
 }
 
-export function applyAccent(hex: string): void {
-  const root = document.documentElement;
-  const theme: Theme = root.classList.contains('light')
-    ? 'light'
-    : 'dark';
+let paintedAccent = defaultAccent;
 
-  for (const [name, value] of Object.entries(accentTokens(hex, theme))) {
-    root.style.setProperty(`--${name}`, value);
+export function applyAccent(hex: string): void {
+  const tokens = Object.entries(accentTokens(hex, shownTheme.value));
+
+  if (tokens.length === 0)
+    return;
+
+  paintedAccent = hex;
+
+  for (const [name, value] of tokens) {
+    document.documentElement.style.setProperty(`--${name}`, value);
   }
+}
+
+// The same accent again, mixed for the theme the page shows now.
+export function repaintAccent(): void {
+  applyAccent(paintedAccent);
 }
 
 // Someone else's chat color, lifted toward the text color until it reads at `min` on every surface a name stands
