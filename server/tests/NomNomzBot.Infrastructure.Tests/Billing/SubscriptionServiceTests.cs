@@ -269,6 +269,69 @@ public sealed class SubscriptionServiceTests
             .ContainSingle(e => e.FromStatus == "incomplete" && e.ToStatus == "active");
     }
 
+    [Fact]
+    public async Task A_renewal_reaches_the_channel_that_shares_the_plan_and_gives_none_to_a_channel_without_one()
+    {
+        (SubscriptionService sut, AuthDbContext db, _) = Build();
+        await SeedAsync(db);
+        Subscription paid = await SeedStripeSubscriptionAsync(db);
+        Guid owner = Guid.CreateVersion7();
+        (await db.Channels.SingleAsync()).OwnerUserId = owner;
+        Guid sharing = Guid.CreateVersion7();
+        Guid withoutPlan = Guid.CreateVersion7();
+        foreach (Guid other in new[] { sharing, withoutPlan })
+            db.Channels.Add(
+                new()
+                {
+                    Id = other,
+                    OwnerUserId = owner,
+                    ExternalChannelId = other.ToString(),
+                    Name = "chan",
+                    NameNormalized = "chan",
+                }
+            );
+        db.Subscriptions.Add(
+            new()
+            {
+                BroadcasterId = sharing,
+                TierId = paid.TierId,
+                Status = paid.Status,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        Result result = await sut.ApplyStripeSubscriptionEventAsync(
+            new(
+                "evt_renewal",
+                "customer.subscription.updated",
+                "cus_1",
+                "sub_live_1",
+                null,
+                "active",
+                Now,
+                Now.AddDays(30),
+                null,
+                false
+            )
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        Dictionary<Guid, DateTime?> periodEnds = await db.Subscriptions.ToDictionaryAsync(
+            plan => plan.BroadcasterId,
+            plan => plan.CurrentPeriodEnd
+        );
+        DateTime renewedUntil = Now.AddDays(30).UtcDateTime;
+        periodEnds
+            .Should()
+            .BeEquivalentTo(
+                new Dictionary<Guid, DateTime?>
+                {
+                    [Channel] = renewedUntil,
+                    [sharing] = renewedUntil,
+                }
+            );
+    }
+
     // ─── Self-serve tier change (§3.1 ChangeTierAsync — no longer a stub) ───
 
     private static async Task<Subscription> SeedStripeSubscriptionAsync(

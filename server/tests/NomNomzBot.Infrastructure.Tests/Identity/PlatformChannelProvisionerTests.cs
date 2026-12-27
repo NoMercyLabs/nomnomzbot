@@ -11,9 +11,12 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Domain.Billing.Entities;
+using NomNomzBot.Domain.Billing.Enums;
 using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Content.Billing;
 using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
@@ -73,6 +76,48 @@ public sealed class PlatformChannelProvisionerTests
         created.IsOnboarded.Should().BeTrue();
         // Inherited from the owner's Twitch channel, NOT the "free" fallback — proves the profile is read.
         created.BillingTierKey.Should().Be("pro");
+    }
+
+    [Fact]
+    public async Task A_suspended_owner_gets_a_suspended_platform_channel_on_the_same_plan()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        await new BillingTierSeeder(db).SeedAsync();
+        SeedOwnerTwitchChannel(db, tier: "pro");
+        await db.SaveChangesAsync();
+        DateTime suspendedAt = new(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        Channel main = await db.Channels.SingleAsync();
+        main.Status = AuthEnums.ChannelStatus.Suspended;
+        main.SuspendedAt = suspendedAt;
+        main.SuspendedReason = "Spam";
+        BillingTier pro = await db.BillingTiers.SingleAsync(tier => tier.Key == "pro");
+        db.Subscriptions.Add(
+            new()
+            {
+                BroadcasterId = main.Id,
+                TierId = pro.Id,
+                Status = SubscriptionStatus.Active,
+                StripeSubscriptionId = "sub_main",
+            }
+        );
+        await db.SaveChangesAsync();
+        PlatformChannelProvisioner sut = new(db, new(DeploymentMode.Saas), TimeProvider.System);
+
+        Guid? id = await sut.GetOrCreateAsync(Owner, AuthEnums.Platform.Kick, "kick1", "My Kick");
+
+        Channel created = await db
+            .Channels.IgnoreQueryFilters()
+            .SingleAsync(channel => channel.Provider == AuthEnums.Platform.Kick);
+        id.Should().Be(created.Id);
+        created.Status.Should().Be(AuthEnums.ChannelStatus.Suspended);
+        created.SuspendedAt.Should().Be(suspendedAt);
+        created.SuspendedReason.Should().Be("Spam");
+        Subscription plan = await db
+            .Subscriptions.IgnoreQueryFilters()
+            .SingleAsync(row => row.BroadcasterId == created.Id);
+        plan.TierId.Should().Be(pro.Id);
+        plan.Status.Should().Be(SubscriptionStatus.Active);
+        plan.StripeSubscriptionId.Should().BeNull("only the main channel is charged");
     }
 
     [Fact]

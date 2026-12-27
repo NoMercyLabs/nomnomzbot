@@ -90,7 +90,7 @@ When it ends, the page says how many events went into the projection, and the ru
 
 ### Tenants and the channel console
 
-**Tenants** lists everyone who joined, newest first: streamers with their channel, and viewers who signed in.
+**Tenants** lists everyone who joined, newest first: streamers with their channel on each platform, and viewers who signed in.
 Search by name, and filter by **Kind** (**Streamer** or **Viewer**), **Status** (**Active**, **Suspended** or **Banned**) and **Live** (**Live** or **Offline**).
 Open a viewer to see their login, platforms, last activity and creation date.
 Open a streamer to reach their channel console.
@@ -171,8 +171,8 @@ All of them except **Export data** ask for a justification.
 
 | Action | What happens |
 | --- | --- |
-| **Suspend** | The bot stops serving the channel until you reinstate it. You choose the new status, **Suspended** or **Banned**. You cannot suspend your own channel; another operator has to. |
-| **Reinstate** | The bot serves the channel again. It takes the place of **Suspend** on a channel that is not active. |
+| **Suspend** | The bot stops serving all channels of this person, on every platform, until you reinstate them. You choose the new status, **Suspended** or **Banned**. You cannot suspend your own channel; another operator has to. |
+| **Reinstate** | The bot serves all channels of this person again. It takes the place of **Suspend** on a channel that is not active. |
 | **Begin access** | Opens a support session on the channel that ends at the time you set in **Expires at**. **Break glass (emergency access)** marks it as an emergency. The channel gets a notice about it. |
 | **Re-run migrations** | Applies every database upgrade that is still missing. All channels share one database, so this reaches the whole installation and not only this channel. |
 | **Export data** | Downloads the channel's data as a JSON file. |

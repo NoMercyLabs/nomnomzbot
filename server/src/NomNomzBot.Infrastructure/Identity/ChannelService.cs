@@ -226,26 +226,41 @@ public class ChannelService : IChannelService
         CancellationToken cancellationToken = default
     )
     {
-        List<ChannelSummaryDto> channels = await _db
-            .Channels.Include(c => c.User)
-            .Where(c => c.Enabled && c.IsOnboarded)
+        // The id becomes text after the query, for the reason SearchPublicChannelsAsync gives.
+        var rows = await _db
+            .Channels.Where(c => c.Enabled && c.IsOnboarded)
             .OrderBy(c => c.Name)
-            .Select(c => new ChannelSummaryDto(
-                c.Id.ToString(),
+            .Select(c => new
+            {
+                c.Id,
                 c.Name,
                 c.User.DisplayName,
                 c.User.ProfileImageUrl,
                 c.IsLive,
-                "broadcaster",
-                null,
                 c.Provider,
                 c.User.Color,
-                null,
-                null,
-                null,
-                c.TwitchChannelId
-            ))
+                c.TwitchChannelId,
+            })
             .ToListAsync(cancellationToken);
+
+        List<ChannelSummaryDto> channels =
+        [
+            .. rows.Select(r => new ChannelSummaryDto(
+                r.Id.ToString(),
+                r.Name,
+                r.DisplayName,
+                r.ProfileImageUrl,
+                r.IsLive,
+                "broadcaster",
+                null,
+                r.Provider,
+                r.Color,
+                null,
+                null,
+                null,
+                r.TwitchChannelId
+            )),
+        ];
 
         return Result.Success<IReadOnlyList<ChannelSummaryDto>>(channels);
     }
@@ -370,8 +385,9 @@ public class ChannelService : IChannelService
             .Select(c => new
             {
                 c.Id,
+                // The id becomes text after the query, for the reason SearchPublicChannelsAsync gives.
                 Summary = new ChannelSummaryDto(
-                    c.Id.ToString(),
+                    string.Empty,
                     c.Name,
                     c.User.DisplayName,
                     c.User.ProfileImageUrl,
@@ -403,6 +419,7 @@ public class ChannelService : IChannelService
             .. rows.Select(r =>
                 r.Summary with
                 {
+                    Id = r.Id.ToString(),
                     Role = helpedRoles.GetValueOrDefault(r.Id, r.Summary.Role),
                     Suspension = IsSuspended(r.Status) switch
                     {
@@ -1098,11 +1115,16 @@ public class ChannelService : IChannelService
         CancellationToken cancellationToken = default
     )
     {
-        return await _db
-            .Channels.Include(c => c.User)
-            .Where(c => c.OverlayToken == token)
-            .Select(c => new ChannelOverlayInfo(c.Id.ToString(), c.User.DisplayName))
+        // The id becomes text after the query, for the reason SearchPublicChannelsAsync gives.
+        var channel = await _db
+            .Channels.Where(c => c.OverlayToken == token)
+            .Select(c => new { c.Id, c.User.DisplayName })
             .FirstOrDefaultAsync(cancellationToken);
+
+        if (channel is null)
+            return null;
+
+        return new(channel.Id.ToString(), channel.DisplayName);
     }
 
     private static ChannelDto ToDto(Channel c) =>

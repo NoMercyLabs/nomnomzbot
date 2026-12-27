@@ -395,7 +395,7 @@ public sealed class SubscriptionService(
             return Result.Success(); // checkout-created sub not present yet — nothing to converge
 
         PlanState before = PlanState.Of(sub);
-        sub.CurrentPeriodStart =stripeEvent.CurrentPeriodStart?.UtcDateTime;
+        sub.CurrentPeriodStart = stripeEvent.CurrentPeriodStart?.UtcDateTime;
         sub.CurrentPeriodEnd = stripeEvent.CurrentPeriodEnd?.UtcDateTime;
         sub.TrialEndsAt = stripeEvent.TrialEnd?.UtcDateTime;
         sub.CancelAtPeriodEnd = stripeEvent.CancelAtPeriodEnd;

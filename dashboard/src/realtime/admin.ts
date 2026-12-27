@@ -49,7 +49,8 @@ import type {
   AdminTrustSafetyPayload,
 } from './payloads';
 
-type ChannelPatch = Partial<NonNullable<AdminTenant['channel']>>;
+type TenantChannel = NonNullable<AdminTenant['channel']>;
+type ChannelPatch = Partial<TenantChannel>;
 
 // What a registry push says about one channel. Absent fields stay as they are.
 function patchOf(update: AdminChannelRegistryPayload): ChannelPatch {
@@ -66,16 +67,26 @@ function patchOf(update: AdminChannelRegistryPayload): ChannelPatch {
   return patch;
 }
 
-// A row is a person; only a streamer row carries a channel, and only that channel takes the push.
+// A row is a person; only a streamer row carries channels, one per platform.
 function holdsChannel(row: AdminTenant, broadcasterId: string): boolean {
-  return row.channel?.broadcasterId === broadcasterId;
+  return row.channels.some((channel) => channel.broadcasterId === broadcasterId);
 }
 
+// Only the channel of the push changes. The main channel stands in the row twice: by itself and in the list.
 function patchRow(row: AdminTenant, broadcasterId: string, patch: ChannelPatch) {
   if (!row.channel || !holdsChannel(row, broadcasterId))
     return row;
 
-  return { ...row, channel: { ...row.channel, ...patch } } as const satisfies AdminTenant;
+  const patched = (channel: TenantChannel): TenantChannel =>
+    channel.broadcasterId === broadcasterId
+      ? { ...channel, ...patch }
+      : channel;
+
+  return {
+    ...row,
+    channel: patched(row.channel),
+    channels: row.channels.map(patched),
+  } as const satisfies AdminTenant;
 }
 
 function applyRegistryUpdate(

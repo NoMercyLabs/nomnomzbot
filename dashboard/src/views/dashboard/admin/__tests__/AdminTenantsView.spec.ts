@@ -44,6 +44,7 @@ const channelOf = (
 ) => ({
   broadcasterId,
   name,
+  provider: 'twitch',
   status: 'active',
   billingTierKey: 'free',
   isLive: false,
@@ -66,6 +67,7 @@ const streamer = (
   lastActive: '2026-10-02T10:00:00Z',
   createdAt: '2026-06-29T10:00:00Z',
   channel,
+  channels: [channel],
   ...over,
 }) as const satisfies Record<string, unknown>;
 
@@ -82,6 +84,7 @@ const viewer = (
   lastActive: '2026-10-01T10:00:00Z',
   createdAt: '2026-05-01T10:00:00Z',
   channel: null,
+  channels: [],
   ...over,
 }) as const satisfies Record<string, unknown>;
 
@@ -252,36 +255,50 @@ const valueOf = (cell: HTMLElement): string => {
 const cellsOf = (row: HTMLElement): string[] =>
   [...row.querySelectorAll<HTMLElement>('td')].map(valueOf);
 
+// The facts of each channel in a row, one list per channel. The platform name is there for a screen reader.
+const channelsOf = (row: HTMLElement): (string | undefined)[][] =>
+  [...row.querySelectorAll<HTMLElement>('[data-tenant-channel]')].map((channel) =>
+    [...channel.children].map((fact) => fact.textContent?.trim()));
+
 describe('AdminTenantsView', () => {
-  it('shows a viewer as Viewer with its platforms and leaves the channel cells empty', async () => {
+  it('shows a viewer as Viewer with its platforms and leaves the channel cell empty', async () => {
     await open();
 
-    const [person, kind, platforms, status, live, tier, lastActive, created] = cellsOf(rows()[1]!);
+    const [person, kind, platforms, channels, lastActive, created] = cellsOf(rows()[1]!);
 
     expect(person).toContain('Quiet_One');
     expect(person).toContain('quiet_one');
     expect(kind).toBe('Viewer');
     expect(platforms).toBe('Twitch, YouTube');
-    expect(status).toBe('-');
-    expect(live).toBe('-');
-    expect(tier).toBe('-');
+    expect(channels).toBe('-');
     expect(lastActive).toBe('Never');
     expect(created).toBe('May 1, 2026');
     expect(rows()[1]!.textContent).not.toContain('Active');
     expect(rows()[1]!.textContent).not.toContain('Offline');
   });
 
-  it('shows a streamer as Streamer with its platform, live state, status and tier name', async () => {
+  it('shows a streamer as Streamer with the status, live state and tier name of every channel', async () => {
+    const main = channelOf('c1', 'stoney_eagle', { isLive: true, billingTierKey: 'pro' });
+    const second = channelOf('c2', 'Stoney Eagle', { provider: 'youtube', status: 'suspended' });
+
+    rowsOnPage = [
+      streamer('u-str', 'Stoney_Eagle', main, { channels: [main, second] }),
+      viewer('u-vwr', 'Quiet_One'),
+    ];
+
     await open();
 
-    const [person, kind, platforms, status, live, tier, lastActive, created] = cellsOf(rows()[0]!);
+    const [person, kind, platforms, , lastActive, created] = cellsOf(rows()[0]!);
 
     expect(person).toContain('Stoney_Eagle');
     expect(kind).toBe('Streamer');
     expect(platforms).toBe('Twitch');
-    expect(status).toBe('Active');
-    expect(live).toBe('Live');
-    expect(tier).toBe('Pro plan');
+
+    expect(channelsOf(rows()[0]!)).toEqual([
+      ['Twitchstoney_eagle', 'Active', 'Live', 'Pro plan'],
+      ['YouTubeStoney Eagle', 'Suspended', 'Offline', 'Free plan'],
+    ]);
+
     expect(lastActive).toBe('Oct 2, 2026');
     expect(created).toBe('Jun 29, 2026');
     expect(text()).toContain('2 tenants');
