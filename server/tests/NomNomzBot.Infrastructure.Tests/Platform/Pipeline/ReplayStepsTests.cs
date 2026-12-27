@@ -32,6 +32,7 @@ public sealed class ReplayStepsTests
         {"steps":[
           {"action":{"type":"grant_currency"}},
           {"action":{"type":"ban"}},
+          {"action":{"type":"song_request_favorite"}},
           {"action":{"type":"send_message"}}
         ]}
         """;
@@ -67,6 +68,7 @@ public sealed class ReplayStepsTests
             [
                 new RecordingAction("grant_currency", ran),
                 new RecordingAction("ban", ran),
+                new RecordingAction("song_request_favorite", ran),
                 new RecordingAction("send_message", ran),
             ],
             [],
@@ -95,11 +97,11 @@ public sealed class ReplayStepsTests
     {
         (List<string> ran, PipelineExecutionResult result) = await RunAsync(replay: true);
 
-        ran.Should().Equal("send_message");
+        ran.Should().Equal("song_request_favorite", "send_message");
         ReplaySteps
             .Tally(result)
             .Should()
-            .Be(new EventResponseOutcome(1, 0, 0) { StepsSkipped = 2 });
+            .Be(new EventResponseOutcome(1, 0, 1) { StepsSkipped = 2 });
     }
 
     [Fact]
@@ -107,6 +109,6 @@ public sealed class ReplayStepsTests
     {
         (List<string> ran, _) = await RunAsync(replay: false);
 
-        ran.Should().Equal("grant_currency", "ban", "send_message");
+        ran.Should().Equal("grant_currency", "ban", "song_request_favorite", "send_message");
     }
 }

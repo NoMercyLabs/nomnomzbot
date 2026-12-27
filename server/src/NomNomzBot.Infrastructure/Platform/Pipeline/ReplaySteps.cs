@@ -34,8 +34,11 @@ internal static class ReplaySteps
 
     private const string VoiceStep = "play_tts";
 
+    // The favorite song of a celebration is part of the show: it costs nothing and adds no request to the viewer's
+    // history (Stoney, 2026-12-27, on a replayed moderator anniversary that said the song was refused).
     private static readonly HashSet<string> StageSteps = new(StringComparer.OrdinalIgnoreCase)
     {
+        "song_request_favorite",
         "widget_event",
         "stage_effect",
         "play_sound",
