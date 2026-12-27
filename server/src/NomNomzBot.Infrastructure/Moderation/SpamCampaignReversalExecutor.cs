@@ -23,9 +23,11 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// </summary>
 /// <param name="Restored">Accounts the platform confirmed as unbanned/un-timed-out.</param>
 /// <param name="Failed">Accounts the platform refused to restore — still actioned.</param>
+/// <param name="RefusalReason">The first answer given for a failed account; null when none failed.</param>
 public sealed record CampaignRestorationOutcome(
     IReadOnlyCollection<string> Restored,
-    IReadOnlyCollection<string> Failed
+    IReadOnlyCollection<string> Failed,
+    string? RefusalReason = null
 )
 {
     /// <summary>True only when every account was actually restored. A partial result is not a success.</summary>
@@ -101,11 +103,12 @@ public sealed class SpamCampaignReversalExecutor
                 broadcasterId,
                 acting.ErrorMessage
             );
-            return new CampaignRestorationOutcome([], [.. accountIds]);
+            return new CampaignRestorationOutcome([], [.. accountIds], acting.ErrorMessage);
         }
 
         List<string> restored = [];
         List<string> failed = [];
+        string? refusal = null;
         foreach (string accountId in accountIds)
         {
             Result<ModerationActionResult> result = await _moderation.UnbanAsync(
@@ -123,6 +126,7 @@ public sealed class SpamCampaignReversalExecutor
             else
             {
                 failed.Add(accountId);
+                refusal ??= result.ErrorMessage;
                 _logger.LogWarning(
                     "Spam defence could not restore {Account} in {BroadcasterId}: {Error}",
                     accountId,
@@ -132,6 +136,6 @@ public sealed class SpamCampaignReversalExecutor
             }
         }
 
-        return new CampaignRestorationOutcome(restored, failed);
+        return new CampaignRestorationOutcome(restored, failed, refusal);
     }
 }

@@ -43,6 +43,7 @@ public static class DeepLinkRoutes
     public const string PeopleOverview = "people/overview";
     public const string Roles = "people/roles";
     public const string Reports = "reports";
+    public const string Banned = "banned";
     public const string UnbanRequests = "unban-requests";
     public const string ChatOneChannel = "chat/one-channel";
 

@@ -137,11 +137,14 @@ public interface ISpamDefenseService
 
     /// <summary>
     /// Restore an entire spike batch. Bulk by design: if a viral moment was misread the operator
-    /// should not have to undo five hundred blocks one at a time.
+    /// should not have to undo five hundred blocks one at a time. Lifts the block and the ban of each
+    /// account, the ban signed with <paramref name="operatorUserId"/>'s own token, and answers how many
+    /// accounts came back, how many did not, and why.
     /// </summary>
-    Task<Result<int>> RestoreFollowBotBatchAsync(
+    Task<Result<FollowBotRestoreDto>> RestoreFollowBotBatchAsync(
         Guid broadcasterId,
         Guid batchId,
+        Guid operatorUserId,
         CancellationToken ct = default
     );
 

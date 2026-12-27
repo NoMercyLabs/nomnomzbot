@@ -16,6 +16,7 @@ import { lookup } from '@/lib/array';
 const PAGES = {
   home: '/app',
   'api-devices': '/app/settings/api-devices',
+  banned: '/app/settings/banned',
   'channel-points': '/app/channel-points',
   'chat/one-channel': '/app/chat',
   discord: '/app/settings/discord',

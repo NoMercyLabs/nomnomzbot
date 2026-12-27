@@ -13,7 +13,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Moderation.ChatSafety;
 using NomNomzBot.Infrastructure.Moderation.Lockdown;
 
@@ -173,6 +175,20 @@ public sealed class SpamDefenseRunner(
                     result.Settings,
                     ct
                 );
+
+            // After the verdict is carried out, so a journal failure never costs this message its own.
+            if (cohort.Restoration is { IsComplete: false } restoration)
+                await scope
+                    .ServiceProvider.GetRequiredService<IEventBus>()
+                    .PublishAsync(
+                        new SpamRestoreRefusedEvent
+                        {
+                            BroadcasterId = subject.BroadcasterId,
+                            AccountIds = [.. restoration.Failed],
+                            Reason = restoration.RefusalReason ?? string.Empty,
+                        },
+                        ct
+                    );
 
             if (result.DetectionId is not null)
                 logger.LogInformation(

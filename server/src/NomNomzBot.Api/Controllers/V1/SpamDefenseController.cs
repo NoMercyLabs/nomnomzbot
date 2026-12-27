@@ -237,7 +237,7 @@ public class SpamDefenseController : BaseController
     [HttpPost("{channelId}/spam-defense/follow-bot-blocks/{batchId}/restore")]
     [Authorize]
     [RequireAction("spam:detections:manage")]
-    [ProducesResponseType<StatusResponseDto<int>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<StatusResponseDto<FollowBotRestoreDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RestoreFollowBotBatch(
         string channelId,
         string batchId,
@@ -248,8 +248,16 @@ public class SpamDefenseController : BaseController
             return BadRequestResponse("Invalid channel id.");
         if (!GuidUlidCodec.TryDecode(batchId, out Guid batch))
             return BadRequestResponse("Invalid batch id.");
+        if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
+            return UnauthenticatedResponse();
 
-        return ResultResponse(await _spamDefense.RestoreFollowBotBatchAsync(tenantId, batch, ct));
+        Result<FollowBotRestoreDto> result = await _spamDefense.RestoreFollowBotBatchAsync(
+            tenantId,
+            batch,
+            operatorUserId,
+            ct
+        );
+        return ResultResponse(result);
     }
 
     /// <summary>
