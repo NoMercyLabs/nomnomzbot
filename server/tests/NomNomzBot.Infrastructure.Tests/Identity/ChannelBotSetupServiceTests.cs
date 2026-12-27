@@ -20,6 +20,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
@@ -313,7 +314,12 @@ public sealed class ChannelBotSetupServiceTests
             _chat,
             _auth,
             Substitute.For<IBotIdentityCacheInvalidation>(),
-            new(_eventSub, NullLogger<ChannelChatReader>.Instance)
+            new(_eventSub, NullLogger<ChannelChatReader>.Instance),
+            new(
+                _db,
+                Substitute.For<IIntegrationOAuthService>(),
+                Substitute.For<IBotIdentityCacheInvalidation>()
+            )
         );
 
     private Task<string?> StoredChoiceAsync() =>

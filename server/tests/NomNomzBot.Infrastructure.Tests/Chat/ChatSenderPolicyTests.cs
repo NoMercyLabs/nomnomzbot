@@ -16,6 +16,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Integrations.Kick;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat;
 
@@ -71,6 +72,32 @@ public sealed class ChatSenderPolicyTests
         Result result = await new ChatSenderPolicy(db).CanSendAsBotAsync(Channel, Channel);
 
         result.IsFailure.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task On_kick_only_the_owner_may_and_only_with_a_connected_kick_bot(
+        bool asOwner,
+        bool withBot,
+        bool allowed
+    )
+    {
+        Guid owner = Guid.CreateVersion7();
+        KickTokenProviderFixture fixture = new();
+        Guid kick = await fixture.AddChannelAsync(AuthEnums.Platform.Kick, "12345", owner);
+        if (withBot)
+            await fixture.ConnectOwnBotAsync(kick, "777", "bot-token");
+        Guid caller = asOwner switch
+        {
+            true => owner,
+            false => Moderator,
+        };
+
+        Result result = await new ChatSenderPolicy(fixture.Db).CanSendAsBotAsync(caller, kick);
+
+        result.IsSuccess.Should().Be(allowed);
     }
 
     private static async Task<AuthDbContext> ChannelWithBotAsync(

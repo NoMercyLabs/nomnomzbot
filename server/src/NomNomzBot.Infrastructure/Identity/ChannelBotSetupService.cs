@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Identity;
@@ -37,9 +38,13 @@ public sealed class ChannelBotSetupService(
     IChatProvider chat,
     IAuthService auth,
     IBotIdentityCacheInvalidation botIdentities,
-    ChannelChatReader chatReader
+    ChannelChatReader chatReader,
+    KickBotSetup kick
 ) : IChannelBotSetupService
 {
+    internal const string UnknownChoice =
+        "Choose \"shared\" or \"streamer\". An own bot is chosen by signing it in.";
+
     private const string HelloLine = "Hi chat! I am the bot of this channel.";
 
     public async Task<Result<ChannelBotSetupDto>> GetAsync(
@@ -47,12 +52,22 @@ public sealed class ChannelBotSetupService(
         CancellationToken cancellationToken = default
     )
     {
+        // The plan is on the streamer's main channel, also when this is their Kick channel.
         Result<EntitlementDto> entitlement = await billingTiers.GetEntitlementAsync(
-            broadcasterId,
+            await ConfigOwner.ResolveAsync(db, broadcasterId, cancellationToken),
             cancellationToken
         );
         if (entitlement.IsFailure)
             return entitlement.WithValue<ChannelBotSetupDto>(null!);
+
+        if (await kick.IsKickAsync(broadcasterId, cancellationToken))
+            return Result.Success(
+                await kick.GetAsync(
+                    broadcasterId,
+                    entitlement.Value.AllowsCustomBotName,
+                    cancellationToken
+                )
+            );
 
         string? choice = await ChannelVoices.ReadAsync(db, broadcasterId, cancellationToken);
         BotModeratorReading reading = await standings.ReadAsync(broadcasterId, cancellationToken);
@@ -102,6 +117,9 @@ public sealed class ChannelBotSetupService(
         CancellationToken cancellationToken = default
     )
     {
+        if (await kick.IsKickAsync(broadcasterId, cancellationToken))
+            return await kick.ChooseAsync(broadcasterId, choice, cancellationToken);
+
         Result allowed = await MayChooseAsync(broadcasterId, choice, cancellationToken);
         if (allowed.IsFailure)
             return allowed;
@@ -148,15 +166,18 @@ public sealed class ChannelBotSetupService(
         if (allowed.IsFailure)
             return Result.Failure(allowed.ErrorMessage, "FORBIDDEN");
 
-        bool sent = await chat.SendMessageAsync(broadcasterId, HelloLine, cancellationToken);
-        return sent switch
+        if (await chat.SendMessageAsync(broadcasterId, HelloLine, cancellationToken))
+            return Result.Success();
+
+        string platform = await kick.IsKickAsync(broadcasterId, cancellationToken) switch
         {
-            true => Result.Success(),
-            false => Result.Failure(
-                "Twitch did not accept the line. Sign the bot in again.",
-                "SERVICE_UNAVAILABLE"
-            ),
+            true => "Kick",
+            false => "Twitch",
         };
+        return Result.Failure(
+            $"{platform} did not accept the line. Sign the bot in again.",
+            "SERVICE_UNAVAILABLE"
+        );
     }
 
     /// <summary>A choice that could not say a single line is refused, with the step that fixes it.</summary>
@@ -187,10 +208,7 @@ public sealed class ChannelBotSetupService(
                     "VALIDATION_FAILED"
                 ),
             },
-            _ => Result.Failure(
-                "Choose \"shared\" or \"streamer\". An own bot is chosen by signing it in.",
-                "VALIDATION_FAILED"
-            ),
+            _ => Result.Failure(UnknownChoice, "VALIDATION_FAILED"),
         };
 
     private IQueryable<BotAccount> SharedBots() =>

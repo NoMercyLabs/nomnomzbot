@@ -576,6 +576,7 @@ public static class DependencyInjection
         // Who may send as the bot from the dashboard: the broadcaster, with the channel's own custom bot only.
         services.AddScoped<Application.Chat.Services.IChatSenderPolicy, ChatSenderPolicy>();
         services.AddScoped<ChannelChatReader>();
+        services.AddScoped<Identity.KickBotSetup>();
         // Operator message deleter (scoped — deletes AS the operator so Twitch attributes it to them; chat-client.md §3.5).
         // Not an I<X>Service, so it is registered explicitly rather than by AddServicesByConvention.
         services.AddScoped<IOperatorMessageDeleter, OperatorMessageDeleter>();
