@@ -18,6 +18,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
 
+import commands from '../../commands/i18n/en.json';
 import en from '../i18n/en.json';
 import EventResponsesView from '../EventResponsesView.vue';
 
@@ -487,6 +488,32 @@ describe('Event response test button', () => {
 
     expect(resultBox()).not.toBeNull();
     expect(document.body.querySelector('[data-test-economy]')).toBeNull();
+  });
+
+  it('does not promise that nothing is granted when a step can change points', async () => {
+    result = sample({ pipelineSteps: [{
+      index: 0,
+      actionType: 'grant_currency',
+      succeeded: true,
+    }] });
+
+    await open('/app/event-responses?event=channel.raid');
+    await press(editorButton());
+    await press(sendLiveButton()!);
+
+    const dialog = document.body.querySelector('[role="alertdialog"]')!.textContent;
+
+    expect(dialog).not.toContain('Nothing is granted');
+    expect(dialog).toContain('a step that gives or takes points does so for real');
+  });
+
+  it('names the Text choice by its own label in the no-pipeline warning', async () => {
+    result = sample({ warnings: ['no_pipeline'] });
+
+    await open('/app/event-responses?event=channel.raid');
+    await fireLive();
+
+    expect(warnings()[0]).toContain(`switch to ${commands.dashboard.commands.editor.typeText}.`);
   });
 
   it('shows a person who can only read the list and no Test button', async () => {

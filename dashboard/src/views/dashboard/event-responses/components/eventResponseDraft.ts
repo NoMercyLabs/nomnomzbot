@@ -96,6 +96,11 @@ export function changeOf(draft: EventDraft, saved: EventResponseDetail): EventRe
     change.target = targetToWire(bound);
   }
 
+  // Nothing picked over a saved target: the cleared target is sent, or the old one stays bound.
+  if (draft.mode === 'full' && draft.target === null && base.mode === 'full' && base.target !== null) {
+    change.target = targetToWire(null);
+  }
+
   if (draft.speakWithTts !== base.speakWithTts) {
     change.speakWithTts = draft.speakWithTts;
   }

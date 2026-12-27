@@ -31,7 +31,31 @@
         "channel_ad_break_upcoming": "Ad break coming",
         "channel_ad_break_begin": "Ad break starts",
         "channel_ad_break_end": "Ad break ends",
-        "channel_channel_points_custom_reward_redemption_add": "Reward redeemed"
+        "channel_channel_points_custom_reward_redemption_add": "Reward redeemed",
+        "reward_paused": "Reward paused",
+        "reward_resumed": "Reward resumed",
+        "reward_enabled": "Reward turned on",
+        "reward_disabled": "Reward turned off",
+        "channel_clip_created": "New clip",
+        "engagement_first_time_chatter": "First message ever",
+        "engagement_returning_chatter": "Viewer comes back",
+        "engagement_watch_streak": "Watch streak",
+        "engagement_session_first_message": "First message this stream",
+        "engagement_modiversary": "Moderator anniversary",
+        "voice_trigger_fired": "Voice trigger heard",
+        "supporter_tip": "New tip",
+        "supporter_membership": "New membership",
+        "supporter_merch": "Merch order",
+        "supporter_charity": "Charity donation",
+        "supporter_any": "Any support",
+        "obs_CurrentProgramSceneChanged": "OBS scene changed",
+        "obs_StreamStateChanged": "OBS stream starts or stops",
+        "obs_RecordStateChanged": "OBS recording starts or stops",
+        "obs_ReplayBufferSaved": "OBS replay saved",
+        "obs_VendorEvent": "OBS plugin event",
+        "vts_ModelLoadedEvent": "VTube Studio model loaded",
+        "vts_HotkeyTriggeredEvent": "VTube Studio hotkey pressed",
+        "vts_ModelClickedEvent": "VTube Studio model clicked"
       },
       "list": {
         "title": "Events",
@@ -43,6 +67,7 @@
         "off": "Off",
         "default": "Platform default",
         "own": "Your own text",
+        "actions": "Runs actions",
         "pick": "Pick an event to edit its reply.",
         "pickTitle": "No event open"
       },
@@ -67,6 +92,9 @@
         "resetTitle": "Reset to the platform default?",
         "resetDescription": "The bot goes back to the platform default lines for this event.",
         "resetLoses": "Your own line goes: {line}",
+        "resetEnabled": "On or off goes back to the platform default, so this event can turn off.",
+        "resetSpeech": "Read it aloud goes back to the platform default.",
+        "resetDelivery": "The reply goes back to Twitch chat.",
         "resetLosesBinding": {
           "pipeline": "The pipeline this event runs is unbound.",
           "command": "The command this event runs is unbound.",
@@ -83,7 +111,7 @@
         "live": {
           "button": "Send live",
           "title": "Send the {event} test to your stream?",
-          "description": "This runs the response for real, like a real event. Viewers see and hear it. Nothing is granted or counted.",
+          "description": "This runs the response for real, like a real event. Viewers see and hear it. The event itself counts nothing, but a step that gives or takes points does so for real.",
           "chat": "Sends the line to your live chat.",
           "speech": "The line is read aloud when speech is on.",
           "overlay": "Shows the alert on your overlay.",
@@ -107,7 +135,7 @@
         "warnings": {
           "no_overlay_source": "Open your overlay in OBS or a browser to see the alert. No overlay is open, so the alert has nowhere to show.",
           "response_disabled": "This response is switched off, so nothing was presented. Turn on Enabled to use it.",
-          "no_pipeline": "This response has no pipeline to run. Pick a pipeline, or switch to a simple reply."
+          "no_pipeline": "This response has no pipeline to run. Pick a pipeline, or switch to Text."
         },
         "warningOther": "The test raised a warning: {code}"
       }
