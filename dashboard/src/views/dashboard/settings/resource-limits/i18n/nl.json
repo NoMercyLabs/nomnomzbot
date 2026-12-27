@@ -28,7 +28,7 @@
           },
           "allowance": {
             "title": "Maandelijkse ruimte",
-            "description": "Tijd en tekens die je elke maand kunt gebruiken. Het begint elke periode opnieuw."
+            "description": "Tijd en tekens die je elke maand kunt gebruiken. Het begint elke periode opnieuw. TTS via je eigen sleutel bij een aanbieder telt niet mee."
           },
           "perMessage": {
             "title": "Per bericht",

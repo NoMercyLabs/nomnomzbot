@@ -154,6 +154,9 @@ function answerGet(path: string, init: unknown) {
   if (path === `${base}/tiers`)
     return { data: { data: tiersOnOffer }, response: ok } as const satisfies Answer;
 
+  if (path === `${base}/limits`)
+    return { data: { data: [] }, response: ok } as const satisfies Answer;
+
   if (path === `${base}/founders-badge`)
     return { data: { data: badge }, response: ok } as const satisfies Answer;
 

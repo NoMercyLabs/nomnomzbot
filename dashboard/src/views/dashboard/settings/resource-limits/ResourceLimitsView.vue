@@ -29,8 +29,8 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 import ChannelFiles from './components/ChannelFiles.vue';
 import LimitMeter from './components/LimitMeter.vue';
-import LimitSection from './components/LimitSection.vue';
-import { groupLimits, isMetered, metricRowOf, type MetricRow } from './limitRows';
+import LimitsPanel from './components/LimitsPanel.vue';
+import { isMetered, metricRowOf, type MetricRow } from './limitRows';
 
 const { t, te, d } = useI18n();
 const router = useRouter();
@@ -46,7 +46,6 @@ const planName = computed(() =>
   tierNameOf(tiers.data.value, plan.data.value?.tierKey) ??
   t('dashboard.settings.resourceLimits.plan.unnamed'));
 
-const groups = computed(() => groupLimits(limits.data.value ?? []));
 // A metric that repeats a limit is left out: the limit above already shows that resource, once, with its count.
 const limitKeys = computed(() => new Set((limits.data.value ?? []).map((item) => item.limitKey)));
 const metrics = computed(() => (usage.data.value ?? [])
@@ -72,7 +71,6 @@ function panelState(query: QueryFlags, empty: boolean): PanelState {
     : 'ready';
 }
 
-const limitsState = computed(() => panelState(limits, (limits.data.value ?? []).length === 0));
 const usageState = computed(() => panelState(usage, metrics.value.length === 0));
 const planState = computed(() => panelState(plan, false));
 
@@ -150,49 +148,7 @@ function yesNo(value: boolean | undefined): string {
         </template>
       </PanelCard>
 
-      <PanelCard
-        tier="lead"
-        pad
-        :title="$t('dashboard.settings.resourceLimits.limits.title')"
-        :description="$t('dashboard.settings.resourceLimits.limits.description')"
-        :state="limitsState"
-        :empty-text="$t('dashboard.settings.resourceLimits.limits.empty')"
-        :error-text="$t('dashboard.settings.resourceLimits.limits.error')"
-        @retry="limits.refetch()"
-      >
-        <div class="grid gap-4">
-          <LimitSection
-            v-if="groups.storage.length > 0"
-            group="storage"
-            :title="$t('dashboard.settings.resourceLimits.limits.storage.title')"
-            :description="$t('dashboard.settings.resourceLimits.limits.storage.description')"
-            :rows="groups.storage"
-          />
-          <LimitSection
-            v-if="groups.allowance.length > 0"
-            group="allowance"
-            :title="$t('dashboard.settings.resourceLimits.limits.allowance.title')"
-            :description="$t('dashboard.settings.resourceLimits.limits.allowance.description')"
-            :rows="groups.allowance"
-          />
-          <LimitSection
-            v-if="groups.perMessage.length > 0"
-            group="per-message"
-            per-message
-            :title="$t('dashboard.settings.resourceLimits.limits.perMessage.title')"
-            :description="$t('dashboard.settings.resourceLimits.limits.perMessage.description')"
-            :rows="groups.perMessage"
-          />
-          <LimitSection
-            v-if="groups.nearFree.length > 0"
-            group="near-free"
-            show-baseline
-            :title="$t('dashboard.settings.resourceLimits.limits.nearFree.title')"
-            :description="$t('dashboard.settings.resourceLimits.limits.nearFree.description')"
-            :rows="groups.nearFree"
-          />
-        </div>
-      </PanelCard>
+      <LimitsPanel tier="lead" />
 
       <ChannelFiles v-if="can('sounds:read')" />
 

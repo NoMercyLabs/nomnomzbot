@@ -19,6 +19,7 @@
           "nextAd": "Next ad",
           "lastDecision": "Last decision",
           "none": "None yet",
+          "noAd": "No ad planned",
           "error": {
             "reconnect": "Twitch did not let the bot manage your ads. Reconnect Twitch on the Integrations page.",
             "retry": "Twitch refused the last request. The bot tries again in a short while."

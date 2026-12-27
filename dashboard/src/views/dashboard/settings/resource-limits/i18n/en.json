@@ -28,7 +28,7 @@
           },
           "allowance": {
             "title": "Monthly allowance",
-            "description": "Time and characters you can use each month. It starts again every period."
+            "description": "Time and characters you can use each month. It starts again every period. TTS that runs on your own provider key is not counted."
           },
           "perMessage": {
             "title": "Per message",

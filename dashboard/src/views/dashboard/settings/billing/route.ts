@@ -14,6 +14,8 @@ import type { RouteRecordRaw } from 'vue-router';
 import { loadPage } from '@/i18n';
 import { saasOnly } from '@/router/saasOnly';
 
+import { limitWords } from '../resource-limits/limitedResources';
+
 export const settingsBillingRoute = {
   path: 'settings/billing',
   name: 'dashboard-settings-billing',
@@ -27,5 +29,6 @@ export const settingsBillingRoute = {
     loadPage(
       () => import('./BillingView.vue'),
       (locale) => import(`./i18n/${locale}.json`),
+      limitWords,
     ),
 } as const satisfies RouteRecordRaw;

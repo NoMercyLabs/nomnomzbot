@@ -9,10 +9,11 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The channel's plan and what goes with it: the plans on offer, an invite code and the invoices. The limits
-// and usage of the plan are on Resource limits. Each panel reads its own data and refreshes on the
+// The channel's plan and what goes with it: the plans on offer, the use of each limit, an invite code and
+// the invoices. Each panel reads its own data and refreshes on the
 // `billing` config change of the hub.
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
+import LimitsPanel from '../resource-limits/components/LimitsPanel.vue';
 
 import InvitePanel from './components/InvitePanel.vue';
 import InvoicesPanel from './components/InvoicesPanel.vue';
@@ -24,6 +25,7 @@ import TiersPanel from './components/TiersPanel.vue';
   <SettingsPageFrame :crumb="$t('dashboard.settings.billing.crumb')">
     <div data-view="billing" class="grid gap-4">
       <PlanPanel />
+      <LimitsPanel tier="quiet" />
       <TiersPanel />
       <InvitePanel />
       <InvoicesPanel />
