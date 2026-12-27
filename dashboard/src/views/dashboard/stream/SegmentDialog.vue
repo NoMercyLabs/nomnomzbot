@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { errorText, fieldErrorLines } from '@/lib/errors';
 import { fromLocalInput, localTimeZone, minutesBetween, toLocalInput } from '@/lib/time';
 
 import CategoryPicker from './CategoryPicker.vue';
@@ -55,6 +56,8 @@ const title = ref('');
 const gameName = ref('');
 const categoryId = ref<string | null>(null);
 const isRecurring = ref(false);
+// Why the last save was refused. The dialog stays open with what was typed.
+const failure = ref<string | undefined>(undefined);
 
 const editing = computed(() => props.segment !== null);
 // Only Affiliates and Partners may add a one-time segment, so for the others a new one stays weekly.
@@ -81,6 +84,7 @@ watch(open, (isOpen: boolean) => {
 
   const segment = props.segment;
 
+  failure.value = undefined;
   startTime.value = toLocalInput(segment?.startTime);
 
   duration.value = segment
@@ -101,8 +105,14 @@ function close(): void {
   open.value = false;
 }
 
+function refuse(error: Error): void {
+  failure.value = [errorText(error, t), ...fieldErrorLines(error)].join(' ');
+}
+
 function submit(): void {
   if (!valid.value) return;
+
+  failure.value = undefined;
 
   if (props.segment === null) {
     const body: NewSegment = {
@@ -114,7 +124,7 @@ function submit(): void {
       title: title.value.trim(),
     };
 
-    create.mutate(body, { onSuccess: close });
+    create.mutate(body, { onSuccess: close, onError: refuse });
 
     return;
   }
@@ -131,7 +141,7 @@ function submit(): void {
     change.startTime = fromLocalInput(startTime.value);
   }
 
-  update.mutate({ segmentId: props.segment.id, change }, { onSuccess: close });
+  update.mutate({ segmentId: props.segment.id, change }, { onSuccess: close, onError: refuse });
 }
 </script>
 
@@ -143,6 +153,7 @@ function submit(): void {
     :action="t('dashboard.stream.schedule.saveSegment')"
     :pending="pending"
     :disabled="!valid"
+    :error="failure"
     @submit="submit"
   >
     <Field>

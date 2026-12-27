@@ -20,6 +20,8 @@ import ChevronDown from '~icons/nnz/chevron-down';
 import Cross from '~icons/nnz/cross';
 
 const props = defineProps<{ canEdit: boolean }>();
+// The owner of the list offers Undo: it knows which rule the word came from.
+const emit = defineEmits<{ removed: [word: string, index: number] }>();
 
 const FOLDED_COUNT = 12;
 
@@ -67,7 +69,10 @@ watch(entry, (typed) => {
 });
 
 function remove(word: string): void {
+  const index = words.value.indexOf(word);
+
   words.value = words.value.filter((existing) => existing !== word);
+  emit('removed', word, index);
 }
 </script>
 

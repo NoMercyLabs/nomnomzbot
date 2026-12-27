@@ -22,10 +22,12 @@ import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
+import UnsavedAskDialog from '@/components/layout/UnsavedAskDialog.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 import { useTime } from '@/composables/useTime';
+import { provideUnsavedGuard } from '@/composables/useUnsavedGuard';
 
 import ClipsPanel from './ClipsPanel.vue';
 import CommercialPanel from './CommercialPanel.vue';
@@ -40,6 +42,8 @@ import StreamInfoPanel from './StreamInfoPanel.vue';
 const { t } = useI18n();
 const time = useTime();
 const { channelId } = useCurrentChannel();
+// The panels report their typed work here; another tab, another page or a closed browser tab asks first.
+const guard = provideUnsavedGuard();
 const VIEWS = ['overview', 'schedule', 'raids', 'ads', 'clips'] as const;
 
 type StreamTab = (typeof VIEWS)[number];
@@ -141,4 +145,5 @@ const panels = computed(() => [
     <BoardCell v-if="can('integration:read')" panel="platforms" :span="4"><PlatformRows /></BoardCell>
     <BoardCell v-if="can('stream:read')" panel="checklist" :span="4"><GoLiveChecklist /></BoardCell>
   </BoardGrid>
+  <UnsavedAskDialog :guard="guard" />
 </template>

@@ -135,6 +135,13 @@ export function useEditorForm<Form extends object>({
     sentForm = JSON.stringify(form.value);
   }
 
+  // Save for the ask before leaving (useUnsavedGuard): true when nothing was refused, so leaving is safe.
+  async function saveToLeave(): Promise<boolean> {
+    await submit();
+
+    return failure.value === undefined && !parts.dirty.value;
+  }
+
   function emptyWriteOnly(): void {
     const before = saved();
 
@@ -155,6 +162,7 @@ export function useEditorForm<Form extends object>({
     dirtyCount,
     attempt,
     submit,
+    saveToLeave,
     discard,
   };
 }

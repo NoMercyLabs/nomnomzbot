@@ -37,6 +37,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { fromLocalInput, toLocalInput } from '@/lib/time';
 
 import CalendarLink from './CalendarLink.vue';
@@ -76,7 +77,14 @@ function heldVacation() {
 
 // The shared draft rule: a new schedule from the server replaces an untouched form, never one being typed in.
 // Save vacation shows only while the window differs from what Twitch holds.
-const { form: vacation, dirtyCount, failure, submit: saveVacation } = useEditorForm<VacationForm>({
+const {
+  form: vacation,
+  dirtyCount,
+  failure,
+  submit: saveVacation,
+  saveToLeave,
+  discard,
+} = useEditorForm<VacationForm>({
   saved: heldVacation,
   send: async (draft: VacationForm): Promise<void> => {
     const body: ScheduleSettings = draft.on
@@ -95,6 +103,14 @@ const vacationValid = computed(
   () => !vacation.value.on || (vacation.value.start !== '' && vacation.value.end > vacation.value.start),
 );
 const vacationDirty = computed<boolean>(() => dirtyCount.value > 0);
+
+// A changed vacation makes another tab or page ask first. A window that cannot be sent keeps the person here,
+// where the footer says what is missing.
+useUnsavedGuard({
+  dirty: () => canEdit.value && vacationDirty.value,
+  save: async () => vacationValid.value && await saveToLeave(),
+  discard,
+});
 
 const when = (iso: string): string => time.dateTime(iso);
 

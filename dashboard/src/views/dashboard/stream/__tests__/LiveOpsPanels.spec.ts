@@ -119,6 +119,9 @@ function answer(method: string, path: string, options?: Options) {
   if (method === 'GET' && path.endsWith('/scoring-rules'))
     return ok(rules);
 
+  if (method === 'PATCH' && refusal.body !== null)
+    return { error: refusal.body, response: { status: 400, ok: false } } as const satisfies object;
+
   if (method === 'PUT' && path.endsWith('/scoring-rules') && refusal.body !== null)
     return { error: refusal.body, response: { status: 400, ok: false } } as const satisfies object;
 
@@ -262,6 +265,22 @@ describe('the segment dialog', () => {
 
     expect(sent('PATCH')[0]?.body).toMatchObject({ title: 'A new title' });
     expect(sent('PATCH')[0]?.body).not.toHaveProperty('startTime');
+  });
+
+  it('stays open with the typed title and the reason when the save is refused', async () => {
+    refusal.body = {
+      status: 400,
+      message: 'This time overlaps another segment.',
+      code: 'VALIDATION_FAILED',
+    };
+
+    await show(SchedulePanel);
+    await press('[data-segment-edit]');
+    await typeInto('#segment-title', 'A new title');
+    await submitDialog();
+
+    expect(pick('[data-form-error]').textContent).toContain('This time overlaps another segment.');
+    expect(pick<HTMLInputElement>('#segment-title').value).toBe('A new title');
   });
 
   it('sends the startTime of a one-time segment only when it moved', async () => {

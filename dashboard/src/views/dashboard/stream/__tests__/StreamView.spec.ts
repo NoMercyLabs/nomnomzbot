@@ -389,6 +389,41 @@ describe('the stream info form', () => {
     expect(useSaveErrorsStore().items).toHaveLength(1);
   });
 
+  it('asks before another tab throws typed work away, and Keep editing keeps it', async () => {
+    await open();
+    await type(titleBox(), 'Fixing the stream page');
+
+    const router = mounted!.vm.$router;
+
+    void router.push('/app/stream?view=ads');
+    await settle();
+    document.body.querySelector<HTMLButtonElement>('[data-unsaved-stay]')?.click();
+    await settle();
+
+    expect(router.currentRoute.value.query).toEqual({});
+    expect(titleBox().value).toBe('Fixing the stream page');
+
+    void router.push('/app/stream?view=ads');
+    await settle();
+    document.body.querySelector<HTMLButtonElement>('[data-unsaved-save]')?.click();
+    await settle();
+
+    expect(puts()[0]?.body).toMatchObject({ title: 'Fixing the stream page' });
+    expect(router.currentRoute.value.query).toEqual({ view: 'ads' });
+  });
+
+  it('says a category search failed instead of saying there is no such category', async () => {
+    answers['/stream/categories'] = refused;
+    await open();
+
+    await type(categoryBox(), 'just');
+    await new Promise((done) => setTimeout(done, 400));
+    await settle();
+
+    expect(document.body.querySelector('[data-category-error]')).not.toBeNull();
+    expect(text()).not.toContain('No category found.');
+  });
+
   it('Discard puts the server values back without a request', async () => {
     await open();
 

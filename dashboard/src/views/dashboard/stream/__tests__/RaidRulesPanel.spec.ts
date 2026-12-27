@@ -166,6 +166,16 @@ vi.mock('@/api/client', () => ({
   },
 }));
 
+// The Undo of each toast, in the order they were shown.
+const undos = vi.hoisted(() => [] as (() => void)[]);
+
+vi.mock('@/composables/useActionToast', () => ({
+  toastError: () => undefined,
+  toastWithUndo: (_message: string, onUndo: () => void) => {
+    undos.push(onUndo);
+  },
+}));
+
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({
     channelId: ref('c1'),
@@ -189,6 +199,7 @@ let pinia: Pinia;
 
 beforeEach(() => {
   calls.length = 0;
+  undos.length = 0;
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -335,6 +346,35 @@ describe('the raid rules card', () => {
         },
       ],
     });
+  });
+
+  it('puts a removed rule back in its place with Undo, also after a save', async () => {
+    await show();
+    await press('[data-category-rule] button[aria-label="Remove"]');
+    await press('[data-raid-rules-save]');
+
+    expect(lastPut()?.body).toEqual({
+      ...rules,
+      preferredCategories: rules.preferredCategories.slice(1),
+    });
+
+    undos[0]?.();
+    await settle();
+    await press('[data-raid-rules-save]');
+
+    expect(lastPut()?.body).toEqual(rules);
+  });
+
+  it('puts a removed word back into its own rule with Undo, also after a save', async () => {
+    await show();
+    await press('button[aria-label="Remove word3"]');
+    await press('[data-raid-rules-save]');
+
+    undos[0]?.();
+    await settle();
+    await press('[data-raid-rules-save]');
+
+    expect(lastPut()?.body).toEqual(rules);
   });
 
   it('steps points by 5 with the plus button', async () => {

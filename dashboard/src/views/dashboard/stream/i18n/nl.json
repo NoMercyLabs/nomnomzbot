@@ -21,6 +21,7 @@
         "category": "Categorie",
         "categorySearch": "Zoek een categorie",
         "categoryNone": "Geen categorie gevonden.",
+        "categoryError": "De categorieën konden niet laden.",
         "categoryClear": "Categorie weghalen",
         "categoryUseTyped": "Gebruik \"{name}\" zoals getypt",
         "categorySearching": "Zoeken...",
@@ -206,6 +207,8 @@
         "wordCount": "Nog geen woorden | 1 woord | {count} woorden",
         "addWord": "Typ een woord en druk op Enter",
         "removeWord": "{word} verwijderen",
+        "wordRemoved": "{word} verwijderd.",
+        "ruleRemoved": "De regel is verwijderd.",
         "showAll": "Toon alle woorden",
         "showFewer": "Toon minder woorden",
         "strength": {

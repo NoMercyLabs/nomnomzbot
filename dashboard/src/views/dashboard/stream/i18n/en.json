@@ -21,6 +21,7 @@
         "category": "Category",
         "categorySearch": "Search for a category",
         "categoryNone": "No category found.",
+        "categoryError": "The categories could not load.",
         "categoryClear": "Remove category",
         "categoryUseTyped": "Use \"{name}\" as typed",
         "categorySearching": "Searching...",
@@ -206,6 +207,8 @@
         "wordCount": "No words yet | 1 word | {count} words",
         "addWord": "Type a word and press Enter",
         "removeWord": "Remove {word}",
+        "wordRemoved": "Removed {word}.",
+        "ruleRemoved": "The rule is removed.",
         "showAll": "Show all words",
         "showFewer": "Show fewer words",
         "strength": {
