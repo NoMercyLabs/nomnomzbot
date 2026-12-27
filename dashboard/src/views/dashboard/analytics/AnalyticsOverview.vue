@@ -17,9 +17,11 @@ import { useI18n } from 'vue-i18n';
 import {
   useAnalyticsDays,
   useAnalyticsSummary,
+  useMonthlyChatters,
   useStreamsInRange,
   type AnalyticsDay,
   type AnalyticsRange,
+  type MonthlyChatters,
   type StreamRow,
 } from '@/api/analytics';
 import { type BoardPanel } from '@/components/layout/board';
@@ -35,7 +37,14 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { formatLength } from '@/lib/time';
 
-import { averageSeconds, liveSeconds, perPeriod, streamLines, topCategory } from './analyticsFacts';
+import {
+  averageSeconds,
+  liveSeconds,
+  perMonth,
+  perPeriod,
+  streamLines,
+  topCategory,
+} from './analyticsFacts';
 
 type Highlight = {
   key: string;
@@ -51,10 +60,32 @@ const { channelId } = useCurrentChannel();
 const summary = useAnalyticsSummary(channelId, () => props.range);
 const days = useAnalyticsDays(channelId, () => props.range);
 const streams = useStreamsInRange(channelId, () => props.range);
+const months = useMonthlyChatters(channelId, () => props.range);
 
 const daysState = usePanelState(days, (list: AnalyticsDay[]) =>
   list.length === 0);
+const monthsState = usePanelState(months, (list: MonthlyChatters[]) =>
+  list.length === 0);
 const highlightsState = usePanelState(streams);
+
+const yearly = computed(() => props.range === 'r365');
+
+// The year chart draws the months and its takeaway reads the days, so it waits for both.
+const chattersState = computed(() =>
+  yearly.value && daysState.value === 'ready'
+    ? monthsState.value
+    : daysState.value);
+const chattersDescription = computed(() =>
+  yearly.value
+    ? t('dashboard.analytics.chatters.descriptionYear')
+    : t('dashboard.analytics.chatters.description'));
+
+function retryChatters(): void {
+  void days.refetch();
+
+  if (yearly.value)
+    void months.refetch();
+}
 
 const panels = computed<BoardPanel[]>(() => [
   { id: 'growth', label: t('dashboard.analytics.growth.title') },
@@ -105,7 +136,10 @@ function perDay(field: 'newFollowers' | 'uniqueChatters'): ChartRow[] {
 }
 
 const follows = computed(() => perDay('newFollowers'));
-const chatters = computed(() => perDay('uniqueChatters'));
+const chatters = computed(() =>
+  yearly.value
+    ? perMonth(months.data.value ?? [], locale.value)
+    : perDay('uniqueChatters'));
 
 // A summary without a follow count says so; it never reads as 0 follows.
 const growthTake = computed<string>(() => {
@@ -241,16 +275,16 @@ const highlights = computed<Highlight[]>(() => {
         <ChartPanel
           data-analytics-chatters
           :title="t('dashboard.analytics.chatters.title')"
-          :description="t('dashboard.analytics.chatters.description')"
+          :description="chattersDescription"
           kind="bar"
           :data="chatters"
           x="period"
           :series="chatterSeries"
           :takeaway="chattersTake"
-          :state="daysState"
+          :state="chattersState"
           :empty-text="t('dashboard.analytics.chatters.empty')"
           :error-text="t('dashboard.analytics.error')"
-          @retry="days.refetch()"
+          @retry="retryChatters"
         />
       </BoardCell>
     </BoardGrid>

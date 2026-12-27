@@ -111,6 +111,7 @@ Generated 2026-11-28 by `scratch-r0/rest-ledger.mjs` from `rest.json`. Id = cont
 |---|---|---|---|---|---|---|
 | analytics.get_channel_by_platform | get | GET `channels/{channelId:guid}/analytics/channel/by-platform` | rbac:analytics:read, analytics:read |  |  |  |
 | analytics.get_channel_chat_hours | get | GET `channels/{channelId:guid}/analytics/channel/chat-hours` | rbac:analytics:read, analytics:read |  |  |  |
+| analytics.get_monthly_chatters | get | GET `channels/{channelId:guid}/analytics/channel/monthly-chatters` | rbac:analytics:read, analytics:read |  |  |  |
 | analytics.get_channel_daily | get | GET `channels/{channelId:guid}/analytics/channel/daily` | rbac:analytics:read, analytics:read |  |  |  |
 | analytics.get_channel_summary | get | GET `channels/{channelId:guid}/analytics/channel/summary` | rbac:analytics:read, analytics:read |  |  |  |
 | analytics.get_top_commands | get | GET `channels/{channelId:guid}/analytics/channel/top-commands` | rbac:analytics:read, analytics:read |  |  |  |

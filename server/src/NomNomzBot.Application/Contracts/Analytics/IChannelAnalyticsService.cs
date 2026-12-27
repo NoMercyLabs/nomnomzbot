@@ -80,6 +80,17 @@ public interface IChannelAnalyticsService
     );
 
     /// <summary>
+    /// The different people who chatted per calendar month over a range, oldest first. A person who chatted
+    /// on many days of a month counts once. Only months with a chatter are returned.
+    /// </summary>
+    Task<Result<IReadOnlyList<ChannelMonthlyChattersDto>>> GetMonthlyChattersAsync(
+        Guid broadcasterId,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// What chat runs: the channel's commands over a range (local dates in the channel's time zone),
     /// ranked by successful runs, at most <paramref name="top"/> of them.
     /// </summary>

@@ -156,6 +156,12 @@ function answer(path: string, options: Options | undefined): unknown {
   if (path.endsWith('/analytics/channel/chat-hours'))
     return { data: { data: onTheWire(chatHours) }, response: { ok: true, status: 200 } };
 
+  if (path.endsWith('/analytics/channel/monthly-chatters')) {
+    const months = [{ month: '2026-10-01', uniqueChatters: 34 }];
+
+    return { data: { data: onTheWire(months) }, response: { ok: true, status: 200 } };
+  }
+
   if (path.endsWith('/analytics/channel/daily')) {
     const days = [day('2026-10-01', 4, 12), day('2026-10-10', 10, 30)];
 
@@ -319,6 +325,18 @@ describe('the Analytics overview', () => {
     const chatters = document.body.querySelector('[data-analytics-chatters]')?.textContent ?? '';
 
     expect(chatters).toContain('At most 30 people chatted on one day.');
+  });
+
+  it('draws each month of the year with the people the server counted, not its days added up', async () => {
+    localStorage.setItem('nnz.analytics.range', 'r365');
+
+    await open();
+
+    const cells = [...document.body.querySelectorAll('[data-analytics-chatters] td')];
+    const drawn = cells.map((cell) => cell.textContent?.trim());
+
+    // The two days of October hold 12 and 30 chatters; 34 different people came that month.
+    expect(drawn).toContain('34');
   });
 
   // Review 2026-11-14 (D17): auto-fit put five tiles on the first row at 1280 and left one alone.

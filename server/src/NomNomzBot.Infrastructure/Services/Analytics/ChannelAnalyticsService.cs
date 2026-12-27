@@ -562,6 +562,48 @@ public sealed class ChannelAnalyticsService(IApplicationDbContext db, TimeProvid
         return Result.Success(new ChannelChatHoursDto(zone.Id, result));
     }
 
+    public async Task<Result<IReadOnlyList<ChannelMonthlyChattersDto>>> GetMonthlyChattersAsync(
+        Guid broadcasterId,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken ct = default
+    )
+    {
+        if (!IsValidRange(from, to))
+            return Result.Failure<IReadOnlyList<ChannelMonthlyChattersDto>>(
+                "from must be on or before to and the range must not exceed 366 days.",
+                "VALIDATION_FAILED"
+            );
+
+        var months = await db
+            .ChannelChatterDays.Where(day =>
+                day.BroadcasterId == broadcasterId
+                && day.ActivityDate >= from
+                && day.ActivityDate <= to
+                && day.Chatted
+            )
+            .GroupBy(day => new { day.ActivityDate.Year, day.ActivityDate.Month })
+            .Select(month => new
+            {
+                month.Key.Year,
+                month.Key.Month,
+                UniqueChatters = month.Select(day => day.ChatterHash).Distinct().Count(),
+            })
+            .ToListAsync(ct);
+
+        List<ChannelMonthlyChattersDto> result =
+        [
+            .. months
+                .OrderBy(month => month.Year)
+                .ThenBy(month => month.Month)
+                .Select(month => new ChannelMonthlyChattersDto(
+                    new(month.Year, month.Month, 1),
+                    month.UniqueChatters
+                )),
+        ];
+        return Result.Success<IReadOnlyList<ChannelMonthlyChattersDto>>(result);
+    }
+
     public async Task<Result<IReadOnlyList<TopCommandDto>>> GetTopCommandsAsync(
         Guid broadcasterId,
         DateOnly from,

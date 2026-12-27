@@ -130,6 +130,12 @@ public sealed record ChatHourCellDto(int DayOfWeek, int Hour, long Messages, int
 public sealed record ChannelChatHoursDto(string TimeZone, IReadOnlyList<ChatHourCellDto> Cells);
 
 /// <summary>
+/// The different people who chatted in one calendar month, named by its first day. A person counts once
+/// a month, so the value is not the sum of the daily unique chatters.
+/// </summary>
+public sealed record ChannelMonthlyChattersDto(DateOnly Month, int UniqueChatters);
+
+/// <summary>
 /// One command in the "what chat runs" ranking: <see cref="Uses"/> counts the runs that worked,
 /// <see cref="Users"/> the distinct people who ran it, <see cref="Failed"/> the runs that did not work.
 /// </summary>

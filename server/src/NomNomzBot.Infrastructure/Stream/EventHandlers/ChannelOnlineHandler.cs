@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -130,18 +131,50 @@ public sealed class ChannelOnlineHandler
             backfillText: false
         );
 
-        string? streamId = Ulid.NewUlid().ToString();
-        Domain.Stream.Entities.Stream stream = new()
+        // The same go-live can arrive twice (a redelivery, a restart, two instances during a deploy). A stream
+        // with this start that is stored already is the same stream: it goes on, no second row is made.
+        Domain.Stream.Entities.Stream? known = await StreamRowReconciler.FindByStartAsync(
+            db,
+            broadcasterId,
+            @event.StartedAt,
+            cancellationToken
+        );
+        if (known is null)
         {
-            Id = streamId,
-            ChannelId = broadcasterId,
-            Title = title,
-            GameName = gameName,
-            StartedAt = @event.StartedAt,
-        };
-        db.Streams.Add(stream);
-
-        await db.SaveChangesAsync(cancellationToken);
+            Domain.Stream.Entities.Stream stream = new()
+            {
+                Id = StreamRowReconciler.IdFor(broadcasterId, @event.StartedAt),
+                ChannelId = broadcasterId,
+                Title = title,
+                GameName = gameName,
+                StartedAt = @event.StartedAt,
+            };
+            db.Streams.Add(stream);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                // Another instance stored this stream first: both make the same id, so the insert is refused.
+                db.Entry(stream).State = EntityState.Detached;
+                known = await StreamRowReconciler.FindByStartAsync(
+                    db,
+                    broadcasterId,
+                    @event.StartedAt,
+                    cancellationToken
+                );
+                if (known is null)
+                    throw;
+            }
+        }
+        if (known is not null)
+        {
+            known.EndedAt = null;
+            StreamRowReconciler.BackfillMetadata(known, channel);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        string streamId = known?.Id ?? StreamRowReconciler.IdFor(broadcasterId, @event.StartedAt);
         _inbox.NotifyChanged(broadcasterId);
 
         // Reset per-session in-memory state and populate live tracking.
@@ -158,6 +191,9 @@ public sealed class ChannelOnlineHandler
         channelCtx.LastStreamStartedAt = null;
         channelCtx.CurrentTitle = title;
         channelCtx.CurrentGame = gameName;
+        // The session of a stream that is stored already goes on: nobody is new again, nothing is announced twice.
+        if (known is not null)
+            return;
         channelCtx.SessionChatters.Clear();
         channelCtx.LastShoutoutPerUser.Clear();
         channelCtx.LastManualShoutoutAnnouncementPerUser.Clear();

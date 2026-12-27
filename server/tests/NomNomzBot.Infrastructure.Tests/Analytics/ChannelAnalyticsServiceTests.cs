@@ -15,6 +15,7 @@ using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Infrastructure.Services.Analytics;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Platform.Persistence;
 
 namespace NomNomzBot.Infrastructure.Tests.Analytics;
 
@@ -409,6 +410,42 @@ public sealed class ChannelAnalyticsServiceTests
         );
 
         result.ErrorCode.Should().Be("VALIDATION_FAILED");
+    }
+
+    // ── Monthly chatters ─────────────────────────────────────────────────────
+
+    private static ChannelChatterDay ChatterDay(int dayOfJune, string hash, bool chatted)
+    {
+        DateTime seenAt = new(2026, 6, dayOfJune, 12, 0, 0, DateTimeKind.Utc);
+        return new()
+        {
+            BroadcasterId = Channel,
+            ActivityDate = new(2026, 6, dayOfJune),
+            ChatterHash = hash,
+            Chatted = chatted,
+            FirstSeenAt = seenAt,
+            LastSeenAt = seenAt,
+        };
+    }
+
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task GetMonthlyChatters_counts_a_person_who_chats_on_ten_days_once(string provider)
+    {
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        for (int day = 1; day <= 10; day++)
+            store.Db.ChannelChatterDays.Add(ChatterDay(day, "regular", chatted: true));
+        store.Db.ChannelChatterDays.Add(ChatterDay(3, "only-present", chatted: false));
+        await store.Db.SaveChangesAsync();
+        ChannelAnalyticsService sut = new(store.Db, TimeProvider.System);
+
+        Result<IReadOnlyList<ChannelMonthlyChattersDto>> months = await sut.GetMonthlyChattersAsync(
+            Channel,
+            new(2026, 6, 1),
+            new(2026, 6, 30)
+        );
+
+        months.Value.Should().Equal(new ChannelMonthlyChattersDto(new(2026, 6, 1), 1));
     }
 
     // ── Top commands ─────────────────────────────────────────────────────────

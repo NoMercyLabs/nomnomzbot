@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat;
@@ -26,6 +28,38 @@ internal static class StreamRowReconciler
     internal const string ViewerSampleEventType = "StreamViewerCountSampledEvent";
 
     private static readonly TimeSpan MaxChatSilence = TimeSpan.FromHours(6);
+
+    /// <summary>
+    /// The id of the stream of a channel that started at this moment. The same start always gives the same id,
+    /// so the primary key refuses a second row of one stream, also when two instances store it at once.
+    /// </summary>
+    internal static string IdFor(Guid channelId, DateTimeOffset startedAt)
+    {
+        byte[] hash = SHA256.HashData(
+            Encoding.UTF8.GetBytes($"{channelId:N}:{startedAt.UtcTicks}")
+        );
+        return Ulid.NewUlid(startedAt, hash.AsSpan(0, 10)).ToString();
+    }
+
+    /// <summary>
+    /// The stored stream of the channel with exactly this start, or null. A channel cannot start two streams at
+    /// one moment. Of rows stored twice it is the one with the lowest id, the row the merge keeps.
+    /// </summary>
+    internal static async Task<Domain.Stream.Entities.Stream?> FindByStartAsync(
+        IApplicationDbContext db,
+        Guid channelId,
+        DateTimeOffset startedAt,
+        CancellationToken ct
+    )
+    {
+        // Postgres takes only a UTC value for this column.
+        DateTimeOffset start = startedAt.ToUniversalTime();
+        List<Domain.Stream.Entities.Stream> rows = await db
+            .Streams.IgnoreQueryFilters()
+            .Where(s => s.ChannelId == channelId && s.StartedAt == start)
+            .ToListAsync(ct);
+        return rows.OrderBy(s => s.Id, StringComparer.Ordinal).FirstOrDefault();
+    }
 
     /// <summary>
     /// Closes every open Stream row of a channel the bot knows is not streaming, but only where the end is

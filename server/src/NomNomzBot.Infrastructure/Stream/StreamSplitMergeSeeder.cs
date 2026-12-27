@@ -18,6 +18,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Services;
 using NomNomzBot.Domain.Analytics.Entities;
+using NomNomzBot.Domain.Stream.Entities;
 using StreamEntity = NomNomzBot.Domain.Stream.Entities.Stream;
 
 namespace NomNomzBot.Infrastructure.Stream;
@@ -28,8 +29,9 @@ namespace NomNomzBot.Infrastructure.Stream;
 /// second starts less than <see cref="MaxGap"/> from the first one's end (before or after it) and the channel
 /// shows life on both sides of the seam: a chat line or a journaled viewer-count sample inside
 /// <see cref="ProofWindow"/> before the first row's end AND inside it after the second row's start. A gap
-/// without that proof is a real break and stays two streams; rows with the same start are duplicates, which
-/// <c>StreamRecapBackfillSeeder</c> already skips. The first row keeps its id and start and takes the later
+/// without that proof is a real break and stays two streams. Rows with exactly the same start are always one
+/// stream (a go-live that was stored twice): the lowest id stays, the one <c>StreamSpan</c> and the paid watch
+/// windows use, and overlapping watch time counts once. The first row keeps its id and start and takes the later
 /// end; chat lines, voice segments, the chatter-day pointer and watch sessions of the second row move to it
 /// (a viewer present in both gets one session with the summed time and lines), the second row's recap and the
 /// row itself are removed (the Streams table has no soft-delete column, so the row is deleted after everything
@@ -58,6 +60,13 @@ public sealed class StreamSplitMergeSeeder(
             .OrderBy(s => s.ChannelId)
             .ThenBy(s => s.StartedAt)
             .ToListAsync(ct);
+        // The database collation must not decide which row of a stream stays, so ids are ordered here.
+        rows =
+        [
+            .. rows.OrderBy(s => s.ChannelId)
+                .ThenBy(s => s.StartedAt)
+                .ThenBy(s => s.Id, StringComparer.Ordinal),
+        ];
 
         List<StreamEntity> merged = [];
         StreamEntity? head = null;
@@ -74,6 +83,8 @@ public sealed class StreamSplitMergeSeeder(
             }
 
             await FoldAsync(head, row, ct);
+            // Saved per row: a third row of the same stream must find the sessions this one moved.
+            await db.SaveChangesAsync(ct);
             if (!merged.Contains(head))
                 merged.Add(head);
         }
@@ -81,9 +92,8 @@ public sealed class StreamSplitMergeSeeder(
         if (merged.Count == 0)
             return;
 
-        await db.SaveChangesAsync(ct);
         logger.LogWarning(
-            "Merged {Count} stream(s) that were stored as two rows with a short gap",
+            "Merged {Count} stream(s) that were stored as more than one row",
             merged.Count
         );
 
@@ -113,7 +123,7 @@ public sealed class StreamSplitMergeSeeder(
         DateTimeOffset seam = head.EndedAt!.Value;
         DateTimeOffset restart = next.StartedAt!.Value;
         if (restart <= head.StartedAt)
-            return false;
+            return restart == head.StartedAt;
 
         TimeSpan gap = restart - seam;
         if (gap >= MaxGap || gap <= -MaxGap)
@@ -158,8 +168,15 @@ public sealed class StreamSplitMergeSeeder(
         string headId = head.Id;
         string nextId = next.Id;
 
+        bool sameStart = next.StartedAt == head.StartedAt;
         if (next.EndedAt > head.EndedAt)
             head.EndedAt = next.EndedAt;
+        if (next.PeakViewers > (head.PeakViewers ?? -1))
+            head.PeakViewers = next.PeakViewers;
+        if (string.IsNullOrEmpty(head.Title))
+            head.Title = next.Title;
+        if (string.IsNullOrEmpty(head.GameName))
+            head.GameName = next.GameName;
 
         await db
             .ChatMessages.IgnoreQueryFilters()
@@ -174,15 +191,37 @@ public sealed class StreamSplitMergeSeeder(
             .Where(d => d.LastStreamId == nextId)
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.LastStreamId, headId), ct);
         await db
-            .StreamRecaps.IgnoreQueryFilters()
-            .Where(r => r.StreamId == nextId)
-            .ExecuteDeleteAsync(ct);
+            .ViewerEngagementStates.IgnoreQueryFilters()
+            .Where(v => v.LastSeenStreamSessionId == nextId)
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.LastSeenStreamSessionId, headId), ct);
+        await db
+            .ViewerEngagementStates.IgnoreQueryFilters()
+            .Where(v => v.LastGreetedStreamSessionId == nextId)
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.LastGreetedStreamSessionId, headId), ct);
+        await FoldRecapAsync(headId, nextId, ct);
 
-        await FoldWatchSessionsAsync(headId, nextId, ct);
+        await FoldWatchSessionsAsync(headId, nextId, sameStart, ct);
         db.Streams.Remove(next);
     }
 
-    private async Task FoldWatchSessionsAsync(string headId, string nextId, CancellationToken ct)
+    /// <summary>One stream keeps one recap: the one of the row that stays, else the one of the other row.</summary>
+    private async Task FoldRecapAsync(string headId, string nextId, CancellationToken ct)
+    {
+        IQueryable<StreamRecap> moving = db
+            .StreamRecaps.IgnoreQueryFilters()
+            .Where(r => r.StreamId == nextId);
+        if (await db.StreamRecaps.IgnoreQueryFilters().AnyAsync(r => r.StreamId == headId, ct))
+            await moving.ExecuteDeleteAsync(ct);
+        else
+            await moving.ExecuteUpdateAsync(s => s.SetProperty(r => r.StreamId, headId), ct);
+    }
+
+    private async Task FoldWatchSessionsAsync(
+        string headId,
+        string nextId,
+        bool sameStart,
+        CancellationToken ct
+    )
     {
         List<WatchSession> kept = await db
             .WatchSessions.IgnoreQueryFilters()
@@ -205,11 +244,38 @@ public sealed class StreamSplitMergeSeeder(
             same.StartedAt =
                 session.StartedAt < same.StartedAt ? session.StartedAt : same.StartedAt;
             same.EndedAt = Later(same.EndedAt, session.EndedAt);
-            same.DurationSeconds += session.DurationSeconds;
+            long before = same.DurationSeconds + session.DurationSeconds;
+            // Two rows of one start cover the same hours, so the time is the span, never the sum.
+            same.DurationSeconds = (sameStart, same.EndedAt) switch
+            {
+                (true, { } end) => (long)(end - same.StartedAt).TotalSeconds,
+                _ => before,
+            };
+            await CorrectWatchTotalAsync(same, same.DurationSeconds - before, ct);
             same.MessageCountInSession += session.MessageCountInSession;
             same.PresenceConfirmed |= session.PresenceConfirmed;
             db.WatchSessions.Remove(session);
         }
+    }
+
+    /// <summary>The viewer's total is the sum of the sessions, so it moves with a session that changed.</summary>
+    private async Task CorrectWatchTotalAsync(
+        WatchSession session,
+        long difference,
+        CancellationToken ct
+    )
+    {
+        if (difference == 0)
+            return;
+        await db
+            .ViewerProfiles.IgnoreQueryFilters()
+            .Where(p =>
+                p.BroadcasterId == session.BroadcasterId && p.ViewerUserId == session.ViewerUserId
+            )
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(p => p.TotalWatchSeconds, p => p.TotalWatchSeconds + difference),
+                ct
+            );
     }
 
     private static DateTime? Later(DateTime? a, DateTime? b) =>

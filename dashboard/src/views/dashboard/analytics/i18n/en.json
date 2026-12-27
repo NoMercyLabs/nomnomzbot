@@ -37,6 +37,7 @@
       "chatters": {
         "title": "Chatters",
         "description": "Different people who chatted, per day.",
+        "descriptionYear": "Different people who chatted, per month. Each person counts once a month.",
         "series": "Chatters",
         "takeaway": "At most {count} people chatted on one day.",
         "empty": "Nobody chatted in this range yet."

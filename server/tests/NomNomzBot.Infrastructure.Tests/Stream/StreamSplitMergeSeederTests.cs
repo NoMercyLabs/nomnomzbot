@@ -13,13 +13,17 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Services;
+using NomNomzBot.Application.Dashboard.Stats;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Stream.Entities;
+using NomNomzBot.Infrastructure.Dashboard.Stats;
+using NomNomzBot.Infrastructure.Services.Analytics;
 using NomNomzBot.Infrastructure.Stream;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -246,6 +250,100 @@ public sealed class StreamSplitMergeSeederTests
                 Arg.Any<IReadOnlyCollection<string>?>(),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task Rows_with_the_same_start_become_one_stream_and_shared_watch_time_counts_once()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        db.Channels.Add(NewChannel());
+        db.Streams.Add(Row("b-twin", FirstStart, FirstStart.AddHours(4)));
+        db.Streams.Add(Row("a-twin", FirstStart, FirstStart.AddHours(3)));
+        db.Streams.Add(Row("c-twin", FirstStart, FirstStart.AddHours(2)));
+        db.ChatMessages.Add(Chat("c1", FirstStart.AddHours(1), "b-twin"));
+        db.WatchSessions.Add(
+            Watch(Viewer, "a-twin", FirstStart, FirstStart.AddHours(2), messages: 3)
+        );
+        db.WatchSessions.Add(
+            Watch(Viewer, "b-twin", FirstStart.AddHours(1), FirstStart.AddHours(4), messages: 4)
+        );
+        db.WatchSessions.Add(
+            Watch(OnlyLater, "b-twin", FirstStart, FirstStart.AddHours(1), messages: 1)
+        );
+        db.WatchSessions.Add(
+            Watch(OnlyLater, "c-twin", FirstStart, FirstStart.AddHours(2), messages: 1)
+        );
+        db.ViewerProfiles.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                ViewerUserId = Viewer,
+                ViewerTwitchUserId = "d1",
+                TotalWatchSeconds = 5 * 3600,
+            }
+        );
+        db.StreamRecaps.Add(Recap("b-twin", FirstStart, FirstStart.AddHours(4)));
+        await db.SaveChangesAsync();
+
+        await Sut(db).SeedAsync();
+        await Sut(db).SeedAsync();
+
+        Domain.Stream.Entities.Stream kept = await db.Streams.AsNoTracking().SingleAsync();
+        kept.Id.Should().Be("a-twin", "the paid watch windows carry the lowest id");
+        kept.EndedAt.Should().Be(FirstStart.AddHours(4));
+        (await db.ChatMessages.AsNoTracking().SingleAsync()).StreamId.Should().Be("a-twin");
+        (await db.StreamRecaps.AsNoTracking().SingleAsync()).StreamId.Should().Be("a-twin");
+        List<WatchSession> sessions = await db.WatchSessions.AsNoTracking().ToListAsync();
+        sessions.Should().HaveCount(2).And.OnlyContain(session => session.StreamId == "a-twin");
+        WatchSession shared = sessions.Single(session => session.ViewerUserId == Viewer);
+        shared.DurationSeconds.Should().Be(4 * 3600);
+        shared.MessageCountInSession.Should().Be(7);
+        (await db.ViewerProfiles.AsNoTracking().SingleAsync())
+            .TotalWatchSeconds.Should()
+            .Be(4 * 3600);
+    }
+
+    [Fact]
+    public async Task The_stream_list_and_the_recaps_read_a_merged_stream_once()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        db.Channels.Add(NewChannel());
+        db.Streams.Add(Row("a-twin", FirstStart, FirstStart.AddHours(3)));
+        db.Streams.Add(Row("b-twin", FirstStart, FirstStart.AddHours(4)));
+        db.ChatMessages.Add(Chat("c1", FirstStart.AddHours(1), "a-twin"));
+        db.ChatMessages.Add(Chat("c2", FirstStart.AddHours(2), "b-twin"));
+        db.StreamRecaps.Add(Recap("a-twin", FirstStart, FirstStart.AddHours(3)));
+        db.StreamRecaps.Add(Recap("b-twin", FirstStart, FirstStart.AddHours(4)));
+        await db.SaveChangesAsync();
+        IStreamMetric[] metrics =
+        [
+            new DurationMetric(),
+            new ChatMetric(db, new StreamBanFilter(db)),
+        ];
+        StreamRecapService recaps = new(
+            db,
+            new StreamStatsService(db, TimeProvider.System, metrics),
+            TimeProvider.System
+        );
+
+        await Sut(db, recaps).SeedAsync();
+
+        Result<PagedList<StreamListItemDto>> streams = await new ChannelAnalyticsService(
+            db,
+            TimeProvider.System
+        ).ListStreamsAsync(Broadcaster, new PaginationParams());
+        StreamListItemDto listed = streams.Value.Items.Should().ContainSingle().Subject;
+        listed.StreamId.Should().Be("a-twin");
+        listed.TotalMessages.Should().Be(2);
+        listed.UniqueChatters.Should().Be(1);
+        Result<PagedList<StreamRecapDto>> kept = await recaps.ListAsync(
+            Broadcaster,
+            new PaginationParams()
+        );
+        StreamRecapDto recap = kept.Value.Items.Should().ContainSingle().Subject;
+        recap.Stats.Duration.Should().Be(4 * 3600);
+        recap.Stats.Chat!.Messages.Should().Be(2);
+        recap.Stats.Chat.UniqueChatters.Should().Be(1);
     }
 
     [Fact]

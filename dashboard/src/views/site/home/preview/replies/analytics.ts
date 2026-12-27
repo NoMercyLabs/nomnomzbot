@@ -147,6 +147,20 @@ function summary(url: URL) {
   };
 }
 
+// Different people per month: more than the busiest day, far less than the days added up.
+function monthlyChatters(url: URL) {
+  const busiest = new Map<string, number>();
+
+  for (const day of inRange(url)) {
+    const month = `${day.activityDate.slice(0, 7)}-01`;
+    const most = busiest.get(month) ?? 0;
+
+    busiest.set(month, Math.max(most, day.uniqueChatters));
+  }
+
+  return [...busiest].map(([month, most]) => ({ month, uniqueChatters: most * 3 }));
+}
+
 // Every weekday and hour gets a count, heaviest in the evening, so the heat grid has a clear shape.
 const chatHours = {
   timeZone: 'UTC',
@@ -175,5 +189,7 @@ export const analyticsReplies: FakeReply[] = [
   get(`${channelPath}/analytics/channel/daily`, (url) =>
     one(inRange(url))),
   get(`${channelPath}/analytics/channel/chat-hours`, one(chatHours)),
+  get(`${channelPath}/analytics/channel/monthly-chatters`, (url) =>
+    one(monthlyChatters(url))),
   get(`${channelPath}/analytics/streams`, list(streams)),
 ];
