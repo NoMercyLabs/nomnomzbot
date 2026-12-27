@@ -96,9 +96,9 @@ const problem = ref<'failed' | 'noPermissions' | null>(null);
 const locked = computed(() => busy.value !== null || leaving.value !== null);
 
 const choicesShown = computed(() =>
-  refusal.value === null
-  || person.value?.known !== true
-  || (wantedChannel && !person.value.ownChannelId));
+  refusal.value === null ||
+  person.value?.known !== true ||
+  (wantedChannel && !person.value.ownChannelId));
 const goOnShown = computed(() => person.value?.known === true || goOnPath !== dashboardPath);
 
 async function goTo(path: string): Promise<void> {

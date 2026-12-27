@@ -16,12 +16,12 @@ export type GameConfigSort = 'name' | 'maxBet';
 
 type LimitField = Extract<
   keyof GameConfig,
-  | 'minBet'
-  | 'maxBet'
-  | 'houseEdgePercent'
-  | 'winChancePercent'
-  | 'payoutMultiplier'
-  | 'maxPlaysPerStream'
+  | 'minBet' |
+  'maxBet' |
+  'houseEdgePercent' |
+  'winChancePercent' |
+  'payoutMultiplier' |
+  'maxPlaysPerStream'
 >;
 
 // The server fills these two with the standard value of the game when they are saved empty.

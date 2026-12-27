@@ -13,6 +13,10 @@
 // Keyed by entity, then by the endpoint ("VERB /path"). Only add a row after you read the code
 // that proves the reason; a gap that is only not built yet belongs in crudBaseline.ts instead.
 export const crudExceptions = {
+  auth: {
+    'GET /auth/{provider}':
+      'Short twin of GET /auth/{provider}/authorize, which the browser opens itself (api/signIn.ts builds that address).',
+  },
   'auth/twitch/callback': {
     'POST /auth/twitch/callback':
       'Sign-in code exchange for the mobile and SPA flow; the dashboard signs in through the ' +
