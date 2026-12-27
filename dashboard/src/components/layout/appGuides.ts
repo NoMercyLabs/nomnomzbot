@@ -61,9 +61,11 @@ const appGuides: Record<string, AppGuideStep[]> = {
     },
   ],
   kick: [
+    { key: 'account' },
     { key: 'open', open: 'https://kick.com/settings/developer' },
     { key: 'redirect', paste: [signInPath('kick')] },
     { key: 'webhook', paste: ['/api/v1/webhooks/kick'] },
+    { key: 'scopes' },
     { key: 'copy' },
   ],
   twitter: [

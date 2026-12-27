@@ -159,7 +159,9 @@
       "kick": {
         "open": "Turn on two-factor authentication in your Kick settings. Then open the Developer tab and create an app.",
         "redirect": "Paste this address as the redirect URL:",
+        "account": "Sign in to Kick with the account of your bot. Make the app with that account, so chat shows the bot's name.",
         "webhook": "Turn on webhooks and paste this address as the webhook URL. Chat messages come in through it.",
+        "scopes": "Tick these rights: user:read, chat:write, channel:read, channel:write, moderation:ban, moderation:chat_message:manage and events:subscribe.",
         "copy": "Save the app. Copy the Client ID and the Client Secret into the fields below."
       },
       "twitter": {

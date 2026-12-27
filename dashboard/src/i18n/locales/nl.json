@@ -159,7 +159,9 @@
       "kick": {
         "open": "Zet tweestapsverificatie aan in je Kick-instellingen. Open daarna het tabblad Developer en maak een app.",
         "redirect": "Plak dit adres als redirect-URL:",
+        "account": "Meld je bij Kick aan met het account van je bot. Maak de app met dat account, dan toont de chat de naam van de bot.",
         "webhook": "Zet webhooks aan en plak dit adres als webhook-URL. Hierdoor komen chatberichten binnen.",
+        "scopes": "Vink deze rechten aan: user:read, chat:write, channel:read, channel:write, moderation:ban, moderation:chat_message:manage en events:subscribe.",
         "copy": "Sla de app op. Kopieer de Client ID en het Client Secret naar de velden hieronder."
       },
       "twitter": {
