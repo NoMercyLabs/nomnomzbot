@@ -27,7 +27,6 @@ public sealed class ObsDirectConnectionKeeper : BackgroundService
     internal static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(2);
     internal static readonly TimeSpan InitialBackoff = TimeSpan.FromSeconds(2);
     internal static readonly TimeSpan MaxBackoff = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan DialTimeout = TimeSpan.FromSeconds(10);
 
     private readonly DirectObsTransport _transport;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -68,50 +67,54 @@ public sealed class ObsDirectConnectionKeeper : BackgroundService
     /// <summary>One pass: dial each enabled direct channel that has no live session and whose backoff is due.</summary>
     internal async Task SweepAsync(CancellationToken ct)
     {
-        List<Guid> channels;
+        List<DialTarget> targets;
         using (IServiceScope scope = _scopeFactory.CreateScope())
         {
             IApplicationDbContext db =
                 scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-            channels = await db
+            targets = await db
                 .ObsConnections.Where(c => c.IsEnabled && c.Mode == "direct")
-                .Select(c => c.BroadcasterId)
+                .Select(c => new DialTarget(c.BroadcasterId, c.Host, c.Port, c.PasswordCipher))
                 .ToListAsync(ct);
         }
 
+        List<Guid> channels = [.. targets.Select(target => target.BroadcasterId)];
         foreach (Guid stale in _retry.Keys.Where(id => !channels.Contains(id)).ToList())
             _retry.Remove(stale);
 
         DateTimeOffset now = _clock.GetUtcNow();
-        foreach (Guid channel in channels)
+        foreach (DialTarget target in targets)
         {
+            Guid channel = target.BroadcasterId;
             if (_transport.IsConnected(channel))
             {
                 _retry.Remove(channel);
                 continue;
             }
 
-            if (_retry.TryGetValue(channel, out RetryState? state) && state.NextAttempt > now)
+            // A saved change of address or password is dialed at once, not after the old backoff.
+            RetryState? state = _retry.GetValueOrDefault(channel);
+            if (state is not null && state.Target != target)
+                state = null;
+            if (state is not null && state.NextAttempt > now)
                 continue;
 
-            await DialAsync(channel, state, now, ct);
+            await DialAsync(target, state, now, ct);
         }
     }
 
     private async Task DialAsync(
-        Guid channel,
+        DialTarget target,
         RetryState? previous,
         DateTimeOffset now,
         CancellationToken ct
     )
     {
-        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(DialTimeout);
-
+        Guid channel = target.BroadcasterId;
         bool connected;
         try
         {
-            connected = (await _transport.ConnectAsync(channel, timeout.Token)).IsSuccess;
+            connected = (await _transport.ConnectAsync(channel, ct)).IsSuccess;
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
@@ -130,8 +133,19 @@ public sealed class ObsDirectConnectionKeeper : BackgroundService
             true => InitialBackoff,
             false => TimeSpan.FromTicks(Math.Min(previous.Backoff.Ticks * 2, MaxBackoff.Ticks)),
         };
-        _retry[channel] = new(now + backoff, backoff);
+        _retry[channel] = new(now + backoff, backoff, target);
     }
 
-    private sealed record RetryState(DateTimeOffset NextAttempt, TimeSpan Backoff);
+    private sealed record DialTarget(
+        Guid BroadcasterId,
+        string? Host,
+        int? Port,
+        string? PasswordCipher
+    );
+
+    private sealed record RetryState(
+        DateTimeOffset NextAttempt,
+        TimeSpan Backoff,
+        DialTarget Target
+    );
 }

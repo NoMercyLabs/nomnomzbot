@@ -365,6 +365,28 @@ public sealed class SetStreamInfoActionTests
     }
 
     [Fact]
+    public async Task A_kick_or_youtube_missing_scope_advises_a_re_grant_and_keeps_the_reason()
+    {
+        RecordingPlatform platform = new()
+        {
+            Reply = Result.Failure<PlatformStreamInfoApplied>(
+                "The connection is missing the required scope.",
+                "MISSING_SCOPE",
+                "channel:write is not granted"
+            ),
+        };
+        SetStreamInfoAction action = new(platform, Resolver());
+
+        ActionResult result = await action.ExecuteAsync(Ctx(), Step(title: "New title"));
+
+        result.Succeeded.Should().BeFalse();
+        result
+            .ErrorMessage.Should()
+            .Contain("channel:write is not granted")
+            .And.Contain("re-grant");
+    }
+
+    [Fact]
     public async Task More_tags_than_the_platform_allows_fail_before_any_call_and_name_the_limit()
     {
         RecordingPlatform platform = new();

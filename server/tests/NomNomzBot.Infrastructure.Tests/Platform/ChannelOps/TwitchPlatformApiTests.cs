@@ -80,7 +80,7 @@ public sealed class TwitchPlatformApiTests
     }
 
     [Fact]
-    public async Task An_unresolvable_category_keeps_the_users_string_and_sends_no_game_id()
+    public async Task An_unknown_category_fails_by_name_and_changes_nothing()
     {
         (TwitchPlatformApi api, ITwitchChannelsApi channels, _) = Build();
 
@@ -89,17 +89,12 @@ public sealed class TwitchPlatformApiTests
             new(Title: "new title", CategoryName: "no such game")
         );
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.CategoryName.Should().Be("no such game");
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        result.ErrorMessage.Should().Contain("no such game");
         await channels
-            .Received(1)
-            .ModifyChannelInformationAsync(
-                Tenant,
-                Arg.Is<ModifyChannelInformationRequest>(r =>
-                    r.GameId == null && r.Title == "new title"
-                ),
-                Arg.Any<CancellationToken>()
-            );
+            .DidNotReceiveWithAnyArgs()
+            .ModifyChannelInformationAsync(default, default!, Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -46,12 +46,17 @@ public sealed class KickPlatformApi : IPlatformApi
                 "Kick channels have no stream tags to set.",
                 "VALIDATION_FAILED"
             );
-        if (
-            update.ContentLabels is not null
-            || update.ContentLabelChanges is not null
-            || update.IsBrandedContent is not null
-            || update.Language is not null
-        )
+        if (update.Language is not null)
+            return Result.Failure<PlatformStreamInfoApplied>(
+                "Kick channels have no stream language to set here.",
+                "VALIDATION_FAILED"
+            );
+        if (update.IsBrandedContent is not null)
+            return Result.Failure<PlatformStreamInfoApplied>(
+                "Kick channels have no branded content setting.",
+                "VALIDATION_FAILED"
+            );
+        if (update.ContentLabels is not null || update.ContentLabelChanges is not null)
             return Result.Failure<PlatformStreamInfoApplied>(
                 "Kick channels have no content labels to set.",
                 "VALIDATION_FAILED"
