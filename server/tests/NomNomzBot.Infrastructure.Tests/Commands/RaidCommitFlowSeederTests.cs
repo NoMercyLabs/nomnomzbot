@@ -55,7 +55,22 @@ public sealed class RaidCommitFlowSeederTests
             ResponseType = "chat_message",
             Message = null,
             IsEnabled = false,
+            FollowsPlatformDefault = true,
         };
+
+    [Fact]
+    public async Task A_new_channels_flow_stops_following_the_platform_default_so_it_runs()
+    {
+        (RaidCommitFlowSeeder seeder, SeedTestDbContext db) = Build();
+        db.EventResponses.Add(UntouchedStub(Tenant));
+        db.SaveChanges();
+
+        await seeder.SeedNewChannelAsync(Tenant);
+
+        EventResponse response = db.EventResponses.Single(r => r.EventType == EventType);
+        response.PipelineId.Should().NotBeNull();
+        response.FollowsPlatformDefault.Should().BeFalse();
+    }
 
     private static List<PipelineStep> StepsOf(SeedTestDbContext db, Guid pipelineId) =>
         db.PipelineSteps.Where(s => s.PipelineId == pipelineId).OrderBy(s => s.Order).ToList();

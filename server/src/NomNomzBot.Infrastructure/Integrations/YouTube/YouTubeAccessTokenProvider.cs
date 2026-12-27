@@ -21,6 +21,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Integrations.YouTube;
 
@@ -74,7 +75,14 @@ public sealed class YouTubeAccessTokenProvider : IYouTubeAccessTokenProvider
         CancellationToken cancellationToken = default
     )
     {
-        Guid? connectionId = await ResolveConnectionIdAsync(broadcasterId, cancellationToken);
+        // The channel's own connection first, else the one of the streamer's main channel.
+        Guid holderId = broadcasterId;
+        Guid? connectionId = await ResolveConnectionIdAsync(holderId, cancellationToken);
+        if (connectionId is null)
+        {
+            holderId = await ConfigOwner.ResolveAsync(_db, broadcasterId, cancellationToken);
+            connectionId = await ResolveConnectionIdAsync(holderId, cancellationToken);
+        }
         if (connectionId is null)
         {
             _logger.LogDebug(
@@ -110,8 +118,9 @@ public sealed class YouTubeAccessTokenProvider : IYouTubeAccessTokenProvider
             return null;
         }
 
+        // A refresh token only works with the app credentials of the channel that holds the connection.
         string? refreshed = await RefreshTokenAsync(
-            broadcasterId,
+            holderId,
             connectionId.Value,
             cancellationToken
         );

@@ -9,7 +9,9 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -28,6 +30,10 @@ public sealed class EventResponseDefaultsSeedOnOnboardingHandler(
     EventResponseDefaultsSeeder seeder,
     RaidResponseFlowSeeder raidResponseSeeder,
     CheerResponseFlowSeeder cheerResponseSeeder,
+    RaidFlowSeeder raidCommandSeeder,
+    RaidStartFlowSeeder raidStartSeeder,
+    RaidCommitFlowSeeder raidCommitSeeder,
+    IApplicationDbContext db,
     ILogger<EventResponseDefaultsSeedOnOnboardingHandler> logger
 ) : IEventHandler<ChannelOnboardedEvent>
 {
@@ -38,9 +44,22 @@ public sealed class EventResponseDefaultsSeedOnOnboardingHandler(
 
         try
         {
+            // This event also fires at each sign-in and boot. Only a channel with no response rows yet is
+            // new; the raid flows stop a stream, so an existing channel never gets them from here.
+            bool isNewChannel = !await db
+                .EventResponses.IgnoreQueryFilters()
+                .AnyAsync(response => response.BroadcasterId == @event.BroadcasterId, ct);
+
             await seeder.SeedAsync(@event.BroadcasterId, ct);
             await raidResponseSeeder.SeedAsync(@event.BroadcasterId, ct);
             await cheerResponseSeeder.SeedAsync(@event.BroadcasterId, ct);
+
+            if (isNewChannel)
+            {
+                await raidCommandSeeder.SeedAsync(@event.BroadcasterId, ct);
+                await raidStartSeeder.SeedNewChannelAsync(@event.BroadcasterId, ct);
+                await raidCommitSeeder.SeedNewChannelAsync(@event.BroadcasterId, ct);
+            }
 
             logger.LogInformation(
                 "Onboarding seed (event responses): default triggers seeded for {BroadcasterId} ({Name})",

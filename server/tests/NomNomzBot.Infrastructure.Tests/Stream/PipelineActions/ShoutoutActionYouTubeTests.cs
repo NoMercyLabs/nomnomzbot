@@ -152,6 +152,55 @@ public sealed class ShoutoutActionYouTubeTests
     }
 
     [Fact]
+    public async Task A_shoutout_on_the_twitch_channel_goes_to_the_streamers_own_youtube_channel()
+    {
+        Rig rig = await BuildAsync();
+        Guid owner = Guid.NewGuid();
+        Guid youTubeChannel = Guid.NewGuid();
+        rig.Db.Channels.Add(
+            new()
+            {
+                Id = Tenant,
+                Name = "host",
+                NameNormalized = "host",
+                OwnerUserId = owner,
+                Provider = AuthEnums.Platform.Twitch,
+            }
+        );
+        rig.Db.Channels.Add(
+            new()
+            {
+                Id = youTubeChannel,
+                Name = "HostOnYouTube",
+                NameNormalized = "hostonyoutube",
+                OwnerUserId = owner,
+                Provider = AuthEnums.Platform.YouTube,
+                ExternalChannelId = "UCfakeHost000000000000",
+            }
+        );
+        await rig.Db.SaveChangesAsync();
+        rig.YouTubeChat.SendMessageAsync(
+                youTubeChannel,
+                AuthEnums.Platform.YouTube,
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success());
+
+        ActionResult result = await rig.RunAsync(TargetId, AuthEnums.Platform.Twitch);
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        rig.YouTubeChat.ReceivedCalls()
+            .Should()
+            .ContainSingle()
+            .Which.GetArguments()[0]
+            .Should()
+            .Be(youTubeChannel);
+        rig.Db.ChannelEvents.Should()
+            .ContainSingle(e => e.Type == "bot.shoutout.sent" && e.ChannelId == youTubeChannel);
+    }
+
+    [Fact]
     public async Task Name_typed_in_youtube_chat_resolves_to_the_known_youtube_channel()
     {
         Rig rig = await BuildAsync();

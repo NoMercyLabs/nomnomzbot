@@ -58,7 +58,51 @@ public sealed class RaidStartFlowSeederTests
             ResponseType = "chat_message",
             Message = null,
             IsEnabled = false,
+            FollowsPlatformDefault = true,
         };
+
+    [Fact]
+    public async Task A_new_channels_flow_stops_following_the_platform_default_so_it_runs()
+    {
+        (RaidStartFlowSeeder seeder, SeedTestDbContext db) = Build();
+        db.EventResponses.Add(UntouchedStub(Tenant));
+        await db.SaveChangesAsync();
+
+        await seeder.SeedNewChannelAsync(Tenant);
+
+        EventResponse response = db.EventResponses.Single(r => r.EventType == EventType);
+        response.PipelineId.Should().NotBeNull();
+        response.FollowsPlatformDefault.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task The_boot_pass_wires_a_default_row_without_switching_it_on()
+    {
+        (RaidStartFlowSeeder seeder, SeedTestDbContext db) = Build();
+        db.EventResponses.Add(UntouchedStub(Tenant));
+        await db.SaveChangesAsync();
+
+        await seeder.SeedAsync();
+
+        EventResponse response = db.EventResponses.Single(r => r.EventType == EventType);
+        response.PipelineId.Should().NotBeNull();
+        response.FollowsPlatformDefault.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_row_with_a_choice_of_its_own_and_no_flow_is_not_wired_again()
+    {
+        (RaidStartFlowSeeder seeder, SeedTestDbContext db) = Build();
+        EventResponse cleared = UntouchedStub(Tenant);
+        cleared.FollowsPlatformDefault = false;
+        db.EventResponses.Add(cleared);
+        await db.SaveChangesAsync();
+
+        await seeder.SeedAsync();
+
+        db.EventResponses.Single(r => r.EventType == EventType).PipelineId.Should().BeNull();
+        db.Pipelines.Should().BeEmpty();
+    }
 
     private static List<PipelineStep> StepsOf(SeedTestDbContext db, Guid pipelineId) =>
         db.PipelineSteps.Where(s => s.PipelineId == pipelineId).OrderBy(s => s.Order).ToList();

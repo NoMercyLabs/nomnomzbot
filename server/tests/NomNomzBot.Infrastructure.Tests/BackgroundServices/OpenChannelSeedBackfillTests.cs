@@ -22,6 +22,7 @@ using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.BackgroundServices;
+using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Content.Commands;
 using NomNomzBot.Infrastructure.Content.Commands.EventHandlers;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -88,17 +89,72 @@ public sealed class OpenChannelSeedBackfillTests
             .Select(e => e.EventType)
             .Should()
             .BeEquivalentTo(EventResponsePresetCatalog.EventTypes);
-        // The raid and cheer rows are wired to their own welcome pipelines by the same seed handler.
+        // The raid and cheer rows are wired to their own welcome pipelines by the same seed handler, and a
+        // new channel also gets the outgoing raid flows.
+        string[] wired =
+        [
+            "channel.raid",
+            "channel.cheer",
+            "channel.raid.start",
+            "channel.raid.out",
+        ];
         responses
-            .Where(e => e.EventType is not ("channel.raid" or "channel.cheer"))
+            .Where(e => !wired.Contains(e.EventType))
             .Should()
             .OnlyContain(e =>
                 !e.IsEnabled && e.ResponseType == "chat_message" && e.FollowsPlatformDefault
             );
+        responses
+            .Where(e => e.EventType is "channel.raid.start" or "channel.raid.out")
+            .Should()
+            .HaveCount(2)
+            .And.OnlyContain(e => e.IsEnabled && !e.FollowsPlatformDefault && e.PipelineId != null);
+        Command raidCommand = await db.Commands.SingleAsync(c =>
+            c.BroadcasterId == ModeratorHome && c.NameNormalized == "raid"
+        );
+        raidCommand.PipelineId.Should().NotBeNull();
         EventResponse raid = responses.Single(e => e.EventType == "channel.raid");
         raid.IsEnabled.Should().BeTrue();
         raid.ResponseType.Should().Be("pipeline");
         raid.PipelineId.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task A_channel_that_already_had_responses_gets_no_outgoing_raid_flows()
+    {
+        AuthDbContext db = await BuildWorldAsync();
+        db.EventResponses.Add(
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = ModeratorHome,
+                EventType = "channel.follow",
+                ResponseType = "chat_message",
+                FollowsPlatformDefault = true,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        await RunBackfillAsync(db);
+
+        (
+            await db.Commands.CountAsync(c =>
+                c.BroadcasterId == ModeratorHome && c.NameNormalized == "raid"
+            )
+        )
+            .Should()
+            .Be(0);
+        (
+            await db
+                .EventResponses.Where(e =>
+                    e.BroadcasterId == ModeratorHome
+                    && (e.EventType == "channel.raid.start" || e.EventType == "channel.raid.out")
+                )
+                .ToListAsync()
+        )
+            .Should()
+            .HaveCount(2)
+            .And.OnlyContain(e => e.PipelineId == null && e.FollowsPlatformDefault);
     }
 
     [Fact]
@@ -206,6 +262,10 @@ public sealed class OpenChannelSeedBackfillTests
                 new EventResponseDefaultsSeeder(db),
                 new RaidResponseFlowSeeder(db),
                 new CheerResponseFlowSeeder(db),
+                new RaidFlowSeeder(db, new PipelineGraphCacheHealer(db)),
+                new RaidStartFlowSeeder(db),
+                new RaidCommitFlowSeeder(db),
+                db,
                 NullLogger<EventResponseDefaultsSeedOnOnboardingHandler>.Instance
             ).HandleAsync(onboarded, cancellationToken);
         }
