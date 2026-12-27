@@ -39,6 +39,11 @@ public static partial class CustomWidgetSettingsDeclaration
         "number",
         "text",
         "color",
+        "time",
+        "date",
+        "datetime",
+        "timezone",
+        "duration",
         "select",
         "multiselect",
         "json",
@@ -337,14 +342,16 @@ public static partial class CustomWidgetSettingsDeclaration
                 };
             case "number" when value.ValueKind == JsonValueKind.Null:
                 return Result.Success<object?>(null);
-            case "number":
+            case "number" or "duration":
                 return (present && value.ValueKind == JsonValueKind.Number) switch
                 {
                     true => Result.Success<object?>(value.GetDouble()),
                     false => Result.Failure<object?>(
-                        "default must be a number for a number field."
+                        $"default must be a number for a {type} field."
                     ),
                 };
+            case "time" or "date" or "datetime" or "timezone":
+                return ParseMomentDefault(type, value);
             case "select":
                 string? chosen =
                     present && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
@@ -382,6 +389,19 @@ public static partial class CustomWidgetSettingsDeclaration
                     ),
                 };
         }
+    }
+
+    private static Result<object?> ParseMomentDefault(string type, JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.String)
+            return Result.Failure<object?>($"default must be a string for a {type} field.");
+
+        string text = value.GetString()!;
+        return WidgetSettingMoment.Problem(type, text) switch
+        {
+            { } problem => Result.Failure<object?>($"default {problem}"),
+            _ => Result.Success<object?>(text),
+        };
     }
 
     private static Result<object?> ParseListDefault(JsonElement value)

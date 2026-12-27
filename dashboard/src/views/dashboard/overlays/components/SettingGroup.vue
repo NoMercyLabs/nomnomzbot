@@ -17,6 +17,7 @@ import ChevronRight from '~icons/nnz/chevron-right';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import AssetPicker from '@/components/layout/AssetPicker.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -30,7 +31,6 @@ import { numberOrNull } from '@/lib/number';
 import { overlayWords } from '../words';
 
 import { assetKindOf, type AssetKind } from './assetLink';
-import AssetPicker from './AssetPicker.vue';
 import SettingGroup from './SettingGroup.vue';
 import { plainKey } from './settingField';
 import StringListEditor from './StringListEditor.vue';

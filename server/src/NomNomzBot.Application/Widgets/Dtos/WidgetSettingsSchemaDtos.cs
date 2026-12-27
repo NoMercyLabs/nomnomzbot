@@ -33,7 +33,9 @@ public sealed record WidgetSettingsSchema(
 /// One editable setting on a widget. <see cref="Type"/> picks the control the dashboard renders:
 /// <c>bool</c> (switch), <c>number</c> (stepper/slider), <c>text</c> (field), <c>color</c> (colour control),
 /// <c>select</c> (single-choice dropdown over <see cref="Options"/>), <c>multiselect</c> (chip toggles over
-/// <see cref="Options"/>), or <c>json</c> (raw-JSON textarea for a structural map/list the schema does not flatten).
+/// <see cref="Options"/>), <c>time</c> (<c>HH:mm</c>), <c>date</c> (<c>yyyy-MM-dd</c>), <c>datetime</c> (one moment,
+/// saved as ISO 8601 text), <c>timezone</c> (an IANA id), <c>duration</c> (a length, saved as a number of seconds),
+/// <c>list</c> (texts edited row by row), <c>group</c> (an object edited key by key), or <c>json</c> (raw-JSON textarea for a structural map/list the schema does not flatten).
 /// <see cref="Default"/> is the catalogue default (so a cleared field falls back to the widget's shipped value);
 /// <see cref="Min"/>/<see cref="Max"/>/<see cref="Step"/> bound a numeric control; <see cref="Group"/> lets the form
 /// section the fields. <see cref="Picker"/> (a <c>text</c> field only) names a pipeline resource-picker kind

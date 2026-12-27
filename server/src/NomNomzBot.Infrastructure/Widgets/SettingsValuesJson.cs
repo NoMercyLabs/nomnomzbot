@@ -52,6 +52,19 @@ internal static partial class SettingsValuesJson
         Pick,
     ];
 
+    // What type: '...' may turn a plain text or number into, in the order the error names them.
+    private static readonly string[] NamedTypes =
+    [
+        "text",
+        "color",
+        "time",
+        "date",
+        "datetime",
+        "timezone",
+        Number,
+        "duration",
+    ];
+
     // The name of each field call and the field type it makes; pick is a text with a picker.
     private static readonly Dictionary<string, string> FieldTypes = new(StringComparer.Ordinal)
     {
@@ -59,6 +72,11 @@ internal static partial class SettingsValuesJson
         ["number"] = "number",
         ["text"] = "text",
         ["color"] = "color",
+        ["time"] = "time",
+        ["date"] = "date",
+        ["dateTime"] = "datetime",
+        ["timeZone"] = "timezone",
+        ["duration"] = "duration",
         ["list"] = "list",
         ["group"] = "group",
         ["select"] = "select",
@@ -167,8 +185,11 @@ internal static partial class SettingsValuesJson
             type = type == "list" ? "multiselect" : "select";
         else if (named is not null)
         {
-            if (named is not StringLiteral { Value: "text" or "color" or Number } chosen)
-                return new(named, "The type of a setting is 'text', 'color' or 'number'.");
+            if (named is not StringLiteral chosen || !NamedTypes.Contains(chosen.Value))
+                return new(
+                    named,
+                    $"The type of a setting is one of: {string.Join(", ", NamedTypes)}."
+                );
             type = chosen.Value;
         }
 

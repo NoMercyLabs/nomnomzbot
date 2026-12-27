@@ -38,10 +38,13 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { ensureWords } from '@/i18n';
 import { errorText } from '@/lib/errors';
-
-import { overlayWords } from '../words';
-
-import { assetTitle, freeAssetName, withoutVersion, type AssetKind } from './assetLink';
+import {
+  assetTitle,
+  freeAssetName,
+  withoutVersion,
+  type AssetKind,
+} from '@/views/dashboard/overlays/components/assetLink';
+import { overlayWords } from '@/views/dashboard/overlays/words';
 
 void ensureWords(overlayWords);
 

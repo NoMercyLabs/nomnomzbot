@@ -88,16 +88,16 @@ const settings = NomNomz.defineSettings({
     max: 2000,
     step: 1,
   }),
-  target: field.text('', {
-    label: 'Target time',
-    help: 'ISO date-time to count down to; blank uses the duration.',
+  target: field.dateTime('', {
+    label: 'Count down to',
+    help: 'The date and time it counts down to, on the clock of this device. Leave it empty to use the duration.',
     section: 'Content',
   }),
-  durationMs: field.number(0, {
-    label: 'Duration (ms)',
+  durationSeconds: field.duration(0, {
+    label: 'Duration',
+    help: 'How long it counts, in minutes and seconds. It starts again each time the source loads.',
     section: 'Content',
     min: 0,
-    step: 1000,
   }),
   label: field.text('Starting soon', {
     label: 'Label',
@@ -139,8 +139,8 @@ function endTime(): number {
   if (settings.target)
     return Date.parse(settings.target) || 0;
 
-  return settings.durationMs > 0
-    ? Date.now() + settings.durationMs
+  return settings.durationSeconds > 0
+    ? Date.now() + settings.durationSeconds * 1000
     : 0;
 }
 
@@ -156,7 +156,7 @@ function start(): void {
 }
 
 // Only a new target or length starts the countdown again, not a new label.
-watch(() => [settings.target, settings.durationMs], start, { immediate: true });
+watch(() => [settings.target, settings.durationSeconds], start, { immediate: true });
 
 onMounted(() => {
   ticker = window.setInterval(update, TICK_MS);
