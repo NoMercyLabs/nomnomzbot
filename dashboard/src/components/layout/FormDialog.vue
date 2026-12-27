@@ -164,15 +164,11 @@ function focusFirstField(event: Event): void {
       >
         <div
           data-form-header
-          class="flex flex-none items-start justify-between gap-4 px-6 pt-6 pb-4"
+          class="grid flex-none grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1.5 px-6 pt-6 pb-4"
         >
-          <div class="grid gap-1.5">
-            <DialogTitle class="text-lg font-semibold text-balance">{{ title }}</DialogTitle>
-            <DialogDescription v-if="description" class="text-sm text-balance text-muted-foreground">
-              {{ description }}
-            </DialogDescription>
-          </div>
-          <div class="flex flex-none items-center gap-2">
+          <DialogTitle class="text-lg font-semibold text-balance">{{ title }}</DialogTitle>
+          <!-- The negative margin keeps the taller button from pushing the description down. -->
+          <div class="-my-1.5 flex flex-none items-center gap-2">
             <slot name="header-action" />
             <DialogClose as-child>
               <Button
@@ -187,6 +183,13 @@ function focusFirstField(event: Event): void {
               </Button>
             </DialogClose>
           </div>
+          <!-- Under the title and the close button, so it has the whole width of the dialog. -->
+          <DialogDescription
+            v-if="description"
+            class="col-span-2 text-sm text-pretty text-muted-foreground"
+          >
+            {{ description }}
+          </DialogDescription>
         </div>
         <div
           ref="body"

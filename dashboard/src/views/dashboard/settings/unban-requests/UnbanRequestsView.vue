@@ -77,55 +77,56 @@ function settle(request: UnbanRequest, approve: boolean): void {
       @retry="requests.refetch()"
     >
       <RowGroup>
-        <div v-for="request in requests.data.value" :key="request.id">
-          <SummaryRow
-            :data-request="request.id"
-            :title="request.userName"
-            :detail="detailOf(request)"
-          >
-            <template v-if="can('moderation:unbanrequest:resolve')" #trailing>
-              <Button
-                v-if="confirming === request.id"
-                variant="outline"
-                size="sm"
-                :data-request-confirm="request.id"
-                :disabled="resolve.isPending.value"
-                @click="settle(request, true)"
-              >
-                {{ $t("dashboard.settings.unbanRequests.confirm") }}
-              </Button>
-              <Button
-                v-else
-                variant="outline"
-                size="sm"
-                :data-request-approve="request.id"
-                :disabled="resolve.isPending.value"
-                @click="confirming = request.id"
-              >
-                {{ $t("dashboard.settings.unbanRequests.approve") }}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                :data-request-deny="request.id"
-                :disabled="resolve.isPending.value"
-                @click="settle(request, false)"
-              >
-                {{ $t("dashboard.settings.unbanRequests.deny") }}
-              </Button>
-            </template>
-          </SummaryRow>
-          <div v-if="can('moderation:unbanrequest:resolve')" class="px-3 pb-2">
-            <Input
-              v-model="reasons[request.id]"
-              class="bg-background"
-              maxlength="500"
-              :data-request-reason="request.id"
-              :placeholder="$t('dashboard.settings.unbanRequests.reason')"
-              :aria-label="$t('dashboard.settings.unbanRequests.reasonFor', { name: request.userName })"
-            />
-          </div>
-        </div>
+        <SummaryRow
+          v-for="request in requests.data.value"
+          :key="request.id"
+          stack
+          :data-request="request.id"
+          :title="request.userName"
+          :detail="detailOf(request)"
+        >
+          <template v-if="can('moderation:unbanrequest:resolve')" #trailing>
+            <div class="w-64 max-sm:w-full max-sm:pl-3">
+              <Input
+                v-model="reasons[request.id]"
+                class="bg-background"
+                maxlength="500"
+                :data-request-reason="request.id"
+                :placeholder="$t('dashboard.settings.unbanRequests.reason')"
+                :aria-label="$t('dashboard.settings.unbanRequests.reasonFor', { name: request.userName })"
+              />
+            </div>
+            <Button
+              v-if="confirming === request.id"
+              variant="outline"
+              size="sm"
+              :data-request-confirm="request.id"
+              :disabled="resolve.isPending.value"
+              @click="settle(request, true)"
+            >
+              {{ $t("dashboard.settings.unbanRequests.confirm") }}
+            </Button>
+            <Button
+              v-else
+              variant="outline"
+              size="sm"
+              :data-request-approve="request.id"
+              :disabled="resolve.isPending.value"
+              @click="confirming = request.id"
+            >
+              {{ $t("dashboard.settings.unbanRequests.approve") }}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              :data-request-deny="request.id"
+              :disabled="resolve.isPending.value"
+              @click="settle(request, false)"
+            >
+              {{ $t("dashboard.settings.unbanRequests.deny") }}
+            </Button>
+          </template>
+        </SummaryRow>
       </RowGroup>
     </PanelCard>
   </SettingsPageFrame>

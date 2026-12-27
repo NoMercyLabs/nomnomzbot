@@ -75,11 +75,14 @@ vi.mock('@/composables/useCan', () => ({
   useCan: () => ({ can: (key: string) => key !== 'moderation:unbanrequest:resolve' || access.resolve }),
 }));
 
+let queryClient: QueryClient;
+
 async function mountView(): Promise<VueWrapper> {
   i18n.global.mergeLocaleMessage('en', en);
+  queryClient = new QueryClient();
   const wrapper = mount(UnbanRequestsView, {
     global: {
-      plugins: [createPinia(), [VueQueryPlugin, { queryClient: new QueryClient() }], i18n],
+      plugins: [createPinia(), [VueQueryPlugin, { queryClient }], i18n],
       stubs: { SettingsPageFrame: { template: '<div><slot /></div>' } },
     },
   });
@@ -101,6 +104,42 @@ describe('the unban requests page', () => {
 
     expect(wrapper.findAll('[data-request]').map((row) => row.attributes('data-request'))).toEqual(['r1', 'r2']);
     expect(wrapper.text()).toContain('I am sorry');
+  });
+
+  it('puts the reason box before Approve and Deny, so Tab reaches it first', async () => {
+    const wrapper = await mountView();
+    const controls = wrapper
+      .find('[data-slot="summary-row-trailing"]')
+      .findAll('input, button')
+      .map((control) =>
+        control.element.tagName);
+
+    expect(controls).toEqual([
+      'INPUT',
+      'BUTTON',
+      'BUTTON',
+    ]);
+  });
+
+  it('keeps a typed reason with its own request when the list refreshes', async () => {
+    const wrapper = await mountView();
+    const reasonOf = (id: string): string =>
+      wrapper.find<HTMLInputElement>(`[data-request-reason="${id}"]`).element.value;
+
+    await wrapper.find('[data-request-reason="r2"]').setValue('Spam again.');
+
+    // A new request arrives above the one being answered, so its row moves down.
+    store.requests = [
+      request('r1', 'Meeper', 'I am sorry'),
+      request('r0', 'Newcomer', 'please'),
+      request('r2', 'Spammer', 'unban me'),
+    ];
+
+    await queryClient.invalidateQueries();
+    await flushPromises();
+
+    expect(reasonOf('r0')).toBe('');
+    expect(reasonOf('r2')).toBe('Spam again.');
   });
 
   it('denies at once, and the request leaves the list', async () => {
