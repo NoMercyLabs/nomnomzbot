@@ -47,6 +47,7 @@ internal static class ActionRequiredInboxHarness
             new AutoModDeleteFailedSource(db, clock),
             new SharedBanNotAppliedSource(db, clock),
             new ChatFilterActionFailureSource(db, clock),
+            new YouTubeModerationPausedSource(db, clock),
             new SecurityNoticeSource(db),
             new BotNotModeratorSource(
                 new BotModeratorStatusReader(db, new ChannelTwitchBotResolver(db)),

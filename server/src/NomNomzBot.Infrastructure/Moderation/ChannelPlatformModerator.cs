@@ -31,11 +31,15 @@ public sealed class ChannelPlatformModerator : IChannelPlatformModerator
     private readonly IChatProvider _chat;
     private readonly IReadOnlyDictionary<string, IPlatformModeratorRoster> _rosters;
 
+    private readonly ModerationRefusalNote _refusalNote;
+
     public ChannelPlatformModerator(
         IChatProvider chat,
-        IEnumerable<IPlatformModeratorRoster> rosters
+        IEnumerable<IPlatformModeratorRoster> rosters,
+        ModerationRefusalNote refusalNote
     )
     {
+        _refusalNote = refusalNote;
         _chat = chat;
         _rosters = rosters.ToDictionary(r => r.Provider, StringComparer.Ordinal);
     }
@@ -154,10 +158,11 @@ public sealed class ChannelPlatformModerator : IChannelPlatformModerator
             _ => provider,
         };
 
-    private static Result Refused(string provider, string action) =>
+    private Result Refused(string provider, string action) =>
         Result.Failure(
-            $"{DisplayName(provider)} did not apply the {action}. "
-                + "The channel may be offline, or its connection needs to be renewed.",
+            _refusalNote.Take()
+                ?? $"{DisplayName(provider)} did not apply the {action}. "
+                    + "The channel may be offline, or its connection needs to be renewed.",
             RefusedCode
         );
 

@@ -73,7 +73,8 @@ public sealed class ModerationServiceYouTubeRoutingTests
                 Substitute.For<IEventBus>(),
                 new ChannelPlatformModerator(
                     Chat,
-                    [new YouTubeModeratorRoster(Sessions, Tokens, Client)]
+                    [new YouTubeModeratorRoster(Sessions, Tokens, Client)],
+                    new()
                 ),
                 Substitute.For<ILowTrustStatusService>()
             );
