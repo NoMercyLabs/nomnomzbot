@@ -44,8 +44,8 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
     private readonly TimeProvider _clock;
     private readonly HttpClient _http;
     private readonly ILogger<KickAccessTokenProvider> _logger;
-    private readonly Identity.IConnectionRefreshGate _refreshGate;
-    private readonly Identity.IProviderTokenRejections _rejections;
+    private readonly IConnectionRefreshGate _refreshGate;
+    private readonly IProviderTokenRejections _rejections;
 
     public KickAccessTokenProvider(
         IApplicationDbContext db,
@@ -54,8 +54,8 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
         TimeProvider clock,
         IHttpClientFactory httpClientFactory,
         ILogger<KickAccessTokenProvider> logger,
-        Identity.IConnectionRefreshGate refreshGate,
-        Identity.IProviderTokenRejections rejections
+        IConnectionRefreshGate refreshGate,
+        IProviderTokenRejections rejections
     )
     {
         _rejections = rejections;
@@ -177,7 +177,7 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
 
     /// <summary>
     /// Retry-storm guard for the routine "is my token still good" refresh check
-    /// (<see cref="Identity.RefreshBackoffPolicy"/>). A deliberate re-auth does not go through this routine
+    /// (<see cref="RefreshBackoffPolicy"/>). A deliberate re-auth does not go through this routine
     /// path at all — it calls <see cref="IIntegrationTokenVault.StoreTokensAsync"/> directly.
     /// </summary>
     private async Task<bool> ShouldAttemptRefreshAsync(Guid connectionId, CancellationToken ct)
@@ -192,7 +192,7 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
             ))
             .FirstOrDefaultAsync(ct);
         return connection is not null
-            && Identity.RefreshBackoffPolicy.AllowsAttempt(
+            && RefreshBackoffPolicy.AllowsAttempt(
                 connection.Status,
                 connection.ConsecutiveFailureCount,
                 connection.LastErrorAt,
@@ -248,7 +248,7 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
             HttpResponseMessage response = await _http.PostAsync(TokenEndpoint, form, ct);
             if (!response.IsSuccessStatusCode)
             {
-                await Identity.OAuthRefreshRejection.RecordAsync(
+                await OAuthRefreshRejection.RecordAsync(
                     _vault,
                     connectionId,
                     response,
