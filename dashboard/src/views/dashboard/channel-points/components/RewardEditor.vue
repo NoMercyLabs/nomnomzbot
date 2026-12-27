@@ -159,7 +159,7 @@ async function duplicate(): Promise<void> {
         variant="outline"
         size="sm"
         data-reward-duplicate
-        :disabled="create.isPending.value"
+        :loading="create.isPending.value"
         @click="duplicate"
       >
         <Copy aria-hidden="true" />

@@ -69,7 +69,7 @@ function clearToken(): void {
       <Button
         variant="outline"
         class="self-start"
-        :disabled="remove.isPending.value"
+        :loading="remove.isPending.value"
         data-test="web-remove"
         @click="remove.mutate()"
       >
@@ -99,7 +99,8 @@ function clearToken(): void {
         type="submit"
         variant="outline"
         class="self-start"
-        :disabled="save.isPending.value || token.trim() === ''"
+        :loading="save.isPending.value"
+        :disabled-reason="token.trim() === '' ? $t('common.off.fillIn') : undefined"
         data-test="web-save"
       >
         {{ $t('dashboard.chat.identity.web.save') }}

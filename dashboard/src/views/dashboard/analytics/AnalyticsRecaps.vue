@@ -33,7 +33,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
@@ -304,11 +303,11 @@ async function save(): Promise<void> {
             <Button variant="outline">{{ t(`${page}.close`) }}</Button>
           </DialogClose>
           <Button v-if="recapWidget"
-                  :disabled="saving || !preview?.ready"
+                  :loading="saving"
+                  :disabled-reason="preview?.ready ? undefined : $t('common.off.waitForData')"
                   data-recap-save
                   @click="save"
           >
-            <Spinner v-if="saving" data-icon />
             {{ t(`${page}.save`) }}
           </Button>
         </DialogFooter>

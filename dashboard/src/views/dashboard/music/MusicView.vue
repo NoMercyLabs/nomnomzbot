@@ -95,6 +95,16 @@ const configQuery = useMusicConfig(channelId);
 const saveConfig = useSaveMusicConfig(channelId);
 const playbackOn = computed(() => configQuery.data.value?.isEnabled);
 
+const playerBusy = computed<'pause' | 'resume' | 'skip' | undefined>(() => {
+  if (pause.isPending.value) return 'pause';
+
+  if (resume.isPending.value) return 'resume';
+
+  return skip.isPending.value
+    ? 'skip'
+    : undefined;
+});
+
 function setPlayback(on: boolean): void {
   saveConfig.mutate({ isEnabled: on });
 }
@@ -307,8 +317,7 @@ const span = layout.span;
               data-player-button-add
               variant="outline"
               size="sm"
-              :disabled="buttonsFull"
-              :title="buttonsFull ? $t('dashboard.music.now.buttons.full', { max: MAX_PLAYER_BUTTONS }) : undefined"
+              :disabled-reason="buttonsFull ? $t('dashboard.music.now.buttons.full', { max: MAX_PLAYER_BUTTONS }) : undefined"
               @click="addingButton = true"
             >
               <Plus class="size-5" aria-hidden="true" />
@@ -329,6 +338,7 @@ const span = layout.span;
             v-if="nowPlaying"
             :track="nowPlaying"
             :observed-at="queueQuery.dataUpdatedAt.value"
+            :busy="playerBusy"
             @pause="pause.mutate()"
             @resume="resume.mutate()"
             @skip="skip.mutate()"
@@ -381,7 +391,7 @@ const span = layout.span;
               v-if="canModerateQueue && requestsOpen !== undefined"
               variant="outline"
               size="sm"
-              :disabled="setRequests.isPending.value"
+              :loading="setRequests.isPending.value"
               data-toggle-requests
               @click="setRequests.mutate({ open: !requestsOpen })"
             >

@@ -39,7 +39,7 @@ function choose(deviceId: string): void {
 <template>
   <DropdownMenu v-if="hasChoice">
     <DropdownMenuTrigger as-child>
-      <Button variant="outline" size="sm" :disabled="transfer.isPending.value" data-device-picker>
+      <Button variant="outline" size="sm" :loading="transfer.isPending.value" data-device-picker>
         {{ active?.name ?? $t('dashboard.music.queue.chooseDevice') }}
         <ChevronDown class="size-4" aria-hidden="true" />
       </Button>

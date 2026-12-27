@@ -181,6 +181,13 @@ function toggleAll(on: boolean | 'indeterminate'): void {
     : [];
 }
 
+// The row whose own answer is on its way shows that it is busy.
+function isCompleting(id: string): boolean {
+  const sent = decision.variables.value;
+
+  return decision.isPending.value && sent?.action === 'fulfill' && sent.ids.includes(id);
+}
+
 function decide(ids: string[], action: RedemptionAction): void {
   // Not onError: a call-site onError takes the failure over, and the save's toast stays away.
   decision.mutate(
@@ -363,6 +370,8 @@ function rejectOpen(open: boolean): void {
                     size="icon"
                     :aria-label="$t('dashboard.channelPoints.redemptions.completeRow', { title: row.rewardTitle, name: row.userDisplayName })"
                     data-redemption-complete
+                    :loading="isCompleting(row.redemptionId)"
+                    :disabled="decision.isPending.value"
                     @click="decide([row.redemptionId], 'fulfill')"
                   >
                     <Check class="size-5" aria-hidden="true" />
@@ -384,7 +393,7 @@ function rejectOpen(open: boolean): void {
           variant="outline"
           size="sm"
           data-redemption-bulk-reject
-          :disabled="bulkIds.length === 0"
+          :disabled-reason="bulkIds.length === 0 ? $t('common.off.selectRows') : undefined"
           @click="rejecting = bulkIds"
         >
           <Cross aria-hidden="true" />
@@ -394,7 +403,8 @@ function rejectOpen(open: boolean): void {
           v-if="canComplete"
           size="sm"
           data-redemption-bulk-complete
-          :disabled="bulkIds.length === 0"
+          :loading="decision.isPending.value"
+          :disabled-reason="bulkIds.length === 0 ? $t('common.off.selectRows') : undefined"
           @click="completing = bulkIds"
         >
           <CheckDouble aria-hidden="true" />

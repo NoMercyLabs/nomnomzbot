@@ -92,7 +92,7 @@ async function run(call: () => Promise<void>): Promise<void> {
         variant="outline"
         size="sm"
         data-lockdown-end
-        :disabled="end.isPending.value"
+        :loading="end.isPending.value"
         @click="run(() => end.mutateAsync(platform))"
       >
         {{ $t('dashboard.chat.modTools.lockdown.end') }}
@@ -101,7 +101,7 @@ async function run(call: () => Promise<void>): Promise<void> {
         variant="ghost"
         size="sm"
         data-lockdown-extend
-        :disabled="extend.isPending.value"
+        :loading="extend.isPending.value"
         @click="run(() => extend.mutateAsync(platform))"
       >
         {{ $t('dashboard.chat.modTools.lockdown.extend') }}
@@ -113,7 +113,7 @@ async function run(call: () => Promise<void>): Promise<void> {
       size="sm"
       class="justify-self-start"
       data-lockdown-start
-      :disabled="start.isPending.value"
+      :loading="start.isPending.value"
       @click="run(() => start.mutateAsync(platform))"
     >
       {{ $t('dashboard.chat.modTools.lockdown.start') }}

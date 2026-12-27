@@ -34,6 +34,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import TwitchRegrantDialog from '@/components/layout/TwitchRegrantDialog.vue';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
+import { Spinner } from '@/components/ui/spinner';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState, type PanelState } from '@/composables/usePanelState';
 
@@ -121,6 +122,12 @@ const hexText = computed<string>({
   },
 });
 
+function isBeingWorn(setId: string, version: string): boolean {
+  const sent = selectBadge.variables.value;
+
+  return selectBadge.isPending.value && sent?.setId === setId && sent.version === version;
+}
+
 function asHex(value: string): string {
   return value.startsWith('#')
     ? value
@@ -190,6 +197,7 @@ function applyHex(): void {
           :current="identity.color"
           :label="$t('dashboard.chat.identity.color')"
           :disabled="!identity.canManageColor || setColor.isPending.value"
+          :busy="setColor.isPending.value ? setColor.variables.value : undefined"
           @pick="setColor.mutate($event)"
         />
 
@@ -204,7 +212,9 @@ function applyHex(): void {
           />
           <Button
             type="submit"
-            :disabled="!identity.canManageColor || setColor.isPending.value || !hexChanged"
+            :loading="setColor.isPending.value && setColor.variables.value?.startsWith('#') === true"
+            :disabled="!identity.canManageColor || setColor.isPending.value"
+            :disabled-reason="identity.canManageColor && !hexChanged ? $t('common.off.noChanges') : undefined"
             data-test="apply-hex"
           >
             {{ $t('dashboard.chat.identity.applyHex') }}
@@ -249,7 +259,8 @@ function applyHex(): void {
             :data-test="`wear-${badge.setId}`"
             @click="selectBadge.mutate({ setId: badge.setId, version: badge.version })"
           >
-            <img :src="badge.imageUrl" :alt="''" class="size-5" />
+            <Spinner v-if="isBeingWorn(badge.setId, badge.version)" class="size-5" />
+            <img v-else :src="badge.imageUrl" :alt="''" class="size-5" />
             {{ badge.title }}
           </button>
         </div>

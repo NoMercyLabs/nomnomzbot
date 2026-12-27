@@ -124,7 +124,10 @@ const iconOf = (button: PlayerButton): string =>
 
 const queries = useQueryClient();
 
+const pressedId = ref<PlayerButton['id'] | null>(null);
+
 function press(button: PlayerButton): void {
+  pressedId.value = button.id;
   run.mutate(
     {
       actionType: button.actionType,
@@ -195,6 +198,7 @@ useSortable(strip, buttons, {
         live(button)?.pressed === true && 'text-primary',
       ]"
       :title="titleOf(button)"
+      :loading="run.isPending.value && pressedId === button.id"
       :disabled="run.isPending.value"
       @click="press(button)"
       @contextmenu="edit($event, index)"

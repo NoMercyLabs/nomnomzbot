@@ -794,7 +794,7 @@ async function confirmBan(): Promise<void> {
                 data-search-more
                 variant="outline"
                 size="sm"
-                :disabled="found.isFetchingNextPage.value"
+                :loading="found.isFetchingNextPage.value"
                 @click="found.fetchNextPage()"
               >
                 {{ $t('dashboard.chat.search.more') }}

@@ -52,7 +52,6 @@ import type { CommandArgument } from '@/api/viewer';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
-import { Spinner } from '@/components/ui/spinner';
 import { useBackLayer } from '@/composables/useBackCloses';
 import { useTouchScreen } from '@/composables/useLayout';
 import { keyCaps, useShortcut } from '@/composables/useShortcut';
@@ -669,11 +668,11 @@ async function submit(): Promise<boolean> {
             type="submit"
             size="icon"
             class="button-icon-only rounded-full! [--button-height:--spacing(11)]!"
+            :loading="running"
             :disabled="!canSend"
             :aria-label="$t('dashboard.chat.composer.send')"
           >
-            <Spinner v-if="running" data-icon />
-            <PaperPlaneSend v-else data-icon class="size-5" aria-hidden="true" />
+            <PaperPlaneSend data-icon class="size-5" aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -685,8 +684,7 @@ async function submit(): Promise<boolean> {
       >
         {{ $t('dashboard.chat.composer.count', { count: outgoing.length, max: chatMessageMaxLength }) }}
       </span>
-      <Button v-if="!touch" type="submit" :disabled="!canSend">
-        <Spinner v-if="running" />
+      <Button v-if="!touch" type="submit" :loading="running" :disabled="!canSend">
         {{ $t('dashboard.chat.composer.send') }}
       </Button>
     </div>

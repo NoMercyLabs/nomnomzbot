@@ -17,7 +17,6 @@ import ActionRow from '@/components/layout/ActionRow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import ChatIdentityPreview from '@/views/dashboard/chat/components/ChatIdentityPreview.vue';
 import WizardActions from '@/views/site/components/WizardActions.vue';
 
@@ -72,8 +71,7 @@ const lines = ['command', 'timer', 'alert'] as const;
           </Button>
         </template>
         <template v-if="setup.ownAccountCanChat" #next>
-          <Button data-action="guide-confirm-name" :disabled="pending" @click="$emit('confirm')">
-            <Spinner v-if="pending" aria-hidden="true" />
+          <Button data-action="guide-confirm-name" :loading="pending" @click="$emit('confirm')">
             {{ $t('dashboard.botGuide.name.confirm') }}
           </Button>
         </template>

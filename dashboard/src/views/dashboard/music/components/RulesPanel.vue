@@ -31,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useOffReason } from '@/composables/useOffReason';
 import { usePanelState } from '@/composables/usePanelState';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
 
@@ -51,6 +52,7 @@ const configQuery = useMusicConfig(channelId);
 const save = useSaveMusicConfig(channelId);
 const defaultsQuery = useMusicDefaults(channelId);
 const { t } = useI18n();
+const { saveOff } = useOffReason();
 const resetOpen = ref(false);
 
 const state = usePanelState(configQuery, (config: MusicConfig | null): boolean =>
@@ -205,20 +207,26 @@ function resetRules(): void {
         v-if="resetEffects.length > 0"
         variant="outline"
         size="sm"
-        :disabled="save.isPending.value"
+        :loading="save.isPending.value"
         @click="resetOpen = true"
       >
         <RotateLeft aria-hidden="true" />
         {{ $t("dashboard.music.rules.reset.button") }}
       </Button>
       <span class="mr-auto" />
-      <Button variant="outline" size="sm" :disabled="!dirty" @click="discard">{{
+      <Button
+        variant="outline"
+        size="sm"
+        :disabled-reason="dirty || !valid ? undefined : $t('common.off.nothingToUndo')"
+        @click="discard"
+      >{{
         $t("dashboard.music.rules.discard")
       }}</Button>
       <Button
         size="sm"
         :variant="dirty ? 'default' : 'outline'"
-        :disabled="!dirty"
+        :loading="save.isPending.value"
+        :disabled-reason="saveOff({ dirty: dirty || !valid, invalid: !valid })"
         @click="saveRules"
       >{{
         $t("dashboard.music.rules.save")

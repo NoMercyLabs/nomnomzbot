@@ -207,6 +207,7 @@ const rows = computed<Row[]>(() =>
                 variant="ghost"
                 size="icon"
                 :aria-label="t('dashboard.home.activity.replay')"
+                :loading="replay.isPending.value && replay.variables.value === row.id"
                 :disabled="replay.isPending.value"
                 @click="askReplay(row)"
               >

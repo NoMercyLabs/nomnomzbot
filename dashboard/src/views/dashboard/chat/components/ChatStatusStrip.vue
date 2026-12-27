@@ -125,7 +125,7 @@ function spoken(item: StatusItem): string {
         variant="outline"
         size="sm"
         class="flex-none"
-        :disabled="status.running.value"
+        :loading="status.running.value"
         @click="status.run(top.action)"
       >
         <span class="@md:hidden">{{ $t(actionWords[top.action].short) }}</span>

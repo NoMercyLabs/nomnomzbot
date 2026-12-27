@@ -187,6 +187,7 @@ function connectsHere(provider: string): boolean {
                 :aria-label="
                   t('dashboard.home.connections.connectLabel', { platform: platformName(provider) })
                 "
+                :loading="connect.isPending.value && connect.variables.value?.provider === provider"
                 :disabled="connect.isPending.value"
                 @click="open(provider)"
               >

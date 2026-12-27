@@ -222,7 +222,8 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
               data-snooze-ad
               variant="outline"
               size="sm"
-              :disabled="snoozesLeft <= 0 || snooze.isPending.value"
+              :loading="snooze.isPending.value"
+              :disabled-reason="snoozesLeft <= 0 ? $t('common.off.noSnoozes') : undefined"
               @click="snooze.mutate()"
             >
               {{ t('dashboard.home.quick.snooze', { minutes: 5 }) }}

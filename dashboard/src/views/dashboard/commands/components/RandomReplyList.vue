@@ -56,7 +56,7 @@ function remove(index: number): void {
         variant="ghost"
         size="icon-sm"
         class="mt-7"
-        :disabled="replies.length === 1"
+        :disabled-reason="replies.length === 1 ? $t('common.off.keepOne') : undefined"
         :aria-label="$t('dashboard.commands.editor.removeReply', { number: index + 1 })"
         @click="remove(index)"
       >

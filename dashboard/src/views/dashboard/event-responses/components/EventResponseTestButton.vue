@@ -85,7 +85,7 @@ function sendLive(): void {
       v-if="compact"
       data-event-test
       :label="$t('dashboard.eventResponses.test.button')"
-      :disabled="test.isPending.value"
+      :loading="test.isPending.value"
       @click="run"
     >
       <Play class="size-5" aria-hidden="true" />
@@ -96,7 +96,7 @@ function sendLive(): void {
       type="button"
       variant="outline"
       size="sm"
-      :disabled="test.isPending.value"
+      :loading="test.isPending.value"
       @click="run"
     >
       {{ $t('dashboard.eventResponses.test.button') }}
@@ -137,7 +137,7 @@ function sendLive(): void {
           <Button
             data-event-test-live
             type="button"
-            :disabled="sendTest.isPending.value"
+            :loading="sendTest.isPending.value"
             @click="askingLive = true"
           >
             {{ $t('dashboard.eventResponses.test.live.button') }}

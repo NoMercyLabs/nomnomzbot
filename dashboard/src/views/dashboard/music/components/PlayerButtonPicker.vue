@@ -63,6 +63,14 @@ const descriptor = computed(() =>
   catalog.data.value?.actions.find((action) =>
     action.type === draft.value?.actionType));
 
+const primaryOff = computed<string | undefined>(() => {
+  if (catalog.isPending.value) return t('common.off.waitForData');
+
+  return draft.value === null
+    ? t('common.off.pick')
+    : undefined;
+});
+
 watch(open, (isOpen: boolean) => {
   if (!isOpen) return;
 
@@ -141,7 +149,7 @@ async function remove(): Promise<void> {
     :description="adding ? $t(`${page}.picker.description`) : undefined"
     :action="$t(adding ? `${page}.picker.add` : `${page}.picker.save`)"
     :pending="save.isPending.value"
-    :disabled="draft === null || catalog.isPending.value"
+    :disabled-reason="primaryOff"
     :error="error"
     @submit="submit"
   >
@@ -181,6 +189,7 @@ async function remove(): Promise<void> {
         type="button"
         variant="destructive"
         data-button-remove
+        :loading="save.isPending.value && (save.variables.value?.length ?? 0) < buttons.length"
         :disabled="save.isPending.value"
         @click="remove"
       >

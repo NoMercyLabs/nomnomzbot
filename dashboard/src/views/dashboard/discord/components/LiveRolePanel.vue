@@ -175,6 +175,7 @@ function removeRule(): void {
         v-if="stored !== null && !applied"
         type="button"
         variant="ghost"
+        :loading="remove.isPending.value"
         :disabled="busy"
         data-remove-live-role
         @click="removeRule"
@@ -183,8 +184,9 @@ function removeRule(): void {
       </Button>
       <Button
         type="submit"
-        :loading="busy"
-        :disabled-reason="canSave ? undefined : $t('common.off.pick')"
+        :loading="save.isPending.value"
+        :disabled="!canSave"
+        :disabled-reason="draft.roleId === '' ? $t('common.off.pick') : undefined"
         data-save-live-role
       >
         {{ t('dashboard.discord.editor.save') }}

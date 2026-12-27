@@ -21,7 +21,6 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Spinner } from '@/components/ui/spinner';
 import ChatIdentityPreview from '@/views/dashboard/chat/components/ChatIdentityPreview.vue';
 import WizardActions from '@/views/site/components/WizardActions.vue';
 
@@ -187,10 +186,11 @@ function choose(value: AcceptableValue): void {
         <template #next>
           <Button
             data-action="guide-next"
-            :disabled="selected === undefined || blocked || pending"
+            :loading="pending"
+            :disabled="blocked"
+            :disabled-reason="selected === undefined ? $t('common.off.pick') : undefined"
             @click="$emit('next')"
           >
-            <Spinner v-if="pending" aria-hidden="true" />
             {{ $t('dashboard.botGuide.next') }}
           </Button>
         </template>

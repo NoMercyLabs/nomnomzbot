@@ -24,7 +24,6 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useKickConnect } from '@/composables/useKickConnect';
 import BotLoginPanel from '@/views/dashboard/settings/white-label-bot/components/BotLoginPanel.vue';
 import WizardActions from '@/views/site/components/WizardActions.vue';
@@ -108,7 +107,7 @@ function onConnected(): void {
           <Button
             variant="outline"
             data-action="guide-other-account"
-            :disabled="kick.pending.value"
+            :loading="kick.pending.value"
             @click="signIn"
           >
             {{ $t('dashboard.botGuide.connect.other') }}
@@ -158,10 +157,9 @@ function onConnected(): void {
           <Button
             v-else
             data-action="guide-sign-in-bot"
-            :disabled="kick.pending.value"
+            :loading="kick.pending.value"
             @click="signIn"
           >
-            <Spinner v-if="kick.pending.value" aria-hidden="true" />
             {{ $t('dashboard.botGuide.connect.action') }}
           </Button>
         </template>

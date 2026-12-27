@@ -171,7 +171,8 @@ function commitVolume(value: number[]): void {
       >
         <Button
           data-action="toggle-play"
-          :disabled="busy || !canPlay"
+          :loading="busy"
+          :disabled="!canPlay"
           @click="togglePlay"
         >
           <Pause v-if="playing" aria-hidden="true" />

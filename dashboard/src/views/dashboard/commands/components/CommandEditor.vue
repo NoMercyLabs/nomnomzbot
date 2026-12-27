@@ -521,7 +521,7 @@ function remove(): void {
                   variant="outline"
                   size="sm"
                   data-command-duplicate
-                  :disabled="create.isPending.value"
+                  :loading="create.isPending.value"
                   @click="duplicate"
           >
             <Copy aria-hidden="true" />
@@ -537,7 +537,7 @@ function remove(): void {
             type="button"
             variant="outline"
             size="sm"
-            :disabled="resetToPreset.isPending.value"
+            :loading="resetToPreset.isPending.value"
             @click="resetOpen = true"
           >
             <RotateLeft aria-hidden="true" />

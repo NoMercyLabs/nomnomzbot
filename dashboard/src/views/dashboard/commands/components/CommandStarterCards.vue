@@ -112,6 +112,7 @@ function setAsked(open: boolean): void {
           variant="outline"
           data-starter-card
           :data-starter-name="name"
+          :loading="create.isPending.value && create.variables.value?.name === name"
           :disabled="create.isPending.value"
           class="h-auto! min-w-0 flex-1 flex-col items-start gap-1! whitespace-normal px-3! py-2 text-left"
           @click="choose(name)"

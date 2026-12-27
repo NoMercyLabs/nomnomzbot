@@ -63,6 +63,7 @@ function stateText(timer: Timer): string {
                 <Button
                   :variant="timer.isEnabled ? 'outline' : 'ghost'"
                   size="sm"
+                  :loading="toggle.isPending.value && toggle.variables.value === timer.id"
                   :disabled="toggle.isPending.value"
                   @click="toggle.mutate(timer.id)"
                 >

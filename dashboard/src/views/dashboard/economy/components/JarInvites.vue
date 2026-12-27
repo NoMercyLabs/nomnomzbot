@@ -67,6 +67,7 @@ const accept = useAcceptJarInvite(channelId);
           data-jar-invite-accept
           variant="outline"
           size="sm"
+          :loading="accept.isPending.value && accept.variables.value === invite.membershipId"
           :disabled="accept.isPending.value"
           :aria-label="$t('dashboard.economy.jars.invites.acceptNamed', { name: invite.jarName })"
           @click="accept.mutate(invite.membershipId)"

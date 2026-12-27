@@ -76,7 +76,7 @@ function confirmRemove(): void {
         </SelectItem>
       </SelectContent>
     </Select>
-    <Button variant="destructive" :disabled="chosen === undefined" @click="confirmOpen = true">
+    <Button variant="destructive" :disabled-reason="chosen === undefined ? $t('common.off.pick') : undefined" @click="confirmOpen = true">
       {{ $t("dashboard.music.queue.removeAll") }}
     </Button>
   </div>

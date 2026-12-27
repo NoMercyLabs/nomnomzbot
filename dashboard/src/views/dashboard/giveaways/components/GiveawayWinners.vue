@@ -125,6 +125,7 @@ function confirmRedraw(): void {
             data-winner-reveal
             :aria-label="$t('dashboard.giveaways.reveal')"
             :title="$t('dashboard.giveaways.reveal')"
+            :loading="reveal.isPending.value && reveal.variables.value === winner.id"
             :disabled="reveal.isPending.value"
             @click="showCode(winner.id)"
           >
@@ -139,6 +140,7 @@ function confirmRedraw(): void {
             data-winner-redraw
             :aria-label="$t('dashboard.giveaways.redraw')"
             :title="$t('dashboard.giveaways.redraw')"
+            :loading="redraw.isPending.value && redraw.variables.value === winner.id"
             :disabled="redraw.isPending.value"
             @click="replacing = winner"
           >

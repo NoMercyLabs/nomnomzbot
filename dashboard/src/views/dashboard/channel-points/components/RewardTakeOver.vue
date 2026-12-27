@@ -52,7 +52,7 @@ function start(): void {
       type="button"
       size="sm"
       data-reward-take-over-button
-      :disabled="takeOver.isPending.value"
+      :loading="takeOver.isPending.value"
       @click="start"
     >
       {{ $t(reward.isMigrationPending

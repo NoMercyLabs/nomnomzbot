@@ -14,12 +14,15 @@
 import Check from '~icons/nnz/check';
 
 import type { ChatIdentity } from '@/api/chatIdentity';
+import { Spinner } from '@/components/ui/spinner';
 
 const props = defineProps<{
   colors: ChatIdentity['namedColors'];
   current: string | null | undefined;
   disabled: boolean;
   label: string;
+  /** The name of the swatch whose pick is on its way. */
+  busy?: string;
 }>();
 
 const emit = defineEmits<{ pick: [name: string] }>();
@@ -54,8 +57,9 @@ function spoken(name: string): string {
       :data-test="`swatch-${named.name}`"
       @click="emit('pick', named.name)"
     >
+      <Spinner v-if="busy === named.name" class="size-6 rounded-full bg-background p-1 text-foreground" />
       <Check
-        v-if="isCurrent(named.hex)"
+        v-else-if="isCurrent(named.hex)"
         data-chosen-mark
         class="size-6 rounded-full bg-background p-1 text-foreground"
         aria-hidden="true"

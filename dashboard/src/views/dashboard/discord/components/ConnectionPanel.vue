@@ -142,7 +142,7 @@ const label = computed<string>(() => {
         <Button
           variant="outline"
           data-check-again
-          :disabled="refreshPresence.isPending.value"
+          :loading="refreshPresence.isPending.value"
           @click="refreshPresence.mutate()"
         >
           {{ t('dashboard.discord.connection.checkAgain') }}

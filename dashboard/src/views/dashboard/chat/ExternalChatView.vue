@@ -170,7 +170,7 @@ useBackLayer(computed(() => replyTo.value !== null), () => {
             :placeholder="$t('dashboard.chat.external.placeholder', { name: login })"
             :aria-label="$t('dashboard.chat.external.placeholder', { name: login })"
           />
-          <Button type="submit" :disabled="!canSend">
+          <Button type="submit" :loading="sending" :disabled="!canSend">
             {{ $t('dashboard.chat.external.send') }}
           </Button>
         </form>

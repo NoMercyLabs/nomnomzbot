@@ -71,7 +71,7 @@ const detail = computed(() => {
       variant="outline"
       size="sm"
       class="flex-none"
-      :disabled="turningOff"
+      :loading="turningOff"
       @click="$emit('turnOff')"
     >
       {{ $t('dashboard.chat.alarm.turnOff') }}

@@ -139,7 +139,14 @@
       "nothingToUndo": "Change something first, then you can undo it.",
       "nothingToRedo": "Undo something first, then you can redo it.",
       "addStep": "Add a step first.",
-      "typeToConfirm": "Type {words} in the field first."
+      "typeToConfirm": "Type {words} in the field first.",
+      "fillIn": "Fill in the empty field first.",
+      "selectRows": "Select at least one row first.",
+      "saveFirst": "Save or discard your changes first.",
+      "player": "The music player does not allow this now. Start a song first.",
+      "noSnoozes": "You have no snoozes left. Wait until Twitch gives you a new one.",
+      "gameRunning": "A game is running. Wait until it ends.",
+      "keepOne": "One answer must stay. Add another one first."
     },
     "missingSources": {
       "titleOne": "One thing is missing",

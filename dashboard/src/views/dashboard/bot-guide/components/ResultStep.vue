@@ -21,7 +21,6 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { errorText } from '@/lib/errors';
 import ChatIdentityPreview from '@/views/dashboard/chat/components/ChatIdentityPreview.vue';
 import WizardActions from '@/views/site/components/WizardActions.vue';
@@ -147,10 +146,9 @@ function sayHi(): void {
           <Button
             variant="outline"
             data-action="guide-say-hi"
-            :disabled="hello.isPending.value"
+            :loading="hello.isPending.value"
             @click="sayHi"
           >
-            <Spinner v-if="hello.isPending.value" aria-hidden="true" />
             {{ $t('dashboard.botGuide.result.hello.action') }}
           </Button>
         </ActionRow>

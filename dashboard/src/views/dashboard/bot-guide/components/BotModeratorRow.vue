@@ -25,7 +25,6 @@ import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
@@ -124,10 +123,9 @@ function give(): void {
         v-else-if="can('moderation:moderator:write')"
         data-action="guide-make-moderator"
         :variant="lead ? 'default' : 'outline'"
-        :disabled="change.isPending.value"
+        :loading="change.isPending.value"
         @click="give"
       >
-        <Spinner v-if="change.isPending.value" aria-hidden="true" />
         {{ $t('dashboard.botGuide.moderator.action') }}
       </Button>
     </ActionRow>

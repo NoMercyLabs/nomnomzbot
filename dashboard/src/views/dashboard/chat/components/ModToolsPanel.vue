@@ -388,6 +388,7 @@ async function confirm(): Promise<void> {
           variant="destructive"
           size="sm"
           class="justify-self-start"
+          :loading="ban.isPending.value"
           :disabled="banDisabled"
           @click="openBanConfirm"
         >

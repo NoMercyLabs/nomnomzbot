@@ -215,6 +215,7 @@ async function postRoleButton(): Promise<void> {
         </Button>
         <Button type="button"
                 variant="destructive"
+                :loading="remove.isPending.value"
                 :disabled="busy"
                 data-remove-role-yes
                 @click="removeRole"
@@ -237,8 +238,9 @@ async function postRoleButton(): Promise<void> {
       </Button>
       <Button
         type="submit"
-        :loading="busy"
-        :disabled-reason="canSave ? undefined : $t('common.off.pick')"
+        :loading="create.isPending.value || save.isPending.value"
+        :disabled="!canSave"
+        :disabled-reason="discordRoleId === '' ? $t('common.off.pick') : undefined"
         data-save-role
       >
         {{ t('dashboard.discord.editor.save') }}

@@ -89,6 +89,13 @@ const durationOk = computed(
 const valid = computed(
   () => title.value.trim() !== '' && enoughOutcomes.value && durationOk.value,
 );
+const startOff = computed<string | undefined>(() => {
+  if (valid.value) return undefined;
+
+  return title.value.trim() !== '' && enoughOutcomes.value
+    ? t('common.off.fixFields')
+    : t('common.off.fillIn');
+});
 
 const isLocked = computed(() => props.prediction?.status.toUpperCase() === 'LOCKED');
 const winningOutcome = computed(() =>
@@ -303,18 +310,20 @@ watchEffect(() => {
         </Button>
         <Button
           v-if="prediction === null && can('live-ops:predictions:write')"
-          :disabled="!valid || start.isPending.value"
+          :loading="start.isPending.value"
+          :disabled-reason="startOff"
           @click="submit"
         >
           {{ t('dashboard.home.quick.predictionStartGo') }}
         </Button>
         <template v-else-if="prediction !== null && can('live-ops:predictions:write')">
-          <Button variant="destructive" :disabled="cancel.isPending.value" @click="confirmOpen = true">
+          <Button variant="destructive" :loading="cancel.isPending.value" @click="confirmOpen = true">
             {{ t('dashboard.home.quick.predictionCancel') }}
           </Button>
           <Button
             v-if="isLocked"
-            :disabled="!winnerPicked || resolve.isPending.value"
+            :loading="resolve.isPending.value"
+            :disabled-reason="winnerPicked ? undefined : $t('common.off.pick')"
             @click="payOpen = true"
           >
             {{ t('dashboard.home.quick.predictionResolve') }}

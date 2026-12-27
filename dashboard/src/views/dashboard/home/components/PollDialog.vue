@@ -92,6 +92,13 @@ const pointsOk = computed(
 const valid = computed(
   () => title.value.trim() !== '' && enoughChoices.value && durationOk.value && pointsOk.value,
 );
+const startOff = computed<string | undefined>(() => {
+  if (valid.value) return undefined;
+
+  return title.value.trim() !== '' && enoughChoices.value
+    ? t('common.off.fixFields')
+    : t('common.off.fillIn');
+});
 
 const ended = computed(() => props.poll !== null && !isPollRunning(props.poll));
 
@@ -287,7 +294,8 @@ watchEffect(() => {
         </Button>
         <Button
           v-if="poll === null && can('live-ops:polls:write')"
-          :disabled="!valid || start.isPending.value"
+          :loading="start.isPending.value"
+          :disabled-reason="startOff"
           @click="submit"
         >
           {{ t("dashboard.home.quick.pollStartGo") }}

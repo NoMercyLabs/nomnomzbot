@@ -170,7 +170,7 @@ function setNumber(key: (typeof numbers)[number], value: string | number): void 
     </div>
     <template v-if="draft && can('media:write')" #footer>
       <div class="flex w-full justify-end gap-2">
-        <Button variant="ghost" :disabled="!dirty" data-action="discard" @click="discard">
+        <Button variant="ghost" :disabled-reason="dirty ? undefined : $t('common.off.nothingToUndo')" data-action="discard" @click="discard">
           {{ $t("dashboard.mediaShare.config.discard") }}
         </Button>
         <Button

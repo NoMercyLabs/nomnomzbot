@@ -383,6 +383,7 @@ const unsaved = computed<string>(() =>
             variant="outline"
             size="sm"
             class="justify-self-start"
+            :loading="setReply.isPending.value && setReply.variables.value?.slot === slot.slot"
             :disabled="setReply.isPending.value"
             :aria-label="$t('dashboard.commands.builtin.keepReplyOf', { field: slotLabel(slot) })"
             @click="keepReply(slot)"
@@ -548,7 +549,7 @@ const unsaved = computed<string>(() =>
         type="button"
         variant="outline"
         size="sm"
-        :disabled="resetBuiltin.isPending.value"
+        :loading="resetBuiltin.isPending.value"
         @click="resetOpen = true"
       >
         <RotateLeft aria-hidden="true" />
@@ -570,7 +571,7 @@ const unsaved = computed<string>(() =>
           type="button"
           variant="outline"
           size="sm"
-          :disabled="dirtyCount === 0"
+          :disabled-reason="dirtyCount === 0 ? $t('common.off.nothingToUndo') : undefined"
           @click="discard"
         >
           {{ $t("dashboard.commands.builtin.discard") }}
@@ -579,7 +580,9 @@ const unsaved = computed<string>(() =>
           type="button"
           size="sm"
           :variant="dirtyCount > 0 ? 'default' : 'outline'"
-          :disabled="dirtyCount === 0 || pending || locked"
+          :loading="pending"
+          :disabled="locked"
+          :disabled-reason="locked || dirtyCount > 0 ? undefined : $t('common.off.noChanges')"
           @click="save"
         >
           {{ $t("dashboard.commands.builtin.save") }}

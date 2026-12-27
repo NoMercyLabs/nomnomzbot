@@ -214,7 +214,7 @@ async function submit(): Promise<void> {
         type="submit"
         size="sm"
         class="self-start"
-        :disabled="save.isPending.value"
+        :loading="save.isPending.value"
       >
         {{ $t("dashboard.economy.currency.save") }}
       </Button>

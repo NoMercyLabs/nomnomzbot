@@ -165,7 +165,9 @@ async function countConsequences(): Promise<string[]> {
         size="sm"
         :variant="variantOf(action)"
         :data-giveaway-action="action"
-        :disabled="change.isPending.value || dirtyCount > 0"
+        :loading="change.isPending.value && change.variables.value?.action === action"
+        :disabled="change.isPending.value"
+        :disabled-reason="dirtyCount > 0 ? $t('common.off.saveFirst') : undefined"
         @click="asking = action"
       >
         <component :is="icons[action]" aria-hidden="true" />

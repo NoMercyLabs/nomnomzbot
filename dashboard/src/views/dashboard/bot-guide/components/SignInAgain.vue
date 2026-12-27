@@ -18,7 +18,6 @@ import { botStatusKey, connectionsKey } from '@/api/home';
 import { twitchHealthKey } from '@/api/twitchHealth';
 import TwitchRegrantDialog from '@/components/layout/TwitchRegrantDialog.vue';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useKickConnect } from '@/composables/useKickConnect';
 
@@ -52,10 +51,9 @@ watch(open, (now) => {
     v-if="platform === 'kick'"
     :variant="lead ? 'default' : 'outline'"
     data-action="guide-sign-in-again"
-    :disabled="kick.pending.value"
+    :loading="kick.pending.value"
     @click="kick.start('kick')"
   >
-    <Spinner v-if="kick.pending.value" aria-hidden="true" />
     {{ $t('dashboard.botGuide.kick.signIn.action') }}
   </Button>
   <template v-else>

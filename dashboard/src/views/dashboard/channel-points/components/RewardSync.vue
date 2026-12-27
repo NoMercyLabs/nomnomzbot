@@ -34,7 +34,7 @@ const waiting = computed<number>(() =>
     <span class="min-w-0 flex-1 basis-60">
       {{ $t('dashboard.channelPoints.sync.waiting', { count: waiting }) }}
     </span>
-    <Button size="sm" data-reward-sync :disabled="sync.isPending.value" @click="sync.mutate(undefined)">
+    <Button size="sm" data-reward-sync :loading="sync.isPending.value" @click="sync.mutate(undefined)">
       {{ $t('dashboard.channelPoints.sync.create', { count: waiting }) }}
     </Button>
   </InlineNotice>
@@ -43,7 +43,7 @@ const waiting = computed<number>(() =>
       variant="outline"
       size="sm"
       data-reward-sync
-      :disabled="sync.isPending.value"
+      :loading="sync.isPending.value"
       @click="sync.mutate(undefined)"
     >
       {{ $t('dashboard.channelPoints.sync.button') }}

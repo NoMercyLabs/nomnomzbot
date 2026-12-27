@@ -39,6 +39,8 @@ const props = defineProps<{
   track: NowPlaying;
   // The moment the bot last reported the position; the bar moves on from there while the song plays.
   observedAt: number;
+  // The command that is on its way to the player, so its button shows that it is busy.
+  busy?: 'pause' | 'resume' | 'skip';
 }>();
 
 const emit = defineEmits<{
@@ -204,7 +206,7 @@ const nextRepeat = computed<RepeatMode>(() => {
               variant="ghost"
               size="icon-lg"
               class="[&_svg]:size-6"
-              :disabled="!track.canSetShuffle"
+              :disabled-reason="track.canSetShuffle ? undefined : $t('common.off.player')"
               :aria-pressed="track.shuffleState"
               :aria-label="$t('dashboard.music.now.shuffle')"
               :class="track.shuffleState ? 'text-primary' : 'text-muted-foreground'"
@@ -217,7 +219,7 @@ const nextRepeat = computed<RepeatMode>(() => {
               variant="secondary"
               size="icon-lg"
               class="size-12 [&_svg]:size-8"
-              :disabled="!track.canSkipPrevious"
+              :disabled-reason="track.canSkipPrevious ? undefined : $t('common.off.player')"
               :aria-label="$t('dashboard.music.now.previous')"
               @click="emit('previous')"
             >
@@ -228,7 +230,8 @@ const nextRepeat = computed<RepeatMode>(() => {
                 v-if="track.isPlaying"
                 size="icon-lg"
                 class="size-16 rounded-full [&_svg]:size-9"
-                :disabled="!track.canPause"
+                :loading="busy === 'pause'"
+                :disabled-reason="track.canPause ? undefined : $t('common.off.player')"
                 :aria-label="$t('dashboard.music.now.pause')"
                 @click="emit('pause')"
               >
@@ -238,7 +241,8 @@ const nextRepeat = computed<RepeatMode>(() => {
                 v-else
                 size="icon-lg"
                 class="size-16 rounded-full [&_svg]:size-9"
-                :disabled="!track.canResume"
+                :loading="busy === 'resume'"
+                :disabled-reason="track.canResume ? undefined : $t('common.off.player')"
                 :aria-label="$t('dashboard.music.now.play')"
                 @click="emit('resume')"
               >
@@ -250,7 +254,8 @@ const nextRepeat = computed<RepeatMode>(() => {
               variant="secondary"
               size="icon-lg"
               class="size-12 [&_svg]:size-8"
-              :disabled="!track.canSkipNext"
+              :loading="busy === 'skip'"
+              :disabled-reason="track.canSkipNext ? undefined : $t('common.off.player')"
               :aria-label="$t('dashboard.music.now.skip')"
               @click="emit('skip')"
             >
@@ -261,7 +266,7 @@ const nextRepeat = computed<RepeatMode>(() => {
               variant="ghost"
               size="icon-lg"
               class="[&_svg]:size-6"
-              :disabled="!track.canSetRepeat"
+              :disabled-reason="track.canSetRepeat ? undefined : $t('common.off.player')"
               :aria-label="$t(`dashboard.music.now.repeat.${repeatMode}`)"
               :class="repeatMode === 'off' ? 'text-muted-foreground' : 'text-primary'"
               @click="emit('repeat', nextRepeat)"

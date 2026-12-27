@@ -170,7 +170,9 @@ function cancelRunning(): void {
             v-if="can('games:session:start')"
             :data-start-game="entry.gameKey"
             variant="outline"
-            :disabled="runningGame !== null || start.isPending.value"
+            :loading="start.isPending.value && start.variables.value === entry.gameKey"
+            :disabled="start.isPending.value"
+            :disabled-reason="runningGame === null ? undefined : $t('common.off.gameRunning')"
             @click="start.mutate(entry.gameKey)"
           >
             <Play class="size-5" aria-hidden="true" />
