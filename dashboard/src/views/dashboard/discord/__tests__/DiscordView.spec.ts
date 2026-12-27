@@ -42,6 +42,18 @@ const connection = {
   isLinkActive: true,
 };
 
+// A saved notify role: its own id is what a rule stores, not the id Discord gave the role.
+const notifyRole = {
+  id: 'notify1',
+  guildConnectionId: 'conn1',
+  discordRoleId: '900100200300',
+  roleName: 'Live pings',
+  selfAssignEnabled: true,
+  dmEnabled: false,
+  optInCount: 3,
+  createdAt: '2026-10-15T18:00:00Z',
+};
+
 const goLive = {
   id: 'rule1',
   guildConnectionId: 'conn1',
@@ -92,6 +104,9 @@ function answer(path: string): unknown {
 
   if (path.endsWith('/discord/connections'))
     return ok([connection]);
+
+  if (path.endsWith('/connections/{connectionId}/roles'))
+    return ok([notifyRole]);
 
   if (path.endsWith('/blast-radius')) {
     calls.push({
@@ -240,6 +255,46 @@ describe('the Discord page', () => {
 
     expect(document.body.querySelector('[data-edit="new_clip"]')).toBeNull();
     expect(document.body.querySelector('[data-edit="milestone"]')).toBeNull();
+  });
+});
+
+// reka-ui opens a select on pointerdown and picks an option on pointerup.
+const press = (type: string): PointerEvent =>
+  new PointerEvent(type, {
+    bubbles: true,
+    button: 0,
+    pointerType: 'mouse',
+  });
+
+describe('choosing a ping role on the Discord page', () => {
+  it('saves the rule with the id of the saved notify role', async () => {
+    Element.prototype.hasPointerCapture = (): boolean => false;
+    Element.prototype.setPointerCapture = (): void => undefined;
+    Element.prototype.releasePointerCapture = (): void => undefined;
+
+    mounted = mount(DiscordView, { attachTo: document.body, global: { plugins: plugins() } });
+    await settle();
+
+    document.body.querySelector<HTMLElement>('[data-edit="go_live"]')?.click();
+    await settle();
+
+    document.body
+      .querySelector<HTMLElement>('[data-field="role"]')
+      ?.dispatchEvent(press('pointerdown'));
+
+    await settle();
+
+    const options = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')];
+    const option = options.find((candidate) => candidate.textContent?.includes('@Live pings'));
+
+    option?.dispatchEvent(press('pointerup'));
+    await settle();
+    document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
+    await settle();
+
+    expect(calls.find((call) => call.method === 'PUT')?.body).toMatchObject({
+      pingRoleId: 'notify1',
+    });
   });
 });
 

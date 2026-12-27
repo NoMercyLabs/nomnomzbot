@@ -51,6 +51,45 @@ public static class RetriableTransaction
         CancellationToken cancellationToken = default,
         Func<T, bool>? shouldCommit = null
     ) =>
+        db.Database.CurrentTransaction switch
+        {
+            { } outer => JoinAsync(outer, operation, cancellationToken, shouldCommit),
+            null => BeginAsync(db, operation, cancellationToken, shouldCommit),
+        };
+
+    // A transaction cannot open inside another one. The inner unit becomes a savepoint: it can be undone
+    // alone, and it commits only when the outer transaction does. The outer strategy owns the retry.
+    private static async Task<T> JoinAsync<T>(
+        IDbContextTransaction outer,
+        Func<CancellationToken, Task<T>> operation,
+        CancellationToken cancellationToken,
+        Func<T, bool>? shouldCommit
+    )
+    {
+        string savepoint = $"sp_{Guid.NewGuid():N}";
+        await outer.CreateSavepointAsync(savepoint, cancellationToken);
+        try
+        {
+            T result = await operation(cancellationToken);
+            if (shouldCommit is null || shouldCommit(result))
+                await outer.ReleaseSavepointAsync(savepoint, cancellationToken);
+            else
+                await outer.RollbackToSavepointAsync(savepoint, cancellationToken);
+            return result;
+        }
+        catch
+        {
+            await outer.RollbackToSavepointAsync(savepoint, cancellationToken);
+            throw;
+        }
+    }
+
+    private static Task<T> BeginAsync<T>(
+        DbContext db,
+        Func<CancellationToken, Task<T>> operation,
+        CancellationToken cancellationToken,
+        Func<T, bool>? shouldCommit
+    ) =>
         db
             .Database.CreateExecutionStrategy()
             .ExecuteAsync(

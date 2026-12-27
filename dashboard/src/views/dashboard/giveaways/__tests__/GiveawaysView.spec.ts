@@ -46,6 +46,8 @@ let winners: {
   viewerDisplayName: string;
   status: string;
   isRedraw: boolean;
+  assignedCodeId?: string;
+  whisperDelivered?: boolean;
 }[] = [];
 const posts: string[] = [];
 const bodies: Record<string, unknown>[] = [];
@@ -68,6 +70,7 @@ vi.mock('@/api/client', () => ({
     GET: async (path: string) => {
       const bodiesByPath = {
         '/api/v{version}/giveaways/{id}/winners': winners,
+        '/api/v{version}/giveaways/{id}/winners/{winnerId}/code': 'ABCD-1234',
         '/api/v{version}/giveaways/{id}/entries': entries,
         '/api/v{version}/giveaways/code-pools': pools,
         '/api/v{version}/channels/{channelId}/pipelines': [],
@@ -404,6 +407,32 @@ describe('GiveawaysView', () => {
 
     expect(document.querySelectorAll('[data-winner-row]')).toHaveLength(2);
     expect(document.querySelectorAll('[data-winner-redraw]')).toHaveLength(1);
+  });
+
+  it('says a code was not delivered and shows it on request', async () => {
+    giveaways = [giveaway('g1', 'Summer key', 'drawn', 12)];
+
+    winners = [
+      {
+        id: 'w1',
+        viewerDisplayName: 'Kitte',
+        status: 'pending',
+        isRedraw: false,
+        assignedCodeId: 'code1',
+        whisperDelivered: false,
+      },
+    ];
+
+    await open('?giveaway=g1');
+
+    const winnerRow = (): string => document.querySelector('[data-winner-row]')?.textContent ?? '';
+
+    expect(winnerRow()).toContain(en.dashboard.giveaways.notDelivered);
+
+    click('[data-winner-reveal]');
+    await settle();
+
+    expect(winnerRow()).toContain('Code: ABCD-1234');
   });
 
   it('lists the entries of the open giveaway', async () => {

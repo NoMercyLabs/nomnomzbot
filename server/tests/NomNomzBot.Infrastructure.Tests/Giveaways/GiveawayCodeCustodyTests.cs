@@ -26,6 +26,7 @@ using NomNomzBot.Infrastructure.Giveaways;
 using NomNomzBot.Infrastructure.Platform.Messaging;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Persistence;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Giveaways;
@@ -75,7 +76,25 @@ public sealed class GiveawayCodeCustodyTests
     private static (GiveawayCodePoolService Pools, AuthDbContext Db) BuildPools()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
-        return (new(db, new FakeProtector(), TimeProvider.System), db);
+        return (
+            new(db, new FakeProtector(), TimeProvider.System, new PassThroughUnitOfWork()),
+            db
+        );
+    }
+
+    // A pasted list often holds the same key twice, and a second paste repeats the first one.
+    [Fact]
+    public async Task A_repeated_code_is_stored_once()
+    {
+        (GiveawayCodePoolService pools, AuthDbContext db) = BuildPools();
+        Result<CodePoolDto> pool = await pools.CreatePoolAsync(Tenant, new("Keys"));
+
+        await pools.AddCodesAsync(Tenant, pool.Value.Id, new([new("AAAA"), new("AAAA")]));
+        await pools.AddCodesAsync(Tenant, pool.Value.Id, new([new("AAAA"), new("BBBB")]));
+
+        db.GiveawayCodes.Select(c => c.CodeCipher)
+            .Should()
+            .BeEquivalentTo($"enc({Tenant}):AAAA", $"enc({Tenant}):BBBB");
     }
 
     [Fact]
@@ -389,6 +408,22 @@ public sealed class GiveawayCodeCustodyTests
         };
         db.Giveaways.Add(giveaway);
         // Three PAID entries (ledger-linked) + one free-looking row that must not count.
+        for (int i = 0; i < 3; i++)
+            db.CurrencyLedgerEntries.Add(
+                new()
+                {
+                    Id = i + 1,
+                    BroadcasterId = Tenant,
+                    TenantPosition = i + 1,
+                    AccountId = Guid.CreateVersion7(),
+                    ViewerUserId = Guid.CreateVersion7(),
+                    ViewerTwitchUserId = $"{i}",
+                    Amount = -50,
+                    EntryType = NomNomzBot.Domain.Economy.Enums.CurrencyEntryType.SpendGiveaway,
+                    SourceId = giveaway.Id,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
         for (int i = 0; i < 3; i++)
             db.GiveawayEntries.Add(
                 new()

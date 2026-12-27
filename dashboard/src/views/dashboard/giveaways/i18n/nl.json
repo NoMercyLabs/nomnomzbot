@@ -20,7 +20,10 @@
       "viewerEntryMode": "Actieve kijkers",
       "redraw": "Nieuwe winnaar trekken",
       "redrawn": "Opnieuw getrokken",
-      "new": "Nieuwe weggeefactie",
+      "notDelivered": "De code is niet bezorgd. Stuur hem zelf naar de winnaar.",
+      "reveal": "Toon de code",
+      "code": "Code: {code}",
+      "new":"Nieuwe weggeefactie",
       "delete": {
         "title": "{title} verwijderen?",
         "description": "Dit verwijdert de weggeefactie voorgoed.",

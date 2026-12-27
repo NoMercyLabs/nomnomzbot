@@ -20,7 +20,10 @@
       "viewerEntryMode": "Active viewers",
       "redraw": "Draw a new winner",
       "redrawn": "Redrawn",
-      "new": "New giveaway",
+      "notDelivered": "The code was not delivered. Send it to the winner yourself.",
+      "reveal": "Show the code",
+      "code": "Code: {code}",
+      "new":"New giveaway",
       "delete": {
         "title": "Delete {title}?",
         "description": "This removes the giveaway for good.",

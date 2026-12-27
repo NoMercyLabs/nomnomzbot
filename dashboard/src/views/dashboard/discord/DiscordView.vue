@@ -389,7 +389,7 @@ function ruleSummary(rule: DiscordRule | null): string {
             :rule="ruleOf(editing)"
             :connection-id="connectionId"
             :channels="channelsQuery.data.value ?? []"
-            :roles="rolesQuery.data.value ?? []"
+            :roles="notifyRoles"
             :picker-error="pickerError"
             @saved="editing = null"
           />

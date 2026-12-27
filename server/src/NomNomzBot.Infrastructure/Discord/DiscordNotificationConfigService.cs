@@ -129,11 +129,17 @@ public sealed class DiscordNotificationConfigService : IDiscordNotificationConfi
                 connectionId.ToString()
             );
 
-        bool exists = await _db.DiscordNotificationConfigs.AnyAsync(
-            c => c.GuildConnectionId == connectionId && c.TriggerType == request.TriggerType,
-            ct
-        );
-        if (exists)
+        // Removed rules included: the unique index still counts them, so adding one again revives its row.
+        DiscordNotificationConfig? row = await _db
+            .DiscordNotificationConfigs.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                c =>
+                    c.BroadcasterId == broadcasterId
+                    && c.GuildConnectionId == connectionId
+                    && c.TriggerType == request.TriggerType,
+                ct
+            );
+        if (row is { DeletedAt: null })
             return Result.Failure<DiscordNotificationConfigDto>(
                 $"A '{request.TriggerType}' rule already exists for this connection.",
                 "ALREADY_EXISTS"
@@ -145,27 +151,32 @@ public sealed class DiscordNotificationConfigService : IDiscordNotificationConfi
             request.TriggerType == "go_live" && string.IsNullOrWhiteSpace(request.MessageTemplate);
         DiscordEmbedConfig? embed = DiscordEmbedMapper.ToDomain(request.EmbedConfig);
 
-        DiscordNotificationConfig config = new()
-        {
-            Id = Guid.CreateVersion7(),
-            BroadcasterId = broadcasterId,
-            GuildConnectionId = connectionId,
-            TriggerType = request.TriggerType,
-            Enabled = request.Enabled,
-            TargetChannelId = request.TargetChannelId.Trim(),
-            PingRoleId = request.PingRoleId,
-            MessageTemplate = readyGoLive switch
+        DiscordNotificationConfig config =
+            row
+            ?? new()
             {
-                true => DiscordConfigDefaults.GoLiveMessage,
-                false => request.MessageTemplate,
-            },
-            EmbedConfig = readyGoLive ? embed ?? DiscordConfigDefaults.GoLiveEmbed : embed,
-            MilestoneType = request.MilestoneType,
-            MilestoneThreshold = request.MilestoneThreshold,
-            ConfigSchemaVersion = CurrentEmbedConfigVersion,
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = broadcasterId,
+                GuildConnectionId = connectionId,
+                TriggerType = request.TriggerType,
+            };
+        config.DeletedAt = null;
+        config.DeletedBy = null;
+        config.Enabled = request.Enabled;
+        config.TargetChannelId = request.TargetChannelId.Trim();
+        config.PingRoleId = request.PingRoleId;
+        config.MessageTemplate = readyGoLive switch
+        {
+            true => DiscordConfigDefaults.GoLiveMessage,
+            false => request.MessageTemplate,
         };
+        config.EmbedConfig = readyGoLive ? embed ?? DiscordConfigDefaults.GoLiveEmbed : embed;
+        config.MilestoneType = request.MilestoneType;
+        config.MilestoneThreshold = request.MilestoneThreshold;
+        config.ConfigSchemaVersion = CurrentEmbedConfigVersion;
 
-        _db.DiscordNotificationConfigs.Add(config);
+        if (row is null)
+            _db.DiscordNotificationConfigs.Add(config);
         await _unitOfWork.SaveChangesAsync(ct);
         await DiscordConfigChangePublisher.PublishAsync(
             _eventBus,

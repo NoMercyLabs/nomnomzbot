@@ -113,28 +113,42 @@ public sealed class DiscordNotificationRoleService : IDiscordNotificationRoleSer
                 "ROLE_IN_USE_AS_LIVE_ROLE"
             );
 
-        bool exists = await _db.DiscordNotificationRoles.AnyAsync(
-            r => r.GuildConnectionId == connectionId && r.DiscordRoleId == request.DiscordRoleId,
-            ct
-        );
-        if (exists)
+        // Removed roles included: the unique index still counts them, so adding one again revives its row.
+        string discordRoleId = request.DiscordRoleId.Trim();
+        DiscordNotificationRole? row = await _db
+            .DiscordNotificationRoles.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                r =>
+                    r.BroadcasterId == broadcasterId
+                    && r.GuildConnectionId == connectionId
+                    && r.DiscordRoleId == discordRoleId,
+                ct
+            );
+        if (row is { DeletedAt: null })
             return Result.Failure<DiscordNotificationRoleDto>(
                 "That Discord role is already registered for this connection.",
                 "ALREADY_EXISTS"
             );
 
-        DiscordNotificationRole role = new()
-        {
-            Id = Guid.CreateVersion7(),
-            BroadcasterId = broadcasterId,
-            GuildConnectionId = connectionId,
-            DiscordRoleId = request.DiscordRoleId.Trim(),
-            RoleName = request.RoleName?.Trim(),
-            SelfAssignEnabled = request.SelfAssignEnabled,
-            DmEnabled = request.DmEnabled,
-        };
+        DiscordNotificationRole role =
+            row
+            ?? new()
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = broadcasterId,
+                GuildConnectionId = connectionId,
+                DiscordRoleId = discordRoleId,
+            };
+        role.DeletedAt = null;
+        role.DeletedBy = null;
+        role.RoleName = request.RoleName?.Trim();
+        role.SelfAssignEnabled = request.SelfAssignEnabled;
+        role.DmEnabled = request.DmEnabled;
+        role.ButtonMessageId = null;
+        role.ButtonChannelId = null;
 
-        _db.DiscordNotificationRoles.Add(role);
+        if (row is null)
+            _db.DiscordNotificationRoles.Add(role);
         await _unitOfWork.SaveChangesAsync(ct);
 
         return Result.Success(ToDto(role, 0));

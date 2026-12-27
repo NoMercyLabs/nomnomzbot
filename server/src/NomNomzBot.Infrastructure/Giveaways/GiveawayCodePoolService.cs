@@ -31,6 +31,7 @@ public sealed class GiveawayCodePoolService : IGiveawayCodePoolService
     private readonly IApplicationDbContext _db;
     private readonly ITokenProtector _protector;
     private readonly TimeProvider _clock;
+    private readonly IUnitOfWork _unitOfWork;
 
     /// <summary>How many dependent names the preview lists by name before it just counts them.</summary>
     private const int SampleSize = 5;
@@ -38,9 +39,11 @@ public sealed class GiveawayCodePoolService : IGiveawayCodePoolService
     public GiveawayCodePoolService(
         IApplicationDbContext db,
         ITokenProtector protector,
-        TimeProvider clock
+        TimeProvider clock,
+        IUnitOfWork unitOfWork
     )
     {
+        _unitOfWork = unitOfWork;
         _db = db;
         _protector = protector;
         _clock = clock;
@@ -81,9 +84,49 @@ public sealed class GiveawayCodePoolService : IGiveawayCodePoolService
         if (request.Codes.Any(c => string.IsNullOrWhiteSpace(c.Code)))
             return Result.Failure<CodePoolDto>("Empty codes are not allowed.", "VALIDATION_FAILED");
 
+        await _unitOfWork.ExecuteInTransactionAsync(
+            token => AddNewCodesAsync(broadcasterId, poolId, request, token),
+            ct
+        );
+
+        return Result.Success(await ToPoolDtoAsync(pool, ct));
+    }
+
+    // A code the pool already holds, in any state, is skipped: one code must never reach two winners.
+    private async Task AddNewCodesAsync(
+        Guid broadcasterId,
+        Guid poolId,
+        AddCodesRequest request,
+        CancellationToken ct
+    )
+    {
+        // A write on the pool row first, so two pastes at once run one after the other.
+        await _db
+            .GiveawayCodePools.Where(p => p.Id == poolId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Name, p => p.Name), ct);
+
+        List<string> ciphers = await _db
+            .GiveawayCodes.AsNoTracking()
+            .Where(c => c.CodePoolId == poolId)
+            .Select(c => c.CodeCipher)
+            .ToListAsync(ct);
+        HashSet<string> held = new(StringComparer.Ordinal);
+        foreach (string stored in ciphers)
+        {
+            string? existing = await _protector.TryUnprotectAsync(
+                stored,
+                GiveawayCodeProtection.Context(broadcasterId),
+                ct
+            );
+            if (existing is not null)
+                held.Add(existing);
+        }
+
         foreach (CodeInput input in request.Codes)
         {
             string plaintext = input.Code.Trim();
+            if (!held.Add(plaintext))
+                continue;
             string cipher = await _protector.ProtectAsync(
                 plaintext,
                 GiveawayCodeProtection.Context(broadcasterId),
@@ -103,8 +146,6 @@ public sealed class GiveawayCodePoolService : IGiveawayCodePoolService
             );
         }
         await _db.SaveChangesAsync(ct);
-
-        return Result.Success(await ToPoolDtoAsync(pool, ct));
     }
 
     public async Task<Result<PagedList<CodePoolDto>>> ListPoolsAsync(

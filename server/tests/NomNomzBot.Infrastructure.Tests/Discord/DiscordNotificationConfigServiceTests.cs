@@ -107,6 +107,46 @@ public sealed class DiscordNotificationConfigServiceTests
     }
 
     [Fact]
+    public async Task A_removed_rule_can_be_added_again()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await DiscordTestHarness.SeedChannelAsync(database);
+        Guid connectionId = await DiscordTestHarness.SeedActiveConnectionAsync(database, channel);
+        Guid firstId;
+        await using (DiscordTestDbContext db = database.NewContext())
+            firstId = (
+                await NewService(db)
+                    .CreateConfigAsync(
+                        channel,
+                        connectionId,
+                        new("go_live", "chan-1", null, "old", null, null, null, true)
+                    )
+            )
+                .Value
+                .Id;
+        await using (DiscordTestDbContext db = database.NewContext())
+            (await NewService(db).DeleteConfigAsync(channel, firstId)).IsSuccess.Should().BeTrue();
+
+        await using (DiscordTestDbContext db = database.NewContext())
+        {
+            Result<DiscordNotificationConfigDto> again = await NewService(db)
+                .CreateConfigAsync(
+                    channel,
+                    connectionId,
+                    new("go_live", "chan-2", null, "new", null, null, null, true)
+                );
+            again.IsSuccess.Should().BeTrue(again.ErrorMessage);
+        }
+
+        await using (DiscordTestDbContext db = database.NewContext())
+        {
+            DiscordNotificationConfig stored = await db.DiscordNotificationConfigs.SingleAsync();
+            stored.TargetChannelId.Should().Be("chan-2");
+            stored.MessageTemplate.Should().Be("new");
+        }
+    }
+
+    [Fact]
     public async Task CreateConfigAsync_MilestoneTriggerWithoutFields_FailsValidation()
     {
         using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();

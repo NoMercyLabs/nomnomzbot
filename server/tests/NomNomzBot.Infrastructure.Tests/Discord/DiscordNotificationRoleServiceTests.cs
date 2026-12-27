@@ -67,6 +67,40 @@ public sealed class DiscordNotificationRoleServiceTests
     }
 
     [Fact]
+    public async Task A_removed_role_can_be_added_again()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        Guid connectionId = await SeedConnectionAsync(database, channel);
+        Guid firstId;
+        await using (DiscordTestDbContext db = database.NewContext())
+            firstId = (
+                await NewService(db, new())
+                    .CreateRoleAsync(channel, connectionId, new("role-77", "Old name", true))
+            )
+                .Value
+                .Id;
+        await using (DiscordTestDbContext db = database.NewContext())
+            (await NewService(db, new()).DeleteRoleAsync(channel, firstId))
+                .IsSuccess.Should()
+                .BeTrue();
+
+        await using (DiscordTestDbContext db = database.NewContext())
+        {
+            Result<DiscordNotificationRoleDto> again = await NewService(db, new())
+                .CreateRoleAsync(channel, connectionId, new("role-77", "New name", false));
+            again.IsSuccess.Should().BeTrue(again.ErrorMessage);
+        }
+
+        await using (DiscordTestDbContext db = database.NewContext())
+        {
+            DiscordNotificationRole stored = await db.DiscordNotificationRoles.SingleAsync();
+            stored.RoleName.Should().Be("New name");
+            stored.SelfAssignEnabled.Should().BeFalse();
+        }
+    }
+
+    [Fact]
     public async Task OptInMemberAsync_RecordsOptIn_AssignsRoleViaGateway_AndPublishesEvent()
     {
         using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();

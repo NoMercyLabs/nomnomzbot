@@ -107,11 +107,24 @@ public sealed class GiveawayEntryRulesTests
             new PassThroughUnitOfWork(),
             new RecordingEventBus(),
             Substitute.For<ICurrencyAccountService>(),
-            Substitute.For<IGiveawayFulfillment>(),
+            ReservingFulfillment(),
             _ageConsent,
             _clock,
             NullLogger<GiveawayService>.Instance
         );
+
+    private static IGiveawayFulfillment ReservingFulfillment()
+    {
+        IGiveawayFulfillment fulfillment = Substitute.For<IGiveawayFulfillment>();
+        fulfillment
+            .ReserveAsync(
+                Arg.Any<Giveaway>(),
+                Arg.Any<GiveawayWinner>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success());
+        return fulfillment;
+    }
 
     // ── The keyword ──
 

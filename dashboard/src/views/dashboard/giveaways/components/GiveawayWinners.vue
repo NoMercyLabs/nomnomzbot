@@ -9,13 +9,20 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The winners of the open giveaway, with a redraw per winner.
+// The winners of the open giveaway: whether their code arrived, showing that code, and a redraw.
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import Eye from '~icons/nnz/eye';
 import Rotate from '~icons/nnz/rotate';
 import Trophy from '~icons/nnz/trophy';
 
-import { useGiveawayWinners, useRedrawWinner, type GiveawayWinner } from '@/api/giveaways';
+import {
+  useGiveawayWinners,
+  useRedrawWinner,
+  useRevealWinnerCode,
+  type GiveawayWinner,
+} from '@/api/giveaways';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
@@ -35,8 +42,31 @@ const redraw = useRedrawWinner(channelId, () => props.giveawayId);
 const state = usePanelState(winners, (rows) =>
   rows.length === 0);
 
+const reveal = useRevealWinnerCode(() => props.giveawayId);
+const codes = ref<Record<string, string>>({});
+
 function statusOf(winner: GiveawayWinner): string {
   return t(`dashboard.giveaways.winnerStatus.${winner.status}`, winner.status);
+}
+
+function detailOf(winner: GiveawayWinner): string | undefined {
+  const code = codes.value[winner.id];
+
+  if (code !== undefined)
+    return t('dashboard.giveaways.code', { code });
+
+  if (winner.whisperDelivered === false)
+    return t('dashboard.giveaways.notDelivered');
+
+  return winner.isRedraw ? t('dashboard.giveaways.redrawn') : undefined;
+}
+
+function canReveal(winner: GiveawayWinner): boolean {
+  return Boolean(winner.assignedCodeId) && can('giveaways:codes:write');
+}
+
+async function showCode(winnerId: string): Promise<void> {
+  codes.value[winnerId] = await reveal.mutateAsync(winnerId);
 }
 </script>
 
@@ -55,7 +85,7 @@ function statusOf(winner: GiveawayWinner): string {
         :key="winner.id"
         data-winner-row
         :title="winner.viewerDisplayName"
-        :detail="winner.isRedraw ? $t('dashboard.giveaways.redrawn') : undefined"
+        :detail="detailOf(winner)"
       >
         <template #leading>
           <Trophy class="size-4 flex-none text-muted-foreground" aria-hidden="true" />
@@ -63,10 +93,23 @@ function statusOf(winner: GiveawayWinner): string {
         <template #end>
           <StatusBadge tone="off" :label="statusOf(winner)" />
         </template>
-        <template v-if="can('giveaways:write')" #trailing>
+        <template v-if="can('giveaways:write') || canReveal(winner)" #trailing>
+          <Button
+            v-if="canReveal(winner)"
+            type="button"
+            variant="ghost"
+            size="icon"
+            data-winner-reveal
+            :aria-label="$t('dashboard.giveaways.reveal')"
+            :title="$t('dashboard.giveaways.reveal')"
+            :disabled="reveal.isPending.value"
+            @click="showCode(winner.id)"
+          >
+            <Eye class="size-5" />
+          </Button>
           <!-- A replaced winner cannot be drawn again: the server refuses it. -->
           <Button
-            v-if="winner.status !== 'redrawn'"
+            v-if="winner.status !== 'redrawn' && can('giveaways:write')"
             type="button"
             variant="ghost"
             size="icon"

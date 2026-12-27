@@ -543,6 +543,34 @@ export function useGiveawayAction(
   });
 }
 
+// Reads the code set aside for one winner, so the streamer can hand it over. It is asked for only on a
+// click, so a code never sits in the list cache.
+export function useRevealWinnerCode(
+  giveawayId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<string, Error, string, unknown> {
+  return useMutation<string, Error, string>({
+    mutationFn: async (winnerId: string): Promise<string> => {
+      const { data, error, response } = await client.GET(
+        '/api/v{version}/giveaways/{id}/winners/{winnerId}/code',
+        {
+          params: {
+            path: {
+              version,
+              id: toValue(giveawayId) as string,
+              winnerId,
+            },
+          },
+        },
+      );
+
+      if (error !== undefined || !data?.data)
+        throw failed('winner code', response.status, error);
+
+      return data.data;
+    },
+  });
+}
+
 // Draws a replacement for one winner (a winner who does not answer). The winners list is read again after.
 export function useRedrawWinner(
   channelId: MaybeRefOrGetter<string | null>,
