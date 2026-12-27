@@ -1485,6 +1485,8 @@
         "attention_bot_not_moderator_message": "Typ /mod {botName} in je Twitch-chat. Twitch beperkt wat een bot zonder moderatorrol kan doen.",
         "attention_bot_send_refused_title": "Twitch weigerde het bericht van {botName} in {channelName}",
         "attention_bot_send_refused_message": "{botName} kan nog niet praten in {channelName}. Maak {botName} moderator in {channelName}: vraag de kanaaleigenaar om /mod {botName} te typen in de Twitch-chat. Daarna praat de bot vanzelf weer.",
+        "attention_bot_send_refused_kick_title": "Kick weigerde het bericht van {botName} in {channelName}",
+        "attention_bot_send_refused_kick_message": "{botName} kan nog niet praten in {channelName} op Kick. Verbind Kick opnieuw. Weigert Kick nog steeds, kijk dan in je Kick-chat: {botName} mag daar niet verbannen zijn, en je chatregels moeten {botName} laten praten. Deze melding verdwijnt vanzelf zodra een bericht aankomt.",
         "attention_youtube_quota_exhausted_title": "Het YouTube-quotum voor vandaag is op",
         "attention_youtube_quota_exhausted_message": "Google staat een vast aantal YouTube-verzoeken per dag toe, en de bot heeft ze allemaal gebruikt. Tot Google het quotum om middernacht Pacific-tijd herstelt, kan de bot je YouTube-chat niet lezen: commando's en events op YouTube staan stil. De bot probeert het om de paar minuten opnieuw en haalt deze melding vanzelf weg zodra YouTube weer antwoordt.",
         "attention_youtube_chat_offline_title": "De bot kan niet praten op YouTube als je offline bent",

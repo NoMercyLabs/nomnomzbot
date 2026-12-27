@@ -1484,6 +1484,8 @@
         "attention_bot_not_moderator_message": "Type /mod {botName} in your Twitch chat. Twitch limits what a bot without the moderator role can do.",
         "attention_bot_send_refused_title": "Twitch refused {botName}'s message in {channelName}",
         "attention_bot_send_refused_message": "{botName} cannot talk in {channelName} yet. Make {botName} a moderator in {channelName}: ask the channel owner to type /mod {botName} in their Twitch chat. The bot talks again by itself after that.",
+        "attention_bot_send_refused_kick_title": "Kick refused {botName}'s message in {channelName}",
+        "attention_bot_send_refused_kick_message": "{botName} cannot talk in {channelName} on Kick yet. Connect Kick again. If Kick still refuses, check your Kick chat: {botName} must not be banned there, and your chat rules must let {botName} talk. This notice clears by itself when a message arrives.",
         "attention_youtube_quota_exhausted_title": "The YouTube quota for today is used up",
         "attention_youtube_quota_exhausted_message": "Google allows a fixed number of YouTube requests per day, and the bot has used them all. Until Google resets the quota at midnight Pacific time, the bot cannot read your YouTube chat: commands and events on YouTube pause. The bot tries again every few minutes and clears this notice by itself when YouTube answers again.",
         "attention_youtube_chat_offline_title": "The bot cannot talk on YouTube while you are offline",
