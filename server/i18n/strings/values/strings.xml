@@ -3101,6 +3101,11 @@
     <string name="pipelines_block_scene_release">Release scene</string>
     <string name="pipelines_block_stage_effect">Stage effect</string>
     <string name="pipelines_block_show_media">Show media</string>
+    <string name="pipelines_block_start_poll">Start poll</string>
+    <string name="pipelines_block_end_poll">End poll</string>
+    <string name="pipelines_field_choices">Choices</string>
+    <string name="pipelines_field_points_per_vote">Channel points per extra vote</string>
+    <string name="pipelines_field_hide_result">Hide the result</string>
     <string name="pipelines_block_start_raid">Start raid</string>
     <string name="pipelines_block_wait_until_raid_fires">Wait until raid fires</string>
     <string name="pipelines_block_widget_event">Send widget event</string>
@@ -5934,6 +5939,13 @@
     <string name="pipeline_song_request_favorite_user_id_help">Whose request history to read. Leave empty for the viewer who triggered this.</string>
     <string name="pipeline_song_volume_volume_help">The playback volume to set, from 0 (silent) to 100 (full volume).</string>
     <string name="pipeline_start_live_game_game_type_help">Which live game to start.</string>
+    <string name="pipeline_start_poll_description">Start a Twitch poll. Add Wait for event with "Poll ends" after it to use the result.</string>
+    <string name="pipeline_start_poll_title_help">The question of the poll, at most 60 characters.</string>
+    <string name="pipeline_start_poll_choices_help">Two to five answers, each at most 25 characters. An answer that stays empty is left out.</string>
+    <string name="pipeline_start_poll_duration_seconds_help">How long people can vote, from 15 to 1800 seconds. Leave blank for 2 minutes.</string>
+    <string name="pipeline_start_poll_points_per_vote_help">How many channel points an extra vote costs. Leave blank to allow no extra votes.</string>
+    <string name="pipeline_end_poll_description">End the running poll now and give its result to the next steps</string>
+    <string name="pipeline_end_poll_hide_result_help">Turn on to take the poll off the channel at once. Leave off to show viewers the result.</string>
     <string name="pipeline_start_raid_delay_seconds_help">How many seconds to wait before starting the raid. Leave blank to raid immediately.</string>
     <string name="pipeline_start_raid_raid_window_seconds_help">How many seconds Twitch takes to auto-fire the raid after this step runs. Twitch doesn't publish this number, so if a countdown timed against it lands early or late, adjust it here. No code change is needed. Leave blank for the default.</string>
     <string name="pipeline_start_raid_target_help">The channel to raid.</string>
