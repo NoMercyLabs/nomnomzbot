@@ -9,9 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using Microsoft.Playwright;
 using NomNomzBot.E2E.Tests.Harness;
-using Xunit.Abstractions;
 
 namespace NomNomzBot.E2E.Tests.Dashboard;
 

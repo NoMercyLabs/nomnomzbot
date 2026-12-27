@@ -32,7 +32,11 @@ const props = withDefaults(
     // Copying is the one main action of the step: the filled button, over the full width.
     main?: boolean;
   }>(),
-  { iconOnly: false, code: false, main: false },
+  {
+    iconOnly: false,
+    code: false,
+    main: false,
+  },
 );
 
 const { t } = useI18n();

@@ -43,12 +43,12 @@ export type ChatFilterDraft = {
 const EXEMPT_RUNGS = ['Subscriber', 'Vip', 'Moderator'] as const satisfies readonly RungName[];
 
 // A filter saved with another floor keeps it in the list, so the picker can still say what is stored.
-export function exemptRungs(current: RungName): readonly RungName[] {
+export function exemptRungs(current: RungName) {
   const offered: readonly RungName[] = EXEMPT_RUNGS;
 
   return offered.includes(current)
     ? offered
-    : [...offered, current];
+    : [...offered, current] as const satisfies readonly RungName[];
 }
 
 export const DEFAULT_TIMEOUT_SECONDS = 600;

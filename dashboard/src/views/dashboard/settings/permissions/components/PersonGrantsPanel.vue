@@ -167,7 +167,7 @@ async function give(): Promise<void> {
     ? undefined
     : fromLocalInput(ends.value);
   const given = {
-    platformUserId: picked.value.id,
+    person: picked.value,
     actionKey: capability.value,
     expiresAt,
   };

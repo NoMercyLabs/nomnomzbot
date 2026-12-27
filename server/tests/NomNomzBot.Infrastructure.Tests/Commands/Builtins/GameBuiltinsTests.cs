@@ -251,7 +251,11 @@ public sealed class GameBuiltinsTests
         Result<string> reply = await sut.ExecuteAsync(Context("50"));
 
         // Actionable: names the game, that it isn't on, and where to turn it on (+ the currency dependency).
-        reply.Value.Should().Contain("isn't enabled").And.Contain("Economy");
+        reply
+            .Value.Should()
+            .Contain("isn't enabled")
+            .And.Contain("Games → Mini-games")
+            .And.Contain("channel currency");
         await games.DidNotReceiveWithAnyArgs().PlayAsync(default, default!);
     }
 

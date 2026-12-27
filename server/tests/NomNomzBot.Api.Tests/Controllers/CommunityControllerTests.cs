@@ -54,7 +54,9 @@ public sealed class CommunityControllerTests
         IChatEmoteCatalogue? emoteCatalogue = null,
         ICurrentUserService? currentUser = null,
         Guid? claimUserId = null,
-        IModerationService? moderationService = null
+        IModerationService? moderationService = null,
+        IRoleResolver? roles = null,
+        IActionAuthorizationService? authorization = null
     )
     {
         if (subscriptions is null)
@@ -89,7 +91,9 @@ public sealed class CommunityControllerTests
             userService ?? Substitute.For<IUserService>(),
             emoteCatalogue ?? Substitute.For<IChatEmoteCatalogue>(),
             moderationService ?? Substitute.For<IModerationService>(),
-            new StreamBanFilter(db)
+            new StreamBanFilter(db),
+            roles ?? Substitute.For<IRoleResolver>(),
+            authorization ?? Substitute.For<IActionAuthorizationService>()
         )
         {
             ControllerContext = new()
@@ -1289,12 +1293,77 @@ public sealed class CommunityControllerTests
         options.Single(o => o.Id == "twitch-2").InChannel.Should().BeTrue();
         options.Single(o => o.Id == "twitch-3").InChannel.Should().BeFalse();
 
-        // Public Twitch identity only: the option type carries nothing but these five members.
+        // Public identity only: the option type carries nothing but these six members.
         typeof(CommunityController.ViewerOptionDto)
             .GetProperties()
             .Select(p => p.Name)
             .Should()
-            .BeEquivalentTo(["Id", "Label", "SubLabel", "ImageUrl", "InChannel"]);
+            .BeEquivalentTo(["Id", "Label", "SubLabel", "ImageUrl", "InChannel", "Platform"]);
+    }
+
+    [Theory]
+    [InlineData(40, new[] { "kick:55", "twitch:55" })]
+    [InlineData(10, new[] { "twitch:55" })]
+    public async Task SearchViewers_scope_all_keeps_one_name_on_two_platforms_apart_and_shows_the_kick_stranger_only_to_who_gives_roles(
+        int callerLevel,
+        string[] expected
+    )
+    {
+        CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
+        AddUser(db, "55", "crumb_tv", "crumb_tv");
+        Guid onKick = Guid.CreateVersion7();
+        db.Users.Add(
+            new()
+            {
+                Id = onKick,
+                Platform = "kick",
+                Username = "crumb_tv",
+                UsernameNormalized = "crumb_tv",
+                DisplayName = "crumb_tv",
+            }
+        );
+        db.UserIdentities.Add(
+            new()
+            {
+                UserId = onKick,
+                Provider = "kick",
+                ProviderUserId = "55",
+                ProviderUsername = "crumb_tv",
+                IsPrimary = true,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        Guid caller = Guid.CreateVersion7();
+        ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
+        currentUser.UserId.Returns(caller.ToString());
+        IRoleResolver roles = Substitute.For<IRoleResolver>();
+        roles
+            .ResolveEffectiveLevelAsync(caller, Broadcaster, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(callerLevel));
+        IActionAuthorizationService authorization = Substitute.For<IActionAuthorizationService>();
+        authorization
+            .GetEffectiveLevelAsync(Broadcaster, "roles:manage", Arg.Any<CancellationToken>())
+            .Returns(Result.Success(40));
+        CommunityController controller = Build(
+            db,
+            Substitute.For<ITwitchChannelsApi>(),
+            currentUser: currentUser,
+            roles: roles,
+            authorization: authorization
+        );
+
+        List<CommunityController.ViewerOptionDto> options = SearchData(
+            await controller.SearchViewers(
+                Broadcaster.ToString(),
+                q: "crumb",
+                limit: 20,
+                scope: "all",
+                CancellationToken.None
+            )
+        );
+
+        options.Select(o => $"{o.Platform}:{o.Id}").Should().Equal(expected);
     }
 
     [Fact]

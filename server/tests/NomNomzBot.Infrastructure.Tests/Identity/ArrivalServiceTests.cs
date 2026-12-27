@@ -11,10 +11,14 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Identity;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -64,4 +68,68 @@ public sealed class ArrivalServiceTests
         (await db.ChannelMemberships.IgnoreQueryFilters().CountAsync()).Should().Be(0);
         (await db.Users.SingleAsync()).IsPlatformPrincipal.Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData("kick")]
+    [InlineData("youtube")]
+    public async Task A_role_given_to_a_person_shows_the_channel_to_them_and_not_to_their_namesake_on_Twitch(
+        string platform
+    )
+    {
+        await using AuthDbContext db = AuthTestBuilder.NewContext();
+        User streamer = Person("twitch", "streamer");
+        User helper = Person(platform, "crumb_tv");
+        User namesake = Person("twitch", "crumb_tv");
+        Channel channel = new()
+        {
+            OwnerUserId = streamer.Id,
+            Name = "streamer",
+            NameNormalized = "streamer",
+            TwitchChannelId = "tw-streamer",
+            Status = AuthEnums.ChannelStatus.Active,
+            IsOnboarded = true,
+            Enabled = true,
+        };
+        db.Users.AddRange(streamer, helper, namesake);
+        db.Channels.Add(channel);
+        await db.SaveChangesAsync();
+        MembershipService memberships = new(
+            db,
+            new RoleResolver(
+                db,
+                TimeProvider.System,
+                Substitute.For<IActAsMembershipOverlay>(),
+                Substitute.For<IViewAsScope>()
+            ),
+            new RecordingEventBus(),
+            TimeProvider.System
+        );
+
+        Result<ChannelMembershipDto> given = await memberships.SetManagementRoleAsync(
+            channel.Id,
+            helper.Id,
+            ManagementRole.Moderator,
+            MembershipSource.BotGrant,
+            streamer.Id
+        );
+
+        given.IsSuccess.Should().BeTrue(given.ErrorMessage);
+        ArrivalService arrivals = new(db);
+        ArrivalDto arrival = (await arrivals.GetAsync(helper.Id)).Value;
+        arrival.Platform.Should().Be(platform);
+        arrival
+            .Channels.Should()
+            .ContainSingle(row => row.Id == channel.Id && row.Role == "moderator");
+        (await arrivals.GetAsync(namesake.Id)).Value.Channels.Should().BeEmpty();
+    }
+
+    private static User Person(string platform, string login) =>
+        new()
+        {
+            Platform = platform,
+            Username = login,
+            UsernameNormalized = login,
+            DisplayName = login,
+            Enabled = true,
+        };
 }

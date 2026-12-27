@@ -65,6 +65,7 @@ async function open(): Promise<VueWrapper> {
       stubs: { LinkAccountActions: true },
     },
   });
+
   await flushPromises();
 
   return mounted;

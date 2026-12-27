@@ -91,10 +91,14 @@ type NeededField = TypedField | 'timestampHeader' | 'checkMode';
 // of the two the bot refuses every call.
 function checkModeGap(form: InboundForm): NeededField[] {
   if (form.signatureHeader.trim() !== '') {
-    return form.timestampHeader.trim() === '' ? ['timestampHeader'] : [];
+    return form.timestampHeader.trim() === ''
+      ? ['timestampHeader']
+      : [];
   }
 
-  return form.bodyField.trim() === '' ? ['checkMode'] : [];
+  return form.bodyField.trim() === ''
+    ? ['checkMode']
+    : [];
 }
 
 // The fields still needed before a save works. A saved webhook keeps its secret, so it needs no new one.

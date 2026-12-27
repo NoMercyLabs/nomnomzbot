@@ -94,6 +94,18 @@ public sealed class CodeScriptServiceDeleteGuardTests
         using BlastRadiusSqliteTestDatabase database = BlastRadiusSqliteTestDatabase.Open();
         Guid scriptId = await SeedScriptAsync(database);
         await using BlastRadiusTestDbContext db = database.NewContext();
+        // The pipeline row points at its channel, and SQLite checks that key.
+        db.Channels.Add(
+            new()
+            {
+                Id = Channel,
+                OwnerUserId = Guid.CreateVersion7(),
+                TwitchChannelId = "123",
+                Name = "streamer",
+                NameNormalized = "streamer",
+                OverlayToken = "overlay-token",
+            }
+        );
         Pipeline pipeline = new()
         {
             Id = Guid.CreateVersion7(),

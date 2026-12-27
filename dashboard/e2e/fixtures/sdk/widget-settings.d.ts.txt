@@ -179,16 +179,24 @@ interface NnzStreamStatsDto {
   followers?: number | null;
   /** Display names of the viewers who followed during the stream, oldest first. */
   newFollowers?: string[] | null;
+  /** The newest follower of the whole stream; only the template helpers read it. */
+  latestFollower?: string | null;
   /** Subscriptions during the stream: new, resubscribed, gifted and the total. */
   subs?: NnzStreamStatsSubsDto | null;
   /** Gifters by gift count; anonymous gifts are merged as "Anonymous". */
   gifters?: NnzStreamStatsNamedCountDto[] | null;
   /** Viewers who subscribed or resubscribed themselves (gift recipients excluded), in order. */
   selfSubs?: string[] | null;
+  /** How many people SelfSubs counts before its list is cut; template helpers only. */
+  selfSubCount?: number | null;
   /** Total bits and the top cheerers (count = bits). */
   bits?: NnzStreamStatsRankedDto | null;
   /** Raids that arrived during the stream: who raided and with how many viewers. */
   raidsIn?: NnzStreamStatsRaidDto[] | null;
+  /** How many raids arrived before RaidsIn is cut; template helpers only. */
+  raidCount?: number | null;
+  /** Every raiding channel once, biggest raid first; template helpers only. */
+  raiders?: string[] | null;
   /** The hype trains that ended during the stream. Absent when there was none. */
   hypeTrain?: NnzStreamStatsHypeTrainDto | null;
   /** Redemption total and the top reward titles. */
@@ -1296,6 +1304,7 @@ type TemplateHelperName =
   | 'ad.snoozes.refreshIn'
   | 'ad.when'
   | 'also_said'
+  | 'amount'
   | 'anonymous'
   | 'args'
   | 'args.<a>-<b>'
@@ -1463,6 +1472,7 @@ type TemplateHelperName =
   | 'cost'
   | 'count'
   | 'count.<key>'
+  | 'currency'
   | 'custom.<name>.<field>'
   | 'date'
   | 'date:<source>'
@@ -2222,6 +2232,7 @@ interface NnzTemplateHelperMap {
   'ad.snoozes.refreshIn': 'How long until the ad snoozes are refilled: 34m';
   'ad.when': 'When the next ad starts (e.g. "in ~3 minutes")';
   'also_said': '"They also said: ..." followed by the resub message, pre-formatted with a lead-in and quotes; empty when the resubscriber didn\'t write one';
+  'amount': 'What the cheer was worth, ready to read: the bits, or the Super Chat money';
   'anonymous': 'Whether the sender chose to stay anonymous ("true"/"false")';
   'args': 'Everything typed after the command, as one text';
   'args.<a>-<b>': 'The words from the a-th to the b-th, for example args.2-3';
@@ -2389,6 +2400,7 @@ interface NnzTemplateHelperMap {
   'cost': 'The channel-points reward\'s cost';
   'count': 'How many were gifted (gift subscriptions)';
   'count.<key>': 'A named counter current value (e.g. {count.deaths})';
+  'currency': 'The currency code of a Super Chat; empty for a bits cheer';
   'custom.<name>.<field>': 'A field from an ingested custom data source (e.g. {custom.mysource.field})';
   'date': 'Today date';
   'date:<source>': 'A date you can calculate with and format. The source is now (channel time), utc, a date such as 2026-12-25 or 2026-12-25T20:00, or a variable that holds a date (e.g. {date:{stream.startedAt}})';

@@ -808,11 +808,13 @@ describe('Economy page', () => {
     await click(rowOf('jar', 'New camera').parentElement!.querySelector('button[role="switch"]') as HTMLElement);
 
     expect(writes('PATCH')[0]!.path_?.jarId).toBe('j1');
+
     expect(writes('PATCH')[0]!.body).toEqual({
       clearGoalAmount: false,
       clearMaxWithdrawalPerChannel: false,
       isOpen: false,
     });
+
     expect(jars[0]!.isOpen).toBe(false);
   });
 
@@ -826,7 +828,11 @@ describe('Economy page', () => {
   });
 
   it('shows a waiting jar invite and accepts it', async () => {
-    invites = [{ membershipId: 'm1', jarName: 'Shared mic', ownerChannelName: 'Friend' }];
+    invites = [{
+      membershipId: 'm1',
+      jarName: 'Shared mic',
+      ownerChannelName: 'Friend',
+    }];
 
     await open('jars');
 

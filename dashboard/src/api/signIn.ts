@@ -13,7 +13,6 @@ import { queryOptions, skipToken } from '@tanstack/vue-query';
 
 import type { components } from './schema';
 import { activeBot } from './activeBot';
-import { arrivalClient } from './arrival';
 import { acceptAccessToken } from './auth';
 import { client } from './client';
 
@@ -129,7 +128,7 @@ export async function startDeviceSignIn(
   provider: string,
   role: LoginRole,
 ): Promise<DeviceCode | null> {
-  const { data } = await arrivalClient.POST('/api/v{version}/auth/{provider}/device', {
+  const { data } = await client.POST('/api/v{version}/auth/{provider}/device', {
     params: { path: { ...version, provider }, query: { role } },
   });
 

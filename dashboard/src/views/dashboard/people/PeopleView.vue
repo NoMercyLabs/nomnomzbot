@@ -59,7 +59,6 @@ import {
   isSamePerson,
   parsePersonKey,
   personKey,
-  personOn,
   type PersonRef,
 } from '@/lib/person';
 
@@ -71,6 +70,7 @@ import YouTubeMembers from './components/YouTubeMembers.vue';
 
 // The light row a search hit or a Twitch lookup gives: name, avatar and login, nothing heavier.
 type Seed = {
+  platform: string;
   id: string;
   login: string;
   displayName: string;
@@ -359,7 +359,7 @@ const detailState = computed<PanelState>(() =>
 
 // A seeded person that is not in a loaded list: the full record is asked for only now, never while typing.
 const seedInView = computed<Seed | null>(() =>
-  loadedRow.value === null && seed.value && personKey(personOn('twitch', seed.value.id)) === asked.value
+  loadedRow.value === null && seed.value && personKey(seed.value) === asked.value
     ? seed.value
     : null,
 );
@@ -384,17 +384,14 @@ function pick(row: CommunityRow): void {
   pane.open(personKey(row));
 }
 
-// The search and the live lookup both find Twitch people only.
 function open(from: Seed): void {
   seed.value = from;
-
-  const person = personOn('twitch', from.id);
-
-  pane.open(personKey(person));
+  pane.open(personKey(from));
 }
 
 function openOption(option: ViewerOption): void {
   open({
+    platform: option.platform,
     id: option.id,
     login: option.subLabel.replace(/^@/, ''),
     displayName: option.label,
@@ -419,6 +416,7 @@ async function lookUp(): Promise<void> {
     const person = await lookup.mutateAsync(login);
 
     open({
+      platform: 'twitch',
       id: person.id,
       login: person.login,
       displayName: person.displayName,
@@ -473,9 +471,9 @@ async function lookUp(): Promise<void> {
         <div v-if="searching" class="grid gap-0.5">
           <SearchResultRow
             v-for="option in hits ?? []"
-            :key="option.id"
+            :key="personKey(option)"
             :option="option"
-            :selected="personKey(personOn('twitch', option.id)) === selectedKey"
+            :selected="personKey(option) === selectedKey"
             @pick="openOption(option)"
           />
         </div>

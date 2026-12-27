@@ -664,6 +664,7 @@
     "builtin.reply.var.game_name",
     "builtin.reply.var.game_payout",
     "builtin.reply.var.game_wait",
+    "builtin.reply.var.game_winnernames",
     "builtin.reply.var.game_winners",
     "builtin.reply.var.history_count",
     "builtin.reply.var.history_list",

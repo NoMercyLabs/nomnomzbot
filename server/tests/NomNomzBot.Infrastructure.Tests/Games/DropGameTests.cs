@@ -502,9 +502,13 @@ public sealed class DropGameTests
             .Should()
             .OnlyContain(g => !g.IsEnabled, "every other seeded game stays opt-in");
         drop.PayoutMultiplier.Should().Be(2m);
-        (await Task.FromResult(db.GameConfigs.Count(g => g.BroadcasterId == Channel)))
+        db.GameConfigs.Where(g => g.BroadcasterId == Channel)
+            .Select(g => g.GameType)
             .Should()
-            .Be(6, "the four instant games plus the two live games (drop_game, raffle)");
+            .BeEquivalentTo(
+                ["coinflip", "dice", "slots", "drop_game", "raffle"],
+                "duel has no chat command and no odds, so it is not seeded"
+            );
     }
 
     [Fact]

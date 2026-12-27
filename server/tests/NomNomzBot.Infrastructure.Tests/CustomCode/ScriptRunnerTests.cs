@@ -326,7 +326,7 @@ public sealed class ScriptRunnerTests
     }
 
     [Fact]
-    public async Task A_plan_without_script_time_refuses_the_run_before_it_starts_and_records_nothing()
+    public async Task A_plan_without_script_time_refuses_the_run_meters_nothing_and_leaves_the_reason_on_the_script()
     {
         IScriptExecutor executor = Substitute.For<IScriptExecutor>();
         FakeTimeProvider clock = new(Now);
@@ -359,6 +359,8 @@ public sealed class ScriptRunnerTests
         result.Value.ErrorMessage.Should().Be("Code scripts need the Base plan.");
         await executor.DidNotReceiveWithAnyArgs().ExecuteAsync(default!, default!, default!);
         (await db.UsageRecords.CountAsync()).Should().Be(0);
-        (await db.CodeScripts.SingleAsync(s => s.Id == id)).LastRanAt.Should().BeNull();
+        CodeScript stored = await db.CodeScripts.SingleAsync(s => s.Id == id);
+        stored.LastRanAt.Should().Be(clock.GetUtcNow().UtcDateTime);
+        stored.LastRuntimeError.Should().Be("Code scripts need the Base plan.");
     }
 }

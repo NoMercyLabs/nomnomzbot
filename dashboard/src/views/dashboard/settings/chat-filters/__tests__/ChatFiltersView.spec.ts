@@ -246,6 +246,7 @@ describe('ChatFiltersView', () => {
         .map((option: { value: string }) => option.value);
 
     await click(rowOf('Filter f1'));
+
     expect(offered()).toEqual([
       'Subscriber',
       'Vip',
@@ -254,6 +255,7 @@ describe('ChatFiltersView', () => {
     ]);
 
     await createNew();
+
     expect(offered()).toEqual([
       'Subscriber',
       'Vip',

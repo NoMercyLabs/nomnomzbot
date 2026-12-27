@@ -9,13 +9,14 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// One hit of the all-users search: avatar and name only, so typing stays quick.
+// One hit of the all-users search: avatar, name and platform only, so typing stays quick.
 // A person this channel has never seen says so in plain text with a dot.
 // The marker shares the detail line, so the name keeps the full width and never breaks.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { ViewerOption } from '@/api/community';
+import PlatformMark from '@/components/layout/PlatformMark.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -51,6 +52,12 @@ const detail = computed<string>(() =>
           <AvatarImage v-if="option.imageUrl" :src="option.imageUrl" :alt="option.label" />
           <AvatarFallback>{{ initials }}</AvatarFallback>
         </Avatar>
+      </template>
+      <template #title>
+        <span class="flex items-center gap-1.5">
+          <span class="min-w-0 wrap-break-word">{{ option.label }}</span>
+          <PlatformMark :platform="option.platform" />
+        </span>
       </template>
     </SummaryRow>
   </div>

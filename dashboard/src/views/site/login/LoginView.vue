@@ -107,14 +107,14 @@ const before = refusalOf(route.query.error) === null
   : rememberedStart();
 const target = computed(() => returnPath(route.query.return_to ?? before?.returnTo));
 const toWelcome = computed(() => isPlainReturn(target.value));
-const ask = computed<SignInAsk>(() => ({
+const ask = computed(() => ({
   returnTo: toWelcome.value
     ? welcomePath
     : target.value,
   role: (route.query.role ?? before?.role) === 'broadcaster'
     ? 'broadcaster'
     : 'person',
-}));
+}) as const satisfies SignInAsk);
 
 // Undefined for a page without a name a person knows: an address in the line would tell them nothing.
 const returnLine = computed<string | undefined>(() => {
@@ -126,14 +126,14 @@ const returnLine = computed<string | undefined>(() => {
     : t(`site.login.returnTo.${place}`, { channel: String(route.params.channel ?? '') });
 });
 
-const heading = computed<{ title: string; subtitle?: string }>(() => {
+const heading = computed(() => {
   if (ask.value.role === 'broadcaster')
-    return { title: t('site.login.streamerTitle'), subtitle: t('site.login.streamerSubtitle') };
+    return { title: t('site.login.streamerTitle'), subtitle: t('site.login.streamerSubtitle') } as const satisfies { title: string; subtitle?: string };
 
   if (toWelcome.value)
-    return { title: t('site.login.title'), subtitle: t('site.login.subtitle') };
+    return { title: t('site.login.title'), subtitle: t('site.login.subtitle') } as const satisfies { title: string; subtitle?: string };
 
-  return { title: t('site.login.returnTitle'), subtitle: returnLine.value };
+  return { title: t('site.login.returnTitle'), subtitle: returnLine.value } as const satisfies { title: string; subtitle?: string };
 });
 
 const enabled = computed<LoginProvider[]>(() =>

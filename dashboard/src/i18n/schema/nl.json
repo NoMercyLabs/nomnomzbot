@@ -1396,7 +1396,8 @@
         "game_name": "Het chatcommando van het spel",
         "game_payout": "Het gewonnen bedrag",
         "game_wait": "De seconden tot de volgende ronde",
-        "game_winners": "De spelers die wonnen",
+        "game_winnernames": "De namen van de spelers die wonnen",
+        "game_winners": "Hoeveel spelers wonnen",
         "history_count": "Hoeveel nummers er in de lijst staan",
         "history_list": "De laatst aangevraagde nummers",
         "leaderboard_count": "Hoeveel items er staan",
@@ -2486,7 +2487,7 @@
         "help": "Het commando dat eenmalig wordt uitgevoerd, na de vertraging, zonder tussenliggende pipeline."
       },
       "dedupe_key": {
-        "help": "Een wachtende uitvoering met dezelfde sleutel wordt vervangen: de nieuwe tijd en waarden komen ervoor in de plaats, dus er wacht er maar een."
+        "help": "Slaat het plannen van een nieuwe uitvoering over als er al een met dezelfde sleutel is gepland. Dit voorkomt dubbele geplande uitvoeringen."
       },
       "delay_seconds": {
         "help": "Over hoeveel seconden vanaf nu de pipeline wordt uitgevoerd."
@@ -3000,6 +3001,7 @@
       "ad_seconds": "De lengte van de komende reclamepauze in seconden (bijv. \"90\")",
       "ad_when": "Wanneer de volgende advertentie begint (bijv. \"in ~3 minutes\")",
       "also_said": "\"Ze zeiden ook: ...\" gevolgd door het resub-bericht, al opgemaakt met inleiding en aanhalingstekens; leeg als de resubscriber niets schreef",
+      "amount": "Wat de cheer waard was, klaar om te lezen: de bits, of het geld van de Super Chat",
       "anonymous": "Of de gever anoniem wilde blijven (\"true\"/\"false\")",
       "args": "Commando-argument N (bijv. {'{'}args.1{'}'} is het eerste woord na het commando)",
       "args_all": "Alles wat na het commando is getypt, als een tekst",
@@ -3024,6 +3026,7 @@
       "clip_url": "De link naar de clip (bijv. \"https://clips.twitch.tv/ExampleClip\")",
       "cost": "De kosten van de kanaalpunten-beloning",
       "count": "De huidige waarde van een benoemde teller (bijv. {'{'}count.deaths{'}'})",
+      "currency": "De valutacode van een Super Chat; leeg bij een bits-cheer",
       "custom_data": "Een veld uit een aangesloten aangepaste gegevensbron (bijv. {'{'}custom.mysource.field{'}'})",
       "date": "De datum van vandaag",
       "date_expr_diff": "Het verschil met een andere datum, als totaal (411 dagen) of uitgesplitst (1 jaar, 1 maand, 16 dagen)",

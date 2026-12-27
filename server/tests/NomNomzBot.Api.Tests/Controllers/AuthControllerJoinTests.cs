@@ -166,13 +166,14 @@ public sealed class AuthControllerJoinTests
 
     private static UserIdentityDto MovedSignIn() =>
         new(
+            Guid.CreateVersion7(),
             AuthEnums.Platform.Kick,
             "2002",
             "newcomer",
             "Newcomer",
             ProviderAvatarUrl: null,
             IsPrimary: false,
-            DateTime.UtcNow,
+            LinkedAt: DateTime.UtcNow,
             LastLoginAt: null
         );
 

@@ -306,7 +306,6 @@ public sealed class DirectObsTransportTests
         (await h.Transport.ConnectAsync(Channel)).IsSuccess.Should().BeTrue();
         await h
             .Factory.Received()
-            .Factory.Received()
             .ConnectAsync(Arg.Is<Uri>(uri => uri.Port == 4460), Arg.Any<CancellationToken>());
     }
 

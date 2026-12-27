@@ -137,7 +137,11 @@ async function guestGuard(to: RouteLocationNormalized): Promise<true | RouteLoca
   const { error, provider } = to.query;
 
   if (error !== undefined)
-    return { path: welcomePath, query: { error, provider }, replace: true };
+    return {
+      path: welcomePath,
+      query: { error, provider },
+      replace: true,
+    };
 
   const asked = returnPath(to.query.return_to);
 

@@ -25,8 +25,8 @@ const route = useRoute();
 const { t } = useI18n();
 const refusal = computed(() => refusalOf(route.query.error));
 const platform = computed<string>(() =>
-  props.providers.find((provider) => provider.key === route.query.provider)?.displayName
-  ?? t('site.login.thePlatform'));
+  props.providers.find((provider) => provider.key === route.query.provider)?.displayName ??
+  t('site.login.thePlatform'));
 </script>
 
 <template>

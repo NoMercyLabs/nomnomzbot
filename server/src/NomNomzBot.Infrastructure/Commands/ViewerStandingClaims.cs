@@ -30,11 +30,5 @@ public static class ViewerStandingClaims
 
     /// <summary>The bits the triggering viewer gave; 0 when the run carries none.</summary>
     public static int BitsOf(IReadOnlyDictionary<string, string> variables) =>
-        (
-            variables.TryGetValue("user.bits", out string? raw) && int.TryParse(raw, out int bits)
-        ) switch
-        {
-            true => bits,
-            false => 0,
-        };
+        int.TryParse(variables.GetValueOrDefault("user.bits"), out int bits) ? bits : 0;
 }

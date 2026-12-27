@@ -29,6 +29,7 @@ function event(id: string, type: string, username: string | null, data: object):
     username,
     data: JSON.stringify(data),
     timestamp: '2026-10-15T12:00:00Z',
+    canReplay: true,
     platform: 'twitch',
   };
 }

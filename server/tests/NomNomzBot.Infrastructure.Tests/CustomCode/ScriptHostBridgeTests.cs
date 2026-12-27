@@ -2483,9 +2483,24 @@ public sealed class ScriptHostBridgeTests
     }
 
     [Theory]
+    [InlineData("""[{"text":"hi"},{"pause":99999}]""")]
+    [InlineData("""[{"text":"hi","breakAfterMs":99999}]""")]
+    public void Tts_speakSequence_shortens_a_pause_over_the_limit(string blocks)
+    {
+        TtsSpeakRequest? seen = null;
+
+        Build(tts: SpeakingDispatch(r => seen = r))
+            .Resolve("tts.speakSequence")("tts.speakSequence", [blocks], CancellationToken.None)
+            .Should()
+            .NotBeNull();
+
+        seen!.Segments.Should().Equal(new TtsSpeakSegment("hi", BreakAfterMs: 5000));
+    }
+
+    [Theory]
     [InlineData("""[{"text":"hi","stress":"yes"}]""")]
     [InlineData("""[{"pause":400}]""")]
-    [InlineData("""[{"text":"hi"},{"pause":99999}]""")]
+    [InlineData("""[{"text":"hi"},{"pause":-1}]""")]
     public void Tts_speakSequence_refuses_a_malformed_block(string blocks)
     {
         ScriptHostBridge bridge = Build(tts: SpeakingDispatch(_ => { }));

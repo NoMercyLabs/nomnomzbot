@@ -18,7 +18,7 @@ import {
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
 import type { KeyParts } from '@/lib/array';
-import { personOn } from '@/lib/person';
+import type { PersonRef } from '@/lib/person';
 
 import { channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
@@ -184,8 +184,7 @@ export function useSetMemberRole(
   });
 }
 
-// A person picked from the search, which finds Twitch people only, so known here by their Twitch id.
-export type AddMember = { platformUserId: string; role: TeamRole };
+export type AddMember = { person: PersonRef; role: TeamRole };
 
 export function useAddMember(
   channelId: MaybeRefOrGetter<string | null>,
@@ -193,9 +192,9 @@ export function useAddMember(
   const queries = useQueryClient();
 
   return useMutation<void, Error, AddMember, undefined>({
-    mutationFn: async ({ platformUserId, role }: AddMember): Promise<void> => {
+    mutationFn: async ({ person, role }: AddMember): Promise<void> => {
       const channel = toValue(channelId) as string;
-      const userId = await internalUserId(channel, personOn('twitch', platformUserId));
+      const userId = await internalUserId(channel, person);
 
       await putRole(channel, { userId, role });
     },
@@ -306,9 +305,9 @@ export const namedGrants = {
 export const namedGrantSlug = (key: string): string | undefined =>
   (namedGrants as Record<string, string | undefined>)[key];
 
-// A person picked from the search, which finds Twitch people only, so known here by their Twitch id. No end: the grant never ends.
+// No end: the grant never ends.
 export type GrantCapability = {
-  platformUserId: string;
+  person: PersonRef;
   actionKey: string;
   expiresAt?: string;
 };
@@ -320,12 +319,12 @@ export function useGrantCapability(
 
   return useMutation<void, Error, GrantCapability, undefined>({
     mutationFn: async ({
-      platformUserId,
+      person,
       actionKey,
       expiresAt,
     }: GrantCapability): Promise<void> => {
       const channel = toValue(channelId) as string;
-      const userId = await internalUserId(channel, personOn('twitch', platformUserId));
+      const userId = await internalUserId(channel, person);
 
       const { error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/permits/capability',

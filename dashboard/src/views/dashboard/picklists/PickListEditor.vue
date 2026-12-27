@@ -109,7 +109,8 @@ async function submit(): Promise<boolean> {
         item: maxItemLength,
       });
 
-  if (failure.value !== null) return false;
+  if (failure.value !== null)
+    return false;
 
   const draft = draftFromForm(named);
 

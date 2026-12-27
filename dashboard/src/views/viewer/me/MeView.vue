@@ -95,9 +95,10 @@ function tierNumber(subTier: string | null | undefined): number | null {
 }
 
 function subLine(data: ViewerSummary): string {
-  if (!data.isSubscribed) return t('viewer.me.stats.notSubbed');
+  if (!data.isSubscribed)
+    return t('viewer.me.stats.notSubbed');
 
-  const tier: number | null = tierNumber(data.subTier);
+  const tier = tierNumber(data.subTier);
 
   return tier === null
     ? t('viewer.me.stats.subbed')

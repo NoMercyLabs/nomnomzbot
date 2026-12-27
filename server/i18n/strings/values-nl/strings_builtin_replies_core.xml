@@ -295,7 +295,8 @@
     <string name="builtin_reply_var_game_join">Wat kijkers typen om mee te doen</string>
     <string name="builtin_reply_var_game_lobby">Hoe lang de ronde open blijft</string>
     <string name="builtin_reply_var_game_minbet">De kleinste inzet om mee te doen</string>
-    <string name="builtin_reply_var_game_winners">De spelers die wonnen</string>
+    <string name="builtin_reply_var_game_winnernames">De namen van de spelers die wonnen</string>
+    <string name="builtin_reply_var_game_winners">Hoeveel spelers wonnen</string>
     <string name="builtin_reply_var_game_wait">De seconden tot de volgende ronde</string>
     <string name="builtin_reply_livegame_opened_label">Ronde geopend</string>
     <string name="builtin_reply_livegame_opened_description">Een ronde zonder inzet is geopend.</string>

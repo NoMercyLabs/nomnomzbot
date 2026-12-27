@@ -96,7 +96,10 @@ public sealed class ReplayStepsTests
         (List<string> ran, PipelineExecutionResult result) = await RunAsync(replay: true);
 
         ran.Should().Equal("send_message");
-        ReplaySteps.Tally(result).Should().Be(new EventResponseOutcome(1, 0, 0));
+        ReplaySteps
+            .Tally(result)
+            .Should()
+            .Be(new EventResponseOutcome(1, 0, 0) { StepsSkipped = 2 });
     }
 
     [Fact]

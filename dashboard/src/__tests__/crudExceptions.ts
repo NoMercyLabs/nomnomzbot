@@ -13,6 +13,10 @@
 // Keyed by entity, then by the endpoint ("VERB /path"). Only add a row after you read the code
 // that proves the reason; a gap that is only not built yet belongs in crudBaseline.ts instead.
 export const crudExceptions = {
+  auth: {
+    'GET /auth/{provider}':
+      'Short twin of GET /auth/{provider}/authorize, which the browser opens itself (api/signIn.ts builds that address).',
+  },
   'auth/twitch/callback': {
     'POST /auth/twitch/callback':
       'Sign-in code exchange for the mobile and SPA flow; the dashboard signs in through the ' +
@@ -31,6 +35,10 @@ export const crudExceptions = {
   rewards: {
     'PUT /channels/{channelId}/rewards/{rewardId}':
       'Full-replace twin of the PATCH route the dashboard calls for the same edit.',
+  },
+  'system/setup/credentials/spotify': {
+    'PUT /system/setup/credentials/spotify':
+      'Each channel brings its own Spotify app (owner 2026-12-07), so the setup wizard has no step for a shared one.',
   },
   'stream/title': {
     'PATCH /channels/{channelId}/stream/title':

@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Identity.Dtos;
 
 namespace NomNomzBot.Application.Identity.Services;
 

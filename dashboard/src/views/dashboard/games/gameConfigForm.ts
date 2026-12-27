@@ -14,16 +14,15 @@ import { gameStandings, type GameStanding } from '@/api/vocabulary';
 
 export type GameConfigSort = 'name' | 'maxBet';
 
-const limitFields = [
-  'minBet',
-  'maxBet',
-  'houseEdgePercent',
-  'winChancePercent',
-  'payoutMultiplier',
-  'maxPlaysPerStream',
-] as const satisfies (keyof GameConfig)[];
-
-type LimitField = (typeof limitFields)[number];
+type LimitField = Extract<
+  keyof GameConfig,
+  | 'minBet' |
+  'maxBet' |
+  'houseEdgePercent' |
+  'winChancePercent' |
+  'payoutMultiplier' |
+  'maxPlaysPerStream'
+>;
 
 // The server fills these two with the standard value of the game when they are saved empty.
 export function hasStandardValue(field: LimitField): boolean {

@@ -906,7 +906,9 @@
       "remove": "Remove moderator",
       "made": "{name} is now a moderator.",
       "removed": "{name} is no longer a moderator.",
-      "failed": "Twitch did not change the moderator role for {name}."
+      "failed": "Twitch did not change the moderator role for {name}.",
+      "teamMade": "{name} can now moderate in this dashboard. Their role on {platform} did not change.",
+      "teamRemoved": "{name} can no longer moderate in this dashboard. Their role on {platform} did not change."
     },
     "vip": {
       "make": "Make VIP",

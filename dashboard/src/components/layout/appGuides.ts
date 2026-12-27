@@ -114,8 +114,9 @@ export function redirectOriginOf(provider: string, origin: string | undefined): 
 
   const address = new URL(origin);
 
-  if (address.hostname === 'localhost')
+  if (address.hostname === 'localhost') {
     address.hostname = '127.0.0.1';
+  }
 
   return address.origin;
 }

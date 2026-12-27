@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.RegularExpressions;
-using FluentAssertions;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 
 namespace NomNomzBot.Domain.Tests.Moderation.SpamDefense;

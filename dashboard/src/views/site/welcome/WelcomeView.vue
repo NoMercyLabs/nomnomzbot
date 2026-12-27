@@ -77,8 +77,8 @@ const person = computed<Arrival | undefined>(() => arrival.data.value);
 
 const allProviders = computed<LoginProvider[]>(() => providers.data.value ?? []);
 const platformName = computed<string>(() =>
-  allProviders.value.find((provider) => provider.key === person.value?.platform)?.displayName
-  ?? t('site.login.thePlatform'));
+  allProviders.value.find((provider) => provider.key === person.value?.platform)?.displayName ??
+  t('site.login.thePlatform'));
 // Joining two sign-ins works only through the browser, so a platform with only a code is left out.
 const otherProviders = computed<LoginProvider[]>(() =>
   allProviders.value.filter((provider) =>
@@ -97,7 +97,9 @@ const problem = ref<'failed' | 'noPermissions' | 'twoAccounts' | 'channelDeleted
 const locked = computed(() => busy.value !== null || leaving.value !== null);
 
 const choicesShown = computed(() =>
-  refusal.value === null || person.value?.known !== true || (wantedChannel && !person.value.ownChannelId));
+  refusal.value === null ||
+  person.value?.known !== true ||
+  (wantedChannel && !person.value.ownChannelId));
 const goOnShown = computed(() => person.value?.known === true || goOnPath !== dashboardPath);
 
 async function goTo(path: string): Promise<void> {
@@ -177,7 +179,9 @@ async function makeChannel(asked: boolean): Promise<void> {
 }
 
 async function makeChannelAfterSignIn(): Promise<void> {
-  await run('set-up', () => makeChannel(true));
+  await run('set-up', () =>
+    makeChannel(true));
+
   stays.value = true;
 }
 
@@ -198,7 +202,11 @@ function codeApproved(): void {
 }
 
 function linkWith(provider: LoginProvider): void {
-  signIn(provider, { returnTo: welcomePath, role: 'person', link: true });
+  signIn(provider, {
+    returnTo: welcomePath,
+    role: 'person',
+    link: true,
+  });
 }
 
 function useOtherPlatform(): void {

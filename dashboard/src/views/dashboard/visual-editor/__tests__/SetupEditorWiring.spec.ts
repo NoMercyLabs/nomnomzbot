@@ -219,6 +219,7 @@ describe('the canvas frame of a widget', () => {
 
     expect(queryClient.getQueryData(widgetSamplesKey('c1', 'w1')))
       .toEqual({ follow: { userName: 'sample' } });
+
     expect(held.projectReads).toBe(1);
     expect(held.sampleReads).toBe(1);
   });

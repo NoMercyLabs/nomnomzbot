@@ -84,6 +84,8 @@ interface NnzSubscriptionCanceled {
   subscriptionId: string;
   /** True when the subscription stays active until the end of the paid period. */
   atPeriodEnd: boolean;
+  /** Why the streamer canceled, in their words. Empty when they gave no reason. */
+  reason?: string | null;
   /** When the cancel takes effect, in UTC. Empty when it is not set. */
   effectiveAt?: string | null;
 }
@@ -404,6 +406,10 @@ interface NnzYouTubeChatSendOffline {
 
 /** The streamer went live on YouTube after a YouTubeChatSendOfflineEvent, so the bot can talk there again. Published once, on the primary channel, so the inbox item clears by itself. */
 interface NnzYouTubeChatSendResumed {
+}
+
+/** A YouTube ban, timeout, unban or message delete was refused because the bot's daily moderation share of the YouTube quota is spent. Published on the streamer's PRIMARY channel, where the inbox lives. */
+interface NnzYouTubeModerationPaused {
 }
 
 /** Google refused a YouTube read for this channel because the daily API quota is used up. YouTube chat, commands and events pause until Google resets the quota. Published once per outage, so the action-required inbox can tell the streamer without a flood. */
@@ -2480,7 +2486,7 @@ interface NnzObsConnectionEstablished {
   recording: boolean;
 }
 
-/** The channel's direct OBS WebSocket connection closed: OBS was closed, or the line dropped. What OBS does now is unknown, so the dashboard reads the state again. */
+/** The channel's direct OBS WebSocket connection closed or could not be opened: OBS was closed, the line dropped, or the dial failed. What OBS does now is unknown, so the dashboard reads the state again. */
 interface NnzObsConnectionLost {
 }
 
@@ -2818,6 +2824,10 @@ interface NnzRewardCreated {
   isEnabled: boolean;
   /** Twitch's is_paused flag (redemptions temporarily off while the reward stays listed). */
   isPaused: boolean;
+  /** The text viewers read on the reward. Null when Twitch sent none. */
+  prompt?: string | null;
+  /** True when the viewer has to type something to redeem. */
+  isUserInputRequired: boolean;
 }
 
 /** Published when a channel point reward is redeemed by a viewer. */
@@ -3499,6 +3509,12 @@ interface NnzWidgetDisconnected {
   connectionId: string;
 }
 
+/** A widget was switched on or off — its open overlay loads its page again. */
+interface NnzWidgetEnabledChanged {
+  /** The id of the widget. */
+  widgetId: string;
+}
+
 /** A gallery item's review status changed (platform plane; BroadcasterId is the global sentinel). */
 interface NnzWidgetGalleryItemStatusChanged {
   /** The id of the gallery item. */
@@ -4093,6 +4109,7 @@ type TemplateHelperName =
   | 'ad.snoozes.refreshIn'
   | 'ad.when'
   | 'also_said'
+  | 'amount'
   | 'anonymous'
   | 'args'
   | 'args.<a>-<b>'
@@ -4260,6 +4277,7 @@ type TemplateHelperName =
   | 'cost'
   | 'count'
   | 'count.<key>'
+  | 'currency'
   | 'custom.<name>.<field>'
   | 'date'
   | 'date:<source>'
@@ -5019,6 +5037,7 @@ interface NnzTemplateHelperMap {
   'ad.snoozes.refreshIn': 'How long until the ad snoozes are refilled: 34m';
   'ad.when': 'When the next ad starts (e.g. "in ~3 minutes")';
   'also_said': '"They also said: ..." followed by the resub message, pre-formatted with a lead-in and quotes; empty when the resubscriber didn\'t write one';
+  'amount': 'What the cheer was worth, ready to read: the bits, or the Super Chat money';
   'anonymous': 'Whether the sender chose to stay anonymous ("true"/"false")';
   'args': 'Everything typed after the command, as one text';
   'args.<a>-<b>': 'The words from the a-th to the b-th, for example args.2-3';
@@ -5186,6 +5205,7 @@ interface NnzTemplateHelperMap {
   'cost': 'The channel-points reward\'s cost';
   'count': 'How many were gifted (gift subscriptions)';
   'count.<key>': 'A named counter current value (e.g. {count.deaths})';
+  'currency': 'The currency code of a Super Chat; empty for a bits cheer';
   'custom.<name>.<field>': 'A field from an ingested custom data source (e.g. {custom.mysource.field})';
   'date': 'Today date';
   'date:<source>': 'A date you can calculate with and format. The source is now (channel time), utc, a date such as 2026-12-25 or 2026-12-25T20:00, or a variable that holds a date (e.g. {date:{stream.startedAt}})';

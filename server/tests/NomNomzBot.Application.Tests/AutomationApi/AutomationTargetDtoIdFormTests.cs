@@ -9,12 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using FluentAssertions;
 using NomNomzBot.Application.AutomationApi.Dtos;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Domain.Commands.Enums;
-using NomNomzBot.Domain.Commands.ValueObjects;
-using NomNomzBot.Domain.Platform;
 
 namespace NomNomzBot.Application.Tests.AutomationApi;
 

@@ -23,7 +23,11 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ query: asked.query }),
   useRouter: () => ({
     replace: vi.fn<() => Promise<void>>(),
-    resolve: () => ({ name: 'viewer-me', params: { channel: 'stoney_eagle' }, matched: [] }),
+    resolve: () => ({
+      name: 'viewer-me',
+      params: { channel: 'stoney_eagle' },
+      matched: [],
+    }),
   }),
 }));
 
@@ -267,7 +271,8 @@ describe('signing in to a bot this page does not belong to', () => {
 
     await flushPromises();
 
-    expect(calls).toContain(`POST ${official}/api/v1/auth/twitch/device`);
+    // A plain sign-in asks only who you are.
+    expect(calls).toContain(`POST ${official}/api/v1/auth/twitch/device?role=person`);
     expect(wrapper.text()).toContain('ABCD-EFGH');
   });
 });
@@ -290,9 +295,9 @@ describe('signing in from a plain http address on the network', () => {
 
     await flushPromises();
 
-    expect(
-      calls.some((call) => call.startsWith('POST ') && call.endsWith('/api/v1/auth/twitch/device')),
-    ).toBe(true);
+    const asked = calls.find((call) => call.startsWith('POST '));
+
+    expect(asked).toMatch(/\/api\/v1\/auth\/twitch\/device\?role=person$/);
 
     expect(wrapper.text()).toContain('ABCD-EFGH');
   });

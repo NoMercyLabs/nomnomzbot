@@ -644,7 +644,7 @@ public sealed class ModerationProjectionServiceTests
     {
         (ModerationProjectionService sut, ModerationServiceTestDbContext db, _) = Build();
         await SeedSubjectAsync(db);
-        WarningSentProjectionHandler sent = new(sut);
+        WarningSentProjectionHandler sent = new(sut, Substitute.For<IBotModerationMarks>());
         WarningAcknowledgedProjectionHandler acked = new(sut);
 
         await sent.HandleAsync(SentWarning(T0));

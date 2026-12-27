@@ -40,6 +40,7 @@ import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { providePendingSaves } from '@/composables/usePendingSaves';
+import { lookup } from '@/lib/array';
 import { errorText } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
 
@@ -215,7 +216,7 @@ const preview = useTimerDefault(channelId, () => props.row.id);
 const restore = useRestoreTimerDefault(channelId);
 const restoreOpen = ref(false);
 
-const fieldLabels: Record<string, string> = {
+const fieldLabels = {
   name: 'dashboard.timers.editor.name',
   messages: 'dashboard.timers.editor.messages',
   interval: 'dashboard.timers.editor.interval',
@@ -223,7 +224,7 @@ const fieldLabels: Record<string, string> = {
   enabled: 'dashboard.timers.editor.enabled',
   fire_once: 'dashboard.timers.editor.once',
   categories: 'dashboard.timers.editor.categories',
-};
+} as const satisfies Record<string, string>;
 
 function shownValue(value: string): string {
   if (value === '')
@@ -240,7 +241,7 @@ function shownValue(value: string): string {
 
 const restoreLines = computed<string[]>(() =>
   (preview.data.value?.changes ?? []).map((change) => {
-    const label = fieldLabels[change.field];
+    const label = lookup(fieldLabels, change.field);
 
     return t('dashboard.timers.editor.restoreChange', {
       field: label === undefined

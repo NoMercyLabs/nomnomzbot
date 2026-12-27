@@ -49,6 +49,8 @@ public sealed class CheerAlertLeaderboardOptOutTests
             "cheer",
             Arg.Do<object>(live.Add),
             Arg.Any<CancellationToken>(),
+            userId: Arg.Any<string?>(),
+            userDisplayName: Arg.Any<string?>(),
             source: Arg.Any<IDomainEvent?>()
         );
         IAlertQueueService alerts = Substitute.For<IAlertQueueService>();

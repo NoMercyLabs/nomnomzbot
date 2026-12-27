@@ -198,7 +198,7 @@ async function cancelRunning(): Promise<void> {
             :tone="sessionTone(session.status)"
             :label="statusLabel(session)"
           />
-          <span v-if="winnersLine(session)" data-game-winners class="w-full text-sm break-words">
+          <span v-if="winnersLine(session)" data-game-winners class="w-full text-sm wrap-break-word">
             {{ winnersLine(session) }}
           </span>
         </li>

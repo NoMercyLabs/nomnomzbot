@@ -23,7 +23,9 @@ export function gameName(
 export function winnerNames(session: GameSession): string[] {
   const stored = session.outcome?.winnerNames;
 
-  return Array.isArray(stored) ? stored.filter((name) => typeof name === 'string') : [];
+  return Array.isArray(stored)
+    ? stored.filter((name) => typeof name === 'string')
+    : [];
 }
 
 // A lobby or a running game reads live, a game that ended normally reads ok, a canceled one reads off.

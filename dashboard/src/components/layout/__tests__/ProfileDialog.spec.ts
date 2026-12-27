@@ -493,6 +493,8 @@ const publicAda = {
 const publicProfiles = {
   u1: publicAda,
   'kick:u1': publicAda,
+  // Only the Kick person with this number: a read without the platform finds nobody.
+  'kick:55': publicAda,
 } as const satisfies Record<string, typeof publicAda>;
 
 let held: string[] = [];
@@ -2847,6 +2849,21 @@ describe('two people who share the number 55, one on Twitch and one on Kick', ()
 
     await openNamed('Tia');
     expect(platformWord()).toBe('Twitch');
+  });
+
+  it('gives the bot\'s own moderator role to the Kick person and asks Twitch nothing', async () => {
+    held = [...held, 'roles:manage'];
+    (profiles.g1 as { identity: { managementRole: string | null } }).identity.managementRole = null;
+
+    await openPage(SharedNumberPage);
+    await openNamed('Kai');
+    button('[data-profile-moderator]').click();
+    await settle();
+
+    const given = calls.filter((call) => call.path.endsWith('/channels/{channelId}/roles'));
+
+    expect(given.map((call) => call.body)).toEqual([{ userId: 'g1', role: 0 }]);
+    expect(calls.some((call) => call.path.endsWith('/moderation/moderators'))).toBe(false);
   });
 
   it('puts the logo of the person\'s own platform on the moderator badge', async () => {

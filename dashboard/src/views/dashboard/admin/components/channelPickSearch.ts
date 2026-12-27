@@ -18,10 +18,7 @@ import type { AuditPickerOption } from './AuditFilterPicker.vue';
 
 const PICK_SIZE: number = 8;
 
-export function useChannelPickSearch(search: MaybeRefOrGetter<string>): {
-  options: ComputedRef<AuditPickerOption[]>;
-  settled: ComputedRef<boolean>;
-} {
+export function useChannelPickSearch(search: MaybeRefOrGetter<string>) {
   const found = useAdminTenants(() => ({
     search: toValue(search).trim(),
     kind: 'streamer',
@@ -40,5 +37,8 @@ export function useChannelPickSearch(search: MaybeRefOrGetter<string>): {
         } as const satisfies AuditPickerOption]),
   );
 
-  return { options, settled: computed<boolean>(() => found.isSuccess.value) };
+  return { options, settled: computed<boolean>(() => found.isSuccess.value) } as const satisfies {
+    options: ComputedRef<AuditPickerOption[]>;
+    settled: ComputedRef<boolean>;
+  };
 }
