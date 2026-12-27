@@ -28,6 +28,7 @@
         "delete": {
           "title": "Delete {title}?",
           "description": "The reward is removed here and on Twitch. This cannot be undone.",
+          "foreignDescription": "The reward is removed from this dashboard only. Another app made it, so it stays on Twitch. This cannot be undone.",
           "action": "Delete reward",
           "nothing": "No viewer has redeemed this reward."
         },
@@ -96,7 +97,7 @@
         "reject": "Reject",
         "rejectRow": "Reject {title} from {name}",
         "rejectAll": "Reject {count}",
-        "rejectTitle": "Reject {count} requests?",
+        "rejectTitle": "Reject {count} request? | Reject {count} requests?",
         "rejectDescription": "Twitch cancels each request and gives the points back.",
         "rejectRefund": "Every viewer gets their channel points back.",
         "rejectConfirm": "Reject {count}"

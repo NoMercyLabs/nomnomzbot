@@ -28,6 +28,7 @@
         "delete": {
           "title": "{title} verwijderen?",
           "description": "De beloning verdwijnt hier en op Twitch. Dit kan niet ongedaan worden gemaakt.",
+          "foreignDescription": "De beloning verdwijnt alleen uit dit dashboard. Een andere app maakte hem, dus hij blijft op Twitch staan. Dit kan niet ongedaan worden gemaakt.",
           "action": "Beloning verwijderen",
           "nothing": "Geen kijker heeft deze beloning ingewisseld."
         },
@@ -96,7 +97,7 @@
         "reject": "Afwijzen",
         "rejectRow": "Wijs {title} van {name} af",
         "rejectAll": "{count} afwijzen",
-        "rejectTitle": "{count} verzoeken afwijzen?",
+        "rejectTitle": "{count} verzoek afwijzen? | {count} verzoeken afwijzen?",
         "rejectDescription": "Twitch annuleert elk verzoek en geeft de punten terug.",
         "rejectRefund": "Elke kijker krijgt zijn kanaalpunten terug.",
         "rejectConfirm": "{count} afwijzen"

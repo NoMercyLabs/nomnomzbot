@@ -244,6 +244,19 @@ describe('ChannelPointsView', () => {
     expect(row.querySelector('[data-reward-enabled]')?.getAttribute('aria-checked')).toBe('true');
   });
 
+  it('names the command a reward is bound to', async () => {
+    reward = {
+      ...baseReward,
+      pipelineId: null,
+      target: { kind: 0, id: 'c1' },
+    };
+
+    const view = await open();
+    const row = view.get('[data-reward-row]').element.parentElement!;
+
+    expect(row.textContent).toContain('!hello');
+  });
+
   it('turns a reward off with the switch and the row shows it', async () => {
     const view = await open();
 
