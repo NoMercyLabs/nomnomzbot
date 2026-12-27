@@ -6,10 +6,10 @@
         "title": "Discord-server",
         "error": "De Discord-server kon niet laden.",
         "botMissing": "De bot zit niet in de server",
-        "botMissingHelp": "Voeg de bot eerst toe aan je server. Meldingen starten zodra hij er is en een beheerder het heeft goedgekeurd.",
+        "botMissingHelp": "Voeg de bot eerst toe aan je server. Toevoegen is meteen de goedkeuring, en meldingen starten zodra hij er is.",
         "checkAgain": "Opnieuw controleren",
         "change": "Een andere server gebruiken",
-        "consentPending": "Wacht op goedkeuring van de serverbeheerder",
+        "consentPending": "Niet goedgekeurd: voeg de bot opnieuw toe",
         "ready": "Gekoppeld en klaar",
         "enabled": "Op deze server posten",
         "enabledHelp": "Zet uit om alle Discord-berichten van dit kanaal te pauzeren.",
@@ -20,7 +20,7 @@
         "disconnectAction": "Loskoppelen",
         "withdraw": "Goedkeuring intrekken",
         "withdrawTitle": "De goedkeuring van de server intrekken?",
-        "withdrawDescription": "Posten op deze server stopt tot de serverbeheerder opnieuw goedkeurt. Er wordt niets verwijderd.",
+        "withdrawDescription": "Posten op deze server stopt. Wil je opnieuw goedkeuren, voeg de bot dan opnieuw toe. Er wordt niets verwijderd.",
         "withdrawAction": "Goedkeuring intrekken"
       },
       "installError": {
@@ -51,7 +51,7 @@
           "title": "Geeft jou een rol terwijl je live bent",
           "detail": "zodat je leden in één blik zien dat je uitzendt."
         },
-        "steps": "Voeg de bot toe aan je server. Een serverbeheerder keurt hem goed en jij kiest waar elk bericht heen gaat.",
+        "steps": "Voeg de bot toe aan je server. Toevoegen is meteen de goedkeuring, daarna kies je waar elk bericht heen gaat.",
         "add": "Voeg de bot toe aan je server"
       },
       "posts": {
@@ -123,13 +123,13 @@
         "discordRolePlaceholder": "Kies een rol",
         "name": "Weergavenaam",
         "selfAssign": "Kijkers mogen deze rol kiezen",
-        "selfAssignHelp": "Zet uit om de rol te verbergen op de knop.",
+        "selfAssignHelp": "Zet uit om te stoppen dat kijkers deze rol kiezen. De knop blijft en antwoordt dat de rol uit staat.",
         "dm": "Stuur een privébericht",
         "dmHelp": "Stuur ook elk lid dat deze rol nam een direct bericht wanneer een melding de rol pingt.",
         "buttonChannel": "Kanaal voor de knop",
         "postButton": "Knop plaatsen",
         "remove": "Rol verwijderen",
-        "removeConfirm": "Deze rol verwijderen? Hij verdwijnt van de aanmeldknop en niemand kan hem nog kiezen.",
+        "removeConfirm": "Deze rol verwijderen? De knop in Discord blijft, maar antwoordt dat de rol uit staat, en niemand kan hem kiezen.",
         "removeNow": "Verwijderen",
         "keep": "Behouden"
       },
@@ -190,14 +190,14 @@
         "groupButton": "Linkknop",
         "livePreview": "Voorbeeld",
         "livePreviewHelp": "De plaatshouders krijgen echte waarden als het bericht wordt gepost.",
-        "realPreview": "Voorbeeld met echte waarden",
-        "realPreviewHelp": "Zo post de bot het bericht nu.",
+        "realPreview": "Voorbeeld met testwaarden",
+        "realPreviewHelp": "Zo vult de bot het bericht in. De waarden zijn verzonnen.",
         "previewEmpty": "Schrijf een bericht of vul de embed in om het hier te zien.",
         "fieldName": "Veldnaam",
         "fieldValue": "Veldwaarde",
         "addField": "Veld toevoegen",
         "removeField": "Veld verwijderen",
-        "preview": "Opslaan en echte waarden tonen",
+        "preview": "Opslaan en testwaarden tonen",
         "save": "Opslaan"
       }
     }

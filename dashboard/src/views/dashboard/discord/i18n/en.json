@@ -6,10 +6,10 @@
         "title": "Discord server",
         "error": "The Discord server could not load.",
         "botMissing": "The bot is not in the server",
-        "botMissingHelp": "Add the bot to your server first. Notifications start after it is there and an admin has approved it.",
+        "botMissingHelp": "Add the bot to your server first. Adding it is the approval, and notifications start as soon as it is there.",
         "checkAgain": "Check again",
         "change": "Use another server",
-        "consentPending": "Waiting for the server admin to approve",
+        "consentPending": "Not approved: add the bot again",
         "ready": "Linked and ready",
         "enabled": "Post to this server",
         "enabledHelp": "Turn it off to pause every Discord message from this channel.",
@@ -20,7 +20,7 @@
         "disconnectAction": "Disconnect",
         "withdraw": "Withdraw approval",
         "withdrawTitle": "Withdraw the server's approval?",
-        "withdrawDescription": "Posting to this server halts until the server admin approves again. Nothing is deleted.",
+        "withdrawDescription": "Posting to this server stops. To approve it again, add the bot to the server again. Nothing is deleted.",
         "withdrawAction": "Withdraw approval"
       },
       "installError": {
@@ -51,7 +51,7 @@
           "title": "Gives you a role while you are live",
           "detail": "so your members see at a glance that you are on air."
         },
-        "steps": "Add the bot to your server. A server admin then approves it, and you choose where each message goes.",
+        "steps": "Add the bot to your server. Adding it is the approval, and then you choose where each message goes.",
         "add": "Add the bot to your server"
       },
       "posts": {
@@ -123,13 +123,13 @@
         "discordRolePlaceholder": "Pick a role",
         "name": "Display name",
         "selfAssign": "Viewers can pick this role",
-        "selfAssignHelp": "Turn it off to hide the role from the opt-in button.",
+        "selfAssignHelp": "Turn it off to stop viewers picking this role. The button stays and answers that the role is off.",
         "dm": "Send a direct message",
         "dmHelp": "Also send each member who took this role a direct message whenever a notification pings it.",
         "buttonChannel": "Button channel",
         "postButton": "Post button",
         "remove": "Remove role",
-        "removeConfirm": "Remove this role? It disappears from the opt-in button and nobody can pick it anymore.",
+        "removeConfirm": "Remove this role? The button in Discord stays, but it answers that the role is off, and nobody can pick it.",
         "removeNow": "Remove",
         "keep": "Keep"
       },
@@ -177,8 +177,8 @@
         "groupButton": "Link button",
         "livePreview": "Preview",
         "livePreviewHelp": "Placeholders fill in with real values when the message posts.",
-        "realPreview": "Preview with real values",
-        "realPreviewHelp": "This is the message as the bot would post it now.",
+        "realPreview": "Preview with sample values",
+        "realPreviewHelp": "This is how the bot fills in the message. The values are samples.",
         "previewEmpty": "Write a message or fill in the embed to see it here.",
         "embedTitleUrl": "Title link",
         "embedAuthorName": "Author name",
@@ -197,7 +197,7 @@
         "fieldValue": "Field value",
         "addField": "Add field",
         "removeField": "Remove field",
-        "preview": "Save and show real values",
+        "preview": "Save and show sample values",
         "save": "Save"
       }
     }

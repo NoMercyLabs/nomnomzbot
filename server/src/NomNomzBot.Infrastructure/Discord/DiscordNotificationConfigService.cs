@@ -447,6 +447,24 @@ public sealed class DiscordNotificationConfigService : IDiscordNotificationConfi
             ["stream.thumbnail"] =
                 "https://static-cdn.jtvnw.net/previews-ttv/live_user_samplestreamer-1280x720.jpg",
             ["trigger.type"] = triggerType,
+            ["channel.display"] = "SampleStreamer",
+            ["user"] = "SampleViewer",
+            ["tier"] = "Tier 1",
+            ["count"] = "5",
+            ["bits"] = "100",
+            ["message"] = "Love the stream!",
+            ["viewers"] = "42",
+            ["duration"] = "2h 15m",
+            ["months"] = "6",
+            ["streak"] = "3",
+            ["poll.title"] = "Which game next?",
+            ["poll.winner"] = "Puzzle game",
+            ["poll.winner.votes"] = "24",
+            ["poll.results"] = "Puzzle game: 24 | Racing game: 12",
+            ["prediction.title"] = "Will we win this one?",
+            ["prediction.winner"] = "Yes",
+            ["prediction.winner.points"] = "12000",
+            ["prediction.winner.users"] = "8",
         };
 
     private static DiscordNotificationConfigDto ToDto(DiscordNotificationConfig c) =>

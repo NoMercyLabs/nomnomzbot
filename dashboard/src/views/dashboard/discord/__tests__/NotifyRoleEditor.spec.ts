@@ -253,7 +253,7 @@ describe('the notify role editor', () => {
     expect(calls).toHaveLength(0);
 
     expect(document.body.querySelector('[data-remove-confirm]')?.textContent).toContain(
-      'Remove this role?',
+      'Remove this role? The button in Discord stays, but it answers that the role is off',
     );
 
     document.body.querySelector<HTMLButtonElement>('[data-remove-role-yes]')!.click();

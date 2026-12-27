@@ -353,6 +353,10 @@ describe('removing things on the Discord page', () => {
     await settle();
 
     document.body.querySelector<HTMLElement>('[data-withdraw]')?.click();
+    await settle();
+
+    expect(document.body.textContent).toContain('add the bot to the server again');
+
     await confirm();
 
     const deleted = calls.filter((call) => call.method === 'DELETE');
