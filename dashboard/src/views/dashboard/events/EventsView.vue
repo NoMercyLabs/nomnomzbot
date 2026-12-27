@@ -46,7 +46,7 @@ const newestTitle = computed<string>(() => {
   return t('dashboard.events.lastStream');
 });
 
-const newestState =usePanelState(newest, (items: ActivityEvent[]) =>
+const newestState = usePanelState(newest, (items: ActivityEvent[]) =>
   items.length === 0);
 const earlierState = usePanelState(both, () =>
   split.value.earlier.length === 0);
