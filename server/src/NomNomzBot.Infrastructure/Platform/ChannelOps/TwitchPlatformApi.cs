@@ -51,21 +51,25 @@ public sealed class TwitchPlatformApi : IPlatformApi
                 new(),
                 cancellationToken
             );
-            IReadOnlyList<TwitchSearchCategory> categories = search.IsSuccess switch
-            {
-                true => search.Value.Items,
-                false => [],
-            };
-            TwitchSearchCategory? match =
-                categories.FirstOrDefault(c =>
-                    string.Equals(c.Name, update.CategoryName, StringComparison.OrdinalIgnoreCase)
-                ) ?? categories.FirstOrDefault();
+            if (search.IsFailure)
+                return Result.Failure<PlatformStreamInfoApplied>(
+                    search.ErrorMessage!,
+                    search.ErrorCode,
+                    search.ErrorDetail
+                );
 
-            if (match is not null)
-            {
-                gameId = match.Id;
-                resolvedCategory = match.Name;
-            }
+            TwitchSearchCategory? match =
+                search.Value.Items.FirstOrDefault(c =>
+                    string.Equals(c.Name, update.CategoryName, StringComparison.OrdinalIgnoreCase)
+                ) ?? search.Value.Items.FirstOrDefault();
+            if (match is null)
+                return Result.Failure<PlatformStreamInfoApplied>(
+                    $"Twitch has no category named '{update.CategoryName}'.",
+                    "VALIDATION_FAILED"
+                );
+
+            gameId = match.Id;
+            resolvedCategory = match.Name;
         }
 
         Result applied = await _channels.ModifyChannelInformationAsync(

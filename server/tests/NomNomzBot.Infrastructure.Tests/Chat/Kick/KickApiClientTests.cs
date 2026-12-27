@@ -327,6 +327,20 @@ public sealed class KickApiClientTests
     }
 
     [Fact]
+    public async Task A_refused_channel_update_carries_kicks_reason()
+    {
+        StubHttpMessageHandler handler = new(
+            (HttpStatusCode.BadRequest, """{"message":"Title is too long."}""")
+        );
+        KickApiClient sut = Build(handler);
+
+        Result result = await sut.UpdateChannelAsync(Token, "New title!", null);
+
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        result.ErrorDetail.Should().Be("Title is too long.");
+    }
+
+    [Fact]
     public async Task A_403_maps_to_missing_scope()
     {
         StubHttpMessageHandler handler = new((HttpStatusCode.Forbidden, "{}"));

@@ -11,6 +11,7 @@
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
@@ -330,7 +331,7 @@ public sealed class KickApiClient : IKickApiClient
         request.Content = JsonContent.Create(
             new { stream_title = streamTitle, category_id = categoryId }
         );
-        return await SendAsync(request, "update channel", cancellationToken);
+        return await SendAsync(request, "update channel", cancellationToken, namesRefusal: true);
     }
 
     public async Task<Result<KickCategoryMatch>> FindCategoryAsync(
@@ -393,17 +394,25 @@ public sealed class KickApiClient : IKickApiClient
         reason is { Length: > ReasonCap } ? reason[..ReasonCap] : reason;
 
     /// <summary>Shared outcome mapping: 401/403 → MISSING_SCOPE, 404 → NOT_FOUND, other non-success →
-    /// SERVICE_UNAVAILABLE; transport exceptions degrade the same way (never throw).</summary>
+    /// SERVICE_UNAVAILABLE; transport exceptions degrade the same way (never throw). With
+    /// <paramref name="namesRefusal"/>, another 4xx is a refusal that carries Kick's own reason.</summary>
     private async Task<Result> SendAsync(
         HttpRequestMessage request,
         string operation,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool namesRefusal = false
     )
     {
         try
         {
             HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
             await _rejections.ReportAsync(request, response, cancellationToken);
+            if (namesRefusal && IsRefusedRequest(response.StatusCode))
+                return Result.Failure(
+                    "Kick refused the change.",
+                    "VALIDATION_FAILED",
+                    await ReadReasonAsync(response, cancellationToken)
+                );
             return MapStatus(response.StatusCode);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
@@ -445,6 +454,41 @@ public sealed class KickApiClient : IKickApiClient
         {
             _logger.LogError(ex, "Kick API call threw for {Operation}", operation);
             return Result.Failure<TBody>("Kick is temporarily unavailable.", "SERVICE_UNAVAILABLE");
+        }
+    }
+
+    // 401, 403, 404 and 429 have their own meaning in MapStatus.
+    private static bool IsRefusedRequest(HttpStatusCode status) =>
+        (int)status is >= 400 and < 500
+        && status
+            is not (
+                HttpStatusCode.Unauthorized
+                or HttpStatusCode.Forbidden
+                or HttpStatusCode.NotFound
+                or HttpStatusCode.TooManyRequests
+            );
+
+    private static async Task<string?> ReadReasonAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken
+    )
+    {
+        string body = await response.Content.ReadAsStringAsync(cancellationToken);
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(body);
+            JsonElement root = document.RootElement;
+            return root.ValueKind switch
+            {
+                JsonValueKind.Object
+                    when root.TryGetProperty("message", out JsonElement message)
+                        && message.ValueKind == JsonValueKind.String => message.GetString(),
+                _ => null,
+            };
+        }
+        catch (JsonException)
+        {
+            return null; // A refusal without a readable body still is a refusal.
         }
     }
 

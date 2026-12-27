@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Application.Contracts.Platform;
 using NomNomzBot.Application.Contracts.Twitch;
 
@@ -207,16 +208,30 @@ public sealed class SetStreamInfoAction : ICommandAction
         if (applied.IsSuccess)
             return ActionResult.Success("stream info updated");
 
-        return (applied.ErrorCode == TwitchErrorCodes.MissingScope) switch
+        string reason = PlatformReason(applied);
+        // Twitch names it "missing_scope", Kick and YouTube "MISSING_SCOPE".
+        return string.Equals(
+            applied.ErrorCode,
+            TwitchErrorCodes.MissingScope,
+            StringComparison.OrdinalIgnoreCase
+        ) switch
         {
             true => ActionResult.Failure(
-                $"set_stream_info is missing a permission ({applied.ErrorMessage}); re-grant it from the dashboard's connection status",
+                $"set_stream_info is missing a permission ({reason}); re-grant it from the dashboard's connection status",
                 applied.ErrorCode
             ),
-            false => ActionResult.Failure(
-                applied.ErrorMessage ?? "set_stream_info failed on the platform",
-                applied.ErrorCode
-            ),
+            _ => ActionResult.Failure(reason, applied.ErrorCode),
+        };
+    }
+
+    // The platform's own words follow the short message; Kick's "forbidden" marker is a code, not words.
+    private static string PlatformReason(Result<PlatformStreamInfoApplied> applied)
+    {
+        string message = applied.ErrorMessage ?? "set_stream_info failed on the platform";
+        return applied.ErrorDetail switch
+        {
+            null or "" or KickErrorDetails.Forbidden => message,
+            string detail => $"{message} ({detail})",
         };
     }
 
