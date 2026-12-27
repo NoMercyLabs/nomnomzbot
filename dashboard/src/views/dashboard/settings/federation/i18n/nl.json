@@ -31,7 +31,10 @@
         "peers": {
           "title": "Keuzes voor een enkele bot",
           "description": "Deze keuzes noemen één bot-installatie in plaats van alle vertrouwde.",
-          "disable": "Zet deze keuze uit"
+          "disable": "Zet deze keuze uit",
+          "askTitle": "\"{what}\" uitzetten voor deze bot?",
+          "askEffect": "\"{what}\" stopt voor de bot {peer}, tenzij je het ook voor elke vertrouwde bot hebt aangezet.",
+          "askAction": "Uitzetten"
         },
         "massBan": {
           "title": "Massabans van moderators",

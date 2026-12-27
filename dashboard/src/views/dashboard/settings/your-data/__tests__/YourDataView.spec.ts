@@ -93,6 +93,9 @@ vi.mock('@/api/client', () => ({
     GET: async (path: string): Promise<Answer> => {
       calls.push({ method: 'GET', path });
 
+      if (path.endsWith('/auth/me'))
+        return ok({ username: 'stoney' });
+
       if (path.endsWith('/erasure/preview')) {
         return ok({
           subjectAlreadyAnonymized: false,
@@ -351,9 +354,18 @@ describe('Your data erasure', () => {
     expect(dialog).not.toContain('sessions');
   });
 
-  it('requests the erasure after the confirm, and only then', async () => {
+  it('requests the erasure only after the sign-in name is typed and confirmed', async () => {
     await open();
     await click(q('[data-erase]'));
+    await click(q('[data-confirm-action]'));
+
+    expect(callTo('POST', '/gdpr/erasure')).toBeUndefined();
+
+    const typed = q<HTMLInputElement>('[data-confirm-typed]');
+
+    typed.value = 'stoney';
+    typed.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
     await click(q('[data-confirm-action]'));
 
     const order = calls.map((call) => call.method + call.path.slice(call.path.lastIndexOf('/')));

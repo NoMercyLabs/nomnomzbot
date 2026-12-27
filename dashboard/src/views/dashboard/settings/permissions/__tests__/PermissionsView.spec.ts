@@ -39,6 +39,7 @@ type Call = {
 };
 type Answer = {
   data?: unknown;
+  error?: unknown;
   response: { status: number; ok: boolean };
 };
 
@@ -165,6 +166,10 @@ const found = [
 
 const withheld = new Set<string>();
 
+// People one test adds to the team above, and whether the bot refuses a new role.
+const extraMembers: Body[] = [];
+let refusesRole = false;
+
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({ known: ref(true), can: (action: string) => !withheld.has(action) }),
 }));
@@ -191,7 +196,7 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/community/search'))
         return page(found);
 
-      return page(members);
+      return page([...members, ...extraMembers]);
     },
     POST: async (path: string, options: { body?: Body; params?: Body }): Promise<Answer> => {
       calls.push({
@@ -220,6 +225,9 @@ vi.mock('@/api/client', () => ({
         body: options.body,
         params: options.params,
       });
+
+      if (refusesRole)
+        return { error: { detail: 'Not allowed.' }, response: { status: 403, ok: false } };
 
       return { response: { status: 200, ok: true } };
     },
@@ -251,6 +259,8 @@ let mounted: VueWrapper | null = null;
 beforeEach(() => {
   calls.length = 0;
   withheld.clear();
+  extraMembers.length = 0;
+  refusesRole = false;
   grants.splice(0, grants.length, structuredClone(vipGrant));
   i18n.global.mergeLocaleMessage('en', en);
 });
@@ -418,12 +428,54 @@ describe('Permissions', () => {
     expect(callTo('PUT', '/roles')?.body).toEqual({ userId: 'u-new', role: 0 });
   });
 
-  it('removes a person from the team with a DELETE of their id', async () => {
+  it('keeps the picked person when the bot refuses the add, so a second press adds them', async () => {
+    refusesRole = true;
+    await open();
+    await type(q<HTMLInputElement>('[data-panel="team-roles"] [data-person-search]'), 'newb');
+    await click(q('[data-person-option]'));
+    await click(q('[data-panel="team-roles"] [data-member-add]'));
+
+    expect(q('[data-panel="team-roles"] [data-person-picked]').textContent).toContain('newbie');
+
+    refusesRole = false;
+    await click(q('[data-panel="team-roles"] [data-member-add]'));
+
+    expect(countOf('PUT', '/roles')).toBe(2);
+    expect(document.body.querySelector('[data-panel="team-roles"] [data-person-picked]')).toBeNull();
+  });
+
+  it('removes a person from the team with a DELETE of their id, only after the confirm', async () => {
     await open();
     await click(removeOf('modmary'));
 
+    expect(callTo('DELETE', '/roles/{userId}')).toBeUndefined();
+
+    await click(q('[data-confirm-action]'));
+
     expect(callTo('DELETE', '/roles/{userId}')?.params).toMatchObject({
       path: { userId: 'u-mod' },
+    });
+  });
+
+  it('names the platform in the question when two people on the team share a name', async () => {
+    extraMembers.push({
+      id: 'm4',
+      userId: 'u-kick-mod',
+      username: 'ModMary',
+      platform: 'kick',
+      role: 0,
+      isOwner: false,
+    });
+
+    await open();
+    await click(removeOf('ModMary'));
+
+    expect(q('[role="alertdialog"]').textContent).toContain('ModMary (Kick)');
+
+    await click(q('[data-confirm-action]'));
+
+    expect(callTo('DELETE', '/roles/{userId}')?.params).toMatchObject({
+      path: { userId: 'u-kick-mod' },
     });
   });
 
@@ -677,6 +729,10 @@ describe('Permissions', () => {
     await open('capabilities');
     await click(q('[data-grant="u-obs:obs:control"] [data-grant-revoke] [data-row-delete]'));
 
+    expect(callTo('DELETE', '/permits/{userId}')).toBeUndefined();
+
+    await click(q('[data-confirm-action]'));
+
     expect(callTo('DELETE', '/permits/{userId}')?.params).toMatchObject({
       path: { userId: 'u-obs' },
       query: { actionKeyOrRole: 'obs:control' },
@@ -686,6 +742,7 @@ describe('Permissions', () => {
     expect(q('[data-grant="u-bm:bot:manager:author"]').textContent).toContain('Bot manager');
 
     await click(q('[data-grant="u-bm:bot:manager:author"] [data-grant-revoke] [data-row-delete]'));
+    await click(q('[data-confirm-action]'));
 
     expect(document.body.querySelector('[data-grant="u-bm:bot:manager:author"]')).toBeNull();
   });
@@ -720,6 +777,10 @@ describe('Permissions', () => {
   it('takes a capability away with its key in the query', async () => {
     await open('capabilities');
     await click(q('[data-grant="u-vip:chat.permit-link"] [data-grant-revoke] [data-row-delete]'));
+
+    expect(callTo('DELETE', '/permits/{userId}')).toBeUndefined();
+
+    await click(q('[data-confirm-action]'));
 
     const sent = callTo('DELETE', '/permits/{userId}');
 

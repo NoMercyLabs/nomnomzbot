@@ -8,11 +8,21 @@
         "empty": "No unban request is waiting.",
         "loadError": "The unban requests could not be loaded.",
         "approve": "Approve",
-        "confirm": "Yes, unban",
         "deny": "Deny",
         "reason": "Reason for Twitch (optional)",
         "reasonFor": "Reason for Twitch about {name}",
-        "error": "The request from {name} could not be settled."
+        "ask": {
+          "approve": {
+            "title": "Unban {name}?",
+            "effect": "Twitch lifts the ban and {name} can chat again.",
+            "action": "Unban"
+          },
+          "deny": {
+            "title": "Deny the request from {name}?",
+            "effect": "{name} stays banned, and Twitch closes this request.",
+            "action": "Deny request"
+          }
+        }
       }
     }
   }

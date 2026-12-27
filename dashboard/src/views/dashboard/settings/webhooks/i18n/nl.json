@@ -34,6 +34,8 @@
           "hostHelp": "Alleen de hostnaam, zonder https://.",
           "path": "Pad",
           "eventsTitle": "Events om te versturen",
+          "eventsLoading": "De events laden...",
+          "eventsFailed": "De lijst met events kon niet worden geladen.",
           "bodyTemplate": "Inhoud van het bericht",
           "bodyTemplateHelp": "Wat elke levering verstuurt. Laat leeg om de standaard eventinhoud te sturen.",
           "bodyIsJson": "Inhoud is JSON",

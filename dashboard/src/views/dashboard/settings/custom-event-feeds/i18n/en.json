@@ -68,7 +68,9 @@
         },
         "preset": {
           "title": "Start from a service",
-          "none": "None, I fill it in"
+          "none": "None, I fill it in",
+          "loading": "Loading the services...",
+          "failed": "The list of services could not be loaded. You can still fill in the feed yourself."
         },
         "fields": {
           "title": "Fields",

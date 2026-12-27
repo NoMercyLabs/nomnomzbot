@@ -12,7 +12,7 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed } from 'vue';
 
 import { i18n } from '@/i18n';
@@ -76,26 +76,42 @@ vi.mock('@/composables/useCan', () => ({
 }));
 
 let queryClient: QueryClient;
+let mounted: VueWrapper | undefined;
 
 async function mountView(): Promise<VueWrapper> {
   i18n.global.mergeLocaleMessage('en', en);
   queryClient = new QueryClient();
+
   const wrapper = mount(UnbanRequestsView, {
+    attachTo: document.body,
     global: {
       plugins: [createPinia(), [VueQueryPlugin, { queryClient }], i18n],
       stubs: { SettingsPageFrame: { template: '<div><slot /></div>' } },
     },
   });
 
+  mounted = wrapper;
   await flushPromises();
 
   return wrapper;
+}
+
+// The question opens in a portal, outside the page.
+async function confirm(): Promise<void> {
+  document.body.querySelector<HTMLElement>('[data-confirm-action]')!.click();
+  await flushPromises();
 }
 
 beforeEach(() => {
   resolved.length = 0;
   access.resolve = true;
   store.requests = [request('r1', 'Meeper', 'I am sorry'), request('r2', 'Spammer', 'unban me')];
+});
+
+afterEach(() => {
+  mounted?.unmount();
+  mounted = undefined;
+  document.body.innerHTML = '';
 });
 
 describe('the unban requests page', () => {
@@ -142,17 +158,21 @@ describe('the unban requests page', () => {
     expect(reasonOf('r2')).toBe('Spam again.');
   });
 
-  it('denies at once, and the request leaves the list', async () => {
+  it('denies only after the question is confirmed, and the request leaves the list', async () => {
     const wrapper = await mountView();
 
     await wrapper.find('[data-request-deny="r2"]').trigger('click');
     await flushPromises();
 
+    expect(resolved).toEqual([]);
+
+    await confirm();
+
     expect(resolved).toEqual([{ id: 'r2', body: { approve: false } }]);
     expect(wrapper.findAll('[data-request]').map((row) => row.attributes('data-request'))).toEqual(['r1']);
   });
 
-  it('approves only after the second press confirms it, and sends that confirm', async () => {
+  it('approves only after the question is confirmed, and sends that confirm', async () => {
     const wrapper = await mountView();
 
     await wrapper.find('[data-request-approve="r1"]').trigger('click');
@@ -160,8 +180,7 @@ describe('the unban requests page', () => {
 
     expect(resolved).toEqual([]);
 
-    await wrapper.find('[data-request-confirm="r1"]').trigger('click');
-    await flushPromises();
+    await confirm();
 
     expect(resolved).toEqual([{ id: 'r1', body: { approve: true, confirm: true } }]);
   });
@@ -172,6 +191,7 @@ describe('the unban requests page', () => {
     await wrapper.find('[data-request-reason="r2"]').setValue('  Spam again.  ');
     await wrapper.find('[data-request-deny="r2"]').trigger('click');
     await flushPromises();
+    await confirm();
 
     expect(resolved).toEqual([{ id: 'r2', body: { approve: false, note: 'Spam again.' } }]);
   });
@@ -181,8 +201,8 @@ describe('the unban requests page', () => {
 
     await wrapper.find('[data-request-reason="r1"]').setValue('Welcome back.');
     await wrapper.find('[data-request-approve="r1"]').trigger('click');
-    await wrapper.find('[data-request-confirm="r1"]').trigger('click');
     await flushPromises();
+    await confirm();
 
     expect(resolved).toEqual([
       {

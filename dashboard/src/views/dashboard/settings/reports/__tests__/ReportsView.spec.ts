@@ -128,6 +128,15 @@ async function open(): Promise<VueWrapper> {
 const ids = (page: VueWrapper): (string | undefined)[] =>
   page.findAll('[data-report]').map((row) => row.attributes('data-report'));
 
+// The question opens in a portal, outside the page.
+const confirmButton = (): HTMLElement | null =>
+  document.body.querySelector<HTMLElement>('[data-confirm-action]');
+
+async function confirm(): Promise<void> {
+  confirmButton()!.click();
+  await flushPromises();
+}
+
 beforeEach(() => {
   i18n.global.mergeLocaleMessage('en', en);
   access.triage = true;
@@ -164,6 +173,10 @@ describe('ReportsView', () => {
     await page.get('[data-report-dismiss="r1"]').trigger('click');
     await flushPromises();
 
+    expect(calls.some((call) => call.method === 'PATCH')).toBe(false);
+
+    await confirm();
+
     expect(calls.filter((call) => call.method === 'PATCH')).toEqual([
       {
         method: 'PATCH',
@@ -183,18 +196,25 @@ describe('ReportsView', () => {
     await page.get('[data-report-escalate="r2"]').trigger('click');
     await flushPromises();
 
+    expect(calls.some((call) => call.method === 'PATCH')).toBe(false);
+
+    await confirm();
+
     expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ action: 'escalate' });
     expect(ids(page)).toEqual(['r1']);
   });
 
-  it('keeps the report and says so when the bot refuses', async () => {
+  it('keeps the report and the open question when the bot refuses', async () => {
     access.fails = true;
     const page = await open();
 
     await page.get('[data-report-dismiss="r1"]').trigger('click');
     await flushPromises();
+    await confirm();
 
-    expect(toasts.error).toHaveBeenCalledWith('The report about spammer could not be changed.');
+    expect(calls.filter((call) => call.method === 'PATCH')).toHaveLength(1);
+    expect(confirmButton()).not.toBeNull();
+    expect(toasts.success).not.toHaveBeenCalled();
     expect(ids(page)).toEqual(['r1', 'r2']);
   });
 

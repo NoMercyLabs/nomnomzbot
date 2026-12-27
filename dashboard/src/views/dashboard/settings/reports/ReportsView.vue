@@ -11,6 +11,7 @@
 <script setup lang="ts">
 // The reports viewers filed about a chatter. A moderator reads the open queue and dismisses a report or escalates
 // it. Both buttons are outline: neither is the page's main action, and a report can be worked in either order.
+// A worked report has no way back on this page, so both ask first and name the person.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
@@ -21,8 +22,10 @@ import {
   useResolveReport,
   type ReportAction,
   type ReportStatus,
+  type ResolveReport,
   type ViewerReport,
 } from '@/api/reports';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
@@ -62,11 +65,38 @@ function detailOf(report: ViewerReport): string {
   return `${report.reason} · ${filed}`;
 }
 
-function work(report: ViewerReport, action: ReportAction): void {
+const askOpen = ref(false);
+const asked = ref<ResolveReport | undefined>(undefined);
+const question = computed(() => {
+  if (asked.value === undefined)
+    return undefined;
+
+  const { report, action } = asked.value;
+  const name = who(report);
+
+  return {
+    title: t(`dashboard.settings.reports.ask.${action}.title`, { name }),
+    effect: t(`dashboard.settings.reports.ask.${action}.effect`, { name }),
+    action: t(`dashboard.settings.reports.${action}`),
+  };
+});
+
+function ask(report: ViewerReport, action: ReportAction): void {
+  asked.value = { report, action };
+  askOpen.value = true;
+}
+
+// A refused change leaves the question open with the reason on it.
+function confirm(): void {
+  if (asked.value === undefined) return;
+
+  const { report, action } = asked.value;
+
   resolve.mutate({ report, action }, {
-    onSuccess: () =>
-      toast.success(t(`dashboard.settings.reports.done.${action}`, { name: who(report) })),
-    onError: () => toast.error(t('dashboard.settings.reports.error', { name: who(report) })),
+    onSuccess: () => {
+      askOpen.value = false;
+      toast.success(t(`dashboard.settings.reports.done.${action}`, { name: who(report) }));
+    },
   });
 }
 </script>
@@ -104,7 +134,7 @@ function work(report: ViewerReport, action: ReportAction): void {
               size="sm"
               :data-report-dismiss="report.id"
               :disabled="resolve.isPending.value"
-              @click="work(report, 'dismiss')"
+              @click="ask(report, 'dismiss')"
             >
               {{ $t("dashboard.settings.reports.dismiss") }}
             </Button>
@@ -113,7 +143,7 @@ function work(report: ViewerReport, action: ReportAction): void {
               size="sm"
               :data-report-escalate="report.id"
               :disabled="resolve.isPending.value"
-              @click="work(report, 'escalate')"
+              @click="ask(report, 'escalate')"
             >
               {{ $t("dashboard.settings.reports.escalate") }}
             </Button>
@@ -121,5 +151,14 @@ function work(report: ViewerReport, action: ReportAction): void {
         </SummaryRow>
       </RowGroup>
     </PanelCard>
+    <ConfirmDialog
+      v-model:open="askOpen"
+      tone="default"
+      :title="question?.title ?? ''"
+      :description="question?.effect"
+      :action="question?.action ?? ''"
+      :pending="resolve.isPending.value"
+      @confirm="confirm"
+    />
   </SettingsPageFrame>
 </template>

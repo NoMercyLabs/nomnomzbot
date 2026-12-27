@@ -25,7 +25,16 @@
           "dismiss": "De melding over {name} is afgewezen.",
           "escalate": "De melding over {name} is doorgezet."
         },
-        "error": "De melding over {name} kon niet worden aangepast."
+        "ask": {
+          "dismiss": {
+            "title": "De melding over {name} afwijzen?",
+            "effect": "De melding gaat uit de lijst met open meldingen. Je kunt haar hier niet opnieuw openen."
+          },
+          "escalate": {
+            "title": "De melding over {name} doorzetten?",
+            "effect": "De melding gaat uit de lijst met open meldingen en komt in de moderatiegeschiedenis van {name}. Je kunt haar hier niet opnieuw openen."
+          }
+        }
       }
     }
   }

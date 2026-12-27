@@ -54,6 +54,7 @@ const matrix = useActionMatrix(channelId);
 const grant = useGrantCapability(channelId);
 const revoke = useRevokeCapability(channelId);
 const state = usePanelState(grants);
+const matrixState = usePanelState(matrix);
 
 const picked = ref<ViewerOption | null>(null);
 const capability = ref<string | undefined>(undefined);
@@ -150,16 +151,37 @@ const confirmTitle = computed<string>(() =>
       }),
 );
 
-async function run(action: Promise<void>): Promise<void> {
-  error.value = undefined;
+const revokeOpen = ref(false);
+const revoking = ref({
+  userId: '',
+  actionKey: '',
+  name: '',
+  capability: '',
+});
 
-  try {
-    await action;
-  } catch (failure) {
-    error.value = errorText(failure, t);
-  }
+function askRevoke(userId: string, actionKey: string, name: string): void {
+  revoking.value = {
+    userId,
+    actionKey,
+    name,
+    capability: nameOf(actionKey),
+  };
+
+  revokeOpen.value = true;
 }
 
+// A refused revoke leaves the question open with the reason on it.
+function confirmRevoke(): void {
+  const { userId, actionKey } = revoking.value;
+
+  revoke.mutate({ userId, actionKey }, {
+    onSuccess: () => {
+      revokeOpen.value = false;
+    },
+  });
+}
+
+// The person, the capability and the end stay in the form when the bot refuses, so it can be tried again.
 async function give(): Promise<void> {
   if (picked.value === null || capability.value === undefined) return;
 
@@ -172,9 +194,16 @@ async function give(): Promise<void> {
     expiresAt,
   };
 
-  await run(grant.mutateAsync(given));
-  picked.value = null;
-  ends.value = '';
+  error.value = undefined;
+
+  try {
+    await grant.mutateAsync(given);
+    picked.value = null;
+    ends.value = '';
+  } catch (failure) {
+    error.value = errorText(failure, t);
+  }
+
   confirming.value = false;
 }
 
@@ -237,7 +266,7 @@ async function add(): Promise<void> {
               })
             "
             @delete="
-              run(revoke.mutateAsync({ userId: row.userId, actionKey: row.capabilityActionKey }))
+              askRevoke(row.userId, row.capabilityActionKey, row.username ?? row.userId)
             "
           />
         </template>
@@ -256,8 +285,13 @@ async function add(): Promise<void> {
         v-model="capability"
         data-new-capability
         :label="$t('dashboard.settings.permissions.grants.capability')"
-        :placeholder="$t('dashboard.settings.permissions.grants.capability')"
+        :placeholder="
+          matrixState === 'loading'
+            ? $t('dashboard.settings.permissions.grants.capabilityLoading')
+            : $t('dashboard.settings.permissions.grants.capability')
+        "
         :options="options"
+        :disabled="matrixState !== 'ready'"
       />
       <label
         class="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground max-md:flex-col max-md:items-start"
@@ -280,6 +314,16 @@ async function add(): Promise<void> {
     <p v-if="hint && canManage" data-grant-hint class="pt-3 text-sm text-balance text-muted-foreground">
       {{ hint }}
     </p>
+    <InlineNotice
+      v-if="matrixState === 'error' && canManage"
+      data-capability-failed
+      tone="error"
+      compact
+      class="pt-3"
+      :on-retry="() => void matrix.refetch()"
+    >
+      {{ $t("dashboard.settings.permissions.grants.capabilityFailed") }}
+    </InlineNotice>
     <InlineNotice v-if="endPassed && canManage" tone="error" compact class="pt-3">
       {{ $t("dashboard.settings.permissions.grants.endPassed") }}
     </InlineNotice>
@@ -293,5 +337,16 @@ async function add(): Promise<void> {
     :action="$t('dashboard.settings.permissions.grants.confirm')"
     :pending="grant.isPending.value"
     @confirm="give"
+  />
+  <ConfirmDialog
+    v-model:open="revokeOpen"
+    :title="$t('dashboard.settings.permissions.grants.askTitle', {
+      name: revoking.name,
+      capability: revoking.capability,
+    })"
+    :description="$t('dashboard.settings.permissions.grants.askEffect', { name: revoking.name })"
+    :action="$t('dashboard.settings.permissions.grants.askAction')"
+    :pending="revoke.isPending.value"
+    @confirm="confirmRevoke"
   />
 </template>

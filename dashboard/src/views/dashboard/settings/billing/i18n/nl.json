@@ -37,7 +37,6 @@
           "cancelNow": "Direct opzeggen",
           "cancelNowHelp": "Uit: het abonnement loopt door tot het einde van de periode die je hebt betaald.",
           "cancelReason": "Waarom stop je? (optioneel)",
-          "cancelFailed": "Het abonnement kon niet worden opgezegd.",
           "cancelLimits": "De limieten vallen terug naar het gratis abonnement.",
           "cancelFeatures": "Betaalde functies gaan uit.",
           "cancelKeep": "Je gegevens blijven bewaard."

@@ -26,6 +26,7 @@ import {
   type Membership,
   type TeamRole,
 } from '@/api/permissions';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import PlatformMark from '@/components/layout/PlatformMark.vue';
@@ -73,24 +74,71 @@ const rowOptions = computed<Option[]>(() =>
     disabled: role === 'Broadcaster',
   })));
 
-async function run(action: Promise<void>): Promise<void> {
+// Two rows with one name: the question about one of them says the platform too.
+function askedName(member: Membership): string {
+  const name = member.username ?? member.userId;
+  const isShared = rows.value.some((other) =>
+    other.id !== member.id &&
+    other.username?.toLowerCase() === name.toLowerCase());
+
+  return isShared
+    ? spokenName(member)
+    : name;
+}
+
+const removeOpen = ref(false);
+const removing = ref({
+  userId: '',
+  name: '',
+  role: '',
+});
+
+function askRemove(member: Membership): void {
+  removing.value = {
+    userId: member.userId,
+    name: askedName(member),
+    role: roleLabel(teamRoleOf(member.role)),
+  };
+
+  removeOpen.value = true;
+}
+
+// A refused removal leaves the question open with the reason on it.
+function confirmRemove(): void {
+  remove.mutate(removing.value.userId, {
+    onSuccess: () => {
+      removeOpen.value = false;
+    },
+  });
+}
+
+// True when the bot took the change.
+async function run(action: Promise<void>): Promise<boolean> {
   error.value = undefined;
 
   try {
     await action;
+
+    return true;
   } catch (failure) {
     error.value = errorText(failure, t);
+
+    return false;
   }
 }
 
-const changeRole = (userId: string, role: TeamRole): Promise<void> =>
+const changeRole = (userId: string, role: TeamRole): Promise<boolean> =>
   run(setRole.mutateAsync({ userId, role }));
 
+// The picked person stays in the form when the bot refuses, so the add can be tried again.
 async function add(): Promise<void> {
   if (picked.value === null) return;
 
-  await run(addMember.mutateAsync({ person: picked.value, role: newRole.value }));
-  picked.value = null;
+  const added = await run(addMember.mutateAsync({ person: picked.value, role: newRole.value }));
+
+  if (added) {
+    picked.value = null;
+  }
 }
 </script>
 
@@ -135,7 +183,7 @@ async function add(): Promise<void> {
             data-member-remove
             :disabled="member.isOwner"
             :aria-label="$t('dashboard.settings.permissions.team.remove', { name: spokenName(member) })"
-            @click="run(remove.mutateAsync(member.userId))"
+            @click="askRemove(member)"
           >
             <Trash class="size-5" />
           </Button>
@@ -160,4 +208,15 @@ async function add(): Promise<void> {
     </div>
     <InlineNotice v-if="error" tone="error" compact class="pt-3">{{ error }}</InlineNotice>
   </PanelCard>
+  <ConfirmDialog
+    v-model:open="removeOpen"
+    :title="$t('dashboard.settings.permissions.team.askTitle', { name: removing.name })"
+    :description="$t('dashboard.settings.permissions.team.askEffect', {
+      name: removing.name,
+      role: removing.role,
+    })"
+    :action="$t('dashboard.settings.permissions.team.askAction')"
+    :pending="remove.isPending.value"
+    @confirm="confirmRemove"
+  />
 </template>

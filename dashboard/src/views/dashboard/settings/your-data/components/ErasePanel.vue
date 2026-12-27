@@ -11,9 +11,10 @@
 <script setup lang="ts">
 // Erase your data. It destroys it and cannot be undone: the bot counts what it would destroy first, and the dialog
 // shows those counts before it asks.
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useCurrentUser } from '@/api/auth';
 import { fetchErasurePreview, useRequestErasure, type ErasurePreview } from '@/api/yourData';
 import ActionRow from '@/components/layout/ActionRow.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
@@ -25,6 +26,9 @@ import { errorText } from '@/lib/errors';
 
 const { t, te } = useI18n();
 const erase = useRequestErasure();
+const user = useCurrentUser();
+// The sign-in name: the question names the account, and the person types it to confirm.
+const account = computed(() => user.data.value?.username);
 
 const eraseOpen = ref(false);
 const consequences = ref<string[]>([]);
@@ -66,15 +70,14 @@ async function askErase(): Promise<void> {
   }
 }
 
-async function confirmErase(): Promise<void> {
-  try {
-    await erase.mutateAsync();
-    notice.value = t('dashboard.settings.yourData.erase.requested');
-  } catch (error) {
-    failure.value = errorText(error, t);
-  }
-
-  eraseOpen.value = false;
+// A refused erasure leaves the question open with the reason on it.
+function confirmErase(): void {
+  erase.mutate(undefined, {
+    onSuccess: () => {
+      eraseOpen.value = false;
+      notice.value = t('dashboard.settings.yourData.erase.requested');
+    },
+  });
 }
 </script>
 
@@ -89,7 +92,12 @@ async function confirmErase(): Promise<void> {
         :title="$t('dashboard.settings.yourData.erase.rowTitle')"
         :description="$t('dashboard.settings.yourData.erase.rowDescription')"
       >
-        <Button variant="destructive" data-erase @click="askErase">
+        <Button
+          variant="destructive"
+          data-erase
+          :disabled="account === undefined"
+          @click="askErase"
+        >
           {{ $t('dashboard.settings.yourData.erase.action') }}
         </Button>
       </ActionRow>
@@ -100,9 +108,11 @@ async function confirmErase(): Promise<void> {
 
   <ConfirmDialog
     v-model:open="eraseOpen"
-    :title="$t('dashboard.settings.yourData.erase.confirmTitle')"
-    :description="$t('dashboard.settings.yourData.erase.confirmDescription')"
+    :title="$t('dashboard.settings.yourData.erase.confirmTitle', { name: account })"
+    :description="$t('dashboard.settings.yourData.erase.confirmDescription', { name: account })"
     :consequences="consequences"
+    :type-to-confirm="account"
+    :type-label="$t('dashboard.settings.yourData.erase.typeLabel')"
     :action="$t('dashboard.settings.yourData.erase.confirmAction')"
     :pending="erase.isPending.value"
     @confirm="confirmErase"

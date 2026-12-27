@@ -14,9 +14,15 @@
         },
         "person": {
           "placeholder": "Search a person",
-          "clear": "Pick someone else"
+          "clear": "Pick someone else",
+          "searching": "Searching...",
+          "failed": "The search did not work.",
+          "none": "Nobody found with this name."
         },
         "team": {
+          "askTitle": "Remove {name} from the team?",
+          "askEffect": "{name} loses the role {role} on this channel. You can add this person again later.",
+          "askAction": "Remove from team",
           "title": "Your team",
           "description": "Who helps run this channel, and the role each person has.",
           "loadFailed": "The team could not be loaded.",
@@ -684,6 +690,11 @@
           "loadFailed": "The personal capabilities could not be loaded.",
           "empty": "Nobody has a personal capability.",
           "revoke": "Take the capability from {name}",
+          "askTitle": "Take \"{capability}\" from {name}?",
+          "askEffect": "{name} can no longer do this. You can give the capability again later.",
+          "askAction": "Take it away",
+          "capabilityLoading": "Loading...",
+          "capabilityFailed": "The list of capabilities could not be loaded.",
           "person": "Person to give a capability",
           "capability": "Capability",
           "add": "Give capability",

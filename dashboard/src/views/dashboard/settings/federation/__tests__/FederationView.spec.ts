@@ -275,6 +275,10 @@ describe('Federation', () => {
 
     await click(q('[data-peer-opt-in-disable]'));
 
+    expect(callTo('DELETE')).toBeUndefined();
+
+    await click(q('[data-confirm-action]'));
+
     expect(callTo('DELETE')?.params).toEqual({
       path: {
         version: '1',

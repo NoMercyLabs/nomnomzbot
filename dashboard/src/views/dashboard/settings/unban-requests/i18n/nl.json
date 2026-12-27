@@ -8,11 +8,21 @@
         "empty": "Er wacht geen unban-verzoek.",
         "loadError": "De unban-verzoeken konden niet worden geladen.",
         "approve": "Goedkeuren",
-        "confirm": "Ja, unban",
         "deny": "Weigeren",
         "reason": "Reden aan Twitch (optioneel)",
         "reasonFor": "Reden aan Twitch over {name}",
-        "error": "Het verzoek van {name} kon niet worden afgehandeld."
+        "ask": {
+          "approve": {
+            "title": "De ban van {name} opheffen?",
+            "effect": "Twitch heft de ban op en {name} kan weer chatten.",
+            "action": "Ban opheffen"
+          },
+          "deny": {
+            "title": "Het verzoek van {name} weigeren?",
+            "effect": "{name} blijft verbannen, en Twitch sluit dit verzoek.",
+            "action": "Verzoek weigeren"
+          }
+        }
       }
     }
   }

@@ -37,7 +37,6 @@
           "cancelNow": "Cancel right away",
           "cancelNowHelp": "Off: the plan runs until the end of the period you paid for.",
           "cancelReason": "Why are you leaving? (optional)",
-          "cancelFailed": "The plan could not be canceled.",
           "cancelLimits": "Limits drop to the free plan.",
           "cancelFeatures": "Paid features turn off.",
           "cancelKeep": "Your data stays."

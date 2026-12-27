@@ -31,7 +31,10 @@
         "peers": {
           "title": "Choices for one bot",
           "description": "These choices name a single bot instance instead of every trusted one.",
-          "disable": "Turn this choice off"
+          "disable": "Turn this choice off",
+          "askTitle": "Turn off \"{what}\" for this bot?",
+          "askEffect": "\"{what}\" stops for the bot {peer}, unless you also turned it on for every trusted bot.",
+          "askAction": "Turn off"
         },
         "massBan": {
           "title": "Moderator mass bans",

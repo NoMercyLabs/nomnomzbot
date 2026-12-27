@@ -159,23 +159,24 @@ async function openPayment(): Promise<void> {
   }
 }
 
-async function confirmCancel(): Promise<void> {
+// A refused cancel leaves the question open with the reason on it, and keeps what was typed.
+function confirmCancel(): void {
   failure.value = '';
 
-  try {
-    await cancel.mutateAsync({
-      atPeriodEnd: !cancelNow.value,
-      reason: reason.value.trim() === ''
-        ? null
-        : reason.value.trim(),
-    });
-  } catch (error) {
-    failure.value = `${t('dashboard.settings.billing.plan.cancelFailed')} ${errorText(error, t)}`;
-  }
+  const request = {
+    atPeriodEnd: !cancelNow.value,
+    reason: reason.value.trim() === ''
+      ? null
+      : reason.value.trim(),
+  };
 
-  cancelOpen.value = false;
-  cancelNow.value = false;
-  reason.value = '';
+  cancel.mutate(request, {
+    onSuccess: () => {
+      cancelOpen.value = false;
+      cancelNow.value = false;
+      reason.value = '';
+    },
+  });
 }
 </script>
 

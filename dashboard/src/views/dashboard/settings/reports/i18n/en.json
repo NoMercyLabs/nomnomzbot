@@ -25,7 +25,16 @@
           "dismiss": "The report about {name} is dismissed.",
           "escalate": "The report about {name} is escalated."
         },
-        "error": "The report about {name} could not be changed."
+        "ask": {
+          "dismiss": {
+            "title": "Dismiss the report about {name}?",
+            "effect": "The report leaves the open list. You cannot open it again here."
+          },
+          "escalate": {
+            "title": "Escalate the report about {name}?",
+            "effect": "The report leaves the open list and goes on the moderation history of {name}. You cannot open it again here."
+          }
+        }
       }
     }
   }

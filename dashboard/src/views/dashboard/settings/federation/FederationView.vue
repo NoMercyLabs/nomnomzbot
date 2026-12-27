@@ -24,6 +24,7 @@ import {
   type FederationOptIn,
   type FederationOptInType,
 } from '@/api/federation';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -110,8 +111,30 @@ async function choose(type: FederationOptInType, choice: FederationChoice): Prom
     }));
 }
 
-async function turnOff(optIn: FederationOptIn): Promise<void> {
-  await run(() => disable.mutateAsync(optIn.id));
+const turnOffOpen = ref(false);
+const turningOff = ref<FederationOptIn | undefined>(undefined);
+const turningOffWhat = computed(() => {
+  const optIn = turningOff.value;
+
+  return optIn === undefined
+    ? ''
+    : t(`dashboard.settings.federation.type.${optIn.optInType}.title`);
+});
+
+function askTurnOff(optIn: FederationOptIn): void {
+  turningOff.value = optIn;
+  turnOffOpen.value = true;
+}
+
+// A refused change leaves the question open with the reason on it.
+function confirmTurnOff(): void {
+  if (turningOff.value === undefined) return;
+
+  disable.mutate(turningOff.value.id, {
+    onSuccess: () => {
+      turnOffOpen.value = false;
+    },
+  });
 }
 </script>
 
@@ -151,10 +174,21 @@ async function turnOff(optIn: FederationOptIn): Promise<void> {
           :opt-in="optIn"
           :busy="busy"
           :can-disable="can('federation:optin:delete')"
-          @disable="turnOff(optIn)"
+          @disable="askTurnOff(optIn)"
         />
       </RowGroup>
     </PanelCard>
+    <ConfirmDialog
+      v-model:open="turnOffOpen"
+      :title="$t('dashboard.settings.federation.peers.askTitle', { what: turningOffWhat })"
+      :description="$t('dashboard.settings.federation.peers.askEffect', {
+        what: turningOffWhat,
+        peer: turningOff?.peerId ?? '',
+      })"
+      :action="$t('dashboard.settings.federation.peers.askAction')"
+      :pending="disable.isPending.value"
+      @confirm="confirmTurnOff"
+    />
 
     <!-- Only the broadcaster may make these two choices, so nobody else sees them (Stoney 2026-11-18). -->
     <NetworkBlockOptInCard v-if="can('moderation:networkblock:optin')" />

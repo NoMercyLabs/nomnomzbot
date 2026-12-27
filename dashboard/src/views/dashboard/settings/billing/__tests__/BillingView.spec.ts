@@ -367,6 +367,29 @@ describe('Billing page: plan', () => {
 
     expect(postedTo(`${base}/cancel`)[0]![1].body).toEqual({ atPeriodEnd: false, reason: null });
   });
+
+  it('a refused cancel keeps the question open with the typed reason, so a second press sends it again', async () => {
+    subscription = subscriptionOf('plus', 'Plus');
+
+    http.POST.mockImplementation(async (): Promise<Answer> => ({
+      error: { detail: 'The payment service did not answer.' },
+      response: { ok: false, status: 502 },
+    }));
+
+    await open();
+    await click('[data-action="cancel"]');
+    await type('[data-field="cancel-reason"]', 'too pricey');
+    await click('[data-confirm-action]');
+
+    expect((find('[data-field="cancel-reason"]') as HTMLInputElement).value).toBe('too pricey');
+
+    await click('[data-confirm-action]');
+
+    expect(postedTo(`${base}/cancel`).map((call) => call[1].body)).toEqual([
+      { atPeriodEnd: true, reason: 'too pricey' },
+      { atPeriodEnd: true, reason: 'too pricey' },
+    ]);
+  });
 });
 
 describe('Billing page: plans on offer', () => {
