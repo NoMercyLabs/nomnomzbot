@@ -44,7 +44,7 @@ import PipelineDryRunButton from '@/views/dashboard/pipelines/components/Pipelin
 import Copy from '~icons/nnz/file-copy';
 
 const props = defineProps<{ row: ChatTrigger }>();
-const emit = defineEmits<{ remove: [row: ChatTrigger] }>();
+const emit = defineEmits<{ remove: [row: ChatTrigger]; duplicated: [id: string | null] }>();
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -98,23 +98,27 @@ async function save(): Promise<void> {
   }
 }
 
-// The copy is saved as the trigger is stored, not as the form is edited, and starts switched off so both do not answer.
+// The copy is saved as the trigger is stored, not as the form is edited. It watches the same words, so it starts
+// switched off (both must not answer) and opens, ready to be changed.
 async function duplicate(): Promise<void> {
   failure.value = null;
 
   try {
-    await create.mutateAsync({
-      pattern: t('dashboard.timers.editor.copyName', { name: props.row.pattern }),
-      matchType: props.row.matchType,
-      caseSensitive: props.row.caseSensitive,
-      isEnabled: false,
-      response: props.row.response,
-      replyDelivery: props.row.replyDelivery,
-      pipelineId: props.row.pipelineId,
-      target: props.row.target,
-      cooldownSeconds: props.row.cooldownSeconds,
-      minPermissionLevel: props.row.minPermissionLevel,
-    });
+    emit(
+      'duplicated',
+      await create.mutateAsync({
+        pattern: props.row.pattern,
+        matchType: props.row.matchType,
+        caseSensitive: props.row.caseSensitive,
+        isEnabled: false,
+        response: props.row.response,
+        replyDelivery: props.row.replyDelivery,
+        pipelineId: props.row.pipelineId,
+        target: props.row.target,
+        cooldownSeconds: props.row.cooldownSeconds,
+        minPermissionLevel: props.row.minPermissionLevel,
+      }),
+    );
   } catch (error) {
     failure.value = errorText(error, t);
   }

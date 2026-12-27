@@ -44,6 +44,7 @@ type Row = Record<string, unknown>;
 const calls: Call[] = [];
 let rows: Row[] = [];
 let refusePut: string | null = null;
+let templateChanges: Row[] = [];
 let held: string[] = ['timers:read', 'timers:write', 'chattriggers:read', 'chattriggers:write'];
 
 const ok = (data: unknown): Answer => ({ data: { data }, response: { status: 200, ok: true } });
@@ -72,6 +73,9 @@ function read(path: string, options?: Options): Answer {
 
   if (path.endsWith('/roles/effective/me'))
     return ok({ heldActionKeys: held });
+
+  if (path.endsWith('/platform-default'))
+    return ok({ changes: templateChanges });
 
   if (typeof id === 'string')
     return ok(rows.find((row) => row.id === id));
@@ -161,6 +165,7 @@ beforeEach(() => {
   ];
 
   refusePut = null;
+  templateChanges = [];
   held = ['timers:read', 'timers:write', 'chattriggers:read', 'chattriggers:write'];
   pinia = createPinia();
   setActivePinia(pinia);
@@ -418,6 +423,27 @@ describe('Triggers and timers page', () => {
 
     expect(rowNames()).toContain('Discord invite copy');
     expect(field('Name').value).toBe('Discord invite copy');
+  });
+
+  // A restore overwrites what the streamer typed, so it asks first.
+  it('restores the default of a template timer only after the confirm', async () => {
+    templateChanges = [{
+      field: 'interval',
+      current: '15',
+      default: '30',
+    }];
+
+    await open();
+    await click(rowOf('Follow reminder'));
+    await click(buttonByText('Restore default'));
+
+    expect(writes('POST')).toHaveLength(0);
+
+    await click(document.body.querySelector<HTMLElement>('[data-confirm-action]')!);
+
+    expect(
+      writes('POST').map((call) => [call.path.endsWith('/platform-default/restore'), call.id]),
+    ).toEqual([[true, 't1']]);
   });
 
   it('limits a timer to a picked category, saves the list, and removes it again', async () => {

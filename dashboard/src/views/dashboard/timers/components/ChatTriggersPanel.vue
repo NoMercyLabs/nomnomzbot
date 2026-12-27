@@ -161,7 +161,13 @@ function removeTrigger(item: ChatTrigger): void {
         :back-label="$t('dashboard.timers.back')"
         @back="pane.close"
       >
-        <ChatTriggerEditor v-if="row" :key="row.id" :row="row" @remove="removeTrigger" />
+        <ChatTriggerEditor
+          v-if="row"
+          :key="row.id"
+          :row="row"
+          @remove="removeTrigger"
+          @duplicated="pane.select"
+        />
       </DetailEditorPane>
     </template>
   </ListDetail>

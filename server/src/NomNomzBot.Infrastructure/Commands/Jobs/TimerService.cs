@@ -325,7 +325,14 @@ public sealed class TimerService : BackgroundService
         Result<InvocationOutcome> outcome = await invoker.InvokeAsync(
             timer.BroadcasterId,
             target,
-            new(null, null, string.Empty, "timer", Variables: BuildVariables(timer)),
+            new(
+                null,
+                null,
+                string.Empty,
+                "timer",
+                Variables: BuildVariables(timer),
+                SpeakAloud: timer.SpeakWithTts
+            ),
             ct
         );
         if (outcome.IsFailure)

@@ -23,6 +23,8 @@ namespace NomNomzBot.Application.Commands.Services;
 /// <param name="Variables">Extra variables the surface supplies (an automation key's own settings); they are merged
 /// over the built-in ones except the identity and trigger variables, which the invoker always sets itself.</param>
 /// <param name="MessageId">The chat message that fired this, so a reply can answer it; null outside chat.</param>
+/// <param name="SpeakAloud">The surface's own "read aloud" switch (a timer): the chat reply the target posts is also
+/// spoken. It adds to the target's own switch and never turns that one off.</param>
 public sealed record InvocationContext(
     string? UserId,
     string? DisplayName,
@@ -30,5 +32,6 @@ public sealed record InvocationContext(
     string TriggerSource,
     string? EffectiveRole = null,
     IReadOnlyDictionary<string, string>? Variables = null,
-    string? MessageId = null
+    string? MessageId = null,
+    bool SpeakAloud = false
 );

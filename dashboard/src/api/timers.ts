@@ -31,6 +31,7 @@ export type Timer = components['schemas']['Timer'];
 export type NewTimer = components['schemas']['CreateTimer'];
 export type TimerChange = components['schemas']['UpdateTimer'];
 export type TimerCategory = components['schemas']['TimerCategory'];
+export type TimerDefault = components['schemas']['PlatformDefaultPreview'];
 
 const version = '1';
 const pageSize = 100;
@@ -85,6 +86,67 @@ export function useTimer(
     (id: string | null): KeyParts => timerKey(id, toValue(timerId)),
     (id: string): Promise<Timer> => readTimer(id, toValue(timerId)),
   );
+}
+
+// What a restore would change. A timer the streamer made has no default: the bot answers 409.
+async function readTimerDefault(channelId: string, timerId: string): Promise<TimerDefault | null> {
+  const { data, error, response } = await client.GET(
+    '/api/v{version}/channels/{channelId}/timers/{id}/platform-default',
+    {
+      params: { path: {
+        version,
+        channelId,
+        id: timerId,
+      } },
+    },
+  );
+
+  if (response.status === 409)
+    return null;
+
+  if (error !== undefined)
+    throw failed('timer default', response.status, error);
+
+  return data?.data ?? null;
+}
+
+// Under timerKey, so a save marks the preview stale with the timer.
+export function useTimerDefault(
+  channelId: MaybeRefOrGetter<string | null>,
+  timerId: MaybeRefOrGetter<string>,
+): UseQueryReturnType<TimerDefault | null, Error> {
+  return channelQuery(
+    channelId,
+    (id: string | null): KeyParts => [...timerKey(id, toValue(timerId)), 'default'],
+    (id: string): Promise<TimerDefault | null> => readTimerDefault(id, toValue(timerId)),
+  );
+}
+
+export function useRestoreTimerDefault(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<void, Error, string, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, string, undefined>({
+    mutationFn: async (timerId: string): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/timers/{id}/platform-default/restore',
+        {
+          params: { path: {
+            version,
+            channelId: toValue(channelId) as string,
+            id: timerId,
+          } },
+        },
+      );
+
+      if (error !== undefined)
+        throw refusal('restore timer default', error, response.status);
+    },
+    onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: timersKey(toValue(channelId)) });
+    },
+  });
 }
 
 // A new timer is not shown before the bot accepts it: the name can be taken and the quota can be full.

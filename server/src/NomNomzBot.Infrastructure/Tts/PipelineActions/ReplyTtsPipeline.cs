@@ -39,6 +39,10 @@ internal static class ReplyTtsPipeline
             },
         };
 
+    /// <summary>True for a step whose output is the line it posted in chat.</summary>
+    public static bool PostsChatReply(string actionType) =>
+        actionType is "send_message" or "send_reply" or "send_random_message";
+
     public static bool IsSpokenReply(ActionDefinition action) =>
         string.Equals(action.GetString(SpokenReply), "true", StringComparison.OrdinalIgnoreCase);
 

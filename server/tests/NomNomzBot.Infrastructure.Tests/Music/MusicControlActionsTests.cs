@@ -638,6 +638,30 @@ public sealed class MusicControlActionsTests
     }
 
     [Fact]
+    public async Task Volume_up_steps_from_now_playing_when_no_device_is_listed()
+    {
+        IMusicService music = Substitute.For<IMusicService>();
+        music
+            .GetNowPlayingAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
+            .Returns(
+                new NowPlaying("Song", "Artist", null, null, 200_000, 0, true, 30, null, "youtube")
+            );
+        music
+            .GetDevicesAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<MusicDeviceDto>)[]);
+        music
+            .SetVolumeAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        MusicVolumeUpAction action = new(music);
+
+        await action.ExecuteAsync(Ctx(), Def("music_volume_up"));
+
+        await music
+            .Received(1)
+            .SetVolumeAsync(ChannelId.ToString(), 40, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Volume_up_clamps_at_100()
     {
         IMusicService music = Substitute.For<IMusicService>();

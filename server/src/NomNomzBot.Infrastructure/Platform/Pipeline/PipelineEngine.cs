@@ -1186,7 +1186,7 @@ public sealed class PipelineEngine : IPipelineEngine
         if (
             result.Succeeded
             && ctx.AutoSpeakChatReplies
-            && (action.Type is "send_message" or "send_reply")
+            && ReplyTtsPipeline.PostsChatReply(action.Type)
             && !string.IsNullOrWhiteSpace(result.Output)
         )
         {

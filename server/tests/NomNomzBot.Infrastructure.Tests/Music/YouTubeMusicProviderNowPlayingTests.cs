@@ -14,6 +14,8 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Infrastructure.Music;
+using NomNomzBot.Infrastructure.Music.Playback;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Music;
 
@@ -71,6 +73,23 @@ public sealed class YouTubeMusicProviderNowPlayingTests
         track.CanSkipPrevious.Should().BeFalse();
         track.CanSetShuffle.Should().BeFalse();
         track.CanSetRepeat.Should().BeFalse();
+    }
+
+    // An ease and a volume step start from this level; without it a YouTube volume change jumps.
+    [Fact]
+    public async Task The_current_track_carries_the_volume_the_streamer_last_chose()
+    {
+        IOwnerVolumeStore chosen = Substitute.For<IOwnerVolumeStore>();
+        chosen.LoadAsync(ChannelId, Arg.Any<CancellationToken>()).Returns(35);
+        YouTubeMusicProvider provider = YouTubeProviderFactory.Create(
+            playerState: _store,
+            ownerVolume: chosen
+        );
+        _store.MarkPushed(ChannelId, Pushed());
+
+        TrackInfo? track = await provider.GetCurrentTrackAsync(ChannelId);
+
+        track!.VolumePercent.Should().Be(35);
     }
 
     [Fact]
