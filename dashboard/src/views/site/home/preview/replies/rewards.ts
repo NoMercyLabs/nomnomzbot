@@ -140,6 +140,7 @@ const redemptions = redeemed.map((entry, index) => ({
   redemptionId: `sample-redemption-${index}`,
   rewardId: `sample-reward-${entry.reward}`,
   rewardTitle: rewards[entry.reward]?.title ?? '',
+  platform: 'twitch',
   userId: `sample-viewer-${index}`,
   userDisplayName: entry.by,
   userAvatarUrl: null,

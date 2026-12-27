@@ -406,6 +406,7 @@ describe('the redemption queue follows the hub without a refetch', () => {
     redemptionId,
     rewardId: 'r1',
     rewardTitle: 'Hydrate',
+    platform: 'twitch',
     userId: 'u1',
     userDisplayName: 'Viewer',
     cost: 500,

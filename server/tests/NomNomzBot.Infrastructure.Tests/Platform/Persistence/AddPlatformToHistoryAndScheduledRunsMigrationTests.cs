@@ -243,6 +243,46 @@ public sealed class AddPlatformToHistoryAndScheduledRunsMigrationTests : IDispos
             );
     }
 
+    private static async Task SeedRedemptionAsync(AppDbContext db, Guid channel, string id) =>
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO "Redemptions"
+                ("BroadcasterId", "RedemptionId", "RewardId", "RewardTitle", "UserId", "UserDisplayName",
+                 "Cost", "Status", "RedeemedAt", "UpdatedAt")
+            VALUES ({channel}, {id}, 'reward', 'Hydrate', {OnBoth}, 'someone', 100, 'fulfilled', {Stamp}, {Stamp})
+            """
+        );
+
+    [Fact]
+    public async Task An_old_redemption_is_a_kick_persons_only_in_a_kick_channel()
+    {
+        Guid kickChannel = Guid.Parse("0192a000-0000-7000-8000-0000000000d7");
+        await _store.MigrateWithOldRowsAsync(
+            PreviousMigrationId,
+            async old =>
+            {
+                await SeedChannelAsync(old, Broadcaster, AuthEnums.Platform.Twitch);
+                await SeedChannelAsync(old, kickChannel, AuthEnums.Platform.Kick);
+                await SeedRedemptionAsync(old, Broadcaster, "on-twitch");
+                await SeedRedemptionAsync(old, kickChannel, "on-kick");
+            }
+        );
+
+        Dictionary<string, string?> platforms = await _store.ReadAsync(
+            "SELECT \"RedemptionId\", \"Provider\" FROM \"Redemptions\""
+        );
+
+        platforms
+            .Should()
+            .BeEquivalentTo(
+                new Dictionary<string, string?>
+                {
+                    ["on-twitch"] = AuthEnums.Platform.Twitch,
+                    ["on-kick"] = AuthEnums.Platform.Kick,
+                }
+            );
+    }
+
     [Fact]
     public async Task The_words_of_an_old_note_and_the_facts_of_an_old_action_stay_as_they_were()
     {

@@ -24,10 +24,12 @@ export const redemptionRedeemed = {
         row.redemptionId === payload.redemptionId))
         return rows;
 
+      // Only Twitch sends a new redemption; Kick reports one once it is decided.
       const added: Redemption = {
         redemptionId: payload.redemptionId,
         rewardId: payload.rewardId,
         rewardTitle: payload.rewardTitle,
+        platform: 'twitch',
         userId: payload.userId,
         userDisplayName: payload.userDisplayName,
         userAvatarUrl: payload.avatarUrl,

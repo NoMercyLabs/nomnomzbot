@@ -172,6 +172,7 @@ internal static class PersonDataTables
         new("Redemptions")
         {
             Keys = [UserKey],
+            Platform = ProviderColumn,
             WrittenAt = "RedeemedAt",
             Names = ["UserDisplayName"],
             Texts = ["UserInput"],

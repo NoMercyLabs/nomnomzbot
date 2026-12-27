@@ -33,13 +33,14 @@ public sealed class RedemptionPurge(IApplicationDbContext db, IRewardService rew
 
     public async Task<int> PurgeAsync(PurgedViewer viewer, CancellationToken ct = default)
     {
-        // Only Twitch has channel points, so every redeemer id is a Twitch id.
+        // The refund is a Twitch call, so it can only cancel a redemption made on Twitch.
         if (viewer.Provider != AuthEnums.Platform.Twitch)
             return 0;
 
         List<Redemption> waiting = await db
             .Redemptions.Where(r =>
                 r.BroadcasterId == viewer.BroadcasterId
+                && r.Provider == viewer.Provider
                 && r.UserId == viewer.UserId
                 && r.Status == Unfulfilled
             )

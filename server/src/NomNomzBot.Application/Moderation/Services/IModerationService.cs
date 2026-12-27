@@ -52,14 +52,17 @@ public interface IModerationService
     /// <summary>
     /// Unban a user in a channel. Signed with the acting <paramref name="operatorUserId"/>'s OWN Twitch token
     /// (Twitch's mod ledger attributes it to them, and it works on any channel they moderate), while the local
-    /// mod-log record is attributed to <paramref name="moderatorId"/>.
+    /// mod-log record is attributed to <paramref name="moderatorId"/>. <paramref name="platform"/> is the
+    /// platform <paramref name="targetUserId"/> belongs to; null means the channel's own platform, or YouTube
+    /// when the bot banned that id there. A platform with no ban for this channel lifts nothing (NOT_FOUND).
     /// </summary>
     Task<Result<ModerationActionResult>> UnbanAsync(
         string broadcasterId,
         Guid operatorUserId,
         string targetUserId,
         string? moderatorId = null,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        string? platform = null
     );
 
     /// <summary>Create an auto-moderation rule.</summary>

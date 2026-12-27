@@ -63219,6 +63219,13 @@
             }
           },
           {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -144688,6 +144695,10 @@
               "null",
               "string"
             ]
+          },
+          "platform": {
+            "type": "string",
+            "default": "twitch"
           }
         },
         "description": "One entry in the channel-points redemption queue (rewards.md) — a redemption with its current\n            status (`unfulfilled` / `fulfilled` / `canceled`), folded from the journal."

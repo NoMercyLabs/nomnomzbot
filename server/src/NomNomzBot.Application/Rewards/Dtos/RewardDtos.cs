@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Application.Rewards.Dtos;
 
@@ -40,8 +41,10 @@ public sealed record RedemptionListItem(
     string? UserInput,
     string Status,
     DateTime RedeemedAt,
-    // The redeemer's Twitch chat color, or null when never seen in chat.
-    string? UserColor = null
+    // The redeemer's chat color, or null when never seen in chat.
+    string? UserColor = null,
+    // The platform UserId belongs to.
+    string Platform = AuthEnums.Platform.Twitch
 );
 
 /// <summary>Whether the channel can have channel points: Twitch gives them to Affiliates and Partners only.</summary>
