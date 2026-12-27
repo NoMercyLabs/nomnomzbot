@@ -93,51 +93,68 @@ beforeEach(() => {
   asked.query = {};
 });
 
-describe('signing in by role', () => {
+describe('one sign-in for everyone', () => {
   it.each([
-    ['Continue as broadcaster', 'broadcaster'],
-    ['Continue as moderator', 'moderator'],
-    ['Continue as viewer', 'viewer'],
-  ])('%s starts Twitch with the %s role and returns to the page asked for', async (label, role) => {
-    asked.query = { return_to: '/me/stoney_eagle' };
+    [{ return_to: '/me/stoney_eagle' }, 'person', '/me/stoney_eagle'],
+    [{ role: 'broadcaster' }, 'broadcaster', '/welcome'],
+    [{ return_to: '/app' }, 'person', '/welcome'],
+  ])('%o asks for %s and comes back to %s, once for a double click', async (query, role, returnTo) => {
+    asked.query = query;
     vi.stubGlobal('isSecureContext', true);
     const assign = vi.fn<(url: string) => void>();
 
     vi.stubGlobal('location', { ...window.location, assign });
     stubBot();
     const wrapper = await mountLogin();
-    const button = wrapper.findAll('button').find((b) => b.text() === label);
+    const button = wrapper.get<HTMLButtonElement>('[data-platform="twitch"]').element;
 
-    await button!.trigger('click');
+    button.click();
+    button.click();
 
+    expect(assign).toHaveBeenCalledOnce();
     const url = new URL(assign.mock.calls[0]![0]);
 
     expect(url.pathname).toBe('/api/v1/auth/twitch');
-    expect(url.searchParams.get('client')).toBe('web');
     expect(url.searchParams.get('role')).toBe(role);
-    expect(url.searchParams.get('return_to')).toBe('/me/stoney_eagle');
+    expect(url.searchParams.get('return_to')).toBe(returnTo);
+  });
+
+  it('puts the platform used last on this device first and marks it', async () => {
+    localStorage.setItem('nnz.login.platform', 'kick');
+    vi.stubGlobal('isSecureContext', true);
+    const kick = {
+      key: 'kick',
+      displayName: 'Kick',
+      flows: ['auth_code_pkce'],
+      enabled: true,
+    };
+
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: [twitch, kick] })));
+    const wrapper = await mountLogin();
+    const buttons = wrapper.findAll('[data-platform]');
+
+    expect(buttons.map((button) => button.attributes('data-platform'))).toEqual(['kick', 'twitch']);
+    expect(buttons.map((button) => button.find('[data-slot="last-used"]').exists())).toEqual([true, false]);
   });
 });
 
-// Aaoa's layout todo P2 (public pages): the redirect takes a moment, so the pressed button shows the shared
-// Spinner and every sign-in button is disabled until the page leaves, so a second press cannot start a second sign-in.
-describe('the sign-in redirect while it runs', () => {
-  it('shows the spinner on the pressed button and disables every sign-in button', async () => {
-    vi.stubGlobal('isSecureContext', true);
-    vi.stubGlobal('location', { ...window.location, assign: vi.fn<(url: string) => void>() });
+describe('a sign-in that failed', () => {
+  it.each([
+    'refused',
+    'blocked',
+    'expired',
+    'not_set_up',
+    'failed',
+    'two_accounts',
+  ] as const)('says why for %s and keeps the button', async (error) => {
+    asked.query = { error, provider: 'twitch' };
     stubBot();
     const wrapper = await mountLogin();
-    const labels = ['Continue as broadcaster', 'Continue as moderator', 'Continue as viewer'];
-    const pressed = wrapper.findAll('button').find((b) => b.text() === 'Continue as moderator');
 
-    await pressed!.trigger('click');
+    expect(wrapper.get('[role="alert"]').text())
+      .toBe(words.site.login.refusal[error].replace('{provider}', 'Twitch'));
 
-    const buttons = wrapper.findAll('button').filter((b) => labels.includes(b.text()));
-
-    expect(buttons).toHaveLength(3);
-    expect(buttons.every((b) => b.attributes('disabled') !== undefined)).toBe(true);
-    expect(pressed!.find('svg.animate-spin').exists()).toBe(true);
-    expect(buttons.filter((b) => b.find('svg.animate-spin').exists())).toHaveLength(1);
+    expect(wrapper.find('[data-platform="twitch"]').exists()).toBe(true);
   });
 });
 

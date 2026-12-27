@@ -26,6 +26,7 @@ vi.mock('../layouts/SiteLayout.vue', stubModule);
 vi.mock('../layouts/ViewerLayout.vue', stubModule);
 vi.mock('../layouts/DashboardLayout.vue', stubModule);
 vi.mock('../views/site/login/LoginGate.vue', stubModule);
+vi.mock('../views/site/welcome/WelcomeView.vue', stubModule);
 vi.mock('../views/viewer/channels/MyChannelsView.vue', stubModule);
 vi.mock('../views/dashboard/home/HomeView.vue', stubModule);
 vi.mock('../views/dashboard/commands/CommandsView.vue', stubModule);
@@ -120,7 +121,8 @@ describe('sign-in guard', () => {
 
     await router.push({ name: loginRoute.name });
 
-    expect(router.currentRoute.value.name).toBe(viewerChannelsRoute.name);
+    // The welcome page sends a person the bot knows on to the app.
+    expect(router.currentRoute.value.name).toBe('welcome');
   });
 
   it('sends a signed-in visitor on to the page the login was asked for', async () => {
@@ -138,7 +140,7 @@ describe('sign-in guard', () => {
 
     await router.push({ name: loginRoute.name, query: { return_to: '//evil.example' } });
 
-    expect(router.currentRoute.value.name).toBe(viewerChannelsRoute.name);
+    expect(router.currentRoute.value.name).toBe('welcome');
     expect(router.currentRoute.value.path).not.toContain('evil');
   });
 

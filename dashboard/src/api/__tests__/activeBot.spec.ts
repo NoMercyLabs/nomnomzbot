@@ -67,7 +67,7 @@ describe('the chosen bot', () => {
     const { client } = await import('../client');
 
     switchBot(saas);
-    await startDeviceSignIn('twitch');
+    await startDeviceSignIn('twitch', 'person');
 
     await client.POST('/api/v{version}/auth/{provider}/device/poll', {
       params: { path: { version: '1', provider: 'twitch' }, query: { client: 'web' } },
@@ -121,8 +121,8 @@ describe('the chosen bot', () => {
 
     switchBot(saas);
 
-    expect(signInUrl('twitch', '/app')).toBe(
-      `${saas}/api/v1/auth/twitch?client=web&return_to=%2Fapp&return_origin=${encodeURIComponent(window.location.origin)}`,
+    expect(signInUrl('twitch', '/app', 'person')).toBe(
+      `${saas}/api/v1/auth/twitch?client=web&return_to=%2Fapp&return_origin=${encodeURIComponent(window.location.origin)}&role=person`,
     );
   });
 });

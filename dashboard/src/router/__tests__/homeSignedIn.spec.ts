@@ -45,7 +45,7 @@ describe('a signed-in person on the public site', () => {
     expect(await visit('/')).toBe('/');
   });
 
-  it('is still sent past the sign-in page to the dashboard', async () => {
-    expect(await visit('/login')).toBe('/app');
+  it('is still sent past the sign-in page', async () => {
+    expect(await visit('/login')).toBe('/welcome');
   });
 });

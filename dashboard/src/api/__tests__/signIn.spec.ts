@@ -95,8 +95,8 @@ describe('redirect sign-in', () => {
   it('sends Twitch to its own route and comes back to the page asked for', async () => {
     const [signIn] = await load();
 
-    expect(signIn.signInUrl('twitch', '/app/commands')).toBe(
-      `${window.location.origin}/api/v1/auth/twitch?client=web&return_to=%2Fapp%2Fcommands&return_origin=${encodeURIComponent(window.location.origin)}`,
+    expect(signIn.signInUrl('twitch', '/app/commands', 'person')).toBe(
+      `${window.location.origin}/api/v1/auth/twitch?client=web&return_to=%2Fapp%2Fcommands&return_origin=${encodeURIComponent(window.location.origin)}&role=person`,
     );
   });
 
@@ -111,8 +111,8 @@ describe('redirect sign-in', () => {
   it('sends any other provider to the shared authorize route', async () => {
     const [signIn] = await load();
 
-    expect(signIn.signInUrl('kick', '/app')).toBe(
-      `${window.location.origin}/api/v1/auth/kick/authorize?client=web&return_to=%2Fapp&return_origin=${encodeURIComponent(window.location.origin)}`,
+    expect(signIn.signInUrl('kick', '/app', 'person', { link: true })).toBe(
+      `${window.location.origin}/api/v1/auth/kick/authorize?client=web&return_to=%2Fapp&return_origin=${encodeURIComponent(window.location.origin)}&role=person&link=true`,
     );
   });
 });
