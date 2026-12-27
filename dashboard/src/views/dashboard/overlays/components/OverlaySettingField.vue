@@ -20,6 +20,7 @@ import { computed, ref, useId } from 'vue';
 
 import type { PickerKind } from '@/api/pipelines';
 import type { WidgetSettingsField } from '@/api/widgets';
+import AssetPicker from '@/components/layout/AssetPicker.vue';
 import MultiChoice from '@/components/layout/MultiChoice.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,6 @@ import StepPicker from '@/views/dashboard/pipelines/components/StepPicker.vue';
 import { overlayWords } from '../words';
 
 import { assetKindOf, type AssetKind } from './assetLink';
-import AssetPicker from './AssetPicker.vue';
 import MomentSetting from './MomentSetting.vue';
 import SettingGroup from './SettingGroup.vue';
 import {
