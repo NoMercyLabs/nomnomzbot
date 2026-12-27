@@ -14,10 +14,12 @@
     "types": ["node", "jsdom"],
 
     // The server widget SFCs the specs import (raid_recap.vue) live outside the dashboard, so `vue` resolves here.
+    // `vue/*` holds the template types (vue/jsx-runtime); without them a template callback's parameter is `any`.
     // Their SDK globals (NomNomz, NnzWidgetSettings, ...) come from the generated src/api/nnz-widget.d.ts above.
     "paths": {
       "@/*": ["./src/*"],
-      "vue": ["./node_modules/vue"]
+      "vue": ["./node_modules/vue"],
+      "vue/*": ["./node_modules/vue/*"]
     },
 
     // `vue-tsc --build` produces a .tsbuildinfo file for incremental type-checking.
