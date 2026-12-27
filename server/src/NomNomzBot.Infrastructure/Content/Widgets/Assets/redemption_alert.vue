@@ -220,12 +220,26 @@ function onRedeemed(redemption: NnzWidgetEventMap['reward_redeemed']): void {
   }
 }
 
+/** A lockdown started: every card goes, whoever it is about. */
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  if (data?.reason !== 'lockdown') return;
+
+  queue.splice(0, queue.length);
+
+  if (current.value) {
+    window.clearTimeout(timer);
+    leave();
+  }
+}
+
 onMounted(() => {
   NomNomz.on('reward_redeemed', onRedeemed);
+  NomNomz.on('retract', onRetract);
 });
 
 onUnmounted(() => {
   window.clearTimeout(timer);
+  NomNomz.off('retract', onRetract);
   NomNomz.off('reward_redeemed', onRedeemed);
 });
 </script>

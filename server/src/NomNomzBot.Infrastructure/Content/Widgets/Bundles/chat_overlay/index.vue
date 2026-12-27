@@ -365,6 +365,11 @@ function clearPerson(platform: string | null | undefined, userId: string | null 
 // Moderation removed one message (its id) or a viewer (the author only). Only Twitch also sends the clear events
 // above, so for Kick and YouTube this is the one notice of a ban or timeout.
 function onRetract(d: NnzWidgetEventMap['retract']): void {
+  // A lockdown started: every line goes, because no new line comes to push a raid line away.
+  if (d?.reason === 'lockdown') {
+    onChatCleared()
+    return
+  }
   if (d?.sourceMessageId) {
     onMessageDeleted({ messageId: d.sourceMessageId })
     return

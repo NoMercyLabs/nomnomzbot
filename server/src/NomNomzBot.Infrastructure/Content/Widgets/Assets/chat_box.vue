@@ -1080,6 +1080,13 @@ function clearPerson(platform: string | null | undefined, userId: string | undef
 // Moderation removed a message (its id) or a viewer (a ban, timeout or nuke: the author id only). The ids are
 // the platform ids the lines already carry.
 function onRetract(data: NnzWidgetEventMap['retract']): void {
+  // A lockdown started: every line goes, because no new line comes to push a raid line away.
+  if (data?.reason === 'lockdown') {
+    onChatCleared();
+
+    return;
+  }
+
   if (data?.sourceMessageId) {
     onMessageDeleted({ messageId: data.sourceMessageId });
 

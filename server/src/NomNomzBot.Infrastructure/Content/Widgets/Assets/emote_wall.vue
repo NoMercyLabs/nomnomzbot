@@ -145,12 +145,27 @@ function onChat(message: NnzWidgetEventMap['ChatMessage']): void {
   }
 }
 
+function stopTimers(): void {
+  removeTimers.forEach((timer) => window.clearTimeout(timer));
+  removeTimers.clear();
+}
+
+/** A lockdown started: every emote leaves at once. */
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  if (data?.reason !== 'lockdown') return;
+
+  stopTimers();
+  emotes.value = [];
+}
+
 onMounted(() => {
   NomNomz.on('ChatMessage', onChat);
+  NomNomz.on('retract', onRetract);
 });
 
 onUnmounted(() => {
-  removeTimers.forEach((timer) => window.clearTimeout(timer));
+  stopTimers();
+  NomNomz.off('retract', onRetract);
   NomNomz.off('ChatMessage', onChat);
 });
 </script>

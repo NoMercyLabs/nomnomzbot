@@ -157,12 +157,27 @@ function onEffect(event: NnzWidgetEventMap['stage_effect']): void {
   });
 }
 
+function stopTimers(): void {
+  timers.forEach((timer) => window.clearTimeout(timer));
+  timers.clear();
+}
+
+/** A lockdown started: every effect stops at once. */
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  if (data?.reason !== 'lockdown') return;
+
+  stopTimers();
+  effects.value = [];
+}
+
 onMounted(() => {
   NomNomz.on('stage_effect', onEffect);
+  NomNomz.on('retract', onRetract);
 });
 
 onUnmounted(() => {
-  timers.forEach((timer) => window.clearTimeout(timer));
+  stopTimers();
+  NomNomz.off('retract', onRetract);
   NomNomz.off('stage_effect', onEffect);
 });
 </script>

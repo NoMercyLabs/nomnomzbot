@@ -162,6 +162,8 @@ interface Chip {
 interface Slot {
   key: number;
   chip: Chip;
+  /** When the event happened, in milliseconds since 1970. */
+  cameInAt: number;
   x: number;
   width: number;
   /** Rides across one time and does not come back: a test, or a chip that is too old. */
@@ -174,6 +176,8 @@ interface Slot {
 /** The least room between two chips, in pixels. */
 const GAP = 18;
 const LONGEST_FRAME_MS = 100;
+/** A raid comes in before its lockdown starts. The bot leaves out the same minute after a reload. */
+const RAID_LEAD_MS = 60_000;
 const DEFAULT_SPEED = 60;
 
 /** The distance to each side: its own margin, else the distance of the whole overlay. */
@@ -330,10 +334,11 @@ function startBehind(slot: Slot | undefined, next: Slot): number {
 }
 
 /** A new chip goes before the chips that come round again; a test goes before every waiting chip. */
-function add(chip: Chip, once: boolean): void {
+function add(chip: Chip, once: boolean, cameInAt: number): void {
   const slot: Slot = {
     key: ++lastKey,
     chip,
+    cameInAt,
     x: bandWidth,
     width: 0,
     once,
@@ -459,11 +464,25 @@ function onEvent(data: NnzJsonValue, type: string, meta?: NnzEventMeta): void {
 
   if (!chip) return;
 
-  add(chip, meta?.test === true);
+  const cameInAt = meta?.occurredAt
+    ? Date.parse(meta.occurredAt)
+    : Date.now();
+
+  add(chip, meta?.test === true, cameInAt);
   retireOldest();
 }
 
+/** A lockdown started: the chips of the last minute can be from the raid, so they go. Older ones stay. */
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  if (data?.reason !== 'lockdown') return;
+
+  const raidStart = Date.now() - RAID_LEAD_MS;
+
+  slots.value.filter((slot) => slot.cameInAt >= raidStart).forEach(drop);
+}
+
 onMounted(() => {
+  NomNomz.on('retract', onRetract);
   measureBand();
 
   if (band.value) {
@@ -477,6 +496,7 @@ onMounted(() => {
 onUnmounted(() => {
   cancelAnimationFrame(frameRequest);
   resize.disconnect();
+  NomNomz.off('retract', onRetract);
   EVENT_TYPES.forEach((type) => NomNomz.off(type, onEvent));
 });
 </script>
