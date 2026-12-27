@@ -45,12 +45,13 @@ const bot = vi.hoisted(() => {
   return held;
 });
 
-const newcomer = {
+const newcomer: Arrival = {
   known: false,
   platform: 'twitch',
   login: 'crumb_tv',
   displayName: 'Crumb',
-} as const satisfies Arrival;
+  channels: [],
+};
 const helped = {
   id: 'c-1',
   name: 'Biscuit',
