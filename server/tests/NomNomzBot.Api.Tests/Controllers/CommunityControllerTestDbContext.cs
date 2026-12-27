@@ -153,6 +153,14 @@ internal sealed class CommunityControllerTestDbContext : DbContext, IApplication
             e.Ignore(c => c.Channel);
         });
 
+        b.Entity<NomNomzBot.Domain.Moderation.Entities.ModerationHistoryEntry>().HasKey(e => e.Id);
+
+        b.Entity<NomNomzBot.Domain.Platform.Entities.Record>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.Ignore(r => r.Channel);
+        });
+
         // EF discovers entity types from the DbSet<T> property declarations regardless of the throwing getter
         // bodies; ignore every entity these tests do not exercise so the model stays minimal + provider-agnostic.
         foreach (Type entity in UnmappedEntities)
@@ -171,6 +179,8 @@ internal sealed class CommunityControllerTestDbContext : DbContext, IApplication
         typeof(UserIdentity),
         typeof(Channel),
         typeof(NomNomzBot.Domain.Platform.Entities.Configuration),
+        typeof(NomNomzBot.Domain.Moderation.Entities.ModerationHistoryEntry),
+        typeof(NomNomzBot.Domain.Platform.Entities.Record),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -218,7 +228,7 @@ internal sealed class CommunityControllerTestDbContext : DbContext, IApplication
     public DbSet<Domain.Moderation.Entities.UserModerationHistory> UserModerationHistories =>
         throw new NotSupportedException();
     public DbSet<Domain.Moderation.Entities.ModerationHistoryEntry> ModerationHistoryEntries =>
-        throw new NotSupportedException();
+        Set<Domain.Moderation.Entities.ModerationHistoryEntry>();
     public DbSet<Domain.Moderation.Entities.UserTrustScore> UserTrustScores =>
         throw new NotSupportedException();
     public DbSet<Domain.Moderation.Entities.ModerationEscalationPolicy> ModerationEscalationPolicies =>
@@ -294,7 +304,7 @@ internal sealed class CommunityControllerTestDbContext : DbContext, IApplication
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();
     public DbSet<Storage> Storages => throw new NotSupportedException();
-    public DbSet<Domain.Platform.Entities.Record> Records => throw new NotSupportedException();
+    public DbSet<Domain.Platform.Entities.Record> Records => Set<Domain.Platform.Entities.Record>();
     public DbSet<Permission> Permissions => throw new NotSupportedException();
     public DbSet<ChannelFeature> ChannelFeatures => throw new NotSupportedException();
     public DbSet<ChannelBotAuthorization> ChannelBotAuthorizations =>

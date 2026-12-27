@@ -142,6 +142,13 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
             e.Ignore(r => r.Channel);
         });
 
+        // The `ban:` rows every ban and unban keeps.
+        b.Entity<Configuration>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Ignore(c => c.Channel);
+        });
+
         b.Entity<Channel>(e =>
         {
             e.HasKey(c => c.Id);
@@ -208,6 +215,7 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
     private static readonly HashSet<Type> Mapped =
     [
         typeof(RecordEntity),
+        typeof(Configuration),
         typeof(Channel),
         typeof(User),
         typeof(NomNomzBot.Domain.Moderation.Entities.ViewerReport),
@@ -345,7 +353,7 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Stream.Entities.StreamRecap> StreamRecaps =>
         throw new NotSupportedException();
-    public DbSet<Configuration> Configurations => throw new NotSupportedException();
+    public DbSet<Configuration> Configurations => Set<Configuration>();
     public DbSet<Storage> Storages => throw new NotSupportedException();
     public DbSet<Command> Commands => throw new NotSupportedException();
     public DbSet<DomainTimer> Timers => throw new NotSupportedException();
