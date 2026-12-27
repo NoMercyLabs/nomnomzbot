@@ -47,7 +47,9 @@ function fixture(t) {
     ['ScriptGlobals', 'declare const NomNomz: { helper: NnzHelper; api: NnzApi; };'],
   ].map(([name, declaration]) => `private static string ${name}() { sb.AppendLine(${JSON.stringify(declaration)}); }`).join('\n    '));
   put(`${infrastructure}/CustomCode/Jint/JintScriptExecutor.cs`, 'const string Bootstrap = """\nvar NomNomz = { helper: { test: function() {} }, api: { version: function() {} } };\n""";');
-  put('server/src/NomNomzBot.Api/Controllers/OverlaySdkController.cs', 'const string Sdk = """\nwindow.NomNomz = {};\n""";');
+  put(`${infrastructure}/Content/Widgets/Html/settings-values.js`, 'window.settingsMaker = true;');
+  put(`${infrastructure}/Content/Widgets/Theme/overlay-look.js`, 'var look = window.settingsMaker;');
+  put('server/src/NomNomzBot.Api/Controllers/OverlaySdkController.cs', 'const string Sdk = """\n__SDK_LOOK__\nif (!look) throw new Error("The settings values did not run first");\nwindow.NomNomz = {};\n""";');
   put('page.mdx', markerPage);
   const run = (...args) => spawnSync(process.execPath, [generator, '--output', join(root, 'page.mdx'), ...args], { env: { ...process.env, NOMNOMZBOT_SOURCE: root }, encoding: 'utf8' });
   return { root, put, run };

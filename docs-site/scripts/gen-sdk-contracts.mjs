@@ -302,14 +302,22 @@ const overlayScript = /const string Sdk = """\n([\s\S]*?)\n\s*""";/.exec(overlay
 if (!overlayScript) throw new Error('Overlay SDK script source changed');
 const window = { WIDGET_TOKEN: 'offline-fixture', WIDGET_ID: 'offline-widget', WIDGET_SETTINGS: {}, WIDGET_NAME: 'Offline fixture', addEventListener() {} };
 const overlaySandbox = createContext({ window, location: { search: '', protocol: 'https:', host: 'offline.invalid' }, URLSearchParams, setInterval() {}, fetch: () => new Promise(() => {}), console: { error() {} } });
-runInContext(overlayScript, overlaySandbox, { timeout: 1000 });
+// The page runs the settings values first and puts the look script inside the SDK, so this run does the same.
+const widgetContent = (file) => read(resolve(infraRoot, 'Content/Widgets', file));
+const servedOverlayScript = overlayScript.replace('__SDK_LOOK__', () => widgetContent('Theme/overlay-look.js'));
+runInContext(widgetContent('Html/settings-values.js'), overlaySandbox, { timeout: 1000 });
+runInContext(servedOverlayScript, overlaySandbox, { timeout: 1000 });
 verifyMembers(window.NomNomz, requireDeclaration('NnzOverlaySdk'), 'NomNomz', declarations, widget);
 if (outputIndex === -1) {
   const guide = read(resolve(docsRoot, 'src/content/reference/en/code/sdk-widgets-actions-templates.mdx'));
-  const section = guide.split('### Action parameters\n')[1]?.split('\n## ')[0];
+  const section = guide.split('### Action parameters\n')[1]?.split(/\n###? /)[0];
   if (!section) throw new Error('Missing action summary in the SDK guide');
   const rows = [...section.matchAll(/^\| `([^`]+)` \| ([^\n]+) \|$/gm)];
-  if (rows.length !== actionMap.length) throw new Error('SDK guide action summary count differs from declarations');
+  const inGuide = new Set(rows.map((entry) => entry[1]));
+  const declaredActions = new Set(actionMap.map(propertyName));
+  const onlyDeclared = [...declaredActions].filter((name) => !inGuide.has(name));
+  const onlyInGuide = [...inGuide].filter((name) => !declaredActions.has(name));
+  if (rows.length !== actionMap.length) throw new Error(`SDK guide action summary differs: missing in the guide [${onlyDeclared}], gone from the SDK [${onlyInGuide}]`);
   for (const action of actionMap) {
     const row = rows.find((entry) => entry[1] === propertyName(action));
     const listed = [...(row?.[2] ?? '').matchAll(/(\*\*)?`([^`]+)`(?:\*\*)?/g)].map((entry) => ({ name: entry[2], required: Boolean(entry[1]) }));

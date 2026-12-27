@@ -118,8 +118,8 @@ interface NnzApiPaint {
 
 ```ts
 interface NnzApiTrack {
-  track: string;
-  artist: string;
+  track: string | null;
+  artist: string | null;
   album: string | null;
   durationMs: number;
   progressMs: number;
@@ -254,24 +254,6 @@ interface NnzApiTtsVoiceOption {
   locale: string;
   gender: string;
 }
-```
-
-</details>
-
-<details>
-<summary>NnzJsonValue</summary>
-
-```ts
-type NnzJsonValue = string | number | boolean | null | NnzJsonValue[] | { [key: string]: NnzJsonValue };
-```
-
-</details>
-
-<details>
-<summary>NnzOpenSettingValue</summary>
-
-```ts
-type NnzOpenSettingValue = string | number | boolean | null | string[] | { [key: string]: string | number | boolean | null | string[] };
 ```
 
 </details>
@@ -572,367 +554,6 @@ interface NnzApi {
 </details>
 
 <details>
-<summary>NnzSettingPicker</summary>
-
-```ts
-type NnzSettingPicker = 'discord_channel' | 'discord_role' | 'twitch_user' | 'reward' | 'widget' | 'voice' | 'sound_clip' | 'pick_list' | 'asset' | 'script' | 'music_playlist' | 'twitch_reward' | 'obs_audio_input' | 'obs_scene' | 'obs_nested_scene' | 'obs_scene_item' | 'obs_filter' | 'obs_transition' | 'obs_input' | 'obs_hotkey' | 'vts_model' | 'vts_hotkey' | 'vts_expression' | 'game_type' | 'live_game_type' | 'pronoun' | 'music_device' | 'music_track' | 'pipeline' | 'pipeline_name' | 'command_name' | 'action_type' | 'savings_jar' | 'giveaway' | 'quote' | 'webhook_endpoint' | 'counter_key' | 'viewer_data_key' | 'permit_token' | 'event_name' | 'widget_event_type' | 'webhook_event_type' | 'vts_request_type' | 'vts_art_mesh_tag' | 'tts_speaker' | 'discord_user' | 'stream_category' | 'stream_language' | 'discord_server';
-```
-
-</details>
-
-<details>
-<summary>NnzSettingPlain</summary>
-
-```ts
-type NnzSettingPlain = boolean | number | string | readonly NnzSettingPlain[] | NnzSettingGroup;
-```
-
-</details>
-
-<details>
-<summary>NnzSettingGroup</summary>
-
-```ts
-interface NnzSettingGroup {
-  readonly [name: string]: NnzSettingPlain;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzField</summary>
-
-```ts
-interface NnzField<T> {
-  new (): T;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzFieldOptions</summary>
-
-```ts
-interface NnzFieldOptions {
-  label?: string;
-  help?: string;
-  section?: string;
-  showWhen?: { readonly [name: string]: boolean | number | string };
-}
-```
-
-</details>
-
-<details>
-<summary>NnzNumberFieldOptions</summary>
-
-```ts
-interface NnzNumberFieldOptions extends NnzFieldOptions {
-  min?: number;
-  max?: number;
-  step?: number;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzSettingChoices</summary>
-
-```ts
-type NnzSettingChoices = readonly string[] | { readonly [value: string]: string };
-```
-
-</details>
-
-<details>
-<summary>NnzToggleSetting</summary>
-
-```ts
-interface NnzToggleSetting extends NnzFieldOptions {
-  default: boolean;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzNumberSetting</summary>
-
-```ts
-interface NnzNumberSetting extends NnzNumberFieldOptions {
-  default: number;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzEmptyNumberSetting</summary>
-
-```ts
-interface NnzEmptyNumberSetting extends NnzNumberFieldOptions {
-  default: null;
-  type: 'number';
-}
-```
-
-</details>
-
-<details>
-<summary>NnzTextSetting</summary>
-
-```ts
-interface NnzTextSetting extends NnzFieldOptions {
-  default: string;
-  type?: 'text' | 'color';
-}
-```
-
-</details>
-
-<details>
-<summary>NnzPickSetting</summary>
-
-```ts
-interface NnzPickSetting extends NnzFieldOptions {
-  default: '';
-  pick: NnzSettingPicker;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzSelectSetting</summary>
-
-```ts
-interface NnzSelectSetting extends NnzFieldOptions {
-  default: string;
-  options: NnzSettingChoices;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzListSetting</summary>
-
-```ts
-interface NnzListSetting extends NnzFieldOptions {
-  default: readonly string[];
-  options?: NnzSettingChoices;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzGroupSetting</summary>
-
-```ts
-interface NnzGroupSetting extends NnzFieldOptions {
-  default: NnzSettingGroup;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzSetting</summary>
-
-```ts
-type NnzSetting =
-  | NnzToggleSetting
-  | NnzNumberSetting
-  | NnzEmptyNumberSetting
-  | NnzTextSetting
-  | NnzPickSetting
-  | NnzSelectSetting
-  | NnzListSetting
-  | NnzGroupSetting;
-```
-
-</details>
-
-<details>
-<summary>field</summary>
-
-```ts
-declare const field: {
-  toggle(value: boolean, options?: NnzFieldOptions): NnzField<boolean>;
-  number(value: number, options?: NnzNumberFieldOptions): NnzField<number>;
-  number(value: null, options?: NnzNumberFieldOptions): NnzField<number | null>;
-  text(value: string, options?: NnzFieldOptions): NnzField<string>;
-  color(value: string, options?: NnzFieldOptions): NnzField<string>;
-  list(value: readonly string[], options?: NnzFieldOptions): NnzField<string[]>;
-  group<T extends NnzSettingGroup>(value: T, options?: NnzFieldOptions): NnzField<NnzSettingValue<T>>;
-  json<T extends NnzJsonValue | object>(value: T, options?: NnzFieldOptions): NnzField<T>;
-  select<const C extends string>(
-    value: NoInfer<C>,
-    choices: readonly C[],
-    options?: NnzFieldOptions,
-  ): NnzField<C>;
-  multiselect<const C extends string>(
-    value: readonly NoInfer<C>[],
-    choices: readonly C[],
-    options?: NnzFieldOptions,
-  ): NnzField<C[]>;
-  select<C extends Record<string, string>>(
-    value: NoInfer<keyof C & string>,
-    choices: C,
-    options?: NnzFieldOptions,
-  ): NnzField<keyof C & string>;
-  multiselect<C extends Record<string, string>>(
-    value: readonly NoInfer<keyof C & string>[],
-    choices: C,
-    options?: NnzFieldOptions,
-  ): NnzField<(keyof C & string)[]>;
-  pick(kind: NnzSettingPicker, options?: NnzFieldOptions): NnzField<string>;
-};
-```
-
-</details>
-
-<details>
-<summary>NnzSettingsForm</summary>
-
-```ts
-interface NnzSettingsForm {
-  readonly [name: string]:
-    | boolean
-    | number
-    | string
-    | readonly string[]
-    | NnzSetting
-    | (NnzSettingGroup & { readonly default?: never })
-    | NnzField<NnzJsonValue | object>;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzSettingValue</summary>
-
-```ts
-type NnzSettingValue<V> =
-  V extends NnzField<infer T> ? T
-  : V extends boolean ? boolean
-  : V extends number ? number
-  : V extends string ? string
-  : V extends readonly [] ? string[]
-  : V extends readonly (infer I)[] ? NnzSettingValue<I>[]
-  : { -readonly [K in keyof V]: NnzSettingValue<V[K]> };
-```
-
-</details>
-
-<details>
-<summary>NnzSettingChoice</summary>
-
-```ts
-type NnzSettingChoice<O> = O extends readonly (infer C)[] ? C : keyof O & string;
-```
-
-</details>
-
-<details>
-<summary>NnzFormValue</summary>
-
-```ts
-type NnzFormValue<V> =
-  V extends { readonly default: infer D; readonly options: infer O }
-    ? D extends readonly string[] ? NnzSettingChoice<O>[] : NnzSettingChoice<O>
-  : V extends { readonly default: null } ? number | null
-  : V extends { readonly default: infer D } ? NnzSettingValue<D>
-  : NnzSettingValue<V>;
-```
-
-</details>
-
-<details>
-<summary>NnzDeclaredSettings</summary>
-
-```ts
-type NnzDeclaredSettings<F> = { readonly [K in keyof F]: NnzFormValue<F[K]> };
-```
-
-</details>
-
-<details>
-<summary>NnzNoSuchOption</summary>
-
-```ts
-interface NnzNoSuchOption {
-  new (option: never): never;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzNotOneOf</summary>
-
-```ts
-interface NnzNotOneOf<C> {
-  new (choice: C): never;
-}
-```
-
-</details>
-
-<details>
-<summary>NnzOptionName</summary>
-
-```ts
-type NnzOptionName<V> =
-  V extends { readonly default: null } ? keyof NnzEmptyNumberSetting
-  : V extends { readonly default: number } ? keyof NnzNumberSetting
-  : V extends { readonly default: boolean } ? keyof NnzToggleSetting
-  : V extends { readonly default: string; readonly options: NnzSettingChoices } ? keyof NnzSelectSetting
-  : V extends { readonly default: string; readonly pick: string } ? keyof NnzPickSetting
-  : V extends { readonly default: string } ? keyof NnzTextSetting
-  : V extends { readonly default: readonly string[] } ? keyof NnzListSetting
-  : keyof NnzGroupSetting;
-```
-
-</details>
-
-<details>
-<summary>NnzCheckedDefault</summary>
-
-```ts
-type NnzCheckedDefault<V> =
-  V extends { readonly default: infer D; readonly options: infer O }
-    ? D extends NnzSettingChoice<O> | readonly NnzSettingChoice<O>[] ? D : NnzNotOneOf<NnzSettingChoice<O>>
-  : V extends { readonly default: infer D } ? D
-  : never;
-```
-
-</details>
-
-<details>
-<summary>NnzCheckedForm</summary>
-
-```ts
-type NnzCheckedForm<F> = {
-  readonly [K in keyof F]: F[K] extends { readonly default: NnzSettingPlain | null }
-    ? {
-        readonly [P in keyof F[K]]:
-          P extends 'default' ? NnzCheckedDefault<F[K]>
-          : P extends NnzOptionName<F[K]> ? F[K][P]
-          : NnzNoSuchOption;
-      }
-    : F[K];
-};
-```
-
-</details>
-
-<details>
 <summary>NomNomz</summary>
 
 ```ts
@@ -979,7 +600,7 @@ interface NnzOverlaySdk {
   off<K extends keyof NnzWidgetEventMap>(eventType: K, handler: (data: NnzWidgetEventMap[K], eventType: K, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   off(eventType: `custom.${string}`, handler: (data: NnzCustomDataWidgetPayload, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   off(eventType: string, handler: (data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
-  onAny(handler: (...event: NnzWidgetAnyEvent) => void): NnzOverlaySdk;
+  onAny(handler: (...event: [...NnzWidgetAnyEvent, meta?: NnzEventMeta]) => void): NnzOverlaySdk;
   onSettings(handler: (settings: Record<string, NnzOpenSettingValue>) => void): NnzOverlaySdk;
   defineSettings<const F extends NnzSettingsForm>(form: F & NnzCheckedForm<F>): NnzDeclaredSettings<F>;
   defineCanvas(size: { width: number; height: number; audio?: boolean }): void;
@@ -1716,6 +1337,8 @@ interface NnzDashboardChatMessageDto {
   botReplyKind?: string | null;
   answersMessageId?: string | null;
   commandOutcome?: NnzCommandOutcomeDto | null;
+  event?: NnzChatEventDto | null;
+  redemption?: NnzChatRedemptionDto | null;
 }
 ```
 
@@ -2549,6 +2172,35 @@ interface NnzCommandOutcomeDto {
 </details>
 
 <details>
+<summary>NnzChatEventDto</summary>
+
+```ts
+interface NnzChatEventDto {
+  type: string;
+  amount?: number | null;
+  title?: string | null;
+  tier?: string | null;
+  months?: number | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatRedemptionDto</summary>
+
+```ts
+interface NnzChatRedemptionDto {
+  kind: string;
+  title: string;
+  cost: number;
+  costUnit: string;
+}
+```
+
+</details>
+
+<details>
 <summary>NnzHypeTrainContributionDto</summary>
 
 ```ts
@@ -2810,6 +2462,8 @@ interface NnzSongRequestOutcomeDto {
   artist?: string | null;
   provider?: string | null;
   position?: number | null;
+  url?: string | null;
+  imageUrl?: string | null;
 }
 ```
 
@@ -2839,6 +2493,188 @@ interface NnzChatEmoteOwnerDto {
   login?: string | null;
   displayName?: string | null;
   profileUrl?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSettingGroup</summary>
+
+```ts
+interface NnzSettingGroup {
+  readonly [name: string]: NnzSettingPlain;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzField</summary>
+
+```ts
+interface NnzField<T> {
+  new (): T;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzFieldOptions</summary>
+
+```ts
+interface NnzFieldOptions {
+  label?: string;
+  help?: string;
+  section?: string;
+  showWhen?: { readonly [name: string]: boolean | number | string };
+}
+```
+
+</details>
+
+<details>
+<summary>NnzNumberFieldOptions</summary>
+
+```ts
+interface NnzNumberFieldOptions extends NnzFieldOptions {
+  min?: number;
+  max?: number;
+  step?: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzToggleSetting</summary>
+
+```ts
+interface NnzToggleSetting extends NnzFieldOptions {
+  default: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzNumberSetting</summary>
+
+```ts
+interface NnzNumberSetting extends NnzNumberFieldOptions {
+  default: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzEmptyNumberSetting</summary>
+
+```ts
+interface NnzEmptyNumberSetting extends NnzNumberFieldOptions {
+  default: null;
+  type: 'number';
+}
+```
+
+</details>
+
+<details>
+<summary>NnzTextSetting</summary>
+
+```ts
+interface NnzTextSetting extends NnzFieldOptions {
+  default: string;
+  type?: 'text' | 'color';
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPickSetting</summary>
+
+```ts
+interface NnzPickSetting extends NnzFieldOptions {
+  default: '';
+  pick: NnzSettingPicker;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSelectSetting</summary>
+
+```ts
+interface NnzSelectSetting extends NnzFieldOptions {
+  default: string;
+  options: NnzSettingChoices;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzListSetting</summary>
+
+```ts
+interface NnzListSetting extends NnzFieldOptions {
+  default: readonly string[];
+  options?: NnzSettingChoices;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGroupSetting</summary>
+
+```ts
+interface NnzGroupSetting extends NnzFieldOptions {
+  default: NnzSettingGroup;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSettingsForm</summary>
+
+```ts
+interface NnzSettingsForm {
+  readonly [name: string]:
+    | boolean
+    | number
+    | string
+    | readonly string[]
+    | NnzSetting
+    | (NnzSettingGroup & { readonly default?: never })
+    | NnzField<NnzJsonValue | object>;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzNoSuchOption</summary>
+
+```ts
+interface NnzNoSuchOption {
+  new (option: never): never;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzNotOneOf</summary>
+
+```ts
+interface NnzNotOneOf<C> {
+  new (choice: C): never;
 }
 ```
 
@@ -3266,13 +3102,13 @@ interface NnzStreamSubs {
 ```ts
 interface NnzStreamMetricMap {
   bits: NnzStreamRanked;
-  channel: NnzStreamChannel;
+  channel?: NnzStreamChannel;
   chat: NnzStreamChat;
   commandsRun: NnzStreamRanked;
   duration: number;
   followers: number;
   gifters: NnzStreamNamedCount[];
-  hypeTrain: NnzStreamHypeTrain;
+  hypeTrain?: NnzStreamHypeTrain;
   newFollowers: string[];
   peakViewers?: number;
   raidsIn: NnzStreamRaid[];
