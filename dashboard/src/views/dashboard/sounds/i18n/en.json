@@ -19,8 +19,7 @@
       "delete": {
         "title": "Delete {name}?",
         "description": "This removes the clip and its audio file for good.",
-        "nothing": "No command, pipeline or reward plays this clip.",
-        "action": "Delete sound clip"
+        "nothing": "No command, pipeline or reward plays this clip.",        "action": "Delete sound clip"
       },
       "dialog": {
         "newTitle": "New sound clip",

@@ -19,8 +19,7 @@
       "delete": {
         "title": "{name} verwijderen?",
         "description": "Dit verwijdert de clip en het geluidsbestand voorgoed.",
-        "nothing": "Geen commando, pipeline of beloning speelt deze clip af.",
-        "action": "Geluidsclip verwijderen"
+        "nothing": "Geen commando, pipeline of beloning speelt deze clip af.",        "action": "Geluidsclip verwijderen"
       },
       "dialog": {
         "newTitle": "Nieuwe geluidsclip",

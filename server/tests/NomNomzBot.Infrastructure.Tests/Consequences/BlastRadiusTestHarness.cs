@@ -253,6 +253,7 @@ internal sealed class BlastRadiusTestDbContext : DbContext, IApplicationDbContex
         modelBuilder.ApplySoftDeleteFilter<Widget>();
         modelBuilder.ApplySoftDeleteFilter<SoundClip>();
         modelBuilder.ApplySoftDeleteFilter<Reward>();
+        modelBuilder.ApplySoftDeleteFilter<NomNomzBot.Domain.Moderation.Entities.ChatFilter>();
         modelBuilder.ApplySoftDeleteFilter<Giveaway>();
         modelBuilder.ApplySoftDeleteFilter<GiveawayCodePool>();
         modelBuilder.ApplySoftDeleteFilter<GiveawayCode>();
@@ -298,6 +299,8 @@ internal sealed class BlastRadiusTestDbContext : DbContext, IApplicationDbContex
         typeof(Command),
         typeof(NomNomzBot.Domain.Commands.Entities.Timer),
         typeof(ChatTrigger),
+        typeof(ScheduledPipelineTask),
+        typeof(NomNomzBot.Domain.Moderation.Entities.ChatFilter),
         typeof(CatalogItem),
         typeof(CatalogPurchase),
         typeof(LeaderboardConfig),
@@ -393,7 +396,7 @@ internal sealed class BlastRadiusTestDbContext : DbContext, IApplicationDbContex
     public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationEscalationState> ModerationEscalationStates =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Moderation.Entities.ChatFilter> ChatFilters =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Moderation.Entities.ChatFilter>();
     public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem> ModerationQueueItems =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Notifications.Entities.ActionRequiredDismissal> ActionRequiredDismissals =>
@@ -511,7 +514,7 @@ internal sealed class BlastRadiusTestDbContext : DbContext, IApplicationDbContex
     public DbSet<PlatformBuiltinReplyDefault> PlatformBuiltinReplyDefaults =>
         Set<PlatformBuiltinReplyDefault>();
     public DbSet<WatchStreak> WatchStreaks => throw new NotSupportedException();
-    public DbSet<ScheduledPipelineTask> ScheduledPipelineTasks => throw new NotSupportedException();
+    public DbSet<ScheduledPipelineTask> ScheduledPipelineTasks => Set<ScheduledPipelineTask>();
     public DbSet<PipelineStepCondition> PipelineStepConditions => throw new NotSupportedException();
     public DbSet<PipelineTrigger> PipelineTriggers => Set<PipelineTrigger>();
     public DbSet<PipelineExecution> PipelineExecutions => throw new NotSupportedException();

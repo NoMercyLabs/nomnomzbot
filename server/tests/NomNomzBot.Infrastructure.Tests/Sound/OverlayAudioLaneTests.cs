@@ -50,6 +50,20 @@ public sealed class OverlayAudioLaneTests
     }
 
     [Fact]
+    public void A_clip_that_replaces_the_playing_clip_is_waited_for_alone()
+    {
+        FakeTimeProvider clock = new();
+        OverlayAudioLane lane = new(clock);
+        lane.EnqueueClip(Channel, 8000);
+        clock.Advance(TimeSpan.FromMilliseconds(1000));
+
+        lane.EnqueueClip(Channel, 2000);
+
+        lane.ClipRemainingMs(Channel).Should().Be(2000);
+        lane.RemainingMs(Channel).Should().Be(2000);
+    }
+
+    [Fact]
     public void Each_channel_has_its_own_lane()
     {
         FakeTimeProvider clock = new();

@@ -42,7 +42,7 @@ public sealed class ScheduledTaskBindingUsageSource(IApplicationDbContext db) : 
             .ToListAsync(ct);
 
         return rows.Select(t => new BindingUsage(
-                "scheduled-task",
+                BindingSurfaces.ScheduledTask,
                 t.Id.ToString(),
                 $"Scheduled task due {t.DueAt:u}"
             ))

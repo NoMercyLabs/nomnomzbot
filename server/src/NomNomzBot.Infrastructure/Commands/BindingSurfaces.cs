@@ -28,6 +28,9 @@ internal static class BindingSurfaces
     public const string Giveaway = "giveaway";
     public const string CatalogItem = "catalog-item";
     public const string Webhook = "webhook";
+    public const string ScheduledTask = "scheduled-task";
+    public const string ChatFilter = "chat-filter";
+    public const string Channel = "channel";
 
     public static string CategoryKeyOf(string surface) =>
         surface switch

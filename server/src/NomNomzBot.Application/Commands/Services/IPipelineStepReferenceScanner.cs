@@ -31,6 +31,12 @@ public sealed record PipelineStepReferenceScan(
 );
 
 /// <summary>
+/// The triggers that run one action directly (no pipeline) with the resource in its settings.
+/// <paramref name="IsMinimum"/> is true when a trigger's settings cannot be read from storage.
+/// </summary>
+public sealed record DirectActionScan(IReadOnlyList<BindingUsage> Usages, bool IsMinimum);
+
+/// <summary>
 /// What a scan of the tenant's command replies found: how many commands use the resource in their reply text,
 /// and the names of the first few so the user recognises WHICH replies break. <see cref="IsMinimum"/> is true
 /// when a reply decides only at run time which resource it uses.
@@ -83,6 +89,19 @@ public interface IPipelineStepReferenceScanner
         IReadOnlyList<string> fieldNames,
         IReadOnlyList<string> tokens,
         ReferenceMatchMode matchMode = ReferenceMatchMode.Exact,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// Scan the triggers (command, reward, timer and the other binding surfaces) that run
+    /// <paramref name="actionType"/> directly, without a pipeline, for a settings field named in
+    /// <paramref name="fieldNames"/> that equals any of <paramref name="tokens"/> (case-insensitive).
+    /// </summary>
+    Task<Result<DirectActionScan>> ScanDirectActionsAsync(
+        Guid broadcasterId,
+        string actionType,
+        IReadOnlyList<string> fieldNames,
+        IReadOnlyList<string> tokens,
         CancellationToken ct = default
     );
 
