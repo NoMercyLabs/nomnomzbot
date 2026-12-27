@@ -28,6 +28,7 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { lookup } from '@/lib/array';
@@ -49,6 +50,7 @@ const { can } = usePlatformCan();
 
 const mode = ref<PublishMode>('publish_as_new');
 const jobId = ref<string | null>(null);
+const note = ref('');
 
 const preview = usePublishPreview();
 const publish = usePublish();
@@ -58,6 +60,8 @@ const job = usePublishJob(jobId);
 const modes = computed(() =>
   PUBLISH_MODES.filter((value) => value !== 'force' || can('content:publish:force')));
 const forcing = computed(() => mode.value === 'force');
+const forceNote = computed(() => note.value.trim());
+const noteMissing = computed(() => forcing.value && forceNote.value === '');
 const previewed = computed(() => preview.data.value ?? null);
 const affected = computed(() => Number(previewed.value?.affectedCount ?? 0));
 const shownJob = computed(() => job.data.value ?? publish.data.value ?? null);
@@ -85,6 +89,7 @@ watch([() => props.definitionId, () => props.versionId, mode], () => {
   preview.reset();
   publish.reset();
   jobId.value = null;
+  note.value = '';
 });
 
 function runPreview(): void {
@@ -102,6 +107,9 @@ function confirm(): void {
       versionId: props.versionId,
       mode: mode.value,
       confirmedCount: affected.value,
+      note: forcing.value
+        ? forceNote.value
+        : undefined,
     },
     { onSuccess: (started) => {
       jobId.value = started.id;
@@ -137,6 +145,13 @@ function confirm(): void {
       {{ $t("dashboard.admin.content.publish.forceWarning") }}
     </InlineNotice>
 
+    <Field v-if="forcing">
+      <FieldLabel for="content-publish-note">
+        {{ $t("dashboard.admin.content.publish.note") }}
+      </FieldLabel>
+      <Input id="content-publish-note" v-model="note" maxlength="2000" data-publish-note />
+    </Field>
+
     <div v-if="previewed" class="grid gap-1 text-sm" data-publish-count>
       <p class="m-0 flex flex-wrap gap-x-3">
         <span class="font-medium">{{
@@ -169,7 +184,7 @@ function confirm(): void {
           ? 'destructive'
           : 'default'"
         data-publish-confirm
-        :disabled="previewed === null || publish.isPending.value"
+        :disabled="previewed === null || noteMissing || publish.isPending.value"
         @click="confirm"
       >{{
         forcing

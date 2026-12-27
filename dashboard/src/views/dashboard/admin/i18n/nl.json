@@ -1079,7 +1079,7 @@
           "modes": {
             "publish_as_new": {
               "label": "Als nieuw publiceren",
-              "hint": "Kanalen krijgen deze versie als nieuwe kopie. Hun eigen kopieen blijven zoals ze zijn."
+              "hint": "Alleen de huidige versie verandert. Kanalen houden de kopieën die ze al hebben."
             },
             "update_in_place_where_untouched": {
               "label": "Kopieen bijwerken die niemand aanpaste",
@@ -1091,6 +1091,7 @@
             }
           },
           "forceWarning": "Forceren overschrijft aanpassingen die kanalen in hun eigen kopie maakten. Die aanpassingen gaan verloren.",
+          "note": "Waarom forceer je deze publicatie?",
           "preview": "Voorbeeld",
           "confirm": "Publiceren",
           "confirmForce": "Geforceerd publiceren",
