@@ -37,6 +37,9 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
     public static readonly Guid ChannelA = Guid.Parse("00000000-0000-0000-0000-00000000000a");
     public static readonly Guid ChannelB = Guid.Parse("00000000-0000-0000-0000-00000000000b");
 
+    /// <summary>The Kick channel of the streamer of channel A; it is offline.</summary>
+    public static readonly Guid KickOfA = Guid.Parse("00000000-0000-0000-0000-00000000000c");
+
     private static readonly DateTimeOffset Now = new(2026, 10, 26, 14, 30, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset LiveSince = new(2026, 10, 26, 12, 15, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset LastEnded = new(2026, 10, 24, 22, 0, 0, TimeSpan.Zero);
@@ -49,6 +52,7 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
         IChannelRegistry channels = Substitute.For<IChannelRegistry>();
         channels.Get(ChannelA).Returns(ContextA());
         channels.Get(ChannelB).Returns(ContextB());
+        channels.Get(KickOfA).Returns(ContextKickOfA());
 
         IStreamStatsService stats = Substitute.For<IStreamStatsService>();
         stats
@@ -128,6 +132,17 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
             Personality = "Sassy",
             Timezone = "UTC",
             Language = "en-GB",
+        };
+
+    private static ChannelContext ContextKickOfA() =>
+        new()
+        {
+            BroadcasterId = KickOfA,
+            ConfigBroadcasterId = ChannelA,
+            Main = new("samplechannel", "123456"),
+            TwitchChannelId = "654321",
+            ChannelName = "sample-on-kick",
+            DisplayName = "SampleChannel",
         };
 
     private static StreamStatsDto StatsOf(Guid broadcasterId) =>

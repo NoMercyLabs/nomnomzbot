@@ -19,7 +19,8 @@ namespace NomNomzBot.Infrastructure.Identity.Jobs;
 
 /// <summary>
 /// Gives a channel the new login after its streamer renamed on Twitch. Several paths refresh the streamer's
-/// <see cref="User"/> row; this compares that row with the channel, so every one of them is covered.
+/// <see cref="User"/> row; this compares that row with the channel, so every one of them is covered. The names
+/// the running bot speaks follow in the same pass.
 /// </summary>
 internal static class ChannelRenameFollower
 {
@@ -49,16 +50,17 @@ internal static class ChannelRenameFollower
             .Select(row => new { row.Channel, Login = row.User.Username })
             .ToListAsync(ct);
 
-        if (renamed.Count == 0)
-            return 0;
-
         foreach (var row in renamed)
         {
             row.Channel.Name = row.Login;
             row.Channel.NameNormalized = row.Login.ToLowerInvariant();
         }
 
-        await db.SaveChangesAsync(ct);
+        if (renamed.Count > 0)
+            await db.SaveChangesAsync(ct);
+
+        // Also without a rename: a streamer can change only the capitals of the display name.
+        await MainChannelNames.ApplyAsync(db, registry.GetAll(), ct);
 
         foreach (Channel channel in renamed.Select(row => row.Channel))
         {

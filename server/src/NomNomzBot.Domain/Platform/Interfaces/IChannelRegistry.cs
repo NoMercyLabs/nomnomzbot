@@ -118,8 +118,22 @@ public class ChannelContext
 
     private Guid _configBroadcasterId;
 
+    /// <summary>
+    /// The name and Twitch id of the <see cref="ConfigBroadcasterId"/> channel. This channel's own values
+    /// until the registry has loaded them.
+    /// </summary>
+    public MainChannelIdentity Main
+    {
+        get => _main ?? new(ChannelName, TwitchChannelId);
+        set => _main = value;
+    }
+
+    private MainChannelIdentity? _main;
+
     // The Twitch login. A streamer can rename while the bot runs.
     public required string ChannelName { get; set; }
+
+    /// <summary>The streamer's name with its own capitals; null while it is not known.</summary>
     public string? DisplayName { get; set; }
 
     /// <summary>

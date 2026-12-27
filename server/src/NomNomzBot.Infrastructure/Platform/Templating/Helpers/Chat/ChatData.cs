@@ -81,7 +81,7 @@ internal sealed class ChatData
     /// <summary>The reads of this render, or null when the render has no channel.</summary>
     public static ChatData? For(TemplateRenderScope scope, ChatDataSource source)
     {
-        if (scope.BroadcasterId is not { } broadcasterId)
+        if (scope.MainBroadcasterId is not { } broadcasterId)
             return null;
 
         if (scope.Items.TryGetValue(ItemKey, out object? kept) && kept is ChatData data)
@@ -90,7 +90,7 @@ internal sealed class ChatData
         ChatData created = new(
             source.Scopes,
             broadcasterId,
-            scope.Channel?.TwitchChannelId,
+            scope.Channel?.Main.TwitchChannelId,
             EmoteData.For(scope, source.Scopes, source.Directory, source.EmoteChat)
         );
         scope.Items[ItemKey] = created;

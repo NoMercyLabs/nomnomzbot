@@ -100,7 +100,8 @@ public sealed class EngagementChatActivityHandler(
                 @event.UserDisplayName,
                 sessionId,
                 @event.OccurredAt.UtcDateTime,
-                @event.UserLogin
+                @event.UserLogin,
+                @event.Provider
             ),
             cancellationToken
         );

@@ -33,9 +33,9 @@ internal readonly record struct LookupCall(
     /// <summary>The channel-language text printed when <paramref name="source"/> fails or is switched off.</summary>
     public string Fallback(string source) => LookupFallbacks.For(source, Culture);
 
-    /// <summary>True when <paramref name="login"/> is the channel the template runs in.</summary>
+    /// <summary>True when <paramref name="login"/> is the streamer's main channel.</summary>
     public bool IsOwnChannel(string login) =>
-        string.Equals(Scope.Channel?.ChannelName, login, StringComparison.OrdinalIgnoreCase);
+        string.Equals(Scope.Channel?.Main.Login, login, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>

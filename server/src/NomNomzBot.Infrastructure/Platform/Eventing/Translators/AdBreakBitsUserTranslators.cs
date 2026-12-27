@@ -61,15 +61,17 @@ public sealed class ChannelAdBreakBeginTranslator(IEventBus bus, TimeProvider cl
         if (!_recentStarts.TryAdd(key, now))
             return Task.CompletedTask;
 
+        // Twitch names the streamer as requester of an automatic break too: nobody asked for that one.
+        bool isAutomatic = ReadFlexibleBool(payload, "is_automatic");
         AdBreakBeganEvent began = new()
         {
             BroadcasterId = notification.BroadcasterId,
             OccurredAt = Clock.GetUtcNow(),
             DurationSeconds = ReadFlexibleInt(payload, "duration_seconds"),
-            IsAutomatic = ReadFlexibleBool(payload, "is_automatic"),
+            IsAutomatic = isAutomatic,
             StartedAt = startedAt,
-            RequesterUserId = payload.GetString("requester_user_id"),
-            RequesterDisplayName = payload.GetString("requester_user_name"),
+            RequesterUserId = isAutomatic ? null : payload.GetString("requester_user_id"),
+            RequesterDisplayName = isAutomatic ? null : payload.GetString("requester_user_name"),
         };
 
         return PublishAsync(began, ct);

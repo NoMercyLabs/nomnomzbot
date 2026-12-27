@@ -91,6 +91,7 @@ public sealed class EngagementService : IEngagementService
                 state.LastGreetedStreamSessionId = signal.CurrentStreamSessionId;
                 FirstTimeChatterDetectedEvent evt = new()
                 {
+                    Provider = signal.Provider,
                     BroadcasterId = broadcasterId,
                     ViewerUserId = signal.ViewerUserId,
                     ViewerExternalUserId = signal.ViewerExternalUserId,
@@ -128,6 +129,7 @@ public sealed class EngagementService : IEngagementService
                 state.LastGreetedStreamSessionId = signal.CurrentStreamSessionId;
                 ReturningChatterDetectedEvent evt = new()
                 {
+                    Provider = signal.Provider,
                     BroadcasterId = broadcasterId,
                     ViewerUserId = signal.ViewerUserId,
                     ViewerExternalUserId = signal.ViewerExternalUserId,

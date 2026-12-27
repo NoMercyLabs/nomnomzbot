@@ -17,23 +17,22 @@ It is one of the [platform helpers](/reference/templates/platform), where you al
 
 You can use the helpers on this page in commands, event responses, timers, pipelines, Discord notifications and webhooks.
 The ones under [Discord notifications](#discord-notifications) work only there, and `{channel.url}` is one of them.
-If your bot also answers in Kick or YouTube chat, some helpers [give something else there](#in-kick-and-you-tube-chat).
+If your bot also answers in Kick or YouTube chat, read [what the helpers give there](#in-kick-and-you-tube-chat).
 For how braces work, read [Variables and templates](/reference/commands/variables-and-templates).
 
 ## Name and ID
 
-In Twitch chat, these come from your Twitch channel.
+These come from your Twitch channel, in every chat.
 
 | Helper | What it gives | Example |
 | --- | --- | --- |
 | `{channel}` | Your channel's login name, the one in your Twitch link | `example_channel` |
-| `{channel.display}` | The same login name | `example_channel` |
-| `{streamer}` | The same login name | `example_channel` |
-| `{channel.mention}` | Your login name with an `@` in front, to mention your channel in chat | `@example_channel` |
+| `{channel.display}` | Your display name, with its own capitals | `Example_Channel` |
+| `{streamer}` | The same display name | `Example_Channel` |
+| `{channel.mention}` | Your display name with an `@` in front, to mention your channel in chat | `@Example_Channel` |
 | `{channel.id}` | Your channel's Twitch ID, a number, not a name | `123456789` |
 
-None of these gives your display name with its own capitals.
-When the capitals matter, type the name into the reply yourself.
+After you change your name on Twitch, it can take a while before the bot uses the new one.
 
 ## Channel settings
 
@@ -125,15 +124,13 @@ A command, event response or timer that uses one of the six is not saved, and th
 
 ## In Kick and YouTube chat
 
-A command or event response that runs in Kick or YouTube chat reads your channel on that platform.
-`{channel}`, `{channel.display}`, `{streamer}` and `{channel.mention}` then give your channel's name there, and `{status}` tells whether you are live there.
-That name can differ from your Twitch login, so don't build a Twitch link from `{channel}`.
-Use `{platform.link.twitch}` instead.
+A command or event response that runs in Kick or YouTube chat gives the values of your Twitch channel.
+The name, ID, settings, count, profile and raid helpers give the same there as in Twitch chat.
 
-The settings helpers give the same values in every chat.
+`{status}` and the stream helpers tell about your Twitch stream.
+When you are live on Kick or YouTube and not on Twitch, a reply in that chat tells about the stream there.
 
-Keep the ID, count, profile and raid helpers for replies in Twitch chat.
-In the other two, `{channel.id}` is not your Twitch ID, and most of the counts and profile helpers print as typed, including the two YouTube counts.
+Without a Twitch channel in the bot, the names come from the channel the reply runs in, and the helpers that need Twitch print as typed.
 
 ## Text that viewers type
 
@@ -149,9 +146,8 @@ A few leave an empty spot or give `0` instead.
 
 | What you see | Cause |
 | --- | --- |
-| A count or profile helper prints as typed | The reply went to Kick or YouTube chat, or Twitch gave no answer |
-| A YouTube count prints as typed | The reply went to Kick or YouTube chat, or YouTube gave no answer |
-| `{channel.age}` gives the wrong age | The reply went to Kick chat, where the helper can pick up another Twitch account |
+| A count or profile helper prints as typed | Twitch gave no answer, or you have no Twitch channel in the bot |
+| A YouTube count prints as typed | YouTube gave no answer |
 | `{channel.age}` gives days, hours or minutes | Your Twitch account is less than a month old |
 | A YouTube count is a little behind | It can be up to 5 minutes old |
 | `{channel.subs.youtube}` prints as typed | No YouTube account is connected, or you hide the count on YouTube |
@@ -160,8 +156,8 @@ A few leave an empty spot or give `0` instead.
 | `{channel.vod.latest}` or `{channel.vod.latest.title}` prints as typed | You have no past broadcast |
 | `{channel.tags}` or `{channel.ccls}` gives nothing | Your channel has no tags, or no content labels |
 | A raid count prints as typed | The login name after the colon is missing |
-| A raid count gives `0` | The bot has no raid on record with that channel, the reply went to Kick or YouTube chat, or Twitch could not find the name at that moment |
-| `{channel.raids.lastOut}` or `{channel.raids.lastIn.at}` prints as typed | There is no raid on record in that direction yet, or the reply went to Kick or YouTube chat |
+| A raid count gives `0` | The bot has no raid on record with that channel, or Twitch could not find the name at that moment |
+| `{channel.raids.lastOut}` or `{channel.raids.lastIn.at}` prints as typed | There is no raid on record in that direction yet |
 | `{channel.name}`, `{channel.title}` or `{channel.game}` prints as typed in a Discord post | The post is not one of those listed for that helper |
 | `{channel.url}` gives a Kick link in a Discord post | You have no Twitch channel in the bot, and the post is about your Kick channel |
 | `{channel.url}` gives nothing in a Discord post | You have no Twitch channel in the bot, and the post is about your YouTube channel |

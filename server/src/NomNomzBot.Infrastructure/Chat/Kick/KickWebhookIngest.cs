@@ -523,7 +523,7 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
                 UserDisplayName = payload.Subscriber.Username ?? string.Empty,
                 Tier = KickBaseTier,
                 CumulativeMonths = payload.Duration ?? 0,
-                StreakMonths = 0, // Kick does not report streaks — never invent one.
+                StreakMonths = null, // Kick does not report streaks — never invent one.
                 Message = null, // Kick renewals carry no resub message.
             },
             ct

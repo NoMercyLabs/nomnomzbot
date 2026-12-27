@@ -130,7 +130,7 @@ public sealed class ResubscriptionBroadcastHandler : IEventHandler<Resubscriptio
             @event.UserDisplayName,
             @event.Tier,
             @event.CumulativeMonths,
-            @event.StreakMonths,
+            @event.StreakMonths ?? 0,
             messageHeld ? null : @event.Message,
             @event.Provider
         );

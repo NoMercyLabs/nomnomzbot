@@ -24,6 +24,24 @@ public sealed class TemplateRenderScope
     /// <summary>The live channel state, or null when the render has no channel.</summary>
     public required ChannelContext? Channel { get; init; }
 
+    /// <summary>
+    /// The channel whose stream the render tells about: the main channel, or the platform the line runs on when
+    /// only that one is live.
+    /// </summary>
+    public ChannelContext? StreamChannel
+    {
+        get => _streamChannel ?? Channel;
+        init => _streamChannel = value;
+    }
+
+    private readonly ChannelContext? _streamChannel;
+
+    /// <summary>
+    /// The streamer's main channel, which holds the followers, subscribers, schedule and polls. In Kick or YouTube
+    /// chat it is not the channel the line runs in.
+    /// </summary>
+    public Guid? MainBroadcasterId => Channel?.ConfigBroadcasterId ?? BroadcasterId;
+
     /// <summary>The caller's seed variables (case-insensitive). A seed always wins over a provider.</summary>
     public required IReadOnlyDictionary<string, string> Variables { get; init; }
 

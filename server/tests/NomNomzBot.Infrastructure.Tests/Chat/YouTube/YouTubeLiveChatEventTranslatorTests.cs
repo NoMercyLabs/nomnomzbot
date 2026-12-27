@@ -321,7 +321,7 @@ public sealed class YouTubeLiveChatEventTranslatorTests
         resub.UserDisplayName.Should().Be("Author");
         resub.Tier.Should().Be("Silver Member");
         resub.CumulativeMonths.Should().Be(6);
-        resub.StreakMonths.Should().Be(0, "YouTube does not report streaks — never invent one");
+        resub.StreakMonths.Should().BeNull("YouTube does not report streaks — never invent one");
         resub.Message.Should().Be("6 months strong!");
     }
 

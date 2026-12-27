@@ -38,8 +38,8 @@ public sealed class ResubscriptionEvent : DomainEventBase, IProviderScopedEvent
     /// <summary>The total number of months the viewer has been subscribed.</summary>
     public required int CumulativeMonths { get; init; }
 
-    /// <summary>How many months in a row the viewer has been subscribed.</summary>
-    public required int StreakMonths { get; init; }
+    /// <summary>How many months in a row the viewer has been subscribed; null when the viewer or platform hides it.</summary>
+    public required int? StreakMonths { get; init; }
 
     /// <summary>The message the viewer shared with the resub. Empty when they wrote none.</summary>
     public string? Message { get; init; }

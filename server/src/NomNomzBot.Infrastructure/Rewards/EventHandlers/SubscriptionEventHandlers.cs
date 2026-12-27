@@ -158,7 +158,8 @@ public sealed class ResubscriptionEventHandler
         {
             ["tier"] = TwitchSubTier.ToLabel(e.Tier),
             ["months"] = e.CumulativeMonths.ToString(),
-            ["streak"] = e.StreakMonths.ToString(),
+            // A hidden streak is empty: a long subscriber never reads "0 months in a row".
+            ["streak"] = e.StreakMonths?.ToString() ?? string.Empty,
             ["message"] = e.Message ?? string.Empty,
             ["also_said"] = AlsoSaidClause.From(e.Message),
             ["provider"] = e.Provider,

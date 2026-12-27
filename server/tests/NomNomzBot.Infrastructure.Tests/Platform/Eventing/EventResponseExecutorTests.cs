@@ -21,6 +21,7 @@ using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -149,6 +150,30 @@ public sealed class EventResponseExecutorTests
 
         await chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
         lines.Lines.Should().ContainSingle().Which.Text.Should().Be("resolved:We're live!");
+    }
+
+    [Fact]
+    public async Task Going_live_on_kick_names_kick_as_the_platform()
+    {
+        (EventResponseExecutor executor, SupporterTestDbContext db, IChatProvider chat, _, _) =
+            Build(substituteVariables: true);
+        db.Channels.Add(
+            new()
+            {
+                Id = Tenant,
+                OwnerUserId = Guid.CreateVersion7(),
+                Provider = AuthEnums.Platform.Kick,
+                ExternalChannelId = "555",
+                Name = "streamer",
+                NameNormalized = "streamer",
+            }
+        );
+        await SeedResponseAsync(db, "stream.online", "chat_message", message: "Live on {provider}");
+
+        await executor.ExecuteAsync(Tenant, "stream.online", null, "Streamer", new());
+
+        await chat.Received(1)
+            .SendMessageAsync(Tenant, "Live on kick", Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -34,7 +34,7 @@ internal sealed class AdData
     /// <summary>The render's ad data; null when the render has no channel.</summary>
     public static AdData? For(TemplateRenderScope scope, IServiceScopeFactory scopes)
     {
-        if (scope.BroadcasterId is not { } broadcasterId)
+        if (scope.MainBroadcasterId is not { } broadcasterId)
             return null;
 
         if (scope.Items.TryGetValue(ItemKey, out object? kept) && kept is AdData data)

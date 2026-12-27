@@ -20,7 +20,7 @@ namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.LiveEvents;
 /// <summary>What one render knows about the channel's predictions: fetched on the first ask and kept for the render.</summary>
 internal sealed class LivePredictionData(TemplateRenderScope render, IServiceScopeFactory scopes)
 {
-    private readonly Guid? _broadcasterId = render.BroadcasterId;
+    private readonly Guid? _broadcasterId = render.MainBroadcasterId;
 
     private const string ItemsKey = "live.prediction.data";
 

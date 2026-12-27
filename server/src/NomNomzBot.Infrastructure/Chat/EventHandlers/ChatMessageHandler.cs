@@ -2196,6 +2196,8 @@ public sealed class ChatMessageHandler
                 {
                     ["user"] = @event.UserDisplayName,
                     ["user.id"] = @event.UserId,
+                    ["user.provider"] = @event.Provider,
+                    ["provider"] = @event.Provider,
                     ["viewer.name"] = @event.UserDisplayName,
                 },
                 ct

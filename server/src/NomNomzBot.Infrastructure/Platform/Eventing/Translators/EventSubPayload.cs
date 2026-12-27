@@ -35,11 +35,15 @@ internal static class EventSubPayload
 
     /// <summary>The integer value of <paramref name="name"/>, or <c>0</c> when absent / not a number.</summary>
     public static int GetInt(this JsonElement element, string name) =>
+        element.GetOptionalInt(name) ?? 0;
+
+    /// <summary>The integer value of <paramref name="name"/>, or <c>null</c> when absent / not a number.</summary>
+    public static int? GetOptionalInt(this JsonElement element, string name) =>
         element.TryGetProperty(name, out JsonElement value)
         && value.ValueKind == JsonValueKind.Number
         && value.TryGetInt32(out int parsed)
             ? parsed
-            : 0;
+            : null;
 
     /// <summary>The long value of <paramref name="name"/>, or <c>0</c> when absent / not a number.</summary>
     public static long GetLong(this JsonElement element, string name) =>

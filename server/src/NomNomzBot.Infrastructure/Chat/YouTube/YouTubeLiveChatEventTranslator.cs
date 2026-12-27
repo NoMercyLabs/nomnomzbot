@@ -128,7 +128,7 @@ public static class YouTubeLiveChatEventTranslator
                     UserDisplayName = message.AuthorDisplayName,
                     Tier = milestone.MemberLevelName,
                     CumulativeMonths = (int)milestone.MemberMonth,
-                    StreakMonths = 0, // YouTube does not report streaks — never invent one.
+                    StreakMonths = null, // YouTube does not report streaks — never invent one.
                     Message = string.IsNullOrEmpty(milestone.UserComment) switch
                     {
                         true => null,

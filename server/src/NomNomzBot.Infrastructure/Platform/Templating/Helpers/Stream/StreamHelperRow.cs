@@ -28,7 +28,7 @@ internal readonly record struct StreamHelperCall(
 {
     public IReadOnlyList<string> Args => Node.Arguments;
 
-    public ChannelContext? Channel => Scope.Channel;
+    public ChannelContext? Channel => Scope.StreamChannel;
 
     /// <summary>The culture of the channel language (English when unset or unknown).</summary>
     public CultureInfo Culture => NumberCulture.For(Scope.Language);

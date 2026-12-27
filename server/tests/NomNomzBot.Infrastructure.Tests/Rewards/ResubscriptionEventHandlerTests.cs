@@ -172,6 +172,28 @@ public sealed class ResubscriptionEventHandlerTests
         rendered.Should().NotContain("They also said: \"\"");
     }
 
+    [Fact]
+    public async Task A_hidden_streak_is_empty_and_never_zero_months()
+    {
+        Harness h = Build();
+
+        await h.Handler.HandleAsync(
+            new ResubscriptionEvent
+            {
+                BroadcasterId = Channel,
+                UserId = "tw-654",
+                UserDisplayName = "QuietRegular",
+                Tier = "1000",
+                CumulativeMonths = 15,
+                StreakMonths = null,
+            }
+        );
+
+        Dictionary<string, string> variables = await CapturedVariablesAsync(h.Executor, Channel);
+        variables["streak"].Should().BeEmpty();
+        variables["months"].Should().Be("15");
+    }
+
     private static Task<Dictionary<string, string>> CapturedVariablesAsync(
         IEventResponseExecutor executor,
         Guid channel

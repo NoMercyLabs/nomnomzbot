@@ -195,6 +195,24 @@ public sealed class StreamHelpersTableTests
         rendered.Should().Be(expected);
     }
 
+    // The Kick id in the fixture is also the Twitch id of channel B: a helper that sends it to Twitch reads B.
+    [Theory]
+    [InlineData("{channel} {streamer} {channel.id}", "samplechannel SampleChannel 123456")]
+    [InlineData("{channel.age} {channel.followers}", "6 years, 2 months 1,234")]
+    [InlineData("{channel.raids.outCount:otherstreamer}", "3")]
+    [InlineData("{status} {stream.title} {stream.viewers.peak}", "live Building a bot 57")]
+    public async Task A_line_in_kick_chat_gives_the_values_of_the_main_channel(
+        string template,
+        string expected
+    )
+    {
+        await using StreamHelperFixture fixture = new();
+
+        string rendered = await fixture.RenderAsync(template, StreamHelperFixture.KickOfA);
+
+        rendered.Should().Be(expected);
+    }
+
     [Fact]
     public async Task A_render_without_a_channel_prints_every_channel_token_as_written()
     {
