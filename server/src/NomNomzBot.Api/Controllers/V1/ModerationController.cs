@@ -615,18 +615,41 @@ public class ModerationController : BaseController
 
     // ─── Bans ─────────────────────────────────────────────────────────────────
 
-    /// <summary>List users currently banned in the channel, via the Twitch moderation API.</summary>
+    /// <summary>
+    /// List users currently banned in the channel, with the real total. <c>search</c> looks through every ban.
+    /// Without <c>page</c> and <c>pageSize</c> the whole list comes back.
+    /// </summary>
     [RequireAction("moderation:read")]
     [HttpGet("bans")]
-    [ProducesResponseType<StatusResponseDto<List<BannedUserDto>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetBannedUsers(string channelId, CancellationToken ct)
+    [ProducesResponseType<PaginatedResponse<BannedUserDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetBannedUsers(
+        string channelId,
+        [FromQuery] string? search,
+        [FromQuery] int? page,
+        [FromQuery] int? pageSize,
+        [FromServices] IModerationListService lists,
+        CancellationToken ct
+    )
     {
-        Result<List<BannedUserDto>> result = await _moderationService.GetBannedUsersAsync(
+        Result<PagedList<BannedUserDto>> result = await lists.GetBansAsync(
             channelId,
+            new(search, AskedPage(page, pageSize)),
             ct
         );
-        return ResultResponse(result);
+        if (result.IsFailure)
+            return ResultResponse(result);
+
+        return GetPaginatedResponse(result.Value, new());
     }
+
+    // Older callers send no page and expect every row.
+    private static PaginationParams? AskedPage(int? page, int? pageSize) =>
+        (page, pageSize) switch
+        {
+            (null, null) => null,
+            (_, { } size) => new(page ?? 1, size),
+            _ => new(page ?? 1),
+        };
 
     /// <summary>Unban a user from the channel via the Twitch moderation API.</summary>
     [RequireAction("moderation:unban")]
@@ -638,6 +661,7 @@ public class ModerationController : BaseController
     public async Task<IActionResult> UnbanUser(
         string channelId,
         string userId,
+        [FromServices] IModerationListService lists,
         CancellationToken ct,
         [FromQuery] string? platform = null
     )
@@ -654,6 +678,7 @@ public class ModerationController : BaseController
             ct,
             platform
         );
+        await lists.ForgetBansAsync(channelId, ct);
         return ResultResponse(result);
     }
 
@@ -926,21 +951,35 @@ public class ModerationController : BaseController
 
     // ─── Blocked Terms ────────────────────────────────────────────────────────
 
-    /// <summary>List the channel's blocked terms, live from the Twitch moderation API.</summary>
+    /// <summary>
+    /// List the channel's blocked terms, with the real total. <c>search</c> looks through every term. Without
+    /// <c>page</c> and <c>pageSize</c> the whole list comes back.
+    /// </summary>
     [RequireAction("moderation:filter:read")]
     [HttpGet("blocked-terms")]
-    [ProducesResponseType<StatusResponseDto<List<string>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetBlockedTerms(string channelId, CancellationToken ct)
+    [ProducesResponseType<PaginatedResponse<string>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetBlockedTerms(
+        string channelId,
+        [FromQuery] string? search,
+        [FromQuery] int? page,
+        [FromQuery] int? pageSize,
+        [FromServices] IModerationListService lists,
+        CancellationToken ct
+    )
     {
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
             return UnauthenticatedResponse();
 
-        Result<List<string>> result = await _moderationService.GetBlockedTermsAsync(
+        Result<PagedList<string>> result = await lists.GetBlockedTermsAsync(
             channelId,
             operatorUserId,
+            new(search, AskedPage(page, pageSize)),
             ct
         );
-        return ResultResponse(result);
+        if (result.IsFailure)
+            return ResultResponse(result);
+
+        return GetPaginatedResponse(result.Value, new());
     }
 
     /// <summary>Add a term to the channel's blocked-terms list via the Twitch moderation API.</summary>
@@ -950,6 +989,7 @@ public class ModerationController : BaseController
     public async Task<IActionResult> AddBlockedTerm(
         string channelId,
         [FromBody] AddTermRequest request,
+        [FromServices] IModerationListService lists,
         CancellationToken ct
     )
     {
@@ -962,6 +1002,7 @@ public class ModerationController : BaseController
             request.Term,
             ct
         );
+        await lists.ForgetBlockedTermsAsync(channelId, operatorUserId, ct);
         return ResultResponse(result);
     }
 
@@ -975,6 +1016,7 @@ public class ModerationController : BaseController
     public async Task<IActionResult> RemoveBlockedTerm(
         string channelId,
         string term,
+        [FromServices] IModerationListService lists,
         CancellationToken ct
     )
     {
@@ -987,6 +1029,7 @@ public class ModerationController : BaseController
             term,
             ct
         );
+        await lists.ForgetBlockedTermsAsync(channelId, operatorUserId, ct);
         return ResultResponse(result);
     }
 
