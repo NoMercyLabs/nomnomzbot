@@ -21,6 +21,7 @@ using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Giveaways.Dtos;
+using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Economy;
@@ -156,7 +157,12 @@ public sealed class GiveawayPrizeOnceTests
 
         drawn.IsSuccess.Should().BeTrue(drawn.ErrorMessage);
         using AuthDbContext after = AuthTestBuilder.NewContext(database);
-        after.CurrencyLedgerEntries.Single().Amount.Should().Be(100);
+        // A new wallet also writes its opening entry of 0 points; that is not a prize.
+        after
+            .CurrencyLedgerEntries.Single(e => e.SourceType != CurrencyLedgerSourceType.AccountOpen)
+            .Amount.Should()
+            .Be(100);
+        after.CurrencyAccounts.Single().Balance.Should().Be(100);
         after.Giveaways.Single().Status.Should().Be(GiveawayStatus.Drawn);
     }
 
@@ -177,7 +183,11 @@ public sealed class GiveawayPrizeOnceTests
         late.IsFailure.Should().BeTrue();
         using AuthDbContext after = AuthTestBuilder.NewContext(database);
         after.GiveawayWinners.Count().Should().Be(1);
-        after.CurrencyLedgerEntries.Count().Should().Be(1);
+        after
+            .CurrencyLedgerEntries.Count(e => e.SourceType != CurrencyLedgerSourceType.AccountOpen)
+            .Should()
+            .Be(1);
+        after.CurrencyAccounts.Single().Balance.Should().Be(100);
     }
 
     [Fact]

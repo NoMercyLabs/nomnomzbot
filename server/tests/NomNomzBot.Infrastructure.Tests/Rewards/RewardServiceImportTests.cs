@@ -976,7 +976,7 @@ public sealed class RewardServiceImportTests
         // Parked with the same actionable code the pre-check path gives — never the raw twitch_error/503.
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be("MIGRATION_PENDING_EXTERNAL_REMOVAL");
-        result.ErrorMessage.Should().Contain("First").And.Contain("Finalize migration");
+        result.ErrorMessage.Should().Contain("First").And.Contain("Finish take-over");
 
         Reward parked = await db.Rewards.SingleAsync(r => r.Id == externalId);
         parked.PendingMigrationRequestedAt.Should().NotBeNull();
