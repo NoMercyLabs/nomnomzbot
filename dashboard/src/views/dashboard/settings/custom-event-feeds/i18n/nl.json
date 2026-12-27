@@ -27,6 +27,7 @@
           "refused": "De verbinding is geweigerd.",
           "dropped": "De verbinding is weggevallen.",
           "unreadable": "Een bericht kon niet gelezen worden.",
+          "secret_unreadable": "Het opgeslagen geheim kon niet gelezen worden. Vul het opnieuw in.",
           "other": "De controle mislukte door iets anders. Druk op Testen om het adres te proberen."
         },
         "nameRequired": "Vul de naam en de eventnaam in.",

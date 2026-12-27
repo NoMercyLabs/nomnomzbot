@@ -144,7 +144,8 @@ public sealed record CustomDataSourceDto(
 
 /// <summary>
 /// Why the last check failed, as a kind the client has words for: <c>http_status</c>, <c>too_large</c>,
-/// <c>timeout</c>, <c>unreachable</c>, <c>not_allowed</c>, <c>no_address</c> or <c>other</c>.
+/// <c>timeout</c>, <c>unreachable</c>, <c>not_allowed</c>, <c>no_address</c>, <c>refused</c>,
+/// <c>dropped</c>, <c>unreadable</c>, <c>secret_unreadable</c> or <c>other</c>.
 /// </summary>
 public sealed record CustomDataSourceErrorDto(string Kind, int? HttpStatus = null);
 

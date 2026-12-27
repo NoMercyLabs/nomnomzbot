@@ -22,6 +22,8 @@ internal sealed class CustomDataSocketHealth
     private volatile bool _stale;
     private bool _proven;
     private bool _lost;
+    private bool _worked;
+    private int _emptyCloses;
 
     public CustomDataSocketHealth(string? stored)
     {
@@ -49,27 +51,50 @@ internal sealed class CustomDataSocketHealth
     public void NotOpened() =>
         Fail(_lost ? CustomDataFeedFailure.Dropped : CustomDataFeedFailure.Refused);
 
-    public void Opened() => _proven = false;
+    public void Opened()
+    {
+        _proven = false;
+        _worked = false;
+    }
 
-    /// <summary>The connection stayed open without a message. That says nothing about an unreadable one.</summary>
+    /// <summary>
+    /// The connection stayed open without a message. That says nothing about an unreadable one, and nothing
+    /// about a server that keeps closing: only a message or a long quiet connection ends that.
+    /// </summary>
     public void StayedOpen()
     {
         Prove();
-        if (Reason != CustomDataFeedFailure.Unreadable)
+        if (_emptyCloses < 2 && Reason != CustomDataFeedFailure.Unreadable)
             Reason = null;
+    }
+
+    /// <summary>The connection stayed open long enough to count as working without a message.</summary>
+    public void StayedSteady()
+    {
+        Worked();
+        StayedOpen();
     }
 
     public void Received(bool readable)
     {
         Prove();
+        Worked();
         Reason = readable ? null : CustomDataFeedFailure.Unreadable;
     }
 
     public void Closed()
     {
-        if (!_proven && _lost)
+        if (!_worked)
+            _emptyCloses++;
+        if (_emptyCloses >= 2 || (!_proven && _lost))
             Fail(CustomDataFeedFailure.Dropped);
         _lost = true;
+    }
+
+    private void Worked()
+    {
+        _worked = true;
+        _emptyCloses = 0;
     }
 
     private void Prove()

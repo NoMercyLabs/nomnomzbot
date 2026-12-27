@@ -126609,7 +126609,7 @@
             "format": "int32"
           }
         },
-        "description": "Why the last check failed, as a kind the client has words for: `http_status`, `too_large`,\n`timeout`, `unreachable`, `not_allowed`, `no_address` or `other`."
+        "description": "Why the last check failed, as a kind the client has words for: `http_status`, `too_large`,\n`timeout`, `unreachable`, `not_allowed`, `no_address`, `refused`,\n`dropped`, `unreadable`, `secret_unreadable` or `other`."
       },
       "CustomDataSourceOption": {
         "required": [

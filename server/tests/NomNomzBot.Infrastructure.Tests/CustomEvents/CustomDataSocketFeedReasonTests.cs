@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Domain.CustomEvents.Entities;
 using NomNomzBot.Domain.CustomEvents.Events;
 using NomNomzBot.Infrastructure.CustomEvents;
 
@@ -167,6 +168,55 @@ public sealed class CustomDataSocketFeedReasonTests
         KindOf(await StoredAsync(rig)).Should().Be("refused");
 
         await rig.Clock.ElapseAsync(SettleTime);
+
+        await UpdatesReachAsync(rig, 2);
+        (await StoredAsync(rig)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("https://dev.pulsoid.net/api?access_token=", "sealed:tok", "no_address")]
+    [InlineData("wss://dev.pulsoid.net/api?access_token=", "garbled", "secret_unreadable")]
+    public async Task AFeedThatCannotStart_StoresItsReasonOnce(
+        string endpointUrl,
+        string cipher,
+        string kind
+    )
+    {
+        await using SocketFeedRig rig = await SocketFeedRig.BuildAsync();
+        CustomDataSource source = SocketFeedRig.Source(endpointUrl: endpointUrl);
+        source.AuthSecretCipher = cipher;
+        rig.Db.CustomDataSources.Add(source);
+        await rig.Db.SaveChangesAsync();
+
+        await rig.Service.ReconcileOnceAsync(CancellationToken.None);
+        await rig.Service.ReconcileOnceAsync(CancellationToken.None);
+
+        KindOf(await StoredAsync(rig)).Should().Be(kind);
+        UpdatesPublished(rig).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AServerThatStaysOpenAndThenCloses_EveryTime_StoresThatItDropped()
+    {
+        TimeSpan steadyTime = TimeSpan.FromMinutes(2);
+        await using SocketFeedRig rig = await BuildWithFeedAsync();
+        await rig.Service.ReconcileOnceAsync(CancellationToken.None);
+
+        await rig.Clock.ElapseAsync(SettleTime);
+        await rig.Clock.PendingAsync(steadyTime);
+        rig.Sockets.Close();
+        await rig.Clock.ElapseAsync(FirstRetry);
+        await rig.Clock.ElapseAsync(SettleTime);
+        await rig.Clock.PendingAsync(steadyTime);
+        rig.Sockets.Close();
+        await rig.Clock.ElapseAsync(SecondRetry);
+        await rig.Clock.ElapseAsync(SettleTime);
+        await rig.Clock.PendingAsync(steadyTime);
+
+        KindOf(await StoredAsync(rig)).Should().Be("dropped");
+        UpdatesPublished(rig).Should().Be(1);
+
+        await rig.Clock.ElapseAsync(steadyTime);
 
         await UpdatesReachAsync(rig, 2);
         (await StoredAsync(rig)).Should().BeNull();
