@@ -18,28 +18,20 @@ namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.Broadcast;
 /// <summary>The next ad break: when it starts, how far away it is, how long it lasts, and whether one is planned.</summary>
 internal sealed class AdNextHelpers()
     : BroadcastHelperGroup<AdData>(
-        AdRows.AtMoment(
-            "ad.next.in",
-            "12m",
-            s => s.NextAdAt,
-            (at, call) => BroadcastText.Brief(at - call.Now)
-        ),
-        AdRows.AtMoment(
+        AdRows.AtNextAd("ad.next.in", "12m", (at, call) => BroadcastText.Brief(at - call.Now)),
+        AdRows.AtNextAd(
             "ad.next.in.long",
             "12 minutes",
-            s => s.NextAdAt,
             (at, call) => BroadcastText.Words(at - call.Now, call.Culture, 2)
         ),
-        AdRows.AtMoment(
+        AdRows.AtNextAd(
             "ad.next.at",
             "15:42",
-            s => s.NextAdAt,
             (at, call) => BroadcastText.Clock(at, call.Timezone)
         ),
-        AdRows.AtMoment(
+        AdRows.AtNextAd(
             "ad.next.seconds",
             "720",
-            s => s.NextAdAt,
             (at, call) => StreamText.Plain((long)Math.Max(0, (at - call.Now).TotalSeconds))
         ),
         AdRows.Over(
@@ -55,7 +47,7 @@ internal sealed class AdNextHelpers()
             async call =>
                 await call.Data.ScheduleAsync(call.Ct) switch
                 {
-                    { } s => PeopleText.Flag(s.NextAdAt > 0),
+                    { } s => PeopleText.Flag(AdRows.IsPlanned(s, call)),
                     _ => null,
                 }
         )

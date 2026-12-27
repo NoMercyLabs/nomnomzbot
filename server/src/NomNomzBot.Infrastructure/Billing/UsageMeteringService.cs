@@ -23,8 +23,8 @@ namespace NomNomzBot.Infrastructure.Billing;
 
 /// <summary>
 /// Cost-driver metering + quota enforcement (monetization-billing.md §3.3). Counters accumulate into the single
-/// current-period <c>UsageRecord</c> per <c>(channel, metric, calendar month)</c>; self-host is a no-op (the
-/// limit resolves to unlimited). (Deferred — documented: <see cref="ReportUnbilledUsageToStripeAsync"/> awaits
+/// current-period <c>UsageRecord</c> per <c>(channel, metric, calendar month)</c>. A channel with no limit
+/// (self-host, or a plan without that total) is counted as well, and never refused. (Deferred — documented: <see cref="ReportUnbilledUsageToStripeAsync"/> awaits
 /// the Stripe gateway; it is a safe no-op until then.)
 /// </summary>
 public sealed class UsageMeteringService(
@@ -45,10 +45,8 @@ public sealed class UsageMeteringService(
         if (quantity <= 0)
             return Result.Failure("Quantity must be positive.", "VALIDATION_FAILED");
 
+        // Unlimited (-1) is counted too, so the limits page shows the real use; it never crosses a quota below.
         long limit = (await tiers.GetLimitAsync(broadcasterId, metricKey, ct)).Value;
-        if (limit == -1)
-            return Result.Success(); // unlimited (self-host or unmetered key) — nothing to meter
-
         (DateTime periodStart, DateTime periodEnd) = CurrentMonth();
 
         // Best-effort snapshot for the quota-crossing check below — not load-bearing for correctness of the

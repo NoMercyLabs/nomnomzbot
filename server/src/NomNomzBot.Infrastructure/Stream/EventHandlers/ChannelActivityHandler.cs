@@ -12,6 +12,7 @@
 using NomNomzBot.Application.AdScheduler;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Community.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Domain.Stream.AdScheduler;
@@ -30,7 +31,8 @@ public sealed class ChannelActivityHandler
         IEventHandler<HypeTrainProgressEvent>,
         IEventHandler<GoalEndedEvent>,
         IEventHandler<GiftSubscriptionEvent>,
-        IEventHandler<AdScheduleUpdatedEvent>
+        IEventHandler<AdScheduleUpdatedEvent>,
+        IEventHandler<ChannelOfflineEvent>
 {
     /// <summary>A gift of this many subs or more counts as a burst.</summary>
     internal const int SubBurstGiftCount = 5;
@@ -72,6 +74,15 @@ public sealed class ChannelActivityHandler
     public Task HandleAsync(AdScheduleUpdatedEvent @event, CancellationToken ct = default)
     {
         _signal.RecordNextAd(@event.BroadcasterId, @event.NextAdAt);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The ad planned for a Twitch stream that ended will not run. Only Twitch has an ad schedule.</summary>
+    public Task HandleAsync(ChannelOfflineEvent @event, CancellationToken ct = default)
+    {
+        if (@event.Provider == AuthEnums.Platform.Twitch)
+            _signal.RecordNextAd(@event.BroadcasterId, null);
+
         return Task.CompletedTask;
     }
 

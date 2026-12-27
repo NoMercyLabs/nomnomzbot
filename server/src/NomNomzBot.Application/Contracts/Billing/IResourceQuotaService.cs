@@ -40,8 +40,9 @@ public interface IResourceQuotaService
     /// right before calling <see cref="CheckAsync"/> with <c>count + 1</c>. Callers on the write path (create
     /// flows in <c>CommandService</c>/<c>TimerManagementService</c>/<c>EventResponseService</c>) and the
     /// read-only usage report (S-BUDGETS-b1) both go through this single method so the two can never disagree.
-    /// Fails <c>NOT_SUPPORTED</c> for a key with no single broadcaster-wide aggregate (e.g.
-    /// <c>response_variations_per_trigger</c>, which is evaluated per trigger, not channel-wide).
+    /// <c>response_variations_per_trigger</c> is capped per trigger, so its count is the command or timer with
+    /// the most variations. Fails <c>NOT_SUPPORTED</c> for a key with no live count (a monthly counter, or a cap
+    /// on one message).
     /// </summary>
     Task<Result<long>> GetCurrentCountAsync(
         Guid broadcasterId,
@@ -50,9 +51,9 @@ public interface IResourceQuotaService
     );
 
     /// <summary>
-    /// The full truthful usage report across every <c>LimitedResourceRegistry</c> entry that has a current-count
-    /// source — NEAR_FREE via <see cref="GetCurrentCountAsync"/>, COST_DRIVING via
-    /// <c>IUsageMeteringService.GetCurrentUsageAsync</c> (S-BUDGETS-b1). Drives <c>GET .../billing/limits</c>.
+    /// The full truthful usage report across every <c>LimitedResourceRegistry</c> entry — live counts via
+    /// <see cref="GetCurrentCountAsync"/>, monthly counters via <c>IUsageMeteringService.CheckAsync</c>, the same
+    /// check that refuses the next use (S-BUDGETS-b1). Drives <c>GET .../billing/limits</c>.
     /// </summary>
     Task<Result<IReadOnlyList<ResourceUsageDto>>> GetUsageReportAsync(
         Guid broadcasterId,

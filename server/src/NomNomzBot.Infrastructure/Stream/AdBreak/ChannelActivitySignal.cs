@@ -102,7 +102,12 @@ public sealed class ChannelActivitySignal : IChannelActivitySignal
                     chatters.Count,
                     inHour / BaselineWindow.TotalMinutes,
                     new Dictionary<AdHoldOffKind, DateTimeOffset>(_events),
-                    _nextAdAt
+                    // A time that has passed is not a next ad: that ad ran, or its stream ended.
+                    (_nextAdAt > now) switch
+                    {
+                        true => _nextAdAt,
+                        false => null,
+                    }
                 );
             }
         }

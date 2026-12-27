@@ -55,4 +55,25 @@ internal static class AdRows
                     _ => null,
                 }
         );
+
+    /// <summary>A row over the next ad; no value when none is planned.</summary>
+    public static BroadcastRow<AdData> AtNextAd(
+        string key,
+        string sample,
+        Func<DateTimeOffset, BroadcastCall<AdData>, string> print
+    ) =>
+        Over(
+            key,
+            sample,
+            (schedule, call) =>
+                IsPlanned(schedule, call) switch
+                {
+                    true => print(DateTimeOffset.FromUnixTimeSeconds(schedule.NextAdAt), call),
+                    false => null,
+                }
+        );
+
+    /// <summary>Twitch can still name an ad that already ran: a time that has passed is not a next ad.</summary>
+    public static bool IsPlanned(TwitchAdSchedule schedule, BroadcastCall<AdData> call) =>
+        schedule.NextAdAt > call.Now.ToUnixTimeSeconds();
 }

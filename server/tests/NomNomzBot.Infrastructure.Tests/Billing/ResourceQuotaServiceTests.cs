@@ -354,6 +354,31 @@ public sealed class ResourceQuotaServiceTests
     }
 
     [Fact]
+    public async Task The_usage_report_shows_the_trigger_with_the_most_variations()
+    {
+        (ResourceQuotaService sut, AuthDbContext db, _) = Build();
+        SeedChannel(db, AuthEnums.DeploymentMode.SelfHostFull);
+        SeedCommands(db, Channel, 1);
+        db.Commands.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                Name = "many",
+                NameNormalized = "many",
+                TemplateResponses = ["a", "b", "c"],
+            }
+        );
+        await db.SaveChangesAsync();
+
+        ResourceUsageDto variations = (await sut.GetUsageReportAsync(Channel)).Value.Single(r =>
+            r.LimitKey == "response_variations_per_trigger"
+        );
+
+        variations.CurrentCount.Should().Be(3);
+        variations.Limit.Should().Be(100);
+    }
+
+    [Fact]
     public async Task GetUsageReportAsync_never_leaks_another_tenants_rows_into_the_count()
     {
         (ResourceQuotaService sut, AuthDbContext db, _) = Build();
