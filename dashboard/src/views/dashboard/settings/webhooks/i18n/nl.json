@@ -108,6 +108,7 @@
           "bodyField": "Geheimveld in de body",
           "kindPath": "Pad van het eventsoort",
           "idPath": "Pad van het event-id",
+          "checkMode": "een handtekening-header of een geheimveld in de body (onder Geavanceerd)",
           "advanced": "Geavanceerd",
           "requiredMark": "*",
           "missing": "Nog nodig: {fields}."

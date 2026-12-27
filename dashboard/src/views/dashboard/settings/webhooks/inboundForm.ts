@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import type { InboundWebhook, InboundWebhookDraft } from '@/api/webhooks';
+import { merge } from '@/lib/array';
 import { boundTarget, sameTarget, targetToWire, type PickedTarget } from '@/lib/bindingTarget';
 
 export type InboundSort = 'name' | 'received';
@@ -82,11 +83,23 @@ export function usesAdvanced(form: InboundForm): boolean {
   ].some(Boolean);
 }
 
-type NeededField = 'name' | 'secret' | 'kindPath' | 'idPath';
+type TypedField = 'name' | 'secret' | 'kindPath' | 'idPath';
+
+type NeededField = TypedField | 'timestampHeader' | 'checkMode';
+
+// A generic call is checked by its signature (with the timestamp) or by a secret field in the body. Without one
+// of the two the bot refuses every call.
+function checkModeGap(form: InboundForm): NeededField[] {
+  if (form.signatureHeader.trim() !== '') {
+    return form.timestampHeader.trim() === '' ? ['timestampHeader'] : [];
+  }
+
+  return form.bodyField.trim() === '' ? ['checkMode'] : [];
+}
 
 // The fields still needed before a save works. A saved webhook keeps its secret, so it needs no new one.
-export function missingFields(form: InboundForm, hasSecret: boolean): NeededField[] {
-  const needed: NeededField[] = ['name'];
+export function missingFields(form: InboundForm, hasSecret: boolean): readonly NeededField[] {
+  const needed: TypedField[] = ['name'];
 
   if (!hasSecret) {
     needed.push('secret');
@@ -96,7 +109,11 @@ export function missingFields(form: InboundForm, hasSecret: boolean): NeededFiel
     needed.push('kindPath', 'idPath');
   }
 
-  return needed.filter((field) => form[field].trim() === '');
+  const empty = needed.filter((field) => form[field].trim() === '');
+
+  return form.adapter === 'Generic'
+    ? merge(empty, checkModeGap(form))
+    : empty;
 }
 
 function genericConfig(form: InboundForm): InboundWebhookDraft['genericConfig'] {

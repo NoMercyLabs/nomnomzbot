@@ -186,7 +186,20 @@ public sealed record GenericInboundConfig(
     string? SharedSecretBodyField,
     string EventKindJsonPath,
     string ProviderEventIdJsonPath
-);
+)
+{
+    /// <summary>
+    /// Whether a call can pass the secret check. A named signature header means a signed call, which also needs
+    /// the timestamp header; without one, the secret has to sit in a named body field.
+    /// </summary>
+    public bool HasCompleteVerificationMode() =>
+        SignatureHeaderName switch
+        {
+            null => !string.IsNullOrWhiteSpace(SharedSecretBodyField),
+            _ => !string.IsNullOrWhiteSpace(SignatureHeaderName)
+                && !string.IsNullOrWhiteSpace(TimestampHeaderName),
+        };
+}
 
 public sealed record CreateInboundWebhookRequest
 {

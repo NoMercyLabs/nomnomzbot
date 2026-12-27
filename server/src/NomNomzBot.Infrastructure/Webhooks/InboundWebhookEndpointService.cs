@@ -99,6 +99,11 @@ public sealed class InboundWebhookEndpointService(
                 "A generic adapter requires a generic config.",
                 "VALIDATION_FAILED"
             );
+        if (
+            request is { Adapter: WebhookAdapterKind.Generic, GenericConfig: { } config }
+            && !config.HasCompleteVerificationMode()
+        )
+            return NoWayToCheckTheSecret();
 
         Result pipelineOk = await db.EnsurePipelineInChannelAsync(
             broadcasterId,
@@ -154,6 +159,13 @@ public sealed class InboundWebhookEndpointService(
         InboundWebhookEndpoint? endpoint = await FindAsync(broadcasterId, endpointId, ct);
         if (endpoint is null)
             return Result.Failure<InboundWebhookEndpointDto>("Endpoint not found.", "NOT_FOUND");
+        // Checked before any field changes; a call that leaves the config out keeps the saved one.
+        if (
+            endpoint.AdapterKind == WebhookAdapterKind.Generic
+            && request.GenericConfig is { } replacement
+            && !replacement.HasCompleteVerificationMode()
+        )
+            return NoWayToCheckTheSecret();
 
         if (request.Name is not null)
             endpoint.Name = request.Name;
@@ -284,6 +296,13 @@ public sealed class InboundWebhookEndpointService(
         );
         return keyId.IsSuccess ? keyId.Value : Guid.Empty;
     }
+
+    private static Result<InboundWebhookEndpointDto> NoWayToCheckTheSecret() =>
+        Result.Failure<InboundWebhookEndpointDto>(
+            "Every call would be refused. Name the secret field in the body, or name the signature header "
+                + "and the timestamp header.",
+            "VALIDATION_FAILED"
+        );
 
     private static string MintToken() =>
         Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)); // 64 url-safe chars
