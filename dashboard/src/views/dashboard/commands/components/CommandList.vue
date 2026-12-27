@@ -32,7 +32,7 @@ import ListSort from '@/components/layout/ListSort.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
-import { toastError } from '@/composables/useActionToast';
+import { errorToast } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useCan } from '@/composables/useCan';
 import { useScreenFrom } from '@/composables/useLayout';
@@ -143,7 +143,7 @@ async function moveCopies(): Promise<void> {
   if (moveOpen.value) {
     moveFailure.value = message;
   } else {
-    toastError(message);
+    errorToast({ what: message });
   }
 }
 

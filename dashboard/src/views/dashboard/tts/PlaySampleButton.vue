@@ -19,10 +19,9 @@ import { useTtsSample } from '@/api/tts';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCan } from '@/composables/useCan';
-import { toastError } from '@/composables/useActionToast';
+import { errorToast } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { ensureWords } from '@/i18n';
-import { errorText } from '@/lib/errors';
 
 import { ttsWords } from './words';
 
@@ -113,7 +112,7 @@ async function toggle(): Promise<void> {
     await player.play();
   } catch (error) {
     stop();
-    toastError(errorText(error, t));
+    errorToast({ error });
   }
 }
 

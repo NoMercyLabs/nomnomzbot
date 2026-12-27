@@ -203,8 +203,10 @@ describe('PlaySampleButton', () => {
     button().click();
     await flushPromises();
 
+    const reason = 'No voice is set up for this channel.';
+
     expect(toastError.mock.calls).toEqual([
-      ['Some of the input is not valid. No voice is set up for this channel.'],
+      [`Some of the input is not valid. ${reason} Check it and try again.`],
     ]);
 
     expect(state()).toBe('idle');

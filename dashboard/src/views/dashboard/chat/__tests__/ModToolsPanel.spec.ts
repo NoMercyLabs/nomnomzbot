@@ -170,7 +170,9 @@ describe('Mod tools', () => {
     await wrapper.find('[data-mode="slowMode"]').trigger('click');
     await flushPromises();
 
-    expect(toast.error).toHaveBeenCalledWith('errors.invalid Slow mode needs a delay of at least 3 seconds.');
+    expect(toast.error).toHaveBeenCalledWith(
+      'errors.invalid Slow mode needs a delay of at least 3 seconds. errors.next.invalid',
+    );
     expect(queries.getQueryData(['channels', 'channel', 'chat-settings'])).toEqual(initial);
     wrapper.unmount();
   });
@@ -364,7 +366,9 @@ describe('Mod tools', () => {
     expect(queries.getQueryData(['channels', 'channel', 'own-name-spam-removal']))
       .toEqual({ enabled: true, applies: true });
 
-    expect(toast.error).toHaveBeenCalledWith('errors.forbidden You hold no moderator role on this channel.');
+    expect(toast.error).toHaveBeenCalledWith(
+      'errors.forbidden You hold no moderator role on this channel. errors.next.forbidden',
+    );
 
     wrapper.unmount();
   });

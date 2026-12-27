@@ -16,18 +16,22 @@ import { lookup } from '@/lib/array';
 
 import { errorText, fieldErrorLines, refusalProblems } from '../errors';
 
-const words = { 'errors.forbidden': 'No right.', 'errors.invalid': 'Bad input.' } as const satisfies Record<string, string>;
+const words = {
+  'errors.forbidden': 'No right.',
+  'errors.invalid': 'Bad input.',
+  'errors.next.forbidden': 'Ask the owner.',
+} as const satisfies Record<string, string>;
 const t = (key: string): string => lookup(words, key) ?? key;
 
 describe('errorText', () => {
   it('shows the translated message and the server detail of a typed error', () => {
     const error = failed('warn', 403, { detail: 'You are not a moderator.' });
 
-    expect(errorText(error, t)).toBe('No right. You are not a moderator.');
+    expect(errorText(error, t)).toBe('No right. You are not a moderator. Ask the owner.');
   });
 
   it('shows only the translated message when the server gave no detail', () => {
-    expect(errorText(failed('warn', 403), t)).toBe('No right.');
+    expect(errorText(failed('warn', 403), t)).toBe('No right. Ask the owner.');
   });
 
   it.each([
@@ -50,7 +54,7 @@ describe('errorText', () => {
       code: 'FORBIDDEN',
     });
 
-    expect(errorText(error, t)).toBe('No right. You are not a moderator.');
+    expect(errorText(error, t)).toBe('No right. You are not a moderator. Ask the owner.');
   });
 
   it('says a switched-off feature is off, not that the person has no right', () => {

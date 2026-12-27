@@ -93,7 +93,13 @@
     "forbidden": "Je hebt hier geen recht voor.",
     "rateLimited": "Te veel pogingen. Wacht even.",
     "invalid": "Een deel van de invoer klopt niet.",
-    "server": "De bot had een probleem. Probeer het zo opnieuw."
+    "server": "De bot had een probleem. Probeer het zo opnieuw.",
+    "next": {
+      "invalid": "Controleer het en probeer het opnieuw.",
+      "refused": "Los dat eerst op en probeer het dan opnieuw.",
+      "forbidden": "Vraag de eigenaar van het kanaal om toegang.",
+      "notFound": "Het kan verwijderd zijn. Ververs de pagina."
+    }
   },
   "common": {
     "spamEverywhere": {

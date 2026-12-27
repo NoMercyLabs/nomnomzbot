@@ -34,6 +34,7 @@ import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
@@ -104,7 +105,7 @@ const spellingForm = useSettingsDraft<{ spelling: string } | null>({
   send: async (form) => {
     await savePronunciation.mutateAsync(form.spelling.trim());
   },
-  refused: () => toast.error(t('dashboard.tts.keys.spellingFailed')),
+  refused: (error) => errorToast({ what: t('dashboard.tts.keys.spellingFailed'), error }),
 });
 
 const spelling = computed<string>({

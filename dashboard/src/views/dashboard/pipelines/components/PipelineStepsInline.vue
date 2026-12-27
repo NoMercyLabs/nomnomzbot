@@ -28,13 +28,12 @@ import {
 } from '@/api/pipelines';
 import SidePanel from '@/components/layout/SidePanel.vue';
 import { Button } from '@/components/ui/button';
-import { toastWithRetry } from '@/composables/useActionToast';
+import { errorToast } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useFits } from '@/composables/useLayout';
 import { joinPendingSaves } from '@/composables/usePendingSaves';
 import { ensureWords, schemaWords } from '@/i18n';
 import { merge } from '@/lib/array';
-import { errorText } from '@/lib/errors';
 
 import { newAction, newBlock, type AddableBlock } from './newSteps';
 import { declaredVariables, earlierTexts } from './stepChain';
@@ -236,12 +235,11 @@ async function save(): Promise<boolean> {
 
     return true;
   } catch (error: unknown) {
-    toastWithRetry(
-      error instanceof Error
-        ? errorText(error, t)
-        : t(`${page}.saveFailed`),
-      () => void saveAlone(),
-    );
+    errorToast({
+      what: t(`${page}.saveFailed`),
+      error,
+      retry: () => void saveAlone(),
+    });
 
     return false;
   }

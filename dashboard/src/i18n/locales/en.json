@@ -93,7 +93,13 @@
     "forbidden": "You do not have the right for this.",
     "rateLimited": "Too many tries. Wait a moment.",
     "invalid": "Some of the input is not valid.",
-    "server": "The bot had a problem. Try again in a moment."
+    "server": "The bot had a problem. Try again in a moment.",
+    "next": {
+      "invalid": "Check it and try again.",
+      "refused": "Solve that first, then try again.",
+      "forbidden": "Ask the owner of the channel for access.",
+      "notFound": "It may be deleted. Refresh the page."
+    }
   },
   "common": {
     "spamEverywhere": {

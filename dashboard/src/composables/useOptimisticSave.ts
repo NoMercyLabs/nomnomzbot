@@ -16,7 +16,9 @@ import {
   type UseMutationReturnType,
 } from '@tanstack/vue-query';
 
-import { explainedRefusal } from '@/lib/errors';
+import { errorToastUnlessShown } from '@/composables/useActionToast';
+import { i18n } from '@/i18n';
+import { explainedRefusal, ownPermissionOf } from '@/lib/errors';
 import { type SaveWhat, useSaveErrorsStore } from '@/stores/saveErrors';
 
 export interface OptimisticSaveOptions<TData, TVariables> {
@@ -34,6 +36,18 @@ export interface OptimisticSaveOptions<TData, TVariables> {
 
 export const SAVE_FAILED_TITLE: string = 'frame.inbox.saveFailedTitle';
 export const SAVE_FAILED_MESSAGE: string = 'frame.inbox.saveFailedMessage';
+
+// The headline of the toast, the same words the error inbox uses: the change and the row it was made on.
+function notSavedText(what: SaveWhat | null, titleKey = SAVE_FAILED_TITLE): string {
+  const { t } = i18n.global;
+
+  if (what === null)
+    return t(titleKey);
+
+  const change = t(`frame.inbox.what.${what.key}`, what.params ?? {});
+
+  return t('frame.inbox.notSaved', { what: change });
+}
 
 // One save to one cache entry: the entry and the save's ticket.
 function saveId(queryKey: QueryKey, ticket: number | undefined): string {
@@ -131,6 +145,11 @@ export function useOptimisticSave<TData, TVariables>(
         where,
         explainedRefusal(error),
       );
+
+      // The permission dialog speaks for a missing permission of the person; no toast joins it.
+      if (ownPermissionOf(error) !== undefined) return;
+
+      errorToastUnlessShown({ what: notSavedText(what, options.titleKey), error });
     },
     onSettled: (
       _data: TData | undefined,

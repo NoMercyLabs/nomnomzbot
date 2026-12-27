@@ -14,6 +14,7 @@
 import { toast } from 'vue-sonner';
 
 import { i18n } from '@/i18n';
+import { errorText, wasShown } from '@/lib/errors';
 
 export interface ToastAction {
   label: string;
@@ -30,20 +31,50 @@ export function toastSuccess(message: string, action?: ToastAction): string | nu
   return toast.success(message, { action, duration: actionToastDurationMs });
 }
 
-export function toastError(message: string, action?: ToastAction): void {
-  if (action === undefined) {
-    toast.error(message);
+export type FailureToast = {
+  // What did not work, in words, with the name of the row when it stands in a list.
+  what?: string;
+  // Why: the error itself. Its text names the reason and the next step.
+  // eslint-disable-next-line no-restricted-syntax -- takes whatever a failed call carries
+  error?: unknown;
+  retry?: () => void;
+};
 
-    return;
-  }
+const translate = (key: string): string => i18n.global.t(key);
 
-  toast.error(message, { action });
+// The one toast for a failure: what went wrong, why, and what to do. It stays until the person closes it.
+// The same failure again renews its toast (the id), so a repeat never stacks.
+export function errorToast({ what, error, retry }: FailureToast): void {
+  const why = error === undefined
+    ? undefined
+    : errorText(error, translate);
+  const title = what ?? why ?? translate('common.flow.failed');
+  const description = what === undefined
+    ? undefined
+    : why;
+  const action = retry === undefined
+    ? undefined
+    : { label: translate('common.flow.retry'), onClick: retry } as const satisfies ToastAction;
+
+  toast.error(title, {
+    id: `failure:${title}:${description ?? ''}`,
+    description,
+    action,
+    duration: Infinity,
+    closeButton: true,
+  });
+}
+
+// The toast for a failure nothing else put into words. It waits one macrotask, so every catch clause can claim
+// the error first.
+export function errorToastUnlessShown(failure: FailureToast): void {
+  setTimeout(() => {
+    if (!wasShown(failure.error)) {
+      errorToast(failure);
+    }
+  }, 0);
 }
 
 export function toastWithUndo(message: string, onUndo: () => void): string | number {
   return toastSuccess(message, { label: i18n.global.t('common.flow.undo'), onClick: onUndo });
-}
-
-export function toastWithRetry(message: string, onRetry: () => void): void {
-  toastError(message, { label: i18n.global.t('common.flow.retry'), onClick: onRetry });
 }

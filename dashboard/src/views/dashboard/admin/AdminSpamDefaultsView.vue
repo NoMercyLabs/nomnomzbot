@@ -27,7 +27,7 @@ import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import SpamSettingsForm, { type SpamFormState } from '@/components/spam/SpamSettingsForm.vue';
 import { Button } from '@/components/ui/button';
-import { toastWithRetry } from '@/composables/useActionToast';
+import { errorToast } from '@/composables/useActionToast';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
@@ -60,7 +60,11 @@ async function send(body: SpamSettings): Promise<void> {
 }
 
 function refused(error: Error): void {
-  toastWithRetry(t('dashboard.admin.spamDefaults.saveError', { reason: error.message }), submit);
+  errorToast({
+    what: copy('saveError'),
+    error,
+    retry: submit,
+  });
 }
 </script>
 

@@ -170,7 +170,7 @@ vi.mock('@/api/client', () => ({
 const undos = vi.hoisted(() => [] as (() => void)[]);
 
 vi.mock('@/composables/useActionToast', () => ({
-  toastError: () => undefined,
+  errorToastUnlessShown: () => undefined,
   toastWithUndo: (_message: string, onUndo: () => void) => {
     undos.push(onUndo);
   },

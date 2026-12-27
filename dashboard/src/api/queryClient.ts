@@ -19,9 +19,8 @@ import type {
 } from '@tanstack/vue-query';
 
 import { askWhenPermissionMissing } from '@/composables/ownPermission';
-import { toastError } from '@/composables/useActionToast';
-import { i18n } from '@/i18n';
-import { claimError, errorText, wasShown } from '@/lib/errors';
+import { errorToastUnlessShown } from '@/composables/useActionToast';
+import { claimError } from '@/lib/errors';
 
 // A mutation that shows its own failure (a form line, its own toast) passes this as its `meta`, so the
 // default message below stays silent and the person reads one message. A mutation with its own
@@ -32,8 +31,6 @@ export const selfHandledMutation = { handlesOwnError: true } as const satisfies 
 export function handlesOwnError(mutation: Mutation): boolean {
   return mutation.meta?.handlesOwnError === true || mutation.options.onError !== undefined;
 }
-
-const translate = (key: string): string => i18n.global.t(key);
 
 // A call-site `mutate(vars, { onError })` lives in the observer, out of reach of the cache. Its
 // handler claims the error when it runs; it does not run once the component is gone, so the toast does.
@@ -83,11 +80,7 @@ queryClient.getMutationCache().subscribe((event) => {
 
   if (handlesOwnError(event.mutation)) return;
 
-  setTimeout(() => {
-    if (!wasShown(error)) {
-      toastError(errorText(error, translate));
-    }
-  }, 0);
+  errorToastUnlessShown({ error });
 });
 
 // The cached data of a query, fetched once when the cache holds none. A router guard reads data
