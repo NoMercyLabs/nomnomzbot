@@ -66,6 +66,9 @@ public sealed class PipelineEngine : IPipelineEngine
     private const string WaitForEventActionType = "wait_for_event";
     private const int MaxLoopIterations = 1000;
 
+    // An erasure that is open for longer hangs, and must not stop runs from waiting forever.
+    private static readonly TimeSpan LongestErasure = TimeSpan.FromMinutes(10);
+
     // Retention: a busy channel runs pipelines constantly, so PipelineExecution rows are bounded
     // on two axes rather than kept forever. Successful runs (Completed/Stopped) are routine noise —
     // they carry no debugging value once quiet, so they're purged fast. Failure-shaped outcomes
@@ -669,6 +672,8 @@ public sealed class PipelineEngine : IPipelineEngine
             _actions.OfType<PlayTtsAction>().FirstOrDefault()?.DiscardRun(execCtx.ExecutionId);
         }
 
+        if (await WasErasedSinceAsync(runState.TriggeredByUserId, startedAt))
+            await CancelWaitingAsync(runStateId, ct);
         if (await IsCancelledAsync(runStateId, ct))
             return CancelledResume(runStateId, _timeProvider.GetUtcNow() - startedAt);
 
@@ -725,6 +730,19 @@ public sealed class PipelineEngine : IPipelineEngine
 
         return result;
     }
+
+    // Writes past the tracked copy, which still holds the person.
+    private Task CancelWaitingAsync(Guid runStateId, CancellationToken ct) =>
+        _db
+            .PipelineRunStates.IgnoreQueryFilters()
+            .Where(state => state.Id == runStateId && state.Status == "suspended")
+            .ExecuteUpdateAsync(
+                update =>
+                    update
+                        .SetProperty(state => state.Status, "cancelled")
+                        .SetProperty(state => state.CompletedAt, _timeProvider.GetUtcNow()),
+                ct
+            );
 
     // An erasure or a stream end can cancel the row while the resume runs; the tracked copy does not show it.
     private Task<bool> IsCancelledAsync(Guid runStateId, CancellationToken ct) =>
@@ -2574,17 +2592,28 @@ public sealed class PipelineEngine : IPipelineEngine
     }
 
     // An erased person can often not be found any more, so without a person any erasure since the start counts.
+    // An open erasure counts too: its deletes are not visible yet. UpdatedAt is when it started or was run again.
     private Task<bool> WasErasedSinceAsync(Guid? person, DateTimeOffset startedAt)
     {
         DateTime since = startedAt.UtcDateTime;
-        return _db.ErasureRequests.AnyAsync(
-            erasure =>
+        DateTime hangsBefore = _timeProvider.GetUtcNow().UtcDateTime - LongestErasure;
+        return _db
+            .ErasureRequests.Where(erasure =>
                 erasure.RequestType == "erasure"
-                && erasure.Status == ErasureRequestStatus.Completed
-                && erasure.CompletedAt >= since
-                && (person == null || erasure.SubjectUserId == person),
-            CancellationToken.None
-        );
+                && (person == null || erasure.SubjectUserId == person)
+            )
+            .AnyAsync(
+                erasure =>
+                    (
+                        erasure.Status == ErasureRequestStatus.Completed
+                        && erasure.CompletedAt >= since
+                    )
+                    || (
+                        erasure.Status == ErasureRequestStatus.Running
+                        && erasure.UpdatedAt > hangsBefore
+                    ),
+                CancellationToken.None
+            );
     }
 
     private async Task PersistExecutionAsync(

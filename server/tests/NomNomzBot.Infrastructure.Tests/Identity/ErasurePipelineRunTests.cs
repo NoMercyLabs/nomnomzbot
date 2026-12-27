@@ -31,7 +31,7 @@ namespace NomNomzBot.Infrastructure.Tests.Identity;
 /// A pipeline run never writes an erased person back: not in its history row, not when it parks, not when it resumes.
 /// A run of anybody else is left alone.
 /// </summary>
-public sealed class ErasurePipelineRunTests
+public sealed partial class ErasurePipelineRunTests
 {
     private const string PersonName = "Twitch Person";
     private const string KickName = "Kick Person";
@@ -346,10 +346,17 @@ public sealed class ErasurePipelineRunTests
         return engine;
     }
 
-    private static async Task EraseAsync(SharedPlatformIdFixture people)
+    private static Task EraseAsync(SharedPlatformIdFixture people) =>
+        EraseAsync(people, TimeProvider.System);
+
+    private static async Task EraseAsync(
+        SharedPlatformIdFixture people,
+        TimeProvider clock,
+        params IPersonLiveWork[] liveWork
+    )
     {
         Result<ErasureRequestDto> erased = await people
-            .Erasure(TimeProvider.System)
+            .Erasure(clock, liveWork)
             .RequestErasureAsync(new(people.TwitchPerson, null, "self_service", "deployment"));
         erased.IsSuccess.Should().BeTrue(erased.ErrorMessage);
     }

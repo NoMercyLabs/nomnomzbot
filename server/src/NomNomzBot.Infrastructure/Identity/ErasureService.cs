@@ -350,7 +350,8 @@ public sealed class ErasureService : IErasureService
                     setters
                         .SetProperty(r => r.Status, ErasureRequestStatus.Running)
                         .SetProperty(r => r.FailureReason, (string?)null)
-                        .SetProperty(r => r.CompletedAt, (DateTime?)null),
+                        .SetProperty(r => r.CompletedAt, (DateTime?)null)
+                        .SetProperty(r => r.UpdatedAt, _timeProvider.GetUtcNow().UtcDateTime),
                 cancellationToken
             );
         if (claimed == 0)
@@ -731,7 +732,8 @@ public sealed class ErasureService : IErasureService
         erasureRequest.AnonymizationApplied = true;
         erasureRequest.RowsAffected = rowsAffected;
         erasureRequest.ReportJson = JsonConvert.SerializeObject(report);
-        erasureRequest.CompletedAt = now;
+        // The end, not the start: a pipeline run that began in between must see that its person was erased.
+        erasureRequest.CompletedAt = _timeProvider.GetUtcNow().UtcDateTime;
 
         _db.ComplianceAuditLogs.Add(
             BuildAuditRow(

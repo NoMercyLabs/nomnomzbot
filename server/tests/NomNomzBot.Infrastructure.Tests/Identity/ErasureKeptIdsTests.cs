@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Moderation.Services;
@@ -93,6 +94,7 @@ public sealed class ErasureKeptIdsTests
         await new ChannelPurgeService(
             people.Db,
             new([]),
+            Substitute.For<IDeletedChannelPlanService>(),
             new FakeTimeProvider(new DateTimeOffset(Now.AddDays(daysLater))),
             NullLogger<ChannelPurgeService>.Instance
         ).PurgeDueAsync(CancellationToken.None);
