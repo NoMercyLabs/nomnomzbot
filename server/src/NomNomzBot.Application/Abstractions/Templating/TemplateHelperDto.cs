@@ -19,6 +19,9 @@ namespace NomNomzBot.Application.Abstractions.Templating;
 /// </summary>
 public sealed record TemplateHelperDto(string Key, string DescriptionKey, string Sample = "")
 {
+    /// <summary>The helper reads input after a colon: <c>{text.upper:hello}</c> is valid by its key.</summary>
+    public bool TakesInput { get; init; }
+
     public static TemplateHelperDto FromEntry(TemplateHelperEntry entry) =>
         new(entry.Key, entry.Description.Key, entry.Sample);
 }

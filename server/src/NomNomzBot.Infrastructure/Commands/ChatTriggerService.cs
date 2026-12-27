@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
@@ -19,6 +20,7 @@ using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Templating;
 
 namespace NomNomzBot.Infrastructure.Commands;
 
@@ -27,14 +29,33 @@ public sealed class ChatTriggerService : IChatTriggerService
 {
     private const int MaxCooldownSeconds = 86_400;
 
+    /// <summary>What the chat message handler seeds for a trigger reply beside the command helpers.</summary>
+    private static readonly string[] SeededVariables =
+    [
+        "message",
+        "provider",
+        "user.bits",
+        "user.provider",
+        "user.role",
+    ];
+
     private readonly IApplicationDbContext _db;
     private readonly IChannelRegistry _registry;
+    private readonly ITemplateHelperValidator _templateHelpers;
 
-    public ChatTriggerService(IApplicationDbContext db, IChannelRegistry registry)
+    public ChatTriggerService(
+        IApplicationDbContext db,
+        IChannelRegistry registry,
+        ITemplateHelperValidator? templateHelpers = null
+    )
     {
         _db = db;
         _registry = registry;
+        _templateHelpers = templateHelpers ?? new TemplateHelperValidator();
     }
+
+    private Result CheckHelpers(string? response) =>
+        _templateHelpers.Validate(response, TemplateHelperContext.Command, SeededVariables);
 
     public async Task<Result<IReadOnlyList<ChatTriggerDto>>> ListAsync(
         string broadcasterId,
@@ -85,6 +106,10 @@ public sealed class ChatTriggerService : IChatTriggerService
         );
         if (invalid.IsFailure)
             return Result.Failure<ChatTriggerDto>(invalid.ErrorMessage!, invalid.ErrorCode);
+
+        Result helpersOk = CheckHelpers(request.Response);
+        if (helpersOk.IsFailure)
+            return helpersOk.ToTyped<ChatTriggerDto>();
 
         Result deliveryOk = request.ReplyDelivery.Check();
         if (deliveryOk.IsFailure)
@@ -160,6 +185,14 @@ public sealed class ChatTriggerService : IChatTriggerService
         Result invalid = Validate(pattern, matchType, response, bound);
         if (invalid.IsFailure)
             return Result.Failure<ChatTriggerDto>(invalid.ErrorMessage!, invalid.ErrorCode);
+
+        // Only a new text is checked: a reply saved earlier never blocks an unrelated edit.
+        if (request.Response is not null && request.Response != trigger.Response)
+        {
+            Result helpersOk = CheckHelpers(request.Response);
+            if (helpersOk.IsFailure)
+                return helpersOk.ToTyped<ChatTriggerDto>();
+        }
 
         Result deliveryOk = request.ReplyDelivery.Check();
         if (deliveryOk.IsFailure)
@@ -257,22 +290,11 @@ public sealed class ChatTriggerService : IChatTriggerService
                 "A trigger needs a response template or a bound pipeline, command or action.",
                 "VALIDATION_FAILED"
             );
-        if (matchType == ChatTriggerMatchType.Regex)
+        return (matchType == ChatTriggerMatchType.Regex) switch
         {
-            try
-            {
-                _ = new System.Text.RegularExpressions.Regex(
-                    pattern,
-                    System.Text.RegularExpressions.RegexOptions.None,
-                    TimeSpan.FromMilliseconds(100)
-                );
-            }
-            catch (ArgumentException)
-            {
-                return Result.Failure("The regex pattern does not compile.", "VALIDATION_FAILED");
-            }
-        }
-        return Result.Success();
+            true => RegexPatternCheck.Compiles(pattern),
+            false => Result.Success(),
+        };
     }
 
     private static ChatTriggerDto ToDto(ChatTrigger t) =>

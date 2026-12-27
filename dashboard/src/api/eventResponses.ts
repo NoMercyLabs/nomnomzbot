@@ -154,7 +154,7 @@ export function useUpdateEventResponse(
 
 export type EventResponseTestRequest = { eventType: string; live: boolean };
 
-// Without live it is a preview: the sample event, nothing sent. With live it fires the sample through the response
+// Without live it is a preview: what would go out, nothing sent. With live it fires the sample through the response
 // and reports what it presented. Nothing is saved, so nothing is invalidated; a pipeline with a currency step
 // still runs that step for real.
 export function useTestEventResponse(

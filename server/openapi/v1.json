@@ -44687,7 +44687,7 @@
         "tags": [
           "EventResponses"
         ],
-        "summary": "Fires a sample event of this type through the channel's response and its pipeline, with the caller as the\nacting user and the viewers and other fields from the sample tables, and reports what was presented: the chat\nline, the speech, the overlay alerts and the pipeline steps. Presentation-only like an activity replay: it\nnever grants currency or loyalty, moves a counter, stat or hype state, or writes an activity or journal row.\nWarns (codes) when the response is disabled, has no pipeline, or no overlay browser source is attached.\nWithout `live=true` it is a preview: the sample and the warnings, with nothing sent anywhere.",
+        "summary": "Fires a sample event of this type through the channel's response and its pipeline, with the caller as the\nacting user and the viewers and other fields from the sample tables, and reports what was presented: the chat\nline, the speech, the overlay alerts and the pipeline steps. Presentation-only like an activity replay: it\nnever grants currency or loyalty, moves a counter, stat or hype state, or writes an activity or journal row.\nWarns (codes) when the response is disabled, has no pipeline, or no overlay browser source is attached.\nWithout `live=true` it is a preview: what would be sent and run, with nothing sent anywhere.",
         "parameters": [
           {
             "name": "channelId",
@@ -165467,6 +165467,10 @@
           "sample": {
             "type": "string",
             "default": ""
+          },
+          "takesInput": {
+            "type": "boolean",
+            "description": "The helper reads input after a colon: `{text.upper:hello}` is valid by its key."
           }
         },
         "description": "Wire shape for one entry of `GET /api/v1/templates/helpers?context=` (S042). string TemplateHelperDto.Key is\nthe placeholder text as written in a template; string TemplateHelperDto.DescriptionKey is the i18n key the\ndashboard resolves for display — never resolved English text (the backend never ships English\nliterals for user-facing strings)."

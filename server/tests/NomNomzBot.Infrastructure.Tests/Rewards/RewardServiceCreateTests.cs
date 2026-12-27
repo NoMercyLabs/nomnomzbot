@@ -86,6 +86,26 @@ public sealed class RewardServiceCreateTests
         );
 
     [Fact]
+    public async Task CreateAsync_ReplyWithAnUnknownHelper_CreatesNothingOnTwitchOrHere()
+    {
+        (RewardService sut, AuthDbContext db, ITwitchChannelPointsApi points) = Build();
+
+        Result<RewardDetail> result = await sut.CreateAsync(
+            Channel.ToString(),
+            new()
+            {
+                Title = "Hydrate",
+                Cost = 100,
+                Response = "{not.a.helper}",
+            }
+        );
+
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        points.ReceivedCalls().Should().BeEmpty();
+        (await db.Rewards.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
     public async Task CreateAsync_TitleMatchesExistingTwitchReward_FailsClosedWithoutInserting()
     {
         (RewardService sut, AuthDbContext db, ITwitchChannelPointsApi points) = Build();

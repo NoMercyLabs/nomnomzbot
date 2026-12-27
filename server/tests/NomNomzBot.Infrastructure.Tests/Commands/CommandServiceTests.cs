@@ -105,6 +105,34 @@ public sealed class CommandServiceTests
     }
 
     [Fact]
+    public async Task A_regex_that_does_not_compile_is_stored_by_neither_create_nor_update()
+    {
+        (CommandService sut, _) = Build();
+        await sut.CreateAsync(Channel.ToString(), Req());
+
+        Result<CommandDto> created = await sut.CreateAsync(
+            Channel.ToString(),
+            new()
+            {
+                Name = "broken",
+                TemplateResponse = "hi",
+                MatchMode = "Regex",
+                MatchPattern = "(",
+            }
+        );
+        Result<CommandDto> updated = await sut.UpdateAsync(
+            Channel.ToString(),
+            "hello",
+            new() { MatchMode = "Regex", MatchPattern = "(" }
+        );
+
+        created.ErrorCode.Should().Be("VALIDATION_FAILED");
+        updated.ErrorCode.Should().Be("VALIDATION_FAILED");
+        (await sut.GetAsync(Channel.ToString(), "broken")).IsSuccess.Should().BeFalse();
+        (await sut.GetAsync(Channel.ToString(), "hello")).Value.MatchPattern.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Create_publishes_ChannelConfigChangedEvent_for_the_commands_domain()
     {
         (CommandService sut, RecordingEventBus bus) = Build();

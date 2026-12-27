@@ -686,7 +686,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
 
     /// <summary>
     /// Runs a command or action the row binds directly through the one invoker, with no wrapper pipeline.
-    /// A failed run is logged and counts as nothing happening, like a missing pipeline.
+    /// A failed run counts as nothing shown; the outcome carries what ran and why it failed.
     /// </summary>
     private async Task<EventResponseOutcome> RunTargetAsync(
         Guid broadcasterId,
@@ -725,7 +725,15 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                 target.Kind,
                 result.ErrorMessage
             );
-        return EventResponseOutcome.None;
+        string ran = target.ActionType ?? target.Kind.ToString().ToLowerInvariant();
+        return EventResponseOutcome.None with
+        {
+            BoundRun = result.IsSuccess switch
+            {
+                true => new(ran, result.Value.Succeeded, result.Value.Error),
+                false => new(ran, false, result.ErrorMessage),
+            },
+        };
     }
 
     private async Task<EventResponseOutcome> RunPipelineAsync(

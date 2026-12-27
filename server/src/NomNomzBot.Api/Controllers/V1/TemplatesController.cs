@@ -93,7 +93,15 @@ public sealed class TemplatesController(
                 cancellationToken
             );
 
-        IReadOnlyList<TemplateHelperDto> helpers = [.. entries.Select(TemplateHelperDto.FromEntry)];
+        IReadOnlyList<TemplateHelperDto> helpers =
+        [
+            .. entries.Select(entry =>
+                TemplateHelperDto.FromEntry(entry) with
+                {
+                    TakesInput = helperRegistry.ProviderFor(entry.Key) is not null,
+                }
+            ),
+        ];
 
         return Ok(new StatusResponseDto<IReadOnlyList<TemplateHelperDto>> { Data = helpers });
     }

@@ -19,8 +19,13 @@ using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Application.Tts.Dtos;
+using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.Commands.Enums;
+using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Eventing;
@@ -53,7 +58,11 @@ public sealed class EventResponseTestServiceTests
         IOverlayPresenceRegistry Presence
     );
 
-    private static async Task<Rig> BuildAsync(bool overlayAttached = true)
+    private static async Task<Rig> BuildAsync(
+        bool overlayAttached = true,
+        bool readUsernames = true,
+        ICommandInvoker? invoker = null
+    )
     {
         SupporterTestDbContext db = SupporterTestDbContext.New();
         db.Users.Add(
@@ -100,11 +109,45 @@ public sealed class EventResponseTestServiceTests
             new OutboundSanctionAccessor(),
             overlay,
             tts,
-            Substitute.For<ICommandInvoker>(),
+            invoker ?? Substitute.For<ICommandInvoker>(),
             presence,
-            NullLogger<EventResponseExecutor>.Instance
+            NullLogger<EventResponseExecutor>.Instance,
+            ttsConfig: TtsSettings(readUsernames)
         );
         return new(service, db, chat, engine, overlay, tts, presence);
+    }
+
+    private static ITtsConfigService TtsSettings(bool readUsernames)
+    {
+        ITtsConfigService config = Substitute.For<ITtsConfigService>();
+        config
+            .GetConfigAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new TtsConfigDto(
+                        true,
+                        "managed",
+                        "edge",
+                        null,
+                        500,
+                        "everyone",
+                        false,
+                        readUsernames,
+                        false,
+                        false,
+                        null,
+                        true,
+                        false,
+                        false,
+                        null,
+                        false,
+                        0,
+                        null,
+                        null
+                    )
+                )
+            );
+        return config;
     }
 
     private static async Task SeedResponseAsync(
@@ -439,7 +482,7 @@ public sealed class EventResponseTestServiceTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Variables["user"].Should().Be("Stoney_Eagle");
         result.Value.Variables["viewers"].Should().Be("25");
-        result.Value.ChatLine.Should().BeNull();
+        result.Value.ChatLine.Should().Be("Raid by Stoney_Eagle: 25");
         result.Value.TtsText.Should().BeNull();
         result.Value.ChatMessagesSent.Should().Be(0);
         result.Value.TtsQueued.Should().Be(0);
@@ -648,6 +691,64 @@ public sealed class EventResponseTestServiceTests
         await rig
             .Engine.DidNotReceiveWithAnyArgs()
             .ResumeSuspendedRunsForEventAsync(default, default!, default!);
+    }
+
+    [Fact]
+    public async Task A_live_test_speaks_no_user_name_when_read_usernames_is_off()
+    {
+        Rig rig = await BuildAsync(readUsernames: false);
+        await SeedResponseAsync(
+            rig.Db,
+            "channel.raid",
+            "chat_message",
+            "Raid by {user} with {viewers}",
+            speakWithTts: true
+        );
+
+        await rig.Service.FireAsync(Tenant, "channel.raid", Caller);
+
+        await rig
+            .Tts.Received(1)
+            .RequestSpeakAsync(
+                Arg.Is<TtsSpeakRequest>(r => r.Text == "Raid by with 25"),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_live_test_of_a_bound_command_that_fails_returns_the_reason()
+    {
+        ICommandInvoker invoker = Substitute.For<ICommandInvoker>();
+        invoker
+            .InvokeAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<BindingTarget>(),
+                Arg.Any<InvocationContext>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure<InvocationOutcome>("The command is disabled.", "DISABLED"));
+        Rig rig = await BuildAsync(invoker: invoker);
+        EventResponse row = new()
+        {
+            Id = Guid.CreateVersion7(),
+            BroadcasterId = Tenant,
+            EventType = "channel.raid",
+            ResponseType = "pipeline",
+            IsEnabled = true,
+        };
+        row.SetBindingTarget(new(BindingTargetKind.Command, Guid.CreateVersion7().ToString()));
+        rig.Db.EventResponses.Add(row);
+        await rig.Db.SaveChangesAsync();
+
+        Result<EventResponseTestResult> result = await rig.Service.FireAsync(
+            Tenant,
+            "channel.raid",
+            Caller
+        );
+
+        EventResponseTestStep step = result.Value.PipelineSteps.Should().ContainSingle().Which;
+        step.Succeeded.Should().BeFalse();
+        step.ErrorMessage.Should().Be("The command is disabled.");
     }
 
     [Fact]

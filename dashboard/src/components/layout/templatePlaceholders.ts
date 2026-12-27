@@ -62,6 +62,21 @@ function matches(helper: TemplateHelper, name: string): boolean {
   return name.length > prefix.length && name.startsWith(prefix);
 }
 
+// A helper that reads input ({text.upper:hello}, {set:mood=happy}) is accepted by its key alone.
+function accepts(helper: TemplateHelper, name: string): boolean {
+  if (matches(helper, name))
+    return true;
+
+  const colon = name.indexOf(':');
+
+  if (helper.takesInput !== true || colon === -1)
+    return false;
+
+  const key = name.slice(0, colon);
+
+  return matches(helper, key.trim());
+}
+
 // Every {name} in the text that no helper of this place accepts, each once, in written order.
 export function unknownPlaceholders(text: string, helpers: TemplateHelper[]): string[] {
   const unknown: string[] = [];
@@ -69,7 +84,7 @@ export function unknownPlaceholders(text: string, helpers: TemplateHelper[]): st
   for (const match of text.matchAll(/\{([^{}\s][^{}]*)\}/g)) {
     const name: string = (match[1] ?? '').trim().toLowerCase();
 
-    if (helpers.some((helper) => matches(helper, name))) continue;
+    if (helpers.some((helper) => accepts(helper, name))) continue;
 
     if (!unknown.includes(match[0])) {
       unknown.push(match[0]);

@@ -20,10 +20,19 @@ public sealed record EventResponseOutcome(int ChatMessagesSent, int TtsQueued, i
 {
     public static EventResponseOutcome None { get; } = new(0, 0, 0);
 
+    /// <summary>The command or action the response ran directly; null when it ran none.</summary>
+    public EventResponseBoundRun? BoundRun { get; init; }
+
     public EventResponseOutcome Plus(EventResponseOutcome other) =>
         new(
             ChatMessagesSent + other.ChatMessagesSent,
             TtsQueued + other.TtsQueued,
             OverlaysShown + other.OverlaysShown
-        );
+        )
+        {
+            BoundRun = BoundRun ?? other.BoundRun,
+        };
 }
+
+/// <summary>One run of a bound command or action: what ran, and why it failed when it did.</summary>
+public sealed record EventResponseBoundRun(string Ran, bool Succeeded, string? Error);

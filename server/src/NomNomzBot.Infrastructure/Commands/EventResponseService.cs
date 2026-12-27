@@ -138,15 +138,6 @@ public class EventResponseService : IEventResponseService
                 "VALIDATION_FAILED"
             );
 
-        // S042 save-time guard: an event response never carries {{args.*}} or any other Command-only
-        // helper — checked before the row is found/created so a bad template never persists.
-        Result helperOk = _templateHelperValidator.Validate(
-            request.Message,
-            TemplateHelperContext.EventResponse
-        );
-        if (helperOk.IsFailure)
-            return helperOk.ToTyped<EventResponseDto>();
-
         if (request.PipelineId.HasValue)
         {
             Result pipelineOk = await _db.EnsurePipelineInChannelAsync(
@@ -179,6 +170,19 @@ public class EventResponseService : IEventResponseService
             e => e.BroadcasterId == broadcaster && e.EventType == eventType,
             cancellationToken
         );
+
+        // S042 save-time guard: a new message may use only what this event fills. A message saved earlier
+        // never blocks an unrelated edit, and nothing is persisted when it is refused.
+        if (request.Message is not null && request.Message != entity?.Message)
+        {
+            Result helperOk = _templateHelperValidator.ValidateForEvent(
+                request.Message,
+                eventType,
+                []
+            );
+            if (helperOk.IsFailure)
+                return helperOk.ToTyped<EventResponseDto>();
+        }
 
         bool isNew = entity is null;
         if (entity is null)

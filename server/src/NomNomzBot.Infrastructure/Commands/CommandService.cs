@@ -100,6 +100,10 @@ public class CommandService : ICommandService
         if (helperOk.IsFailure)
             return helperOk.ToTyped<CommandDto>();
 
+        Result matchOk = CheckMatchPattern(request.MatchMode, request.MatchPattern);
+        if (matchOk.IsFailure)
+            return matchOk.ToTyped<CommandDto>();
+
         bool exists = await _db.Commands.AnyAsync(
             c => c.BroadcasterId == broadcaster && c.NameNormalized == nameNormalized,
             cancellationToken
@@ -269,6 +273,17 @@ public class CommandService : ICommandService
         );
         if (helperOk.IsFailure)
             return helperOk.ToTyped<CommandDto>();
+
+        // Only an edit of the matching is checked, so an old row can still be disabled or renamed.
+        if (request.MatchMode is not null || request.MatchPattern is not null)
+        {
+            Result matchOk = CheckMatchPattern(
+                request.MatchMode ?? command.MatchMode,
+                request.MatchPattern ?? command.MatchPattern
+            );
+            if (matchOk.IsFailure)
+                return matchOk.ToTyped<CommandDto>();
+        }
 
         string mergedTier = request.Tier ?? command.Tier;
         Guid? mergedScript = request.CodeScriptId ?? command.CodeScriptId;
@@ -735,6 +750,13 @@ public class CommandService : ICommandService
                 "A template command needs at least one response — set TemplateResponse or add a TemplateResponses entry."
             ),
             false => Result.Success(),
+        };
+
+    private static Result CheckMatchPattern(string matchMode, string? matchPattern) =>
+        (matchMode, matchPattern) switch
+        {
+            ("Regex", { Length: > 0 } pattern) => RegexPatternCheck.Compiles(pattern),
+            _ => Result.Success(),
         };
 
     /// <summary>S042 save-time guard: every response variant is checked against the Command-context

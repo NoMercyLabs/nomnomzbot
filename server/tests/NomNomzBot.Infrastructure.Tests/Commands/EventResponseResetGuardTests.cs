@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
@@ -131,6 +132,23 @@ public sealed class EventResponseResetGuardTests
                 ),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task A_helper_the_event_never_fills_is_refused_and_the_events_that_do_are_named()
+    {
+        (EventResponseService service, SupporterTestDbContext db, IEventBus _) =
+            BuildWithBoundFollowResponse();
+
+        Result<EventResponseDto> result = await service.UpsertAsync(
+            Tenant.ToString(),
+            "channel.raid",
+            new() { Message = "tier {tier}!" }
+        );
+
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        result.ErrorMessage.Should().Contain("channel.subscribe");
+        (await db.EventResponses.CountAsync(r => r.EventType == "channel.raid")).Should().Be(0);
     }
 
     [Fact]

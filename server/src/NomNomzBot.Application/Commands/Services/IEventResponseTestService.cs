@@ -34,8 +34,8 @@ public interface IEventResponseTestService
     );
 
     /// <summary>
-    /// The safe default of Test: builds the same sample and warnings as <see cref="FireAsync"/> but runs nothing,
-    /// so no chat line, speech, alert or pipeline step goes out. Every count in the result is zero.
+    /// The safe default of Test: resolves the response like <see cref="FireAsync"/> and reports the chat line, the
+    /// alerts and the steps that would run. Nothing is sent, spoken or run, and every count in the result is zero.
     /// </summary>
     Task<Result<EventResponseTestResult>> PreviewAsync(
         Guid broadcasterId,

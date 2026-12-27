@@ -37282,7 +37282,7 @@ export interface paths {
          *     line, the speech, the overlay alerts and the pipeline steps. Presentation-only like an activity replay: it
          *     never grants currency or loyalty, moves a counter, stat or hype state, or writes an activity or journal row.
          *     Warns (codes) when the response is disabled, has no pipeline, or no overlay browser source is attached.
-         *     Without `live=true` it is a preview: the sample and the warnings, with nothing sent anywhere.
+         *     Without `live=true` it is a preview: what would be sent and run, with nothing sent anywhere.
          */
         post: {
             parameters: {
@@ -113595,6 +113595,8 @@ export interface components {
             descriptionKey: string;
             /** @default  */
             sample: string;
+            /** @description The helper reads input after a colon: `{text.upper:hello}` is valid by its key. */
+            takesInput?: boolean;
         };
         /** @description An audited support-access grant — a time-boxed, tenant-narrowed role assignment (stream-admin.md §4). */
         TenantAccessGrant: {
