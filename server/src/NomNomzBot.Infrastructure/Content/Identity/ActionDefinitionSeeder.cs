@@ -115,10 +115,57 @@ public sealed class ActionDefinitionSeeder : ISeeder
                     await CopyReadersAsync(write, added, ct);
             }
         }
+
+        await RemoveUnreadAsync(existing.Values, ct);
+    }
+
+    /// <summary>
+    /// Removes what no gate reads: every stored key that left the catalogue, with the levels channels chose for
+    /// it, and every live permit on such a key or on a <see cref="LevelOnlyKeys">level-only key</see>. It runs
+    /// after the upgrade copies, so a key that was split or renamed first hands over its levels and permits.
+    /// </summary>
+    private async Task RemoveUnreadAsync(
+        IReadOnlyCollection<ActionDefinition> stored,
+        CancellationToken ct
+    )
+    {
+        HashSet<string> shipped = new(Catalogue.Select(seed => seed.Key), StringComparer.Ordinal);
+        List<ActionDefinition> retired = [.. stored.Where(row => !shipped.Contains(row.ActionKey))];
+        List<Guid> retiredIds = [.. retired.Select(row => row.Id)];
+        List<Guid?> permitlessIds =
+        [
+            .. stored
+                .Where(row =>
+                    !shipped.Contains(row.ActionKey) || LevelOnlyKeys.Contains(row.ActionKey)
+                )
+                .Select(row => (Guid?)row.Id),
+        ];
+
+        _db.ChannelActionOverrides.RemoveRange(
+            await _db
+                .ChannelActionOverrides.IgnoreQueryFilters()
+                .Where(o => retiredIds.Contains(o.ActionDefinitionId) && o.DeletedAt == null)
+                .ToListAsync(ct)
+        );
+        _db.PermitGrants.RemoveRange(
+            await _db
+                .PermitGrants.IgnoreQueryFilters()
+                .Where(p =>
+                    permitlessIds.Contains(p.ActionDefinitionId)
+                    && p.RevokedAt == null
+                    && p.DeletedAt == null
+                )
+                .ToListAsync(ct)
+        );
+        _db.ActionDefinitions.RemoveRange(retired);
     }
 
     private const string LegacyRequestKey = "music:request:submit";
     private const string SpotifyRequestKey = "music:request:spotify";
+    private const string YouTubeRequestKey = "music:request:youtube";
+
+    // SongRequestSourceAccess compares the requester's role only, so a permit for one person does nothing here.
+    private static readonly string[] LevelOnlyKeys = [SpotifyRequestKey, YouTubeRequestKey];
 
     // Each read key that was split off, with the write key that guarded its routes until then.
     private static readonly IReadOnlyDictionary<string, string> WriteKeyBeforeReadKey =
@@ -255,8 +302,6 @@ public sealed class ActionDefinitionSeeder : ISeeder
             "Add, change and delete commands, and switch built-in commands on or off.",
             Mod
         );
-        MFloor("commands:builtin:read", "See the commands that come with the bot.", Mod, Vip);
-        M("commands:builtin:write", "Change the commands that come with the bot.", Mod);
         MFloor(
             "pipelines:read",
             "See the pipelines and what happened on their past runs.",
@@ -421,7 +466,6 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("moderation:queue:read", "See the messages held for review and the raid checks.", Mod);
         M("moderation:queue:resolve", "Approve or deny a message that is held for review.", Mod);
         M("moderation:action:read", "See the log of what moderators and the bot did.", Mod);
-        M("moderation:timeout", "Stop a viewer from chatting for a set time.", Mod);
         M("moderation:ban", "Ban viewers from chat and clean up spam copies of their names.", Mod);
         // Mass ban reaches many accounts and channels: its own Critical row (audit and second check), but a
         // moderator of the channel may still start a batch there (S-MOD-MASSBAN-FLOOR).
@@ -491,11 +535,6 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("moderation:report:read", "See the reports viewers sent in.", Mod);
         M("moderation:report:triage", "Close a viewer report with a decision.", LeadModerator);
         M(
-            "moderation:evidence:build",
-            "Collect a viewer's messages and history into an evidence file.",
-            Mod
-        );
-        M(
             "moderation:usercontext:read",
             "See the full picture of one viewer, with the private notes.",
             Mod
@@ -527,7 +566,6 @@ public sealed class ActionDefinitionSeeder : ISeeder
         MFloor("chat:read", "Read and search chat and its history in the dashboard.", Mod, Vip);
         M("chat:send", "Send chat messages and whispers as themselves or as the bot.", Mod);
         M("moderation:shoutout", "Give shoutouts and set up the automatic ones.", Mod);
-        M("moderation:chatcolor:write", "Change the color of the bot's name in chat.", Mod);
         M("moderation:vip", "Give and take away VIP status.", Broadcaster);
         M(
             "moderation:moderator:write",
@@ -629,21 +667,11 @@ public sealed class ActionDefinitionSeeder : ISeeder
             Broadcaster
         );
         M(
-            "eventstore:projection:read",
-            "See the totals and lists built from the channel's record.",
-            Mod
-        );
-        M(
             "eventstore:projection:rebuild",
-            "Build those totals and lists again from the channel's record.",
+            "Build the totals and lists again from the channel's record.",
             Broadcaster
         );
         M("eventstore:replay:write", "Play past events through the bot again.", Broadcaster);
-        M(
-            "eventstore:replay:republish",
-            "Send past events out again to overlays and tools.",
-            Broadcaster
-        );
         // Portable journal export/import — exporting reads the entire journal; importing mutates it. Both are
         // owner-level and not permit-delegable below Broadcaster.
         M(
@@ -699,7 +727,6 @@ public sealed class ActionDefinitionSeeder : ISeeder
             Mod
         );
         M("music:library:read", "See the playlists of the connected music account.", Mod);
-        M("music:library:write", "Change the playlists of the connected music account.", Mod);
         // music-automation-controls.md D5 — gates which AllowedPipelineIds an automation token mint may
         // grant invoke rights over: every music_* pipeline action operates the broadcaster's own connected
         // Spotify/YouTube account, so it is Critical, not permit-delegable below Moderator.
@@ -721,24 +748,9 @@ public sealed class ActionDefinitionSeeder : ISeeder
             Mod,
             Vip
         );
-        M("stream:preset:write", "Save a title and category set to reuse later.", Mod);
-        M(
-            "stream:schedule:write",
-            "Change the planned stream times that viewers see on Twitch.",
-            Mod
-        );
         M("channel:title:write", "Change the stream title and the other stream details.", Mod);
         M("channel:game:write", "Change the category or game of the stream.", Mod);
         M("channel:tags:write", "Change the tags that help viewers find the stream.", Mod);
-        M("channel:ccl:write", "Set the content warnings shown on the stream.", Editor);
-        M("channel:language:write", "Change which language Twitch lists the stream under.", Mod);
-        M("channel:brandedcontent:write", "Mark the stream as paid or sponsored content.", Editor);
-        M(
-            "channel:extensions:write",
-            "Change which Twitch extensions are active on the channel.",
-            Mod
-        );
-        M("chat:whisper:send", "Send a private message to a viewer.", Editor);
         M("live-ops:polls:read", "See Twitch polls and the history of polls and predictions.", Mod);
         // Owner policy: moderators may run polls (a broadcaster-delegated action on the broadcaster's token) by
         // default, matching the platform's expectation — a broadcaster can still raise it via a channel override.
@@ -1032,7 +1044,6 @@ public sealed class ActionDefinitionSeeder : ISeeder
             "Copy rewards to and from Twitch, or create one there again.",
             Broadcaster
         );
-        M("reward:redemption:read", "See which rewards viewers redeemed.", Mod);
         M("reward:redemption:fulfill", "Mark a redeemed reward as done.", Mod);
         M("reward:redemption:refund", "Cancel a redeemed reward and give the points back.", Mod);
 
@@ -1119,14 +1130,25 @@ public sealed class ActionDefinitionSeeder : ISeeder
         // per-service keys below decide the rest: Spotify is safe by default (Everyone), YouTube is opt-in
         // (Broadcaster by default, floor Everyone, so the channel raises its reach to Mods, Subs or Everyone).
         C("music:request:submit", "Add a song to the queue from the song request page.");
-        C("music:request:spotify", "Request songs that play through Spotify.");
+        // Neither can be permitted to one person: see LevelOnlyKeys.
         s.Add(
             new(
-                "music:request:youtube",
+                SpotifyRequestKey,
+                Everyone,
+                Everyone,
+                DangerTier.Low,
+                false,
+                AuthPlane.Community,
+                "Request songs that play through Spotify."
+            )
+        );
+        s.Add(
+            new(
+                YouTubeRequestKey,
                 Broadcaster,
                 Everyone,
                 DangerTier.Low,
-                true,
+                false,
                 AuthPlane.Community,
                 "Request songs that play through YouTube."
             )
@@ -1170,7 +1192,6 @@ public sealed class ActionDefinitionSeeder : ISeeder
         C("economy:consent:write", "Agree to play points games.");
         C("economy:consent:revoke", "Withdraw their agreement to play points games.");
         C("economy:transfer:write", "Give some of their own points to another viewer.");
-        C("economy:earning", "Earn points by watching and taking part.");
 
         // Chat decoration standing (chat-decoration spec §3.5 / step 90): rendering a viewer's inline HTML and
         // fetching a link preview DEFAULT to the Subscriber rung — the live badge the legacy bot keyed on — but
@@ -1227,10 +1248,6 @@ public sealed class ActionDefinitionSeeder : ISeeder
                 "Post clickable links to sites that are not on the channel's safe list."
             )
         );
-
-        // Pronouns (pronouns.md §5) — a viewer setting their OWN pronoun/override. The special-category
-        // consent gate is enforced in the service layer, not the role floor.
-        C("pronouns:self:write", "Choose how the bot refers to them, such as she, he or they.");
 
         // Viewer chat (chat-client.md §9a): any signed-in viewer reads live chat and sends in their OWN voice. The
         // owner switches it off by raising the key with a ChannelActionOverride.

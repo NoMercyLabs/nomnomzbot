@@ -67,7 +67,6 @@ public sealed class ObsFloorAndBotManagerTests
         "tts:voice:*",
         "music:config:*",
         "music:library:read",
-        "music:library:write",
     ];
 
     private static async Task<(
@@ -231,7 +230,6 @@ public sealed class ObsFloorAndBotManagerTests
     [InlineData("code:script:author")]
     [InlineData("tts:config:write")]
     [InlineData("music:library:read")]
-    [InlineData("music:library:write")]
     public async Task A_Bot_manager_who_is_a_plain_viewer_can_edit_the_authoring_surfaces(
         string key
     )
@@ -248,7 +246,6 @@ public sealed class ObsFloorAndBotManagerTests
 
     [Theory]
     [InlineData("moderation:ban")]
-    [InlineData("moderation:timeout")]
     [InlineData("obs:control")]
     [InlineData("obs:control:broadcast")]
     [InlineData("roles:manage")]

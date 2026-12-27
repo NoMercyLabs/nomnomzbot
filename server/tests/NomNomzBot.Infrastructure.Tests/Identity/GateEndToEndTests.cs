@@ -152,7 +152,6 @@ public sealed class GateEndToEndTests
     }
 
     [Theory]
-    [InlineData("channel:ccl:write")]
     [InlineData("webhooks:inbound:write")]
     public async Task Gate1_admits_a_moderator_but_gate2_still_denies_the_editor_floored_write(
         string writeActionKey
@@ -176,7 +175,6 @@ public sealed class GateEndToEndTests
     }
 
     [Theory]
-    [InlineData("channel:ccl:write")]
     [InlineData("webhooks:inbound:write")]
     public async Task Gate2_allows_the_editor_floored_write_for_an_editor(string writeActionKey)
     {
@@ -202,7 +200,7 @@ public sealed class GateEndToEndTests
     }
 
     [Fact]
-    public async Task Gate1_admits_a_plain_viewer_with_zero_relationship_and_gate2_allows_the_everyone_floored_pronoun_write()
+    public async Task Gate1_admits_a_plain_viewer_with_zero_relationship_and_gate2_allows_the_everyone_floored_chat_send()
     {
         Fixture f = await BuildAsync();
 
@@ -212,11 +210,11 @@ public sealed class GateEndToEndTests
             .Should()
             .BeTrue();
 
-        // Gate 2: pronouns:self:write floors at Everyone(0); the viewer's resolved level is 0, which clears it.
+        // Gate 2: chat:viewer:send floors at Everyone(0); the viewer's resolved level is 0, which clears it.
         Result<bool> result = await f.Gate2.AuthorizeActionAsync(
             PlainViewer,
             Channel,
-            "pronouns:self:write"
+            "chat:viewer:send"
         );
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().BeTrue();
@@ -224,7 +222,6 @@ public sealed class GateEndToEndTests
 
     [Theory]
     [InlineData("chat:send")]
-    [InlineData("commands:builtin:read")]
     [InlineData("moderation:read")]
     public async Task Gate2_allows_the_moderator_floored_keys_for_a_moderator_but_not_a_viewer(
         string moderatorFlooredKey
@@ -318,7 +315,6 @@ public sealed class GateEndToEndTests
 
     [Theory]
     [InlineData("commands:read")]
-    [InlineData("commands:builtin:read")]
     [InlineData("pipelines:read")]
     [InlineData("pipelines:validate")]
     [InlineData("eventresponses:read")]
@@ -392,7 +388,6 @@ public sealed class GateEndToEndTests
 
     [Theory]
     [InlineData("moderation:ban")]
-    [InlineData("moderation:timeout")]
     [InlineData("moderation:delete_message")]
     [InlineData("chat:send")]
     [InlineData("commands:write")]

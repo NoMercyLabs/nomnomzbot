@@ -337,7 +337,7 @@ Code: `server/src/NomNomzBot.Application/Contracts/EventStore/` (`IEventJournal`
 | `POST /import-legacy` | `eventstore:import:legacy` (Critical, `grant:false`) | |
 | `POST /rebuild-projections` | `eventstore:projection:rebuild` | |
 
-**Planned routes, NOT BUILT** (they belong to the unbuilt `IReplayService` and the projection-admin surface): journal list and by-id read, per-channel projection list and rebuild, `replay/range`, `replay/republish`, replay status and cancel, global projection list, pause and resume. Seeded action keys: `eventstore:journal:read` (Broadcaster), `eventstore:projection:read` (Moderator), `eventstore:replay:republish` (Broadcaster). Global routes are platform plane (`audit:read`; pause and resume `iam:manage`). No endpoint exposes append (bus subscriber only) or decrypted PII.
+**Planned routes, NOT BUILT** (they belong to the unbuilt `IReplayService` and the projection-admin surface): journal list and by-id read, per-channel projection list and rebuild, `replay/range`, `replay/republish`, replay status and cancel, global projection list, pause and resume. Seeded action key: `eventstore:journal:read` (Broadcaster). `eventstore:projection:read` (Moderator) and `eventstore:replay:republish` (Broadcaster) are not seeded; seed each with its route. Global routes are platform plane (`audit:read`; pause and resume `iam:manage`). No endpoint exposes append (bus subscriber only) or decrypted PII.
 
 ### 6-8. Pipeline actions, DI, dependencies
 - No pipeline actions; the store is infrastructure beneath the pipeline engine.

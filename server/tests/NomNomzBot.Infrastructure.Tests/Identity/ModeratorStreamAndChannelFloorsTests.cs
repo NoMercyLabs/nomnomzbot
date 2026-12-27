@@ -39,17 +39,12 @@ public sealed class ModeratorStreamAndChannelFloorsTests
 
     public static readonly string[] ModeratorKeys =
     [
-        "stream:preset:write",
-        "stream:schedule:write",
         "channel:title:write",
         "channel:game:write",
         "channel:tags:write",
-        "channel:language:write",
-        "channel:extensions:write",
         "live-ops:predictions:write",
         "live-ops:schedule:write",
         "music:config:write",
-        "moderation:chatcolor:write",
         "economy:config:write",
         "economy:earning-rules:write",
         "economy:earning-rules:delete",
@@ -67,8 +62,6 @@ public sealed class ModeratorStreamAndChannelFloorsTests
 
     public static readonly string[] RiskyKeys =
     [
-        "channel:ccl:write",
-        "channel:brandedcontent:write",
         "live-ops:ads:write",
         "live-ops:raids:write",
         "webhooks:inbound:write",
@@ -78,7 +71,6 @@ public sealed class ModeratorStreamAndChannelFloorsTests
         "automation:tokens:write",
         "eventsub:subscribe",
         "eventsub:unsubscribe",
-        "chat:whisper:send",
     ];
 
     public static IEnumerable<object[]> ModeratorKeyData() =>

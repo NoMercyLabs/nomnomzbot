@@ -396,7 +396,7 @@ All routes are management plane, Gate-2 key `live-ops:<resource>:<verb>`. An unp
 | `POST /markers`, `POST /clips` | Moderator, `marker:create`, `clips:write` |
 
 `live-ops:polls:write` floors at Moderator by owner policy. A broadcaster may raise a floor through `ChannelActionOverride`, never lower it. Seeded by `ActionDefinitionSeeder` (see `roles-permissions.md`). The dashboard `liveops` event class maps to `live-ops:polls:read`.
-**False friend:** `stream:schedule:write` gates the internal metadata queue in `stream-admin.md`; `live-ops:schedule:write` gates Twitch's broadcast calendar. Never merge them.
+**False friend:** `stream:schedule:write` (not seeded today) is meant for the internal metadata queue in `stream-admin.md`; `live-ops:schedule:write` gates Twitch's broadcast calendar. Never merge them.
 
 ### 2. Pipeline actions
 One built action: `start_raid` (`Infrastructure/Stream/PipelineActions/StartRaidAction.cs`, `ICommandAction`). Fields `target` (login or id, `{variable}` resolved), `delay_seconds` (0-90), `raid_window_seconds` (30-300, default 116). A confirmed-offline target fails; Twitch 409 counts as success; missing scope gives a re-grant message; it publishes `RaidSentEvent`. `WaitUntilRaidFiresAction` waits out the window. Polls, predictions, commercials and markers have no action by decision (human-decision or out-of-band). The tainted-variable rule (`commands-pipelines.md` §4.4) applies to raid targets.

@@ -340,8 +340,8 @@ Three areas: stream tools, the platform admin console (Plane-C IAM), and IPC dev
 - Title, game and tag edits with an Editor floor (on Twitch, Editors edit stream info; Moderators only moderate).
 - Per-game presets and scheduled mid-stream changes. Deleting a preset referenced by a pending schedule is refused (`VALIDATION_FAILED`); cancel the schedule first.
 - Pipeline action `set_stream_metadata` (title with `{variable}` substitution, game resolved through Helix search). Open.
-- CCL, language and branded content each get their own seeded action key (`channel:ccl:write`, `channel:language:write`, `channel:brandedcontent:write`).
-- Extensions config (Helix `/users/extensions`, scope `user:edit:broadcast`) is low priority, gated by `channel:extensions:write`.
+- CCL, language and branded content each get their own action key (`channel:ccl:write`, `channel:language:write`, `channel:brandedcontent:write`). Not seeded; seed a key with its route.
+- Extensions config (Helix `/users/extensions`, scope `user:edit:broadcast`) is low priority, gated by `channel:extensions:write` (not seeded; seed it with its route).
 - Whispers belong to chat/messaging, not here. Guest Star, Charity and Goals are ingest-only through EventSub (no Helix write endpoints). Re-verify the live Twitch docs before acting on any of these.
 
 ### Platform admin console

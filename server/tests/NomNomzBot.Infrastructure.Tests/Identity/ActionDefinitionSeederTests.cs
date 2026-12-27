@@ -121,7 +121,6 @@ public sealed class ActionDefinitionSeederTests
     [InlineData("giveaways:codes")]
     [InlineData("live-ops:clips")]
     [InlineData("moderation:suspicioususer")]
-    [InlineData("music:library")]
     public async Task Upgrade_lets_everyone_who_read_through_the_write_key_keep_reading(string area)
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
@@ -398,7 +397,6 @@ public sealed class ActionDefinitionSeederTests
 
     [Theory]
     [InlineData("commands:read")]
-    [InlineData("commands:builtin:read")]
     [InlineData("pipelines:read")]
     [InlineData("pipelines:validate")]
     [InlineData("eventresponses:read")]
@@ -481,5 +479,105 @@ public sealed class ActionDefinitionSeederTests
         row.Plane.Should().Be(AuthPlane.Management);
         row.DefaultLevel.Should().Be(10);
         row.FloorLevel.Should().Be(10, "delete stays Moderator — never lowerable to VIP");
+    }
+
+    [Fact]
+    public async Task A_key_that_left_the_catalogue_goes_after_its_readers_moved_over()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        await SeedAsync(db);
+
+        // An install from before: the write key still exists and guards the reads, with a level and a permit.
+        db.ActionDefinitions.Remove(
+            await db.ActionDefinitions.SingleAsync(a => a.ActionKey == "music:library:read")
+        );
+        ActionDefinition write = new()
+        {
+            ActionKey = "music:library:write",
+            Plane = AuthPlane.Management,
+            DefaultLevel = 10,
+            FloorLevel = 10,
+            FloorTier = DangerTier.Low,
+            IsGrantableViaPermit = true,
+        };
+        db.ActionDefinitions.Add(write);
+        Guid channel = Guid.NewGuid();
+        Guid permitted = Guid.NewGuid();
+        db.ChannelActionOverrides.Add(
+            new()
+            {
+                BroadcasterId = channel,
+                ActionDefinitionId = write.Id,
+                OverrideLevel = 30,
+            }
+        );
+        db.PermitGrants.Add(
+            new()
+            {
+                BroadcasterId = channel,
+                UserId = permitted,
+                GrantType = PermitGrantType.Capability,
+                ActionDefinitionId = write.Id,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        await SeedAsync(db);
+        await SeedAsync(db);
+
+        (await db.ActionDefinitions.AnyAsync(a => a.ActionKey == "music:library:write"))
+            .Should()
+            .BeFalse();
+        ActionDefinition read = await db.ActionDefinitions.SingleAsync(a =>
+            a.ActionKey == "music:library:read"
+        );
+        ChannelActionOverride level = await db.ChannelActionOverrides.SingleAsync();
+        level.ActionDefinitionId.Should().Be(read.Id);
+        level.BroadcasterId.Should().Be(channel);
+        level.OverrideLevel.Should().Be(30);
+        PermitGrant permit = await db.PermitGrants.SingleAsync();
+        permit.ActionDefinitionId.Should().Be(read.Id);
+        permit.UserId.Should().Be(permitted);
+    }
+
+    [Fact]
+    public async Task A_permit_that_no_gate_reads_is_removed()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        await SeedAsync(db);
+        ActionDefinition youTube = await db.ActionDefinitions.SingleAsync(a =>
+            a.ActionKey == "music:request:youtube"
+        );
+        ActionDefinition ban = await db.ActionDefinitions.SingleAsync(a =>
+            a.ActionKey == "moderation:ban"
+        );
+        db.PermitGrants.AddRange(
+            new PermitGrant
+            {
+                BroadcasterId = Guid.NewGuid(),
+                UserId = Guid.NewGuid(),
+                GrantType = PermitGrantType.Capability,
+                ActionDefinitionId = youTube.Id,
+            },
+            new PermitGrant
+            {
+                BroadcasterId = Guid.NewGuid(),
+                UserId = Guid.NewGuid(),
+                GrantType = PermitGrantType.Capability,
+                ActionDefinitionId = ban.Id,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        await SeedAsync(db);
+
+        PermitGrant kept = await db.PermitGrants.SingleAsync();
+        kept.ActionDefinitionId.Should().Be(ban.Id);
+        List<ActionDefinition> requests = await db
+            .ActionDefinitions.Where(a =>
+                a.ActionKey == "music:request:spotify" || a.ActionKey == "music:request:youtube"
+            )
+            .ToListAsync();
+        requests.Should().HaveCount(2).And.OnlyContain(a => !a.IsGrantableViaPermit);
     }
 }
