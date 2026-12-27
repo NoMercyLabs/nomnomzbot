@@ -60,7 +60,7 @@ const TONES = {
   <div data-run-steps class="grid gap-2">
     <h4 class="text-xs font-medium text-muted-foreground">{{ $t(`${page}.runs.steps`) }}</h4>
     <Skeleton v-if="run.isPending.value" class="h-12 rounded-md" />
-    <InlineNotice v-else-if="run.isError.value" tone="error" compact>
+    <InlineNotice v-else-if="run.isError.value" tone="error" :error="run.error.value" compact>
       {{ $t(`${page}.runs.stepsError`) }}
     </InlineNotice>
     <p v-else-if="steps.length === 0" class="text-sm text-muted-foreground">{{ $t(`${page}.runs.noSteps`) }}</p>

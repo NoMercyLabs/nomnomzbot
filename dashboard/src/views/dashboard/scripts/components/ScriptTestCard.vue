@@ -120,6 +120,7 @@ async function run(): Promise<void> {
         </div>
         <InlineNotice v-if="triggers.isError.value"
                       tone="error"
+                      :error="triggers.error.value"
                       compact
                       data-test-events-error
                       :on-retry="() => void triggers.refetch()"

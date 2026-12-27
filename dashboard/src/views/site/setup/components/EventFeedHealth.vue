@@ -108,7 +108,13 @@ const tone = computed(() =>
           <Spinner v-if="reconcile.isPending.value" />
           {{ $t('site.setup.feed.reconcile') }}
         </Button>
-        <InlineNotice v-if="reconcile.isError.value" tone="error" compact class="mt-2">
+        <InlineNotice
+          v-if="reconcile.isError.value"
+          tone="error"
+          :error="reconcile.error.value"
+          compact
+          class="mt-2"
+        >
           {{ $t('site.setup.feed.reconcileFailed') }}
         </InlineNotice>
       </div>

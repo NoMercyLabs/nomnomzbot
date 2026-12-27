@@ -21,7 +21,7 @@ import { useOptimisticSave } from '@/composables/useOptimisticSave';
 import type { KeyParts } from '@/lib/array';
 
 import { client } from './client';
-import { failed } from './errors';
+import { failed, refused } from './errors';
 import type { components } from './schema';
 
 export type PlayerButton = components['schemas']['PlayerButton'];
@@ -135,9 +135,12 @@ export function useRunAction(channelId: MaybeRefOrGetter<string | null>) {
         },
       );
 
-      // A 200 with success false is an action that ran and failed.
-      if (error !== undefined || !data?.data || data.data.success === false)
+      if (error !== undefined || !data?.data)
         throw failed('run action', response.status, error);
+
+      // A 200 with success false is an action that ran and failed; it says why.
+      if (!data.data.success)
+        throw refused('run action', data.data.error);
 
       return data.data;
     },

@@ -154,6 +154,7 @@ function retry(): void {
       <InlineNotice
         v-if="summary.isError.value"
         tone="error"
+        :error="summary.error.value"
         compact
         data-viewer-stats-error
         @retry="summary.refetch()"

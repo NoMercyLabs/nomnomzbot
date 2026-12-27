@@ -55,7 +55,7 @@ const stickers = useStickerAssets(channelId);
       accept="image/*"
       @uploaded="(id) => (model = id)"
     />
-    <InlineNotice v-if="stickers.isError.value" tone="error" compact>
+    <InlineNotice v-if="stickers.isError.value" tone="error" :error="stickers.error.value" compact>
       {{ $t('dashboard.voiceTriggers.editor.stickersError') }}
     </InlineNotice>
   </Field>

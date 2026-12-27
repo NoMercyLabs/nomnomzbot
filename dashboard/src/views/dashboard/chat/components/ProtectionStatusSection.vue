@@ -24,7 +24,13 @@ const state = usePanelState(status);
     <p v-if="state === 'loading'" class="text-sm text-muted-foreground">
       {{ $t('dashboard.chat.modTools.protection.loading') }}
     </p>
-    <InlineNotice v-else-if="state === 'error'" tone="error" compact @retry="status.refetch()">
+    <InlineNotice
+      v-else-if="state === 'error'"
+      tone="error"
+      :error="status.error.value"
+      compact
+      @retry="status.refetch()"
+    >
       {{ $t('dashboard.chat.modTools.protection.loadFailed') }}
     </InlineNotice>
     <ul v-else class="grid gap-1">

@@ -172,6 +172,7 @@ onBeforeUnmount(stop);
             <InlineNotice
               v-if="assets.isError.value"
               tone="error"
+              :error="assets.error.value"
               compact
               class="px-3 py-2"
               :on-retry="() => assets.refetch()"

@@ -318,6 +318,7 @@ async function add(): Promise<void> {
       v-if="matrixState === 'error' && canManage"
       data-capability-failed
       tone="error"
+      :error="matrix.error.value"
       compact
       class="pt-3"
       :on-retry="() => void matrix.refetch()"

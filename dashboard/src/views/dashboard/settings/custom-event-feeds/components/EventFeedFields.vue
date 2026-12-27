@@ -135,6 +135,7 @@ function pickPreset(key: AcceptableValue): void {
     v-else-if="presetState === 'error'"
     data-presets-failed
     tone="error"
+    :error="presets.error.value"
     compact
     :on-retry="() => void presets.refetch()"
   >

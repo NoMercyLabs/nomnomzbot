@@ -168,6 +168,7 @@ function removeTrigger(item: VoiceTrigger): void {
         v-if="listenerFailed"
         class="mb-3"
         tone="error"
+        :error="listener.error.value ?? listenerState.error.value"
         compact
         data-listener-error
         :on-retry="retryListener"

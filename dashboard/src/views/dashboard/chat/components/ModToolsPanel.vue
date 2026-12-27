@@ -258,6 +258,7 @@ async function confirm(): Promise<void> {
         <InlineNotice
           v-else-if="settings.isError.value"
           tone="error"
+          :error="settings.error.value"
           compact
           @retry="settings.refetch()"
         >
@@ -313,7 +314,13 @@ async function confirm(): Promise<void> {
           {{ $t('dashboard.chat.alarm.title.shield') }}
         </InlineNotice>
         <OwnPermissionNotice v-else-if="shieldPermission" :permission="shieldPermission" />
-        <InlineNotice v-else-if="shield.isError.value" tone="error" compact @retry="shield.refetch()">
+        <InlineNotice
+          v-else-if="shield.isError.value"
+          tone="error"
+          :error="shield.error.value"
+          compact
+          @retry="shield.refetch()"
+        >
           {{ $t('dashboard.chat.modTools.shieldFailed') }}
         </InlineNotice>
         <p class="text-xs text-muted-foreground">{{ $t('dashboard.chat.modTools.shieldNote') }}</p>
@@ -349,6 +356,7 @@ async function confirm(): Promise<void> {
         <InlineNotice
           v-else-if="ownRemoval.isError.value"
           tone="error"
+          :error="ownRemoval.error.value"
           compact
           @retry="ownRemoval.refetch()"
         >
@@ -360,7 +368,13 @@ async function confirm(): Promise<void> {
         <p v-if="raids.isPending.value" class="text-sm text-muted-foreground">
           {{ $t('dashboard.chat.modTools.loadingRaids') }}
         </p>
-        <InlineNotice v-else-if="raids.isError.value" tone="error" compact @retry="raids.refetch()">
+        <InlineNotice
+          v-else-if="raids.isError.value"
+          tone="error"
+          :error="raids.error.value"
+          compact
+          @retry="raids.refetch()"
+        >
           {{ $t('dashboard.chat.modTools.raidsFailed') }}
         </InlineNotice>
         <p v-else class="text-sm text-muted-foreground">

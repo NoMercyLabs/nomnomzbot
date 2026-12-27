@@ -333,6 +333,7 @@ function confirmDelete(): void {
           </p>
           <InlineNotice v-else-if="blast.isError.value"
                         tone="error"
+                        :error="blast.error.value"
                         compact
                         data-used-by-error
                         :on-retry="() => void blast.refetch()"

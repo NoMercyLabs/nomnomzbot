@@ -815,7 +815,7 @@ async function confirmBan(): Promise<void> {
               :viewer="viewerMode"
               :thread-lines="thread.data.value ?? []"
               :thread-pending="thread.isPending.value"
-              :thread-failed="thread.isError.value"
+              :thread-error="thread.error.value"
             />
           </template>
         </PanelCard>

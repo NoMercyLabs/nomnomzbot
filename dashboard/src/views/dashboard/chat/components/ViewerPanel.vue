@@ -353,7 +353,13 @@ async function undo(): Promise<void> {
           </li>
         </ul>
       </section>
-      <InlineNotice v-if="relays.isError.value" tone="error" compact @retry="relays.refetch()">
+      <InlineNotice
+        v-if="relays.isError.value"
+        tone="error"
+        :error="relays.error.value"
+        compact
+        @retry="relays.refetch()"
+      >
         {{ $t('dashboard.chat.viewer.relayFailed') }}
       </InlineNotice>
       <RowGroup v-else-if="canMarkRelay && !isBot && lastLine?.provider && relays.data.value">

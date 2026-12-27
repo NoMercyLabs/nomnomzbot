@@ -104,7 +104,7 @@ async function finish(): Promise<void> {
             </li>
           </ul>
           <EventFeedHealth />
-          <InlineNotice v-if="complete.isError.value" tone="error" compact>
+          <InlineNotice v-if="complete.isError.value" tone="error" :error="complete.error.value" compact>
             {{ $t('site.setup.finish.failed') }}
           </InlineNotice>
         </template>

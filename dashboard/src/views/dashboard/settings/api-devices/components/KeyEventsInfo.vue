@@ -46,7 +46,7 @@ const ordered = computed(() =>
     </PopoverTrigger>
     <PopoverContent align="start" class="w-96 max-w-[calc(100vw-2rem)]">
       <p class="text-sm font-medium">{{ $t('dashboard.settings.apiDevices.events.title') }}</p>
-      <InlineNotice v-if="events.isError.value" tone="error" compact class="mt-2">
+      <InlineNotice v-if="events.isError.value" tone="error" :error="events.error.value" compact class="mt-2">
         {{ $t('dashboard.settings.apiDevices.events.error') }}
       </InlineNotice>
       <p

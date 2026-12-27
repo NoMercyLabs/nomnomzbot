@@ -96,7 +96,7 @@ const props = defineProps<{
   viewer?: boolean;
   threadLines?: readonly ChatLine[];
   threadPending?: boolean;
-  threadFailed?: boolean;
+  threadError?: Error | null;
 }>();
 // onDone empties the box; the page calls it once the ban worked.
 const emit = defineEmits<{ askBan: [request: BanRequest, onDone: () => void] }>();
@@ -601,7 +601,7 @@ async function submit(): Promise<boolean> {
       v-if="threadTarget"
       :lines="threadLines ?? []"
       :pending="threadPending ?? false"
-      :failed="threadFailed ?? false"
+      :error="threadError ?? null"
       @close="threadTarget = null"
     />
     <ReplyBanner v-if="replyTo" :line="replyTo" @cancel="replyTo = null" />
