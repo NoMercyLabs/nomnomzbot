@@ -18,6 +18,7 @@ using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Chat.Services;
@@ -61,7 +62,16 @@ public partial class CommunityController : BaseController
     private const string SortByName = "name";
     private const int RegularMinMessages = 50;
     private const int RegularMinDays = 30;
+    private const int NewMaxDays = 90;
+    private const string FollowerTab = "follower";
+    private const string SubscriberTab = "subscriber";
+    private const string VipTab = "vip";
+    private const string ModeratorTab = "moderator";
+    private const string RegularTab = "regular";
+    private const string NewTab = "new";
+    private static readonly TimeSpan SubscribersKeptFor = TimeSpan.FromMinutes(1);
 
+    private readonly ICacheService _cache;
     private readonly TimeProvider _timeProvider;
     private readonly ICommunityStandingService _communityStanding;
     private readonly ICurrentUserService _currentUser;
@@ -89,9 +99,11 @@ public partial class CommunityController : BaseController
         IModerationService moderationService,
         StreamBanFilter banFilter,
         IRoleResolver roles,
-        IActionAuthorizationService authorization
+        IActionAuthorizationService authorization,
+        ICacheService cache
     )
     {
+        _cache = cache;
         _roles = roles;
         _authorization = authorization;
         _banFilter = banFilter;
@@ -193,6 +205,9 @@ public partial class CommunityController : BaseController
         /// <summary>The person's counters here; null when nothing was counted yet.</summary>
         public ViewerProfile? ProfileOf((string Platform, string Id) account) =>
             UserOf(account) is { } user ? Profiles.GetValueOrDefault(user.Id) : null;
+
+        public DateTime? FirstSeen((string Platform, string Id) account) =>
+            EarliestSeen(Chat.GetValueOrDefault(account)?.FirstSeen, ProfileOf(account));
 
         public DateTime? LastSeen((string Platform, string Id) account) =>
             NewestSeen(Chat.GetValueOrDefault(account)?.LastSeen, ProfileOf(account));
@@ -749,7 +764,7 @@ public partial class CommunityController : BaseController
 
     // ── Paginated user list ──────────────────────────────────────────────────
 
-    /// <summary>List community members for a channel, filterable by role (follower, VIP, moderator, or all chatters) and paginated.</summary>
+    /// <summary>List community members for a channel, filterable by role (follower, subscriber, vip, moderator, regular, new, or everyone seen) and paginated.</summary>
     [RequireAction("community:read")]
     [HttpGet]
     [ProducesResponseType<PaginatedResponse<CommunityUserDto>>(StatusCodes.Status200OK)]
@@ -764,8 +779,8 @@ public partial class CommunityController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        // sort: last_seen (default, newest first) or name (A to Z); order flips it. It orders the lists this
-        // server holds (all, moderator, regular); the Twitch-paged roles keep Twitch's own order.
+        // sort: last_seen (default, newest first) or name (A to Z); order flips it. It orders the whole list
+        // before the page is cut. Only followers, the one list still paged by Twitch, keep Twitch's own order.
         bool sortByName = string.Equals(
             request.Sort,
             SortByName,
@@ -783,60 +798,11 @@ public partial class CommunityController : BaseController
         HashSet<Guid> moderators = await ModeratorsOf(broadcasterId).ToHashSetAsync(ct);
         BannedPeople bans = await _banFilter.ForChannelAsync(broadcasterId, ct);
 
-        // Subscribers tab: cursor-based pagination from Twitch, like the follower tab. A gifted sub carries the
-        // gifter Twitch reports.
-        if (string.Equals(role, "subscriber", StringComparison.OrdinalIgnoreCase))
-        {
-            Result<TwitchPage<TwitchBroadcasterSubscription>> subPage =
-                await _subscriptions.GetBroadcasterSubscriptionsAsync(
-                    broadcasterId,
-                    null,
-                    new(After: cursor, PageSize: request.Take),
-                    ct
-                );
-            // A Twitch failure is an error the dashboard can retry, never a list with nobody in it.
-            if (subPage.IsFailure)
-                return ResultResponse(subPage);
+        string tab = (role ?? "").ToLowerInvariant();
 
-            IReadOnlyList<TwitchBroadcasterSubscription> subs = subPage.Value.Items;
-            string? subNextCursor = subPage.Value.NextCursor;
-            PeopleHere subscribers = await LoadTwitchPeopleAsync(
-                broadcasterId,
-                subs.Select(s => s.UserId),
-                ct
-            );
-            List<CommunityUserDto> subItems =
-            [
-                .. subs.Select(s =>
-                    subscribers.Row(
-                        OnTwitch(s.UserId),
-                        subscribers.StandingOf(OnTwitch(s.UserId), moderators, "subscriber"),
-                        bans.HasAccount(AuthEnums.Platform.Twitch, s.UserId),
-                        platformLogin: s.UserLogin,
-                        platformName: s.UserName
-                    ) with
-                    {
-                        Gifted = s.IsGift,
-                        Gifter = s.IsGift ? s.GifterName : null,
-                    }
-                ),
-            ];
-
-            return Ok(
-                new PaginatedResponse<CommunityUserDto>
-                {
-                    Data = subItems,
-                    HasMore = subNextCursor is not null,
-                    NextPage = subNextCursor is not null ? request.Page + 1 : null,
-                    NextCursor = subNextCursor,
-                    Total = subPage.Value.Total,
-                }
-            );
-        }
-
-        // Followers tab: cursor-based pagination directly from Twitch (the sub-client resolves the tenant
+        // Followers: cursor-based pagination directly from Twitch (the sub-client resolves the tenant
         // Guid → Twitch id internally).
-        if (string.Equals(role, "follower", StringComparison.OrdinalIgnoreCase))
+        if (tab == FollowerTab)
         {
             Result<TwitchPage<TwitchChannelFollower>> followerPage =
                 await _channels.GetChannelFollowersAsync(
@@ -880,144 +846,31 @@ public partial class CommunityController : BaseController
             );
         }
 
-        int skip = (request.Page - 1) * request.Take;
+        Result<List<Listed>> listed = await ListedOnTabAsync(broadcasterId, tab, ct);
+        // A Twitch failure is an error the dashboard can retry, never a list with nobody in it.
+        if (listed.IsFailure)
+            return ResultResponse(listed);
 
-        // VIP tab: cursor-based pagination directly from Twitch, like the follower tab.
-        if (string.Equals(role, "vip", StringComparison.OrdinalIgnoreCase))
-        {
-            // Twitch pages by cursor only. A client that sends a page number instead of the cursor gets the
-            // cursor found by walking the pages before it; an explicit cursor always wins.
-            (string? vipAfter, bool pastTheEnd) = await ResolveVipCursorAsync(
-                broadcasterId,
-                request,
-                cursor,
-                ct
-            );
-            Result<TwitchPage<TwitchVip>> vipPage = pastTheEnd switch
-            {
-                true => Result.Success(new TwitchPage<TwitchVip>([], null, 0)),
-                false => await _moderators.GetVipsAsync(
-                    broadcasterId,
-                    new(After: vipAfter, PageSize: request.Take),
-                    ct
-                ),
-            };
-            if (vipPage.IsFailure)
-                return ResultResponse(vipPage);
-
-            IReadOnlyList<TwitchVip> pagedVips = vipPage.Value.Items;
-            string? vipNextCursor = vipPage.Value.NextCursor;
-            int vipTotal = await CountVipsAsync(broadcasterId, ct);
-
-            PeopleHere vips = await LoadTwitchPeopleAsync(
-                broadcasterId,
-                pagedVips.Select(v => v.UserId),
-                ct
-            );
-            List<CommunityUserDto> vipItems =
-            [
-                .. pagedVips.Select(v =>
-                    vips.Row(
-                        OnTwitch(v.UserId),
-                        vips.StandingOf(OnTwitch(v.UserId), moderators, "vip"),
-                        bans.HasAccount(AuthEnums.Platform.Twitch, v.UserId),
-                        platformLogin: v.UserLogin,
-                        platformName: v.UserName
-                    )
-                ),
-            ];
-
-            return Ok(
-                new PaginatedResponse<CommunityUserDto>
-                {
-                    Data = vipItems,
-                    HasMore = vipNextCursor is not null,
-                    NextPage = vipNextCursor is not null ? request.Page + 1 : null,
-                    NextCursor = vipNextCursor,
-                    Total = vipTotal,
-                }
-            );
-        }
-
-        List<(string Platform, string Id)> candidates;
-
-        if (string.Equals(role, "moderator", StringComparison.OrdinalIgnoreCase))
-        {
-            candidates = await ModeratorAccountsAsync(broadcasterId, ct);
-        }
-        else if (string.Equals(role, "regular", StringComparison.OrdinalIgnoreCase))
-        {
-            // A regular has been around and keeps talking: enough messages, first seen long enough ago (the
-            // same 50 messages / 30 days the Regular trust tier asks for). Real ViewerProfile aggregates only.
-            DateTime firstSeenBefore = _timeProvider
-                .GetUtcNow()
-                .UtcDateTime.AddDays(-RegularMinDays);
-            candidates = await AccountsOfProfilesAsync(
-                _db.ViewerProfiles.Where(p =>
-                    p.BroadcasterId == broadcasterId
-                    && p.TotalMessages >= RegularMinMessages
-                    && p.FirstSeenAt != null
-                    && p.FirstSeenAt <= firstSeenBefore
-                ),
-                ct
-            );
-        }
-        else
-        {
-            // No role filter (all users): chatters + mods
-            var chatted = await _db
-                .ChatMessages.WrittenByPeople()
-                .Where(m => m.BroadcasterId == broadcasterId)
-                .Select(m => new { m.Provider, m.UserId })
-                .Distinct()
-                .ToListAsync(ct);
-
-            // A viewer seen only by presence (in chat, never spoke) holds a stamped ViewerProfile.LastSeenAt.
-            List<(string Platform, string Id)> present = await AccountsOfProfilesAsync(
-                _db.ViewerProfiles.Where(p =>
-                    p.BroadcasterId == broadcasterId && p.LastSeenAt != null
-                ),
-                ct
-            );
-
-            candidates =
-            [
-                .. chatted
-                    .Select(row => (row.Provider, row.UserId))
-                    .Union(await ModeratorAccountsAsync(broadcasterId, ct))
-                    .Union(present),
-            ];
-        }
-
-        int totalCount = candidates.Count;
-        bool isRegularList = string.Equals(role, "regular", StringComparison.OrdinalIgnoreCase);
-        PeopleHere people = await LoadPeopleAsync(broadcasterId, candidates, ct);
-
-        // Default: the most recently seen first. sort=name: A to Z by display name. The never seen and the
-        // nameless come last in both directions, and both sorts end in a stable id order.
-        bool descending = PaginationParams.IsDescending(request.Order, natural: !sortByName);
-        string? NameOf((string Platform, string Id) account)
-        {
-            User? user = people.UserOf(account);
-            return string.IsNullOrEmpty(user?.DisplayName) ? user?.Username : user.DisplayName;
-        }
-
-        IOrderedEnumerable<(string Platform, string Id)> known = candidates.OrderBy(account =>
-            sortByName ? NameOf(account) is null : people.LastSeen(account) is null
+        PeopleHere people = await LoadPeopleAsync(
+            broadcasterId,
+            [.. listed.Value.Select(person => person.Account)],
+            ct
         );
-        IOrderedEnumerable<(string Platform, string Id)> ordered = (sortByName, descending) switch
+        DateTime newSince = _timeProvider.GetUtcNow().UtcDateTime.AddDays(-NewMaxDays);
+        List<Listed> onTab = tab switch
         {
-            (true, false) => known.ThenBy(NameOf, StringComparer.OrdinalIgnoreCase),
-            (true, true) => known.ThenByDescending(NameOf, StringComparer.OrdinalIgnoreCase),
-            (false, false) => known.ThenBy(people.LastSeen),
-            (false, true) => known.ThenByDescending(people.LastSeen),
+            NewTab =>
+            [
+                .. listed.Value.Where(person => people.FirstSeen(person.Account) >= newSince),
+            ],
+            _ => listed.Value,
         };
-        List<(string Platform, string Id)> page =
+
+        bool descending = PaginationParams.IsDescending(request.Order, natural: !sortByName);
+        List<Listed> page =
         [
-            .. ordered
-                .ThenBy(account => account.Id, StringComparer.Ordinal)
-                .ThenBy(account => account.Platform, StringComparer.Ordinal)
-                .Skip(skip)
+            .. InOrder(onTab, people, sortByName, descending)
+                .Skip((request.Page - 1) * request.Take)
                 .Take(request.Take + 1),
         ];
 
@@ -1027,21 +880,36 @@ public partial class CommunityController : BaseController
             )
             .ToDictionaryAsync(c => c.Key, c => c.Value ?? "viewer", ct);
 
-        string unmoderated = isRegularList ? "regular" : "viewer";
+        // Twitch says who is a VIP or a subscriber; a trust level set here does not change that.
+        bool twitchDecides = tab is VipTab or SubscriberTab;
+        string unmoderated = tab is VipTab or SubscriberTab or RegularTab ? tab : "viewer";
         List<CommunityUserDto> items =
         [
             .. page.Take(request.Take)
-                .Select(account =>
+                .Select(person =>
                 {
-                    string trustKey = PersonConfigKeys.Trust(account.Platform, account.Id);
-                    string standing = people.StandingOf(account, moderators, unmoderated);
-                    string trustLevel = trustConfigs.GetValueOrDefault(trustKey, standing);
+                    (string platform, string id) = person.Account;
+                    string standing = people.StandingOf(person.Account, moderators, unmoderated);
+                    string trustLevel = twitchDecides switch
+                    {
+                        true => standing,
+                        false => trustConfigs.GetValueOrDefault(
+                            PersonConfigKeys.Trust(platform, id),
+                            standing
+                        ),
+                    };
 
                     return people.Row(
-                        account,
+                        person.Account,
                         trustLevel,
-                        bans.HasAccount(account.Platform, account.Id)
-                    );
+                        bans.HasAccount(platform, id),
+                        platformLogin: person.Login ?? "",
+                        platformName: person.Name ?? ""
+                    ) with
+                    {
+                        Gifted = person.Gifted,
+                        Gifter = person.Gifter,
+                    };
                 }),
         ];
 
@@ -1053,9 +921,152 @@ public partial class CommunityController : BaseController
                 Data = items,
                 NextPage = hasMore ? request.Page + 1 : null,
                 HasMore = hasMore,
-                Total = totalCount,
+                Total = onTab.Count,
             }
         );
+    }
+
+    /// <summary>One person of a People tab. A list of Twitch also brings the name and who gave the sub.</summary>
+    private sealed record Listed(
+        (string Platform, string Id) Account,
+        string? Login = null,
+        string? Name = null,
+        bool Gifted = false,
+        string? Gifter = null
+    );
+
+    /// <summary>
+    /// Everyone on a People tab, before the order and the page are applied. New holds everyone seen here: who is
+    /// new is known only once the first sighting of each person is loaded.
+    /// </summary>
+    private async Task<Result<List<Listed>>> ListedOnTabAsync(
+        Guid broadcasterId,
+        string tab,
+        CancellationToken ct
+    ) =>
+        tab switch
+        {
+            VipTab => ListedByTwitch(
+                await ReadVipsAsync(broadcasterId, ct),
+                vip => new(OnTwitch(vip.UserId), vip.UserLogin, vip.UserName)
+            ),
+            SubscriberTab => ListedByTwitch(
+                await ReadSubscribersAsync(broadcasterId, ct),
+                sub =>
+                    new(
+                        OnTwitch(sub.UserId),
+                        sub.UserLogin,
+                        sub.UserName,
+                        sub.IsGift,
+                        sub.IsGift ? sub.GifterName : null
+                    )
+            ),
+            ModeratorTab => ListedHere(await ModeratorAccountsAsync(broadcasterId, ct)),
+            RegularTab => ListedHere(await RegularAccountsAsync(broadcasterId, ct)),
+            _ => ListedHere(await SeenAccountsAsync(broadcasterId, ct)),
+        };
+
+    private static Result<List<Listed>> ListedHere(
+        IEnumerable<(string Platform, string Id)> accounts
+    ) => Result.Success<List<Listed>>([.. accounts.Select(account => new Listed(account))]);
+
+    /// <summary>A list Twitch changes while it is read can name one person on two pages; they are listed once.</summary>
+    private static Result<List<Listed>> ListedByTwitch<TItem>(
+        Result<List<TItem>> read,
+        Func<TItem, Listed> toListed
+    ) =>
+        read.IsSuccess switch
+        {
+            true => Result.Success<List<Listed>>([
+                .. read.Value.Select(toListed).DistinctBy(person => person.Account),
+            ]),
+            false => read.WithValue<List<Listed>>([]),
+        };
+
+    /// <summary>
+    /// A regular has been around and keeps talking: enough messages, first seen long enough ago (the same
+    /// 50 messages / 30 days the Regular trust tier asks for). Real ViewerProfile aggregates only.
+    /// </summary>
+    private Task<List<(string Platform, string Id)>> RegularAccountsAsync(
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        DateTime firstSeenBefore = _timeProvider.GetUtcNow().UtcDateTime.AddDays(-RegularMinDays);
+        return AccountsOfProfilesAsync(
+            _db.ViewerProfiles.Where(p =>
+                p.BroadcasterId == broadcasterId
+                && p.TotalMessages >= RegularMinMessages
+                && p.FirstSeenAt != null
+                && p.FirstSeenAt <= firstSeenBefore
+            ),
+            ct
+        );
+    }
+
+    /// <summary>Everyone who chatted here, moderates here, or was present without a word.</summary>
+    private async Task<List<(string Platform, string Id)>> SeenAccountsAsync(
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        var chatted = await _db
+            .ChatMessages.WrittenByPeople()
+            .Where(m => m.BroadcasterId == broadcasterId)
+            .Select(m => new { m.Provider, m.UserId })
+            .Distinct()
+            .ToListAsync(ct);
+
+        // A viewer seen only by presence (in chat, never spoke) holds a stamped ViewerProfile.LastSeenAt.
+        List<(string Platform, string Id)> present = await AccountsOfProfilesAsync(
+            _db.ViewerProfiles.Where(p => p.BroadcasterId == broadcasterId && p.LastSeenAt != null),
+            ct
+        );
+
+        return
+        [
+            .. chatted
+                .Select(row => (row.Provider, row.UserId))
+                .Union(await ModeratorAccountsAsync(broadcasterId, ct))
+                .Union(present),
+        ];
+    }
+
+    /// <summary>
+    /// The people of a tab by name or by last sighting. The never seen and the nameless come last in both
+    /// directions, and both sorts end in a stable id order.
+    /// </summary>
+    private static IOrderedEnumerable<Listed> InOrder(
+        List<Listed> listed,
+        PeopleHere people,
+        bool sortByName,
+        bool descending
+    )
+    {
+        string? NameOf(Listed person)
+        {
+            if (people.UserOf(person.Account) is not { } user)
+                return person.Name;
+
+            return string.IsNullOrEmpty(user.DisplayName) ? user.Username : user.DisplayName;
+        }
+
+        DateTime? LastSeen(Listed person) => people.LastSeen(person.Account);
+
+        IOrderedEnumerable<Listed> known = listed.OrderBy(person =>
+            sortByName ? NameOf(person) is null : LastSeen(person) is null
+        );
+        IOrderedEnumerable<Listed> ordered = (sortByName, descending) switch
+        {
+            (true, false) => known.ThenBy(NameOf, StringComparer.OrdinalIgnoreCase),
+            (true, true) => known.ThenByDescending(NameOf, StringComparer.OrdinalIgnoreCase),
+            (false, false) => known.ThenBy(LastSeen),
+            (false, true) => known.ThenByDescending(LastSeen),
+        };
+
+        return ordered
+            .ThenBy(person => person.Account.Id, StringComparer.Ordinal)
+            .ThenBy(person => person.Account.Platform, StringComparer.Ordinal);
     }
 
     // ── Community stats ──────────────────────────────────────────────────────
@@ -1101,61 +1112,41 @@ public partial class CommunityController : BaseController
         );
     }
 
+    private Task<Result<List<TwitchVip>>> ReadVipsAsync(Guid broadcasterId, CancellationToken ct) =>
+        TwitchPageReading.ReadAllAsync(
+            (page, token) => _moderators.GetVipsAsync(broadcasterId, page, token),
+            ct
+        );
+
     /// <summary>
-    /// The Twitch cursor that starts the requested VIP page. The request cursor wins; with none, page 1
-    /// starts at the beginning and page N walks N-1 pages. A walk that runs out of pages, or fails, means
-    /// the page is past the end.
+    /// Every subscriber of the channel. A big channel has many Twitch pages, so the list is kept for a short
+    /// time: scrolling, sorting and a burst of live updates then cost one read. A failed read is never kept.
     /// </summary>
-    private async Task<(string? After, bool PastTheEnd)> ResolveVipCursorAsync(
+    private async Task<Result<List<TwitchBroadcasterSubscription>>> ReadSubscribersAsync(
         Guid broadcasterId,
-        PageRequestDto request,
-        string? cursor,
         CancellationToken ct
     )
     {
-        if (cursor is not null || request.Page <= 1)
-            return (cursor, false);
+        string key = $"community:subscribers:{broadcasterId}";
+        if (await _cache.GetAsync<List<TwitchBroadcasterSubscription>>(key, ct) is { } kept)
+            return Result.Success(kept);
 
-        string? after = null;
-        for (int skipped = 1; skipped < request.Page; skipped++)
-        {
-            Result<TwitchPage<TwitchVip>> page = await _moderators.GetVipsAsync(
-                broadcasterId,
-                new(After: after, PageSize: request.Take),
-                ct
-            );
-            if (page.IsFailure || page.Value.NextCursor is null)
-                return (null, true);
+        Result<List<TwitchBroadcasterSubscription>> read = await TwitchPageReading.ReadAllAsync(
+            (page, token) =>
+                _subscriptions.GetBroadcasterSubscriptionsAsync(broadcasterId, null, page, token),
+            ct
+        );
+        if (read.IsSuccess)
+            await _cache.SetAsync(key, read.Value, SubscribersKeptFor, ct);
 
-            after = page.Value.NextCursor;
-        }
-
-        return (after, false);
+        return read;
     }
 
-    /// <summary>
-    /// Twitch Get VIPs reports no total, so the count walks every page (max 100 per page) until the cursor
-    /// runs out. A failed page yields 0 — never a partial count.
-    /// </summary>
+    /// <summary>Twitch Get VIPs reports no total, so every page is counted. A failed read yields 0.</summary>
     private async Task<int> CountVipsAsync(Guid broadcasterId, CancellationToken ct)
     {
-        int count = 0;
-        string? cursor = null;
-        do
-        {
-            Result<TwitchPage<TwitchVip>> page = await _moderators.GetVipsAsync(
-                broadcasterId,
-                new(After: cursor, PageSize: 100),
-                ct
-            );
-            if (page.IsFailure)
-                return 0;
-
-            count += page.Value.Items.Count;
-            cursor = page.Value.NextCursor;
-        } while (cursor is not null);
-
-        return count;
+        Result<List<TwitchVip>> vips = await ReadVipsAsync(broadcasterId, ct);
+        return vips.IsSuccess ? vips.Value.Count : 0;
     }
 
     // ── Banned users list ────────────────────────────────────────────────────

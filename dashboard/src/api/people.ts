@@ -42,7 +42,7 @@ export type CommunityPage = {
   rows: CommunityRow[];
   hasMore: boolean;
   nextPage: number | null;
-  // Subscribers page by a cursor Twitch hands back; every other tab pages by number.
+  // Only a list Twitch still pages itself (followers) hands back a cursor; every tab pages by number.
   nextCursor: string | null;
   total: number | null;
 };
@@ -167,7 +167,7 @@ export function communityListOptions(
   };
 }
 
-// One tab of the People list: role is "all", "moderator", "vip", "subscriber" or "regular". Pages are appended while the bot says there are more.
+// One tab of the People list: role is "all", "moderator", "vip", "subscriber", "regular" or "new". Pages are appended while the bot says there are more.
 export function useCommunityList(
   channelId: MaybeRefOrGetter<string | null>,
   role: MaybeRefOrGetter<string>,

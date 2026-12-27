@@ -21,7 +21,7 @@
         "vip": "People who hold the VIP badge on Twitch.",
         "subscriber": "People who subscribe to your channel on Twitch.",
         "regular": "People who come back stream after stream.",
-        "new": "People first seen in the last 90 days, from the pages loaded so far.",
+        "new": "People first seen in the last 90 days.",
         "youtube": "People who pay for a membership of your YouTube channel."
       },
       "lookup": {

@@ -21,7 +21,7 @@
         "vip": "Mensen met de VIP-badge op Twitch.",
         "subscriber": "Mensen die op Twitch op je kanaal geabonneerd zijn.",
         "regular": "Mensen die stream na stream terugkomen.",
-        "new": "Mensen die in de laatste 90 dagen voor het eerst zijn gezien, uit de pagina's die al geladen zijn.",
+        "new": "Mensen die in de laatste 90 dagen voor het eerst zijn gezien.",
         "youtube": "Mensen die betalen voor een lidmaatschap van je YouTube-kanaal."
       },
       "lookup": {
