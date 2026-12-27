@@ -185,6 +185,9 @@ internal static class BundleConventions
     [
         ("run_code", "executes custom code"),
         ("ban", "can ban users"),
+        ("unban", "can lift bans"),
+        ("set_moderator", "can give and take the moderator role"),
+        ("set_vip", "can give and take the VIP role"),
         ("timeout", "can time out users"),
         ("delete_message", "can delete chat messages"),
         ("grant_currency", "moves channel currency"),
