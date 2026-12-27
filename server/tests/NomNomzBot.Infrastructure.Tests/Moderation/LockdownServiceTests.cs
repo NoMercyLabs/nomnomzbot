@@ -65,6 +65,7 @@ public partial class LockdownServiceTests : IDisposable
     );
     private readonly ITwitchChatApi _chat = Substitute.For<ITwitchChatApi>();
     private readonly ITwitchModerationApi _moderation = Substitute.For<ITwitchModerationApi>();
+    private readonly ILockdownStreamNotifier _stream = Substitute.For<ILockdownStreamNotifier>();
 
     private SpamDefenseSettings _policy = new();
     private TwitchChatSettings _room = NewRoom();
@@ -184,7 +185,7 @@ public partial class LockdownServiceTests : IDisposable
     {
         using AppDbContext db = NewDbContext();
         ISpamDefenseService spam = Substitute.For<ISpamDefenseService>();
-        spam.GetSettingsAsync(Channel, Arg.Any<CancellationToken>())
+        spam.GetSettingsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult(_policy));
         LockdownService service = new(
             db,
@@ -193,7 +194,8 @@ public partial class LockdownServiceTests : IDisposable
             _time,
             _bus,
             _cache,
-            NullLogger<LockdownService>.Instance
+            NullLogger<LockdownService>.Instance,
+            _stream
         );
         return await action(service);
     }
