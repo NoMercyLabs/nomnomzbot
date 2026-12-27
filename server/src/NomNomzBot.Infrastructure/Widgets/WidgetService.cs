@@ -520,15 +520,29 @@ public class WidgetService : IWidgetService
         }
         if (request.Description is not null)
             widget.Description = request.Description;
+        bool wasEnabled = widget.IsEnabled;
         if (request.IsEnabled.HasValue)
             widget.IsEnabled = request.IsEnabled.Value;
         if (request.EventSubscriptions is not null)
             widget.EventSubscriptions = request.EventSubscriptions;
         if (request.Settings is not null)
+        {
             widget.Settings = ToSettingsStore(request.Settings);
+            await SubscribeChosenSourceAsync(widget, cancellationToken);
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
         await PublishConfigChangedAsync(broadcasterGuid, widget.Id, "updated", cancellationToken);
+        // An open overlay has to leave or come back without anyone touching the browser source.
+        if (widget.IsEnabled != wasEnabled)
+            await _eventBus.PublishAsync(
+                new WidgetEnabledChangedEvent
+                {
+                    BroadcasterId = broadcasterGuid,
+                    WidgetId = widget.Id,
+                },
+                cancellationToken
+            );
         // An open overlay read its settings once, at page load; without this push it keeps acting on the
         // old ones until someone reloads the browser source (live 2026-10-01).
         if (request.Settings is not null)
@@ -2093,8 +2107,57 @@ public class WidgetService : IWidgetService
         };
     }
 
+    // A closed overlay cannot report which custom data source it reads, so the saved choice subscribes it.
+    private async Task SubscribeChosenSourceAsync(Widget widget, CancellationToken ct)
+    {
+        if (
+            !widget.Settings.TryGetValue("source", out object? chosen)
+            || chosen is not string { Length: > 0 } source
+        )
+            return;
+
+        (int Revision, string? NaturalKey)? gallery = await GetGalleryLinkAsync(
+            widget.GalleryItemId,
+            ct
+        );
+        string eventType = $"custom.{source}";
+        if (gallery?.NaturalKey != "custom_data" || widget.Wants(eventType))
+            return;
+
+        widget.EventSubscriptions = [.. widget.EventSubscriptions, eventType];
+    }
+
     private string BuildOverlayUrl(Guid widgetId, string overlayToken) =>
         $"{_overlayBaseUrl}/overlay?widgetId={widgetId}&token={Uri.EscapeDataString(overlayToken)}";
+
+    public async Task<bool> IsSwitchedOffAsync(
+        string overlayToken,
+        string widgetId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        OverlayTokenScope? scope = await ResolveOverlayTokenScopeAsync(
+            overlayToken,
+            cancellationToken
+        );
+        if (
+            scope is null
+            || !Guid.TryParse(widgetId, out Guid widgetGuid)
+            || (scope.WidgetId is { } only && only != widgetGuid)
+        )
+            return false;
+
+        return await _db
+            .Widgets.IgnoreQueryFilters()
+            .AnyAsync(
+                widget =>
+                    widget.Id == widgetGuid
+                    && widget.BroadcasterId == scope.BroadcasterId
+                    && widget.DeletedAt == null
+                    && !widget.IsEnabled,
+                cancellationToken
+            );
+    }
 
     /// <summary>
     /// The one lookup every token-gated overlay read (<see cref="GetOverlayManifestAsync"/>,

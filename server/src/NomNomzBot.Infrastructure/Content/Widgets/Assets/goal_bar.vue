@@ -142,6 +142,10 @@ const TITLES = {
 const target = ref(settings.target);
 const value = ref(settings.start);
 
+const TEST_SHOW_MS = 8000;
+let beforeTest: { value: number; target: number } | undefined;
+let testTimer: number | undefined;
+
 const title = computed(() => settings.labels.title || TITLES[settings.metric]);
 
 const percent = computed(() => {
@@ -161,15 +165,36 @@ const barColors = computed(() => ({
   '--text': settings.colors.text || 'var(--nnz-text)',
 }));
 
+/** Puts the real goal back after a test. */
+function endTest(): void {
+  window.clearTimeout(testTimer);
+
+  if (!beforeTest) return;
+
+  value.value = beforeTest.value;
+  target.value = beforeTest.target;
+  beforeTest = undefined;
+}
+
 /** A test from the dashboard never moves the real goal. */
 function add(metric: typeof settings.metric, amount: number, meta?: NnzEventMeta): void {
   if (!meta?.test && settings.metric === metric) {
+    endTest();
     value.value += amount;
   }
 }
 
-function onGoal(goal: NnzWidgetEventMap['goal']): void {
+/** A test goal shows for a short time, then the real one comes back. A real goal ends it at once. */
+function onGoal(goal: NnzWidgetEventMap['goal'], _type: string, meta?: NnzEventMeta): void {
   if (goal.metric !== settings.metric) return;
+
+  if (meta?.test) {
+    beforeTest ??= { value: value.value, target: target.value };
+    window.clearTimeout(testTimer);
+    testTimer = window.setTimeout(endTest, TEST_SHOW_MS);
+  } else {
+    endTest();
+  }
 
   if (Number.isFinite(goal.value)) {
     value.value = goal.value;
@@ -213,6 +238,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  window.clearTimeout(testTimer);
   NomNomz.off('goal', onGoal);
   NomNomz.off('follow', onFollow);
   NomNomz.off('subscription', onSub);

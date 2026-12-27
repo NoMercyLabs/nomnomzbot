@@ -55,6 +55,13 @@ public sealed class WidgetSettingsChangedEvent : DomainEventBase
     public required IReadOnlyDictionary<string, object> Settings { get; init; }
 }
 
+/// <summary>A widget was switched on or off — its open overlay loads its page again.</summary>
+public sealed class WidgetEnabledChangedEvent : DomainEventBase
+{
+    /// <summary>The id of the widget.</summary>
+    public required Guid WidgetId { get; init; }
+}
+
 /// <summary>A gallery item's review status changed (platform plane; <c>BroadcasterId</c> is the global sentinel).</summary>
 public sealed class WidgetGalleryItemStatusChangedEvent : DomainEventBase
 {

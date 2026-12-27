@@ -40,7 +40,7 @@ const project = useQuery(computed(() => ({
   ...widgetProjectOptions(channelId.value ?? '', props.widget.id),
   enabled: channelId.value !== null,
 })));
-const samples = useWidgetSamples(channelId);
+const samples = useWidgetSamples(channelId, () => props.widget.id);
 
 // The widget's own saved samples (`events/<type>.json`) are no code: they win over the stock sample of their event.
 const opened = computed(() => splitSampleFiles(project.data.value?.files ?? {}));

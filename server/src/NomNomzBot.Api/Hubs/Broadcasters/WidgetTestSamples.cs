@@ -140,14 +140,24 @@ internal static class WidgetTestSamples
     public const string FallbackKey = "_default";
 
     /// <summary>Every sample by event type, plus the fallback under <see cref="FallbackKey"/>: the one table the
-    /// editor preview fires from, so it sends exactly what the Test button does.</summary>
-    public static Dictionary<string, object> Table(DateTimeOffset now)
+    /// editor preview fires from, so it sends exactly what the Test button does, also for
+    /// <paramref name="widgetKey"/>'s own samples.</summary>
+    public static Dictionary<string, object> Table(DateTimeOffset now, string? widgetKey = null)
     {
         Dictionary<string, object> table = Samples.ToDictionary(
             pair => pair.Key,
             pair => pair.Value(now)
         );
         table[FallbackKey] = Fallback();
+        if (
+            widgetKey is not null
+            && ByWidget.TryGetValue(widgetKey, out Dictionary<string, Func<object>>? own)
+        )
+        {
+            foreach (KeyValuePair<string, Func<object>> pair in own)
+                table[pair.Key] = pair.Value();
+        }
+
         return table;
     }
 

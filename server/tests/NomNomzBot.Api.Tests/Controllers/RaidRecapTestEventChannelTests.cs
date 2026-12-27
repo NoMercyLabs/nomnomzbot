@@ -113,6 +113,7 @@ public sealed class RaidRecapTestEventChannelTests
 
         IActionResult result = await controller.Samples(
             Broadcaster.ToString(),
+            widgetId: null,
             CancellationToken.None
         );
 

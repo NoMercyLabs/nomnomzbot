@@ -217,7 +217,8 @@ describe('the canvas frame of a widget', () => {
       manifest: { entry: 'src/App.vue', dependencies: {} },
     });
 
-    expect(queryClient.getQueryData(widgetSamplesKey('c1'))).toEqual({ follow: { userName: 'sample' } });
+    expect(queryClient.getQueryData(widgetSamplesKey('c1', 'w1')))
+      .toEqual({ follow: { userName: 'sample' } });
     expect(held.projectReads).toBe(1);
     expect(held.sampleReads).toBe(1);
   });

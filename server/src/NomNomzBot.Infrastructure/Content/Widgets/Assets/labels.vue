@@ -141,6 +141,7 @@ const display = computed(() => {
 /** Sets the value when the streamer picked this label. */
 function show(label: typeof settings.label, text: string): void {
   if (settings.label === label && text) {
+    stopTest();
     value.value = text;
   }
 }
@@ -148,6 +149,14 @@ function show(label: typeof settings.label, text: string): void {
 function endTest(): void {
   value.value = valueBeforeTest;
   testTimer = undefined;
+}
+
+/** A real value wins over a test that still shows. */
+function stopTest(): void {
+  if (testTimer === undefined) return;
+
+  window.clearTimeout(testTimer);
+  endTest();
 }
 
 /** A test from the dashboard shows its name for a short time, then the real value comes back. */
@@ -218,8 +227,20 @@ function onCheer(cheer: NnzWidgetEventMap['cheer'], _type: string, meta?: NnzEve
 }
 
 /** The real total, which also comes after a reload. The count goes on from there. */
-function onTotal(total: NnzWidgetEventMap['count'] | NnzWidgetEventMap['goal']): void {
+function onTotal(
+  total: NnzWidgetEventMap['count'] | NnzWidgetEventMap['goal'],
+  _type: string,
+  meta?: NnzEventMeta,
+): void {
   if (COUNT_LABELS[total.metric] !== settings.label || !Number.isFinite(total.value)) return;
+
+  if (meta?.test) {
+    showTest(settings.label, String(total.value));
+
+    return;
+  }
+
+  stopTest();
 
   if (total.metric === 'followers' || total.metric === 'subs') {
     counts[total.metric] = total.value;
@@ -229,9 +250,9 @@ function onTotal(total: NnzWidgetEventMap['count'] | NnzWidgetEventMap['goal']):
 }
 
 /** A goal never counts members or YouTube subscribers; only a count event does. */
-function onGoal(goal: NnzWidgetEventMap['goal']): void {
+function onGoal(goal: NnzWidgetEventMap['goal'], type: string, meta?: NnzEventMeta): void {
   if (goal.metric !== 'members' && goal.metric !== 'youtube_subs') {
-    onTotal(goal);
+    onTotal(goal, type, meta);
   }
 }
 

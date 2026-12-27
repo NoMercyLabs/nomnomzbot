@@ -203,6 +203,16 @@ public interface IWidgetService
     );
 
     /// <summary>
+    /// True when the token's channel has this widget and the streamer switched it off. The manifest leaves such a
+    /// widget out, so the overlay page asks this to stay empty instead of showing a fault.
+    /// </summary>
+    Task<bool> IsSwitchedOffAsync(
+        string overlayToken,
+        string widgetId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Serve one widget's active compiled bundle by overlay token — the content the host page injects. Fails unless
     /// the widget is enabled, owned by the token's channel, and its active version built successfully.
     /// </summary>

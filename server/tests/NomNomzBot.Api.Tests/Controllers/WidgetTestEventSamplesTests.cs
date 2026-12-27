@@ -44,6 +44,7 @@ public sealed class WidgetTestEventSamplesTests
         );
         IActionResult result = await controller.Samples(
             Guid.CreateVersion7().ToString(),
+            widgetId: null,
             CancellationToken.None
         );
         return ((StatusResponseDto<Dictionary<string, object>>)((ObjectResult)result).Value!).Data!;

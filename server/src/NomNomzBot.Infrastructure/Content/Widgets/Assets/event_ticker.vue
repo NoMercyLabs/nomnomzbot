@@ -208,6 +208,10 @@ const CHIPS: Readonly<Record<string, ((user: string, event: Payload) => Chip) | 
     icon: '♥',
     text: `${user} donated ${money(event)} to charity`,
   }),
+  voice_trigger: (_user, event) => ({
+    icon: '♪',
+    text: `${event.word} (${event.count})`,
+  }),
 };
 
 const EVENT_TYPES = Object.keys(CHIPS);

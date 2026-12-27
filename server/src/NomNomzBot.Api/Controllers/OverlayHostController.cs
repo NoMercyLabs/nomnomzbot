@@ -77,12 +77,17 @@ public sealed class OverlayHostController : ControllerBase
             string.Equals(w.WidgetId.ToString(), widgetId, StringComparison.OrdinalIgnoreCase)
         );
         if (entry is null)
-            return Content(
-                Placeholder(
-                    "That widget is not live on this channel (unknown, disabled, or not built)."
+        {
+            bool switchedOff = await _widgetService.IsSwitchedOffAsync(token, widgetId, ct);
+            string page = switchedOff switch
+            {
+                true => SwitchedOffPage,
+                false => Placeholder(
+                    "That widget is not live on this channel (unknown or not built)."
                 ),
-                "text/html; charset=utf-8"
-            );
+            };
+            return Content(page, "text/html; charset=utf-8");
+        }
 
         // YouTube refuses an embed whose request carries no Referer (Error 153), and the site-wide policy sends
         // none. Cross-origin requests from a player page get the origin only, never the token in its address.
@@ -259,6 +264,16 @@ public sealed class OverlayHostController : ControllerBase
 
     /// <summary>Loads the page again by itself: the address of a restored channel works again, and nobody reloads OBS.</summary>
     private const string LookAgain = "<meta http-equiv=\"refresh\" content=\"30\">";
+
+    // A switched-off widget shows nothing on stream, and looks again soon so switching it on brings it back.
+    private const string SwitchedOffPage = """
+        <!DOCTYPE html>
+        <html lang="en">
+        <head><meta charset="utf-8"><meta http-equiv="refresh" content="5"><title>NomNomzBot Overlay</title>
+        <style>html,body{margin:0;background:transparent;overflow:hidden}</style></head>
+        <body></body>
+        </html>
+        """;
 
     /// <summary>A transparent fallback page for the error cases (still an OBS-safe transparent surface).</summary>
     private static string Placeholder(string message, string head = "") =>
