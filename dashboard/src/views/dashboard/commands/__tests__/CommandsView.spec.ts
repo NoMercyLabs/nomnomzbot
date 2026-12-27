@@ -552,7 +552,20 @@ describe('CommandsView list', () => {
     ).toBe('Repeats !shoutout');
 
     expect(document.body.querySelector('[data-system-duplicates]')?.textContent?.trim()).toBe(
-      '2 of 3 channel commands repeat a system command. The system command answers instead.',
+      '2 of 3 channel commands repeat a system command. Your copy answers until you remove it, '
+        + 'except where the system command is always on.',
+    );
+  });
+
+  it('says in the confirm that the channel copy answers until it is removed', async () => {
+    rows = [command('hello'), command('so', { aliases: ['shoutout'] })];
+    await open();
+
+    buttonByText('Move copies to system')!.click();
+    await settle();
+
+    expect(document.body.textContent).toContain(
+      'Your copy answers until then, unless the system command is always on.',
     );
   });
 
