@@ -20,15 +20,25 @@ public interface IMediaPlayerStateStore
     MediaPlayerStateDto Get(Guid broadcasterId);
 
     void Set(Guid broadcasterId, MediaPlayerStateDto state);
+
+    /// <summary>Whether a lockdown paused the player, so it goes on by itself after the lockdown.</summary>
+    bool IsHeld(Guid broadcasterId);
+
+    void SetHeld(Guid broadcasterId, bool held);
 }
 
 public sealed class MediaPlayerStateStore : IMediaPlayerStateStore
 {
     private readonly ConcurrentDictionary<Guid, MediaPlayerStateDto> _states = new();
+    private readonly ConcurrentDictionary<Guid, bool> _held = new();
 
     public MediaPlayerStateDto Get(Guid broadcasterId) =>
         _states.GetValueOrDefault(broadcasterId, MediaPlayerStateDto.Idle);
 
     public void Set(Guid broadcasterId, MediaPlayerStateDto state) =>
         _states[broadcasterId] = state;
+
+    public bool IsHeld(Guid broadcasterId) => _held.GetValueOrDefault(broadcasterId);
+
+    public void SetHeld(Guid broadcasterId, bool held) => _held[broadcasterId] = held;
 }

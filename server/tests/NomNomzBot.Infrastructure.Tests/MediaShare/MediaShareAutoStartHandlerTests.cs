@@ -96,7 +96,7 @@ public sealed class MediaShareAutoStartHandlerTests
         IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
         presence.IsWidgetAttached(Channel, WidgetId).Returns(attached);
 
-        return new(new(queue, playback, widgets, presence), db, bus);
+        return new(new(queue, playback, widgets, presence, clock), db, bus);
     }
 
     private static WidgetDetail Widget(bool enabled) =>

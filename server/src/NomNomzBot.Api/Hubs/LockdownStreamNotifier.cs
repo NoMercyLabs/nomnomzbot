@@ -11,9 +11,11 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.MediaShare.Services;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Infrastructure.MediaShare.Playback;
 using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Api.Hubs;
@@ -45,6 +47,9 @@ internal sealed class LockdownStreamNotifier(
             new(overlayChannelId, SourceMessageId: null, AuthorUserId: null, ClearReason),
             ct
         );
+        await scope
+            .ServiceProvider.GetRequiredService<IMediaSharePlaybackService>()
+            .HoldForLockdownAsync(overlayChannelId, ct);
     }
 
     public async Task RefreshAsync(Guid broadcasterId, CancellationToken ct = default)
@@ -77,6 +82,13 @@ internal sealed class LockdownStreamNotifier(
             .ToListAsync(ct);
         foreach (Guid widgetId in widgetIds)
             await notifier.ReloadWidgetAsync(overlayChannelId.ToString(), widgetId.ToString(), ct);
+
+        await scope
+            .ServiceProvider.GetRequiredService<IMediaSharePlaybackService>()
+            .ResumeAfterLockdownAsync(overlayChannelId, ct);
+        await scope
+            .ServiceProvider.GetRequiredService<MediaShareAutoStartHandler>()
+            .StartNextAsync(overlayChannelId, ct);
     }
 
     // A linked chat has no overlays of its own: they are on the config owner's channel (D1).

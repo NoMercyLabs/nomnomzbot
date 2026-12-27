@@ -13,9 +13,11 @@ using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.MediaShare.Entities;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Widgets.Entities;
 
 namespace NomNomzBot.Api.Hubs;
@@ -26,7 +28,8 @@ namespace NomNomzBot.Api.Hubs;
 /// </summary>
 public sealed class MediaShareSeedProvider(
     IMediaShareService queue,
-    IMediaSharePlaybackService playback
+    IMediaSharePlaybackService playback,
+    ILockdownService? lockdown = null
 ) : IWidgetSeedProvider
 {
     private const string CommandEvent = "media_share_command";
@@ -56,6 +59,24 @@ public sealed class MediaShareSeedProvider(
             return [];
 
         MediaPlayerStateDto state = playback.GetState(broadcasterId);
+        if (
+            lockdown is not null
+            && await lockdown.IsOutputSilencedAsync(
+                broadcasterId,
+                LockdownOutput.Widgets,
+                cancellationToken
+            )
+        )
+        {
+            // The new page holds nothing. Idle makes the end of the lockdown load the item again.
+            await playback.ReportStateAsync(
+                broadcasterId,
+                new(null, MediaPlayerStates.Idle, 0, 0, state.Volume),
+                cancellationToken
+            );
+            return [];
+        }
+
         if (IsInterruptedClip(item, state))
         {
             // A clip iframe cannot seek, so reloading it replays it from the start forever (every OBS scene

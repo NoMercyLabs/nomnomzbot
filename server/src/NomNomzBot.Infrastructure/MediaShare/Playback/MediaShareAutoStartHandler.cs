@@ -12,10 +12,12 @@
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.MediaShare.Entities;
 using NomNomzBot.Domain.MediaShare.Events;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.MediaShare.Playback;
@@ -29,7 +31,9 @@ public sealed class MediaShareAutoStartHandler(
     IMediaShareService queue,
     IMediaSharePlaybackService playback,
     IWidgetService widgets,
-    IOverlayPresenceRegistry presence
+    IOverlayPresenceRegistry presence,
+    TimeProvider clock,
+    ILockdownService? lockdown = null
 ) : IEventHandler<MediaSharePlaybackChangedEvent>
 {
     private const string MediaShareSurfaceKey = "media_share";
@@ -42,14 +46,32 @@ public sealed class MediaShareAutoStartHandler(
         if (@event.Status != MediaShareStatus.Approved || @event.BroadcasterId == Guid.Empty)
             return;
 
-        if (await IsPlayingAsync(@event.BroadcasterId, ct))
+        await StartNextAsync(@event.BroadcasterId, ct);
+    }
+
+    /// <summary>Starts the first waiting item, unless one plays, no page listens or a lockdown is on.</summary>
+    public async Task StartNextAsync(Guid broadcasterId, CancellationToken ct = default)
+    {
+        if (await IsPlayingAsync(broadcasterId, ct))
             return;
 
-        if (!await IsOverlayAttachedAsync(@event.BroadcasterId, ct))
+        // Asked without the person behind it: an approval during a lockdown must not start the item.
+        if (
+            lockdown is not null
+            && await lockdown.WasOutputSilencedAsync(
+                broadcasterId,
+                LockdownOutput.Widgets,
+                clock.GetUtcNow(),
+                ct
+            )
+        )
+            return;
+
+        if (!await IsOverlayAttachedAsync(broadcasterId, ct))
             return;
 
         await playback.SendCommandAsync(
-            @event.BroadcasterId,
+            broadcasterId,
             new(MediaPlaybackCommands.Play, null, null, null),
             ct
         );

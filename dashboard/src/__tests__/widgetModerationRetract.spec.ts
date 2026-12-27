@@ -236,4 +236,18 @@ describe('the alerts widget drops the cards of a retracted viewer', () => {
 
     expect(wrapper.find('.nnz-title').text()).toContain('GoodViewer');
   });
+
+  it('drops the card on screen and every waiting card when a lockdown starts', async () => {
+    const wrapper = mount(Alerts);
+
+    wrappers.push(wrapper);
+    follow('one', 'FirstViewer');
+    follow('two', 'SecondViewer');
+    await settle();
+
+    handlers.retract!({ reason: 'lockdown' }, 'retract');
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(wrapper.find('.nnz-title').exists()).toBe(false);
+  });
 });

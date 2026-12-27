@@ -497,6 +497,8 @@ public static class DependencyInjection
             MediaShare.Playback.IMediaPlayerStateStore,
             MediaShare.Playback.MediaPlayerStateStore
         >();
+        // Also by its own type: the end of a lockdown starts the waiting item through it.
+        services.AddScoped<MediaShare.Playback.MediaShareAutoStartHandler>();
         // The Data API quota belongs to the one app key, so its cooldown outlives the scoped provider.
         services.AddSingleton<IYouTubeQuotaCooldown, YouTubeQuotaCooldown>();
         // The deployment's daily quota counter: moderation spends its share, polling keeps the rest.
