@@ -73,8 +73,11 @@ public sealed class PlaySoundHandleRoutingTests
         );
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
-        PlaySoundPayload sent = (PlaySoundPayload)
-            widgets.ReceivedCalls().Single().GetArguments()[1]!;
+        PlaySoundPayload sent = widgets
+            .ReceivedCalls()
+            .SelectMany(call => call.GetArguments())
+            .OfType<PlaySoundPayload>()
+            .Single();
         sent.Handle.Should().Be("x");
         sent.PlaybackUrl.Should().Be("/clip.mp3");
         sent.Volume.Should().Be(80);
@@ -122,8 +125,11 @@ public sealed class PlaySoundHandleRoutingTests
         );
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
-        PlaySoundPayload sent = (PlaySoundPayload)
-            widgets.ReceivedCalls().Single().GetArguments()[1]!;
+        PlaySoundPayload sent = widgets
+            .ReceivedCalls()
+            .SelectMany(call => call.GetArguments())
+            .OfType<PlaySoundPayload>()
+            .Single();
         sent.Synced.Should().BeTrue();
         sent.PlaybackUrl.Should().Be("/crash.mp3");
     }

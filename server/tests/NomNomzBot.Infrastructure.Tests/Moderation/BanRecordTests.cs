@@ -206,9 +206,7 @@ public sealed class BanRecordTests : IDisposable
     public async Task A_kick_unban_is_stored_as_a_kick_unban()
     {
         AddChannel(Kick);
-        _platforms
-            .UnbanAsync(default, default!, default!, default)
-            .ReturnsForAnyArgs(Result.Success());
+        _platforms.UnbanAsync(default, default!, default!).ReturnsForAnyArgs(Result.Success());
 
         await Service().UnbanAsync(Channel.ToString(), Operator, Viewer);
 

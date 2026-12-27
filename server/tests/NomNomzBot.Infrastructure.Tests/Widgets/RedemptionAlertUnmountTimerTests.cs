@@ -40,6 +40,7 @@ public sealed class RedemptionAlertUnmountTimerTests
             function requestAnimationFrame(fn) { fn(); }
             var NomNomz = { off: function () {} };
             function onRedeemed() {}
+            function onRetract() {}
             var settings = { durationMs: 1000 };
             var SHORTEST_SHOW_MS = 1000;
             var FADE_MS = 400;

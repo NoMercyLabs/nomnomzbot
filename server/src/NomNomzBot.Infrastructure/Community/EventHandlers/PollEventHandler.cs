@@ -80,13 +80,15 @@ public sealed class PollEndedHandler
         string winnerPercentage = string.Empty;
         if (winner is not null)
             winnerPercentage = $" ({PollText.Percent(winner.Votes, total)})";
+        // The lines say "Nobody voted" for an empty winner; a tie names nobody.
+        string noWinner = total == 0 ? string.Empty : ChatPollLeaders.NoWinner;
 
         return new(StringComparer.OrdinalIgnoreCase)
         {
             ["poll.id"] = e.PollId,
             ["poll.title"] = e.Title,
             ["poll.status"] = e.Status,
-            ["poll.winner"] = winner?.Title ?? ChatPollLeaders.NoWinner,
+            ["poll.winner"] = winner?.Title ?? noWinner,
             ["poll.winner.votes"] = winner?.Votes.ToString() ?? "0",
             ["poll.winner.percentage"] = winnerPercentage,
             ["poll.results"] = string.Join(

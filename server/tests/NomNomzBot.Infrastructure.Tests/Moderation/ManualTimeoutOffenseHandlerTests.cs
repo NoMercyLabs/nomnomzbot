@@ -67,7 +67,7 @@ public sealed class ManualTimeoutOffenseHandlerTests
 
         await _escalation
             .DidNotReceiveWithAnyArgs()
-            .RecordManualOffenseAsync(default, default!, default!, default!, default);
+            .RecordManualOffenseAsync(default, default!, default!, default!);
     }
 
     [Theory]
@@ -81,7 +81,7 @@ public sealed class ManualTimeoutOffenseHandlerTests
 
         await _escalation
             .DidNotReceiveWithAnyArgs()
-            .RecordManualOffenseAsync(default, default!, default!, default!, default);
+            .RecordManualOffenseAsync(default, default!, default!, default!);
     }
 
     private static UserTimedOutEvent TimedOut(

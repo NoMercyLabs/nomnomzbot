@@ -1066,7 +1066,7 @@ public sealed class RewardServiceImportTests
 
         Result<PagedList<RewardDetail>> result = await sut.ListAsync(
             Channel.ToString(),
-            new PaginationParams(1, 25)
+            new PaginationParams()
         );
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
@@ -1086,7 +1086,7 @@ public sealed class RewardServiceImportTests
         channel.RewardsSyncedAt = DateTime.UtcNow.AddMinutes(-5);
         await db.SaveChangesAsync();
 
-        await sut.ListAsync(Channel.ToString(), new PaginationParams(1, 25));
+        await sut.ListAsync(Channel.ToString(), new PaginationParams());
 
         await points
             .DidNotReceive()
@@ -1108,7 +1108,7 @@ public sealed class RewardServiceImportTests
         await db.SaveChangesAsync();
         StubGetRewards(points, full: [], manageable: []);
 
-        await sut.ListAsync(Channel.ToString(), new PaginationParams(1, 25));
+        await sut.ListAsync(Channel.ToString(), new PaginationParams());
 
         await points
             .Received(1)
@@ -1146,7 +1146,7 @@ public sealed class RewardServiceImportTests
 
         Result<PagedList<RewardDetail>> result = await sut.ListAsync(
             Channel.ToString(),
-            new PaginationParams(1, 25)
+            new PaginationParams()
         );
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);

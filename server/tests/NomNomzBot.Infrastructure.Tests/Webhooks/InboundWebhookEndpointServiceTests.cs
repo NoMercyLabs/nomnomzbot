@@ -451,7 +451,7 @@ public sealed class InboundWebhookEndpointServiceTests
 
         (await sut.DeleteAsync(Channel, created.Id)).IsSuccess.Should().BeTrue();
 
-        (await sut.ListAsync(Channel, new(1, 25, null, null))).Value.Items.Should().BeEmpty();
+        (await sut.ListAsync(Channel, new())).Value.Items.Should().BeEmpty();
         bus.Published.OfType<ChannelConfigChangedEvent>()
             .Should()
             .ContainSingle(e => e.Domain == "webhooks" && e.Action == "deleted");

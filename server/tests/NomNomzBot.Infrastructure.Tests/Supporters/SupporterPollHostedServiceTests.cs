@@ -97,7 +97,7 @@ public sealed class SupporterPollHostedServiceTests
         );
 
         ServiceCollection services = new();
-        services.AddSingleton<IRunOnceGuard>(guard ?? new NoOpRunOnceGuard());
+        services.AddSingleton(guard ?? new NoOpRunOnceGuard());
         services.AddSingleton<IApplicationDbContext>(db);
         services.AddSingleton<ITokenProtector>(new PrefixProtector());
         services.AddSingleton<ISupporterIngestService>(ingest);

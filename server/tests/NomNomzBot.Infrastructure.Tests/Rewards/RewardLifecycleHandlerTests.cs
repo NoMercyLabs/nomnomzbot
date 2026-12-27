@@ -183,7 +183,7 @@ public sealed class RewardLifecycleHandlerTests
         row.Cost.Should().Be(750);
         await h
             .Executor.DidNotReceiveWithAnyArgs()
-            .ExecuteAsync(default, default!, default, default, default!, default);
+            .ExecuteAsync(default, default!, default, default, default!);
     }
 
     [Fact]
@@ -218,6 +218,6 @@ public sealed class RewardLifecycleHandlerTests
 
         await h
             .Executor.DidNotReceiveWithAnyArgs()
-            .ExecuteAsync(default, default!, default, default, default!, default);
+            .ExecuteAsync(default, default!, default, default, default!);
     }
 }

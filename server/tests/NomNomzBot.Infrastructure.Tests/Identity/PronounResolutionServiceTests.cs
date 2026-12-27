@@ -211,7 +211,7 @@ public sealed class PronounResolutionServiceTests
 
         public async ValueTask DisposeAsync()
         {
-            (_cache as IDisposable)?.Dispose();
+            _cache.Dispose();
             await _connection.DisposeAsync();
         }
     }

@@ -153,9 +153,9 @@ internal sealed class CommunityControllerTestDbContext : DbContext, IApplication
             e.Ignore(c => c.Channel);
         });
 
-        b.Entity<NomNomzBot.Domain.Moderation.Entities.ModerationHistoryEntry>().HasKey(e => e.Id);
+        b.Entity<Domain.Moderation.Entities.ModerationHistoryEntry>().HasKey(e => e.Id);
 
-        b.Entity<NomNomzBot.Domain.Platform.Entities.Record>(e =>
+        b.Entity<Domain.Platform.Entities.Record>(e =>
         {
             e.HasKey(r => r.Id);
             e.Ignore(r => r.Channel);
@@ -179,8 +179,8 @@ internal sealed class CommunityControllerTestDbContext : DbContext, IApplication
         typeof(UserIdentity),
         typeof(Channel),
         typeof(NomNomzBot.Domain.Platform.Entities.Configuration),
-        typeof(NomNomzBot.Domain.Moderation.Entities.ModerationHistoryEntry),
-        typeof(NomNomzBot.Domain.Platform.Entities.Record),
+        typeof(Domain.Moderation.Entities.ModerationHistoryEntry),
+        typeof(Domain.Platform.Entities.Record),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =

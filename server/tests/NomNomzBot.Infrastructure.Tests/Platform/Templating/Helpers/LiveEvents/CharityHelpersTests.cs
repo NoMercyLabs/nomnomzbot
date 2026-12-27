@@ -121,7 +121,7 @@ public sealed class CharityHelpersTests
             );
         await fixture
             .Charity.ReceivedWithAnyArgs(1)
-            .GetCharityCampaignDonationsAsync(default, default!, default);
+            .GetCharityCampaignDonationsAsync(default, default!);
     }
 
     [Fact]
