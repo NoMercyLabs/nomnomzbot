@@ -111,6 +111,7 @@ public sealed class RewardRedeemedHandlerNotRunTests
             Title = "Hydrate",
             Response = response,
             AutoAccept = false,
+            IsManageable = true,
         };
 
     private static void EngineFails(IPipelineEngine engine) =>
@@ -171,6 +172,24 @@ public sealed class RewardRedeemedHandlerNotRunTests
         Harness harness = await RunAsync(RewardWith(response: null), _ => { });
 
         await AssertRefundedAnsweredAndRaisedAsync(harness, RedemptionNotRunEvent.NothingToRun);
+    }
+
+    [Fact]
+    public async Task Another_apps_reward_with_nothing_to_run_stays_quiet()
+    {
+        Reward reward = RewardWith(response: null);
+        reward.IsManageable = false;
+
+        Harness harness = await RunAsync(reward, _ => { });
+
+        await harness
+            .Rewards.DidNotReceiveWithAnyArgs()
+            .SetRedemptionStatusAsync(default!, default!, default!);
+        await harness.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
+        Assert.DoesNotContain(
+            harness.Bus.Published,
+            published => published is RedemptionNotRunEvent
+        );
     }
 
     [Fact]

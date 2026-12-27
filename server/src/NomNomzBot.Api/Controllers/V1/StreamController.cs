@@ -33,6 +33,9 @@ namespace NomNomzBot.Api.Controllers.V1;
 [Tags("Stream")]
 public class StreamController : BaseController
 {
+    // Twitch gives at most this many channel search results in one page.
+    private const int MaxChannelHits = 100;
+
     private readonly IChannelService _channelService;
     private readonly IChannelRegistry _registry;
     private readonly ITwitchChannelsApi _channels;
@@ -229,10 +232,9 @@ public class StreamController : BaseController
     // ── Update stream info ───────────────────────────────────────────────────
 
     /// <summary>
-    /// Update the channel's stream metadata (title, game, tags) in a single call. Carries the same Editor
-    /// floor as the granular PATCH routes (<c>channel:title:write</c>) so a Moderator cannot use this combined
-    /// route to bypass the per-field <c>channel:*:write</c> gates (stream-admin §5; all three fields floor at
-    /// Editor).
+    /// Update the channel's stream metadata (title, game, tags) in a single call. Carries the same Moderator
+    /// floor as the granular PATCH routes (<c>channel:title:write</c>), so this combined route cannot bypass
+    /// the per-field <c>channel:*:write</c> gates (stream-admin §5; all three fields floor at Moderator).
     /// </summary>
     [HttpPut]
     [RequireAction("channel:title:write")]
@@ -455,19 +457,21 @@ public class StreamController : BaseController
     public async Task<IActionResult> SearchChannels(
         [FromQuery] string query,
         CancellationToken ct,
-        [FromQuery] bool live = false
+        [FromQuery] bool live = false,
+        [FromQuery] int take = MaxChannelHits
     )
     {
         if (string.IsNullOrWhiteSpace(query))
             return Ok(new StatusResponseDto<List<ChannelSearchDto>> { Data = [] });
 
+        int size = Math.Clamp(take, 1, MaxChannelHits);
         if (live)
-            return await SearchLiveChannels(query, ct);
+            return await SearchLiveChannels(query, size, ct);
 
         Result<TwitchPage<TwitchSearchChannel>> search = await _search.SearchChannelsAsync(
             query,
             liveOnly: null,
-            new(),
+            new(PageSize: size),
             ct
         );
         List<ChannelSearchDto> channels = search.IsSuccess
@@ -485,15 +489,20 @@ public class StreamController : BaseController
         return Ok(new StatusResponseDto<List<ChannelSearchDto>> { Data = channels });
     }
 
-    private async Task<IActionResult> SearchLiveChannels(string query, CancellationToken ct)
+    private async Task<IActionResult> SearchLiveChannels(
+        string query,
+        int take,
+        CancellationToken ct
+    )
     {
         Result<IReadOnlyList<LiveChannel>> found = await _liveChannels.FindAsync(query, ct);
         if (found.IsFailure)
             return ResultResponse(found);
 
+        IEnumerable<LiveChannel> first = found.Value.Take(take);
         List<ChannelSearchDto> channels =
         [
-            .. found.Value.Select(c => new ChannelSearchDto(
+            .. first.Select(c => new ChannelSearchDto(
                 c.Id,
                 c.DisplayName,
                 c.Login,

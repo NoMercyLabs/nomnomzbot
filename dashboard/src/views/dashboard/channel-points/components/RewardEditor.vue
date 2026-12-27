@@ -118,7 +118,9 @@ async function duplicate(): Promise<void> {
     :saving="update.isPending.value"
     :failure="failure"
     :confirm-title="$t('dashboard.channelPoints.rewards.delete.title', { title: reward.title })"
-    :confirm-description="$t('dashboard.channelPoints.rewards.delete.description')"
+    :confirm-description="$t(reward.isManageable
+      ? 'dashboard.channelPoints.rewards.delete.description'
+      : 'dashboard.channelPoints.rewards.delete.foreignDescription')"
     :confirm-action="$t('dashboard.channelPoints.rewards.delete.action')"
     :count-consequences="countConsequences"
     @save="submit"

@@ -51,6 +51,43 @@ public sealed class LeaderboardBuiltinFeatureGateTests
         status.IsActive.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_balance_commands_follow_the_currency_not_the_leaderboards(bool enabled)
+    {
+        ICurrencyConfigService currencies = Substitute.For<ICurrencyConfigService>();
+        currencies
+            .GetConfigAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Currency(enabled)));
+        IEconomyLeaderboardService leaderboards = Substitute.For<IEconomyLeaderboardService>();
+        leaderboards
+            .ListConfigsAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<LeaderboardConfigDto>>([]));
+        PointsFeatureProbe probe = new(leaderboards, currencies);
+
+        FeatureAreaStatus points = await probe.ProbeAsync(Channel, "points");
+        FeatureAreaStatus balance = await probe.ProbeAsync(Channel, "balance");
+
+        points.IsActive.Should().Be(enabled);
+        balance.IsActive.Should().Be(enabled);
+    }
+
+    private static CurrencyConfigDto Currency(bool enabled) =>
+        new(
+            Guid.Parse("0198a000-0000-7000-8000-00000000f203"),
+            Channel,
+            "bean",
+            "beans",
+            null,
+            enabled,
+            0,
+            null,
+            0,
+            DateTime.UnixEpoch,
+            DateTime.UnixEpoch
+        );
+
     private static (LeaderboardBuiltin Builtin, IBuiltinFeatureGate Gate) Build(
         IReadOnlyList<LeaderboardConfigDto> configs
     )
@@ -65,7 +102,7 @@ public sealed class LeaderboardBuiltinFeatureGateTests
             TestBuiltinComposer.Create()
         );
         BuiltinFeatureGate gate = new(
-            [new PointsFeatureProbe(leaderboards)],
+            [new PointsFeatureProbe(leaderboards, Substitute.For<ICurrencyConfigService>())],
             NullLogger<BuiltinFeatureGate>.Instance
         );
         return (builtin, gate);

@@ -420,6 +420,10 @@ public sealed class RewardRedeemedHandler
             return;
         }
 
+        // Another app's reward with nothing to run is that app's to handle, and the bot cannot refund it.
+        if (verdict is RunVerdict.NothingToRun && !reward.IsManageable)
+            return;
+
         await RefundNotRunAsync(scope, db, @event, verdict, ct);
     }
 
