@@ -164,6 +164,14 @@ jobs:
         working-directory: server
         run: dotnet build ${{ matrix.target }} -c Debug
 
+      # The rate limit counter is a Redis script, so only a real Redis proves it.
+      - name: Start a Redis for the tests
+        if: matrix.part == 'infrastructure 1'
+        run: |
+          docker run -d --name test-redis -p 6379:6379 redis:7-alpine
+          timeout 30 sh -c 'until docker exec test-redis redis-cli ping | grep -q PONG; do sleep 1; done'
+          echo "NNZ_TEST_REDIS_CONNECTION=localhost:6379" >> "$GITHUB_ENV"
+
       - name: Test
         working-directory: server
         # A test that never ends hung a job for 50 minutes without a name (2026-12-24): this stops it and names it.
