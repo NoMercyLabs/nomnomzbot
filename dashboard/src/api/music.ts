@@ -166,7 +166,6 @@ export function rulesOf(defaults: MusicConfig) {
     youTubeMusicCategoryOnly: defaults.youTubeMusicCategoryOnly,
     allowYouTube: defaults.allowYouTube,
     allowSpotify: defaults.allowSpotify,
-    minTrustLevel: defaults.minTrustLevel,
     maxRequestsPerRole: defaults.maxRequestsPerRole,
   } as const satisfies MusicConfigChange;
 }

@@ -168,7 +168,6 @@
             "youTubeMusicCategoryOnly": "YouTube Music category only",
             "allowYouTube": "YouTube requests",
             "allowSpotify": "Spotify requests",
-            "minTrustLevel": "Who may request",
             "maxRequestsPerRole": "Songs per role"
           }
         },

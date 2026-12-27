@@ -185,7 +185,6 @@
             "youTubeMusicCategoryOnly": "Alleen YouTube Music-categorie",
             "allowYouTube": "YouTube-aanvragen",
             "allowSpotify": "Spotify-aanvragen",
-            "minTrustLevel": "Wie mag aanvragen",
             "maxRequestsPerRole": "Nummers per rol"
           }
         },
