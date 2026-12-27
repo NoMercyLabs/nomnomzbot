@@ -40,6 +40,7 @@ describe('the words of the music steps', () => {
       optionLabel(choice, words));
 
     expect(fieldLabel('positionSeconds', words)).toBe('Position (seconds)');
+
     expect(shown).toEqual([
       'Off',
       'This song',
@@ -51,6 +52,7 @@ describe('the words of the music steps', () => {
     const dutch = schemaNl.pipelineOption;
 
     expect(schemaNl.pipelineField.positionSeconds).toBe('Positie (seconden)');
+
     expect(repeatChoices.map((choice) =>
       dutch[choice])).toEqual([
       'Uit',

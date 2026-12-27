@@ -3220,6 +3220,10 @@
     <string name="pipelines_option_contain">Heel plaatje</string>
     <string name="pipelines_option_cover">Vullen en bijsnijden</string>
     <string name="pipelines_option_fill">Uitrekken</string>
+    <string name="pipelines_option_off">Uit</string>
+    <string name="pipelines_option_track">Dit nummer</string>
+    <string name="pipelines_option_context">Afspeellijst of album</string>
+    <string name="pipelines_field_positionSeconds">Positie (seconden)</string>
     <string name="pipelines_option_pop">Pop</string>
     <string name="pipelines_option_fade">Vervagen</string>
     <string name="pipelines_option_slide_up">Omhoog schuiven</string>

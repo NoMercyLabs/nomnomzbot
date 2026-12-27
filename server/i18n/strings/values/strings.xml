@@ -3225,6 +3225,10 @@
     <string name="pipelines_option_contain">Whole picture</string>
     <string name="pipelines_option_cover">Fill and crop</string>
     <string name="pipelines_option_fill">Stretch</string>
+    <string name="pipelines_option_off">Off</string>
+    <string name="pipelines_option_track">This song</string>
+    <string name="pipelines_option_context">Playlist or album</string>
+    <string name="pipelines_field_positionSeconds">Position (seconds)</string>
     <string name="pipelines_option_pop">Pop</string>
     <string name="pipelines_option_fade">Fade</string>
     <string name="pipelines_option_slide_up">Slide up</string>
