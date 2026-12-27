@@ -1,175 +1,179 @@
 ---
 title: Sign in
-description: Sign in to the dashboard as broadcaster, moderator or viewer, with a button or with a code, and sign out to switch role.
+description: Sign in to the dashboard with a button or with a code, choose what you want to do the first time, and sign out.
 ---
 
 You sign in on the address of the bot you were given, such as `bot.example.com`.
 Any dashboard page sends you to the sign-in page while you are signed out.
-On Twitch you pick a role as you sign in, and only the broadcaster role opens a channel for the bot.
+You sign in as yourself, with one button.
 
 ## Before you start
 
 You need the address of a running NomNomzBot and an account on a platform that bot has switched on for sign-in.
 A new bot you run yourself shows the [first-run setup](/reference/self-hosting/first-run-setup) before any sign-in.
 
-To help in a friend's channel as a moderator, you must be a moderator of that channel on Twitch.
-You also need the address of the bot that runs it.
-If you have no channel of your own on that bot, ask your friend to choose **Grant permissions** on their [Integrations page](/reference/integrations/integrations-page#missing-twitch-permissions) once.
-That lets the bot see who moderates their channel, so the channel shows up for you.
+To help in a friend's channel as a moderator, you also need the address of the bot that runs it.
 
-The role buttons show only on the bot's own address when it starts with `https://`, or on `localhost` on the computer the bot runs on.
-On any other address the page offers only a code; [When the page offers only a code](#when-the-page-offers-only-a-code) covers that case.
-
-## Sign in with Twitch
-
-The **Welcome** card shows the bot at the top and the three role buttons under it.
-If this is your own channel, choose **Continue as broadcaster**: it creates or opens your channel, so the bot can work in it.
-The other two role buttons sign you in as yourself and create no channel.
-Choose one of those two on a [lite setup](/reference/self-hosting/install-with-docker#pick-lite-or-full) that already serves another streamer.
-That bot holds only one channel, and signing in as broadcaster can replace that streamer's Twitch connection with yours.
-
-| Role button | Choose it when |
-| --- | --- |
-| **Continue as broadcaster** | You own the channel and run the bot in it. |
-| **Continue as moderator** | You moderate a channel from the dashboard. |
-| **Continue as viewer** | You watch a channel. |
+## Sign in
 
 1. Check the bot address at the top of the **Welcome** card.
    If it is not the address you were given, [choose a different bot](#choose-a-different-bot) first.
-2. Choose the role button for your role.
-   The browser goes to Twitch.
-   As a broadcaster or moderator, Twitch asks you to approve every time, so you can check which Twitch account you are using.
-   As a viewer, Twitch can skip the question when you approved before.
-3. If Twitch asks, check that it shows the right account, then approve.
-   The browser comes back to the bot, and you are signed in.
+2. Choose the button for your platform, such as **Continue with Twitch**.
+   Your browser goes to that platform.
+3. Check that the platform shows the right account, then approve.
+   You come back to the bot, and you are signed in.
 
-As a broadcaster, go on to [Connect platforms](/reference/getting-started/connect-platforms) to check your channel connection.
+Twitch can skip the question when you approved before.
+Then you are signed in with the account your browser already uses on Twitch.
 
-As a moderator, the dashboard opens the channel you picked last in this browser.
-The first time, it opens your own channel if you have one on this bot, or else a channel you moderate here.
-To open your friend's channel, open the channel switcher at the top of the sidebar and pick it under **Channels you moderate**.
-If it is not in that list, see [Troubleshooting](#troubleshooting).
+If the bot knows you, the dashboard opens at once.
+If you are new, the bot asks [what you want to do](#your-first-sign-in).
 
-### What Twitch is asked for
+If you opened a certain page first, the card says **Sign in to go on**.
+After you sign in, you go back to that page.
 
-Each role button asks Twitch for only what that role uses.
+### The buttons
 
-**Continue as broadcaster** asks to read chat, send chat as you, and list the channels you moderate.
-That is what the bot needs to work in your channel.
+Twitch is always on.
+The person who runs the bot can also switch on YouTube, Kick and Twitter / X.
+
+| Platform | Button | Sign in with a code |
+| --- | --- | --- |
+| Twitch | **Continue with Twitch** | Yes |
+| YouTube | **Continue with Google**, because your YouTube account is a Google account | Yes |
+| Kick | **Continue with Kick** | No |
+| Twitter / X | **Continue with Twitter / X** | No |
+
+A platform that is off is named in a line at the bottom of the card, such as "Kick is off on this bot."
+When there is more than one button, the one you used last comes first and says **Last used**.
+
+Links under the card open the terms of service and the privacy policy.
+
+## Your first sign-in
+
+The page asks "What do you want to do? You can do the other things later."
+
+| Choose | When |
+| --- | --- |
+| **Set up my channel** | You stream, and you want the bot in your channel. |
+| **Help moderate** | You moderate for a streamer. |
+| **Just watch** | You watch a channel. |
+
+### Set up my channel
+
+Your platform asks you for the permissions a channel needs.
+Approve them.
+The bot makes your channel, and the dashboard opens.
+Then go on to [Connect platforms](/reference/getting-started/connect-platforms).
+
+A [lite setup](/reference/self-hosting/install-with-docker#pick-lite-or-full) holds only one channel.
+If it already serves another streamer, do not choose this.
+
+### Help moderate
+
+The streamer has to add you first, on the **People** page of their dashboard.
+The page gives you a sentence that asks them to do that.
+
+1. Choose **Copy the sentence**.
+2. Send it to the streamer.
+3. Wait on the page, or come back later.
+   The page looks for the channel by itself.
+4. When it says "You can help here:", choose **Open** next to the channel name.
+
+### Just watch
+
+The dashboard shows your own viewer pages, as [Viewer pages](/reference/community/viewer-pages) explains.
+
+### You already use NomNomz with another platform
+
+Choose the **I already use NomNomz with** button, which names your other platform.
+When there is more than one, it says **I already use NomNomz with another platform**, and you pick one.
+Sign in on that platform.
+This joins the two sign-ins to one NomNomz account.
+The button shows only when the bot has another platform that you can sign in to with a button.
+
+## Add NomNomz to your channel
+
+The home page of a bot has an **Add NomNomz to your channel** button.
+Streamers can start there.
+The platform asks for the channel permissions at once, and the bot sets up your channel.
+
+If you are signed in, the home page shows **Open dashboard** instead.
+[Sign out](#sign-out) first.
+
+## What Twitch is asked for
+
+A plain sign-in asks only who you are.
+
+Setting up a channel asks to read chat, send chat as you, and list the channels you moderate.
 The bot asks for more later, when a feature needs it.
 
-**Continue as moderator** also asks to read your emotes, and it asks for the moderation tools, such as ban, time out and delete message, right away.
-Those tools act on Twitch as you, not as the bot, so they need your own permission.
+The moderation tools, such as ban, time out and delete message, need more permissions.
+Those tools act on Twitch as you, not as the bot.
+With a channel of your own, you grant them on your [Integrations page](/reference/integrations/integrations-page#missing-twitch-permissions).
+A plain sign-in does not ask for them, so without a channel of your own the sign-in page cannot grant them.
 
-**Continue as viewer** asks to read chat, send chat as you, and read your emotes.
+## When a sign-in does not work
 
-A later sign-in as moderator or viewer asks only for that role's permissions.
-They replace the ones from your earlier moderator or viewer sign-in, so choosing **Continue as viewer** after **Continue as moderator** can take the moderation tools away.
-What you allowed for your own channel stays as it was.
+The sign-in page says what went wrong, and you can try again.
+The table shows the Twitch wording.
 
-Links under the **Welcome** card open the terms of service and the privacy policy of the site you are on.
-
-## Sign in with another platform
-
-Twitch sign-in is always on, and the person who runs the bot cannot switch it off.
-They can switch on YouTube, Kick and Twitter / X.
-Each one then adds a button, such as **Continue with Kick**.
-
-With a YouTube account, choose **Sign in with a code instead**.
-Next to the role buttons, **Continue with YouTube** ends in an error.
-
-A platform shows only when it is switched on and the bot has that platform's app details.
-
-| Platform | Sign in with a button | Sign in with a code |
-| --- | --- | --- |
-| Twitch | Yes | Yes |
-| YouTube | No, the button ends in an error | Yes |
-| Kick | Yes | No |
-| Twitter / X | Yes | No |
-
-A platform that is off is named in a line at the bottom of the **Welcome** card, such as "Kick is off on this bot."
+| Message | What to do |
+| --- | --- |
+| "You did not allow NomNomz on Twitch. Nothing changed. You can try again." | Sign in again and approve. |
+| "The sign-in with Twitch took too long. Try again." | Sign in again. |
+| "The sign-in with Twitch did not work. Try again." | Sign in again. If it keeps failing, ask the person who runs the bot. |
+| "Sign-in with Twitch is not set up on this bot. Ask the person who runs the bot." | Ask the person who runs the bot. |
+| "This Twitch account is blocked on this bot. Ask the person who runs the bot." | Ask the person who runs the bot to lift the block. |
+| "This account already belongs to another NomNomz account." | The two sign-ins cannot be joined. Sign out, then sign in with that platform. |
 
 ## Sign in with a code
 
 A code works where the platform cannot send you back to this page.
-It has no role choice:
+It does the same sign-in as the button.
 
-- A Twitch code signs you in as the broadcaster of your own channel, so it creates your channel on this bot if you have none.
-  You can then chat as yourself, but the code does not ask for the moderation tools; [add them](#troubleshooting) afterward if you need them.
-- A YouTube code signs you in as yourself and creates no channel.
-
-On a lite bot that already serves another streamer, use **Continue as moderator** or **Continue as viewer** instead of a Twitch code.
-The code can replace that streamer's Twitch connection with yours.
-If the page has no role buttons, [the streamer has something to do first](#when-the-page-offers-only-a-code).
-
-1. Under the role buttons, choose **Sign in with a code instead**.
-   If only one platform offers a code, the code shows at once.
-   If more than one does, the page asks "Which account do you want a code for?"
-2. If the page asks, choose the button for your platform, such as **Get a Twitch code**.
+1. Under the buttons, choose **Sign in with a code instead**.
+2. If the page asks "Which account do you want a code for?", choose your platform, such as **Get a Twitch code**.
    The page shows the code and the platform's site.
 3. Choose the **Open** button under the code.
    The platform's site opens in a new tab.
    To approve in another browser, choose **Copy link** and open the link there.
 4. Enter the code there and approve the sign-in.
-   The page says "Waiting for you to approve. This page goes on by itself." and opens the dashboard when you approve.
+   The page says "Waiting for you to approve. This page goes on by itself."
 
 To leave without a code, choose **Back**.
-On the account question it sits under the platform buttons; with a code on screen it is the last button on the card.
-It returns to the buttons you started from.
 
 When the code fails, the page shows one of these messages, then a **Get a new code** button.
-The table quotes the Twitch wording; for YouTube the message names YouTube.
+The table shows the Twitch wording.
 
 | Message | What it means |
 | --- | --- |
 | "The code ran out before it was used." | You did not enter the code in time. |
 | "You did not approve the sign-in on Twitch." | You refused it on the platform. |
-| "Twitch did not finish the sign-in." | The platform or the bot ran into an error, even after you approved. Choose **Get a new code** and try again. If it keeps failing, your account can be [blocked on this bot](#troubleshooting). |
+| "Twitch did not finish the sign-in." | The platform or the bot ran into an error. Choose **Get a new code**. If it keeps failing, your account can be blocked on this bot. |
 | "The bot could not start a sign-in with Twitch." | The bot could not get a code. |
 
 ### When the page offers only a code
 
-If you came to moderate a friend's channel, ask the person who runs the bot for its address that starts with `https://`.
-Open that address, and the role buttons show, with **Continue as moderator** among them.
-
-If there is no such address, a code still gets you in, but it signs you in as a broadcaster.
-On a bot with the full setup, that creates your own channel there.
-
-A bot on the lite setup holds only your friend's channel, so your friend must act before you use a code.
-Ask them to choose **Grant permissions** on their [Integrations page](/reference/integrations/integrations-page#missing-twitch-permissions) and approve it on Twitch.
-Without that, your code can replace their Twitch connection with yours, and the bot then uses your Twitch account for their channel.
-Once they have done it, your code leaves their connection alone and opens their channel, as long as you moderate it on Twitch.
-You cannot chat or moderate as yourself there until you have signed in with a role button.
-
-The page has no role buttons and no **Sign in with a code instead** here.
-Each platform with code sign-in shows one button, such as **Continue with Twitch**, so Kick and Twitter / X do not show.
-A line on the **Welcome** card says why:
+On some addresses, the platform cannot send you back.
+The page then shows only the platforms that work with a code, and a line says why.
 
 | The page says | Why |
 | --- | --- |
-| bot.example.com has its own sign-in page. From here, you sign in with a code. | The bot on the card is not the bot this page belongs to. |
-| Platforms send you back only to a secure address. On this address, you sign in with a code. | The address starts with `http://` and is not this computer. |
+| "bot.example.com has its own sign-in page. From here, you sign in with a code." | The bot on the card is not the bot this page belongs to. |
+| "Platforms send you back only to a secure address. On this address, you sign in with a code." | The address starts with `http://` and is not this computer. |
 
-1. Choose **Continue with Twitch**.
-   The code shows at once, with no account question.
+1. Choose the button for your platform, such as **Continue with Twitch**.
+   The code shows at once.
 2. Choose the **Open** button under the code.
-   Twitch opens in a new tab.
-3. Enter the code on Twitch and approve the sign-in.
-   The dashboard opens.
+3. Enter the code on the platform and approve the sign-in.
 
-If the dashboard opened your own channel and you want your friend's, open the channel switcher at the top of the sidebar and pick it under **Channels you moderate**.
-It is listed there as long as you are a moderator of that channel on Twitch.
-To ban, time out or delete messages there, [add the moderation tools](#troubleshooting) first.
-
-## Sign out or switch role
-
-You pick a role only while you are signed out.
-While you are signed in, the sign-in page sends you straight on to the dashboard.
+## Sign out
 
 1. Choose your name at the bottom of the sidebar.
    On a narrow screen without the sidebar, choose your picture at the top right.
 2. Choose **Sign out**.
-   The sign-in page opens, and you can choose another role button or account.
+   The sign-in page opens.
 
 ## Choose a different bot
 
@@ -216,12 +220,12 @@ Running it for yourself, your friends and your community is free. You may not ea
 
 ::Troubleshooting
 
-**Your friend's channel is not under Channels you moderate.**
-When the bot finds no channel for you at all, you land on **My channels** instead of the dashboard.
-First check that you are a moderator of your friend's channel on Twitch.
+**Your friend's channel does not show up.**
+First check that your friend added you as a moderator, and that Twitch lists you as one.
 Without a channel of your own on this bot, you see only the channels whose moderators the bot can read.
 Your friend allows that with **Grant permissions** on their [Integrations page](/reference/integrations/integrations-page#missing-twitch-permissions).
 Once they have approved it on Twitch, reload the dashboard.
+In the dashboard, pick the channel in the channel switcher at the top of the sidebar, under **Channels you moderate**.
 
 ::
 
@@ -229,40 +233,19 @@ Once they have approved it on Twitch, reload the dashboard.
 
 **Ban, time out or delete does not work in a friend's channel.**
 The bot is missing your permission for the moderation tools.
-If you have no channel of your own on this bot, [sign out](#sign-out-or-switch-role) and choose **Continue as moderator**.
-
-If you have one, signing in again as moderator may not help, because the bot can keep using the permissions you gave for your own channel.
-Open your own channel in the channel switcher and choose **Grant permissions** on its [Integrations page](/reference/integrations/integrations-page#missing-twitch-permissions).
-Approve it on Twitch, then go back to your friend's channel.
-
-::
-
-::Troubleshooting
-
-**The dashboard opened another streamer's channel instead of your own.**
-You signed in as broadcaster or with a Twitch code, on a lite bot that already serves that streamer.
-A lite bot holds one channel, so it created none for you.
-To chat there as yourself, [sign out](#sign-out-or-switch-role) and choose **Continue as moderator** or **Continue as viewer**.
-For a channel of your own, use a bot on the full setup.
-Also ask that streamer to check that their Twitch connection still shows their own account.
+If you have a channel of your own on this bot, open it in the channel switcher.
+Choose **Grant permissions** on its [Integrations page](/reference/integrations/integrations-page#missing-twitch-permissions) and approve it on Twitch.
+Then go back to your friend's channel.
+Without a channel of your own, the sign-in page cannot grant these permissions.
 
 ::
 
 ::Troubleshooting
 
-**Twitch on your Integrations page shows someone else's account.**
-Someone else signed in to your lite bot as broadcaster or with a Twitch code, and their account replaced yours.
-[Sign out](#sign-out-or-switch-role), then sign in again with **Continue as broadcaster**, or with a Twitch code when the page offers only that.
-When Twitch shows your account again, choose **Grant permissions** on the [Integrations page](/reference/integrations/integrations-page#missing-twitch-permissions).
-After that, another person's sign-in no longer replaces it.
-
-::
-
-::Troubleshooting
-
-**The browser shows "Device login for 'youtube' is not yet implemented."**
-You chose **Continue with YouTube** next to the role buttons.
-Go back to the sign-in page, choose **Sign in with a code instead**, and use the YouTube code.
+**The wrong account is signed in.**
+[Sign out](#sign-out) of the dashboard.
+Then sign out on the platform's own site, or sign in there with the right account.
+Sign in to the dashboard again.
 
 ::
 
@@ -299,16 +282,6 @@ When the address is right, ask the person who runs the bot to check it.
 **The page says "Too many sign-in tries."**
 The page counts the seconds down.
 **Try again** turns on when the count reaches 0.
-
-::
-
-::Troubleshooting
-
-**The browser shows "This account is blocked on this NomNomzBot network and cannot sign in."**
-An admin of this bot blocked your account, so no sign-in button or code works for it.
-The text shows on a bare page after you approve on the platform.
-A code sign-in says only "Twitch did not finish the sign-in."
-Ask the person who runs the bot to lift the block.
 
 ::
 
