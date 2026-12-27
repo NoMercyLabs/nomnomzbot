@@ -199,8 +199,7 @@ public sealed class ObsInputSyncAction(IObsControlService obs) : ObsActionBase(o
         PipelineExecutionContext ctx,
         string input,
         int changeMs
-    ) =>
-        Obs.ShiftInputSyncOffsetAsync(ctx.BroadcasterId, input, changeMs, ctx.CancellationToken);
+    ) => Obs.ShiftInputSyncOffsetAsync(ctx.BroadcasterId, input, changeMs, ctx.CancellationToken);
 
     private async Task<Result<int>> SetAsync(
         PipelineExecutionContext ctx,
