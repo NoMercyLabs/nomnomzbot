@@ -65,7 +65,7 @@
           "assignAction": "Plaatsen",
           "move": "Verplaatsen",
           "moveTitle": "{name} verplaatsen",
-          "moveDescription": "Laat de plek leeg om de gast naar de lege interface te zetten.",
+          "moveDescription": "Vul de plek in waar de gast heen gaat. Een bezette plek wisselt de twee gasten om.",
           "destination": "Doelplek",
           "moveAction": "Gast verplaatsen",
           "remove": "Verwijderen",

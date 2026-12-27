@@ -101,7 +101,8 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         CancellationToken cancellationToken = default
     )
     {
-        string url = $"{YouTubeApiBase}/liveBroadcasts?part=snippet&broadcastStatus=upcoming";
+        string url =
+            $"{YouTubeApiBase}/liveBroadcasts?part=snippet&broadcastStatus=upcoming&maxResults=50";
 
         (HttpStatusCode? status, LiveBroadcastListResponse? body, string? errorCode) =
             await GetAsync<LiveBroadcastListResponse>(url, accessToken, cancellationToken);

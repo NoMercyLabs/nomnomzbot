@@ -9,7 +9,13 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { useMutation, useQuery, useQueryClient, type UseQueryReturnType } from '@tanstack/vue-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type MutationMeta,
+  type UseQueryReturnType,
+} from '@tanstack/vue-query';
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import type { KeyParts } from '@/lib/array';
@@ -17,6 +23,7 @@ import type { KeyParts } from '@/lib/array';
 import { channelQuery, failed } from './channelQuery';
 import { client } from './client';
 import { ApiError } from './errors';
+import { selfHandledMutation } from './queryClient';
 import type { components } from './schema';
 
 // Twitch Guest Star for the channel: the settings, the running session, its invites and its slots.
@@ -125,10 +132,12 @@ export function useGuestStarInvites(
 function useGuestStarMutation<Input>(
   channelId: MaybeRefOrGetter<string | null>,
   send: (channel: string, input: Input) => Promise<void>,
+  meta?: MutationMeta,
 ) {
   const queries = useQueryClient();
 
   return useMutation({
+    meta,
     mutationFn: (input: Input) => send(toValue(channelId) as string, input),
     onSettled: () => queries.invalidateQueries({ queryKey: guestStarKey(toValue(channelId)) }),
   });
@@ -193,6 +202,8 @@ export function useInviteGuestStarGuest(channelId: MaybeRefOrGetter<string | nul
       if (error !== undefined)
         throw failed('invite guest star guest', response.status, error);
     },
+    // The invite, assign and move dialogs show the failure on their own form line.
+    selfHandledMutation,
   );
 }
 
@@ -243,17 +254,17 @@ export function useAssignGuestStarSlot(channelId: MaybeRefOrGetter<string | null
       if (error !== undefined)
         throw failed('assign guest star slot', response.status, error);
     },
+    selfHandledMutation,
   );
 }
 
-// No destination swaps the guest with the empty interface.
 export function useMoveGuestStarSlot(channelId: MaybeRefOrGetter<string | null>) {
   return useGuestStarMutation(
     channelId,
     async (channel, input: {
       sessionId: string;
       slotId: string;
-      destinationSlotId: string | null;
+      destinationSlotId: string;
     }) => {
       const { error, response } = await client.PATCH(
         '/api/v{version}/channels/{channelId}/guest-star/sessions/{sessionId}/slots/{slotId}',
@@ -273,6 +284,7 @@ export function useMoveGuestStarSlot(channelId: MaybeRefOrGetter<string | null>)
       if (error !== undefined)
         throw failed('move guest star slot', response.status, error);
     },
+    selfHandledMutation,
   );
 }
 

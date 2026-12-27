@@ -67,7 +67,7 @@
           "assignAction": "Assign",
           "move": "Move",
           "moveTitle": "Move {name}",
-          "moveDescription": "Leave the slot empty to move the guest to the empty interface.",
+          "moveDescription": "Enter the slot the guest goes to. A taken slot swaps the two guests.",
           "destination": "Destination slot",
           "moveAction": "Move guest",
           "remove": "Remove",

@@ -21,6 +21,7 @@ import { escalationPolicyKey } from '@/api/escalationPolicy';
 import { eventJournalKey } from '@/api/eventJournal';
 import { featuresKey } from '@/api/features';
 import { gamesKey } from '@/api/games';
+import { guestStarKey } from '@/api/guestStar';
 import { botStatusKey, connectionsKey, reviewQueueKey } from '@/api/home';
 import { integrationsKey, spotifyCredentialsKey } from '@/api/integrations';
 import { timersKey } from '@/api/liveOps';
@@ -107,6 +108,7 @@ export const configDomainKeys: Record<string, readonly QueryKeyBuilder[]> = {
   'savings-jar': [savingsJarsKey],
   quotes: [quotesKey],
   games: [gamesKey],
+  'guest-star': [guestStarKey],
   supporters: [supporterEventsKey],
   permissions: [membersKey, actionMatrixKey, personGrantsKey],
   'event-journal': [eventJournalKey],

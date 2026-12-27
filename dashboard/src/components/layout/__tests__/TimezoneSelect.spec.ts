@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createI18n } from 'vue-i18n';
 
@@ -54,28 +54,28 @@ describe('the timezone choices', () => {
 });
 
 describe('the timezone picker', () => {
-  it('shows no zone as chosen while none is saved', () => {
+  it('shows no zone while the value is empty, and one pick of the detected zone emits it', async () => {
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const timezone = { placeholder: 'Not set (UTC)', detected: 'Detected: {zone}' };
     const i18n = createI18n({
       legacy: false,
       locale: 'en',
-      messages: {
-        en: {
-          dashboard: {
-            settings: {
-              basics: { timezone: { detected: 'Detected: {zone}', placeholder: 'Not set (UTC)' } },
-            },
-          },
-        },
-      },
+      messages: { en: { dashboard: { settings: { basics: { timezone } } } } },
     });
     const wrapper = mount(TimezoneSelect, {
       attachTo: document.body,
       props: { modelValue: '' },
       global: { plugins: [i18n] },
     });
+    const trigger = wrapper.get('[role="combobox"]');
 
-    expect(wrapper.get('[role="combobox"]').text()).toBe('Not set (UTC)');
-    expect(wrapper.get('[role="combobox"]').text()).not.toContain(detected);
+    expect(trigger.text()).toBe('Not set (UTC)');
+
+    await trigger.trigger('click');
+    await flushPromises();
+    document.body.querySelector<HTMLElement>(`[data-option="${detected}"]`)!.click();
+    await flushPromises();
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([[detected]]);
   });
 });

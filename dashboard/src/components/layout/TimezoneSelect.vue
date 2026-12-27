@@ -36,8 +36,8 @@ export function timezoneChoices(
 </script>
 
 <script setup lang="ts">
-// A searchable timezone picker. The value is always the IANA id. An empty value is no saved zone, so none shows as
-// chosen; the detected zone stands first in the list for the person to pick.
+// A searchable timezone picker. The value is always the IANA id; an empty value shows as not set, with the
+// detected zone as the first choice.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 

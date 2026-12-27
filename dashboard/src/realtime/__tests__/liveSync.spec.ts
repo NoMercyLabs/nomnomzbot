@@ -23,6 +23,7 @@ import {
 } from '@/api/home';
 import { giveawaysKey } from '@/api/giveaways';
 import { gamesKey } from '@/api/games';
+import { guestStarKey } from '@/api/guestStar';
 import { quotesKey } from '@/api/quotes';
 import { pollHistoryKey, pollsKey, predictionsKey, timersKey } from '@/api/liveOps';
 import { suspiciousFlagKey } from '@/api/moderation';
@@ -114,6 +115,7 @@ const everyKey: Keys[] = [
   eventJournalKey,
   quotesKey,
   gamesKey,
+  guestStarKey,
   personFlagKey,
 ];
 
@@ -487,6 +489,7 @@ const domainKeys: [string, Keys[]][] = [
   ['event-journal', [eventJournalKey]],
   ['quotes', [quotesKey]],
   ['games', [gamesKey]],
+  ['guest-star', [guestStarKey]],
 ];
 
 describe('a saved or removed shoutout message refreshes the open profiles', () => {

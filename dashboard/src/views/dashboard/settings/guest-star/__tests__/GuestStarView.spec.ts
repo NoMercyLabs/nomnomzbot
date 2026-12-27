@@ -481,13 +481,13 @@ describe('the guest star slots', () => {
     expect(exists('[data-guest="1"]')).toBe(false);
   });
 
-  it('sends a null destination when the move has no slot, which empties the interface', async () => {
+  it('does not move a guest while no destination slot is filled in', async () => {
     await mountView();
 
     await click(q('[data-guest-move="1"]'));
     await click(q('[data-form-action]'));
 
-    expect(called('PATCH', '/sessions/{sessionId}/slots/{slotId}')[0]?.body).toEqual({ destinationSlotId: null });
+    expect(called('PATCH', '/sessions/{sessionId}/slots/{slotId}')).toEqual([]);
   });
 
   it('removes a guest with the guest id in the query, without a reinvite by default', async () => {

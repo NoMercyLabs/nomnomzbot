@@ -368,11 +368,12 @@ public sealed class GuestStarControllerTests
 
         ObjectResult failed = result.Should().BeAssignableTo<ObjectResult>().Subject;
         failed.StatusCode.Should().Be(status);
-        failed
+        StatusResponseDto<object> body = failed
             .Value.Should()
             .BeOfType<StatusResponseDto<object>>()
-            .Which.Message.Should()
-            .Contain("Twitch said no.");
+            .Subject;
+        body.Message.Should().Contain("Twitch said no.");
+        body.Code.Should().Be(code);
     }
 
     [Theory]
