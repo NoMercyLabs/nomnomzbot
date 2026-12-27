@@ -60,6 +60,26 @@ describe('StepInspector block help', () => {
     expect(document.body.querySelector('[data-block-help-example]')?.textContent?.trim()).toBe(help.example);
   });
 
+  // A sheet around the details is open too, so the chevron may only follow its own button.
+  it('turns the help chevron with its own section, not with the panel around it', () => {
+    mounted = mount(StepInspector, {
+      attachTo: document.body,
+      props: {
+        step: newBlock('random_branch', () => 'r1')[0]!,
+        number: '1',
+        descriptor: undefined,
+        readOnly: false,
+      },
+      global: { plugins: [i18n] },
+    });
+
+    const trigger = mounted.get('[data-block-help] button');
+
+    expect(trigger.classes()).toContain('group');
+    expect(trigger.get('svg').classes()).toContain('group-data-[state=open]:rotate-180');
+    expect(trigger.get('svg').classes()).not.toContain('in-data-[state=open]:rotate-180');
+  });
+
   it('shows no help section for an action step', () => {
     const step: PipelineStep = {
       id: 'a1',

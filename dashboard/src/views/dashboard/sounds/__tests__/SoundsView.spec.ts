@@ -19,6 +19,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { i18n } from '@/i18n';
 import common from '@/i18n/locales/en.json';
 
+import permissions from '../../settings/permissions/i18n/en.json';
 import SoundsView from '../SoundsView.vue';
 import en from '../i18n/en.json';
 import nl from '../i18n/nl.json';
@@ -160,6 +161,7 @@ beforeEach(() => {
   setActivePinia(createPinia());
   i18n.global.mergeLocaleMessage('en', common);
   i18n.global.mergeLocaleMessage('en', en);
+  i18n.global.mergeLocaleMessage('en', permissions);
 
   vi.stubGlobal(
     'ResizeObserver',

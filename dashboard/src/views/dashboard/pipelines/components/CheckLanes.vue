@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 
 import { canRemovePath } from './onlyIfLanes';
 import type { StepLane } from './stepTree';
+import { isUnnamedCase } from './stepWords';
 
 export type ShownLane = {
   lane: StepLane;
@@ -103,11 +104,13 @@ defineSlots<{
       type="button"
       variant="ghost"
       size="sm"
-      class="w-fit"
+      class="h-auto! min-h-(--btn-h-sm) w-fit max-w-full justify-start py-1.5! text-left leading-5! text-balance whitespace-normal"
       @click="emit('add', lane, index)"
     >
       <Add aria-hidden="true" />
-      {{ $t("dashboard.pipelines.workbench.palette.addTo", { lane: title }) }}
+      {{ isUnnamedCase(lane)
+        ? $t("dashboard.pipelines.workbench.lane.addHere")
+        : $t("dashboard.pipelines.workbench.palette.addTo", { lane: title }) }}
     </Button>
   </div>
   <Button

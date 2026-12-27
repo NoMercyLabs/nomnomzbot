@@ -59,7 +59,7 @@
           "months": "Months"
         },
         "blocked": {
-          "not_connected": "This channel is not connected to YouTube. Connect it to see its members here.",
+          "not_connected": "This channel is not connected to YouTube. Connect YouTube, then choose Reconnect on its row and allow \"See your channel members\".",
           "not_allowed": "The bot may not read your YouTube members yet. Choose Reconnect on the YouTube row and allow \"See your channel members\". Google must also give the bot access to this list.",
           "not_enabled": "Your YouTube channel has no channel memberships.",
           "open": "Open connected services"

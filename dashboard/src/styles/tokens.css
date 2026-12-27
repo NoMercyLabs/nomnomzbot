@@ -183,7 +183,6 @@
   --seg-h: 28px;
   --row-h: 44px;
   --row-pad-y: 8px;
-  --td-h: 48px;
   --th-h: 40px;
   --pop-row-h: 40px;
 }
@@ -197,10 +196,15 @@ html[data-density='comfortable'] {
   --sb-item-h: 36px;
   --tab-h: 32px;
   --seg-h: 32px;
+  --row-h: 48px;
   --row-pad-y: 10px;
-  --td-h: 52px;
-  --btn-h-sm: 34px;
   --pop-row-h: 42px;
+}
+/* From md up only: on a phone a small control keeps its 36px. */
+@media (min-width: 768px) {
+  html[data-density='comfortable'] {
+    --btn-h-sm: 34px;
+  }
 }
 html[data-density='touch'] {
   --hit: 44px;
@@ -213,7 +217,6 @@ html[data-density='touch'] {
   --seg-h: 40px;
   --row-h: 52px;
   --row-pad-y: 12px;
-  --td-h: 56px;
   --th-h: 44px;
   --pop-row-h: 44px;
 }

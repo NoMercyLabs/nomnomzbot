@@ -21,5 +21,7 @@ export const dashboardSoundsRoute = {
     loadPage(
       () => import('./SoundsView.vue'),
       (locale) => import(`./i18n/${locale}.json`),
+      // The names of the roles live with the permissions page; the clip editor shows the same words.
+      (locale) => import(`../settings/permissions/i18n/${locale}.json`),
     ),
 } as const satisfies RouteRecordRaw;

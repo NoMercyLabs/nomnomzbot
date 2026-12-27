@@ -155,9 +155,7 @@ client.use({
     if (await refusesPairingCode(request, response))
       return response;
 
-    setAccessToken(null);
-
-    if (!(await restoreSession()))
+    if (!(await renewAccessToken(getAccessToken())))
       return response;
 
     original.headers.set('Authorization', `Bearer ${accessToken}`);
@@ -190,6 +188,21 @@ export function useIdentityChanges(): Readonly<Ref<number>> {
 // The live connection asks for the token on every connect, so a refreshed one is used at once.
 export function getAccessToken(): string {
   return accessToken ?? '';
+}
+
+// The bot refused this token: it goes, and the refresh cookie brings a new one. False when none came.
+// A token that another call already replaced is left alone.
+export function renewAccessToken(refused: string): Promise<boolean> {
+  if (getAccessToken() === refused) {
+    setAccessToken(null);
+  }
+
+  return restoreSession();
+}
+
+// True when the bot said that the refresh cookie gives no sign-in: only signing in again helps.
+export function isSessionRefused(): boolean {
+  return refreshRefused;
 }
 
 // A sign-in that finished on this page (the device code) hands its access token over here.

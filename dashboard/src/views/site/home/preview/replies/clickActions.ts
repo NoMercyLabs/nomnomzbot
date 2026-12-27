@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { sampleAddress } from '@/lib/oauthPopup';
+
 import type { FakeReply, Json } from '../fakeApi';
 import { sampleChannel } from '../sampleChannel';
 import { channelPath, get, one } from './shape';
@@ -75,7 +77,7 @@ export const clickActionReplies: FakeReply[] = [
     warnings: [],
   })),
   post(`${channelPath}/integrations/*/connect`, () => ({
-    authorizeUrl: 'about:blank',
+    authorizeUrl: sampleAddress,
     state: 'sample-state',
   })),
   // The own-bot sign-in shows a code and waits; the sample never approves it, so the page keeps waiting.
@@ -91,7 +93,7 @@ export const clickActionReplies: FakeReply[] = [
     bot: null,
   })),
   get(`${channelPath}/bot/connect`, one({
-    authorizeUrl: 'about:blank',
+    authorizeUrl: sampleAddress,
     state: 'sample-state',
   })),
 ];

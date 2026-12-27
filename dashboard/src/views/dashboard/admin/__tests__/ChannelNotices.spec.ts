@@ -182,7 +182,8 @@ describe('sending a notice', () => {
 
     expect(held.map((notice) => notice.text)).toEqual(['Unban the bot.\nThen reload.']);
     expect(dialog()).toBeNull();
-    expect(rows()[0]).toContain('Unban the bot.\nThen reload.');
+    // Each typed line is its own block on the page, so the row text holds no line break.
+    expect(rows()[0]).toContain('Unban the bot.Then reload.');
     expect(rows()[0]).toContain('by Support Sam');
     expect(rows()[0]).toContain('Not closed yet');
   });

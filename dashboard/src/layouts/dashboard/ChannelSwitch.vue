@@ -166,7 +166,12 @@ async function pick(row: ChannelChoice): Promise<void> {
         />
       </button>
     </ResponsivePopoverTrigger>
-    <ResponsivePopoverContent align="start" class="w-72 p-0" :title="t('frame.channel.switch')">
+    <!-- The list grows with its longest name, so channels with a long name stay apart. -->
+    <ResponsivePopoverContent
+      align="start"
+      class="w-max max-w-[min(28rem,calc(100vw-1rem))] min-w-72 p-0"
+      :title="t('frame.channel.switch')"
+    >
       <Command>
         <CommandInput :placeholder="t('frame.channel.find')" />
         <CommandList class="max-md:max-h-none max-md:overflow-visible">
@@ -185,7 +190,9 @@ async function pick(row: ChannelChoice): Promise<void> {
                 }}</AvatarFallback>
               </Avatar>
               <span class="flex min-w-0 flex-1 items-center gap-1.5">
-                <span class="truncate">{{ row.displayName }}</span>
+                <span data-channel-name class="line-clamp-2 min-w-0 wrap-anywhere">{{
+                  row.displayName
+                }}</span>
                 <PlatformMark :platform="row.provider" />
               </span>
               <span
