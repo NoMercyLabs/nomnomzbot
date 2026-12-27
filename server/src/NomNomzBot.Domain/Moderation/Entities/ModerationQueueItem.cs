@@ -62,6 +62,12 @@ public class ModerationQueueItem : SoftDeletableEntity, ITenantScoped
     [MaxLength(50)]
     public string? AutoModCategory { get; set; }
 
+    /// <summary>
+    /// For a chat-filter row: true when the line was really deleted, false when it is still in chat. Null for
+    /// every other source and for rows from before this was recorded.
+    /// </summary>
+    public bool? RemovedFromChat { get; set; }
+
     /// <summary>Set only when a dashboard moderator resolved it; null when Twitch reported an external resolution.</summary>
     public Guid? ResolvedByUserId { get; set; }
 

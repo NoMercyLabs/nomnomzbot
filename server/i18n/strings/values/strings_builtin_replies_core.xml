@@ -309,6 +309,12 @@
     <string name="builtin_reply_livegame_canceled_description">A round was called off for another reason and the bets were refunded.</string>
     <string name="builtin_reply_livegame_wait_label">Next round wait</string>
     <string name="builtin_reply_livegame_wait_description">A viewer joined too early, inside the restart wait.</string>
+    <string name="builtin_reply_poll_usage_label">How to use</string>
+    <string name="builtin_reply_poll_usage_description">A moderator used !poll without a question and at least two options.</string>
+    <string name="builtin_reply_poll_alreadyopen_label">Poll already open</string>
+    <string name="builtin_reply_poll_alreadyopen_description">A moderator opens a chat poll while another one is still open.</string>
+    <string name="builtin_reply_poll_noneopen_label">No open poll</string>
+    <string name="builtin_reply_poll_noneopen_description">A moderator closes the chat poll, but none is open.</string>
     <string name="builtin_reply_help_linepoints_label">Help for !points</string>
     <string name="builtin_reply_help_linepoints_description">Someone asks what !points does.</string>
     <string name="builtin_reply_system_permissiondeniedrole_label">Not allowed, with the role needed</string>

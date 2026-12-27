@@ -757,6 +757,20 @@
           "label": "Puntensaldo"
         }
       },
+      "poll": {
+        "alreadyopen": {
+          "description": "Een moderator opent een chatpeiling terwijl er nog een open is.",
+          "label": "Peiling al open"
+        },
+        "noneopen": {
+          "description": "Een moderator sluit de chatpeiling, maar er is er geen open.",
+          "label": "Geen open peiling"
+        },
+        "usage": {
+          "description": "Een moderator gebruikte !poll zonder een vraag en minstens twee opties.",
+          "label": "Zo gebruik je het"
+        }
+      },
       "queue": {
         "empty": {
           "description": "Iemand vraagt de wachtrij, maar die is leeg.",

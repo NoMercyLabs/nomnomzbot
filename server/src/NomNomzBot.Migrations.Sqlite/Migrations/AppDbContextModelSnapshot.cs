@@ -8735,6 +8735,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("twitch");
 
+                    b.Property<bool?>("RemovedFromChat")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ResolutionAction")
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");

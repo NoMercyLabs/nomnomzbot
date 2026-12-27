@@ -19,6 +19,7 @@ public static partial class ToneTemplateCatalog
         AddDutchForgetmeAndShoutoutSlots(catalog);
         AddDutchStatsSlots(catalog);
         AddDutchPointsSlots(catalog);
+        AddDutchPollSlots(catalog);
         AddDutchQuoteSlots(catalog);
         AddDutchVoiceSlots(catalog);
         AddDutchMediaSlots(catalog);
@@ -132,6 +133,47 @@ public static partial class ToneTemplateCatalog
             sassy: ["Je account verstopt zich voor me. Probeer het nog eens."],
             hype: ["ACCOUNT NIET GEVONDEN! PROBEER HET ZO NOG EEN KEER!"],
             chill: ["kon je account niet vinden, probeer zo nog eens."]
+        );
+    }
+
+    private static void AddDutchPollSlots(Dictionary<(string, string), SlotEntry> catalog)
+    {
+        const string Usage =
+            "{prefix}poll open Vraag | Optie 1 | Optie 2 (2 tot 10 opties), of {prefix}poll close";
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.Poll.Key,
+            BuiltinResponseSlots.Poll.Usage,
+            informative: [$"Gebruik {Usage}."],
+            friendly: [$"Laten we het de chat vragen! Typ {Usage}."],
+            sassy: [$"Een peiling heeft een vraag en keuzes nodig. Probeer {Usage}."],
+            hype: [$"TIJD VOOR EEN PEILING! TYP {Usage}!"],
+            chill: [$"probeer {Usage}."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.Poll.Key,
+            BuiltinResponseSlots.Poll.AlreadyOpen,
+            informative: ["Er is al een peiling open. Sluit die eerst met {prefix}poll close."],
+            friendly: ["Er staat nog een peiling open! Sluit die eerst met {prefix}poll close."],
+            sassy: ["Eén peiling tegelijk. Sluit de open peiling met {prefix}poll close."],
+            hype: ["ER LOOPT NOG EEN PEILING! SLUIT DIE MET {prefix}poll close!"],
+            chill: ["er is nog een peiling open. eerst {prefix}poll close."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.Poll.Key,
+            BuiltinResponseSlots.Poll.NoneOpen,
+            informative: ["Er is geen open peiling om te sluiten."],
+            friendly: ["Er is nu geen peiling open, dus er valt niets te sluiten."],
+            sassy: ["Een peiling sluiten die niet bestaat? Gedurfd."],
+            hype: ["ER IS GEEN PEILING OPEN! START ER EEN MET {prefix}poll open!"],
+            chill: ["geen peiling open, alles goed."]
         );
     }
 

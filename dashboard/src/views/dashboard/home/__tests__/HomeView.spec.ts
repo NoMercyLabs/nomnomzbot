@@ -465,6 +465,26 @@ describe('HomeView', () => {
     expect(rowOf('DukaSoft').textContent).not.toContain('AutoMod');
   });
 
+  it('says a chat filter line is held only when the message really left chat', async () => {
+    const filtered = (id: string, name: string) => ({
+      ...heldMessage(id, name, 'buy followers here'),
+      source: 'chatfilter',
+      autoModCategory: null,
+    });
+
+    queue = [
+      { ...filtered('q1', 'removed_viewer'), removedFromChat: true },
+      { ...filtered('q2', 'flagged_viewer'), removedFromChat: false },
+      filtered('q3', 'older_viewer'),
+    ];
+
+    await open();
+
+    expect(rowOf('removed_viewer').textContent).toContain('A chat filter held it');
+    expect(rowOf('flagged_viewer').textContent).toContain('A chat filter flagged it, still in chat');
+    expect(rowOf('older_viewer').textContent).toContain('A chat filter caught it');
+  });
+
   it('titles the page Home and puts the live stream line on its own row under the title', async () => {
     // The uptime ticks every second; a frozen clock keeps a slow machine from reading 1:02:06.
     vi.useFakeTimers({ toFake: ['Date'] });

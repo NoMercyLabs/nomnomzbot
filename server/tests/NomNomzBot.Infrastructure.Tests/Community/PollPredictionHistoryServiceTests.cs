@@ -125,7 +125,7 @@ public sealed class PollPredictionHistoryServiceTests
                     PredictionId = "x1",
                     Title = "Win the run?",
                     Status = "resolved",
-                    Outcomes = [new("o1", "Yes", 900, 3, "blue"), new("o2", "No", 100, 1, "pink")],
+                    Outcomes = [new("o1", "Yes", 800, 1, "blue"), new("o2", "No", 200, 4, "pink")],
                     WinningOutcomeId = "o1",
                 }
             )
@@ -137,10 +137,10 @@ public sealed class PollPredictionHistoryServiceTests
         PollPredictionHistoryItemDto item = result.Value.Should().ContainSingle().Subject;
         item.Kind.Should().Be("prediction");
         item.Status.Should().Be("resolved");
-        item.TotalVotes.Should().Be(4);
+        item.TotalVotes.Should().Be(5);
         item.Options.Select(o => (o.Title, o.Votes, o.ChannelPoints, o.SharePercent, o.IsWinner))
             .Should()
-            .Equal(("Yes", 3, 900, 75, true), ("No", 1, 100, 25, false));
+            .Equal(("Yes", 1, 800, 80, true), ("No", 4, 200, 20, false));
     }
 
     [Fact]

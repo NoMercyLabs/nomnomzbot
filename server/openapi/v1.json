@@ -134431,6 +134431,12 @@
               "null",
               "string"
             ]
+          },
+          "removedFromChat": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "description": "One item in the moderation review queue (moderation.md J.1) — a held AutoMod message for this slice."

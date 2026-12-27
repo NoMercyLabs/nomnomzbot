@@ -20,6 +20,7 @@ public static partial class ToneTemplateCatalog
         AddShoutoutSlots(catalog);
         AddStatsSlots(catalog);
         AddPointsSlots(catalog);
+        AddPollSlots(catalog);
         AddQuoteSlots(catalog);
         AddVoiceSlots(catalog);
         AddMediaSlots(catalog);
@@ -183,6 +184,47 @@ public static partial class ToneTemplateCatalog
             sassy: ["Your account is hiding from me. Try again."],
             hype: ["ACCOUNT NOT FOUND! TRY AGAIN IN A MOMENT!"],
             chill: ["couldn't find your account, try again in a bit."]
+        );
+    }
+
+    private static void AddPollSlots(Dictionary<(string, string), SlotEntry> catalog)
+    {
+        const string Usage =
+            "{prefix}poll open Question | Option 1 | Option 2 (2 to 10 options), or {prefix}poll close";
+        Add(
+            catalog,
+            BuiltinResponseSlots.Poll.Key,
+            BuiltinResponseSlots.Poll.Usage,
+            variables: ["prefix"],
+            informative: [$"Use {Usage}."],
+            friendly: [$"Let's ask the chat! Type {Usage}."],
+            sassy: [$"A poll needs a question and choices. Try {Usage}."],
+            hype: [$"POLL TIME! TYPE {Usage}!"],
+            chill: [$"try {Usage}."]
+        );
+
+        Add(
+            catalog,
+            BuiltinResponseSlots.Poll.Key,
+            BuiltinResponseSlots.Poll.AlreadyOpen,
+            variables: ["prefix"],
+            informative: ["A poll is already open. Close it first with {prefix}poll close."],
+            friendly: ["There is still a poll open! Close it first with {prefix}poll close."],
+            sassy: ["One poll at a time. Close the open one with {prefix}poll close."],
+            hype: ["A POLL IS STILL RUNNING! CLOSE IT WITH {prefix}poll close!"],
+            chill: ["a poll is still open. {prefix}poll close first."]
+        );
+
+        Add(
+            catalog,
+            BuiltinResponseSlots.Poll.Key,
+            BuiltinResponseSlots.Poll.NoneOpen,
+            variables: ["prefix"],
+            informative: ["There is no open poll to close."],
+            friendly: ["No poll is open right now, so there is nothing to close."],
+            sassy: ["Closing a poll that does not exist? Bold."],
+            hype: ["NO POLL IS OPEN! START ONE WITH {prefix}poll open!"],
+            chill: ["no poll open, all good."]
         );
     }
 

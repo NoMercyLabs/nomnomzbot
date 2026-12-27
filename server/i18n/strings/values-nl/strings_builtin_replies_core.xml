@@ -309,6 +309,12 @@
     <string name="builtin_reply_livegame_canceled_description">Een ronde is om een andere reden afgeblazen en de inzetten zijn terugbetaald.</string>
     <string name="builtin_reply_livegame_wait_label">Wachttijd volgende ronde</string>
     <string name="builtin_reply_livegame_wait_description">Een kijker deed te vroeg mee, binnen de wachttijd voor een nieuwe ronde.</string>
+    <string name="builtin_reply_poll_usage_label">Zo gebruik je het</string>
+    <string name="builtin_reply_poll_usage_description">Een moderator gebruikte !poll zonder een vraag en minstens twee opties.</string>
+    <string name="builtin_reply_poll_alreadyopen_label">Peiling al open</string>
+    <string name="builtin_reply_poll_alreadyopen_description">Een moderator opent een chatpeiling terwijl er nog een open is.</string>
+    <string name="builtin_reply_poll_noneopen_label">Geen open peiling</string>
+    <string name="builtin_reply_poll_noneopen_description">Een moderator sluit de chatpeiling, maar er is er geen open.</string>
     <string name="builtin_reply_help_linepoints_label">Hulp voor !points</string>
     <string name="builtin_reply_help_linepoints_description">Iemand vraagt wat !points doet.</string>
     <string name="builtin_reply_system_permissiondeniedrole_label">Niet toegestaan, met de nodige rol</string>

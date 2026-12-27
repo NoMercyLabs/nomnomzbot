@@ -30,6 +30,17 @@ export type BotStatus = components['schemas']['BotStatus'];
 export type ActivityEvent = components['schemas']['ActivityEvent'];
 export type ReplayActivityResult = components['schemas']['ReplayActivityResult'];
 
+// A chat filter line says whether the message really left chat. The API leaves that out when it does not know.
+export function reviewReasonSource(item: ReviewQueueItem): string {
+  if (item.source !== 'chatfilter' || (item.removedFromChat ?? null) === null) {
+    return item.source;
+  }
+
+  return item.removedFromChat
+    ? 'chatfilterHeld'
+    : 'chatfilterFlagged';
+}
+
 export class ActivityReplayError extends Error {
   constructor(public readonly status: number) {
     super(`activity replay failed (${status})`);

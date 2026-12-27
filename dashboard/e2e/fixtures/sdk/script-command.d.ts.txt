@@ -1988,6 +1988,8 @@ interface NnzModerationQueueItemChanged {
   message?: string | null;
   /** Why it was held: the AutoMod category, or the name of the bot's own rule. */
   category?: string | null;
+  /** For a chat filter: true when the line was deleted, false when it is still in chat. Empty when unknown. */
+  removedFromChat?: boolean | null;
   /** When the item was opened, in UTC. */
   heldAt: string;
   /** When it was resolved, in UTC. Empty while it is open. */
@@ -2156,7 +2158,7 @@ interface NnzUserBanned {
   targetLogin?: string | null;
   /** The id of the moderator who banned the viewer (a number as text on Twitch). */
   moderatorUserId: string;
-  /** The acting moderator's display name (moderator_user_name); null on non-Twitch ingests. */
+  /** The acting moderator's display name; null when the platform sends none. */
   moderatorDisplayName?: string | null;
   /** The reason given for the ban. Empty when no reason was given. */
   reason?: string | null;
@@ -2204,7 +2206,7 @@ interface NnzUserTimedOut {
   targetLogin?: string | null;
   /** The id of the moderator who set the timeout (a number as text on Twitch). */
   moderatorUserId: string;
-  /** The acting moderator's display name (moderator_user_name); null on non-Twitch ingests. */
+  /** The acting moderator's display name; null when the platform sends none. */
   moderatorDisplayName?: string | null;
   /** How long the timeout lasts, in seconds. */
   durationSeconds: number;

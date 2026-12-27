@@ -8333,6 +8333,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("twitch");
 
+                    b.Property<bool?>("RemovedFromChat")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("ResolutionAction")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");

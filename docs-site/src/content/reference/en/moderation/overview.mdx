@@ -48,7 +48,9 @@ The reason on the row tells you which case you have.
 | The row says | Why it waits | Where the message is now |
 | --- | --- | --- |
 | "Held by AutoMod", or "AutoMod:" and the category | Twitch AutoMod stopped it. | Not in chat yet. |
-| "A chat filter held it" | One of your [chat filters](/reference/moderation/automod-and-chat-filters) caught it. | Deleted when the filter is set to hold. Still in chat when the filter is set to flag. |
+| "A chat filter held it" | One of your [chat filters](/reference/moderation/automod-and-chat-filters) is set to hold and caught it. | Deleted. |
+| "A chat filter flagged it, still in chat" | A chat filter caught it and it was not deleted: the filter is set to flag, or Twitch refused the delete. | Still in chat. |
+| "A chat filter caught it" | A chat filter caught it. The row does not say what happened to the message. This is the case for older rows. | Look in chat. |
 | "New account or new follower" | The account or the follow is younger than the limit you set under [Spam defense](/reference/moderation/spam-defense#new-accounts-and-new-followers). | Deleted. |
 | "Twitch marked this chatter as suspicious" | Twitch marks the sender as restricted or monitored. | The bot leaves it alone, unless spam defense judges it to be spam and deletes it. |
 | "The chatter crossed the heat limit" | The person's recent trouble added up past the channel's limit. | The row is about the person, not one message. It shows "Heat reached", the score and the limit. |

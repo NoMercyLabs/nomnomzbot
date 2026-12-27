@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Chat;
@@ -24,6 +25,7 @@ using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Domain.Stream.Events;
 using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Chat.Kick;
+using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
@@ -397,6 +399,8 @@ public sealed class KickWebhookIngestTests
             db,
             Substitute.For<IBotChatSendRefusalReporter>(),
             new(TimeProvider.System),
+            new BotModerationMarks(TimeProvider.System),
+            Substitute.For<ICurrentUserService>(),
             NullLogger<KickChatPlatform>.Instance
         );
         ChatPlatformRouter router = new(
@@ -1119,6 +1123,7 @@ public sealed class KickWebhookIngestTests
         banned.TargetUserId.Should().Be("666");
         banned.TargetDisplayName.Should().Be("BadActor");
         banned.ModeratorUserId.Should().Be("555");
+        banned.ModeratorDisplayName.Should().Be("ModMan");
         banned.Reason.Should().Be("spam");
         bus.Published.OfType<UserTimedOutEvent>().Should().BeEmpty();
     }
@@ -1144,6 +1149,7 @@ public sealed class KickWebhookIngestTests
             .ContainSingle()
             .Subject;
         timedOut.TargetUserId.Should().Be("666");
+        timedOut.ModeratorDisplayName.Should().Be("ModMan");
         timedOut.DurationSeconds.Should().Be(600, "expires_at minus created_at is the timeout");
         timedOut.Reason.Should().Be("cool off");
         bus.Published.OfType<UserBannedEvent>().Should().BeEmpty();

@@ -670,6 +670,7 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
                     TargetUserId = targetUserId,
                     TargetDisplayName = targetDisplayName,
                     ModeratorUserId = moderatorUserId,
+                    ModeratorDisplayName = payload.Moderator?.Username,
                     DurationSeconds = durationSeconds,
                     Reason = payload.Metadata?.Reason,
                 },
@@ -687,6 +688,7 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
                 TargetUserId = targetUserId,
                 TargetDisplayName = targetDisplayName,
                 ModeratorUserId = moderatorUserId,
+                ModeratorDisplayName = payload.Moderator?.Username,
                 Reason = payload.Metadata?.Reason,
             },
             ct

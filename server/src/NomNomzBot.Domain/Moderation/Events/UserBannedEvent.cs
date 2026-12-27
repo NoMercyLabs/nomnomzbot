@@ -32,7 +32,7 @@ public sealed class UserBannedEvent : DomainEventBase, IProviderScopedEvent
     /// <summary>The id of the moderator who banned the viewer (a number as text on Twitch).</summary>
     public required string ModeratorUserId { get; init; }
 
-    /// <summary>The acting moderator's display name (<c>moderator_user_name</c>); null on non-Twitch ingests.</summary>
+    /// <summary>The acting moderator's display name; null when the platform sends none.</summary>
     public string? ModeratorDisplayName { get; init; }
 
     /// <summary>The reason given for the ban. Empty when no reason was given.</summary>

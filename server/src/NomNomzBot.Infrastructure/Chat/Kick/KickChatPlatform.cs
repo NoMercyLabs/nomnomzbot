@@ -12,13 +12,16 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Kick;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Moderation;
 
 namespace NomNomzBot.Infrastructure.Chat.Kick;
 
@@ -41,6 +44,8 @@ public sealed class KickChatPlatform : IChatPlatform
     private readonly IApplicationDbContext _db;
     private readonly IBotChatSendRefusalReporter _refusals;
     private readonly KickSentLines _sentLines;
+    private readonly IBotModerationMarks _marks;
+    private readonly ICurrentUserService _currentUser;
     private readonly ILogger<KickChatPlatform> _logger;
 
     public KickChatPlatform(
@@ -49,9 +54,13 @@ public sealed class KickChatPlatform : IChatPlatform
         IApplicationDbContext db,
         IBotChatSendRefusalReporter refusals,
         KickSentLines sentLines,
+        IBotModerationMarks marks,
+        ICurrentUserService currentUser,
         ILogger<KickChatPlatform> logger
     )
     {
+        _marks = marks;
+        _currentUser = currentUser;
         _sentLines = sentLines;
         _db = db;
         _refusals = refusals;
@@ -106,7 +115,7 @@ public sealed class KickChatPlatform : IChatPlatform
         ModerateAsync(
             broadcasterId,
             userId,
-            "timeout",
+            BotModerationActions.Timeout,
             (access, target, ct) =>
                 _client.TimeoutUserAsync(
                     access.AccessToken,
@@ -128,7 +137,7 @@ public sealed class KickChatPlatform : IChatPlatform
         ModerateAsync(
             broadcasterId,
             userId,
-            "ban",
+            BotModerationActions.Ban,
             (access, target, ct) =>
                 _client.BanUserAsync(
                     access.AccessToken,
@@ -371,6 +380,16 @@ public sealed class KickChatPlatform : IChatPlatform
                 broadcasterId,
                 result.ErrorMessage,
                 result.ErrorCode
+            );
+        // Kick signs the action with the streamer's name, so only the mark tells a bot action apart. A Kick
+        // webhook is a request too, so "a person did this" means a signed-in caller, not a request in flight.
+        else if (!_currentUser.IsAuthenticated)
+            _marks.Mark(
+                BotActionNames.MarkId(
+                    AuthEnums.Platform.Kick,
+                    target.ToString(CultureInfo.InvariantCulture)
+                ),
+                verb
             );
         return result.IsSuccess;
     }

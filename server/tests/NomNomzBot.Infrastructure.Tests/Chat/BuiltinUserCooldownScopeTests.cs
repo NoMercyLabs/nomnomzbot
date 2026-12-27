@@ -153,6 +153,7 @@ public sealed class BuiltinUserCooldownScopeTests
         [typeof(AllowBuiltin)] = (3, 0),
         [typeof(DisallowBuiltin)] = (3, 0),
         [typeof(SoClipBuiltin)] = (0, 0),
+        [typeof(PollBuiltin)] = (0, 0),
     };
 
     private static List<Type> ShippedBuiltins() =>

@@ -43,7 +43,8 @@ public sealed class ModerationQueueItemChangedBroadcastHandler(IDashboardNotifie
                 @event.HeldAt,
                 @event.ResolvedAt,
                 @event.ResolvedByName,
-                @event.ResolutionAction
+                @event.ResolutionAction,
+                @event.RemovedFromChat
             ),
             ct
         );

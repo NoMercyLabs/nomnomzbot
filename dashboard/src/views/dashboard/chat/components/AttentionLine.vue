@@ -15,7 +15,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AlertTriangle from '~icons/nnz/alert-triangle';
 
-import type { ReviewQueueItem } from '@/api/home';
+import { reviewReasonSource, type ReviewQueueItem } from '@/api/home';
 import InlineFlow from '@/components/layout/InlineFlow.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { Button } from '@/components/ui/button';
@@ -51,7 +51,7 @@ const name = computed(() =>
   props.item.targetUsernameSnapshot ?? '');
 
 const reason = computed<string>(() => {
-  const key = `dashboard.chat.attention.reason.${props.item.source}`;
+  const key = `dashboard.chat.attention.reason.${reviewReasonSource(props.item)}`;
 
   return te(key)
     ? t(key, { category: props.item.autoModCategory ?? '' })

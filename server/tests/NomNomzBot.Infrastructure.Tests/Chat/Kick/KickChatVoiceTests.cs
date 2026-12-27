@@ -15,11 +15,13 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json.Linq;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Chat.Kick;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Tests.Integrations.Kick;
 using NSubstitute;
 
@@ -55,6 +57,8 @@ public sealed class KickChatVoiceTests
             _fixture.Db,
             _refusals,
             new(TimeProvider.System),
+            new BotModerationMarks(TimeProvider.System),
+            Substitute.For<ICurrentUserService>(),
             NullLogger<KickChatPlatform>.Instance
         );
     }

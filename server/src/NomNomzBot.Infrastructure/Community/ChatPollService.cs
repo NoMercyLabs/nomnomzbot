@@ -29,6 +29,9 @@ public sealed class ChatPollService : IChatPollService
     private const int MaxDurationSeconds = 86_400;
     private const int HistoryTake = 20;
 
+    // The length of the Question column (ChatPollConfiguration).
+    private const int MaxQuestionLength = 200;
+
     private readonly IApplicationDbContext _db;
     private readonly IChannelRegistry _registry;
     private readonly IChatProvider _chat;
@@ -72,6 +75,16 @@ public sealed class ChatPollService : IChatPollService
                 "VALIDATION_FAILED"
             );
 
+        string question = request.Question.Trim();
+        if (question.Length is 0 or > MaxQuestionLength)
+            return Result.Failure<ChatPollDto>(
+                $"A poll needs a question of at most {MaxQuestionLength} characters.",
+                "VALIDATION_FAILED"
+            );
+
+        // A poll whose time is over must not block the next one.
+        await AutoCloseExpiredAsync(broadcaster, cancellationToken);
+
         bool alreadyOpen = await _db.ChatPolls.AnyAsync(
             p => p.BroadcasterId == broadcaster && p.Status == ChatPollStatus.Open,
             cancellationToken
@@ -87,7 +100,7 @@ public sealed class ChatPollService : IChatPollService
         {
             Id = Guid.CreateVersion7(),
             BroadcasterId = broadcaster,
-            Question = request.Question.Trim(),
+            Question = question,
             OptionsJson = JsonSerializer.Serialize(options),
             Status = ChatPollStatus.Open,
             OpenedAt = now,
@@ -297,20 +310,30 @@ public sealed class ChatPollService : IChatPollService
         await PublishChangeAsync(poll.BroadcasterId, "closed", dto, ct);
         if (announce)
         {
-            ChatPollOptionDto? winner = dto
-                .Options.OrderByDescending(o => o.Votes)
-                .FirstOrDefault();
-            string result =
-                dto.TotalVotes == 0 || winner is null
-                    ? "no votes were cast."
-                    : $"\"{winner.Label}\" wins with {winner.Votes}/{dto.TotalVotes} votes!";
             await SendChatSafeAsync(
                 poll.BroadcasterId,
-                $"POLL CLOSED: {poll.Question} — {result}",
+                $"POLL CLOSED: {poll.Question} — {ResultLine(dto)}",
                 ct
             );
         }
         return dto;
+    }
+
+    private static string ResultLine(ChatPollDto poll)
+    {
+        List<ChatPollOptionDto> leaders =
+        [
+            .. ChatPollLeaders
+                .Of([.. poll.Options.Select(option => option.Votes)])
+                .Select(position => poll.Options[position]),
+        ];
+        return leaders.Count switch
+        {
+            0 => "no votes were cast.",
+            1 => $"\"{leaders[0].Label}\" wins with {leaders[0].Votes}/{poll.TotalVotes} votes!",
+            _ =>
+                $"it is a tie between {string.Join(" and ", leaders.Select(leader => $"\"{leader.Label}\""))}, with {leaders[0].Votes}/{poll.TotalVotes} votes each.",
+        };
     }
 
     /// <summary>Tells the dashboard the poll changed, with the whole poll as it now stands.</summary>

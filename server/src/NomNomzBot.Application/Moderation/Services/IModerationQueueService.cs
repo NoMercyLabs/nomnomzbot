@@ -28,7 +28,8 @@ public interface IModerationQueueService
     /// Enqueue a held message (status=pending). Called by the AutoMod event handler (the default source) and by
     /// the chat-filter handler (<see cref="ModerationQueueSource.ChatFilter"/>, where <paramref name="autoModMessageId"/>
     /// is the chat message id and <paramref name="category"/> is the filter name). <paramref name="provider"/> is the
-    /// platform the sender's id belongs to.
+    /// platform the sender's id belongs to. <paramref name="removedFromChat"/> tells whether a chat-filter line was
+    /// really deleted; null when the source does not know.
     /// </summary>
     Task<Result<Guid>> EnqueueHeldMessageAsync(
         Guid broadcasterId,
@@ -39,7 +40,8 @@ public interface IModerationQueueService
         string category,
         CancellationToken cancellationToken = default,
         ModerationQueueSource source = ModerationQueueSource.AutoMod,
-        string provider = AuthEnums.Platform.Twitch
+        string provider = AuthEnums.Platform.Twitch,
+        bool? removedFromChat = null
     );
 
     /// <summary>

@@ -267,7 +267,7 @@ public sealed class ChatFilterExecutionHandler(
 
             case ChatFilterAction.Hold:
                 bool held = await DeleteMessageAsync(filter, @event, broadcasterId, ct);
-                await QueueForReviewAsync(filter, @event, broadcasterId, ct);
+                await QueueForReviewAsync(filter, @event, broadcasterId, held, ct);
                 return held;
 
             case ChatFilterAction.Flag:
@@ -282,7 +282,7 @@ public sealed class ChatFilterExecutionHandler(
                     );
                     return false;
                 }
-                await QueueForReviewAsync(filter, @event, broadcasterId, ct);
+                await QueueForReviewAsync(filter, @event, broadcasterId, removed: false, ct);
                 return true;
 
             default:
@@ -388,6 +388,7 @@ public sealed class ChatFilterExecutionHandler(
         ChatFilter filter,
         ChatMessageReceivedEvent @event,
         Guid broadcasterId,
+        bool removed,
         CancellationToken ct
     )
     {
@@ -415,7 +416,8 @@ public sealed class ChatFilterExecutionHandler(
                 false => filter.Name[..QueueCategoryMaxLength],
             },
             ct,
-            ModerationQueueSource.ChatFilter
+            ModerationQueueSource.ChatFilter,
+            removedFromChat: removed
         );
         if (queued.IsFailure)
             logger.LogWarning(
