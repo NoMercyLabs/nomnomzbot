@@ -45,6 +45,7 @@ public sealed class CatalogPickerProviderTests
             {
                 ["drop"] = Manifest("Drop Game", 2, 50),
                 ["boss"] = Manifest("Boss Fight", 1, 1),
+                ["raffle"] = Manifest("Raffle", 2, 0),
             }
         );
         LiveGameTypeOptionProvider provider = new(catalog);
@@ -63,10 +64,11 @@ public sealed class CatalogPickerProviderTests
         );
 
         Assert.Equal(PipelineActionFieldKind.LiveGameType, provider.Kind);
-        Assert.Equal(["boss", "drop"], PickerAsk.Values(all));
+        Assert.Equal(["boss", "drop", "raffle"], PickerAsk.Values(all));
         Assert.Equal("Boss Fight", all.Value.Items[0].Label);
         Assert.Equal("1 player", all.Value.Items[0].SecondaryText);
         Assert.Equal("2-50 players", all.Value.Items[1].SecondaryText);
+        Assert.Equal("2 or more players", all.Value.Items[2].SecondaryText);
         Assert.Equal(["drop"], PickerAsk.Values(searched));
         Assert.Equal(["boss"], PickerAsk.Values(looked));
     }

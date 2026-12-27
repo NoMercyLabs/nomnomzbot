@@ -468,23 +468,23 @@ public static partial class ToneTemplateCatalog
             variables: name,
             informative:
             [
-                "!{game.name} isn't enabled yet — turn it on under Economy → Games. Games spend your channel currency, so set that up there too.",
+                "!{game.name} isn't enabled yet — turn it on under Games → Mini-games. Games spend your channel currency, so set that up there too.",
             ],
             friendly:
             [
-                "!{game.name} isn't turned on yet — the streamer can enable it under Economy → Games, along with the channel currency.",
+                "!{game.name} isn't turned on yet — the streamer can enable it under Games → Mini-games, along with the channel currency.",
             ],
             sassy:
             [
-                "!{game.name} isn't enabled. Someone has to switch it on under Economy → Games, and set up the currency too.",
+                "!{game.name} isn't enabled. Someone has to switch it on under Games → Mini-games, and set up the currency too.",
             ],
             hype:
             [
-                "!{game.name} IS OFF FOR NOW. TURN IT ON UNDER ECONOMY → GAMES AND SET UP THE CURRENCY.",
+                "!{game.name} IS OFF FOR NOW. TURN IT ON UNDER GAMES → MINI-GAMES AND SET UP THE CURRENCY.",
             ],
             chill:
             [
-                "!{game.name} isn't on yet. enable it under economy → games, plus the currency.",
+                "!{game.name} isn't on yet. enable it under games → mini-games, plus the currency.",
             ]
         );
 

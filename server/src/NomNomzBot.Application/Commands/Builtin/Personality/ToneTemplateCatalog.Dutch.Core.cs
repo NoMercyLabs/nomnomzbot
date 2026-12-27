@@ -488,23 +488,23 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.Game.NotEnabled,
             informative:
             [
-                "!{game.name} staat nog niet aan — zet het aan onder Economy → Games. Games gebruiken de valuta van je kanaal, stel die daar dus ook in.",
+                "!{game.name} staat nog niet aan — zet het aan onder Spellen → Minispellen. Games gebruiken de valuta van je kanaal, stel die daar dus ook in.",
             ],
             friendly:
             [
-                "!{game.name} staat nog niet aan — de streamer kan het aanzetten onder Economy → Games, samen met de kanaalvaluta.",
+                "!{game.name} staat nog niet aan — de streamer kan het aanzetten onder Spellen → Minispellen, samen met de kanaalvaluta.",
             ],
             sassy:
             [
-                "!{game.name} staat niet aan. Iemand moet het aanzetten onder Economy → Games, en ook de valuta instellen.",
+                "!{game.name} staat niet aan. Iemand moet het aanzetten onder Spellen → Minispellen, en ook de valuta instellen.",
             ],
             hype:
             [
-                "!{game.name} STAAT NOG UIT. ZET HET AAN ONDER ECONOMY → GAMES EN STEL DE VALUTA IN.",
+                "!{game.name} STAAT NOG UIT. ZET HET AAN ONDER SPELLEN → MINISPELLEN EN STEL DE VALUTA IN.",
             ],
             chill:
             [
-                "!{game.name} staat nog niet aan. zet het aan onder economy → games, plus de valuta.",
+                "!{game.name} staat nog niet aan. zet het aan onder spellen → minispellen, plus de valuta.",
             ]
         );
 
