@@ -13,13 +13,17 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Services;
+using NomNomzBot.Application.Dashboard.Stats;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Stream.Entities;
+using NomNomzBot.Infrastructure.Dashboard.Stats;
+using NomNomzBot.Infrastructure.Services.Analytics;
 using NomNomzBot.Infrastructure.Stream;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -297,6 +301,49 @@ public sealed class StreamSplitMergeSeederTests
         (await db.ViewerProfiles.AsNoTracking().SingleAsync())
             .TotalWatchSeconds.Should()
             .Be(4 * 3600);
+    }
+
+    [Fact]
+    public async Task The_stream_list_and_the_recaps_read_a_merged_stream_once()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        db.Channels.Add(NewChannel());
+        db.Streams.Add(Row("a-twin", FirstStart, FirstStart.AddHours(3)));
+        db.Streams.Add(Row("b-twin", FirstStart, FirstStart.AddHours(4)));
+        db.ChatMessages.Add(Chat("c1", FirstStart.AddHours(1), "a-twin"));
+        db.ChatMessages.Add(Chat("c2", FirstStart.AddHours(2), "b-twin"));
+        db.StreamRecaps.Add(Recap("a-twin", FirstStart, FirstStart.AddHours(3)));
+        db.StreamRecaps.Add(Recap("b-twin", FirstStart, FirstStart.AddHours(4)));
+        await db.SaveChangesAsync();
+        IStreamMetric[] metrics =
+        [
+            new DurationMetric(),
+            new ChatMetric(db, new StreamBanFilter(db)),
+        ];
+        StreamRecapService recaps = new(
+            db,
+            new StreamStatsService(db, TimeProvider.System, metrics),
+            TimeProvider.System
+        );
+
+        await Sut(db, recaps).SeedAsync();
+
+        Result<PagedList<StreamListItemDto>> streams = await new ChannelAnalyticsService(
+            db,
+            TimeProvider.System
+        ).ListStreamsAsync(Broadcaster, new PaginationParams());
+        StreamListItemDto listed = streams.Value.Items.Should().ContainSingle().Subject;
+        listed.StreamId.Should().Be("a-twin");
+        listed.TotalMessages.Should().Be(2);
+        listed.UniqueChatters.Should().Be(1);
+        Result<PagedList<StreamRecapDto>> kept = await recaps.ListAsync(
+            Broadcaster,
+            new PaginationParams()
+        );
+        StreamRecapDto recap = kept.Value.Items.Should().ContainSingle().Subject;
+        recap.Stats.Duration.Should().Be(4 * 3600);
+        recap.Stats.Chat!.Messages.Should().Be(2);
+        recap.Stats.Chat.UniqueChatters.Should().Be(1);
     }
 
     [Fact]
