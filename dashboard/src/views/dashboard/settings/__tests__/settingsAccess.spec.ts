@@ -110,19 +110,18 @@ describe('settings pages', () => {
   });
 
   // The bot basics and personality pages only read what the dashboard home reads, so they have no key of their own.
-  // A refused page opens the forbidden page, which carries the asked address and leads back to the dashboard home.
+  // A refused page keeps its address: the frame explains the refusal there, on the key the route names.
   it.each(
     gated
       .filter((route) => route.meta?.action !== 'dashboard:read')
       .map((route) => [route.name, route.path, route.meta?.action] as const),
-  )('%s sends a person without its key to the forbidden page', async (_name, path) => {
+  )('%s keeps its address for a person without its key', async (_name, path) => {
     hold(['dashboard:read']);
     const router = makeRouter();
 
     await router.push(`/app/${path}`);
 
-    expect(router.currentRoute.value.name).toBe('forbidden');
-    expect(router.currentRoute.value.query).toEqual({ from: `/app/${path}`, back: '/app' });
+    expect(router.currentRoute.value.fullPath).toBe(`/app/${path}`);
   });
 
   it.each(gated.map((route) => [route.name, route.path, route.meta?.action] as const))(

@@ -16,7 +16,6 @@ import { channelAccessKey, type ResolvedAccess } from '@/api/access';
 import type { ChannelSummary } from '@/api/channels';
 import { queryClient } from '@/api/queryClient';
 import { chosenChannelId } from '@/composables/useCurrentChannel';
-import { forbiddenRoute } from '@/views/site/forbidden/route';
 
 import { accessGuard } from '../accessGuard';
 import { stubbedDashboardRouter } from './stubbedRouter';
@@ -73,14 +72,14 @@ beforeEach(() => {
 });
 
 describe('the real dashboard routes', () => {
-  it('keep a person who only holds chat:read out of commands and put them on a page they may open', async () => {
+  it('keep the address of a page the person may not read, with the key the frame refuses it on', async () => {
     queryClient.setQueryData(channelAccessKey('c1'), holding(['chat:read']));
     const router = realRouter();
 
     await router.push('/app/commands');
 
-    expect(router.currentRoute.value.name).toBe(forbiddenRoute.name);
-    expect(router.currentRoute.value.query).toEqual({ from: '/app/commands', back: '/app/chat' });
+    expect(router.currentRoute.value.fullPath).toBe('/app/commands');
+    expect(router.currentRoute.value.meta.action).toBe('commands:read');
   });
 
   it('open commands for a person who holds commands:read', async () => {
@@ -92,20 +91,7 @@ describe('the real dashboard routes', () => {
     expect(router.currentRoute.value.name).toBe('dashboard-commands');
   });
 
-  it('refuse the pipeline editor without the pipelines key and open it with the key', async () => {
-    queryClient.setQueryData(channelAccessKey('c1'), holding(['dashboard:read']));
-    const refused = realRouter();
-
-    await refused.push('/app/pipelines/abc');
-
-    expect(refused.currentRoute.value.name).toBe(forbiddenRoute.name);
-    expect(refused.currentRoute.value.query).toEqual({ from: '/app/pipelines/abc', back: '/app' });
-
-    queryClient.setQueryData(channelAccessKey('c1'), holding(['pipelines:read']));
-    const allowed = realRouter();
-
-    await allowed.push('/app/pipelines/abc');
-
-    expect(allowed.currentRoute.value.name).toBe('dashboard-pipeline');
+  it('ask for the pipelines key on the pipeline editor', () => {
+    expect(realRouter().resolve('/app/pipelines/abc').meta.action).toBe('pipelines:read');
   });
 });

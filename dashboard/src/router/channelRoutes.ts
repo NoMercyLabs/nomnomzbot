@@ -109,12 +109,15 @@ function isShortPath(path: string): boolean {
   return inApp && !path.startsWith(channelPrefix);
 }
 
+// A page shown inside the dashboard frame, on its short or its channel address.
+export function isDashboardPage(to: RouteLocationNormalized): boolean {
+  return to.matched.some((record) => record.path.startsWith('/app'));
+}
+
 // A short dashboard address of a page that has a channel twin. Platform and per-person pages stay short.
 // An address no dashboard page owns falls to the not-found route: it gets no prefix, or the admin rewrite loops.
 function isShortChannelPage(to: RouteLocationNormalized): boolean {
-  const isDashboardPage = to.matched.some((record) => record.path.startsWith('/app'));
-
-  return isShortPath(to.path) && isDashboardPage && isChannelPage(to.meta);
+  return isShortPath(to.path) && isDashboardPage(to) && isChannelPage(to.meta);
 }
 
 // The same address under a channel prefix, keeping query and hash. It replaces the entry: no extra history.

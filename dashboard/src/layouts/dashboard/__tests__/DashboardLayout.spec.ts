@@ -11,7 +11,7 @@
 
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { computed, defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { setWidth } from '@/__tests__/viewport';
@@ -72,6 +72,17 @@ vi.mock('@/composables/useCurrentChannel', () => ({
   }),
 }));
 
+// What the bot says the person may do; null means it has not answered yet.
+const heldKeys = ref<string[] | null>(null);
+
+vi.mock('@/api/access', () => ({
+  useChannelAccess: () => ({
+    known: computed(() => heldKeys.value !== null),
+    held: computed(() => new Set<string>(heldKeys.value ?? [])),
+    can: (key: string) => heldKeys.value?.includes(key) === true,
+  }),
+}));
+
 // The intent prefetch has its own spec; these tests cover the frame, which has no query client here.
 vi.mock('@/composables/useIntentPrefetch', () => ({ useIntentPrefetch: () => undefined }));
 vi.mock('../useReadableRedirect', () => ({ useReadableRedirect: () => undefined }));
@@ -104,6 +115,7 @@ function mountLayout(width: number): VueWrapper {
   const framed: Router = createRouter({
     history: createMemoryHistory(),
     routes: [
+      { path: '/app/commands', component: stub('page'), meta: { action: 'commands:read' } },
       { path: '/app/u/:channelName/:rest*', component: stub('page') },
       { path: '/app/:rest(.*)*', component: stub('page') },
     ],
@@ -116,6 +128,7 @@ function mountLayout(width: number): VueWrapper {
         DashboardSidebar: stub('sidebar'),
         NavRail: stub('rail'),
         BottomBar: stub('bottom'),
+        PageNoAccess: stub('no-access'),
         ChannelSwitch: stub('switch'),
         ShieldToggle: stub('shield'),
         ErrorInbox: stub('inbox'),
@@ -144,6 +157,7 @@ afterEach(() => {
   channelSource.channelId = ref(null);
   offerOpen.value = false;
   nothingToRestore.value = false;
+  heldKeys.value = null;
   document.documentElement.removeAttribute('style');
 });
 
@@ -311,6 +325,26 @@ describe('a person with no channel and none to bring back', () => {
 
     expect(wrapper.find('[data-slot="no-channel"]').exists()).toBe(false);
     expect(frames(wrapper)).toContain('view');
+  });
+});
+
+describe('a page the person does not hold the read key of', () => {
+  it('is explained in place beside the sidebar, and opens once the key is given', async () => {
+    channelSource.channelId = ref('channel-a');
+    heldKeys.value = ['dashboard:read'];
+    const wrapper = mountLayout(1100);
+
+    await wrapper.vm.$router.push('/app/commands');
+    await flushPromises();
+
+    expect(frames(wrapper)).toEqual(expect.arrayContaining(['sidebar', 'no-access']));
+    expect(frames(wrapper)).not.toContain('view');
+
+    heldKeys.value = ['dashboard:read', 'commands:read'];
+    await flushPromises();
+
+    expect(frames(wrapper)).toContain('view');
+    expect(frames(wrapper)).not.toContain('no-access');
   });
 });
 
