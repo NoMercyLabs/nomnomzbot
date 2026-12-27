@@ -12,17 +12,25 @@
 // The frame of one compact public task (sign in, accept an invite, a page that is not there): the language
 // picker, the brand as a link home, and one card column. The page's task title is the page's only h1, so the
 // brand is a link, not a heading. The `below` slot holds the small print under the card. `width` is the compact
-// column (default) or the wider wizard column; `align` centers the column (default) or pins it to the top, for a
-// page whose height changes between steps.
+// column (default) or the wider wizard column. `align` centers the column (default) or, for a page whose height
+// changes between steps, pins it: `start` to the top, `upper` a little above the middle.
 import AppMark from '@/components/layout/AppMark.vue';
 import LanguagePicker from '@/components/layout/LanguagePicker.vue';
 import { cn } from '@/lib/utils';
+
+// `upper` measures from the top of the window, never from the card, so a card that grows does not move. Its
+// 4rem floor keeps the brand clear of the language picker in a low window.
+const alignClasses = {
+  center: 'justify-center',
+  start: 'justify-start pt-16',
+  upper: 'justify-start pt-[max(4rem,14svh)] sm:pt-[max(4rem,22svh)]',
+} as const;
 
 withDefaults(
   defineProps<{
     brand: string;
     width?: 'compact' | 'wizard';
-    align?: 'center' | 'start';
+    align?: 'center' | 'start' | 'upper';
   }>(),
   {
     width: 'compact',
@@ -35,7 +43,7 @@ withDefaults(
   <main
     :class="cn(
       'relative flex min-h-svh flex-col items-center gap-6 p-6',
-      align === 'start' ? 'justify-start pt-16' : 'justify-center',
+      alignClasses[align],
     )"
   >
     <div class="absolute top-4 right-4"><LanguagePicker /></div>

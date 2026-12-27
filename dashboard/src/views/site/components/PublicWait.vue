@@ -17,6 +17,6 @@ import { Spinner } from '@/components/ui/spinner';
 <template>
   <p role="status" class="flex items-center gap-2 text-sm text-muted-foreground">
     <Spinner role="presentation" aria-hidden="true" class="flex-none" />
-    <span><slot /></span>
+    <span class="text-balance"><slot /></span>
   </p>
 </template>

@@ -36,7 +36,7 @@ export type Arrival = {
   login: string;
   displayName: string;
   ownChannelId?: string | null;
-  channels?: readonly ArrivalChannel[];
+  channels?: ArrivalChannel[];
 };
 
 type ApiVersion = { version: string };

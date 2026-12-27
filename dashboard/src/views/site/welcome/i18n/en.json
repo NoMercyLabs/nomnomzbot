@@ -7,8 +7,11 @@
       "loading": "Looking up your channels…",
       "makingChannel": "Setting up your channel…",
       "setUp": "Set up my channel",
+      "setUpDetail": "Add the bot, then set it up in the dashboard.",
       "moderate": "Help moderate",
+      "moderateDetail": "Ask a streamer to add you, then open their tools.",
       "watch": "Just watch",
+      "watchDetail": "See your points, your stats and your songs in the queue.",
       "alreadyWith": "I already use NomNomz with {platform}",
       "alreadyOther": "I already use NomNomz with another platform",
       "platformsQuestion": "Which platform do you already use NomNomz with?",
@@ -21,7 +24,7 @@
         "explain": "A streamer adds you on the People page of their dashboard. Copy this sentence and send it to them.",
         "sentence": "Hi! Can you add me as a moderator on the People page of NomNomz? My name on {platform} is {login}.",
         "copy": "Copy the sentence",
-        "waiting": "This page looks for your channel by itself.",
+        "waiting": "As soon as they add you, the channel shows up here.",
         "found": "You can help here:",
         "open": "Open {channel}"
       }

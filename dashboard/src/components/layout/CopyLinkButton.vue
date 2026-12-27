@@ -29,8 +29,10 @@ const props = withDefaults(
     iconOnly?: boolean;
     // It copies a code, not a link.
     code?: boolean;
+    // Copying is the one main action of the step: the filled button, over the full width.
+    main?: boolean;
   }>(),
-  { iconOnly: false, code: false },
+  { iconOnly: false, code: false, main: false },
 );
 
 const { t } = useI18n();
@@ -39,16 +41,24 @@ const shownLabel = computed<string>(() =>
   copied.value
     ? t('common.copied')
     : props.label);
+const variant = computed<'default' | 'ghost' | 'outline'>(() => {
+  if (props.iconOnly)
+    return 'ghost';
+
+  return props.main
+    ? 'default'
+    : 'outline';
+});
 </script>
 
 <template>
-  <span class="inline-flex flex-wrap items-center gap-2">
+  <span class="inline-flex flex-wrap items-center gap-2" :class="main && 'w-full'">
     <Button
       data-copy-link
       type="button"
-      :variant="iconOnly ? 'ghost' : 'outline'"
+      :variant="variant"
       :size="iconOnly ? 'icon' : 'default'"
-      :class="iconOnly && '-my-1.5 align-middle'"
+      :class="[iconOnly && '-my-1.5 align-middle', main && 'w-full']"
       :aria-label="iconOnly ? shownLabel : undefined"
       @click="copy(url)"
     >

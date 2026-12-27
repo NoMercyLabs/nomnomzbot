@@ -27,6 +27,13 @@ interface QuietFocusOptions extends FocusOptions {
   focusVisible: boolean;
 }
 
+// Moves the focus without the ring, for a focus the person did not move by keyboard.
+export function focusQuietly(element: HTMLElement): void {
+  const quiet: QuietFocusOptions = { preventScroll: true, focusVisible: false };
+
+  element.focus(quiet);
+}
+
 interface Opener {
   element: HTMLElement;
   input: 'keyboard' | 'pointer';
@@ -123,9 +130,7 @@ export function returnFocusOnlyForKeyboard(event: Event): void {
     return;
   }
 
-  const quiet: QuietFocusOptions = { preventScroll: true, focusVisible: false };
-
-  opener.element.focus(quiet);
+  focusQuietly(opener.element);
 }
 
 // What the browser tabs to first inside a panel, and what counts as a text field among those.

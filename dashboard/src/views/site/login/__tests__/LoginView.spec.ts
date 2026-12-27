@@ -21,7 +21,10 @@ const asked = vi.hoisted(() => ({ query: {} as Record<string, string> }));
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: asked.query }),
-  useRouter: () => ({ replace: vi.fn<() => Promise<void>>() }),
+  useRouter: () => ({
+    replace: vi.fn<() => Promise<void>>(),
+    resolve: () => ({ name: 'viewer-me', params: { channel: 'stoney_eagle' }, matched: [] }),
+  }),
 }));
 
 const official: string = 'https://nomnomz.bot';
@@ -175,9 +178,9 @@ describe('the page heading', () => {
     vi.stubGlobal('isSecureContext', true);
     stubBot();
     const wrapper = await mountLogin();
-    const change = wrapper.findAll('button').find((b) => b.text() === words.site.login.change);
+    const ownBot = wrapper.findAll('button').find((b) => b.text() === words.site.login.ownBot);
 
-    await change!.trigger('click');
+    await ownBot!.trigger('click');
     await flushPromises();
 
     expect(wrapper.findAll('h1')).toHaveLength(1);
@@ -255,7 +258,7 @@ describe('signing in to a bot this page does not belong to', () => {
 
     expect(wrapper.text()).toContain('nomnomz.bot');
     expect(wrapper.text()).toContain('From here, you sign in with a code.');
-    expect(wrapper.text()).not.toContain('Sign in with a code instead');
+    expect(wrapper.text()).not.toContain(words.site.login.useCode);
 
     await wrapper
       .findAll('button')

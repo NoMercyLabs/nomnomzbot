@@ -60,7 +60,7 @@ function address(channel: ArrivalChannel): string {
       >
         {{ sentence }}
       </blockquote>
-      <CopyLinkButton code :url="sentence" :label="$t('site.welcome.helper.copy')" />
+      <CopyLinkButton code main :url="sentence" :label="$t('site.welcome.helper.copy')" />
       <PublicWait>{{ $t('site.welcome.helper.waiting') }}</PublicWait>
     </template>
     <Button variant="ghost" class="w-full" @click="emit('back')">{{ $t('site.welcome.back') }}</Button>
