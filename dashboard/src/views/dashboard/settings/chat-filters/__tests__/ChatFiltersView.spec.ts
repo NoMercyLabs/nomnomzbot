@@ -205,6 +205,62 @@ describe('ChatFiltersView', () => {
     expect(ui.findAll('[data-filter-row]')).toHaveLength(2);
   });
 
+  it('lists the filters in the order the bot checks them, oldest first', async () => {
+    store.filters = [
+      filter('late', { createdAt: '2026-10-03T10:00:00Z' }),
+      filter('early', { createdAt: '2026-10-02T10:00:00Z' }),
+    ];
+
+    await open();
+
+    expect(ui.findAll('[data-filter-row]').map((row) => row.attributes('data-filter-name')))
+      .toEqual(['Filter early', 'Filter late']);
+  });
+
+  it('locks the type of a saved filter and leaves it open for a new one', async () => {
+    const page = await open();
+    const locked = (): unknown[] =>
+      page
+        .findAllComponents(OptionSelect)
+        .filter((select) => select.find('[data-field="filterType"]').exists() ||
+          select.element.matches('[data-field="filterType"]'))
+        .map((select) => select.props('disabled'));
+
+    await click(rowOf('Filter f1'));
+    expect(locked()).toEqual([true]);
+
+    await createNew();
+    expect(locked()).toEqual([true, false]);
+  });
+
+  it('offers only the exempt floors that change who is filtered, and a stored one', async () => {
+    store.filters = [filter('f1', { exemptMinRoleLevel: 40 })];
+    const page = await open();
+    const offered = (): unknown =>
+      page
+        .findAllComponents(OptionSelect)
+        .filter((select) => select.element.matches('[data-field="exemptRung"]') ||
+          select.find('[data-field="exemptRung"]').exists())
+        .at(-1)
+        ?.props('options')
+        .map((option: { value: string }) => option.value);
+
+    await click(rowOf('Filter f1'));
+    expect(offered()).toEqual([
+      'Subscriber',
+      'Vip',
+      'Moderator',
+      'Broadcaster',
+    ]);
+
+    await createNew();
+    expect(offered()).toEqual([
+      'Subscriber',
+      'Vip',
+      'Moderator',
+    ]);
+  });
+
   it('switches a filter on through a one-field update', async () => {
     await open();
     await click(besideRow('Filter f2').get('[role="switch"]'));

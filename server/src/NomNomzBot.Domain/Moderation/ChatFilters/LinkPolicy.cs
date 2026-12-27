@@ -75,6 +75,20 @@ public sealed record LinkPolicy
         return true;
     }
 
+    /// <summary>The host an allowed entry means: a pasted address gives its host, other text stays as typed.</summary>
+    public static string HostOf(string entry)
+    {
+        string typed = entry.Trim();
+        string address = typed;
+        if (!typed.Contains("://", StringComparison.Ordinal))
+            address = $"https://{typed}";
+
+        if (Uri.TryCreate(address, UriKind.Absolute, out Uri? uri) && IsValidHost(uri.Host))
+            return uri.Host;
+
+        return typed;
+    }
+
     /// <summary>The first problem with this policy, or null when it is valid.</summary>
     public string? FindError()
     {

@@ -50,7 +50,9 @@ const state = usePanelState(filters, (list) =>
 const rows = computed(() => filters.data.value ?? []);
 
 const tablet = useScreenFrom('tablet');
+// The bot checks the filters oldest first, so that is what the list opens in.
 const sort = useListSortControl<ChatFilterSort>('chat-filters', () => [
+  { value: 'run', label: t('dashboard.settings.chatFilters.sortRun') },
   { value: 'name', label: t('listSort.keys.name') },
   {
     value: 'matches',
@@ -58,6 +60,11 @@ const sort = useListSortControl<ChatFilterSort>('chat-filters', () => [
     newestFirst: true,
   },
 ]);
+
+const sortNumber = (filter: ChatFilter, key: ChatFilterSort): number =>
+  key === 'run'
+    ? Date.parse(filter.createdAt)
+    : Number(filter.matchCount);
 
 function detailOf(filter: ChatFilter): string {
   const type = t(`dashboard.settings.chatFilters.types.${filter.filterType}`);
@@ -108,7 +115,7 @@ function removeFilter(filter: ChatFilter, close: () => void): void {
       :sort-in-head="!tablet"
       :name-of="(filter) => filter.name"
       :detail-of="detailOf"
-      :number-of="(filter) => Number(filter.matchCount)"
+      :number-of="sortNumber"
       :action-error="actionError"
       :is-off="(filter) => !filter.isEnabled && can('moderation:filter:write')"
       :can-create="can('moderation:filter:write')"

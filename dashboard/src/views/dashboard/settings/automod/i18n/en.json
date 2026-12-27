@@ -59,7 +59,7 @@
           "description": "Deletes a message that holds too many emotes.",
           "enabled": "Delete emote spam",
           "max": "Most emotes in a message",
-          "maxHelp": "A message with more emotes than this is deleted."
+          "maxHelp": "A message with more emotes than this is deleted. YouTube emotes are not counted."
         }
       }
     }

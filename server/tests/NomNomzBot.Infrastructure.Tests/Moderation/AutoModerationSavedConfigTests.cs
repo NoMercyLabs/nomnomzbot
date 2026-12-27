@@ -177,6 +177,22 @@ public sealed class AutoModerationSavedConfigTests
     }
 
     [Fact]
+    public async Task APastedAddressIsSavedAsItsHostAndLetsALinkThere()
+    {
+        Harness h = await BuildAsync();
+        Result<AutomodConfigDto> saved = await h.Service.SaveAutomodConfigAsync(
+            Channel.ToString(),
+            Off() with
+            {
+                LinkFilter = new(true, ["https://Example.com/clips?x=1"]),
+            }
+        );
+
+        Assert.Equal(["example.com"], saved.Value.LinkFilter.Whitelist);
+        Assert.Equal(0, await DeletesAfterAsync(h, Message("see https://example.com/other")));
+    }
+
+    [Fact]
     public async Task ASavedCapsFilterReadsItsThresholdAsAPercent()
     {
         Harness h = await BuildAsync();

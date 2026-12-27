@@ -83,7 +83,7 @@ async function flip(): Promise<void> {
         @update:model-value="flip"
       />
     </template>
-    <ChatFilterFields v-model:draft="form" marked />
+    <ChatFilterFields v-model:draft="form" marked saved />
     <template v-if="writable" #after>
       <ChatFilterTry :draft="form" />
     </template>

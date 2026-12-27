@@ -13,6 +13,7 @@
         "pickTitle": "Geen filter open",
         "pick": "Kies een filter om het te bewerken.",
         "sortMatches": "Treffers",
+        "sortRun": "Volgorde van controleren",
         "toggle": "Zet {name} aan of uit",
         "new": "Nieuw filter",
         "create": "Filter maken",
@@ -46,6 +47,7 @@
         "fields": {
           "name": "Naam",
           "type": "Wat het controleert",
+          "typeLocked": "Een opgeslagen filter blijft hetzelfde controleren. Maak een nieuw filter voor iets anders.",
           "pattern": "Patroon",
           "terms": "Geblokkeerde termen, één per regel",
           "allowedDomains": "Toegestane domeinen, één per regel",

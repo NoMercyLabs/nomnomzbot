@@ -15,10 +15,11 @@ import type {
   ChatFilterRequest,
   ChatFilterType,
 } from '@/api/chatFilters';
-import { levelOf, rungOf, rungs, type RungName } from '@/api/permissions';
+import { levelOf, rungOf, type RungName } from '@/api/permissions';
 import { boundTarget, sameTarget, targetToWire, type PickedTarget } from '@/lib/bindingTarget';
 
-export type ChatFilterSort = 'name' | 'matches';
+// `run` is the order the bot checks the filters in: the oldest filter first.
+export type ChatFilterSort = 'run' | 'name' | 'matches';
 
 // What the editor edits. A list is one entry per line while it is typed; the role is a name, never a number.
 // The target is what the filter also runs after its moderation action; null is nothing. On or off is not in here:
@@ -37,10 +38,18 @@ export type ChatFilterDraft = {
   isCaseSensitive: boolean;
 };
 
-// Everyone as the floor would exempt every sender, so the filter could never act.
-export const EXEMPT_RUNGS = rungs
-  .filter((rung) => rung.level > 0)
-  .map((rung) => rung.name);
+// The floors that change who is filtered. Everyone would exempt every sender; moderators and the broadcaster are
+// never filtered, so every floor above Moderator does the same as Moderator; no chatter resolves to Artist.
+const EXEMPT_RUNGS = ['Subscriber', 'Vip', 'Moderator'] as const satisfies readonly RungName[];
+
+// A filter saved with another floor keeps it in the list, so the picker can still say what is stored.
+export function exemptRungs(current: RungName): readonly RungName[] {
+  const offered: readonly RungName[] = EXEMPT_RUNGS;
+
+  return offered.includes(current)
+    ? offered
+    : [...offered, current];
+}
 
 export const DEFAULT_TIMEOUT_SECONDS = 600;
 

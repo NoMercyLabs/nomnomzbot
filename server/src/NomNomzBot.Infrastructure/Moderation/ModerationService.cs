@@ -22,6 +22,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.ChatFilters;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Events;
@@ -905,13 +906,19 @@ public class ModerationService : IModerationService
         if (!channelExists)
             return Errors.ChannelNotFound<AutomodConfigDto>(broadcasterId);
 
+        // Chat links are compared by host, so a pasted address is stored as its host.
+        List<string> allowedHosts = config
+            .LinkFilter.Whitelist.Where(entry => !string.IsNullOrWhiteSpace(entry))
+            .Select(LinkPolicy.HostOf)
+            .Distinct()
+            .ToList();
+        string? invalidHost = new LinkPolicy { AllowedDomains = allowedHosts }.FindError();
+        if (invalidHost is not null)
+            return Result.Failure<AutomodConfigDto>(invalidHost, "VALIDATION_FAILED");
+
         (string type, bool enabled, Dictionary<string, object?> settings)[] automodRules =
         [
-            (
-                "link_filter",
-                config.LinkFilter.Enabled,
-                new() { ["whitelist"] = config.LinkFilter.Whitelist }
-            ),
+            ("link_filter", config.LinkFilter.Enabled, new() { ["whitelist"] = allowedHosts }),
             (
                 "caps_filter",
                 config.CapsFilter.Enabled,
