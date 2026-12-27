@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBackLayer } from '@/composables/useBackCloses';
 import { readScope, useExternalChat } from '@/realtime/useExternalChat';
+import { rememberStart } from '@/views/site/login/signInStart';
 
 import { useChatDisplay } from './chatDisplay';
 import ChatLine from './components/ChatLine.vue';
@@ -87,6 +88,7 @@ const needsReadScope = computed(() =>
   chat.missingScope.value === readScope);
 
 function allowReading(): void {
+  rememberStart({ provider: 'twitch', returnTo: route.fullPath, role: 'moderator' });
   window.location.assign(signInUrl('twitch', route.fullPath, 'moderator'));
 }
 
