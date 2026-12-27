@@ -39,13 +39,15 @@ function valueOf(selector: string, token: string): number | undefined {
     : Number(found);
 }
 
+const densitySelector = (density: string): string => `html[data-density='${density}']`;
+
 describe('the density choice', () => {
   it('keeps a small button at least 36px high on a phone with every choice', () => {
-    for (const selector of [
-      "html[data-density='comfortable']",
-      "html[data-density='touch']",
+    for (const density of [
+      'comfortable',
+      'touch',
     ]) {
-      expect(valueOf(selector, '--btn-h-sm') ?? 36).toBeGreaterThanOrEqual(36);
+      expect(valueOf(densitySelector(density), '--btn-h-sm') ?? 36).toBeGreaterThanOrEqual(36);
     }
   });
 
@@ -69,7 +71,7 @@ describe('the density choice', () => {
       '--row-h',
       '--row-pad-y',
     ]) {
-      expect(valueOf("html[data-density='comfortable']", token) ?? 0).toBeGreaterThan(
+      expect(valueOf(densitySelector('comfortable'), token) ?? 0).toBeGreaterThan(
         valueOf(':root', token)!,
       );
     }

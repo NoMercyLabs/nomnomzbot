@@ -231,7 +231,11 @@ export function usePublish() {
             id: definitionId,
             versionId,
           } },
-          body: { mode, confirmedPreviewAffectedCount: confirmedCount, publishNote: note },
+          body: {
+            mode,
+            confirmedPreviewAffectedCount: confirmedCount,
+            publishNote: note,
+          },
         },
       );
 
