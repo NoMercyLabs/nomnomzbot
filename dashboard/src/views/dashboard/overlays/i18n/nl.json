@@ -125,7 +125,7 @@
         "loaded": "Geladen in OBS",
         "notLoaded": "Niet geladen in OBS",
         "stranded": "Niet verbonden met de bot",
-        "strandedHint": "Deze overlay staat open in OBS maar bereikt de bot niet, dus er verschijnt niets in de stream. Ververs de browserbron in OBS, of zet de OBS-verbinding aan, dan ververst de bot hem voor je.",
+        "strandedHint": "Geen browserbron van deze overlay is verbonden met de bot, dus er verschijnt niets in de stream. Voeg de overlay in OBS toe als browserbron, of ververs die bron als je hem al had toegevoegd.",
         "place": {
           "scene": "Scène",
           "scenePlaceholder": "Kies een scène",
