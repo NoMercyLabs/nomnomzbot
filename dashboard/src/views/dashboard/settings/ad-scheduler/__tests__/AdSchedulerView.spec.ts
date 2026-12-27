@@ -138,9 +138,11 @@ describe('AdSchedulerView', () => {
 
     await router.push('/ads');
 
+    const queryClient = new QueryClient();
+
     wrapper = mount({ render: () => h(RouterView) }, {
       attachTo: document.body,
-      global: { plugins: [i18n, createPinia(), router, [VueQueryPlugin, { queryClient: new QueryClient() }]] },
+      global: { plugins: [i18n, createPinia(), router, [VueQueryPlugin, { queryClient }]] },
     });
 
     await flushPromises();

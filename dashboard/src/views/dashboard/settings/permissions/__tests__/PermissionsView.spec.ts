@@ -22,6 +22,7 @@ import { position, pressBack } from '@/__tests__/backHistory';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import { i18n } from '@/i18n';
 import { settingsNav } from '@/layouts/dashboard/settingsNavigation';
+import { merge } from '@/lib/array';
 
 import { dashboardSettingsRoutes } from '../../route';
 import OptionSelect, { type Option } from '../components/OptionSelect.vue';
@@ -196,7 +197,7 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/community/search'))
         return page(found);
 
-      return page([...members, ...extraMembers]);
+      return page(merge(members, extraMembers));
     },
     POST: async (path: string, options: { body?: Body; params?: Body }): Promise<Answer> => {
       calls.push({

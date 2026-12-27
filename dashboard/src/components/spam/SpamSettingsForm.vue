@@ -252,6 +252,10 @@ function capBelowFloor(setting: SpamSetting): boolean {
   return typeof value === 'number' && typeof floor === 'number' && value < floor;
 }
 
+function setThreshold(field: string, text: string | number): void {
+  draft.value[thresholdKey(field)] = typed(text);
+}
+
 function thresholdInvalid(field: string): boolean {
   const value = draft.value[thresholdKey(field)];
 
@@ -415,7 +419,7 @@ watch(
           >
             <Input
               :model-value="shown(draft[thresholdKey(field)])"
-              @update:model-value="(text: string | number) => (draft[thresholdKey(field)] = typed(text))"
+              @update:model-value="setThreshold(field, $event)"
               type="number"
               min="0"
               :disabled="!writable"

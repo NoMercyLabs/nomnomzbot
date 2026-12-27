@@ -11,6 +11,7 @@ import {
   useForwardPropsEmits,
 } from 'reka-ui'
 import { focusPanelOnPointerOpen, returnFocusOnlyForKeyboard } from '@/lib/focusReturn'
+import { stayOpenForToast } from '@/lib/overlay'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import SheetOverlay from './SheetOverlay.vue'
@@ -46,6 +47,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       v-bind="{ ...$attrs, ...forwarded }"
       @open-auto-focus="focusPanelOnPointerOpen"
       @close-auto-focus="returnFocusOnlyForKeyboard"
+      @interact-outside="stayOpenForToast"
     >
       <slot />
 

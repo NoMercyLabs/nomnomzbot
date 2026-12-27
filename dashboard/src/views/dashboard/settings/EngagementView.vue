@@ -22,6 +22,7 @@ import {
   useSaveEngagementConfig,
   type EngagementConfig,
 } from '@/api/engagement';
+import DurationInput from '@/components/layout/DurationInput.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
@@ -155,12 +156,6 @@ const milestonesHelp = computed(() => {
   return `${base} ${fallback}`;
 });
 
-function setCooldown(value: string | number): void {
-  draft.value.greetCooldownSeconds = value === ''
-    ? Number.NaN
-    : Number(value);
-}
-
 function setMilestone(index: number, value: string | number): void {
   draft.value.streakMilestones[index] = value === ''
     ? Number.NaN
@@ -234,21 +229,14 @@ async function send(form: EngagementConfig): Promise<void> {
             :title="$t('dashboard.settings.engagement.cooldown.title')"
             :description="cooldownHelp"
           >
-            <Input
+            <DurationInput
+              v-model="draft.greetCooldownSeconds"
+              bare="seconds"
               class="w-24"
-              type="number"
-              min="0"
-              step="1"
               data-cooldown
               :disabled="!can('engagement:write')"
-              :model-value="draft.greetCooldownSeconds"
-              :aria-invalid="!cooldownValid"
               :aria-label="$t('dashboard.settings.engagement.cooldown.title')"
-              @update:model-value="setCooldown"
             />
-            <span class="text-sm text-muted-foreground">{{
-              $t("dashboard.settings.engagement.cooldown.unit")
-            }}</span>
           </ActionRow>
         </RowGroup>
       </section>

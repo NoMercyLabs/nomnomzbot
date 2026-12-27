@@ -77,6 +77,13 @@ export function useBoxSize(target: MaybeComputedElementRef) {
   return { width, height } as const satisfies { width: Ref<number>; height: Ref<number> };
 }
 
+// The height an element takes on the page, its padding and border included. Zero until the first measure.
+export function useOuterHeight(target: MaybeComputedElementRef): Ref<number> {
+  const { height } = useElementSize(target, { width: 0, height: 0 }, { box: 'border-box' });
+
+  return height;
+}
+
 // Whether an element is at least the named width.
 export function useFits(
   target: MaybeComputedElementRef,

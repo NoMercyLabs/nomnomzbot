@@ -161,7 +161,7 @@ function applyHex(): void {
         :description="$t('dashboard.chat.identity.noAccess')"
       />
     </template>
-    <div v-if="identity" class="@container flex max-w-2xl flex-col gap-6">
+    <div v-if="canRead && identity" class="@container flex max-w-2xl flex-col gap-6">
       <section :aria-label="$t('dashboard.chat.identity.preview')" data-test="preview">
         <ChatIdentityPreview
           :name="identity.displayName"

@@ -143,7 +143,7 @@ describe('Greetings and streaks', () => {
 
     expect(switchFor('First time the bot sees a viewer').getAttribute('aria-checked')).toBe('true');
     expect(switchFor('Back after a break').getAttribute('aria-checked')).toBe('false');
-    expect(q<HTMLInputElement>('[data-cooldown]').value).toBe('30');
+    expect(q<HTMLInputElement>('[data-cooldown]').value).toBe('0:30');
     expect(milestoneInputs().map((input) => input.value)).toEqual(['5', '10']);
     expect(saveButton().disabled).toBe(true);
   });
@@ -234,7 +234,7 @@ describe('Greetings and streaks', () => {
     expect(saved).toEqual([]);
     expect(switchFor('First time the bot sees a viewer').getAttribute('aria-checked')).toBe('false');
     expect(switchFor('Back after a break').getAttribute('aria-checked')).toBe('true');
-    expect(q<HTMLInputElement>('[data-cooldown]').value).toBe('7');
+    expect(q<HTMLInputElement>('[data-cooldown]').value).toBe('0:07');
     expect(milestoneInputs().map((input) => input.value)).toEqual(['3']);
     expect(q<HTMLButtonElement>('[data-reset-defaults]').disabled).toBe(true);
 

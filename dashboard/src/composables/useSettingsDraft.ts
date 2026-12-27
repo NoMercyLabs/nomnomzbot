@@ -33,6 +33,27 @@ function copy<Value>(value: Value): Value {
   return JSON.parse(JSON.stringify(value)) as Value;
 }
 
+function sameField<Values extends object>(
+  form: Values,
+  before: Values,
+  field: keyof Values,
+): boolean {
+  return JSON.stringify(form[field]) === JSON.stringify(before[field]);
+}
+
+function isChanged<Values extends object>(form: Values, before: Values): boolean {
+  return keysOf(form).some((field) => !sameField(form, before, field));
+}
+
+// Gives every field the person did not change its new saved value.
+function followSaved<Values extends object>(form: Values, before: Values, fresh: Values): void {
+  for (const field of keysOf(fresh)) {
+    if (sameField(form, before, field)) {
+      form[field] = fresh[field];
+    }
+  }
+}
+
 // The draft of a settings page. Each field follows the saved settings until the person changes that field: a
 // change made elsewhere never overwrites a typed field, and a save never writes an old value back over it.
 // Inside a frame the draft makes leaving ask by itself. A page that draws the frame itself passes `unsaved` to
@@ -44,9 +65,10 @@ export function useSettingsDraft<Form extends object | null>({
   send,
   refused,
 }: SettingsDraftOptions<Form>) {
+  const start = saved();
   // What the bot holds, as far as this page knows. A field that differs from it is typed work.
-  const base = shallowRef(copy(saved())) as Ref<Form>;
-  const draft = ref(copy(saved())) as Ref<Form>;
+  const base = shallowRef<Form>(copy(start));
+  const draft = ref(copy(start)) as Ref<Form>;
 
   const dirty = computed<boolean>(() => {
     const form = draft.value;
@@ -55,8 +77,7 @@ export function useSettingsDraft<Form extends object | null>({
     if (form === null || before === null || !writable())
       return false;
 
-    return keysOf(form).some((field) =>
-      JSON.stringify(form[field]) !== JSON.stringify(before[field]));
+    return isChanged(form, before);
   });
 
   function takeOver(next: Form): void {
@@ -72,11 +93,7 @@ export function useSettingsDraft<Form extends object | null>({
       return;
     }
 
-    for (const field of keysOf(fresh)) {
-      if (JSON.stringify(form[field]) === JSON.stringify(before[field])) {
-        form[field] = fresh[field];
-      }
-    }
+    followSaved(form, before, fresh);
   }
 
   let running: Promise<boolean> | null = null;
@@ -101,9 +118,11 @@ export function useSettingsDraft<Form extends object | null>({
     } catch (error) {
       claimError(error);
 
-      refused(error instanceof Error
+      const failure = error instanceof Error
         ? error
-        : new Error(String(error)));
+        : new Error(String(error));
+
+      refused(failure);
     }
 
     if (JSON.stringify(saved()) !== before) {

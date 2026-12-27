@@ -55,7 +55,6 @@
           "section": "Tempo",
           "title": "Tijd tussen begroetingen",
           "description": "De bot begroet in deze tijd hooguit een kijker. Gebruik 0 voor geen limiet.",
-          "unit": "seconden",
           "default": "Standaard: {seconds} seconden."
         },
         "defaultOff": "Standaard: uit.",

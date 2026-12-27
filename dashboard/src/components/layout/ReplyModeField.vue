@@ -20,7 +20,6 @@
 // An editor that passes none gets Text, Random reply, Code and Actions. Random reply and Code are stored as one
 // action target (send_random_message with its lines, run_code with its script), so they read and write the
 // target model; the command editor keeps its own fields and passes its own options.
-import { useElementSize } from '@vueuse/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
@@ -37,6 +36,7 @@ import TargetPicker from '@/components/layout/TargetPicker.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useOuterHeight } from '@/composables/useLayout';
 import { ensureWords, schemaWords } from '@/i18n';
 import type { PickedTarget, TargetKind } from '@/lib/bindingTarget';
 import { errorText } from '@/lib/errors';
@@ -109,7 +109,7 @@ void Promise.all([
 // Every mode keeps the tallest height any mode has had (text, random reply, pipeline), so a switch never
 // moves what sits below (owner 2026-10-17: "its a huge layout shift").
 const simpleBox = useTemplateRef<HTMLElement>('simpleBox');
-const { height: simpleHeight } = useElementSize(simpleBox, undefined, { box: 'border-box' });
+const simpleHeight = useOuterHeight(simpleBox);
 const reservedHeight = ref(0);
 
 watch(simpleHeight, (height: number): void => {
@@ -224,7 +224,9 @@ const replies = computed<string[]>({
       : [''];
   },
   set: (lines: string[]): void => {
-    bind(randomReplyTarget(lines.filter((line): boolean => line.trim() !== '')));
+    const written = lines.filter((line): boolean => line.trim() !== '');
+
+    bind(randomReplyTarget(written));
   },
 });
 const replyCount = computed<number>(() => repliesOf(target.value).length);

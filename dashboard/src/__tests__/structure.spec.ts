@@ -959,10 +959,8 @@ describe('template helper lists', () => {
 // size measure written in a view. The files left are height measures and the generated shadcn sidebar.
 const ownRoomCheck = /useMediaQuery\(\s*['"`(]|useElementSize\(/;
 const ownRoomCheckAllowlist = [
-  'components/layout/ReplyModeField.vue',
   'components/ui/sidebar/SidebarProvider.vue',
   'views/dashboard/analytics/RecapPreview.vue',
-  'views/dashboard/chat/ChatView.vue',
   'views/viewer/nav/ViewerNav.vue',
 ] as const satisfies readonly string[];
 

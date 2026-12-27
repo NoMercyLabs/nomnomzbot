@@ -9,11 +9,10 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { useElementSize } from '@vueuse/core';
 import { computed, onMounted, ref, watch, type ShallowRef } from 'vue';
 
 import { useDocumentTop } from '@/composables/useDocumentTop';
-import { useNarrowScreen } from '@/composables/useLayout';
+import { useNarrowScreen, useOuterHeight } from '@/composables/useLayout';
 
 type ChatFrame = {
   // The viewer frame grows with its page at every width.
@@ -38,7 +37,7 @@ export function useChatBodyStyle(
   onMounted(findBottomBar);
   watch(narrow, findBottomBar, { flush: 'post' });
 
-  const { height: bottomBarHeight } = useElementSize(bottomBar, { width: 0, height: 0 }, { box: 'border-box' });
+  const bottomBarHeight = useOuterHeight(bottomBar);
   const above = useDocumentTop(body);
 
   // The viewer frame keeps 6rem of bottom padding for its fixed nav (pb-24), so the body claims what the nav covers.

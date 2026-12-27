@@ -55,7 +55,6 @@
           "section": "Pace",
           "title": "Time between greetings",
           "description": "The bot greets at most one viewer in this time. Use 0 for no limit.",
-          "unit": "seconds",
           "default": "Default: {seconds} seconds."
         },
         "defaultOff": "Default: off.",

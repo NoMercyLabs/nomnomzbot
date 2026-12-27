@@ -12,6 +12,7 @@ import {
   useForwardPropsEmits,
 } from 'reka-ui'
 import { focusPanelOnPointerOpen, returnFocusOnlyForKeyboard } from '@/lib/focusReturn'
+import { stayOpenForToast } from '@/lib/overlay'
 import { cn } from '@/lib/utils'
 
 defineOptions({
@@ -41,6 +42,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         v-bind="{ ...$attrs, ...forwarded }"
         @open-auto-focus="focusPanelOnPointerOpen"
         @close-auto-focus="returnFocusOnlyForKeyboard"
+        @interact-outside="stayOpenForToast"
         @pointer-down-outside="(event) => {
           const originalEvent = event.detail.originalEvent;
           const target = originalEvent.target as HTMLElement;

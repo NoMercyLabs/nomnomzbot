@@ -588,7 +588,7 @@ describe.each(responders)('$name reaction options', (responder) => {
     await press('Random reply');
     await writeRandomReplies();
     await press('Code script');
-    await chooseScript('Dice');
+    await chooseScript('Lucky feather');
     await press('Actions');
     await press('Random reply');
 
