@@ -169,11 +169,26 @@ onBeforeUnmount(stop);
             <CommandSearch v-model="search">
               <CommandInput :placeholder="$t('dashboard.overlays.detail.settings.asset.find')" />
             </CommandSearch>
+            <InlineNotice
+              v-if="assets.isError.value"
+              tone="error"
+              compact
+              class="px-3 py-2"
+              :on-retry="() => assets.refetch()"
+            >
+              {{ $t('dashboard.overlays.detail.settings.asset.error') }}
+            </InlineNotice>
+            <p
+              v-else-if="assets.isPending.value"
+              role="status"
+              class="m-0 px-3 py-2 text-sm text-muted-foreground"
+            >
+              {{ $t('common.targetPicker.loading') }}
+            </p>
             <CommandList>
-              <p v-if="assets.isError.value" class="m-0 px-3 py-2 text-sm text-muted-foreground">
-                {{ $t('dashboard.overlays.detail.settings.asset.error') }}
-              </p>
-              <CommandEmpty v-else>{{ $t('dashboard.overlays.detail.settings.asset.empty') }}</CommandEmpty>
+              <CommandEmpty v-if="!assets.isError.value && !assets.isPending.value">
+                {{ $t('dashboard.overlays.detail.settings.asset.empty') }}
+              </CommandEmpty>
               <CommandGroup>
                 <CommandItem
                   v-for="asset in files"

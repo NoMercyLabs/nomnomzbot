@@ -26,6 +26,7 @@ import { ColorPicker } from '@/components/ui/color-picker';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import type { PanelState } from '@/composables/usePanelState';
+import { useUndoOffer } from '@/composables/useUndoOffer';
 import { errorText } from '@/lib/errors';
 
 import { cleanColor } from './settingField';
@@ -78,14 +79,28 @@ const commit = useDebounceFn((): void => {
   save.mutate(draft.value, { onError: putSavedBack });
 }, savePause);
 
+const undoAbout = 'overlay-theme-color';
+const { offer, withdraw } = useUndoOffer(channelId);
+
 function type(color: string): void {
+  // A new color is the person's newer choice, so the Undo of an older reset goes away.
+  withdraw(undoAbout);
   draft.value = cleanColor(color);
   commit();
 }
 
 function reset(): void {
+  const before = saved.value;
+
   draft.value = '';
-  save.mutate('', { onError: putSavedBack });
+  save.mutate('', {
+    onError: putSavedBack,
+    onSuccess: () => offer({
+      about: undoAbout,
+      message: t('dashboard.overlays.themeColor.removed'),
+      undo: () => save.mutate(before),
+    }),
+  });
 }
 </script>
 

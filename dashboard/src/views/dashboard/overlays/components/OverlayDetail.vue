@@ -54,6 +54,7 @@ import { useCan } from '@/composables/useCan';
 import { useCopy } from '@/composables/useCopy';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useFormattedTime } from '@/composables/useTime';
+import { injectUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { errorText } from '@/lib/errors';
 import { consequenceLines } from '@/views/dashboard/scripts/components/blastLines';
 
@@ -69,7 +70,11 @@ const emit = defineEmits<{
   duplicated: [id: string | null];
 }>();
 
+const guard = injectUnsavedGuard();
+
 function deleted(): void {
+  // Nothing is left to save for a deleted overlay, so closing its pane does not ask.
+  void guard?.choose('discard');
   emit('deleted');
 }
 

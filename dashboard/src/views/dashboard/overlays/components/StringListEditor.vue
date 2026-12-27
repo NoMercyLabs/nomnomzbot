@@ -10,6 +10,10 @@
 -->
 <script setup lang="ts">
 // A list of texts edited row by row: type in a row, move it up or down, remove it, or add a row at the end.
+// A removed row can be put back from its toast.
+import { onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
 import Add from '~icons/nnz/add';
 import ArrowDown from '~icons/nnz/arrow-down';
 import ArrowUp from '~icons/nnz/arrow-up';
@@ -17,6 +21,7 @@ import Trash from '~icons/nnz/trash';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { toastWithUndo } from '@/composables/useActionToast';
 import { ensureWords } from '@/i18n';
 import { moveItem } from '@/lib/array';
 
@@ -34,9 +39,30 @@ function edit(index: number, value: string): void {
       : item));
 }
 
-function remove(index: number): void {
-  emit('update', props.items.filter((_, at) => at !== index));
+const { t } = useI18n();
+// The Undo toasts of this list. They go with the list, so an Undo never outlives its list.
+const offered: (string | number)[] = [];
+
+function putBack(removed: string[], index: number): void {
+  const next = props.items.slice();
+
+  next.splice(index, 0, ...removed);
+  emit('update', next);
 }
+
+function remove(index: number): void {
+  const removed = props.items.slice(index, index + 1);
+
+  emit('update', props.items.filter((_, at) => at !== index));
+  offered.push(toastWithUndo(
+    t('dashboard.overlays.detail.settings.list.removed'),
+    () => putBack(removed, index),
+  ));
+}
+
+onBeforeUnmount(() => {
+  offered.forEach((id) => toast.dismiss(id));
+});
 
 function move(index: number, to: number): void {
   emit('update', moveItem(props.items, index, to));

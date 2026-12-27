@@ -88,7 +88,8 @@
         "description": "Eén kleur voor elke overlay. Een kleur die je op één overlay instelt wint nog steeds. Zonder kleur gebruikt elke overlay de kleur van het eigen thema.",
         "loadError": "De themakleur kon niet laden.",
         "label": "Themakleur voor alle overlays",
-        "reset": "Terug naar de eigen kleur van het thema"
+        "reset": "Terug naar de eigen kleur van het thema",
+        "removed": "Themakleur gewist."
       },
       "editor": {
         "compiled": "Opgeslagen en gecompileerd. De overlay draait nu deze versie.",
@@ -274,6 +275,7 @@
             "up": "Verplaats item {number} omhoog",
             "down": "Verplaats item {number} omlaag",
             "remove": "Verwijder item {number}",
+            "removed": "Item verwijderd.",
             "add": "Item toevoegen"
           }
         }

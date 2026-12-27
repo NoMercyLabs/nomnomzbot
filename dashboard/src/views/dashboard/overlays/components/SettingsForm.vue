@@ -11,8 +11,10 @@
 <script setup lang="ts">
 import type { JsonObject, JsonValue } from '@/lib/json';
 // A settings form built from declared fields: the overlay page and the script page share it.
-// The form keeps its own unsaved copy. It takes the saved values again only for a new owner (a new overlay or
-// script) or after a successful save, so a refused save leaves the change in place and Save stays on.
+// The form keeps its own unsaved copy. A field the person did not change follows the saved value;
+// a changed field stays, also after a refused save. A new owner (another overlay or script) takes
+// every saved value again. Inside a frame, leaving with a change asks first; the code editor
+// (`embedded`) asks by itself.
 // "Changed" means the value differs from the default; Save is on when the form differs from what is saved.
 // The page gives the card's state and the words; the form gives the groups, the dirty state and Save.
 import Save from '~icons/nnz/floppy-disk';
@@ -25,6 +27,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 import type { PanelState } from '@/composables/usePanelState';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { errorText as failureText } from '@/lib/errors';
 import { humanize } from '@/lib/text';
 
@@ -63,10 +66,14 @@ const emit = defineEmits<{ retry: []; change: [values: Values, edited: boolean] 
 const { t } = useI18n();
 const text = useLocalizedText();
 
-function savedValue(field: WidgetSettingsField): JsonValue | undefined {
-  return field.key in props.saved
-    ? props.saved[field.key]
+function valueIn(values: Values, field: WidgetSettingsField): JsonValue | undefined {
+  return field.key in values
+    ? values[field.key]
     : defaultOf(field);
+}
+
+function savedValue(field: WidgetSettingsField): JsonValue | undefined {
+  return valueIn(props.saved, field);
 }
 
 const draft = ref<Values>({});
@@ -120,6 +127,17 @@ watch(
     result.value = 'none';
   },
 );
+
+// A change made elsewhere (the code editor, another person) reaches every field the person did not
+// change, so the form does not count it as typed work and Save does not write the old value back.
+watch(() => JSON.stringify(props.saved), (_after, beforeText) => {
+  const before = JSON.parse(beforeText) as Values;
+  const untouched = props.fields
+    .filter((field) => sameValue(draft.value[field.key], valueIn(before, field)))
+    .map((field) => [field.key, savedValue(field)]);
+
+  draft.value = { ...draft.value, ...Object.fromEntries(untouched) };
+});
 
 const edited = computed<WidgetSettingsField[]>(() =>
   props.fields.filter((field) => !sameValue(draft.value[field.key], savedValue(field))),
@@ -198,6 +216,21 @@ async function submit(): Promise<void> {
     saving.value = false;
   }
 }
+
+if (!props.embedded) {
+  useUnsavedGuard({
+    dirty: () => props.canWrite && dirty.value,
+    save: async () => {
+      await submit();
+
+      return result.value === 'saved';
+    },
+    discard: () => {
+      takeSaved();
+      tellChange();
+    },
+  });
+}
 </script>
 
 <template>
@@ -211,7 +244,13 @@ async function submit(): Promise<void> {
     :error-text="errorText"
     @retry="emit('retry')"
   >
-    <fieldset v-if="fields.length > 0" :disabled="!canWrite" class="@container grid min-w-0 gap-4">
+    <!-- Keyed by owner: another overlay gets new controls, so an old Undo cannot reach it. -->
+    <fieldset
+      v-if="fields.length > 0"
+      :key="owner"
+      :disabled="!canWrite"
+      class="@container grid min-w-0 gap-4"
+    >
       <section v-for="group in groups" :key="group.name" class="grid min-w-0 grid-cols-1 gap-2">
         <h3 class="px-1 text-sm font-medium text-muted-foreground">{{ group.name }}</h3>
         <RowGroup>

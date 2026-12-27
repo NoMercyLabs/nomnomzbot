@@ -16,6 +16,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useCreateWidget, useInstallWidget, useWidgetGallery } from '@/api/widgets';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import SearchField from '@/components/layout/SearchField.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel, FieldTitle } from '@/components/ui/field';
@@ -164,10 +165,20 @@ async function submitBlank(): Promise<void> {
             </FieldLabel>
           </div>
         </RadioGroup>
-        <FieldInfo v-if="shown.length === 0 && !gallery.isError.value">
+        <InlineNotice
+          v-if="gallery.isError.value"
+          tone="error"
+          compact
+          :on-retry="() => gallery.refetch()"
+        >
+          {{ $t("dashboard.overlays.create.galleryFailed") }}
+        </InlineNotice>
+        <FieldInfo v-else-if="gallery.isPending.value" role="status">
+          {{ $t("common.targetPicker.loading") }}
+        </FieldInfo>
+        <FieldInfo v-else-if="shown.length === 0">
           {{ $t("dashboard.overlays.create.noMatch") }}
         </FieldInfo>
-        <FieldInfo v-if="gallery.isError.value">{{ $t("dashboard.overlays.create.galleryFailed") }}</FieldInfo>
       </Field>
     </template>
     <Field v-if="!browsing">

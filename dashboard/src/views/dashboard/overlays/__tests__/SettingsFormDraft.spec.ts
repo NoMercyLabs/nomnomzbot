@@ -13,8 +13,10 @@
 // form left unsaved, also when its fields load later.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { defineComponent, h } from 'vue';
 
 import type { WidgetSettingsField } from '@/api/widgets';
+import { provideUnsavedGuard, type UnsavedGuard } from '@/composables/useUnsavedGuard';
 import { i18n } from '@/i18n';
 import type { JsonObject } from '@/lib/json';
 
@@ -85,6 +87,45 @@ describe('the settings form draft', () => {
       hidden: 5,
       speed: 8,
     }, true]);
+  });
+
+  it('takes a value saved elsewhere, and keeps what the person typed', async () => {
+    const subtitle = { ...fields[0], key: 'subtitle' } as WidgetSettingsField;
+    const form = mountForm({ fields: [...fields, subtitle] });
+
+    await titleInput(form).setValue('Mine');
+    await titleInput(form).trigger('change');
+    await form.setProps({ saved: { title: 'Stored', subtitle: 'Elsewhere' } });
+
+    expect(titleInput(form).element.value).toBe('Mine');
+    expect(form.get<HTMLInputElement>('[data-setting="subtitle"] input').element.value)
+      .toBe('Elsewhere');
+  });
+
+  it('counts a typed value as unsaved work for the frame around it', async () => {
+    const held: UnsavedGuard[] = [];
+    const Frame = defineComponent({
+      setup() {
+        held.push(provideUnsavedGuard());
+
+        return () => h(SettingsForm, {
+          fields,
+          saved: { title: 'Stored' },
+          owner: 'w1',
+          canWrite: true,
+          labels,
+          save: async () => undefined,
+        });
+      },
+    });
+    const frame = mount(Frame, { global: { plugins: [i18n] } });
+
+    expect(held[0]?.isDirty()).toBe(false);
+
+    await titleInput(frame).setValue('Mine');
+    await titleInput(frame).trigger('change');
+
+    expect(held[0]?.isDirty()).toBe(true);
   });
 
   it('starts with the unsaved changes, also when the fields load later', async () => {
