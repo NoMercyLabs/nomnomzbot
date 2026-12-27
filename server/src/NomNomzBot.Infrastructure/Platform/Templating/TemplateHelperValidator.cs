@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Infrastructure.Platform.Templating.Parsing;
 using NomNomzBot.Infrastructure.Platform.Templating.Rendering;
@@ -38,12 +39,38 @@ public sealed class TemplateHelperValidator(ITemplateHelperRegistry registry)
         string? template,
         TemplateHelperContext context,
         IReadOnlyCollection<string> extraKeys
+    ) => Check(template, context, registry.ForContext(context), extraKeys, null);
+
+    public Result ValidateForEvent(
+        string? template,
+        string eventType,
+        IReadOnlyCollection<string> extraKeys
+    )
+    {
+        bool known = EventResponsePresetCatalog.EventTypes.Contains(eventType);
+        return Check(
+            template,
+            TemplateHelperContext.EventResponse,
+            known switch
+            {
+                true => registry.ForContext(TemplateHelperContext.EventResponse, eventType),
+                false => registry.ForContext(TemplateHelperContext.EventResponse),
+            },
+            extraKeys,
+            known ? eventType : null
+        );
+    }
+
+    private Result Check(
+        string? template,
+        TemplateHelperContext context,
+        IReadOnlyList<TemplateHelperEntry> validForContext,
+        IReadOnlyCollection<string> extraKeys,
+        string? eventType
     )
     {
         if (string.IsNullOrEmpty(template))
             return Result.Success();
-
-        IReadOnlyList<TemplateHelperEntry> validForContext = registry.ForContext(context);
 
         // The innermost tokens: the ones the resolver knows before it renders (same as the resolver's fetch).
         List<string> unknownKeys = [];
@@ -76,12 +103,37 @@ public sealed class TemplateHelperValidator(ITemplateHelperRegistry registry)
         List<string> messages =
         [
             .. unknownKeys.Select(key =>
-                DescribeUnknownKey(key, context, validForContext, extraKeys)
+                DescribeOtherEvents(key, eventType)
+                ?? DescribeUnknownKey(key, context, validForContext, extraKeys)
             ),
         ];
         return Errors.ValidationFailed(
             $"Unknown template helper(s): {string.Join("; ", messages)}."
         );
+    }
+
+    /// <summary>A helper this event does not fill but others do, with those events; null otherwise.</summary>
+    private string? DescribeOtherEvents(string key, string? eventType)
+    {
+        if (eventType is null)
+            return null;
+
+        List<TemplateHelperEntry> matching =
+        [
+            .. registry.ForContext(TemplateHelperContext.EventResponse).Where(e => e.Matches(key)),
+        ];
+        List<string> events =
+        [
+            .. EventResponsePresetCatalog.EventTypes.Where(other =>
+                TemplateHelperRegistry.ForEvent(matching, other).Count > 0
+            ),
+        ];
+        return (events.Count == 0) switch
+        {
+            true => null,
+            false => $"'{{{key}}}' is not filled by '{eventType}'; it is filled by "
+                + string.Join(", ", events),
+        };
     }
 
     private string DescribeUnknownKey(

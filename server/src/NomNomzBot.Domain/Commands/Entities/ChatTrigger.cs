@@ -42,6 +42,7 @@ public class ChatTrigger : SoftDeletableEntity, ITenantScoped, IBindingTargetHol
     public bool IsEnabled { get; set; } = true;
 
     /// <summary>Template response (the same variables a command template sees). Null when a pipeline is bound.</summary>
+    [TemplatedUserContent]
     [MaxLength(500)]
     public string? Response { get; set; }
 

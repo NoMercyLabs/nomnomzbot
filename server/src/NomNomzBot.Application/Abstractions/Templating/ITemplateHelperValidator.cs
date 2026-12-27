@@ -37,4 +37,15 @@ public interface ITemplateHelperValidator
         TemplateHelperContext context,
         IReadOnlyCollection<string> extraKeys
     );
+
+    /// <summary>
+    /// The event-response check narrowed to what one event fills: <c>{tier}</c> is refused on a raid and the
+    /// events that do fill it are named. <paramref name="extraKeys"/> are variables the caller seeds itself.
+    /// An event type outside the preset catalog is checked against the whole event-response set.
+    /// </summary>
+    Result ValidateForEvent(
+        string? template,
+        string eventType,
+        IReadOnlyCollection<string> extraKeys
+    );
 }

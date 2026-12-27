@@ -165328,6 +165328,10 @@
           "sample": {
             "type": "string",
             "default": ""
+          },
+          "takesInput": {
+            "type": "boolean",
+            "description": "The helper reads input after a colon: `{text.upper:hello}` is valid by its key."
           }
         },
         "description": "Wire shape for one entry of `GET /api/v1/templates/helpers?context=` (S042). string TemplateHelperDto.Key is\nthe placeholder text as written in a template; string TemplateHelperDto.DescriptionKey is the i18n key the\ndashboard resolves for display — never resolved English text (the backend never ships English\nliterals for user-facing strings)."

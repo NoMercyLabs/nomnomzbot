@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
@@ -27,6 +28,7 @@ using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Platform.Templating;
 
 namespace NomNomzBot.Infrastructure.Rewards;
 
@@ -39,6 +41,16 @@ public class RewardService : IRewardService
     private readonly IHeldTextService? _heldText;
     private readonly ITwitchScopeGateService? _scopeGate;
     private readonly IOutboundSanctionAccessor? _sanctions;
+    private readonly ITemplateHelperValidator _templateHelpers;
+
+    private const string RedemptionEventType =
+        "channel.channel_points_custom_reward_redemption.add";
+
+    // The redemption handler seeds this beside the redemption preset's own variables.
+    private static readonly string[] SeededVariables = ["input.held"];
+
+    private Result CheckHelpers(string? response) =>
+        _templateHelpers.ValidateForEvent(response, RedemptionEventType, SeededVariables);
 
     // Resolved per call, never captured: IEventResponseExecutor -> IPipelineEngine -> every ICommandAction
     // (redemption fulfil/refund take IRewardService), so injecting the executor directly is a DI cycle.
@@ -62,9 +74,11 @@ public class RewardService : IRewardService
         IServiceProvider services,
         IHeldTextService? heldText = null,
         ITwitchScopeGateService? scopeGate = null,
-        IOutboundSanctionAccessor? sanctions = null
+        IOutboundSanctionAccessor? sanctions = null,
+        ITemplateHelperValidator? templateHelpers = null
     )
     {
+        _templateHelpers = templateHelpers ?? new TemplateHelperValidator();
         _sanctions = sanctions;
         _scopeGate = scopeGate;
         _db = db;
@@ -92,6 +106,11 @@ public class RewardService : IRewardService
 
         if (!channel)
             return Errors.ChannelNotFound<RewardDetail>(broadcasterId);
+
+        // Before Twitch is called, so a refused reply never leaves a reward behind.
+        Result helpersOk = CheckHelpers(request.Response);
+        if (helpersOk.IsFailure)
+            return helpersOk.ToTyped<RewardDetail>();
 
         Result pipelineOk = await _db.EnsurePipelineInChannelAsync(
             broadcaster,
@@ -290,6 +309,14 @@ public class RewardService : IRewardService
         );
         if (targetOk.IsFailure)
             return targetOk.ToTyped<RewardDetail>();
+
+        // Only a new text is checked: a reply saved earlier never blocks an unrelated edit.
+        if (request.Response is not null && request.Response != reward.Response)
+        {
+            Result helpersOk = CheckHelpers(request.Response);
+            if (helpersOk.IsFailure)
+                return helpersOk.ToTyped<RewardDetail>();
+        }
 
         // Helix first, then the local copy — so a Twitch refusal never leaves the dashboard showing state
         // that is not live on Twitch. IsPaused syncs locally too, so the paused/resumed transition source

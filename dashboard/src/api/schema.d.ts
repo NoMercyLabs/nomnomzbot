@@ -113493,6 +113493,8 @@ export interface components {
             descriptionKey: string;
             /** @default  */
             sample: string;
+            /** @description The helper reads input after a colon: `{text.upper:hello}` is valid by its key. */
+            takesInput?: boolean;
         };
         /** @description An audited support-access grant — a time-boxed, tenant-narrowed role assignment (stream-admin.md §4). */
         TenantAccessGrant: {

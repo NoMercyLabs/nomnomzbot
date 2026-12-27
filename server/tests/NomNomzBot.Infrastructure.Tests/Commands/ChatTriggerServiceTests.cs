@@ -93,6 +93,36 @@ public sealed class ChatTriggerServiceTests
     }
 
     [Fact]
+    public async Task A_reply_with_an_unknown_helper_is_stored_by_neither_create_nor_update()
+    {
+        (ChatTriggerService service, AuthDbContext db, _) = Build();
+        Guid id = (
+            await service.CreateAsync(
+                Tenant.ToString(),
+                new() { Pattern = "hello", Response = "{user} said {message}" }
+            )
+        )
+            .Value
+            .Id;
+
+        Result<ChatTriggerDto> created = await service.CreateAsync(
+            Tenant.ToString(),
+            new() { Pattern = "bye", Response = "{not.a.helper}" }
+        );
+        Result<ChatTriggerDto> updated = await service.UpdateAsync(
+            Tenant.ToString(),
+            id,
+            new() { Response = "{not.a.helper}" }
+        );
+
+        created.ErrorCode.Should().Be("VALIDATION_FAILED");
+        updated.ErrorCode.Should().Be("VALIDATION_FAILED");
+        (await db.ChatTriggers.AsNoTracking().Select(t => t.Response).ToListAsync())
+            .Should()
+            .Equal("{user} said {message}");
+    }
+
+    [Fact]
     public async Task Update_is_partial_and_revalidates_the_combined_state()
     {
         (ChatTriggerService service, _, IChannelRegistry registry) = Build();

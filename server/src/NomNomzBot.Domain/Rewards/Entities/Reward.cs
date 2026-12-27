@@ -27,6 +27,7 @@ public class Reward : SoftDeletableEntity, ITenantScoped, IPlatformSourced, IBin
     [MaxLength(255)]
     public string Title { get; set; } = null!;
 
+    [TemplatedUserContent]
     [MaxLength(2000)]
     public string? Response { get; set; }
 
