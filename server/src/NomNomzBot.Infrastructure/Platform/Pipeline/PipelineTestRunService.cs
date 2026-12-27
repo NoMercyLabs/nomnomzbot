@@ -19,6 +19,7 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -45,7 +46,8 @@ public sealed class PipelineTestRunService(
     TimeProvider timeProvider,
     IPipelineService pipelines,
     ICurrentUserService currentUser,
-    IOverlayPresenceRegistry overlays
+    IOverlayPresenceRegistry overlays,
+    IRoleResolver? roles = null
 ) : IPipelineTestRunService
 {
     // The only actions run for real: side-effect-free, and each contributes to realistic branching. Everything else
@@ -181,7 +183,9 @@ public sealed class PipelineTestRunService(
             conditions,
             resolver,
             logger,
-            timeProvider
+            timeProvider,
+            // A dry run has no real person behind it, so its checks keep the role the request names.
+            roles: live ? roles : null
         );
 
         TestRunTrigger trigger = live switch

@@ -55,7 +55,7 @@ public sealed class RunCodeAction(IScriptRunner runner) : ICommandAction
             ctx.TriggeredByUserId,
             ctx.PlatformOfTriggeringUser(),
             ctx.TriggeredByDisplayName,
-            ScriptInvocationFactory.ArgsAfterCommand(ctx.RawMessage),
+            ScriptInvocationFactory.ArgsFrom(ctx.Variables),
             ctx.Variables,
             ctx.MessageId,
             ctx.TriggeredByChatName

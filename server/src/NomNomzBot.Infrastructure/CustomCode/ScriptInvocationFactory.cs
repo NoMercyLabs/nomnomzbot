@@ -14,16 +14,24 @@ using NomNomzBot.Application.Contracts.CustomCode;
 namespace NomNomzBot.Infrastructure.CustomCode;
 
 /// <summary>
-/// The one place a chat-triggered script run is described to the runner: the words after the command become the
+/// The one place a chat-triggered script run is described to the runner: the trigger's words become the
 /// args, the variables are copied (the script writes to its own copy), and a chat message id makes the run
 /// threadable (<c>chat.reply</c>). The <c>run_code</c> pipeline step and a command that runs a script directly
 /// both build their <see cref="ScriptInvocation"/> here.
 /// </summary>
 public static class ScriptInvocationFactory
 {
-    /// <summary>The words after the command word in a raw chat line (the first word is the command itself).</summary>
-    public static IReadOnlyList<string> ArgsAfterCommand(string rawMessage) =>
-        [.. rawMessage.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Skip(1)];
+    /// <summary>
+    /// The words a pipeline run carries as <c>args.1</c>, <c>args.2</c> and so on. Each entry fills them for itself
+    /// (a command without its command word, a trigger or reward with its whole text), so no word is cut here.
+    /// </summary>
+    public static IReadOnlyList<string> ArgsFrom(IReadOnlyDictionary<string, string> variables)
+    {
+        List<string> words = [];
+        while (variables.TryGetValue($"args.{words.Count + 1}", out string? word))
+            words.Add(word);
+        return words;
+    }
 
     /// <summary>The words of an argument string that already has the command word cut off.</summary>
     public static IReadOnlyList<string> ArgsOf(string args) =>

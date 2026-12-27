@@ -2073,7 +2073,15 @@ public sealed class ChatMessageHandler
         Result<InvocationOutcome> run = await invoker.InvokeAsync(
             @event.BroadcasterId,
             target,
-            new(@event.UserId, @event.UserDisplayName, text, "chat-trigger", Variables: variables),
+            new(
+                @event.UserId,
+                @event.UserDisplayName,
+                text,
+                "chat-trigger",
+                EffectiveRole: variables["user.role"],
+                Variables: variables,
+                MessageId: @event.MessageId
+            ),
             ct
         );
         if (run.IsFailure || !run.Value.Succeeded)

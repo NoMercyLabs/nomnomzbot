@@ -632,6 +632,18 @@ public sealed partial class JintScriptExecutor : IScriptExecutor
             error = $"Capability denied: {ex.CapabilityKey}.";
             failureShape = new(RunFailureKind.Permission);
         }
+        // Before the time budget below: a regex timeout is a TimeoutException too, and it is a different limit.
+        catch (Exception ex)
+            when (!hostCallFaulted && ex.GetBaseException() is RegexMatchTimeoutException)
+        {
+            outcome = ScriptExecutionOutcome.Timeout;
+            error = "A regular expression ran longer than its 1 second limit.";
+            failureShape = new(
+                RunFailureKind.Timeout,
+                "script.regex_ms",
+                JintEngineFactory.RegexTimeoutMs
+            );
+        }
         catch (Exception ex)
             when (ex is TimeoutException or ExecutionCanceledException or OperationCanceledException
             )

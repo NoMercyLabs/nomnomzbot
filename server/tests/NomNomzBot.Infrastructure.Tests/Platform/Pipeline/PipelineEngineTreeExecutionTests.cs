@@ -14,7 +14,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Platform.Pipeline.CoreActions;
@@ -189,7 +192,8 @@ public sealed class PipelineEngineTreeExecutionTests
         PipelineTreeExecutionTestDbContext db,
         IEnumerable<ICommandAction> extraActions,
         Func<double>? randomSource = null,
-        ITemplateResolver? resolverOverride = null
+        ITemplateResolver? resolverOverride = null,
+        IRoleResolver? roles = null
     )
     {
         IChannelRegistry registry = Substitute.For<IChannelRegistry>();
@@ -229,7 +233,8 @@ public sealed class PipelineEngineTreeExecutionTests
             NullLogger<PipelineEngine>.Instance,
             TimeProvider.System,
             sanctions: null,
-            randomSource
+            randomSource,
+            roles: roles
         );
 
         // `actions` is the SAME list instance the engine holds a reference to (never copied in the
@@ -2545,5 +2550,102 @@ public sealed class PipelineEngineTreeExecutionTests
         // bound is a hang detector, not a timing assertion — if it fires, the leaf genuinely never ran.
         await counted.Ran.WaitAsync(DetachedHangTimeout);
         counted.Count.Should().Be(1, "the detached leaf must actually run, not silently vanish");
+    }
+
+    [Fact]
+    public async Task Detached_steps_all_run_in_order_and_one_with_a_false_check_does_not()
+    {
+        using PipelineTreeExecutionTestDbContext db = PipelineTreeExecutionTestDbContext.New();
+        Guid pipelineId = Guid.NewGuid();
+        PipelineStep wrapper = NewStep(
+            pipelineId,
+            null,
+            null,
+            blockKind: "detached_step",
+            blockConfigJson: "{}",
+            order: 0
+        );
+        PipelineStep first = NewLeaf(pipelineId, wrapper.Id, null, 0, "first", "{}");
+        PipelineStep guarded = NewLeaf(pipelineId, wrapper.Id, null, 1, "guarded", "{}");
+        guarded.Conditions.Add(NewLeafCondition(guarded.Id, null, 0, desiredResult: false));
+        PipelineStep last = NewLeaf(pipelineId, wrapper.Id, null, 2, "last", "{}");
+        db.PipelineSteps.AddRange(wrapper, first, guarded, last);
+        await db.SaveChangesAsync();
+
+        CountingAction firstAction = new() { ActionType = "first" };
+        CountingAction guardedAction = new() { ActionType = "guarded" };
+        CountingAction lastAction = new() { ActionType = "last" };
+        PipelineEngine engine = CreateEngine(db, [firstAction, guardedAction, lastAction]);
+
+        await engine.ExecuteAsync(BuildRequest(pipelineId));
+
+        await lastAction.Ran.WaitAsync(DetachedHangTimeout);
+        firstAction.Count.Should().Be(1);
+        guardedAction.Count.Should().Be(0, "its check is false");
+        lastAction.Count.Should().Be(1);
+    }
+
+    // ─── a switched-off pipeline ──────────────────────────────────────────────
+
+    [Fact]
+    public async Task A_switched_off_pipeline_runs_no_step_started_directly_or_from_another_pipeline()
+    {
+        using PipelineTreeExecutionTestDbContext db = PipelineTreeExecutionTestDbContext.New();
+        Guid offId = Guid.NewGuid();
+        Guid callerId = Guid.NewGuid();
+        NomNomzBot.Domain.Commands.Entities.Pipeline off = NewPipelineRow(offId, TestChannel);
+        off.IsEnabled = false;
+        db.Pipelines.Add(off);
+        db.PipelineSteps.AddRange(
+            NewLeaf(offId, null, null, 0, "in_off", "{}"),
+            NewLeaf(callerId, null, null, 0, "run_pipeline", $$"""{"pipeline":"{{offId}}"}"""),
+            NewLeaf(callerId, null, null, 1, "after_call", "{}")
+        );
+        await db.SaveChangesAsync();
+        CountingAction inOff = new() { ActionType = "in_off" };
+        CountingAction afterCall = new() { ActionType = "after_call" };
+        PipelineEngine engine = CreateEngine(db, [inOff, afterCall]);
+
+        PipelineExecutionResult direct = await engine.ExecuteAsync(BuildRequest(offId));
+        PipelineExecutionResult called = await engine.ExecuteAsync(BuildRequest(callerId));
+
+        inOff.Count.Should().Be(0);
+        direct.Outcome.Should().Be(PipelineOutcome.Failed, "a paid reward must be refunded");
+        called.Outcome.Should().Be(PipelineOutcome.Completed);
+        afterCall.Count.Should().Be(1, "the calling pipeline goes on");
+    }
+
+    // ─── the role of the person who started the run ───────────────────────────
+
+    [Fact]
+    public async Task A_run_from_outside_chat_carries_the_real_role_of_the_person_who_started_it()
+    {
+        using PipelineTreeExecutionTestDbContext db = PipelineTreeExecutionTestDbContext.New();
+        Guid pipelineId = Guid.NewGuid();
+        Guid moderatorId = Guid.NewGuid();
+        db.PipelineSteps.Add(NewLeaf(pipelineId, null, null, 0, "record_role", "{}"));
+        await db.SaveChangesAsync();
+        IRoleResolver roles = Substitute.For<IRoleResolver>();
+        roles
+            .ResolveEffectiveLevelAsync(moderatorId, TestChannel, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(PermissionLevel.Moderator.ToLevelValue()));
+        RecordingValueAction recorded = new()
+        {
+            ActionType = "record_role",
+            VariableKey = "user.role",
+        };
+        PipelineEngine engine = CreateEngine(db, [recorded], roles: roles);
+
+        await engine.ExecuteAsync(
+            new()
+            {
+                BroadcasterId = TestChannel,
+                PipelineId = pipelineId,
+                TriggeredByUserId = moderatorId.ToString(),
+                TriggeredByDisplayName = "Moderator",
+            }
+        );
+
+        recorded.Seen.Should().Equal("moderator");
     }
 }

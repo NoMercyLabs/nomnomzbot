@@ -168,10 +168,11 @@ public sealed class OwnerActionService(
         PipelineExecutionContext context = new()
         {
             BroadcasterId = request.BroadcasterId,
-            TriggeredByUserId = ownerUserId.ToString(),
-            TriggeredByDisplayName = request.Caller,
-            MessageId = string.Empty,
-            RawMessage = string.Empty,
+            TriggeredByUserId = request.ActorUserId ?? ownerUserId.ToString(),
+            TriggeredByPlatform = request.ActorPlatform,
+            TriggeredByDisplayName = request.ActorDisplayName ?? request.Caller,
+            MessageId = request.MessageId ?? string.Empty,
+            RawMessage = request.Words ?? string.Empty,
             CancellationToken = timeout.Token,
         };
         foreach (

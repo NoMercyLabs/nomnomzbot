@@ -10,7 +10,7 @@ To hand a value to a later step, write a pipeline variable; to keep it for the n
 
 ## Turn on Custom Code
 
-Custom Code is off for a new channel, and a script cannot make a single bot call until you switch it on.
+Custom Code is off for a new channel, and no script runs until you switch it on.
 While it is off, the bot also refuses to open, make, change or delete scripts, with the message "Custom code is not enabled for this channel. Enable it on the Features page."
 
 1. Open the **Features** settings page.
@@ -58,27 +58,27 @@ A chat command that a viewer types gives the same when its **Reaction** is **Cod
 
 | Trigger | `bot.args` | The run belongs to | `chat.reply` |
 | --- | --- | --- | --- |
-| A chat command or a chat trigger | The words after the first word of the chat line | The chatter | Answers their message |
+| A chat command | The words after the command | The chatter | Answers their message |
+| A chat trigger | Every word of the chat line | The chatter | Answers their message |
 | A timer | Empty | The channel itself | Posts a plain message |
-| A channel-point reward | Empty | The viewer who redeemed it | Posts a plain message |
+| A channel-point reward | Every word of the text the viewer typed | The viewer who redeemed it | Posts a plain message |
 | An event response | Empty | The viewer in the event, or nobody when the event has none | Posts a plain message |
-| A store item | The words after the first word of the text the buyer typed | The buyer | Posts a plain message |
+| A store item | Every word of the text the buyer typed | The buyer | Posts a plain message |
 | A giveaway prize | Empty | The winner | Posts a plain message |
-| A chat filter | The words after the first word of the caught message | The chatter | Posts a plain message |
+| A chat filter | Every word of the caught message | The chatter | Posts a plain message |
 | A webhook or a shoutout message | Empty | The bot's own account | Posts a plain message |
-| A tool with an API key, such as a Stream Deck | The words after the first word the tool sends | The key, which is not a person | Posts a plain message |
-| A scheduled pipeline | Empty | The same person as the run that scheduled it | Posts a plain message |
+| A tool with an API key, such as a Stream Deck | Every word the tool sends | The key, which is not a person | Posts a plain message |
+| A scheduled pipeline | The words of the run that scheduled it | The same person as the run that scheduled it | Posts a plain message |
 
-In a pipeline, `bot.args` always leaves out the first word, because after a chat command that word is the command itself.
-A chat trigger, a chat filter or a store item has no command word, so the first word the viewer typed is missing there.
-When the script needs that word too, read the whole text with `bot.getVar('args')`.
+`bot.args` holds the words only. To read them as one line of text, use `bot.getVar('args')`.
 
 When a **Run pipeline** step runs another pipeline inline, as part of the first one, a script in that second pipeline gets the same words, person and message as the first.
 
 ### When the run was scheduled
 
 A pipeline can be scheduled in two ways: with the [**Schedule pipeline** step](/reference/automation/timers-and-chat-triggers#run-something-once-later), or from a script with `NomNomz.api.schedule.pipeline`.
-Nobody has just typed in chat when it starts, so there are no words to read and no message to answer.
+Nobody has just typed in chat when it starts, so there is no message to answer.
+The words of the first run come along with its variables.
 The run still belongs to the person whose run scheduled it, so `NomNomz.api.user.get()` describes them.
 If a timer's pipeline did the scheduling, that is the channel itself and not a viewer.
 
@@ -89,23 +89,17 @@ The step can also schedule a command, through **Command**.
 If that command's **Reaction** is **Code script**, the script gets the same as in a scheduled pipeline: the same person, no words and no message.
 
 Through **Action type** the step can schedule **Run script** by itself.
-That run belongs to the channel owner instead.
+That run also belongs to the person whose run scheduled it.
 
 ### When the script runs without a pipeline
 
 A viewer who types a chat command whose **Reaction** is **Code script** gives the script everything: who they are, the words after the command, and the message to answer.
 
-When any other trigger runs the script itself, the run belongs to the channel owner, whoever set it off.
-Its `bot.args` is empty and `chat.reply` posts a plain message, even when a chat trigger started it.
+When any other trigger runs the script itself, the run belongs to the viewer behind it, such as the redeemer, the buyer or the winner.
+When there is no viewer, as with a timer or a webhook, it belongs to the channel owner.
+`bot.args` holds the words the table above gives, and after a chat trigger `chat.reply` answers the viewer's message.
 
-The viewer and their words are still in the variables.
-After a chat trigger, a reward, a store item, a giveaway prize or a chat filter, `bot.getVar('user')` gives the viewer's name and `bot.getVar('user.id')` gives their id.
-An event response fills them the same way when its event has a viewer.
-
-For the words, read `bot.getVar('args')`.
-After a chat trigger or a chat filter it holds the whole chat line, and after a reward or a store item the text the viewer typed.
-
-If a chat trigger's script has to answer the viewer's message, let the trigger run a pipeline with a **Run script** step instead.
+`bot.getVar('user')` gives the viewer's name and `bot.getVar('user.id')` gives their id.
 
 ### When a trigger runs a command
 
@@ -116,12 +110,12 @@ The run belongs to the viewer behind the trigger, such as the buyer or the winne
 When there is no viewer, as with a timer or a webhook, it belongs to the bot's own account.
 A command started with an API key belongs to the key.
 
-Here `bot.args` keeps the first word, unlike in a pipeline.
 A chat trigger or a chat filter passes the whole chat line, and a reward or a store item passes the text the viewer typed.
 An API key passes the words its tool sends.
 From any other trigger the list is empty.
 
-There is no message to answer, so `chat.reply` posts a plain message.
+After a chat trigger, `chat.reply` answers the viewer's message.
+From any other trigger there is no message to answer, so it posts a plain message.
 If the script fails, chat stays silent, and [Scripts](/reference/code/scripts#read-a-script) shows the error on the script's card.
 
 ### Check who the run belongs to
@@ -131,7 +125,7 @@ In these runs that is not the viewer, so do not greet them by the name it gives:
 
 - A timer's pipeline belongs to the channel's own account, and a webhook's pipeline to the bot.
 - A command that a timer, a webhook or a shoutout message runs belongs to the bot.
-- A script that a trigger runs directly, without a command, belongs to the channel owner.
+- A script that a trigger with no viewer runs directly, without a command, belongs to the channel owner.
 
 A run that belongs to nobody has no such person.
 The call then gives back `null`, `NomNomz.lastError` says "user.get needs a user and the run has no triggering user.", and the run goes on.
@@ -163,6 +157,7 @@ Every run takes these steps, in this order:
    A version that failed its check on save never runs.
 5. The bot checks the list of bot calls it kept for that version, and grants only those.
    If one of them does not exist, or Custom Code is off, the run stops before the script starts.
+   With Custom Code off, this also stops a script that makes no bot call.
 6. The script runs in its fresh sandbox.
 7. The bot saves the time of the run and its error, if there was one, and adds the script's own time to the month's total.
 
@@ -245,22 +240,22 @@ A bot call that passes its 15 seconds fails, but the script goes on.
 The call gives back its empty answer, such as `null`, `false` or an empty list, and `NomNomz.lastError` says it took longer than its limit.
 [Script basics](/reference/code/sdk-script-basics#read-why-a-bot-call-failed) explains how to read that.
 
-A slow web request gives a different message, which does not mention the time: "The request was blocked or failed before a response arrived."
-You get the same message when the server cannot be reached or its address is not public, so check for a slow server as well.
-`NomNomz.api.http.fetch` gives back `null` with that message in `NomNomz.lastError`.
+A slow web request says the same: `http.fetch` took longer than its limit.
+"The request was blocked or failed before a response arrived." means the server could not be reached or its address is not public.
+`NomNomz.api.http.fetch` gives back `null` with the message in `NomNomz.lastError`.
 The standard `fetch` rejects instead, with "fetch failed:" in front of the message, so catch the error if the script must go on.
 
 `NomNomz.api.music.playNow` also throws an error when it takes too long, and that ends the run unless you catch it.
 
 ### The longest a whole run can take
 
-A script that [runs directly for the channel owner](#when-the-script-runs-without-a-pipeline) has 45 seconds in total, with the waiting included.
+A script that [a trigger runs directly](#when-the-script-runs-without-a-pipeline), without a command, has 45 seconds in total, with the waiting included.
 Any other run can wait on slow bot calls for much longer, and ends after 968 seconds at the latest, about 16 minutes.
 That includes a command whose **Reaction** is **Code script**, whether chat or another trigger starts it.
 
 ### Many direct runs in one minute
 
-Each channel can start 60 direct runs for the channel owner per minute.
+Each channel can start 60 direct runs per minute.
 Other single actions that a trigger runs without a pipeline count toward the same 60.
 A run over that number does not start, and its error is "Too many actions were run. Try again in a minute."
 
@@ -277,14 +272,15 @@ A run over that number does not start, and its error is "Too many actions were r
 | Sandbox execution quota exhausted for this period. | The channel used up its script time for this month. |
 | Script has no valid published version. | The script has no saved version that passed its check. |
 | Unknown capability: ... | The script names a bot call that does not exist. The name of that call follows the colon. |
-| Capability is not enabled: ... | Custom Code is off, and the script makes the named bot call. |
+| Custom Code is switched off for this channel. | Custom Code is off, so no script runs. |
 | Capability denied: ... | The script had started, and it reached the named bot call, which was not on its list. The run stopped there. Write [each call out in full](/reference/code/sdk-script-basics#how-a-script-gets-its-grants) and save again. |
 | Host-call budget exceeded. | The script made more than 64 bot calls. |
 | Execution exceeded its time budget. | The script used up its 8 seconds, or the run reached 968 seconds in total. |
 | Execution exceeded its time budget while an interval was still set. Call clearInterval when the work is done. | The time ran out while a `setInterval` was still active. |
-| 'run_code' took too long. | A script that runs directly for the channel owner passed 45 seconds in total. |
+| 'run_code' took too long. | A script that a trigger runs directly passed 45 seconds in total. |
 | Execution exceeded a resource limit. | The script went over the statements, the memory, the size of a list or the depth of nested calls. |
-| Script execution faulted. | A regular expression in your script ran longer than 1 second, which `try` and `catch` cannot stop. If your script has none that is slow, something failed inside the bot. |
+| A regular expression ran longer than its 1 second limit. | A regular expression in your script was too slow, which `try` and `catch` cannot stop. |
+| Script execution faulted. | Something failed inside the bot. |
 
 An error the script throws itself shows its own message.
 The bot keeps the last error of each script, and [Scripts](/reference/code/scripts#read-a-script) shows it as **Last run failed** with the error.

@@ -100,6 +100,19 @@ public sealed class ScriptCapabilityBroker(
         CancellationToken cancellationToken = default
     )
     {
+        // Checked before the list: a script that declares no capability still must not run with Custom Code off.
+        if (
+            !await features.IsFeatureEnabledAsync(
+                broadcasterId.ToString(),
+                FeatureGate,
+                cancellationToken
+            )
+        )
+            return Result.Failure<ScriptCapabilityGrant>(
+                "Custom Code is switched off for this channel.",
+                "FORBIDDEN"
+            );
+
         List<ScriptCapabilityDescriptor> granted = [];
         foreach (string key in declaredCapabilities.Distinct(StringComparer.Ordinal))
         {
@@ -113,17 +126,6 @@ public sealed class ScriptCapabilityBroker(
             if (descriptor.FloorTier == "critical")
                 return Result.Failure<ScriptCapabilityGrant>(
                     $"Capability not permitted in scripts: {key}.",
-                    "FORBIDDEN"
-                );
-            if (
-                !await features.IsFeatureEnabledAsync(
-                    broadcasterId.ToString(),
-                    descriptor.FeatureFlagKey,
-                    cancellationToken
-                )
-            )
-                return Result.Failure<ScriptCapabilityGrant>(
-                    $"Capability is not enabled: {key}.",
                     "FORBIDDEN"
                 );
             granted.Add(descriptor);

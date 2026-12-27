@@ -26,6 +26,9 @@ public static class JintEngineFactory
     /// <summary>How deep a script may recurse; a run that goes deeper records this limit.</summary>
     public const int MaxRecursionDepth = 64;
 
+    /// <summary>How long one regular expression may match; a slower one ends the run.</summary>
+    public const int RegexTimeoutMs = 1_000;
+
     public static Engine CreateHardened(ScriptResourceBudget budget, CancellationToken ct)
     {
         return new(options =>
@@ -42,7 +45,7 @@ public static class JintEngineFactory
             options.Constraints.MaxRecursionDepth = MaxRecursionDepth; // default -1 = no check
             options.Constraints.MaxExecutionStackCount = 500; // default disabled = no native-stack guard
             options.Constraints.MaxArraySize = 10_000; // default uint.MaxValue
-            options.Constraints.RegexTimeout = TimeSpan.FromSeconds(1); // default 10s
+            options.Constraints.RegexTimeout = TimeSpan.FromMilliseconds(RegexTimeoutMs); // default 10s
 
             // Kill code-from-string (default StringCompilationAllowed = true): no eval / new Function(code),
             // and the Generator/Async/AsyncGenerator constructors with it.
