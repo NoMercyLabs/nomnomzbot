@@ -36,6 +36,7 @@ using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.CustomCode;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using PipelineEntity = NomNomzBot.Domain.Commands.Entities.Pipeline;
 
@@ -172,7 +173,16 @@ public sealed class CommandInvoker(
 
         // A built-in has no command row (it lives in code), so its target id is its catalogue key, not a guid.
         if (!Guid.TryParse(target.Id, out Guid commandId))
-            return await RunBuiltinAsync(broadcasterId, target.Id, context, cancellationToken);
+            return context.IsReplay switch
+            {
+                true => SkippedOnReplay(),
+                false => await RunBuiltinAsync(
+                    broadcasterId,
+                    target.Id,
+                    context,
+                    cancellationToken
+                ),
+            };
 
         Guid ownerChannelId = await ConfigOwner.ResolveAsync(
             channels,
@@ -225,6 +235,8 @@ public sealed class CommandInvoker(
         return command.Tier switch
         {
             "template" => await RunTemplateAsync(broadcasterId, command, spoken, cancellationToken),
+            // A script can pay or ban through the SDK, so a replay never starts one.
+            "code" when command.CodeScriptId is not null && context.IsReplay => SkippedOnReplay(),
             "code" when command.CodeScriptId is not null => await RunCodeScriptAsync(
                 broadcasterId,
                 command.CodeScriptId.Value,
@@ -465,13 +477,28 @@ public sealed class CommandInvoker(
         if (!outcome.Succeeded(delivery))
             return Result.Success(new InvocationOutcome(false, null, "No chat overlay is open."));
 
-        if (outcome.SentToChat && context.SpeakAloud && !string.IsNullOrWhiteSpace(resolved))
+        bool readAloud =
+            outcome.SentToChat && context.SpeakAloud && !string.IsNullOrWhiteSpace(resolved);
+        if (readAloud)
             await ReadAloudAsync(broadcasterId, resolved, cancellationToken);
 
+        EventResponseOutcome shown = new(
+            outcome.SentToChat ? 1 : 0,
+            readAloud ? 1 : 0,
+            outcome.SentToOverlay ? 1 : 0
+        );
         return Result.Success(
-            new InvocationOutcome(true, resolved.Length > 0 ? resolved : rendered.OverlayText, null)
+            new InvocationOutcome(
+                true,
+                resolved.Length > 0 ? resolved : rendered.OverlayText,
+                null,
+                Shown: shown
+            )
         );
     }
+
+    private static Result<InvocationOutcome> SkippedOnReplay() =>
+        Result.Success(new InvocationOutcome(true, null, null, Shown: EventResponseOutcome.None));
 
     // Bot-authored speech: the bot identity is the speaker, never the human who triggered the run.
     private async Task ReadAloudAsync(
@@ -514,6 +541,7 @@ public sealed class CommandInvoker(
             RawMessage = context.Args,
             MessageId = context.MessageId,
             InitialVariables = BuildVariables(context, invoker),
+            IsReplay = context.IsReplay,
         };
 
         PipelineExecutionResult result = await pipelineEngine.ExecuteAsync(
@@ -531,7 +559,8 @@ public sealed class CommandInvoker(
                 succeeded,
                 result.Outcome.ToString(),
                 succeeded ? null : result.ErrorMessage ?? result.Outcome.ToString(),
-                FailureReply: result.FailureReply
+                FailureReply: result.FailureReply,
+                Shown: ReplaySteps.Tally(result)
             )
         );
     }
@@ -550,6 +579,8 @@ public sealed class CommandInvoker(
                 "An action target needs an action type.",
                 "VALIDATION_FAILED"
             );
+        if (context.IsReplay && !ReplaySteps.Runs(target.ActionType))
+            return SkippedOnReplay();
 
         Invoker invoker = await ResolveInvokerAsync(broadcasterId, context, cancellationToken);
 
@@ -592,16 +623,24 @@ public sealed class CommandInvoker(
             );
 
         WidgetActionOutcome outcome = run.Value;
+        EventResponseOutcome shown = outcome.Succeeded switch
+        {
+            true => ReplaySteps.Tally(target.ActionType),
+            false => EventResponseOutcome.None,
+        };
         if (
             context.SpeakAloud
             && outcome.Succeeded
             && ReplyTtsPipeline.PostsChatReply(target.ActionType)
             && !string.IsNullOrWhiteSpace(outcome.Output)
         )
+        {
             await ReadAloudAsync(broadcasterId, outcome.Output, cancellationToken);
+            shown = shown.Plus(new(0, 1, 0));
+        }
 
         return Result.Success(
-            new InvocationOutcome(outcome.Succeeded, outcome.Output, outcome.Error)
+            new InvocationOutcome(outcome.Succeeded, outcome.Output, outcome.Error, Shown: shown)
         );
     }
 

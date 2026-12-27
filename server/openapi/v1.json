@@ -116726,6 +116726,9 @@
               "null",
               "string"
             ]
+          },
+          "canReplay": {
+            "type": "boolean"
           }
         }
       },

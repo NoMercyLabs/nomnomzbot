@@ -27,6 +27,7 @@ using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Tts;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 
@@ -107,11 +108,13 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
             userId,
             userDisplayName,
             variables,
+            replay: false,
             cancellationToken
         );
     }
 
-    // A replay is the same response, minus waking parked runs: the event is not happening again.
+    // A replay is the same response, minus waking parked runs and minus every step that pays, takes or bans:
+    // the event is not happening again.
     public Task<EventResponseOutcome> ReplayAsync(
         Guid broadcasterId,
         string eventTypeKey,
@@ -126,6 +129,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
             userId,
             userDisplayName,
             variables,
+            replay: true,
             cancellationToken
         );
 
@@ -169,6 +173,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         string? userId,
         string? userDisplayName,
         Dictionary<string, string> variables,
+        bool replay,
         CancellationToken cancellationToken
     )
     {
@@ -238,6 +243,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                         userId,
                         userDisplayName,
                         variables,
+                        replay,
                         cancellationToken
                     ),
                 "pipeline" => await RunPipelineAsync(
@@ -247,6 +253,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                     userId,
                     userDisplayName,
                     variables,
+                    replay,
                     cancellationToken
                 ),
                 "overlay" => await SendOverlayAsync(
@@ -695,6 +702,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         string? userId,
         string? userDisplayName,
         Dictionary<string, string> variables,
+        bool replay,
         CancellationToken ct
     )
     {
@@ -713,7 +721,8 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                 DisplayName: userDisplayName,
                 Args: string.Empty,
                 TriggerSource: "event",
-                Variables: targetVariables
+                Variables: targetVariables,
+                IsReplay: replay
             ),
             ct
         );
@@ -725,8 +734,14 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                 target.Kind,
                 result.ErrorMessage
             );
+
         string ran = target.ActionType ?? target.Kind.ToString().ToLowerInvariant();
-        return EventResponseOutcome.None with
+        EventResponseOutcome shown = result.IsSuccess switch
+        {
+            true => result.Value.Shown ?? EventResponseOutcome.None,
+            false => EventResponseOutcome.None,
+        };
+        return shown with
         {
             BoundRun = result.IsSuccess switch
             {
@@ -743,6 +758,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         string? userId,
         string? userDisplayName,
         Dictionary<string, string> variables,
+        bool replay,
         CancellationToken ct
     )
     {
@@ -776,15 +792,12 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                 TriggeredByDisplayName = userDisplayName ?? string.Empty,
                 RawMessage = string.Empty,
                 InitialVariables = pipelineVariables,
+                IsReplay = replay,
             },
             ct
         );
 
-        // A pipeline's own chat steps are its business; what is counted here is the TTS it queued, so a replay
-        // can say whether the stream heard anything.
-        int ttsQueued = result.StepLogs.Count(log =>
-            log is { ActionType: "play_tts", Succeeded: true }
-        );
-        return EventResponseOutcome.None with { TtsQueued = ttsQueued };
+        // Counted so a replay can say what the stream saw and heard.
+        return ReplaySteps.Tally(result);
     }
 }

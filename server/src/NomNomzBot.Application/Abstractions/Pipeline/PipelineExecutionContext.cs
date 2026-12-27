@@ -72,6 +72,9 @@ public sealed class PipelineExecutionContext
     /// <summary>True when the owning pipeline has no explicit play_tts step.</summary>
     public bool AutoSpeakChatReplies { get; init; }
 
+    /// <summary>True for a dashboard replay (<see cref="PipelineRequest.IsReplay"/>).</summary>
+    public bool IsReplay { get; init; }
+
     /// <summary>Set by the <c>break</c> action; consumed by the innermost enclosing <c>loop</c> block.
     /// Outside a loop (<see cref="LoopDepth"/> == 0) it is an honest no-op — the engine never sets it
     /// (pipeline-control-flow.md D3).</summary>

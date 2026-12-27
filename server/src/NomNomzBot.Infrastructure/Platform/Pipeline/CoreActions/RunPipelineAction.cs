@@ -206,6 +206,7 @@ public sealed class RunPipelineAction : ICommandAction
             MessageId = ctx.MessageId,
             RawMessage = ctx.RawMessage,
             ReplyKind = ctx.ReplyKind,
+            IsReplay = ctx.IsReplay,
             InitialVariables = initialVariables,
         };
 

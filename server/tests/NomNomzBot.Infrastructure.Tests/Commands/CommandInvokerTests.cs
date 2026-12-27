@@ -318,7 +318,7 @@ public sealed class CommandInvokerTests
         );
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().Be(new InvocationOutcome(true, "played", null));
+        result.Value.Should().Be(new InvocationOutcome(true, "played", null, Shown: new(0, 0, 1)));
         OwnerActionRequest sent = (OwnerActionRequest)
             h.Actions.ReceivedCalls().Single().GetArguments()[0]!;
         sent.BroadcasterId.Should().Be(Channel);
@@ -881,7 +881,7 @@ public sealed class CommandInvokerTests
         );
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().Be(new InvocationOutcome(true, "played", null));
+        result.Value.Should().Be(new InvocationOutcome(true, "played", null, Shown: new(0, 0, 1)));
         OwnerActionRequest sent = (OwnerActionRequest)
             h.Actions.ReceivedCalls().Single().GetArguments()[0]!;
         sent.BroadcasterId.Should().Be(Channel);

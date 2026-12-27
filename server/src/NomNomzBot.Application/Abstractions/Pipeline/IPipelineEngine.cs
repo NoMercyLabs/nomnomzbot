@@ -140,6 +140,10 @@ public class PipelineRequest
     /// <summary>True when a test run ran the real actions (a live test run). Its execution row then carries the
     /// trigger kind <c>manual_live</c> instead of <c>test_run</c>. Only meaningful with <see cref="TestRunOfPipelineId"/>.</summary>
     public bool LiveTestRun { get; init; }
+
+    /// <summary>True when the dashboard shows a past event again. Only the steps viewers see or hear run; every
+    /// step that would pay, take, ban or change something a second time is skipped.</summary>
+    public bool IsReplay { get; init; }
 }
 
 public class PipelineExecutionResult

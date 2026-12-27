@@ -96930,6 +96930,7 @@ export interface components {
             timestamp: string;
             twitchUserId?: null | string;
             color?: null | string;
+            canReplay?: boolean;
         };
         /** @description Bulk code intake — each plaintext is AEAD-encrypted on write and never echoed back. */
         AddCodesRequest: {

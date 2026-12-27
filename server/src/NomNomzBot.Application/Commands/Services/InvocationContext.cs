@@ -25,6 +25,8 @@ namespace NomNomzBot.Application.Commands.Services;
 /// <param name="MessageId">The chat message that fired this, so a reply can answer it; null outside chat.</param>
 /// <param name="SpeakAloud">The surface's own "read aloud" switch (a timer): the chat reply the target posts is also
 /// spoken. It adds to the target's own switch and never turns that one off.</param>
+/// <param name="IsReplay">True when the dashboard shows a past event again: built-ins, scripts and actions that
+/// change something do not run.</param>
 public sealed record InvocationContext(
     string? UserId,
     string? DisplayName,
@@ -33,5 +35,6 @@ public sealed record InvocationContext(
     string? EffectiveRole = null,
     IReadOnlyDictionary<string, string>? Variables = null,
     string? MessageId = null,
-    bool SpeakAloud = false
+    bool SpeakAloud = false,
+    bool IsReplay = false
 );

@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/responsive-popover';
 import { useCurrentChannel, type ChannelChoice } from '@/composables/useCurrentChannel';
 import { initials } from '@/lib/text';
+import { switchTarget } from '@/router/accessGuard';
 import { switchLocation } from '@/router/channelRoutes';
 
 import ChannelSearchEmpty from './ChannelSearchEmpty.vue';
@@ -95,7 +96,11 @@ function stateWord(row: ChannelChoice): string | null {
 
 // The pick is pinned first, then the address follows: another channel is /app/u/<login>/<page>. Waiting for
 // the address to choose it (useRouteChannel) made a switch need a second pick.
+let latestPick = 0;
+
 async function pick(row: ChannelChoice): Promise<void> {
+  latestPick += 1;
+  const mine = latestPick;
   const applied = await choose(row);
 
   if (!applied) return;
@@ -106,7 +111,12 @@ async function pick(row: ChannelChoice): Promise<void> {
     return;
   }
 
-  await router.push(switchLocation(route, row.login));
+  const target = await switchTarget(router, switchLocation(route, row.login));
+
+  // A later pick owns the address.
+  if (mine !== latestPick) return;
+
+  await router.push(target);
 
   open.value = false;
 }
