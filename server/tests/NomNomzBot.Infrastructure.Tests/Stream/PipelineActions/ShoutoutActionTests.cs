@@ -112,6 +112,46 @@ public sealed class ShoutoutActionTests
         return (sut, chat, users);
     }
 
+    /// <summary>
+    /// Stoney, 2026-12-27: "i did not get a tts" on a replayed moderator anniversary. A replay still announces and
+    /// speaks; only the native Twitch shoutout, which Twitch rate-limits, is left out.
+    /// </summary>
+    [Fact]
+    public async Task A_replay_announces_and_speaks_but_never_calls_the_native_shoutout()
+    {
+        (ShoutoutAction sut, ITwitchChatApi chat, ITwitchUsersApi _) = Build();
+        PipelineExecutionContext ctx = new()
+        {
+            BroadcasterId = Channel,
+            TriggeredByUserId = "tw-1",
+            TriggeredByDisplayName = "Viewer",
+            MessageId = "m1",
+            RawMessage = "!so target",
+            IsReplay = true,
+        };
+        ActionDefinition step = new()
+        {
+            Type = "shoutout",
+            Parameters = new()
+            {
+                ["user_id"] = JsonSerializer.SerializeToElement("target"),
+                ["tts"] = JsonSerializer.SerializeToElement(value: true),
+            },
+        };
+
+        ActionResult result = await sut.ExecuteAsync(ctx, step);
+
+        result.Succeeded.Should().BeTrue();
+        await chat.DidNotReceiveWithAnyArgs().SendShoutoutAsync(default, default!, default);
+        await chat.Received(1)
+            .SendAnnouncementAsync(
+                Channel,
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     [Fact]
     public async Task A_sassy_channel_with_no_template_announces_a_line_from_the_snarky_pool()
     {
