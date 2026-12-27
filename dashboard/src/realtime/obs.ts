@@ -135,25 +135,32 @@ function patchScenes(
     scenes && markCurrent(listed, current));
 }
 
-// An input mute or level change sets that one input in the loaded list.
+type InputPatch = (change: ObsStateChangedPayload, input: ObsInput) => Partial<ObsInput>;
+
+const inputPatches: Partial<Record<ObsStateChangedPayload['kind'], InputPatch>> = {
+  inputMute: (change) => ({ muted: change.muted === true }),
+  inputVolume: (change, input) => ({ volumeDb: change.volumeDb ?? input.volumeDb }),
+  inputSyncOffset: (change, input) => ({ syncOffsetMs: change.syncOffsetMs ?? input.syncOffsetMs }),
+};
+
+// An input mute, level or sound delay change sets that one input in the loaded list.
 function patchInputs(
   queries: QueryClient,
   channelId: string | null,
   change: ObsStateChangedPayload,
 ): void {
-  if (change.kind !== 'inputMute' && change.kind !== 'inputVolume') return;
+  const patch = inputPatches[change.kind];
 
-  const apply = (input: ObsInput) => {
-    if (input.name !== change.inputName)
-      return input;
-
-    return change.kind === 'inputMute'
-      ? { ...input, muted: change.muted === true } as const satisfies ObsInput
-      : { ...input, volumeDb: change.volumeDb ?? input.volumeDb } as const satisfies ObsInput;
-  };
+  if (!patch) return;
 
   queries.setQueryData<ObsInput[]>(obsInputsKey(channelId), (inputs) =>
-    inputs?.map(apply));
+    inputs?.map((input) =>
+      input.name === change.inputName
+        ? {
+            ...input,
+            ...patch(change, input),
+          }
+        : input));
 }
 
 const sceneItemFlags = {

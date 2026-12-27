@@ -262,6 +262,28 @@ describe('ObsStateChanged patches the OBS caches in place', () => {
     expect(cached?.[0]).toEqual(inputs[0]);
   });
 
+  it('a sound delay changed in OBS sets the delay of that input only, also back to zero', async () => {
+    const [queries, connection] = await started();
+    const cached = () => queries.getQueryData<ObsInput[]>(obsInputsKey('c1'));
+
+    send(connection, {
+      kind: 'inputSyncOffset',
+      inputName: 'Mic',
+      syncOffsetMs: 120,
+    });
+
+    expect(cached()?.[0]).toEqual({ ...inputs[0], syncOffsetMs: 120 });
+    expect(cached()?.[1]).toEqual(inputs[1]);
+
+    send(connection, {
+      kind: 'inputSyncOffset',
+      inputName: 'Mic',
+      syncOffsetMs: 0,
+    });
+
+    expect(cached()?.[0]?.syncOffsetMs).toBe(0);
+  });
+
   it('a change for a page that is not loaded leaves the cache empty', async () => {
     const hub = await import('../dashboardHub');
     const queries = new QueryClient();

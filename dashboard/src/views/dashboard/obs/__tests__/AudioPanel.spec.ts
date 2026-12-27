@@ -24,7 +24,9 @@ type Post = { path: string; body: unknown };
 
 const posts: Post[] = [];
 const toasts: string[] = [];
+const undos: (() => void)[] = [];
 let refuse: boolean = false;
+let delayInObs: number = 40;
 
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({ known: ref(true), can: (): boolean => true }),
@@ -35,7 +37,12 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 }));
 
 vi.mock('vue-sonner', () => ({
-  toast: { error: (message: string) => toasts.push(message) },
+  toast: {
+    error: (message: string) => toasts.push(message),
+    success: (_message: string, options: { action: { onClick: () => void } }) =>
+      undos.push(options.action.onClick),
+    dismiss: () => undefined,
+  },
 }));
 
 vi.mock('@/api/client', () => ({
@@ -49,6 +56,7 @@ vi.mock('@/api/client', () => ({
             kind: 'wasapi_input_capture',
             muted: false,
             volumeDb: -6,
+            syncOffsetMs: delayInObs,
           },
           {
             name: 'Logo',
@@ -76,7 +84,9 @@ let queries: QueryClient;
 beforeEach(() => {
   posts.length = 0;
   toasts.length = 0;
+  undos.length = 0;
   refuse = false;
+  delayInObs = 40;
   queries = new QueryClient();
   i18n.global.mergeLocaleMessage('en', en);
 
@@ -217,5 +227,110 @@ describe('AudioPanel', () => {
 
     expect(cached()?.[0]?.volumeDb).toBe(-6);
     expect(toasts).toHaveLength(1);
+  });
+});
+
+function part<T extends Element = HTMLButtonElement>(selector: string): T {
+  const found = document.body.querySelector<T>(selector);
+
+  if (!found)
+    throw new Error(`Nothing on the page matches ${selector}`);
+
+  return found;
+}
+
+async function openDelay(): Promise<void> {
+  vi.useFakeTimers();
+  await show();
+
+  part('[data-obs-delay-open="Mic"]').click();
+  await vi.advanceTimersByTimeAsync(50);
+  await flushPromises();
+}
+
+async function writeOut(): Promise<void> {
+  await vi.advanceTimersByTimeAsync(400);
+  await flushPromises();
+}
+
+function delayWrite(syncOffsetMs: number): Post {
+  return {
+    path: '/api/v{version}/channels/{channelId}/obs/inputs/sync-offset',
+    body: { inputName: 'Mic', syncOffsetMs },
+  };
+}
+
+describe('the sound delay of an input', () => {
+  it.each([
+    ['early', 50],
+    ['late', 30],
+  ])('"Sound is %s" moves a delay of 40 ms to %i ms', async (button, expected) => {
+    await openDelay();
+
+    part(`[data-obs-delay-${button}]`).click();
+    await writeOut();
+
+    expect(posts).toEqual([delayWrite(expected)]);
+    expect(cached()?.[0]?.syncOffsetMs).toBe(expected);
+    expect(part('[data-obs-delay="Mic"]').textContent).toContain(`${expected} ms`);
+  });
+
+  it.each([
+    ['early', 19_995, 20_000],
+    ['late', -945, -950],
+  ])('"Sound is %s" stops at the limit of OBS', async (button, start, limit) => {
+    delayInObs = start;
+    await openDelay();
+
+    part(`[data-obs-delay-${button}]`).click();
+    await writeOut();
+
+    expect(posts).toEqual([delayWrite(limit)]);
+    expect(part(`[data-obs-delay-${button}]`).disabled).toBe(true);
+  });
+
+  it('a typed delay past the limit is sent as the limit', async () => {
+    await openDelay();
+
+    const field = part<HTMLInputElement>('[data-obs-delay-field]');
+
+    field.value = '99999';
+    field.dispatchEvent(new Event('input'));
+    await flushPromises();
+    field.dispatchEvent(new Event('blur'));
+    await writeOut();
+
+    expect(posts).toEqual([delayWrite(20_000)]);
+  });
+
+  it('Undo after a burst of taps sends the delay from before the burst', async () => {
+    await openDelay();
+
+    part('[data-obs-delay-early]').click();
+    await flushPromises();
+    part('[data-obs-delay-early]').click();
+    await writeOut();
+
+    expect(undos).toHaveLength(1);
+
+    undos[0]?.();
+    await writeOut();
+
+    expect(posts).toEqual([delayWrite(60), delayWrite(40)]);
+    expect(cached()?.[0]?.syncOffsetMs).toBe(40);
+  });
+
+  it('a refused change puts the old delay back, says so and offers no Undo', async () => {
+    await openDelay();
+
+    refuse = true;
+    part('[data-obs-delay-early]').click();
+    await writeOut();
+
+    expect(cached()?.[0]?.syncOffsetMs).toBe(40);
+    expect(part('[data-obs-delay="Mic"]').textContent).toContain('40 ms');
+    expect(part<HTMLInputElement>('[data-obs-delay-field]').value).toBe('40');
+    expect(toasts).toHaveLength(1);
+    expect(undos).toHaveLength(0);
   });
 });

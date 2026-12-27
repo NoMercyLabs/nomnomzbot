@@ -684,3 +684,27 @@ export function useObsSetInputVolume(channelId: MaybeRefOrGetter<string | null>)
     onError: (_error, _input, context) => rollBack(queries, context),
   });
 }
+
+// Set one input's sound delay in ms; a positive delay plays the sound later. A refusal puts the old one back.
+export function useObsSetInputSyncOffset(channelId: MaybeRefOrGetter<string | null>) {
+  const queries = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: { inputName: string; syncOffsetMs: number }): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/obs/inputs/sync-offset',
+        {
+          params: { path: { version, channelId: toValue(channelId) as string } },
+          body: input,
+        },
+      );
+
+      if (error !== undefined)
+        throw failed('obs input sync offset', response.status, error);
+    },
+    onMutate: (input: { inputName: string; syncOffsetMs: number }) =>
+      applyOptimistic<ObsInput[]>(queries, inputsKey(channelId), (old) =>
+        changeInput(old, input.inputName, { syncOffsetMs: input.syncOffsetMs })),
+    onError: (_error, _input, context) => rollBack(queries, context),
+  });
+}
