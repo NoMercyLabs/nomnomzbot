@@ -39,12 +39,56 @@ internal static class PersonRows
         IEntityType entityType = table.EntityType;
         PersonTable entry = PersonDataTables.Of(entityType);
         ParameterExpression row = Expression.Parameter(typeof(TRow), "row");
-        List<Expression> matches =
-        [
-            .. entry.Keys.SelectMany(key =>
+        return Matching(
+            table,
+            row,
+            entry.Keys.SelectMany(key =>
                 MatchesOf(row, entityType, entry, entityType.GetProperty(key), userId, accounts)
-            ),
+            )
+        );
+    }
+
+    /// <summary>
+    /// Every channel's rows with the internal user id in any listed column, so also the rows of others that the
+    /// person made or decided. Soft-deleted ones included.
+    /// </summary>
+    public static IQueryable<TRow> Naming<TRow>(DbSet<TRow> table, Guid userId)
+        where TRow : class
+    {
+        IEntityType entityType = table.EntityType;
+        PersonTable entry = PersonDataTables.Of(entityType);
+        HashSet<string> listed = [.. entry.Keys, .. entry.Names, .. entry.Withheld];
+        ParameterExpression row = Expression.Parameter(typeof(TRow), "row");
+        List<IProperty> columns =
+        [
+            .. entityType.GetProperties().Where(column => listed.Contains(column.Name)),
         ];
+        return Matching(
+            table,
+            row,
+            [
+                .. columns
+                    .Where(column =>
+                        column.ClrType == typeof(Guid) || column.ClrType == typeof(Guid?)
+                    )
+                    .Select(column => EqualTo(row, column, userId)),
+                .. columns
+                    .Where(column =>
+                        column.ClrType == typeof(string)
+                        && column.Name.EndsWith("Id", StringComparison.Ordinal)
+                    )
+                    .Select(column => EqualTo(row, column, userId.ToString())),
+            ]
+        );
+    }
+
+    private static IQueryable<TRow> Matching<TRow>(
+        DbSet<TRow> table,
+        ParameterExpression row,
+        IEnumerable<Expression> matches
+    )
+        where TRow : class
+    {
         Expression body = matches.Aggregate(
             (Expression)Expression.Constant(false),
             (left, right) => Expression.OrElse(left, right)

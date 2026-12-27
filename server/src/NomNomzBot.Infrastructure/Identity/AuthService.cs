@@ -30,6 +30,7 @@ using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Integrations;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 
@@ -169,7 +170,7 @@ public sealed class AuthService : IAuthService
             baseUrl,
             // A streamer or moderator always sees Twitch's account picker, so a browser that is still
             // signed in as another Twitch account never silently signs the wrong one in.
-            forceVerify: role != TwitchLoginRole.Viewer,
+            forceVerify: role is TwitchLoginRole.Broadcaster or TwitchLoginRole.Moderator,
             cancellationToken
         );
 
@@ -186,6 +187,10 @@ public sealed class AuthService : IAuthService
                 { } channel => await WidenedStreamerScopesAsync(channel, ct),
                 _ => TwitchLoginScopes.For(role),
             };
+
+        // A plain sign-in stores no token, so it has no earlier grant to keep.
+        if (role == TwitchLoginRole.Person)
+            return TwitchLoginScopes.For(role);
 
         return userHint switch
         {
@@ -347,15 +352,16 @@ public sealed class AuthService : IAuthService
     // ─── Viewer login (identity only) ────────────────────────────────────────
 
     /// <summary>
-    /// The viewer sign-in: writes the viewer's own User row and opens a session bound to no channel. It never
-    /// creates or onboards a channel and never stores the Twitch token — a viewer reads their own data only.
+    /// The sign-in of a viewer, a moderator or a plain person: writes their own User row and opens a session.
+    /// It never creates or onboards a channel. A plain person's token is not stored.
     /// </summary>
     public async Task<Result<AuthResultDto>> HandleTwitchViewerCallbackAsync(
         OAuthCallbackDto callback,
         AuthContextDto context,
         CancellationToken cancellationToken = default,
         Guid? arrivingUserId = null,
-        Guid? arrivingChannelId = null
+        Guid? arrivingChannelId = null,
+        TwitchLoginRole role = TwitchLoginRole.Viewer
     )
     {
         string redirectUri = callback.RedirectUri ?? $"{_baseUrl}/api/v1/auth/twitch/callback";
@@ -370,6 +376,26 @@ public sealed class AuthService : IAuthService
                 "TOKEN_EXCHANGE_FAILED"
             );
 
+        return await EstablishPersonalSessionAsync(
+            tokens,
+            role,
+            context,
+            arrivingUserId,
+            arrivingChannelId,
+            cancellationToken
+        );
+    }
+
+    // Every sign-in that is not a streamer's: the person's own row and a session, never a new channel.
+    private async Task<Result<AuthResultDto>> EstablishPersonalSessionAsync(
+        TokenResult tokens,
+        TwitchLoginRole role,
+        AuthContextDto context,
+        Guid? arrivingUserId,
+        Guid? arrivingChannelId,
+        CancellationToken cancellationToken
+    )
+    {
         TwitchUserInfo? twitchUser = await GetUserFromTokenAsync(
             tokens.AccessToken,
             cancellationToken
@@ -382,19 +408,24 @@ public sealed class AuthService : IAuthService
 
         (User user, _) = await UpsertTwitchUserAsync(twitchUser, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
-        await VaultTwitchTokenAsync(null, user, twitchUser, tokens, cancellationToken);
+        if (role != TwitchLoginRole.Person)
+            await KeepLoginTokenAsync(null, user, twitchUser, tokens, cancellationToken);
 
         // A channel is kept only for the same person: a cookie of someone else never lends its channel.
+        Guid? channelId = arrivingUserId == user.Id ? arrivingChannelId : null;
+        if (channelId is null && role == TwitchLoginRole.Person)
+            channelId = await _db.Channels.TwitchSignInChannelAsync(user.Id, cancellationToken);
+
         Result<SessionTokensDto> session = await _sessions.CreateSessionAsync(
             user.Id,
-            arrivingUserId == user.Id ? arrivingChannelId : null,
+            channelId,
             context,
             cancellationToken
         );
         if (session.IsFailure)
             return session.WithValue<AuthResultDto>(null!);
 
-        return Result.Success(BuildAuthResult(session.Value, user));
+        return Result.Success(AuthResults.Of(session.Value, user));
     }
 
     /// <summary>
@@ -478,7 +509,7 @@ public sealed class AuthService : IAuthService
         user.LastSeenAt = _timeProvider.GetUtcNow().UtcDateTime;
 
         // Keep the primary Twitch identity live + enriched from Helix (platform-identity §3.1).
-        await PrimaryIdentityWriter.EnsureAsync(
+        UserIdentity identity = await PrimaryIdentityWriter.EnsureAsync(
             _db,
             _timeProvider,
             user.Id,
@@ -489,6 +520,7 @@ public sealed class AuthService : IAuthService
             twitchUser.ProfileImageUrl,
             cancellationToken: cancellationToken
         );
+        identity.LastLoginAt = user.LastSeenAt;
 
         return (user, isNewUser);
     }
@@ -659,7 +691,7 @@ public sealed class AuthService : IAuthService
             return session.WithValue<AuthResultDto>(null!);
 
         _logger.LogInformation("User {UserId} authenticated via Twitch OAuth", user.Id);
-        return Result.Success(BuildAuthResult(session.Value, user));
+        return Result.Success(AuthResults.Of(session.Value, user));
     }
 
     /// <summary>
@@ -758,8 +790,9 @@ public sealed class AuthService : IAuthService
     // A login only proves who signs in, so it asks the login minimum in every mode. A returning streamer
     // keeps the full stored grant because EstablishStreamerSessionAsync never saves a narrower token over it.
     public Task<Result<DeviceCodeStartDto>> StartTwitchDeviceLoginAsync(
-        CancellationToken cancellationToken = default
-    ) => StartDeviceLoginAsync(_requiredScopes, cancellationToken);
+        CancellationToken cancellationToken = default,
+        TwitchLoginRole role = TwitchLoginRole.Broadcaster
+    ) => StartDeviceLoginAsync(TwitchLoginScopes.For(role), cancellationToken);
 
     public Task<Result<DeviceCodeStartDto>> StartTwitchDeviceLoginForScopesAsync(
         IReadOnlyList<string> scopes,
@@ -818,22 +851,34 @@ public sealed class AuthService : IAuthService
     public async Task<Result<DeviceLoginPollDto>> PollTwitchDeviceLoginAsync(
         string deviceCode,
         AuthContextDto context,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        TwitchLoginRole role = TwitchLoginRole.Broadcaster
     )
     {
         DevicePollOutcome outcome = await _deviceCode.PollOnceAsync(
             deviceCode,
-            _requiredScopes,
+            TwitchLoginScopes.For(role),
             cancellationToken
         );
         if (outcome.Status != DevicePollStatus.Authorized || outcome.Tokens is null)
             return Result.Success(new DeviceLoginPollDto(MapPollStatus(outcome.Status)));
 
-        Result<AuthResultDto> session = await EstablishStreamerSessionAsync(
-            outcome.Tokens,
-            context,
-            cancellationToken
-        );
+        Result<AuthResultDto> session = role switch
+        {
+            TwitchLoginRole.Broadcaster => await EstablishStreamerSessionAsync(
+                outcome.Tokens,
+                context,
+                cancellationToken
+            ),
+            _ => await EstablishPersonalSessionAsync(
+                outcome.Tokens,
+                role,
+                context,
+                arrivingUserId: null,
+                arrivingChannelId: null,
+                cancellationToken
+            ),
+        };
         // Twitch already authorized this device code — from here the flow must never fall back to an HTTP
         // failure. The KMP poll loop tolerates any non-200 response silently for up to the code's full 30-
         // minute expiry window (a transient network blip must not abort a real approval), so a genuinely
@@ -1006,7 +1051,7 @@ public sealed class AuthService : IAuthService
         if (user is null)
             return Result.Failure<AuthResultDto>("User not found.", "NOT_FOUND");
 
-        return Result.Success(BuildAuthResult(rotated.Value, user));
+        return Result.Success(AuthResults.Of(rotated.Value, user));
     }
 
     public Task<Result> LogoutAsync(
@@ -1074,10 +1119,8 @@ public sealed class AuthService : IAuthService
         CancellationToken cancellationToken = default
     )
     {
-        Result<(TwitchUserInfo Bot, TokenResult Tokens)> exchange = await ExchangeBotCodeAsync(
-            callback,
-            cancellationToken
-        );
+        Result<(TwitchUserInfo Bot, TokenResult Tokens)> exchange =
+            await ExchangeCodeForAccountAsync(callback, cancellationToken);
         if (exchange.IsFailure)
             return exchange.WithValue<BotStatusDto>(null!);
         (TwitchUserInfo botUser, TokenResult tokens) = exchange.Value;
@@ -1282,10 +1325,8 @@ public sealed class AuthService : IAuthService
         if (entitled.IsFailure)
             return entitled.WithValue<BotStatusDto>(null!);
 
-        Result<(TwitchUserInfo Bot, TokenResult Tokens)> exchange = await ExchangeBotCodeAsync(
-            callback,
-            cancellationToken
-        );
+        Result<(TwitchUserInfo Bot, TokenResult Tokens)> exchange =
+            await ExchangeCodeForAccountAsync(callback, cancellationToken);
         if (exchange.IsFailure)
             return exchange.WithValue<BotStatusDto>(null!);
         (TwitchUserInfo botUser, TokenResult tokens) = exchange.Value;
@@ -1700,7 +1741,30 @@ public sealed class AuthService : IAuthService
         );
     }
 
-    private async Task<Result<(TwitchUserInfo, TokenResult)>> ExchangeBotCodeAsync(
+    public async Task<Result<ExternalIdentityProof>> ProveTwitchIdentityAsync(
+        OAuthCallbackDto callback,
+        CancellationToken cancellationToken = default
+    )
+    {
+        Result<(TwitchUserInfo Account, TokenResult Tokens)> exchange =
+            await ExchangeCodeForAccountAsync(callback, cancellationToken);
+        if (exchange.IsFailure)
+            return exchange.WithValue<ExternalIdentityProof>(null!);
+
+        TwitchUserInfo account = exchange.Value.Account;
+        return Result.Success(
+            new ExternalIdentityProof(
+                AuthEnums.Platform.Twitch,
+                account.Id,
+                account.Login,
+                account.DisplayName,
+                account.ProfileImageUrl,
+                ConnectionId: null
+            )
+        );
+    }
+
+    private async Task<Result<(TwitchUserInfo, TokenResult)>> ExchangeCodeForAccountAsync(
         OAuthCallbackDto callback,
         CancellationToken cancellationToken
     )
@@ -1717,17 +1781,17 @@ public sealed class AuthService : IAuthService
                 "TOKEN_EXCHANGE_FAILED"
             );
 
-        TwitchUserInfo? botUser = await GetUserFromTokenAsync(
+        TwitchUserInfo? account = await GetUserFromTokenAsync(
             tokens.AccessToken,
             cancellationToken
         );
-        if (botUser is null)
+        if (account is null)
             return Result.Failure<(TwitchUserInfo, TokenResult)>(
-                "Failed to fetch bot user info.",
+                "Failed to fetch Twitch user info.",
                 "USER_FETCH_FAILED"
             );
 
-        return Result.Success((botUser, tokens));
+        return Result.Success((account, tokens));
     }
 
     /// <summary>
@@ -1821,20 +1885,6 @@ public sealed class AuthService : IAuthService
         }
         await _db.SaveChangesAsync(cancellationToken);
         return bot;
-    }
-
-    private AuthResultDto BuildAuthResult(SessionTokensDto session, User user)
-    {
-        UserDto userDto = new(
-            user.Id.ToString(),
-            user.Username,
-            user.DisplayName,
-            user.ProfileImageUrl,
-            null,
-            user.CreatedAt,
-            user.UpdatedAt
-        );
-        return new(session.AccessToken, session.RawRefreshToken, session.AccessExpiresAt, userDto);
     }
 
     private async Task<TwitchUserInfo?> GetUserFromTokenAsync(

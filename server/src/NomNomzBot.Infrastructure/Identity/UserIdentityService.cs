@@ -201,9 +201,20 @@ public sealed class UserIdentityService : IUserIdentityService
                 "PROVIDER_ALREADY_LINKED"
             );
 
-        bool userExists = await _db.Users.AnyAsync(u => u.Id == userId, cancellationToken);
-        if (!userExists)
+        User? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null)
             return Result.Failure<UserIdentityDto>("User not found.", "NOT_FOUND");
+
+        // The Twitch sign-in finds people by User.TwitchUserId; without it the next one makes a second person.
+        if (normalizedProvider == AuthEnums.Platform.Twitch)
+        {
+            if (user.TwitchUserId is not null && user.TwitchUserId != proof.ProviderUserId)
+                return Result.Failure<UserIdentityDto>(
+                    "You already have another Twitch account.",
+                    "PROVIDER_ALREADY_LINKED"
+                );
+            user.TwitchUserId = proof.ProviderUserId;
+        }
 
         // A linked identity is never primary on creation — the user already has a primary from their login.
         UserIdentity identity = new()
@@ -375,7 +386,7 @@ public sealed class UserIdentityService : IUserIdentityService
         return Result.Success();
     }
 
-    private static UserIdentityDto ToDto(UserIdentity i) =>
+    internal static UserIdentityDto ToDto(UserIdentity i) =>
         new(
             i.Id,
             i.Provider,

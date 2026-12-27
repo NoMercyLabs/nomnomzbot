@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 
@@ -30,4 +31,19 @@ internal static class OwnedChannels
             .OrderByDescending(c => c.Provider == AuthEnums.Platform.Twitch)
             .ThenBy(c => c.CreatedAt)
             .ThenBy(c => c.Id);
+
+    /// <summary>The channel a plain Twitch sign-in of its owner opens; null when none is onboarded.</summary>
+    public static Task<Guid?> TwitchSignInChannelAsync(
+        this IQueryable<Channel> channels,
+        Guid ownerUserId,
+        CancellationToken cancellationToken
+    ) =>
+        channels
+            .IgnoreQueryFilters()
+            .Where(c =>
+                c.Provider == AuthEnums.Platform.Twitch && c.IsOnboarded && c.DeletedAt == null
+            )
+            .OwnedBy(ownerUserId)
+            .Select(c => (Guid?)c.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 }

@@ -120,4 +120,9 @@ public class User : BaseEntity
 
     // The person's "every channel" privacy opt-out; profiles made later take it over.
     public bool PrivacyOptOutEverywhere { get; set; }
+
+    // What the person came to do ([VC:enum] AuthEnums.ArrivalIntent), asked once on /welcome. Null = never
+    // answered. It only picks the page they start on; it gives no right.
+    [MaxLength(20)]
+    public string? ArrivalIntent { get; set; }
 }

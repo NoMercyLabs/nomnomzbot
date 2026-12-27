@@ -7138,6 +7138,10 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<int?>("AltPronounId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ArrivalIntent")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<string>("BroadcasterType")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

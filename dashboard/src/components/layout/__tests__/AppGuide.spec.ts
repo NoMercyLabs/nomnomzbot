@@ -26,7 +26,7 @@ const bot = 'https://bot.example/api/v1';
 const addresses: Record<string, string[]> = {
   twitch: [`${bot}/auth/twitch/callback`],
   kick: [`${bot}/auth/kick/callback`, `${bot}/webhooks/kick`],
-  youtube: [`${bot}/integrations/youtube/callback`],
+  youtube: [`${bot}/auth/youtube/callback`, `${bot}/integrations/youtube/callback`],
   twitter: [`${bot}/auth/twitter/callback`],
   spotify: [`${bot}/integrations/spotify/callback`],
   discord: [`${bot}/integrations/discord/callback`],

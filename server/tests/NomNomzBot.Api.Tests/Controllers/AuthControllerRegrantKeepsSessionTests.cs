@@ -90,7 +90,13 @@ public sealed class AuthControllerRegrantKeepsSessionTests
         await Controller(auth, state, sessions, "raw-refresh")
             .StartTwitchOAuth(null, null, null, null, role);
         await Controller(auth, state, sessions, null)
-            .HandleTwitchCallback("code", issued, Substitute.For<IInviteCodeService>(), default);
+            .HandleTwitchCallback(
+                "code",
+                issued,
+                Substitute.For<IInviteCodeService>(),
+                Substitute.For<IIdentityJoinService>(),
+                default
+            );
 
         userHint.Should().Be(Person);
         arrivingUser.Should().Be(Person);
@@ -132,7 +138,13 @@ public sealed class AuthControllerRegrantKeepsSessionTests
         await Controller(auth, state, sessions, null)
             .StartTwitchOAuth(null, null, null, null, "moderator");
         await Controller(auth, state, sessions, null)
-            .HandleTwitchCallback("code", issued, Substitute.For<IInviteCodeService>(), default);
+            .HandleTwitchCallback(
+                "code",
+                issued,
+                Substitute.For<IInviteCodeService>(),
+                Substitute.For<IIdentityJoinService>(),
+                default
+            );
 
         userHint.Should().BeNull();
         arrivingUser.Should().BeNull();

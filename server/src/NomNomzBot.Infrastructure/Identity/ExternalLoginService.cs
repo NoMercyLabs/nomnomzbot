@@ -30,14 +30,17 @@ public sealed class ExternalLoginService : IExternalLoginService
     private readonly IUserIdentityService _identities;
     private readonly ISessionService _sessions;
     private readonly TimeProvider _clock;
+    private readonly IStreamerGrantService _grants;
 
     public ExternalLoginService(
         IApplicationDbContext db,
         IUserIdentityService identities,
         ISessionService sessions,
-        TimeProvider clock
+        TimeProvider clock,
+        IStreamerGrantService grants
     )
     {
+        _grants = grants;
         _db = db;
         _identities = identities;
         _sessions = sessions;
@@ -62,7 +65,7 @@ public sealed class ExternalLoginService : IExternalLoginService
         Guid userId = resolved.Value;
 
         // 2. Enrich the identity (real profile + the vaulted login connection).
-        await PrimaryIdentityWriter.EnsureAsync(
+        UserIdentity identity = await PrimaryIdentityWriter.EnsureAsync(
             _db,
             _clock,
             userId,
@@ -90,7 +93,12 @@ public sealed class ExternalLoginService : IExternalLoginService
         if (proof.AvatarUrl is not null && user.ProfileImageUrl != proof.AvatarUrl)
             user.ProfileImageUrl = proof.AvatarUrl;
         user.LastSeenAt = _clock.GetUtcNow().UtcDateTime;
+        identity.LastLoginAt = user.LastSeenAt;
         await _db.SaveChangesAsync(cancellationToken);
+
+        Result kept = await _grants.KeepAsync(userId, proof, cancellationToken);
+        if (kept.IsFailure)
+            return kept.WithValue<AuthResultDto>(null!);
 
         // 3. Tenant-less session: a brand-new non-Twitch user has no channel — they land on the picker.
         Result<SessionTokensDto> session = await _sessions.CreateSessionAsync(
@@ -102,22 +110,6 @@ public sealed class ExternalLoginService : IExternalLoginService
         if (session.IsFailure)
             return session.WithValue<AuthResultDto>(null!);
 
-        UserDto userDto = new(
-            user.Id.ToString(),
-            user.Username,
-            user.DisplayName,
-            user.ProfileImageUrl,
-            null,
-            user.CreatedAt,
-            user.UpdatedAt
-        );
-        return Result.Success(
-            new AuthResultDto(
-                session.Value.AccessToken,
-                session.Value.RawRefreshToken,
-                session.Value.AccessExpiresAt,
-                userDto
-            )
-        );
+        return Result.Success(AuthResults.Of(session.Value, user));
     }
 }

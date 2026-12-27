@@ -139,6 +139,16 @@ public static class AuthEnums
         public const string Custom = "custom";
     }
 
+    /// <summary><c>User.ArrivalIntent</c>: what a person came to do. It gives no right.</summary>
+    public static class ArrivalIntent
+    {
+        public const string Stream = "stream";
+        public const string Moderate = "moderate";
+        public const string Watch = "watch";
+
+        public static bool IsKnown(string? intent) => intent is Stream or Moderate or Watch;
+    }
+
     /// <summary><c>Channel.BotChoice</c>: who the streamer chose to speak in chat.</summary>
     public static class BotChoice
     {

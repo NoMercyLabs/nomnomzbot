@@ -116,7 +116,7 @@ The card has three fields: **Client ID**, **Client Secret** and **Bot Token**.
 
 ### YouTube
 
-YouTube keys let you connect your YouTube channel to the bot. [YouTube song requests](/reference/integrations/youtube) work without them.
+YouTube keys let people sign in with YouTube, and let you connect your YouTube channel to the bot. [YouTube song requests](/reference/integrations/youtube) work without them.
 Google also accepts the card's address only when it starts with `https://` or `http://localhost`. With any other address, choose **Skip**.
 
 The card has an **Open this page** button for each Google page in these steps.
@@ -124,7 +124,9 @@ The card has an **Open this page** button for each Google page in these steps.
 1. Open the Google API Library. Make a project if Google asks for one, pick YouTube Data API v3 and enable it.
 2. Open the Clients page, choose to create a client, and pick the "Web application" type.
    Google may ask you to set up its consent screen first. Fill it in as Google asks, then go back to the Clients page.
-3. Add the address from the card under Authorized redirect URIs, and create the client.
+3. Add both addresses from the card under Authorized redirect URIs, and create the client.
+   The one that ends in `/api/v1/auth/youtube/callback` is for signing in with YouTube. The one that ends in `/api/v1/integrations/youtube/callback` is for connecting your channel.
+   If you made your client before, add the sign-in address to it too.
 4. Paste the client ID into **Client ID**, and the client secret into **Client Secret**. Google shows the secret only once.
 5. Choose **Save**.
 6. Open the Audience page and select Publish app. Without this, Google ends the connection after 7 days.
@@ -188,7 +190,7 @@ To connect YouTube too, and to sign in without a code:
 
 1. Give the bot an `https` address, as in [If you open the bot from another computer](/reference/self-hosting/install-with-docker#if-you-open-the-bot-from-another-computer).
 2. Before you sign in at the new address, open `<bot address>/setup` there. Copy the address from the Twitch app card, and add it under **OAuth Redirect URLs** of your app on Twitch.
-3. Go on to the YouTube card, and make the Google keys with the address it shows, as in [YouTube](#youtube).
+3. Go on to the YouTube card, and make the Google keys with the addresses it shows, as in [YouTube](#youtube).
 4. Sign in, and save the YouTube keys on the **Providers** page, as in [Change the keys later](#change-the-keys-later).
 
 ## The shared NomNomzBot app

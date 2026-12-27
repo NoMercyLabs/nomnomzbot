@@ -41,6 +41,12 @@ namespace NomNomzBot.Api.Controllers.V1;
 [Tags("Auth")]
 public class AuthController : BaseController
 {
+    // The stored flow of a Kick or YouTube sign-in that keeps the streamer permissions.
+    private const string StreamerLoginFlow = "streamer_login";
+
+    // The stored flow of link=true: the account that comes back joins the person who is signed in.
+    private const string JoinFlow = "join";
+
     private readonly IUserService _userService;
     private readonly IAuthService _authService;
     private readonly IConfiguration _config;
@@ -123,6 +129,58 @@ public class AuthController : BaseController
 
     private static bool IsWebClient(string? client) =>
         string.Equals(client, "web", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Sends a web sign-in that did not work back to the login page, with a <see cref="SignInFailure"/> code.</summary>
+    private RedirectResult LoginFailure(
+        string provider,
+        string code,
+        string? returnOrigin = null
+    ) =>
+        Redirect(
+            $"{ReturnOriginOrBase(returnOrigin)}/login?error={code}&provider={Uri.EscapeDataString(provider.ToLowerInvariant())}"
+        );
+
+    /// <summary>The answer to a callback whose stored state is gone: used before, too old, or never ours.</summary>
+    private IActionResult ExpiredSignIn(string provider, string? state) =>
+        WebSignInNonce.IsMarked(state) switch
+        {
+            true => LoginFailure(provider, SignInFailure.Expired),
+            false => BadRequest("Invalid or expired OAuth state."),
+        };
+
+    /// <summary>The answer to a sign-in that comes back on the callback of another platform than it started at.</summary>
+    private IActionResult WrongCallback(TwitchOAuthFlowState flowState, string provider) =>
+        IsWebClient(flowState.Client) switch
+        {
+            true => LoginFailure(
+                flowState.Provider ?? provider,
+                SignInFailure.Failed,
+                flowState.ReturnOrigin
+            ),
+            false => BadRequest("OAuth state provider mismatch."),
+        };
+
+    /// <summary>The answer to a Twitch callback without a code: the person said no, or Twitch had a fault.</summary>
+    private IActionResult TwitchSentNoCode(TwitchOAuthFlowState flowState, string? error)
+    {
+        if (flowState.Flow is not ("bot" or "channel_bot"))
+            return IsWebClient(flowState.Client) switch
+            {
+                true => LoginFailure(
+                    AuthEnums.Platform.Twitch,
+                    SignInFailure.FromPlatform(error),
+                    flowState.ReturnOrigin
+                ),
+                false => BadRequest("Missing code."),
+            };
+
+        if (!string.IsNullOrWhiteSpace(flowState.RedirectUri))
+            return Redirect($"{flowState.RedirectUri}?error=bot_auth_failed");
+
+        return RelayFailure(
+            Result.Failure("Twitch did not connect the bot account.", "BOT_SIGN_IN_REFUSED")
+        );
+    }
 
     /// <summary>The listed dashboard origin a web flow started from, when it is not the public base URL (see <see cref="WebReturnOriginPolicy"/>).</summary>
     private string? CaptureReturnOrigin(string? client)
@@ -408,6 +466,8 @@ public class AuthController : BaseController
     /// clears every recorded gap and never drops an already-held scope (a fresh login gets the base set).
     /// Pass <c>invite</c> on a streamer sign-in to carry an invite code (S-INVITE-TIER): it is held in the
     /// server-side state and redeemed once, after sign-in, on the channel the sign-in opened.
+    /// Pass <c>link=true</c> from a live web session to join this Twitch account with the signed-in person
+    /// (<see cref="IIdentityJoinService"/>); the role is then always <c>person</c>.
     /// </summary>
     [HttpGet("twitch")]
     [AllowAnonymous]
@@ -419,20 +479,19 @@ public class AuthController : BaseController
         [FromQuery] string? return_route,
         [FromQuery] string? role,
         [FromQuery] string? invite = null,
-        CancellationToken ct = default
+        CancellationToken ct = default,
+        [FromQuery] bool link = false
     )
     {
         if (!ClientRedirectPolicy.IsAllowed(redirect_uri))
             return BadRequest("Disallowed redirect_uri.");
 
-        TwitchLoginRole loginRole = Enum.TryParse(role, true, out TwitchLoginRole parsed) switch
-        {
-            true => parsed,
-            false => TwitchLoginRole.Broadcaster,
-        };
+        TwitchLoginRole loginRole = link ? TwitchLoginRole.Person : ParseLoginRole(role);
         // Only a broadcaster sign-in opens a channel; a viewer or moderator runs the identity-only callback.
         bool viewer = loginRole != TwitchLoginRole.Broadcaster;
         AuthSessionDto? arriving = await PeekArrivingSessionAsync(ct);
+        if (link && arriving is null)
+            return JoinNeedsSession(AuthEnums.Platform.Twitch, client, CaptureReturnOrigin(client));
 
         // Issue a single-use, server-side CSRF state nonce; only the opaque nonce travels through Twitch, and
         // the flow + optional mobile redirect + client class are held server-side so the callback can route
@@ -441,15 +500,23 @@ public class AuthController : BaseController
         // or moderator flow also holds the arriving session's person and channel, so the callback can keep it.
         string state = await _oauthState.IssueAsync(
             new(
-                viewer ? "viewer" : "user",
+                loginRole switch
+                {
+                    _ when link => JoinFlow,
+                    TwitchLoginRole.Broadcaster => "user",
+                    TwitchLoginRole.Person => "person",
+                    _ => "viewer",
+                },
                 redirect_uri,
                 Client: client,
+                LinkUserId: link ? arriving?.UserId : null,
                 ReturnTo: ReturnPathPolicy.Normalize(return_to),
                 ReturnRoute: NormalizeReturnRoute(return_route),
                 ReturnOrigin: CaptureReturnOrigin(client),
                 ArrivingUserId: viewer ? arriving?.UserId : null,
                 ArrivingChannelId: viewer ? arriving?.BroadcasterId : null,
-                InviteCode: viewer ? null : NormalizeInviteCode(invite)
+                InviteCode: viewer ? null : NormalizeInviteCode(invite),
+                LinkSessionId: link ? arriving?.Id : null
             ),
             ct
         );
@@ -463,7 +530,15 @@ public class AuthController : BaseController
             userHint: arriving?.UserId
         );
         if (authUrl.IsFailure)
-            return ResultResponse(authUrl);
+            return IsWebClient(client) switch
+            {
+                true => LoginFailure(
+                    AuthEnums.Platform.Twitch,
+                    SignInFailure.AtStart(authUrl.ErrorCode),
+                    CaptureReturnOrigin(client)
+                ),
+                false => ResultResponse(authUrl),
+            };
         return Redirect(authUrl.Value);
     }
 
@@ -483,6 +558,65 @@ public class AuthController : BaseController
         return session.IsSuccess ? session.Value : null;
     }
 
+    /// <summary>The answer to a join without the live web session it belongs to.</summary>
+    private IActionResult JoinNeedsSession(string provider, string? client, string? returnOrigin) =>
+        IsWebClient(client) switch
+        {
+            true => LoginFailure(provider, SignInFailure.Expired, returnOrigin),
+            false => UnauthenticatedResponse(),
+        };
+
+    // False also for a join that comes back in another browser: it must never move the person of that one.
+    private async Task<bool> IsJoinOfThisSessionAsync(
+        TwitchOAuthFlowState flowState,
+        CancellationToken ct
+    ) =>
+        await PeekArrivingSessionAsync(ct) is { } arriving
+        && arriving.UserId == flowState.LinkUserId
+        && arriving.Id == flowState.LinkSessionId;
+
+    /// <summary>
+    /// Joins the proven account with the signed-in person. The person who became the older one gets a new
+    /// session; a person who stays the same gets the answer of a link.
+    /// </summary>
+    private async Task<IActionResult> FinishJoinAsync(
+        IIdentityJoinService joins,
+        Guid personId,
+        ExternalIdentityProof proof,
+        TwitchOAuthFlowState flowState,
+        CancellationToken ct
+    )
+    {
+        ExternalIdentityProof account = proof with { Grant = null };
+        AuthContextDto context = BuildAuthContext();
+        Result<IdentityJoin> join = await joins.JoinAsync(personId, account, context, ct);
+        if (join.IsFailure && IsWebClient(flowState.Client))
+            return LoginFailure(
+                proof.Provider,
+                SignInFailure.AtCallback(join.ErrorCode),
+                flowState.ReturnOrigin
+            );
+
+        IdentityJoin? joined = join.IsSuccess ? join.Value : null;
+        if (joined?.NewSession is { } session)
+            return await BuildLoginResponseAsync(
+                session,
+                flowState.Client,
+                flowState,
+                inviteSuffix: string.Empty,
+                ct
+            );
+
+        return BuildLinkResponse(
+            join.WithValue(joined?.Identity!),
+            proof.Provider,
+            flowState.Client,
+            flowState.RedirectUri,
+            flowState.ReturnTo,
+            flowState.ReturnOrigin
+        );
+    }
+
     /// <summary>
     /// Handle the OAuth callback from Twitch. Exchanges the authorization code for platform tokens and returns
     /// them in a JSON body (S098c: a mobile <c>redirect_uri</c> no longer carries any token in the query string
@@ -496,10 +630,12 @@ public class AuthController : BaseController
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> HandleTwitchCallback(
-        [FromQuery] string code,
+        [FromQuery] string? code,
         [FromQuery] string? state,
         [FromServices] IInviteCodeService invites,
-        CancellationToken ct
+        [FromServices] IIdentityJoinService joins,
+        CancellationToken ct,
+        [FromQuery] string? error = null
     )
     {
         string callbackUri = $"{GetPublicBaseUrl()}/api/v1/auth/twitch/callback";
@@ -508,7 +644,17 @@ public class AuthController : BaseController
         // flow, mobile redirect, and channel id come only from the server-side payload, never the query string.
         TwitchOAuthFlowState? flowState = await _oauthState.ConsumeAsync(state, ct);
         if (flowState is null)
-            return BadRequest("Invalid or expired OAuth state.");
+            return ExpiredSignIn(AuthEnums.Platform.Twitch, state);
+        if (flowState.Provider is not null)
+            return WrongCallback(flowState, AuthEnums.Platform.Twitch);
+        if (string.IsNullOrEmpty(code))
+            return TwitchSentNoCode(flowState, error);
+        if (flowState.Flow == JoinFlow && !await IsJoinOfThisSessionAsync(flowState, ct))
+            return JoinNeedsSession(
+                AuthEnums.Platform.Twitch,
+                flowState.Client,
+                flowState.ReturnOrigin
+            );
 
         string flow = flowState.Flow;
         string? mobileRedirectUri = flowState.RedirectUri;
@@ -572,29 +718,34 @@ public class AuthController : BaseController
             State = state,
             RedirectUri = callbackUri,
         };
-        Result<AuthResultDto> result = (flow == "viewer") switch
+        if (flow == JoinFlow && flowState.LinkUserId is { } joiningUserId)
         {
-            true => await _authService.HandleTwitchViewerCallbackAsync(
+            Result<ExternalIdentityProof> proof = await _authService.ProveTwitchIdentityAsync(
+                callback,
+                ct
+            );
+            return proof.IsFailure switch
+            {
+                true => TwitchSignInFailed(proof, flowState),
+                false => await FinishJoinAsync(joins, joiningUserId, proof.Value, flowState, ct),
+            };
+        }
+
+        Result<AuthResultDto> result = flow switch
+        {
+            "viewer" or "person" => await _authService.HandleTwitchViewerCallbackAsync(
                 callback,
                 BuildAuthContext(),
                 ct,
                 flowState.ArrivingUserId,
-                flowState.ArrivingChannelId
+                flowState.ArrivingChannelId,
+                flow == "person" ? TwitchLoginRole.Person : TwitchLoginRole.Viewer
             ),
-            false => await _authService.HandleTwitchCallbackAsync(callback, BuildAuthContext(), ct),
+            _ => await _authService.HandleTwitchCallbackAsync(callback, BuildAuthContext(), ct),
         };
 
         if (result.IsFailure)
-        {
-            if (!string.IsNullOrWhiteSpace(mobileRedirectUri))
-            {
-                return Redirect(
-                    $"{mobileRedirectUri}?error=auth_failed&error_description={Uri.EscapeDataString(result.ErrorMessage ?? "Authentication failed")}"
-                );
-            }
-
-            return ResultResponse(result);
-        }
+            return TwitchSignInFailed(result, flowState);
 
         string inviteSuffix =
             flow == "user" && flowState.InviteCode is { } inviteCode
@@ -602,6 +753,25 @@ public class AuthController : BaseController
                 : string.Empty;
 
         return await BuildLoginResponseAsync(result.Value, client, flowState, inviteSuffix, ct);
+    }
+
+    /// <summary>The answer to a Twitch sign-in whose code did not lead to a person.</summary>
+    private IActionResult TwitchSignInFailed(Result failure, TwitchOAuthFlowState flowState)
+    {
+        if (!string.IsNullOrWhiteSpace(flowState.RedirectUri))
+            return Redirect(
+                $"{flowState.RedirectUri}?error=auth_failed&error_description={Uri.EscapeDataString(failure.ErrorMessage ?? "Authentication failed")}"
+            );
+
+        return IsWebClient(flowState.Client) switch
+        {
+            true => LoginFailure(
+                AuthEnums.Platform.Twitch,
+                SignInFailure.AtCallback(failure.ErrorCode),
+                flowState.ReturnOrigin
+            ),
+            false => ResultResponse(failure),
+        };
     }
 
     // A closed set of ASCII lower-case letters/digits (ShellRouteSlug's format) — echoed unescaped into a
@@ -905,19 +1075,37 @@ public class AuthController : BaseController
     }
 
     /// <summary>
-    /// Begin the no-secret streamer login (Device Code Flow). Returns a short user code + the
-    /// twitch.tv/activate URL to show the operator, plus the device code the client polls with. No Twitch app
-    /// registration and no client secret — NomNomzBot's shipped public client id drives it.
+    /// Begin the no-secret login (Device Code Flow). Returns a short user code + the twitch.tv/activate URL to
+    /// show the operator, plus the device code the client polls with. No Twitch app registration and no client
+    /// secret — NomNomzBot's shipped public client id drives it. <c>role</c> works as in the browser start and
+    /// is remembered with the device code; without it this is a streamer login.
     /// </summary>
     [HttpPost("twitch/device")]
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
     [ProducesResponseType<StatusResponseDto<DeviceCodeStartDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> StartTwitchDeviceLogin(CancellationToken ct)
+    public async Task<IActionResult> StartTwitchDeviceLogin(
+        CancellationToken ct,
+        [FromQuery] string? role = null
+    )
     {
-        Result<DeviceCodeStartDto> result = await _authService.StartTwitchDeviceLoginAsync(ct);
+        TwitchLoginRole loginRole = ParseLoginRole(role);
+        Result<DeviceCodeStartDto> result = await _authService.StartTwitchDeviceLoginAsync(
+            ct,
+            loginRole
+        );
+        if (result.IsSuccess && loginRole != TwitchLoginRole.Broadcaster)
+            await _oauthState.RememberDeviceRoleAsync(result.Value.DeviceCode, loginRole, ct);
+
         return ResultResponse(result);
     }
+
+    private static TwitchLoginRole ParseLoginRole(string? role) =>
+        Enum.TryParse(role, true, out TwitchLoginRole parsed) switch
+        {
+            true => parsed,
+            false => TwitchLoginRole.Broadcaster,
+        };
 
     /// <summary>
     /// Poll a streamer device login once. Until the operator approves, the status is <c>pending</c> /
@@ -934,10 +1122,12 @@ public class AuthController : BaseController
         CancellationToken ct
     )
     {
+        TwitchLoginRole? role = await _oauthState.FindDeviceRoleAsync(body.DeviceCode, ct);
         Result<DeviceLoginPollDto> result = await _authService.PollTwitchDeviceLoginAsync(
             body.DeviceCode,
             BuildAuthContext(),
-            ct
+            ct,
+            role ?? TwitchLoginRole.Broadcaster
         );
 
         if (result.IsFailure)
@@ -1005,14 +1195,18 @@ public class AuthController : BaseController
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
     [ProducesResponseType<StatusResponseDto<DeviceCodeStartDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> StartDeviceLogin(string provider, CancellationToken ct)
+    public async Task<IActionResult> StartDeviceLogin(
+        string provider,
+        CancellationToken ct,
+        [FromQuery] string? role = null
+    )
     {
         IActionResult? gate = await ValidateEnabledProviderAsync(provider, ct);
         if (gate is not null)
             return gate;
 
         if (string.Equals(provider, AuthEnums.Platform.Twitch, StringComparison.OrdinalIgnoreCase))
-            return ResultResponse(await _authService.StartTwitchDeviceLoginAsync(ct));
+            return await StartTwitchDeviceLogin(ct, role);
 
         ILoginIdentityProvider? impl = FindLoginImpl(provider);
         if (impl is null)
@@ -1111,8 +1305,12 @@ public class AuthController : BaseController
     /// <summary>
     /// Begin an auth-code + PKCE login for a provider (kick / twitter, platform-identity §10.3): generate the
     /// PKCE pair, stash the verifier + provider key server-side under a single-use state nonce, and 302 the
-    /// whole page to the provider's authorize URL. 404 <c>UNKNOWN_PROVIDER</c> / 403 <c>PROVIDER_DISABLED</c> gate it.
+    /// whole page to the provider's authorize URL. 404 <c>UNKNOWN_PROVIDER</c> / 403 <c>PROVIDER_DISABLED</c> gate it;
+    /// a web client goes back to the login page instead. <c>role=broadcaster</c> also asks the streamer
+    /// permissions and keeps them for the channel; any other role, or none, asks who the person is.
+    /// <c>link=true</c> from a live web session joins the account with the signed-in person, whatever the role.
     /// </summary>
+    [HttpGet("{provider}")]
     [HttpGet("{provider}/authorize")]
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
@@ -1121,37 +1319,71 @@ public class AuthController : BaseController
         [FromQuery] string? redirect_uri,
         [FromQuery] string? client,
         [FromQuery] string? return_to,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string? role = null,
+        [FromQuery] bool link = false
     )
     {
+        bool forStreamer =
+            !link && string.Equals(role, "broadcaster", StringComparison.OrdinalIgnoreCase);
         if (!ClientRedirectPolicy.IsAllowed(redirect_uri))
             return BadRequest("Disallowed redirect_uri.");
 
+        bool isWeb = IsWebClient(client);
+        string? returnOrigin = CaptureReturnOrigin(client);
         IActionResult? gate = await ValidateEnabledProviderAsync(provider, ct);
         if (gate is not null)
-            return gate;
+            return isWeb ? LoginFailure(provider, SignInFailure.NotSetUp, returnOrigin) : gate;
 
         IAuthCodeLoginProvider? impl = FindAuthCodeImpl(provider);
         if (impl is null)
-            return NotYetLoginable(provider);
+            return isWeb switch
+            {
+                true => LoginFailure(provider, SignInFailure.NotSetUp, returnOrigin),
+                false => NotYetLoginable(provider),
+            };
+
+        AuthSessionDto? joining = link ? await PeekArrivingSessionAsync(ct) : null;
+        if (link && joining is null)
+            return JoinNeedsSession(provider, client, returnOrigin);
 
         PkceCodePair pkce = PkceCodePair.Generate();
         string callbackUri = $"{GetPublicBaseUrl()}/api/v1/auth/{provider}/callback";
         string state = await _oauthState.IssueAsync(
             new(
-                "login",
+                forStreamer switch
+                {
+                    _ when link => JoinFlow,
+                    true => StreamerLoginFlow,
+                    false => "login",
+                },
                 redirect_uri,
                 Client: client,
                 Provider: provider.ToLowerInvariant(),
                 CodeVerifier: pkce.Verifier,
+                LinkUserId: joining?.UserId,
                 ReturnTo: ReturnPathPolicy.Normalize(return_to),
-                ReturnOrigin: CaptureReturnOrigin(client)
+                ReturnOrigin: returnOrigin,
+                LinkSessionId: joining?.Id
             ),
             ct
         );
 
-        Result<Uri> url = await impl.BuildAuthorizeUrlAsync(state, callbackUri, pkce.Challenge, ct);
-        return url.IsFailure ? ResultResponse(url) : Redirect(url.Value.ToString());
+        Result<Uri> url = await impl.BuildAuthorizeUrlAsync(
+            state,
+            callbackUri,
+            pkce.Challenge,
+            ct,
+            forStreamer
+        );
+        if (url.IsSuccess)
+            return Redirect(url.Value.ToString());
+
+        return isWeb switch
+        {
+            true => LoginFailure(provider, SignInFailure.AtStart(url.ErrorCode), returnOrigin),
+            false => ResultResponse(url),
+        };
     }
 
     /// <summary>
@@ -1167,7 +1399,9 @@ public class AuthController : BaseController
         [FromQuery] string? code,
         [FromQuery] string? state,
         [FromServices] IIntegrationOAuthService connects,
-        CancellationToken ct
+        [FromServices] IIdentityJoinService joins,
+        CancellationToken ct,
+        [FromQuery] string? error = null
     )
     {
         // Kick sends a channel or bot account connect back here too, so its app needs one redirect address. The
@@ -1177,14 +1411,28 @@ public class AuthController : BaseController
                 $"/api/v1/integrations/{connecting}/callback{Request.QueryString.ToUriComponent()}"
             );
 
-        if (string.IsNullOrEmpty(code))
-            return BadRequest("Missing code.");
-
         TwitchOAuthFlowState? flowState = await _oauthState.ConsumeAsync(state, ct);
-        if (flowState?.CodeVerifier is null)
-            return BadRequest("Invalid or expired OAuth state.");
-        if (!string.Equals(flowState.Provider, provider, StringComparison.OrdinalIgnoreCase))
-            return BadRequest("OAuth state provider mismatch.");
+        if (flowState is null)
+            return ExpiredSignIn(provider, state);
+        if (
+            flowState.CodeVerifier is null
+            || !string.Equals(flowState.Provider, provider, StringComparison.OrdinalIgnoreCase)
+        )
+            return WrongCallback(flowState, provider);
+
+        bool isWeb = IsWebClient(flowState.Client);
+        if (string.IsNullOrEmpty(code))
+            return isWeb switch
+            {
+                true => LoginFailure(
+                    provider,
+                    SignInFailure.FromPlatform(error),
+                    flowState.ReturnOrigin
+                ),
+                false => BadRequest("Missing code."),
+            };
+        if (flowState.Flow == JoinFlow && !await IsJoinOfThisSessionAsync(flowState, ct))
+            return JoinNeedsSession(provider, flowState.Client, flowState.ReturnOrigin);
 
         IAuthCodeLoginProvider? impl = FindAuthCodeImpl(provider);
         if (impl is null)
@@ -1201,8 +1449,19 @@ public class AuthController : BaseController
         {
             if (!string.IsNullOrWhiteSpace(flowState.RedirectUri))
                 return Redirect($"{flowState.RedirectUri}?error=auth_failed");
-            return ResultResponse(proof);
+            return isWeb switch
+            {
+                true => LoginFailure(
+                    provider,
+                    SignInFailure.AtCallback(proof.ErrorCode),
+                    flowState.ReturnOrigin
+                ),
+                false => ResultResponse(proof),
+            };
         }
+
+        if (flowState.Flow == JoinFlow && flowState.LinkUserId is { } joiningUserId)
+            return await FinishJoinAsync(joins, joiningUserId, proof.Value, flowState, ct);
 
         // A LINK flow attaches the proven identity to the already-authenticated user carried in the state; a
         // plain login turns it into a tenant-less session. Same proof, different destination.
@@ -1219,13 +1478,22 @@ public class AuthController : BaseController
             );
         }
 
+        // A plain sign-in stores no token, whatever the platform put in it.
         Result<AuthResultDto> login = await _externalLogin.LoginAsync(
-            proof.Value,
+            flowState.Flow == StreamerLoginFlow ? proof.Value : proof.Value with { Grant = null },
             BuildAuthContext(),
             ct
         );
         if (login.IsFailure)
-            return ResultResponse(login);
+            return isWeb switch
+            {
+                true => LoginFailure(
+                    provider,
+                    SignInFailure.AtCallback(login.ErrorCode),
+                    flowState.ReturnOrigin
+                ),
+                false => ResultResponse(login),
+            };
 
         return await BuildLoginResponseAsync(
             login.Value,

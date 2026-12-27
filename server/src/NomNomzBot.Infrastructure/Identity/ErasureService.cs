@@ -491,6 +491,7 @@ public sealed class ErasureService : IErasureService
             user.EmailCipher = null;
             user.PronounId = null; // [PII-S9] special category
             user.AltPronounId = null;
+            user.ArrivalIntent = null;
             user.Enabled = false;
             user.IsAnonymized = true;
             tablesAffected.Add("Users");

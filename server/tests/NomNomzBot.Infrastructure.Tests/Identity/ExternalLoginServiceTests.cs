@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
@@ -74,7 +75,12 @@ public sealed class ExternalLoginServiceTests
             db,
             scope.ServiceProvider.GetRequiredService<IUserIdentityService>(),
             sessions,
-            scope.ServiceProvider.GetRequiredService<TimeProvider>()
+            scope.ServiceProvider.GetRequiredService<TimeProvider>(),
+            new StreamerGrantService(
+                db,
+                Substitute.For<IIntegrationTokenVault>(),
+                Substitute.For<IOAuthProviderRegistry>()
+            )
         );
 
         Guid connectionId = Guid.CreateVersion7();

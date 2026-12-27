@@ -636,13 +636,18 @@ internal static class PersonDataTables
 
     /// <summary>The tables whose export section is the plain rows, one entity type per table, by table name.</summary>
     public static IReadOnlyList<IEntityType> PlainSections(IModel model) =>
+        Listed(model, entry => entry is { IsExported: true, Section: null });
+
+    /// <summary>The listed tables that <paramref name="takes"/> accepts, one entity type per table, by table name.</summary>
+    public static IReadOnlyList<IEntityType> Listed(IModel model, Func<PersonTable, bool> takes) =>
         [
             .. model
                 .GetEntityTypes()
                 .Where(entityType =>
-                    entityType.GetTableName() is { } table
+                    !entityType.IsOwned()
+                    && entityType.GetTableName() is { } table
                     && ByName.TryGetValue(table, out PersonTable? entry)
-                    && entry is { IsExported: true, Section: null }
+                    && takes(entry)
                 )
                 .DistinctBy(entityType => entityType.GetTableName())
                 .OrderBy(entityType => entityType.GetTableName(), StringComparer.Ordinal),

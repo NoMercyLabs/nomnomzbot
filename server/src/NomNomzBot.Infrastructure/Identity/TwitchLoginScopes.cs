@@ -65,6 +65,8 @@ public static class TwitchLoginScopes
         {
             TwitchLoginRole.Viewer => Viewer,
             TwitchLoginRole.Moderator => Moderator,
+            // Twitch's authorize endpoint takes an empty scope, and any user token reads its own Get Users row.
+            TwitchLoginRole.Person => [],
             _ => Broadcaster,
         };
 }

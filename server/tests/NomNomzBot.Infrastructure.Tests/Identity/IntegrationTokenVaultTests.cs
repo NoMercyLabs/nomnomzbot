@@ -268,6 +268,47 @@ public sealed class IntegrationTokenVaultTests
         stored.ProviderAccountId.Should().Be("kick-bot-2");
     }
 
+    [Theory]
+    [InlineData(AuthEnums.LoginProvider.Twitch)]
+    [InlineData(AuthEnums.LoginProvider.Kick)]
+    [InlineData(AuthEnums.LoginProvider.YouTube)]
+    [InlineData(AuthEnums.LoginProvider.Twitter)]
+    public async Task A_sign_in_never_changes_the_channels_grant_or_another_persons_sign_in(
+        string provider
+    )
+    {
+        (IntegrationTokenVault vault, AuthDbContext db, _) = Build();
+        UpsertConnectionDto channel = TwitchConnect() with
+        {
+            Provider = provider,
+            ProviderAccountId = "streamer-1",
+            Scopes = ["identity", "chat:write", "moderation:ban"],
+        };
+        UpsertConnectionDto signIn = channel with { BroadcasterId = null, Scopes = ["identity"] };
+        IntegrationConnectionDto kept = (await vault.UpsertConnectionAsync(channel)).Value;
+        await vault.StoreTokensAsync(kept.Id, new("channel-token", "channel-refresh", null, null));
+        IntegrationConnectionDto first = (await vault.UpsertConnectionAsync(signIn)).Value;
+        await vault.StoreTokensAsync(first.Id, new("first-token", "first-refresh", null, null));
+
+        IntegrationConnectionDto second = (
+            await vault.UpsertConnectionAsync(signIn with { ProviderAccountId = "viewer-2" })
+        ).Value;
+        await vault.StoreTokensAsync(second.Id, new("second-token", "second-refresh", null, null));
+        IntegrationConnectionDto again = (await vault.UpsertConnectionAsync(signIn)).Value;
+        // A token refresh passes no scopes, so the stored permissions stay as they are.
+        await vault.StoreTokensAsync(kept.Id, new("channel-token-2", null, null, null));
+
+        again.Id.Should().Be(first.Id);
+        second.Id.Should().NotBe(first.Id);
+        (await vault.GetAccessTokenAsync(first.Id)).Value.Value.Should().Be("first-token");
+        (await vault.GetAccessTokenAsync(kept.Id)).Value.Value.Should().Be("channel-token-2");
+        (await vault.GetRefreshTokenAsync(kept.Id)).Value.Value.Should().Be("channel-refresh");
+        IntegrationConnection stored = await db
+            .IntegrationConnections.AsNoTracking()
+            .SingleAsync(c => c.Id == kept.Id);
+        stored.Scopes.Should().BeEquivalentTo("identity", "chat:write", "moderation:ban");
+    }
+
     [Fact]
     public async Task StoreTokens_SetsConnectedStatus_AndEmitsRefreshedEvent()
     {

@@ -26,17 +26,21 @@ public interface IAuthCodeLoginProvider
     /// <summary>The provider key this implementation serves (e.g. <c>kick</c>, <c>twitter</c>).</summary>
     string Key { get; }
 
-    /// <summary>Build the provider's authorize URL (response_type=code, PKCE S256 challenge, state, scopes).</summary>
+    /// <summary>
+    /// Build the provider's authorize URL (response_type=code, PKCE S256 challenge, state, scopes). With
+    /// <paramref name="forStreamer"/> it also asks what a channel needs, where the platform has channels.
+    /// </summary>
     Task<Result<Uri>> BuildAuthorizeUrlAsync(
         string state,
         string redirectUri,
         string codeChallenge,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        bool forStreamer = false
     );
 
     /// <summary>
     /// Exchange the returned authorization code (proving possession via <paramref name="codeVerifier"/>) for
-    /// tokens, vault them as a user-level login connection, and surface the proven identity.
+    /// tokens and surface the proven identity.
     /// </summary>
     Task<Result<ExternalIdentityProof>> ExchangeCodeAsync(
         string code,

@@ -24,7 +24,7 @@ namespace NomNomzBot.Infrastructure.Identity;
 /// </summary>
 internal static class PrimaryIdentityWriter
 {
-    public static async Task EnsureAsync(
+    public static async Task<UserIdentity> EnsureAsync(
         IApplicationDbContext db,
         TimeProvider clock,
         Guid userId,
@@ -44,21 +44,20 @@ internal static class PrimaryIdentityWriter
 
         if (identity is null)
         {
-            db.UserIdentities.Add(
-                new()
-                {
-                    UserId = userId,
-                    Provider = provider,
-                    ProviderUserId = providerUserId,
-                    ProviderUsername = username,
-                    ProviderDisplayName = displayName,
-                    ProviderAvatarUrl = avatarUrl,
-                    ConnectionId = connectionId,
-                    IsPrimary = true,
-                    LinkedAt = clock.GetUtcNow().UtcDateTime,
-                }
-            );
-            return;
+            identity = new()
+            {
+                UserId = userId,
+                Provider = provider,
+                ProviderUserId = providerUserId,
+                ProviderUsername = username,
+                ProviderDisplayName = displayName,
+                ProviderAvatarUrl = avatarUrl,
+                ConnectionId = connectionId,
+                IsPrimary = true,
+                LinkedAt = clock.GetUtcNow().UtcDateTime,
+            };
+            db.UserIdentities.Add(identity);
+            return identity;
         }
 
         // Refresh the denormalised profile only when a value actually changed (no-op re-see writes nothing).
@@ -70,5 +69,7 @@ internal static class PrimaryIdentityWriter
             identity.ProviderAvatarUrl = avatarUrl;
         if (connectionId is not null && identity.ConnectionId != connectionId)
             identity.ConnectionId = connectionId;
+
+        return identity;
     }
 }

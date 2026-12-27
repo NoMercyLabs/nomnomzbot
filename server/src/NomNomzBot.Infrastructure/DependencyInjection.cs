@@ -1221,6 +1221,10 @@ public static class DependencyInjection
         >();
         services.AddScoped<
             Application.Identity.Services.IAuthCodeLoginProvider,
+            Identity.Login.GoogleYouTubeLoginProvider
+        >();
+        services.AddScoped<
+            Application.Identity.Services.IAuthCodeLoginProvider,
             Identity.Login.TwitterLoginProvider
         >();
 

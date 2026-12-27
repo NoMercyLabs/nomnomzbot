@@ -390,4 +390,23 @@ public class TwitchModeratorsApiTests
         transport.LastRequest.Query.Should().Contain(q => q.Key == "first" && q.Value == "100");
         transport.LastRequest.Query.Should().Contain(q => q.Key == "after" && q.Value == "p");
     }
+
+    [Fact]
+    public async Task GetModeratedChannelsAsPerson_is_signed_by_that_person_and_not_by_a_channel()
+    {
+        CapturingHelixTransport transport = new()
+        {
+            PageResult = new TwitchPage<TwitchModeratedChannel>([], NextCursor: null, Total: 0),
+        };
+        TwitchModeratorsApi api = Build(transport);
+
+        await api.GetModeratedChannelsAsPersonAsync(Tenant, new());
+
+        transport.LastRequest!.Auth.Should().Be(TwitchHelixAuth.Operator);
+        transport.LastRequest.OperatorUserId.Should().Be(Tenant);
+        transport.LastRequest.OperatorScope.Should().Be(TwitchScopes.UserReadModeratedChannels);
+        transport
+            .LastRequest.Query.Should()
+            .Contain(q => q.Key == "user_id" && q.Value == TwitchId);
+    }
 }

@@ -18,7 +18,8 @@ namespace NomNomzBot.Application.Identity.Services;
 /// A proven external identity (platform-identity §3.1) — produced ONLY by a login provider's OAuth handler
 /// (device poll / code exchange) after the provider's tokens are vaulted, never from client input.
 /// <see cref="ConnectionId"/> points at the vaulted user-level login connection (may be null when the caller
-/// did not vault a connection, e.g. an identify-only login).
+/// did not vault a connection, e.g. an identify-only login). <see cref="Grant"/> is there only when the person
+/// gave every streamer permission.
 /// </summary>
 public sealed record ExternalIdentityProof(
     string Provider,
@@ -26,7 +27,8 @@ public sealed record ExternalIdentityProof(
     string Username,
     string? DisplayName,
     string? AvatarUrl,
-    Guid? ConnectionId
+    Guid? ConnectionId,
+    StreamerGrant? Grant = null
 );
 
 /// <summary>

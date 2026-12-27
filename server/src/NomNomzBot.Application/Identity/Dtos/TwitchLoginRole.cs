@@ -24,4 +24,7 @@ public enum TwitchLoginRole
 
     /// <summary>Owns a channel and runs the bot in it.</summary>
     Broadcaster,
+
+    /// <summary>Only proves who signs in: asks for no scope and stores no token.</summary>
+    Person,
 }

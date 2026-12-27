@@ -7481,6 +7481,10 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<int?>("AltPronounId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ArrivalIntent")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("BroadcasterType")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

@@ -39,6 +39,16 @@ public interface ITwitchOAuthStateService
 
     /// <summary>Looks up and removes (single-use) the login held under <paramref name="code"/>; null when absent, used, or expired.</summary>
     Task<WebLoginHandoff?> ConsumeLoginHandoffAsync(string? code, CancellationToken ct = default);
+
+    /// <summary>Remembers the role a device sign-in started with, as long as Twitch keeps the code alive.</summary>
+    Task RememberDeviceRoleAsync(
+        string deviceCode,
+        TwitchLoginRole role,
+        CancellationToken ct = default
+    );
+
+    /// <summary>The role remembered for <paramref name="deviceCode"/>; null when it started without one.</summary>
+    Task<TwitchLoginRole?> FindDeviceRoleAsync(string deviceCode, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -86,6 +96,10 @@ public sealed record WebLoginHandoff(string Origin, AuthResultDto Auth);
 /// checked for shape by the issuing endpoint. It stays in this server-side single-use state, never travels
 /// through Twitch, and the callback redeems it once on the channel the sign-in opened. Null when none.
 /// </para>
+/// <para>
+/// <paramref name="LinkSessionId"/> is the web session a <c>join</c> flow started in. The callback joins the
+/// proven account with <paramref name="LinkUserId"/> only in the browser that still holds this session.
+/// </para>
 /// </summary>
 public sealed record TwitchOAuthFlowState(
     string Flow,
@@ -100,5 +114,6 @@ public sealed record TwitchOAuthFlowState(
     string? ReturnOrigin = null,
     Guid? ArrivingUserId = null,
     Guid? ArrivingChannelId = null,
-    string? InviteCode = null
+    string? InviteCode = null,
+    Guid? LinkSessionId = null
 );

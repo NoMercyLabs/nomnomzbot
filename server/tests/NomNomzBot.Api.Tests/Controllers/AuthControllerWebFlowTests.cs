@@ -55,6 +55,7 @@ public sealed class AuthControllerWebFlowTests
             "code",
             "nonce",
             Substitute.For<IInviteCodeService>(),
+            Substitute.For<IIdentityJoinService>(),
             default
         );
 
@@ -105,6 +106,7 @@ public sealed class AuthControllerWebFlowTests
             "code",
             "nonce",
             Substitute.For<IInviteCodeService>(),
+            Substitute.For<IIdentityJoinService>(),
             default
         );
 
@@ -134,6 +136,7 @@ public sealed class AuthControllerWebFlowTests
             "code",
             "nonce",
             Substitute.For<IInviteCodeService>(),
+            Substitute.For<IIdentityJoinService>(),
             default
         );
 
@@ -172,6 +175,7 @@ public sealed class AuthControllerWebFlowTests
             "code",
             "nonce",
             Substitute.For<IInviteCodeService>(),
+            Substitute.For<IIdentityJoinService>(),
             default
         );
 

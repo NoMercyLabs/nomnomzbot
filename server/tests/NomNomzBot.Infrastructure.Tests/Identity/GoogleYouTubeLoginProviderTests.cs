@@ -12,13 +12,14 @@
 using System.Net;
 using System.Text;
 using FluentAssertions;
-using Microsoft.Extensions.Time.Testing;
+using Microsoft.Extensions.Configuration;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Identity.Login;
+using NomNomzBot.Infrastructure.Integrations;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
@@ -26,14 +27,11 @@ namespace NomNomzBot.Infrastructure.Tests.Identity;
 /// <summary>
 /// Behavioural proof for <see cref="GoogleYouTubeLoginProvider"/> (platform-identity §3.2): the device grant is
 /// started and parsed from Google's canned JSON, a pending poll surfaces the <see cref="DeviceLoginStatus"/>
-/// continuation code, and an approved poll proves the OpenID identity and vaults the issued tokens before
-/// returning the <see cref="ExternalIdentityProof"/>.
+/// continuation code, and an approved poll proves the OpenID identity as an
+/// <see cref="ExternalIdentityProof"/>.
 /// </summary>
 public sealed class GoogleYouTubeLoginProviderTests
 {
-    private static readonly DateTimeOffset FixedNow = new(2026, 7, 9, 12, 0, 0, TimeSpan.Zero);
-    private static readonly Guid ConnectionId = Guid.Parse("0192a000-0000-7000-8000-00000000ab01");
-
     private const string DeviceCodeJson =
         """{"device_code":"DEV-GOOG-1","user_code":"WXYZ-1234","verification_url":"https://www.google.com/device","expires_in":1800,"interval":5}""";
 
@@ -48,7 +46,7 @@ public sealed class GoogleYouTubeLoginProviderTests
     {
         StubHandler handler = new();
         handler.When(DeviceCodeEndpoint, HttpStatusCode.OK, DeviceCodeJson);
-        GoogleYouTubeLoginProvider provider = Build(handler, out _);
+        GoogleYouTubeLoginProvider provider = Build(handler);
 
         Result<DeviceCodeStartDto> result = await provider.StartDeviceAsync();
 
@@ -75,7 +73,7 @@ public sealed class GoogleYouTubeLoginProviderTests
             HttpStatusCode.BadRequest,
             """{"error":"authorization_pending"}"""
         );
-        GoogleYouTubeLoginProvider provider = Build(handler, out _);
+        GoogleYouTubeLoginProvider provider = Build(handler);
 
         Result<ExternalIdentityProof> result = await provider.PollDeviceAsync("DEV-GOOG-1");
 
@@ -84,12 +82,12 @@ public sealed class GoogleYouTubeLoginProviderTests
     }
 
     [Fact]
-    public async Task PollDeviceAsync_when_approved_proves_the_identity_and_vaults_the_tokens()
+    public async Task PollDeviceAsync_when_approved_proves_the_identity_and_stores_no_token()
     {
         StubHandler handler = new();
         handler.When(TokenEndpoint, HttpStatusCode.OK, TokenJson);
         handler.When(UserInfoEndpoint, HttpStatusCode.OK, UserInfoJson);
-        GoogleYouTubeLoginProvider provider = Build(handler, out IIntegrationTokenVault vault);
+        GoogleYouTubeLoginProvider provider = Build(handler);
 
         Result<ExternalIdentityProof> result = await provider.PollDeviceAsync("DEV-GOOG-1");
 
@@ -100,23 +98,7 @@ public sealed class GoogleYouTubeLoginProviderTests
         proof.Username.Should().Be("The Creator");
         proof.DisplayName.Should().Be("The Creator");
         proof.AvatarUrl.Should().Be("https://cdn.google/p.png");
-        proof.ConnectionId.Should().Be(ConnectionId);
-
-        // The issued access token is sealed into the vaulted connection with the OpenID scope set + expiry.
-        await vault
-            .Received(1)
-            .StoreTokensAsync(
-                ConnectionId,
-                Arg.Is<StoreTokensDto>(t =>
-                    t.AccessToken == "goog-access"
-                    && t.RefreshToken == "goog-refresh"
-                    && t.AccessExpiresAt == FixedNow.UtcDateTime.AddSeconds(3600)
-                ),
-                Arg.Is<IReadOnlyList<string>>(s =>
-                    s.Contains("openid") && !s.Contains("email") && s.Contains("profile")
-                ),
-                Arg.Any<CancellationToken>()
-            );
+        proof.ConnectionId.Should().BeNull();
 
         // The identity call carried the freshly issued bearer token.
         handler.LastAuthorization(UserInfoEndpoint).Should().Be("Bearer goog-access");
@@ -128,10 +110,7 @@ public sealed class GoogleYouTubeLoginProviderTests
     private const string TokenEndpoint = "https://oauth2.googleapis.com/token";
     private const string UserInfoEndpoint = "https://openidconnect.googleapis.com/v1/userinfo";
 
-    private static GoogleYouTubeLoginProvider Build(
-        StubHandler handler,
-        out IIntegrationTokenVault vault
-    )
+    private static GoogleYouTubeLoginProvider Build(StubHandler handler)
     {
         ISystemCredentialsProvider credentials = Substitute.For<ISystemCredentialsProvider>();
         credentials
@@ -141,40 +120,11 @@ public sealed class GoogleYouTubeLoginProviderTests
             .GetAsync(AuthEnums.LoginProvider.YouTube, Arg.Any<CancellationToken>())
             .Returns(new SystemAppCredentials("yt-client-id", "yt-client-secret"));
 
-        vault = Substitute.For<IIntegrationTokenVault>();
-        vault
-            .UpsertConnectionAsync(Arg.Any<UpsertConnectionDto>(), Arg.Any<CancellationToken>())
-            .Returns(
-                Result.Success(
-                    new IntegrationConnectionDto(
-                        Id: ConnectionId,
-                        BroadcasterId: null,
-                        Provider: AuthEnums.LoginProvider.YouTube,
-                        ProviderAccountId: "goog-sub-42",
-                        ProviderAccountName: "The Creator",
-                        Status: AuthEnums.IntegrationStatus.Connected,
-                        Scopes: ["openid", "email", "profile"],
-                        IsByok: false,
-                        ConnectedAt: FixedNow.UtcDateTime,
-                        LastRefreshedAt: null,
-                        ConsecutiveFailureCount: 0
-                    )
-                )
-            );
-        vault
-            .StoreTokensAsync(
-                Arg.Any<Guid>(),
-                Arg.Any<StoreTokensDto>(),
-                Arg.Any<IReadOnlyList<string>?>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(Result.Success());
-
         return new(
             new SingleClientFactory(handler),
             credentials,
-            vault,
-            new FakeTimeProvider(FixedNow)
+            new OAuthProviderRegistry(new ConfigurationBuilder().Build()),
+            TimeProvider.System
         );
     }
 
