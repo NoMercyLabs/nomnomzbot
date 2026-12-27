@@ -220,6 +220,12 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
     /// </summary>
     protected virtual bool RespondsLive(TEvent @event) => true;
 
+    /// <summary>
+    /// Whether an event that gets no response still wakes the pipeline runs that wait for it. An event with a
+    /// response always wakes them.
+    /// </summary>
+    protected virtual bool WakesWaits(TEvent @event) => false;
+
     public Type EventType => typeof(TEvent);
 
     protected async Task HandleCoreAsync(TEvent @event, CancellationToken ct)
@@ -244,12 +250,16 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
 
         Dictionary<string, string> variables = await OutputVariablesAsync(scope, @event, ct);
         await LogChannelEventAsync(db, @event, broadcasterId, ct, variables);
+        ResponseTrigger trigger = TriggerFor(@event, variables);
         if (!Responds(@event) || !RespondsLive(@event))
+        {
+            if (WakesWaits(@event))
+                await WakeWaitsAsync(scope, broadcasterId, trigger, ct);
             return;
+        }
 
         // THE one execution path for configured responses — shared with every other trigger source. Live, it runs
         // beside the overlay alert instead of before it (DetachedEventResponseRunner).
-        ResponseTrigger trigger = TriggerFor(@event, variables);
         if (scope.ServiceProvider.GetService<DetachedEventResponseRunner>() is { } runner)
         {
             await runner.Start(
@@ -272,6 +282,24 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
             trigger.Variables,
             ct
         );
+    }
+
+    private static async Task WakeWaitsAsync(
+        IServiceScope scope,
+        Guid broadcasterId,
+        ResponseTrigger trigger,
+        CancellationToken ct
+    )
+    {
+        if (scope.ServiceProvider.GetService<DetachedEventResponseRunner>() is { } runner)
+        {
+            await runner.StartWaits(broadcasterId, trigger.ResponseKey, trigger.Variables);
+            return;
+        }
+
+        IEventResponseExecutor executor =
+            scope.ServiceProvider.GetRequiredService<IEventResponseExecutor>();
+        await executor.WakeWaitsAsync(broadcasterId, trigger.ResponseKey, trigger.Variables, ct);
     }
 
     public async Task<EventResponseOutcome> ReplayAsync(IDomainEvent @event, CancellationToken ct)

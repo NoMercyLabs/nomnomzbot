@@ -48,6 +48,7 @@ public static class TemplateHelperSamples
         ["poll.winner"] = "Pizza",
         ["poll.winner.votes"] = "28",
         ["poll.winner.percentage"] = " (56%)",
+        ["poll.outcome"] = "winner",
         ["poll.results"] = "Pizza: 28 (56%) | Pasta: 22 (44%)",
         ["poll.id"] = "ed961efd-8a3f-4cf5-a9d0-e616c590cd2a",
         ["poll.duration"] = "5 minutes",

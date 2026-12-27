@@ -107,6 +107,7 @@ public static class EventResponsePresetCatalog
                 "poll.winner",
                 "poll.winner.votes",
                 "poll.winner.percentage",
+                "poll.outcome",
                 "poll.results",
             ]
         ),

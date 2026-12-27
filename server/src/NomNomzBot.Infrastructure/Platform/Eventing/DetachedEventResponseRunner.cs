@@ -39,7 +39,43 @@ public sealed class DetachedEventResponseRunner(
     )
     {
         Pending = Task.Run(() =>
-            RunAsync(broadcasterId, responseKey, userId, userDisplayName, variables)
+            RunAsync(
+                broadcasterId,
+                responseKey,
+                executor =>
+                    executor.ExecuteAsync(
+                        broadcasterId,
+                        responseKey,
+                        userId,
+                        userDisplayName,
+                        variables,
+                        CancellationToken.None
+                    )
+            )
+        );
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Starts only the runs that wait for this event and returns at once.</summary>
+    public Task StartWaits(
+        Guid broadcasterId,
+        string responseKey,
+        Dictionary<string, string> variables
+    )
+    {
+        Pending = Task.Run(() =>
+            RunAsync(
+                broadcasterId,
+                responseKey,
+                executor =>
+                    executor.WakeWaitsAsync(
+                        broadcasterId,
+                        responseKey,
+                        variables,
+                        CancellationToken.None
+                    )
+            )
         );
 
         return Task.CompletedTask;
@@ -48,9 +84,7 @@ public sealed class DetachedEventResponseRunner(
     private async Task RunAsync(
         Guid broadcasterId,
         string responseKey,
-        string? userId,
-        string? userDisplayName,
-        Dictionary<string, string> variables
+        Func<IEventResponseExecutor, Task> run
     )
     {
         try
@@ -58,14 +92,7 @@ public sealed class DetachedEventResponseRunner(
             await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
             IEventResponseExecutor executor =
                 scope.ServiceProvider.GetRequiredService<IEventResponseExecutor>();
-            await executor.ExecuteAsync(
-                broadcasterId,
-                responseKey,
-                userId,
-                userDisplayName,
-                variables,
-                CancellationToken.None
-            );
+            await run(executor);
         }
         catch (Exception ex)
         {

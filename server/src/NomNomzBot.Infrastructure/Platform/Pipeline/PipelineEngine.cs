@@ -874,37 +874,39 @@ public sealed class PipelineEngine : IPipelineEngine
         CancellationToken ct = default
     )
     {
-        // Snapshot the matching ids FIRST, then resume one at a time — resuming mutates/removes rows
+        // Snapshot the matching runs FIRST, then resume one at a time — resuming mutates/removes rows
         // from the "suspended" set as it goes, so a single streaming query would see a moving target.
         // Case-insensitive on the event name: an author typing "SongRequested" must still match a
         // waiter configured with "songrequested" — case is not semantically meaningful here.
-        List<Guid> matchingRunStateIds = await _db
+        List<WaitingRun> waitingRuns = await _db
             .PipelineRunStates.Where(r =>
                 r.BroadcasterId == broadcasterId
                 && r.Status == "suspended"
                 && r.WaitEventName != null
                 && r.WaitEventName.ToLower() == eventName.ToLower()
             )
-            .Select(r => r.Id)
+            .Select(r => new WaitingRun(r.Id, r.VariablesJson))
             .ToListAsync(ct);
 
-        Dictionary<string, string> merged = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["event.name"] = eventName,
-            ["event.matched"] = "true",
-            ["event.timed_out"] = "false",
-        };
-        foreach ((string k, string v) in eventData)
-            merged[$"event.{k}"] = v;
+        Dictionary<string, string> merged = WaitedEventData.For(eventName, eventData);
 
         int resumed = 0;
-        foreach (Guid runStateId in matchingRunStateIds)
+        foreach (WaitingRun run in waitingRuns)
         {
-            await ResumeInternalAsync(runStateId, merged, ct);
+            Dictionary<string, string> runVariables =
+                JsonSerializer.Deserialize<Dictionary<string, string>>(run.VariablesJson, JsonOpts)
+                ?? [];
+            if (!WaitedEventData.IsForRun(eventName, eventData, runVariables))
+                continue;
+
+            await ResumeInternalAsync(run.Id, merged, ct);
             resumed++;
         }
         return resumed;
     }
+
+    /// <summary>A run parked on an event, with the variables it had when it stopped.</summary>
+    private sealed record WaitingRun(Guid Id, string VariablesJson);
 
     public async Task<int> ResumeTimedOutWaitsAsync(CancellationToken ct = default)
     {

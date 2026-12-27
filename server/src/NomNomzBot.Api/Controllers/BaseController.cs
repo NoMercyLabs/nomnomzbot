@@ -530,6 +530,7 @@ public abstract class BaseController : ControllerBase
                 failure.ErrorData as NomNomzBot.Application.Common.Models.IResponseErrorData
             ),
             TwitchErrorCodes.Unauthorized => UnauthenticatedResponse(message, failure.ErrorCode),
+            TwitchErrorCodes.TextFlagged => BadRequestResponse(message, failure.ErrorCode),
             TwitchErrorCodes.NoToken or TwitchErrorCodes.AutoModHeld => ConflictResponse(
                 message,
                 failure.ErrorCode

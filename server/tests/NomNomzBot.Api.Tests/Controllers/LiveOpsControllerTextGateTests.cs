@@ -17,6 +17,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Raids;
+using NomNomzBot.Infrastructure.Stream;
 using NomNomzBot.Infrastructure.Tts;
 using NSubstitute;
 
@@ -60,17 +61,18 @@ public sealed class LiveOpsControllerTextGateTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Failure<TwitchStreamMarker>("stop here"));
+        ITwitchPollsApi polls = Substitute.For<ITwitchPollsApi>();
+        ITwitchPredictionsApi predictions = Substitute.For<ITwitchPredictionsApi>();
         LiveOpsController controller = new(
-            Substitute.For<ITwitchPollsApi>(),
-            Substitute.For<ITwitchPredictionsApi>(),
+            polls,
+            predictions,
             Substitute.For<ITwitchRaidsApi>(),
             Substitute.For<ITwitchAdsApi>(),
             Substitute.For<ITwitchClipsApi>(),
             schedule,
-            streams,
+            new LiveOpsService(polls, predictions, streams, new TtsProfanityCensor()),
             Substitute.For<IChannelService>(),
-            Substitute.For<IRaidScoringRulesStore>(),
-            new TtsProfanityCensor()
+            Substitute.For<IRaidScoringRulesStore>()
         );
         return (controller, schedule, streams);
     }

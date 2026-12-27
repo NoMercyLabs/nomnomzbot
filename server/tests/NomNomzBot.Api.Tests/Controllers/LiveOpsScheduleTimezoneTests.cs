@@ -18,6 +18,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Raids;
+using NomNomzBot.Infrastructure.Stream;
 using NomNomzBot.Infrastructure.Tts;
 using NSubstitute;
 
@@ -40,17 +41,23 @@ public sealed class LiveOpsScheduleTimezoneTests
     {
         ITwitchScheduleApi schedule = Substitute.For<ITwitchScheduleApi>();
         IChannelService channels = Substitute.For<IChannelService>();
+        ITwitchPollsApi polls = Substitute.For<ITwitchPollsApi>();
+        ITwitchPredictionsApi predictions = Substitute.For<ITwitchPredictionsApi>();
         LiveOpsController controller = new(
-            Substitute.For<ITwitchPollsApi>(),
-            Substitute.For<ITwitchPredictionsApi>(),
+            polls,
+            predictions,
             Substitute.For<ITwitchRaidsApi>(),
             Substitute.For<ITwitchAdsApi>(),
             Substitute.For<ITwitchClipsApi>(),
             schedule,
-            Substitute.For<ITwitchStreamsApi>(),
+            new LiveOpsService(
+                polls,
+                predictions,
+                Substitute.For<ITwitchStreamsApi>(),
+                new TtsProfanityCensor()
+            ),
             channels,
-            Substitute.For<IRaidScoringRulesStore>(),
-            new TtsProfanityCensor()
+            Substitute.For<IRaidScoringRulesStore>()
         );
         return (controller, schedule, channels);
     }
