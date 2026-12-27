@@ -529,6 +529,7 @@
             "start_prediction": "prediction, predict, bet, channel points",
             "end_prediction": "prediction, pay out, winner, cancel, refund, lock",
             "create_marker": "marker, bookmark, highlight, remember this moment",
+            "obs_input_sync": "audio sync, sync offset, desync, lip sync, audio delay",
             "start_raid": "raid, send viewers",
             "cancel_raid": "stop raid, unraid",
             "run_ad": "commercial, ad break, start ad",

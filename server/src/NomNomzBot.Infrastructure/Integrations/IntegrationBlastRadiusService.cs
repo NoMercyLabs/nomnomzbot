@@ -102,6 +102,7 @@ public sealed class IntegrationBlastRadiusService : IIntegrationBlastRadiusServi
             "obs_filter",
             "obs_hotkey",
             "obs_input_mute",
+            "obs_input_sync",
             "obs_input_volume",
             "obs_media",
             "obs_recording",

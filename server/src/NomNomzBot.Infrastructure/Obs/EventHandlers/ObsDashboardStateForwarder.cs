@@ -101,6 +101,11 @@ public sealed class ObsDashboardStateForwarder : IEventHandler<ObsEventReceivedE
             },
             "InputMuteStateChanged" => Input(broadcasterId, ObsStateKinds.InputMute, data),
             "InputVolumeChanged" => Input(broadcasterId, ObsStateKinds.InputVolume, data),
+            "InputAudioSyncOffsetChanged" => Input(
+                broadcasterId,
+                ObsStateKinds.InputSyncOffset,
+                data
+            ),
             "SceneListChanged" => SceneList(broadcasterId, data),
             "CurrentSceneCollectionChanged" => Named(
                 broadcasterId,
@@ -214,13 +219,16 @@ public sealed class ObsDashboardStateForwarder : IEventHandler<ObsEventReceivedE
             return null;
 
         bool isMute = kind == ObsStateKinds.InputMute;
+        bool isVolume = kind == ObsStateKinds.InputVolume;
+        bool isSyncOffset = kind == ObsStateKinds.InputSyncOffset;
         return new()
         {
             BroadcasterId = broadcasterId,
             Kind = kind,
             InputName = inputName,
             Muted = isMute ? GetBool(data, "inputMuted") : null,
-            VolumeDb = isMute ? null : GetDouble(data, "inputVolumeDb"),
+            VolumeDb = isVolume ? GetDouble(data, "inputVolumeDb") : null,
+            SyncOffsetMs = isSyncOffset ? GetInt(data, "inputAudioSyncOffset") : null,
         };
     }
 

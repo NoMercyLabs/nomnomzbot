@@ -3090,6 +3090,14 @@
     <string name="pipelines_block_obs_filter">OBS: filter aan of uit</string>
     <string name="pipelines_block_obs_input_mute">OBS: invoer dempen</string>
     <string name="pipelines_block_obs_input_volume">OBS: invoervolume instellen</string>
+    <string name="pipelines_block_obs_input_sync">OBS: geluidsvertraging instellen</string>
+    <string name="pipelines_field_delay_ms">Vertraging (ms)</string>
+    <string name="pipelines_option_set">Instellen</string>
+    <string name="pipelines_option_subtract">Aftrekken</string>
+    <string name="pipeline_obs_input_sync_description">Stel de geluidsvertraging van een OBS-audio-ingang in of pas die aan</string>
+    <string name="pipeline_obs_input_sync_input_help">De audio-ingang waarvan het geluid te vroeg of te laat komt.</string>
+    <string name="pipeline_obs_input_sync_mode_help">Instellen geeft de ingang precies deze vertraging. Toevoegen maakt het geluid later dan nu. Aftrekken maakt het eerder.</string>
+    <string name="pipeline_obs_input_sync_delay_ms_help">Milliseconden; 1000 is één seconde. OBS neemt -950 tot 20000 aan, en de stap stopt bij die grenzen. Boven 0 klinkt het geluid later, onder 0 eerder.</string>
     <string name="pipelines_block_obs_media">OBS: mediabron bedienen</string>
     <string name="pipelines_block_obs_refresh_browser">OBS: browserbron vernieuwen</string>
     <string name="pipelines_block_obs_hotkey">OBS: sneltoets indrukken</string>

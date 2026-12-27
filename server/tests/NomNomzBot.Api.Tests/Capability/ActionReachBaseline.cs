@@ -280,6 +280,7 @@ public static class ActionReachBaseline
             { "POST obs/inputs/media", By("obs_media") },
             { "POST obs/inputs/mute", By("obs_input_mute") },
             { "POST obs/inputs/refresh-browser", By("obs_refresh_browser") },
+            { "POST obs/inputs/sync-offset", By("obs_input_sync") },
             { "POST obs/inputs/volume", By("obs_input_volume") },
             { "POST obs/overlays/install", By("obs_add_browser_source") },
             { "POST obs/overlays/send-to-stream", By("obs_transition") },

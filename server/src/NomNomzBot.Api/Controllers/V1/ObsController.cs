@@ -408,6 +408,24 @@ public class ObsController(
             )
         );
 
+    /// <summary>Audio mixer — set an input's sound delay in milliseconds (obs-control.md §3.1).</summary>
+    [HttpPost("inputs/sync-offset")]
+    [RequireAction("obs:control")]
+    [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetInputSyncOffset(
+        Guid channelId,
+        [FromBody] ObsInputSyncOffsetRequest request,
+        CancellationToken ct
+    ) =>
+        ResultResponse(
+            await control.SetInputSyncOffsetAsync(
+                channelId,
+                request.InputName,
+                request.SyncOffsetMs,
+                ct
+            )
+        );
+
     /// <summary>Per-source visibility — hide/show one item within one scene, without touching the
     /// underlying input's mute state or its placement in any other scene.</summary>
     [HttpPost("scene-items/visibility")]

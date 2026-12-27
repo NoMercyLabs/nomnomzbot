@@ -80,6 +80,23 @@ public interface IObsControlService
         CancellationToken ct = default
     );
 
+    /// <summary>Sets the sound delay of one input; outside <see cref="ObsSyncOffsetLimits"/> it is refused.</summary>
+    Task<Result> SetInputSyncOffsetAsync(
+        Guid broadcasterId,
+        string inputName,
+        int syncOffsetMs,
+        CancellationToken ct = default
+    );
+
+    /// <summary>Moves the sound delay of one input by <paramref name="changeMs"/>, stops at the limits, and
+    /// returns the delay it now has.</summary>
+    Task<Result<int>> ShiftInputSyncOffsetAsync(
+        Guid broadcasterId,
+        string inputName,
+        int changeMs,
+        CancellationToken ct = default
+    );
+
     // ── Filters ──
     Task<Result> SetFilterEnabledAsync(
         Guid broadcasterId,

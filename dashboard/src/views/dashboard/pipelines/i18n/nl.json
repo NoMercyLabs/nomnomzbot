@@ -529,6 +529,7 @@
             "start_prediction": "voorspelling, voorspellen, inzetten, kanaalpunten",
             "end_prediction": "voorspelling, uitbetalen, winnaar, annuleren, vergrendelen",
             "create_marker": "markering, bladwijzer, hoogtepunt, moment onthouden",
+            "obs_input_sync": "audio sync, lipsync, geluid loopt niet gelijk, geluid vertragen",
             "start_raid": "raid, kijkers sturen",
             "cancel_raid": "raid stoppen, unraid",
             "run_ad": "reclame, reclameblok, advertentie",

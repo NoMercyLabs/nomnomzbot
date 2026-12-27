@@ -106,7 +106,7 @@ public sealed class ObsInputMuteStateChangedEvent : DomainEventBase
 
 /// <summary>
 /// One piece of the channel's live OBS state changed (scene, preview, an output, studio mode, an input's
-/// mute or volume, the scene list, a scene item's visibility). Projected from <see cref="ObsEventReceivedEvent"/>
+/// mute, volume or delay, the scene list, a scene item's visibility). Projected from <see cref="ObsEventReceivedEvent"/>
 /// so the dashboard can patch its OBS page in place. Only the fields that belong to <see cref="Kind"/> are set.
 /// </summary>
 public sealed class ObsDashboardStateChangedEvent : DomainEventBase
@@ -123,7 +123,7 @@ public sealed class ObsDashboardStateChangedEvent : DomainEventBase
     /// <summary>Whether an active recording is paused.</summary>
     public bool? Paused { get; init; }
 
-    /// <summary>The audio input whose mute or volume changed.</summary>
+    /// <summary>The audio input whose mute, volume or delay changed.</summary>
     public string? InputName { get; init; }
 
     /// <summary>The input's new mute state.</summary>
@@ -131,6 +131,9 @@ public sealed class ObsDashboardStateChangedEvent : DomainEventBase
 
     /// <summary>The input's new volume in decibels.</summary>
     public double? VolumeDb { get; init; }
+
+    /// <summary>The input's new sound delay in milliseconds; negative plays the sound earlier.</summary>
+    public int? SyncOffsetMs { get; init; }
 
     /// <summary>The scene item whose visibility changed.</summary>
     public int? SceneItemId { get; init; }
@@ -169,6 +172,7 @@ public static class ObsStateKinds
     public const string StudioMode = "studioMode";
     public const string InputMute = "inputMute";
     public const string InputVolume = "inputVolume";
+    public const string InputSyncOffset = "inputSyncOffset";
     public const string SceneList = "sceneList";
     public const string SceneItemVisibility = "sceneItemVisibility";
     public const string SceneItemLock = "sceneItemLock";

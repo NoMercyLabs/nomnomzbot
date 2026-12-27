@@ -9,8 +9,11 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Obs;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 
@@ -112,6 +115,109 @@ public sealed class ObsInputVolumeAction(IObsControlService obs) : ObsActionBase
             ),
             $"volume set on '{input}'"
         );
+    }
+}
+
+/// <summary>
+/// Set or move the sound delay of an input. Config: <c>input</c>, <c>mode: set|add|subtract</c>, <c>delay_ms</c>
+/// (stops at -950 and 20000). A positive delay plays the sound later. Writes <c>{obs.sync_offset}</c>.
+/// </summary>
+public sealed class ObsInputSyncAction(IObsControlService obs) : ObsActionBase(obs)
+{
+    private const string DelayVariable = "obs.sync_offset";
+    private const string Set = "set";
+    private const string Add = "add";
+    private const string Subtract = "subtract";
+
+    // The widest move that still means something: from one limit to the other.
+    private const int LargestStepMs = ObsSyncOffsetLimits.MaxMs - ObsSyncOffsetLimits.MinMs;
+
+    public override string ActionType => "obs_input_sync";
+
+    public override LocalizedText Description => new("pipeline.obs_input_sync.description");
+
+    public override IReadOnlyList<string> OutputVariables =>
+        [.. base.OutputVariables, DelayVariable];
+
+    public override IReadOnlyList<PipelineActionFieldDescriptor> Fields =>
+        [
+            new(
+                "input",
+                PipelineActionFieldKind.ObsAudioInput,
+                Required: true,
+                Description: new("pipeline.obs_input_sync.input.help")
+            ),
+            new(
+                "mode",
+                PipelineActionFieldKind.Enum,
+                Options: [Set, Add, Subtract],
+                Description: new("pipeline.obs_input_sync.mode.help")
+            ),
+            new(
+                "delay_ms",
+                PipelineActionFieldKind.Number,
+                Required: true,
+                Templated: true,
+                Description: new("pipeline.obs_input_sync.delay_ms.help")
+            ),
+        ];
+
+    public override async Task<ActionResult> ExecuteAsync(
+        PipelineExecutionContext ctx,
+        ActionDefinition action
+    )
+    {
+        if (!TryRequire(ctx, action, "input", out string input, out ActionResult failure))
+            return failure;
+        if (action.GetDouble("delay_ms") is not { } asked || !double.IsFinite(asked))
+            return InvalidParam(
+                ctx,
+                $"The delay is a number of milliseconds, but this step gives '{action.GetString("delay_ms")}'."
+            );
+
+        string mode = Param(ctx, action, "mode")?.Trim().ToLowerInvariant() ?? Set;
+        int delayMs = (int)Math.Round(Math.Clamp(asked, -LargestStepMs, LargestStepMs));
+        Result<int>? applied = mode switch
+        {
+            Set or "" => await SetAsync(ctx, input, ObsSyncOffsetLimits.Clamp(asked)),
+            Add => await ShiftAsync(ctx, input, delayMs),
+            Subtract => await ShiftAsync(ctx, input, -delayMs),
+            _ => null,
+        };
+        if (applied is null)
+            return InvalidParam(
+                ctx,
+                $"This step can set, add or subtract a delay, but it says '{mode}'."
+            );
+
+        if (applied.IsSuccess)
+            ctx.Variables[DelayVariable] = applied.Value.ToString(CultureInfo.InvariantCulture);
+        return Map(ctx, applied, $"delay set on '{input}'");
+    }
+
+    private Task<Result<int>> ShiftAsync(
+        PipelineExecutionContext ctx,
+        string input,
+        int changeMs
+    ) => Obs.ShiftInputSyncOffsetAsync(ctx.BroadcasterId, input, changeMs, ctx.CancellationToken);
+
+    private async Task<Result<int>> SetAsync(
+        PipelineExecutionContext ctx,
+        string input,
+        int delayMs
+    )
+    {
+        Result written = await Obs.SetInputSyncOffsetAsync(
+            ctx.BroadcasterId,
+            input,
+            delayMs,
+            ctx.CancellationToken
+        );
+        return written.IsSuccess switch
+        {
+            true => Result.Success(delayMs),
+            false => Result.Failure<int>(written.ErrorMessage!, written.ErrorCode!),
+        };
     }
 }
 

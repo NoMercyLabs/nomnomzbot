@@ -139,6 +139,12 @@ On a tie or without votes, `{chat_poll.winner}` is empty.
 To name a song, use its code or the number `!queue` shows. **Put removed songs back** takes only the code.
 A paid song that was refunded comes back free, so let only moderators use **Put removed songs back**.
 
+### Step for sound that does not match the picture
+
+**OBS: set sound delay** changes the delay of one sound source in OBS.
+**Set** gives it an exact delay, **Add** makes the sound later, and **Subtract** makes it earlier.
+The delay is in milliseconds, from -950 to 20000. `{obs.sync_offset}` holds the delay after the step.
+
 ## Check it with a dry run
 
 A dry run uses the steps in the editor now, including changes you have not saved, and it does not save them.
