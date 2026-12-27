@@ -24,6 +24,7 @@ import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -156,33 +157,36 @@ async function copyAddress(): Promise<void> {
         <DialogTitle>{{ $t('dashboard.overlays.setup.title', { name: title }) }}</DialogTitle>
         <DialogDescription>{{ $t('dashboard.overlays.setup.description') }}</DialogDescription>
       </DialogHeader>
-      <p class="flex items-center gap-2 text-sm text-muted-foreground" data-obs-setup-status>
-        <span class="dot" :class="connected ? 'ok' : 'warn'" aria-hidden="true" />
-        {{ $t(connected ? 'dashboard.overlays.setup.loaded' : 'dashboard.overlays.setup.notLoaded') }}
-      </p>
-      <dl v-if="facts.length" class="grid gap-3" data-obs-setup-facts>
-        <div v-for="fact in facts" :key="fact.id" :data-obs-setup-fact="fact.id">
-          <dt class="text-sm font-medium">{{ fact.label }}</dt>
-          <dd class="text-sm text-muted-foreground">{{ fact.value }}</dd>
+      <DialogBody>
+        <p class="flex items-center gap-2 text-sm text-muted-foreground" data-obs-setup-status>
+          <span class="dot" :class="connected ? 'ok' : 'warn'" aria-hidden="true" />
+          {{ $t(connected ? 'dashboard.overlays.setup.loaded' : 'dashboard.overlays.setup.notLoaded') }}
+        </p>
+        <dl v-if="facts.length" class="grid gap-3" data-obs-setup-facts>
+          <div v-for="fact in facts" :key="fact.id" :data-obs-setup-fact="fact.id">
+            <dt class="text-sm font-medium">{{ fact.label }}</dt>
+            <dd class="text-sm text-muted-foreground">{{ fact.value }}</dd>
+          </div>
+        </dl>
+        <div>
+          <p class="mb-1 text-sm font-medium">{{ $t('dashboard.overlays.setup.stepsTitle') }}</p>
+          <ol class="list-decimal pl-5 text-sm text-muted-foreground">
+            <li>{{ $t('dashboard.overlays.setup.steps.copy') }}</li>
+            <li>{{ $t('dashboard.overlays.setup.steps.add') }}</li>
+            <li>{{ $t('dashboard.overlays.setup.steps.set') }}</li>
+          </ol>
         </div>
-      </dl>
-      <div>
-        <p class="mb-1 text-sm font-medium">{{ $t('dashboard.overlays.setup.stepsTitle') }}</p>
-        <ol class="list-decimal pl-5 text-sm text-muted-foreground">
-          <li>{{ $t('dashboard.overlays.setup.steps.copy') }}</li>
-          <li>{{ $t('dashboard.overlays.setup.steps.add') }}</li>
-          <li>{{ $t('dashboard.overlays.setup.steps.set') }}</li>
-        </ol>
-      </div>
-      <ObsAddToScene
-        v-if="placeKey"
-        v-model:shown="placing"
-        :place-key="placeKey"
-        :name="title"
-        @placed="open = false"
-      />
+        <ObsAddToScene
+          v-if="placeKey"
+          v-model:shown="placing"
+          :place-key="placeKey"
+          :name="title"
+          @placed="open = false"
+        />
+      </DialogBody>
+      <!-- Below the scroll part, so the answer to Copy is always in view. -->
       <CopyStatus :message="copyMessage" :failed="copyFailed" />
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-none justify-end gap-2">
         <DialogClose as-child>
           <Button variant="ghost" data-obs-setup-close>{{ $t('common.close') }}</Button>
         </DialogClose>

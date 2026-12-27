@@ -197,7 +197,7 @@ function fire(hotkeyName: string): void {
       <Collapsible v-if="other.length > 0" class="flex flex-col gap-2">
         <CollapsibleTrigger
           data-obs-hotkey-other
-          class="group flex items-center gap-2 rounded-md text-left text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          class="group flex items-center gap-2 rounded-md text-left text-sm font-medium"
         >
           <ChevronDown
             class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"

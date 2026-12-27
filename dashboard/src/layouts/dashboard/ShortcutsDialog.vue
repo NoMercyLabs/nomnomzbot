@@ -15,6 +15,7 @@ import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -41,16 +42,18 @@ useShortcut({ key: '?', label: 'common.shortcuts.list' }, () => {
     <DialogContent data-shortcuts :show-close-button="false" class="sm:max-w-md">
       <DialogTitle>{{ $t('common.shortcuts.title') }}</DialogTitle>
       <DialogDescription>{{ $t('common.shortcuts.description') }}</DialogDescription>
-      <dl class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 text-sm">
-        <template v-for="shortcut in shown" :key="`${shortcut.mod}${shortcut.key}${shortcut.label}`">
-          <dt data-shortcut-label>{{ $t(shortcut.label) }}</dt>
-          <dd>
-            <KbdGroup>
-              <Kbd v-for="cap in keyCaps(shortcut)" :key="cap">{{ cap }}</Kbd>
-            </KbdGroup>
-          </dd>
-        </template>
-      </dl>
+      <DialogBody>
+        <dl class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 text-sm">
+          <template v-for="shortcut in shown" :key="`${shortcut.mod}${shortcut.key}${shortcut.label}`">
+            <dt data-shortcut-label>{{ $t(shortcut.label) }}</dt>
+            <dd>
+              <KbdGroup>
+                <Kbd v-for="cap in keyCaps(shortcut)" :key="cap">{{ cap }}</Kbd>
+              </KbdGroup>
+            </dd>
+          </template>
+        </dl>
+      </DialogBody>
       <DialogFooter>
         <Button variant="outline" @click="open = false">{{ $t('common.close') }}</Button>
       </DialogFooter>

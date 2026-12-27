@@ -25,7 +25,7 @@ defineProps<{
 <template>
   <button
     type="button"
-    class="flex w-full items-start gap-2 rounded-md p-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+    class="flex w-full items-start gap-2 rounded-md p-2 text-left text-sm -outline-offset-2! hover:bg-muted"
   >
     <component :is="icon" class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     <span class="flex min-w-0 flex-1 flex-col">

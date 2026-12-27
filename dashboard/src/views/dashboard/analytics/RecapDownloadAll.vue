@@ -20,7 +20,14 @@ import type { StreamRecap } from '@/api/streamRecaps';
 import type { Widget } from '@/api/widgets';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
-import { DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  DialogBody,
+  DialogClose,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { downloadFile } from '@/lib/download';
 
@@ -108,16 +115,17 @@ onBeforeUnmount(() => {
         : t(`${page}.progress`, { current: at + 1, total: recaps.length }) }}
     </DialogDescription>
   </DialogHeader>
-  <Progress :model-value="at / recaps.length * 100" />
-  <RecapPreview
-    v-if="!finished"
-    ref="preview"
-    :key="shown.streamId"
-    :channel-id="channelId"
-    :widget="widget"
-    :recap="shown"
-    :size="size"
-  />
+  <Progress class="flex-none" :model-value="at / recaps.length * 100" />
+  <DialogBody v-if="!finished">
+    <RecapPreview
+      ref="preview"
+      :key="shown.streamId"
+      :channel-id="channelId"
+      :widget="widget"
+      :recap="shown"
+      :size="size"
+    />
+  </DialogBody>
   <InlineNotice v-if="finished && missed" tone="error" compact data-recap-missed>
     {{ missed === recaps.length
       ? t(`${page}.failed`)

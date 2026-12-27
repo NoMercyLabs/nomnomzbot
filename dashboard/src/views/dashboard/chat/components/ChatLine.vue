@@ -568,7 +568,7 @@ const headRoom = computed(() =>
         data-reply-parent
         type="button"
         :aria-label="$t('dashboard.chat.reply.openThread')"
-        class="flex max-w-full items-center gap-1 truncate text-start text-xs/5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        class="flex max-w-full items-center gap-1 truncate text-start text-xs/5 text-muted-foreground hover:text-foreground"
         @click="emit('thread', line)"
       >
         <EmailReply class="size-3.5 flex-none" aria-hidden="true" />
@@ -824,7 +824,7 @@ const headRoom = computed(() =>
           data-lightbox-image
           :src="lightbox.src"
           :alt="lightbox.alt"
-          class="mx-auto max-h-[85vh] max-w-[calc(90vw-1.5rem)] rounded-lg object-contain"
+          class="mx-auto max-h-[calc(90dvh-1.5rem)] max-w-[calc(90vw-1.5rem)] rounded-lg object-contain"
         />
       </DialogContent>
     </Dialog>

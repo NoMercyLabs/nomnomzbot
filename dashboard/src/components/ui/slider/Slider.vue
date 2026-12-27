@@ -44,7 +44,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       data-slot="slider-thumb"
       :aria-label="props.thumbLabel"
       :data-vertical="props.orientation === 'vertical' ? '' : undefined"
-      class="border-(--kit-pill-from) bg-(--kit-ink) ring-(--kit-focus)/50 size-4 rounded-full border shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
+      class="border-(--kit-pill-from) bg-(--kit-ink) ring-ring/50 size-4 rounded-full border shadow-sm transition-[color,box-shadow] hover:ring-4 block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
     />
   </SliderRoot>
 </template>

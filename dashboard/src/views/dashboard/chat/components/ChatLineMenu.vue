@@ -65,7 +65,7 @@ const FINGER_ROWS = 'pointer-coarse:**:[[role=menuitem]]:min-h-11';
         <button
           type="button"
           data-line-menu
-          class="pointer-events-none absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          class="pointer-events-none absolute inset-0 rounded-[inherit] -outline-offset-2!"
           :aria-label="$t('dashboard.chat.line.actions', { name })"
         />
       </DropdownMenuTrigger>

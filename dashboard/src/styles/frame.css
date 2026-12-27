@@ -118,10 +118,45 @@
 .group\/button:disabled {
   cursor: not-allowed;
 }
-/* No list options here: a shadcn list item shows focus with its own background, and a ring is clipped by the list. */
-:where(.group\/button, a, [role='radio']):focus-visible {
+/* The one focus line of every control. An outline, never a box-shadow ring: high contrast mode drops shadows and
+   keeps outlines. The kit parts and the plain buttons carry no focus classes of their own; one in a box that would
+   cut the line sets only its offset (-outline-offset-2!).
+   No list options here: a shadcn list item shows focus with its own background, and a ring is clipped by the list.
+   An input group and a color chip draw the line for the bare field inside them. */
+:where(
+  a,
+  button,
+  .group\/button,
+  .group\/toggle,
+  .group\/select-trigger,
+  [data-virtual-scroll],
+  [data-stage-box],
+  [data-slot='input'],
+  [data-slot='textarea'],
+  [data-slot='tabs-content'],
+  [data-slot='item'],
+  [data-slot='badge'],
+  [data-sidebar],
+  [role='checkbox'],
+  [role='switch'],
+  [role='radio'],
+  [role='slider'],
+  [role='tab']
+):focus-visible,
+[data-slot='input-group']:has([data-slot='input-group-control']:focus-visible),
+[data-color-chip]:has(:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+/* These fill a strip or a scroll box that would cut a line outside them. */
+:is([data-slot='tabs-trigger'], [data-slot='tabs-content'], [data-sidebar]):focus-visible {
+  outline-offset: -2px;
+}
+/* A focus stop with a look of its own (the split handle) still gets a line in high contrast mode. */
+@media (forced-colors: active) {
+  :where([tabindex='0']):focus-visible {
+    outline: 2px solid Highlight;
+  }
 }
 
 /* Tabs are the mockup's .tabs/.tab (frame.css:79-81): a muted track with 3px padding, the chosen tab
@@ -247,8 +282,21 @@
   padding-inline: var(--s3);
   border-color: var(--input);
   border-radius: var(--radius-sm);
-  background: var(--background);
   box-shadow: none;
+}
+/* The one error edge of every control. Below the input rule, which sets the edge at rest. */
+:is(
+  .group\/button,
+  .group\/toggle,
+  .group\/select-trigger,
+  [data-slot='input'],
+  [data-slot='textarea'],
+  [role='checkbox'],
+  [role='switch'],
+  [role='radio']
+)[aria-invalid='true'],
+[data-slot='input-group']:has([data-slot][aria-invalid='true']) {
+  border-color: var(--destructive);
 }
 
 a:not([data-slot]) {

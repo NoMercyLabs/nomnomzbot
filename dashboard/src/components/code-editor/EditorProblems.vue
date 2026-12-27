@@ -98,7 +98,7 @@ const summary = computed(() => {
         <button
           type="button"
           data-editor-problem
-          class="flex w-full items-start gap-2 rounded-md p-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          class="flex w-full items-start gap-2 rounded-md p-1.5 text-left text-sm -outline-offset-2! hover:bg-muted"
           @click="emit('reveal', problem)"
         >
           <component

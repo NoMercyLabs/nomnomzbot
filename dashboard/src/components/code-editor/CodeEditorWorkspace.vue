@@ -852,7 +852,7 @@ defineExpose({
       >
         <button
           type="button"
-          class="flex items-center gap-1.5 rounded-sm px-1 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          class="flex items-center gap-1.5 rounded-sm px-1 hover:text-foreground"
           data-status-problems
           @click="windows.open('problems')"
         >

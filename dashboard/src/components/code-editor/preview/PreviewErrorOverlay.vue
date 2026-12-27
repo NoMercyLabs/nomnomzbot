@@ -50,7 +50,7 @@ function reveal(): void {
     <div class="flex items-start gap-1">
       <button
         type="button"
-        class="flex min-w-0 flex-1 flex-col items-start gap-1 rounded-[calc(var(--radius-md)-12px)] p-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        class="flex min-w-0 flex-1 flex-col items-start gap-1 rounded-[calc(var(--radius-md)-12px)] p-2 text-left text-sm -outline-offset-2! hover:bg-muted"
         data-preview-error-main
         @click="reveal"
       >

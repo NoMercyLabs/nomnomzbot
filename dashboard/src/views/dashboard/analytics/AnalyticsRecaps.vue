@@ -23,7 +23,16 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -273,20 +282,26 @@ async function save(): Promise<void> {
             {{ t(`${page}.${resolution.assumed ? 'sizeAssumed' : 'size'}`, { width: resolution.width, height: resolution.height }) }}
           </DialogDescription>
         </DialogHeader>
-        <RecapPreview v-if="opened && recapWidget && channelId"
-                      ref="preview"
-                      :key="recapWidget.id"
-                      :channel-id="channelId"
-                      :widget="recapWidget"
-                      :recap="opened"
-                      :size="resolution"
-        />
-        <template v-else-if="opened">
-          <p class="text-sm text-muted-foreground">{{ t(`${page}.details.noOverlay`) }}</p>
-          <RecapDetails :recap="opened" />
-        </template>
+        <DialogBody>
+          <RecapPreview v-if="opened && recapWidget && channelId"
+                        ref="preview"
+                        :key="recapWidget.id"
+                        :channel-id="channelId"
+                        :widget="recapWidget"
+                        :recap="opened"
+                        :size="resolution"
+          />
+          <template v-else-if="opened">
+            <p class="text-sm text-muted-foreground">{{ t(`${page}.details.noOverlay`) }}</p>
+            <RecapDetails :recap="opened" />
+          </template>
+        </DialogBody>
+        <!-- Below the scroll part, so a failed save is always in view. -->
         <InlineNotice v-if="failed" tone="error" compact>{{ t(`${page}.failed`) }}</InlineNotice>
         <DialogFooter>
+          <DialogClose as-child>
+            <Button variant="outline">{{ t(`${page}.close`) }}</Button>
+          </DialogClose>
           <Button v-if="recapWidget"
                   :disabled="saving || !preview?.ready"
                   data-recap-save
@@ -295,9 +310,6 @@ async function save(): Promise<void> {
             <Spinner v-if="saving" data-icon />
             {{ t(`${page}.save`) }}
           </Button>
-          <DialogClose v-else as-child>
-            <Button variant="outline">{{ t(`${page}.close`) }}</Button>
-          </DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

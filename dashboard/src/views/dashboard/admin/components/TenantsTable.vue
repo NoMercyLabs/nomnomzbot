@@ -137,7 +137,7 @@ function startActAs({ channel }: AdminTenant): void {
             <RouterLink
               v-if="row.channel"
               :to="{ name: 'dashboard-admin-channels-console', params: { channelId: row.channel.broadcasterId } }"
-              class="flex min-h-11 min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              class="flex min-h-11 min-w-0 items-center gap-3 rounded-md text-left"
               @click.stop
             >
               <TenantIdentity :display-name="row.displayName" :login="row.login" />
@@ -146,7 +146,7 @@ function startActAs({ channel }: AdminTenant): void {
               v-else
               type="button"
               :aria-pressed="row.userId === selectedId"
-              class="flex min-h-11 min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              class="flex min-h-11 min-w-0 items-center gap-3 rounded-md text-left"
               @click.stop="$emit('open', row)"
             >
               <TenantIdentity :display-name="row.displayName" :login="row.login" />

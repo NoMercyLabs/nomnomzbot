@@ -101,7 +101,7 @@ const hiddenClass = 'opacity-60';
   <Collapsible v-else-if="row.layer.kind === 'group'" default-open class="flex flex-col gap-0.5" data-ve-group>
     <div class="flex items-center gap-1">
       <CollapsibleTrigger
-        class="group flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        class="group flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground -outline-offset-2! hover:bg-muted hover:text-foreground"
         :aria-label="$t('dashboard.visualEditor.layers.openGroup', { name: row.layer.name })"
         data-ve-group-toggle
       >

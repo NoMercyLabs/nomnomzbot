@@ -75,7 +75,7 @@ const results = computed<FileHits[]>(() => {
           v-for="hit in file.hits"
           :key="`${hit.line}:${hit.column}`"
           type="button"
-          class="flex w-full items-baseline gap-2 rounded-md p-1 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          class="flex w-full items-baseline gap-2 rounded-md p-1 text-left text-sm -outline-offset-2! hover:bg-muted"
           data-search-hit
           @click="emit('reveal', file.path, hit.line, hit.column)"
         >

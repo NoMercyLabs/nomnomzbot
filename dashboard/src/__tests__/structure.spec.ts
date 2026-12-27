@@ -143,6 +143,41 @@ describe('folder layout', () => {
     expect(untranslated).toEqual([]);
   });
 
+  // The recap dialog had no Close button when the channel had a recap overlay: its Close was a v-else. So the way
+  // out must always be there, never behind a v-if or v-else.
+  it('gives every dialog a Close or Cancel that is always there', () => {
+    const dialogBlock = /<((?:Alert)?DialogContent)\b[\s\S]*?<\/\1>/g;
+    const wayOut = /<(?:DialogClose|AlertDialogCancel|AdminPayloadDialogHeader)\b(?:[^>"]|"[^"]*")*>/g;
+    // This part brings its own Close, and its v-if only narrows types: the dialog opens only with an overlay.
+    const ownClose = /<RecapDownloadAll\b/;
+    const button = /<Button\b(?:[^>"]|"[^"]*")*>/g;
+    const closes =
+      /@click="(?:open = false|setOpen\(false\)|created = null|emit\('(?:close|done)'\)|store\.dismiss\(\)|guard\.choose\('stay'\))"/;
+    const conditional = /\sv-(?:if|else|else-if)\b/;
+
+    const blocks = allPaths(src)
+      .filter((path) => path.endsWith('.vue'))
+      .map((path) => ({
+        file: relative(src, path).replace(/\\/g, '/'),
+        dialogs: readFileSync(path, 'utf8').match(dialogBlock) ?? [],
+      }))
+      .filter(({ file }) => !file.startsWith('components/ui/'));
+    const trapped = blocks
+      .filter(({ dialogs }) => dialogs.some((dialog) => {
+        const exits = [
+          ...(dialog.match(wayOut) ?? []),
+          ...(dialog.match(button) ?? []).filter((tag) => closes.test(tag)),
+        ];
+
+        return !ownClose.test(dialog) && !exits.some((tag) => !conditional.test(tag));
+      }))
+      .map(({ file }) => file);
+
+    // Without a dialog found the check proves nothing.
+    expect(blocks.flatMap(({ dialogs }) => dialogs).length).toBeGreaterThan(20);
+    expect(trapped).toEqual([]);
+  });
+
   // styles/frame.css gives harm one look: variant="destructive". A red class on another variant
   // makes a second harm style (a red underlined link) that the frame rules never approved.
   // Exception (734a9eb33, 2026-10-21): the Integrations row Disconnect is a deliberate quiet ghost button

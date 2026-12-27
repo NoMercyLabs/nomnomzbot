@@ -215,7 +215,7 @@ function addTo(lane: StepLane, index: number): void {
     <div class="flex items-start gap-1">
       <button
         type="button"
-        class="flex min-w-0 flex-1 items-start gap-3 rounded-lg border p-3 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        class="flex min-w-0 flex-1 items-start gap-3 rounded-lg border p-3 text-left -outline-offset-2! transition-colors"
         :class="[
           selected
             ? 'border-ring bg-sidebar-accent text-sidebar-accent-foreground'

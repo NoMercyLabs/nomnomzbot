@@ -177,7 +177,7 @@ async function submit(): Promise<void> {
             type="button"
             data-act-as-channel-option
             :aria-pressed="row.channel.broadcasterId === channelId"
-            class="flex min-h-9 w-full items-center rounded-md px-2 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent aria-pressed:font-medium"
+            class="flex min-h-9 w-full items-center rounded-md px-2 text-left text-sm -outline-offset-2! hover:bg-accent aria-pressed:bg-accent aria-pressed:font-medium"
             @click="pickChannel(row)"
           >
             {{ row.channel.name }}
