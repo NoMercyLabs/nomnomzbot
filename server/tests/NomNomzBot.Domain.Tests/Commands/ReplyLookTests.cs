@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.Json;
+using FluentAssertions;
 using NomNomzBot.Domain.Commands.ValueObjects;
 
 namespace NomNomzBot.Domain.Tests.Commands;

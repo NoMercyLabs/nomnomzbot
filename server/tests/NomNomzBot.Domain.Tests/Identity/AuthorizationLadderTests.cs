@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using FluentAssertions;
 using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Domain.Tests.Identity;

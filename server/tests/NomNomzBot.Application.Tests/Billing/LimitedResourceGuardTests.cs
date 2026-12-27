@@ -10,8 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using System.Reflection;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Contracts.Billing;
+using NomNomzBot.Domain.Billing;
 
 namespace NomNomzBot.Application.Tests.Billing;
 

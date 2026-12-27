@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Reflection;
+using Microsoft.Playwright.Xunit;
 
 namespace NomNomzBot.E2E.Tests.Harness;
 
