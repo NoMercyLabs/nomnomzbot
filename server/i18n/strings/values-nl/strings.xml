@@ -6408,7 +6408,7 @@
     <string name="spam_setting_minimum_skeleton_length_label">Kortste bericht dat gematcht kan worden</string>
     <string name="spam_setting_minimum_skeleton_length_explanation">Berichten korter dan dit worden nooit vergeleken met bekende spam.</string>
     <string name="spam_setting_minimum_skeleton_length_cost">Lager riskeert dat korte woorden zoals gg en lol tegen de gedeelde lijst matchen, wat ze overal tegelijk zou verwijderen. Hoger laat korte spam door.</string>
-    <string name="spam_setting_non_latin_script_gate_label">Andere alfabetten beperken tot gevestigde kijkers</string>
+    <string name="spam_setting_non_latin_script_gate_label">Andere alfabetten beperken tot vaste kijkers</string>
     <string name="spam_setting_non_latin_script_gate_explanation">Beperkt Japanse, Koreaanse, Cyrillische, Arabische en andere niet-Latijnse berichten tot kijkers die er al even zijn.</string>
     <string name="spam_setting_non_latin_script_gate_cost">Standaard uit, en dat zou het voor bijna iedereen moeten blijven: echte kijkers schrijven elke dag in deze alfabetten. Het bestaat voor een kanaal onder een actieve aanval die ze gebruikt, en het legt eerlijke internationale kijkers het zwijgen op zolang het aanstaat.</string>
     <string name="spam_setting_account_age_gate_days_label">Jongste accountleeftijd die vrij mag chatten</string>
@@ -6493,6 +6493,7 @@
     <string name="spam_setting_lockdown_max_minutes_inactive">Nog niets scherpt de ruimte aan tijdens een raid, dus er is geen lockdown om te begrenzen.</string>
     <string name="spam_setting_network_subscribe_inactive">De dienst voor de gedeelde spamlijst bestaat nog niet, dus er is niets om op te halen.</string>
     <string name="spam_setting_network_contribute_inactive">De dienst voor de gedeelde spamlijst bestaat nog niet, dus er wordt niets verstuurd.</string>
+    <string name="spam_setting_required_corroborations_inactive">De dienst voor de gedeelde spamlijst bestaat nog niet, dus er zijn geen meldingen om te tellen.</string>
     <!-- Spambeveiliging: het oordeellogboek en de beoordelingslijst. -->
     <string name="spam_detections_title">Spamdetecties</string>
     <string name="spam_detections_empty">Nog niets gedetecteerd. Elk oordeel dat de bot velt verschijnt hier, met de reden erbij.</string>

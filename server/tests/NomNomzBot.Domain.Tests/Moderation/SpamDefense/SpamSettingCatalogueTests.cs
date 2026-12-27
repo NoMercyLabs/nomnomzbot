@@ -114,6 +114,7 @@ public class SpamSettingCatalogueTests
         {
             [nameof(SpamDefenseSettings.NetworkSubscribe)] = "S-SPAM-NETWORK",
             [nameof(SpamDefenseSettings.NetworkContribute)] = "S-SPAM-NETWORK",
+            [nameof(SpamDefenseSettings.RequiredCorroborations)] = "S-SPAM-NETWORK",
         };
 
         Dictionary<string, string> marked = SpamSettingCatalogue

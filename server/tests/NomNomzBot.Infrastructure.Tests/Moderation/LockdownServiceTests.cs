@@ -456,6 +456,46 @@ public partial class LockdownServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_moderator_adds_time_up_to_the_ceiling_even_when_auto_extend_is_off()
+    {
+        _policy = new SpamDefenseSettings
+        {
+            LockdownAutoExtend = false,
+            LockdownMinutes = 15,
+            LockdownMaxMinutes = 40,
+        };
+        await EngageAsync("twitch", LockdownControl.SlowMode);
+        _time.Advance(TimeSpan.FromMinutes(1));
+
+        Result<LockdownWindowStatus> first = await RunAsync(s => s.AddTimeAsync(Channel, "twitch"));
+        Result<LockdownWindowStatus> second = await RunAsync(s =>
+            s.AddTimeAsync(Channel, "twitch")
+        );
+        Result<LockdownWindowStatus> third = await RunAsync(s => s.AddTimeAsync(Channel, "twitch"));
+
+        first.Value.ExpiresAt.Should().Be(T0.AddMinutes(30));
+        second.Value.ExpiresAt.Should().Be(T0.AddMinutes(40));
+        third.ErrorCode.Should().Be("LOCKDOWN_AT_MAXIMUM");
+        Windows().Single().ExpiresAt.Should().Be(T0.UtcDateTime.AddMinutes(40));
+        _bus.EventsOf<LockdownExtendedEvent>()
+            .Select(extended => extended.ExpiresAt)
+            .Should()
+            .Equal(T0.AddMinutes(30), T0.AddMinutes(40));
+    }
+
+    [Fact]
+    public async Task Adding_time_after_the_lockdown_ran_out_does_not_tighten_the_room_again()
+    {
+        await EngageAsync("twitch", LockdownControl.SlowMode);
+        _time.Advance(TimeSpan.FromMinutes(16));
+
+        Result<LockdownWindowStatus> late = await RunAsync(s => s.AddTimeAsync(Channel, "twitch"));
+
+        late.ErrorCode.Should().Be("NOT_FOUND");
+        Windows().Single().ExpiresAt.Should().Be(T0.UtcDateTime.AddMinutes(15));
+    }
+
+    [Fact]
     public async Task The_first_window_is_capped_by_the_ceiling_when_the_duration_exceeds_it()
     {
         _policy = new SpamDefenseSettings { LockdownMinutes = 45, LockdownMaxMinutes = 30 };

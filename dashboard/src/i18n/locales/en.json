@@ -86,6 +86,7 @@
     "lastPlatform": "This is your only platform. Connect another platform before you disconnect this one.",
     "featureDisabled": "This feature is switched off for this channel.",
     "feedDataTooLarge": "The data is too large. A feed takes in at most 64 KB at a time.",
+    "lockdownAtMaximum": "This lockdown already lasts as long as your spam settings allow.",
     "obsUnavailable": "OBS did not answer. Check the connection.",
     "discordNoPublicKey": "A button cannot work yet. The person who runs this bot must add the Discord public key.",
     "notFound": "That could not be found.",

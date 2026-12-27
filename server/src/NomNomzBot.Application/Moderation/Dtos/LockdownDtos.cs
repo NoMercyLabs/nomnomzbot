@@ -55,3 +55,7 @@ public sealed record EngageLockdownRequest(
 /// <summary>An operator ending the active window on one platform now.</summary>
 /// <param name="Platform">Platform whose window to end.</param>
 public sealed record EndLockdownRequest(string Platform);
+
+/// <summary>An operator adding time to the active window on one platform.</summary>
+/// <param name="Platform">Platform whose window to extend.</param>
+public sealed record ExtendLockdownRequest(string Platform);

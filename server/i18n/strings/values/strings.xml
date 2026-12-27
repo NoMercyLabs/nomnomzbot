@@ -6435,7 +6435,7 @@
     <string name="spam_setting_minimum_skeleton_length_label">Shortest message that can be matched</string>
     <string name="spam_setting_minimum_skeleton_length_explanation">Messages shorter than this are never compared against known spam.</string>
     <string name="spam_setting_minimum_skeleton_length_cost">Lower risks matching short words like gg and lol against the shared list, which would delete them everywhere at once. Higher lets short spam through.</string>
-    <string name="spam_setting_non_latin_script_gate_label">Restrict other alphabets to established viewers</string>
+    <string name="spam_setting_non_latin_script_gate_label">Restrict other alphabets to regular viewers</string>
     <string name="spam_setting_non_latin_script_gate_explanation">Limits Japanese, Korean, Cyrillic, Arabic and other non-Latin messages to viewers who have been around.</string>
     <string name="spam_setting_non_latin_script_gate_cost">Off by default, and it should stay off for almost everyone: real viewers write in these alphabets every day. It exists for a channel under an active attack that uses them, and it silences honest international viewers while it is on.</string>
     <string name="spam_setting_account_age_gate_days_label">Newest account age that can chat freely</string>
@@ -6520,6 +6520,7 @@
     <string name="spam_setting_lockdown_max_minutes_inactive">Nothing tightens the room during a raid yet, so there is no lockdown for this to limit.</string>
     <string name="spam_setting_network_subscribe_inactive">The shared spam list service does not exist yet, so there is nothing to pull from.</string>
     <string name="spam_setting_network_contribute_inactive">The shared spam list service does not exist yet, so nothing is sent anywhere.</string>
+    <string name="spam_setting_required_corroborations_inactive">The shared spam list service does not exist yet, so there are no reports to count.</string>
     <!-- Spam defence: the verdict log and the review queue. -->
     <string name="spam_detections_title">Spam detections</string>
     <string name="spam_detections_empty">Nothing detected yet. Every verdict the bot reaches will appear here with the reason it reached it.</string>

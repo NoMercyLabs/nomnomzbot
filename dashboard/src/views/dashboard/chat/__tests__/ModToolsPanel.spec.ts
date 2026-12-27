@@ -399,7 +399,7 @@ describe('Mod tools', () => {
     wrapper.unmount();
   });
 
-  it('starts a lockdown, shows its end time, and ends it again', async () => {
+  it('starts a lockdown, shows its end time, adds time, and ends it again', async () => {
     const { wrapper } = setup();
 
     await flushPromises();
@@ -427,6 +427,14 @@ describe('Mod tools', () => {
 
     expect(again.find('[data-lockdown]').text()).toContain('Lockdown is on until');
     expect(again.find('[data-lockdown-start]').exists()).toBe(false);
+
+    await again.find('[data-lockdown-extend]').trigger('click');
+    await flushPromises();
+
+    expect(http.POST).toHaveBeenLastCalledWith(
+      '/api/v{version}/channels/{channelId}/spam-defense/lockdown/extend',
+      expect.objectContaining({ body: { platform: 'twitch' } }),
+    );
 
     await again.find('[data-lockdown-end]').trigger('click');
     await flushPromises();

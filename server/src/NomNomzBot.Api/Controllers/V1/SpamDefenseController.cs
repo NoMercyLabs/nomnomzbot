@@ -349,4 +349,21 @@ public class SpamDefenseController : BaseController
 
         return ResultResponse(await _lockdown.EndAsync(tenantId, request.Platform, ct));
     }
+
+    /// <summary>Adds the channel's lockdown length to the platform's active window, up to the longest it may last.</summary>
+    [HttpPost("{channelId}/spam-defense/lockdown/extend")]
+    [Authorize]
+    [RequireAction("spam:lockdown:manage")]
+    [ProducesResponseType<StatusResponseDto<LockdownWindowStatus>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ExtendLockdown(
+        string channelId,
+        [FromBody] ExtendLockdownRequest request,
+        CancellationToken ct
+    )
+    {
+        if (!Guid.TryParse(channelId, out Guid tenantId))
+            return BadRequestResponse("Invalid channel id.");
+
+        return ResultResponse(await _lockdown.AddTimeAsync(tenantId, request.Platform, ct));
+    }
 }

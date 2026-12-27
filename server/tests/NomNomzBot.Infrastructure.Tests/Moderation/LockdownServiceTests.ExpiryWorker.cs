@@ -82,6 +82,12 @@ public partial class LockdownServiceTests
             CancellationToken ct = default
         ) => inner.EndAsync(broadcasterId, platform, ct);
 
+        public Task<Result<LockdownWindowStatus>> AddTimeAsync(
+            Guid broadcasterId,
+            string platform,
+            CancellationToken ct = default
+        ) => inner.AddTimeAsync(broadcasterId, platform, ct);
+
         public Task<IReadOnlyList<LockdownWindowStatus>> GetActiveAsync(
             Guid broadcasterId,
             CancellationToken ct = default

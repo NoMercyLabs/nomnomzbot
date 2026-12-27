@@ -283,28 +283,60 @@ public sealed class LockdownService : ILockdownService
         string key = platform.Trim().ToLowerInvariant();
         DateTime now = _time.GetUtcNow().UtcDateTime;
 
-        LockdownWindowRecord? window = await _db
-            .LockdownWindows.IgnoreQueryFilters()
-            .Where(w =>
-                w.BroadcasterId == broadcasterId
-                && w.Platform == key
-                && w.RestoredAt == null
-                && w.EndedAt == null
-                && w.ExpiresAt > now
-                && w.DeletedAt == null
-            )
-            .FirstOrDefaultAsync(ct);
+        LockdownWindowRecord? window = await FindActiveAsync(broadcasterId, key, now, ct);
         if (window is null)
-            return Result.Failure<LockdownWindowStatus>(
-                "No lockdown window is active here.",
-                "NOT_FOUND"
-            );
+            return NoActiveWindow();
 
         window.EndedAt = now;
         window.ExpiresAt = now;
         await RestoreWindowAsync(window, _adapters.FirstOrDefault(a => a.Platform == key), now, ct);
         return Result.Success(ToStatus(window));
     }
+
+    public async Task<Result<LockdownWindowStatus>> AddTimeAsync(
+        Guid broadcasterId,
+        string platform,
+        CancellationToken ct = default
+    )
+    {
+        string key = platform.Trim().ToLowerInvariant();
+        DateTime now = _time.GetUtcNow().UtcDateTime;
+
+        LockdownWindowRecord? window = await FindActiveAsync(broadcasterId, key, now, ct);
+        if (window is null)
+            return NoActiveWindow();
+
+        SpamDefenseSettings policy = await _spam.GetSettingsAsync(broadcasterId, ct);
+        DateTime proposed = window.ExpiresAt.AddMinutes(policy.LockdownMinutes);
+        if (!await MoveEndAsync(window, proposed, policy, ct))
+            return Result.Failure<LockdownWindowStatus>(
+                "This lockdown already lasts as long as the spam settings allow.",
+                "LOCKDOWN_AT_MAXIMUM"
+            );
+
+        return Result.Success(ToStatus(window));
+    }
+
+    private Task<LockdownWindowRecord?> FindActiveAsync(
+        Guid broadcasterId,
+        string platform,
+        DateTime now,
+        CancellationToken ct
+    ) =>
+        _db
+            .LockdownWindows.IgnoreQueryFilters()
+            .Where(w =>
+                w.BroadcasterId == broadcasterId
+                && w.Platform == platform
+                && w.RestoredAt == null
+                && w.EndedAt == null
+                && w.ExpiresAt > now
+                && w.DeletedAt == null
+            )
+            .FirstOrDefaultAsync(ct);
+
+    private static Result<LockdownWindowStatus> NoActiveWindow() =>
+        Result.Failure<LockdownWindowStatus>("No lockdown window is active here.", "NOT_FOUND");
 
     public async Task<int> RestoreDueAsync(CancellationToken ct = default)
     {
@@ -342,30 +374,39 @@ public sealed class LockdownService : ILockdownService
     )
     {
         if (policy.LockdownAutoExtend)
-        {
-            DateTime ceiling = window.StartedAt.AddMinutes(policy.LockdownMaxMinutes);
-            DateTime proposed = now.AddMinutes(policy.LockdownMinutes);
-            DateTime next = proposed < ceiling ? proposed : ceiling;
-            if (next > window.ExpiresAt)
-            {
-                window.ExpiresAt = next;
-                await _db.SaveChangesAsync(ct);
-                await ForgetSpansAsync(window.BroadcasterId, ct);
-                await _events.PublishAsync(
-                    new LockdownExtendedEvent
-                    {
-                        BroadcasterId = window.BroadcasterId,
-                        OccurredAt = _time.GetUtcNow(),
-                        WindowId = window.Id,
-                        Platform = window.Platform,
-                        ExpiresAt = AsUtc(window.ExpiresAt),
-                    },
-                    ct
-                );
-            }
-        }
+            await MoveEndAsync(window, now.AddMinutes(policy.LockdownMinutes), policy, ct);
 
         return ToStatus(window);
+    }
+
+    // Moves the end of a running window, never past the ceiling and never closer. False when nothing moved.
+    private async Task<bool> MoveEndAsync(
+        LockdownWindowRecord window,
+        DateTime proposed,
+        SpamDefenseSettings policy,
+        CancellationToken ct
+    )
+    {
+        DateTime ceiling = window.StartedAt.AddMinutes(policy.LockdownMaxMinutes);
+        DateTime next = proposed < ceiling ? proposed : ceiling;
+        if (next <= window.ExpiresAt)
+            return false;
+
+        window.ExpiresAt = next;
+        await _db.SaveChangesAsync(ct);
+        await ForgetSpansAsync(window.BroadcasterId, ct);
+        await _events.PublishAsync(
+            new LockdownExtendedEvent
+            {
+                BroadcasterId = window.BroadcasterId,
+                OccurredAt = _time.GetUtcNow(),
+                WindowId = window.Id,
+                Platform = window.Platform,
+                ExpiresAt = AsUtc(window.ExpiresAt),
+            },
+            ct
+        );
+        return true;
     }
 
     private async Task<LockdownWindowStatus> OpenWindowAsync(
