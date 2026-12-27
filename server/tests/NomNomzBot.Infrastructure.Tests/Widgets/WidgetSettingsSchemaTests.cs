@@ -48,6 +48,11 @@ public sealed class WidgetSettingsSchemaTests
         "select",
         "multiselect",
         "json",
+        "time",
+        "date",
+        "datetime",
+        "timezone",
+        "duration",
     ];
 
     [Theory]
