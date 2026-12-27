@@ -15,6 +15,13 @@ export type PersonRef = {
   id: string;
 };
 
+// A person as a picker shows them: the name, the sign-in name under it and the picture.
+export type PersonChoice = PersonRef & {
+  label: string;
+  subLabel: string;
+  imageUrl?: string | null;
+};
+
 // The bot leaves the platform out where it means Twitch.
 export function personOn(platform: string | null | undefined, id: string) {
   return { platform: platform ?? 'twitch', id } as const satisfies PersonRef;

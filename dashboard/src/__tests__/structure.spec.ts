@@ -1435,9 +1435,7 @@ const rawSearchInputAllowlist = [
   // Pickers inside a popover or dialog: a search that narrows a choice, not a list page head.
   'views/dashboard/admin/components/ActAsDialog.vue',
   'views/dashboard/admin/components/AuditFilterPicker.vue',
-  'views/dashboard/admin/components/SupportPersonPicker.vue',
   'views/dashboard/obs/components/ObsHotkeysPanel.vue',
-  'views/dashboard/settings/permissions/components/PersonPicker.vue',
   'views/dashboard/stream/CategoryPicker.vue',
 ] as const satisfies readonly string[];
 

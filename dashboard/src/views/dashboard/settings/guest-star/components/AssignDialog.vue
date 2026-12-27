@@ -9,25 +9,27 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Put a ready guest (by Twitch user id) into a slot of the running session.
+// Put a ready guest, picked by name, into a free slot of the running session.
 import { computed, ref, watch } from 'vue';
 
-import { useAssignGuestStarSlot } from '@/api/guestStar';
+import type { ViewerOption } from '@/api/community';
+import { useAssignGuestStarSlot, type GuestStarGuest } from '@/api/guestStar';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import ViewerPicker from '@/components/layout/ViewerPicker.vue';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 import { useGuestStarFailure } from '../guestStarFailure';
+import SlotSelect from './SlotSelect.vue';
 
-const props = defineProps<{ sessionId: string }>();
+const props = defineProps<{ sessionId: string; guests: readonly GuestStarGuest[] }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const { reasonText } = useGuestStarFailure();
 const { channelId } = useCurrentChannel();
 
 const assign = useAssignGuestStarSlot(channelId);
-const userId = ref('');
+const guest = ref<ViewerOption | null>(null);
 const slotId = ref('');
 const error = computed(() =>
   assign.error.value === null
@@ -37,17 +39,19 @@ const error = computed(() =>
 watch(open, (isOpen) => {
   if (!isOpen) return;
 
-  userId.value = '';
+  guest.value = null;
   slotId.value = '';
   assign.reset();
 });
 
 function submit(): void {
+  if (guest.value === null) return;
+
   assign.mutate(
     {
       sessionId: props.sessionId,
-      guestTwitchUserId: userId.value.trim(),
-      slotId: slotId.value.trim(),
+      guestTwitchUserId: guest.value.id,
+      slotId: slotId.value,
     },
     { onSuccess: () => {
       open.value = false;
@@ -63,29 +67,26 @@ function submit(): void {
     :description="$t('dashboard.settings.guestStar.slots.assignDescription')"
     :action="$t('dashboard.settings.guestStar.slots.assignAction')"
     :pending="assign.isPending.value"
-    :disabled="userId.trim() === '' || slotId.trim() === ''"
+    :disabled="guest === null || slotId === ''"
     :error="error"
     @submit="submit"
   >
     <Field>
-      <FieldLabel for="guest-star-assign-user">{{ $t("dashboard.settings.guestStar.slots.userId") }}</FieldLabel>
-      <Input
-        id="guest-star-assign-user"
-        v-model="userId"
-        data-field="guestTwitchUserId"
-        inputmode="numeric"
-        autocomplete="off"
+      <FieldLabel for="guest-star-assign-person">{{ $t("dashboard.settings.guestStar.slots.person") }}</FieldLabel>
+      <ViewerPicker
+        input-id="guest-star-assign-person"
+        platform="twitch"
+        :picked="guest"
+        @pick="guest = $event"
       />
     </Field>
     <Field>
       <FieldLabel for="guest-star-assign-slot">{{ $t("dashboard.settings.guestStar.slots.slotId") }}</FieldLabel>
-      <Input
+      <SlotSelect
         id="guest-star-assign-slot"
         v-model="slotId"
         data-field="slotId"
-        inputmode="numeric"
-        autocomplete="off"
-        :placeholder="$t('dashboard.settings.guestStar.slots.slotPlaceholder')"
+        :guests="guests"
       />
     </Field>
   </FormDialog>

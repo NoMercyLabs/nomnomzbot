@@ -158,7 +158,7 @@ const sanctionable = computed<boolean>(
 
 // The mutations need the channel id when they are made; the view is mounted inside a signed-in channel.
 const vipChange = useVipChange(channelId);
-const ban = useBanMember(channelId.value ?? '');
+const ban = useBanMember(channelId);
 const timeouts = useTimeout(channelId);
 const unban = useUnban(channelId);
 const shoutout = useShoutout(channelId);

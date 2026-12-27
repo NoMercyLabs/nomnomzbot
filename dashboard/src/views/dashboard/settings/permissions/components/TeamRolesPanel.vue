@@ -32,6 +32,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import PlatformMark from '@/components/layout/PlatformMark.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
+import ViewerPicker from '@/components/layout/ViewerPicker.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
@@ -39,7 +40,6 @@ import { useProviderName } from '@/composables/useProviderName';
 import { errorText } from '@/lib/errors';
 
 import OptionSelect, { type Option } from './OptionSelect.vue';
-import PersonPicker from './PersonPicker.vue';
 
 defineProps<{ canManage: boolean }>();
 
@@ -195,7 +195,12 @@ async function add(): Promise<void> {
       v-if="canManage"
       class="flex flex-wrap items-center gap-2 px-2 pt-3 max-md:flex-col max-md:items-stretch max-md:*:w-full"
     >
-      <PersonPicker :picked="picked" :label="$t('dashboard.settings.permissions.team.person')" @pick="picked = $event" />
+      <ViewerPicker
+        in-row
+        :picked="picked"
+        :label="$t('dashboard.settings.permissions.team.person')"
+        @pick="picked = $event"
+      />
       <OptionSelect
         v-model="newRole"
         data-new-role

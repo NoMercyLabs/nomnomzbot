@@ -201,8 +201,13 @@ function confirmRemove(): void {
     </RowGroup>
   </PanelCard>
   <template v-if="sessionId !== null">
-    <AssignDialog v-model:open="assigning" :session-id="sessionId" />
-    <MoveDialog :session-id="sessionId" :guest="moving" @close="moving = null" />
+    <AssignDialog v-model:open="assigning" :session-id="sessionId" :guests="guests" />
+    <MoveDialog
+      :session-id="sessionId"
+      :guest="moving"
+      :guests="guests"
+      @close="moving = null"
+    />
   </template>
   <ConfirmDialog
     :open="removing !== null"

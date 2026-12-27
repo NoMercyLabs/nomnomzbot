@@ -12,13 +12,6 @@
           "Editor": "Editor",
           "Broadcaster": "Streamer"
         },
-        "person": {
-          "placeholder": "Zoek een persoon",
-          "clear": "Kies iemand anders",
-          "searching": "Zoeken...",
-          "failed": "Het zoeken is niet gelukt.",
-          "none": "Niemand gevonden met deze naam."
-        },
         "team": {
           "askTitle": "{name} uit het team halen?",
           "askEffect": "{name} verliest de rol {role} op dit kanaal. Je kunt deze persoon later weer toevoegen.",

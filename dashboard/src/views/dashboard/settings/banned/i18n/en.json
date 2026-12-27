@@ -13,7 +13,15 @@
         "by": "Banned by {name} {when}",
         "byBot": "Banned through the bot {when}",
         "unban": "Unban",
-        "error": "{name} could not be unbanned."
+        "error": "{name} could not be unbanned.",
+        "ban": {
+          "title": "Ban a person",
+          "description": "Type a part of the name and pick the person. If no name works, type the account ID.",
+          "person": "Person",
+          "reason": "Reason (optional)",
+          "action": "Ban",
+          "done": "{name} is banned."
+        }
       }
     }
   }

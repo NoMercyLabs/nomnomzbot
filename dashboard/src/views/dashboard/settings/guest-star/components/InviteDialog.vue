@@ -9,13 +9,14 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Invite a person to the running session by their Twitch user id.
+// Invite a person to the running session, picked by name. Guest Star is on Twitch, so only Twitch people show.
 import { computed, ref, watch } from 'vue';
 
+import type { ViewerOption } from '@/api/community';
 import { useInviteGuestStarGuest } from '@/api/guestStar';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import ViewerPicker from '@/components/layout/ViewerPicker.vue';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 import { useGuestStarFailure } from '../guestStarFailure';
@@ -27,7 +28,7 @@ const { reasonText } = useGuestStarFailure();
 const { channelId } = useCurrentChannel();
 
 const invite = useInviteGuestStarGuest(channelId);
-const userId = ref('');
+const guest = ref<ViewerOption | null>(null);
 const error = computed(() =>
   invite.error.value === null
     ? undefined
@@ -36,13 +37,15 @@ const error = computed(() =>
 watch(open, (isOpen) => {
   if (!isOpen) return;
 
-  userId.value = '';
+  guest.value = null;
   invite.reset();
 });
 
 function submit(): void {
+  if (guest.value === null) return;
+
   invite.mutate(
-    { sessionId: props.sessionId, guestTwitchUserId: userId.value.trim() },
+    { sessionId: props.sessionId, guestTwitchUserId: guest.value.id },
     { onSuccess: () => {
       open.value = false;
     } },
@@ -57,19 +60,17 @@ function submit(): void {
     :description="$t('dashboard.settings.guestStar.invites.dialogDescription')"
     :action="$t('dashboard.settings.guestStar.invites.send')"
     :pending="invite.isPending.value"
-    :disabled="userId.trim() === ''"
+    :disabled="guest === null"
     :error="error"
     @submit="submit"
   >
     <Field>
-      <FieldLabel for="guest-star-invite-user">{{ $t("dashboard.settings.guestStar.invites.userId") }}</FieldLabel>
-      <Input
-        id="guest-star-invite-user"
-        v-model="userId"
-        data-field="guestTwitchUserId"
-        inputmode="numeric"
-        autocomplete="off"
-        :placeholder="$t('dashboard.settings.guestStar.invites.userIdPlaceholder')"
+      <FieldLabel for="guest-star-invite-person">{{ $t("dashboard.settings.guestStar.invites.person") }}</FieldLabel>
+      <ViewerPicker
+        input-id="guest-star-invite-person"
+        platform="twitch"
+        :picked="guest"
+        @pick="guest = $event"
       />
     </Field>
   </FormDialog>

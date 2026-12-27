@@ -13,7 +13,15 @@
         "by": "Verbannen door {name} {when}",
         "byBot": "Verbannen via de bot {when}",
         "unban": "Unban",
-        "error": "{name} kon niet worden geunbanned."
+        "error": "{name} kon niet worden geunbanned.",
+        "ban": {
+          "title": "Iemand verbannen",
+          "description": "Typ een deel van de naam en kies de persoon. Werkt geen naam, typ dan het account-ID.",
+          "person": "Persoon",
+          "reason": "Reden (niet verplicht)",
+          "action": "Verbannen",
+          "done": "{name} is verbannen."
+        }
       }
     }
   }

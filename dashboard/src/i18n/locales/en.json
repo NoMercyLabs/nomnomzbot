@@ -379,6 +379,16 @@
         }
       }
     },
+    "personPicker": {
+      "placeholder": "Search a person",
+      "clear": "Pick someone else",
+      "searching": "Searching...",
+      "failed": "The search did not work.",
+      "none": "Nobody found with this name.",
+      "lookUp": "Look for {login} on Twitch",
+      "notOnTwitch": "Twitch has no account named {login}.",
+      "typedId": "{platform} ID"
+    },
     "targetPicker": {
       "label": "Runs",
       "placeholder": "Choose a command or pipeline",

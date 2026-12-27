@@ -32,6 +32,7 @@ import { compareText } from '@/lib/order';
 import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
+import ViewerPicker from '@/components/layout/ViewerPicker.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -43,7 +44,6 @@ import { fromLocalInput } from '@/lib/time';
 import { areaOf, useActionAbout, useActionName, useAreaLabel } from '../actionArea';
 import { capabilityGrants } from '../personGrant';
 import OptionSelect, { type Option } from './OptionSelect.vue';
-import PersonPicker from './PersonPicker.vue';
 
 defineProps<{ canManage: boolean }>();
 
@@ -277,7 +277,8 @@ async function add(): Promise<void> {
       v-if="canManage"
       class="flex flex-wrap items-center gap-2 pt-3 max-md:flex-col max-md:items-stretch max-md:*:w-full"
     >
-      <PersonPicker
+      <ViewerPicker
+        in-row
         :picked="picked"
         :label="$t('dashboard.settings.permissions.grants.person')"
         @pick="picked = $event"
