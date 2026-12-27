@@ -44,7 +44,7 @@ public sealed class ModeratorAnniversaryFlowSeeder(IApplicationDbContext db) : I
         new("modiversary-ancient", "orange", null),
     ];
 
-    private static readonly string[] NeededLists =
+    private static readonly List<string> NeededLists =
     [
         .. Tiers.Select(tier => tier.List),
         QueuedLines,
@@ -72,7 +72,7 @@ public sealed class ModeratorAnniversaryFlowSeeder(IApplicationDbContext db) : I
                 && (response.Message == null || response.Message == "")
                 && db.PickLists.Count(list =>
                     list.BroadcasterId == response.BroadcasterId && NeededLists.Contains(list.Name)
-                ) == NeededLists.Length
+                ) == NeededLists.Count
                 && !db
                     .Pipelines.IgnoreQueryFilters()
                     .Any(pipeline =>
