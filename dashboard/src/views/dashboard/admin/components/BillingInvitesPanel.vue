@@ -47,6 +47,7 @@ import { numberOrNull } from '@/lib/number';
 import { fromLocalInput } from '@/lib/time';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { useSaveFailure } from '@/composables/useSaveFailure';
 import { useTime } from '@/composables/useTime';
 
 import TierLengthFields from './TierLengthFields.vue';
@@ -55,6 +56,7 @@ import { useTierLength } from './tierLength';
 const { t } = useI18n();
 const { can } = usePlatformCan();
 const time = useTime();
+const { failure, clear, attempt } = useSaveFailure();
 
 const invites = useBillingInvites();
 const {
@@ -162,6 +164,7 @@ function openForm(): void {
   maxRedemptions.value = '1';
   expires.value = '';
   foundersBadge.value = false;
+  clear();
   formOpen.value = true;
 }
 
@@ -170,21 +173,25 @@ async function submit(): Promise<void> {
 
   createdSummary.value = summary.value;
 
-  created.value = await create.mutateAsync({
-    maxRedemptions: maxCount.value,
-    grantsFoundersBadge: foundersBadge.value,
-    grantsTierId: hasTier.value
-      ? tierId.value
-      : null,
-    grantsMonths: ends
-      ? monthCount.value
-      : null,
-    expiresAt: expires.value === ''
-      ? null
-      : fromLocalInput(expires.value),
+  const made = await attempt(async () => {
+    created.value = await create.mutateAsync({
+      maxRedemptions: maxCount.value,
+      grantsFoundersBadge: foundersBadge.value,
+      grantsTierId: hasTier.value
+        ? tierId.value
+        : null,
+      grantsMonths: ends
+        ? monthCount.value
+        : null,
+      expiresAt: expires.value === ''
+        ? null
+        : fromLocalInput(expires.value),
+    });
   });
 
-  formOpen.value = false;
+  if (made) {
+    formOpen.value = false;
+  }
 }
 
 async function confirmRevoke(): Promise<void> {
@@ -267,6 +274,7 @@ async function confirmRevoke(): Promise<void> {
     :action="t('dashboard.admin.billing.invites.create')"
     :pending="create.isPending.value"
     :disabled="!formReady"
+    :error="failure"
     @submit="submit"
   >
     <TierLengthFields

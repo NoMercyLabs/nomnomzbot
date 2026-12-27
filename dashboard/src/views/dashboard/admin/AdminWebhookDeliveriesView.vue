@@ -21,7 +21,9 @@ import {
   type AdminWebhookDelivery,
 } from '@/api/adminActivity';
 import { ApiError } from '@/api/errors';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import { usePanelState } from '@/composables/usePanelState';
+import { useQuestion } from '@/composables/useQuestion';
 
 import AdminCollectionPage from './components/AdminCollectionPage.vue';
 import WebhookDeliveriesTable from './components/WebhookDeliveriesTable.vue';
@@ -55,11 +57,23 @@ const count = computed<string | undefined>(() =>
     ? t('dashboard.admin.webhookDeliveries.count', { count: total.value })
     : undefined);
 
-function replayOne(id: number): void {
-  replay.mutate(id, {
-    onSuccess: () => toast.success(t('dashboard.admin.webhookDeliveries.replayed')),
-    onError: (error: Error) =>
-      toast.error(t('dashboard.admin.webhookDeliveries.replayError', { reason: error.message })),
+const { subject: replaying, asking, ask } = useQuestion<AdminWebhookDelivery>();
+
+const question = computed<string>(() =>
+  t('dashboard.admin.webhookDeliveries.replayTitle', {
+    event: replaying.value?.eventType ?? '',
+    endpoint: replaying.value?.endpointName ?? '',
+  }));
+
+// A refusal shows in the question, which stays open.
+function confirmReplay(): void {
+  if (replaying.value === null) return;
+
+  replay.mutate(Number(replaying.value.id), {
+    onSuccess: () => {
+      asking.value = false;
+      toast.success(t('dashboard.admin.webhookDeliveries.replayed'));
+    },
   });
 }
 </script>
@@ -82,7 +96,16 @@ function replayOne(id: number): void {
     <WebhookDeliveriesTable
       :rows="rows"
       :replaying="replay.isPending.value"
-      @replay="replayOne"
+      @replay="ask"
     />
   </AdminCollectionPage>
+  <ConfirmDialog
+    v-model:open="asking"
+    tone="default"
+    :title="question"
+    :consequences="[$t('dashboard.admin.webhookDeliveries.replayConsequence')]"
+    :action="$t('dashboard.admin.webhookDeliveries.replayAction')"
+    :pending="replay.isPending.value"
+    @confirm="confirmReplay"
+  />
 </template>

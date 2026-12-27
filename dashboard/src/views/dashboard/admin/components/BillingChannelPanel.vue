@@ -41,9 +41,11 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { merge } from '@/lib/array';
+import { centsAsMoney } from '@/lib/number';
 import { addMonths } from '@/lib/time';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { useSaveFailure } from '@/composables/useSaveFailure';
 import { useTime } from '@/composables/useTime';
 
 import TierLengthFields from './TierLengthFields.vue';
@@ -52,7 +54,8 @@ import { useTierLength } from './tierLength';
 // A channel console passes its channel, which fixes the id; the Billing page leaves it out and types one.
 const props = defineProps<{ channel?: string }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const { failure, clear, attempt } = useSaveFailure();
 const { can } = usePlatformCan();
 const time = useTime();
 
@@ -70,8 +73,8 @@ const {
   tierLabel,
   reset: resetLength,
 } = useTierLength();
-const invoiceState = usePanelState(invoices, (list) =>
-  list.length === 0);
+const invoiceState = usePanelState(invoices);
+const grantState = usePanelState(grants);
 
 const refund = useRefundInvoice();
 const grantTier = useGrantTier();
@@ -92,15 +95,27 @@ const counted = ref<EntitlementGrantPreview | null>(null);
 
 const ready = computed<boolean>(() => channelId.value.trim() !== '');
 
-// A channel with no invoices still shows its gifts, so an empty invoice list is a ready panel.
+// A channel with no invoices still shows its gifts, so an empty invoice list is a ready panel. Gifts that
+// could not load are an error, never "no live gifts".
 const panelState = computed(() => {
   if (!ready.value)
     return 'empty';
 
-  return invoiceState.value === 'empty'
-    ? 'ready'
-    : invoiceState.value;
+  const states = [invoiceState.value, grantState.value];
+
+  if (states.includes('error'))
+    return 'error';
+
+  return states.includes('loading')
+    ? 'loading'
+    : 'ready';
 });
+
+function reload(): void {
+  void invoices.refetch();
+  void grants.refetch();
+}
+
 const noInvoices = computed<boolean>(() => (invoices.data.value ?? []).length === 0);
 const noGifts = computed<boolean>(() => (grants.data.value ?? []).length === 0);
 
@@ -154,7 +169,7 @@ const confirmOpen = computed({
 });
 
 const amount = (invoice: BillingInvoice): string =>
-  `${(Number(invoice.amountPaidCents) / 100).toFixed(2)} ${invoice.currency}`;
+  centsAsMoney(invoice.amountPaidCents, invoice.currency, locale.value);
 
 const confirmTitle = computed<string>(() => {
   if (action.value === 'founder')
@@ -199,13 +214,19 @@ async function confirmRemoveFounder(): Promise<void> {
 function openGift(): void {
   resetLength();
   reason.value = '';
+  clear();
   giftForm.value = true;
 }
 
 async function startGift(): Promise<void> {
   const target = { broadcasterId: channelId.value, tierId: giftTierId.value };
 
-  counted.value = await preview.mutateAsync(target);
+  const read = await attempt(async () => {
+    counted.value = await preview.mutateAsync(target);
+  });
+
+  if (!read) return;
+
   giftForm.value = false;
   action.value = 'gift';
 }
@@ -245,7 +266,7 @@ async function confirmAction(): Promise<void> {
     :state="panelState"
     :empty-text="t('dashboard.admin.billing.channel.pick')"
     :error-text="t('dashboard.admin.billing.channel.error')"
-    @retry="invoices.refetch()"
+    @retry="reload"
   >
     <template #actions>
       <Input
@@ -369,6 +390,7 @@ async function confirmAction(): Promise<void> {
     :action="t('dashboard.admin.billing.tiers.continue')"
     :pending="preview.isPending.value"
     :disabled="!giftReady"
+    :error="failure"
     @submit="startGift"
   >
     <TierLengthFields
