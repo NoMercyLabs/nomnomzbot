@@ -150,7 +150,8 @@ public class ModerationService : IModerationService
         if (twitchResult.IsFailure)
             return Result.Failure<ModerationActionResult>(
                 twitchResult.ErrorMessage ?? "Twitch rejected the timeout.",
-                twitchResult.ErrorCode ?? "TWITCH_ERROR"
+                twitchResult.ErrorCode ?? "TWITCH_ERROR",
+                errorData: twitchResult.ErrorData
             );
 
         return await RecordActionAsync(
@@ -226,7 +227,8 @@ public class ModerationService : IModerationService
         if (twitchResult.IsFailure)
             return Result.Failure<ModerationActionResult>(
                 twitchResult.ErrorMessage ?? "Twitch rejected the ban.",
-                twitchResult.ErrorCode ?? "TWITCH_ERROR"
+                twitchResult.ErrorCode ?? "TWITCH_ERROR",
+                errorData: twitchResult.ErrorData
             );
 
         return await RecordActionAsync(
@@ -300,7 +302,8 @@ public class ModerationService : IModerationService
         if (twitchResult.IsFailure)
             return Result.Failure<ModerationActionResult>(
                 twitchResult.ErrorMessage ?? "Twitch rejected the unban.",
-                twitchResult.ErrorCode ?? "TWITCH_ERROR"
+                twitchResult.ErrorCode ?? "TWITCH_ERROR",
+                errorData: twitchResult.ErrorData
             );
 
         return await RecordActionAsync(
@@ -1064,7 +1067,8 @@ public class ModerationService : IModerationService
             if (page.IsFailure)
                 return Result.Failure<List<BannedUserDto>>(
                     page.ErrorMessage ?? "Twitch rejected the banned-users read.",
-                    page.ErrorCode ?? "TWITCH_ERROR"
+                    page.ErrorCode ?? "TWITCH_ERROR",
+                    errorData: page.ErrorData
                 );
 
             foreach (TwitchBannedUser user in page.Value.Items)
@@ -1171,7 +1175,7 @@ public class ModerationService : IModerationService
             cancellationToken
         );
         if (terms.IsFailure)
-            return Result.Failure<List<string>>(terms.ErrorMessage!, terms.ErrorCode!);
+            return terms.ToTyped<List<string>>();
 
         return Result.Success(terms.Value.Select(term => term.Text).ToList());
     }
@@ -1208,7 +1212,7 @@ public class ModerationService : IModerationService
             cancellationToken
         );
         if (added.IsFailure)
-            return Result.Failure<List<string>>(added.ErrorMessage!, added.ErrorCode!);
+            return added.ToTyped<List<string>>();
 
         await PublishConfigChangedAsync(
             tenantId,
@@ -1246,7 +1250,7 @@ public class ModerationService : IModerationService
             cancellationToken
         );
         if (current.IsFailure)
-            return Result.Failure<List<string>>(current.ErrorMessage!, current.ErrorCode!);
+            return current.ToTyped<List<string>>();
 
         List<TwitchBlockedTerm> matches =
         [
@@ -1268,7 +1272,7 @@ public class ModerationService : IModerationService
                 cancellationToken
             );
             if (removal.IsFailure)
-                return Result.Failure<List<string>>(removal.ErrorMessage!, removal.ErrorCode!);
+                return removal.ToTyped<List<string>>();
         }
 
         await PublishConfigChangedAsync(
@@ -1304,7 +1308,7 @@ public class ModerationService : IModerationService
                 cancellationToken
             );
         if (status.IsFailure)
-            return Result.Failure<bool>(status.ErrorMessage!, status.ErrorCode!);
+            return status.ToTyped<bool>();
 
         return Result.Success(status.Value.IsActive);
     }
@@ -1337,7 +1341,7 @@ public class ModerationService : IModerationService
                 cancellationToken
             );
         if (updated.IsFailure)
-            return Result.Failure<bool>(updated.ErrorMessage!, updated.ErrorCode!);
+            return updated.ToTyped<bool>();
 
         await PublishConfigChangedAsync(
             tenantId,
@@ -1400,7 +1404,8 @@ public class ModerationService : IModerationService
             if (page.IsFailure)
                 return Result.Failure<List<UnbanRequestDto>>(
                     page.ErrorMessage ?? "Twitch rejected the unban-requests read.",
-                    page.ErrorCode ?? "TWITCH_ERROR"
+                    page.ErrorCode ?? "TWITCH_ERROR",
+                    errorData: page.ErrorData
                 );
 
             requests.AddRange(page.Value.Items.Select(ToDto));
@@ -1453,7 +1458,7 @@ public class ModerationService : IModerationService
             cancellationToken
         );
         if (resolved.IsFailure)
-            return Result.Failure<UnbanRequestDto>(resolved.ErrorMessage!, resolved.ErrorCode!);
+            return resolved.ToTyped<UnbanRequestDto>();
 
         await PublishConfigChangedAsync(
             tenantId,
@@ -1522,7 +1527,8 @@ public class ModerationService : IModerationService
         if (warned.IsFailure)
             return Result.Failure<ModerationActionResult>(
                 warned.ErrorMessage ?? "Twitch rejected the warning.",
-                warned.ErrorCode ?? "TWITCH_ERROR"
+                warned.ErrorCode ?? "TWITCH_ERROR",
+                errorData: warned.ErrorData
             );
 
         return await RecordActionAsync(
@@ -1580,7 +1586,7 @@ public class ModerationService : IModerationService
                 cancellationToken
             );
         if (applied.IsFailure)
-            return Result.Failure<SuspiciousStatusDto>(applied.ErrorMessage!, applied.ErrorCode!);
+            return applied.ToTyped<SuspiciousStatusDto>();
 
         return Result.Success(await KeepFlagAsync(tenantId, applied.Value, cancellationToken));
     }
@@ -1612,7 +1618,7 @@ public class ModerationService : IModerationService
                 cancellationToken
             );
         if (cleared.IsFailure)
-            return Result.Failure<SuspiciousStatusDto>(cleared.ErrorMessage!, cleared.ErrorCode!);
+            return cleared.ToTyped<SuspiciousStatusDto>();
 
         return Result.Success(await KeepFlagAsync(tenantId, cleared.Value, cancellationToken));
     }
@@ -2170,7 +2176,8 @@ public class ModerationService : IModerationService
             if (page.IsFailure)
                 return Result.Failure<List<ModeratorDto>>(
                     page.ErrorMessage ?? "Twitch rejected the moderators read.",
-                    page.ErrorCode ?? "TWITCH_ERROR"
+                    page.ErrorCode ?? "TWITCH_ERROR",
+                    errorData: page.ErrorData
                 );
 
             moderators.AddRange(
@@ -2350,7 +2357,8 @@ public class ModerationService : IModerationService
             if (page.IsFailure)
                 return Result.Failure<List<TwitchBlockedTerm>>(
                     page.ErrorMessage ?? "Twitch rejected the blocked-terms read.",
-                    page.ErrorCode ?? "TWITCH_ERROR"
+                    page.ErrorCode ?? "TWITCH_ERROR",
+                    errorData: page.ErrorData
                 );
 
             all.AddRange(page.Value.Items);

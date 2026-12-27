@@ -56,12 +56,17 @@ public abstract class BaseController : ControllerBase
             }
         );
 
-    protected IActionResult UnauthorizedResponse(string? message = null, string? code = null) =>
+    protected IActionResult UnauthorizedResponse(
+        string? message = null,
+        string? code = null,
+        object? data = null
+    ) =>
         StatusCode(
             403,
             new StatusResponseDto<object>
             {
                 Status = "error",
+                Data = data,
                 Message = message ?? "Forbidden",
                 Code = code,
             }
@@ -218,7 +223,8 @@ public abstract class BaseController : ControllerBase
             or "TENANT_MISMATCH"
             or "SELF_SUSPEND" => UnauthorizedResponse(
                 WithDetail(result.ErrorMessage, result.ErrorDetail),
-                result.ErrorCode
+                result.ErrorCode,
+                result.ErrorData as NomNomzBot.Application.Common.Models.IResponseErrorData
             ),
             "NOT_FOUND"
             or TwitchErrorCodes.NotFound
@@ -487,10 +493,7 @@ public abstract class BaseController : ControllerBase
         result.IsSuccess switch
         {
             true => Ok(new StatusResponseDto<object> { Status = "ok" }),
-            false => MapTwitchError(
-                result.ErrorCode,
-                WithDetail(result.ErrorMessage, result.ErrorDetail)
-            ),
+            false => MapTwitchError(result),
         };
 
     protected IActionResult TwitchResultResponse<T>(
@@ -499,21 +502,25 @@ public abstract class BaseController : ControllerBase
         result.IsSuccess switch
         {
             true => Ok(new StatusResponseDto<T> { Data = result.Value }),
-            false => MapTwitchError(
-                result.ErrorCode,
-                WithDetail(result.ErrorMessage, result.ErrorDetail)
-            ),
+            false => MapTwitchError(result),
         };
 
-    private IActionResult MapTwitchError(string? code, string? message) =>
-        code switch
+    private IActionResult MapTwitchError(NomNomzBot.Application.Common.Models.Result failure)
+    {
+        string? message = WithDetail(failure.ErrorMessage, failure.ErrorDetail);
+
+        return failure.ErrorCode switch
         {
-            TwitchErrorCodes.MissingScope => UnauthorizedResponse(message),
+            TwitchErrorCodes.MissingScope => UnauthorizedResponse(
+                message,
+                failure.ErrorCode,
+                failure.ErrorData as NomNomzBot.Application.Common.Models.IResponseErrorData
+            ),
             TwitchErrorCodes.Unauthorized => UnauthenticatedResponse(message),
             TwitchErrorCodes.NoToken => ConflictResponse(message),
             TwitchErrorCodes.NotFound => NotFoundResponse(message),
             TwitchErrorCodes.RateLimited => TooManyRequestsResponse(message),
-            TwitchErrorCodes.AutoModHeld => ConflictResponse(message, code),
+            TwitchErrorCodes.AutoModHeld => ConflictResponse(message, failure.ErrorCode),
             _ => StatusCode(
                 StatusCodes.Status502BadGateway,
                 new StatusResponseDto<object>
@@ -523,4 +530,5 @@ public abstract class BaseController : ControllerBase
                 }
             ),
         };
+    }
 }

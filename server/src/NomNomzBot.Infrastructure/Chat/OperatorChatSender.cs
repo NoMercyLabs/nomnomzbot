@@ -96,10 +96,7 @@ public sealed class OperatorChatSender : IOperatorChatSender
 
         if (!await _tokens.HasUserScopeAsync(operatorUserId, TwitchScopes.UserWriteChat, ct))
         {
-            return Result.Failure<string>(
-                $"Missing required scope '{TwitchScopes.UserWriteChat}'.",
-                TwitchErrorCodes.MissingScope
-            );
+            return OwnPermissionNeeded.Refuse<string>(TwitchScopes.UserWriteChat);
         }
 
         TwitchHelixRequest request = new(
