@@ -647,8 +647,8 @@ public class ModerationController : BaseController
         (page, pageSize) switch
         {
             (null, null) => null,
+            ({ } asked, null) => new(asked),
             (_, { } size) => new(page ?? 1, size),
-            _ => new(page ?? 1),
         };
 
     /// <summary>Unban a user from the channel via the Twitch moderation API.</summary>

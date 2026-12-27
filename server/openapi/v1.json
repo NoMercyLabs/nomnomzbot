@@ -45698,7 +45698,7 @@
         "tags": [
           "EventStore"
         ],
-        "summary": "Reads one page of the channel's journal, newest first, with the channel's head position. Filters are\noptional: `eventType` and `source` match exactly, `from` and `to` bound the time the\nevent happened. Rows carry no payload (it can hold sealed personal data). Only the resolved channel's own\nstream is read.",
+        "summary": "Reads one page of the channel's journal, newest first, with the channel's head position. Filters are\noptional: `eventType` (repeatable, any of them) and `source` match exactly, `from` and\n`to` bound the time the event happened. Rows carry no payload (it can hold sealed personal data). Only the resolved channel's own\nstream is read.",
         "parameters": [
           {
             "name": "channelId",
@@ -45712,7 +45712,10 @@
             "name": "eventType",
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {
@@ -63575,7 +63578,7 @@
         "tags": [
           "Moderation"
         ],
-        "summary": "List users currently banned in the channel, via the Twitch moderation API.",
+        "summary": "List users currently banned in the channel, with the real total. `search` looks through every ban.\nWithout `page` and `pageSize` the whole list comes back.",
         "parameters": [
           {
             "name": "channelId",
@@ -63586,29 +63589,42 @@
             }
           },
           {
-            "name": "version",
-            "in": "path",
-            "required": true,
+            "name": "search",
+            "in": "query",
             "schema": {
               "type": "string"
             }
           },
           {
-            "name": "take",
+            "name": "page",
             "in": "query",
-            "description": "Page size, 1 to 1000.",
             "schema": {
-              "type": "integer",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
               "format": "int32"
             }
           },
           {
-            "name": "page",
+            "name": "pageSize",
             "in": "query",
-            "description": "Page number, starting at 1.",
             "schema": {
-              "type": "integer",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -63678,7 +63694,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfListOfBannedUser"
+                  "$ref": "#/components/schemas/PaginatedResponseOfBannedUser"
                 }
               }
             }
@@ -65178,7 +65194,7 @@
         "tags": [
           "Moderation"
         ],
-        "summary": "List the channel's blocked terms, live from the Twitch moderation API.",
+        "summary": "List the channel's blocked terms, with the real total. `search` looks through every term. Without\n`page` and `pageSize` the whole list comes back.",
         "parameters": [
           {
             "name": "channelId",
@@ -65189,29 +65205,42 @@
             }
           },
           {
-            "name": "version",
-            "in": "path",
-            "required": true,
+            "name": "search",
+            "in": "query",
             "schema": {
               "type": "string"
             }
           },
           {
-            "name": "take",
+            "name": "page",
             "in": "query",
-            "description": "Page size, 1 to 1000.",
             "schema": {
-              "type": "integer",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
               "format": "int32"
             }
           },
           {
-            "name": "page",
+            "name": "pageSize",
             "in": "query",
-            "description": "Page number, starting at 1.",
             "schema": {
-              "type": "integer",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -65281,7 +65310,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfListOfstring"
+                  "$ref": "#/components/schemas/PaginatedResponseOfstring"
                 }
               }
             }
@@ -139333,6 +139362,44 @@
           }
         }
       },
+      "PaginatedResponseOfBannedUser": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BannedUser"
+            }
+          },
+          "nextPage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PaginatedResponseOfBlockedTrack": {
         "type": "object",
         "properties": {
@@ -141468,6 +141535,44 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StreamRecap"
+            }
+          },
+          "nextPage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PaginatedResponseOfstring": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "nextPage": {
@@ -157778,42 +157883,6 @@
             ],
             "items": {
               "$ref": "#/components/schemas/ActivityEvent"
-            }
-          },
-          "message": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "code": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on\nsuccess. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause\ninto one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a\ngeneric error toast) reads this field."
-          },
-          "args": {
-            "type": [
-              "null",
-              "array"
-            ]
-          }
-        }
-      },
-      "StatusResponseOfListOfBannedUser": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string"
-          },
-          "data": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/BannedUser"
             }
           },
           "message": {

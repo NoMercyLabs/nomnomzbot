@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
@@ -31,7 +32,7 @@ namespace NomNomzBot.Api.Controllers;
 [Route("overlay/voice-trigger")]
 [AllowAnonymous]
 [ApiExplorerSettings(IgnoreApi = true)]
-[EnableRateLimiting(NomNomzBot.Api.RateLimiting.RateLimitPolicyNames.Anonymous)]
+[EnableRateLimiting(RateLimitPolicyNames.Anonymous)]
 public sealed class VoiceTriggerReportController : ControllerBase
 {
     private const string TokenHeaderName = "X-Overlay-Token";

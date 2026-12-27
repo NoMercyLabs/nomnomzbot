@@ -38148,14 +38148,14 @@ export interface paths {
         };
         /**
          * Reads one page of the channel's journal, newest first, with the channel's head position. Filters are
-         *     optional: `eventType` and `source` match exactly, `from` and `to` bound the time the
-         *     event happened. Rows carry no payload (it can hold sealed personal data). Only the resolved channel's own
+         *     optional: `eventType` (repeatable, any of them) and `source` match exactly, `from` and
+         *     `to` bound the time the event happened. Rows carry no payload (it can hold sealed personal data). Only the resolved channel's own
          *     stream is read.
          */
         get: {
             parameters: {
                 query?: {
-                    eventType?: string;
+                    eventType?: string[];
                     source?: string;
                     from?: string;
                     to?: string;
@@ -52874,14 +52874,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List users currently banned in the channel, via the Twitch moderation API. */
+        /**
+         * List users currently banned in the channel, with the real total. `search` looks through every ban.
+         *     Without `page` and `pageSize` the whole list comes back.
+         */
         get: {
             parameters: {
                 query?: {
-                    /** @description Page size, 1 to 1000. */
-                    take?: number;
-                    /** @description Page number, starting at 1. */
-                    page?: number;
+                    search?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path: {
@@ -52898,7 +52900,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["StatusResponseOfListOfBannedUser"];
+                        "application/json": components["schemas"]["PaginatedResponseOfBannedUser"];
                     };
                 };
                 /** @description Bad Request */
@@ -54139,14 +54141,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the channel's blocked terms, live from the Twitch moderation API. */
+        /**
+         * List the channel's blocked terms, with the real total. `search` looks through every term. Without
+         *     `page` and `pageSize` the whole list comes back.
+         */
         get: {
             parameters: {
                 query?: {
-                    /** @description Page size, 1 to 1000. */
-                    take?: number;
-                    /** @description Page number, starting at 1. */
-                    page?: number;
+                    search?: string;
+                    page?: number | string;
+                    pageSize?: number | string;
                 };
                 header?: never;
                 path: {
@@ -54163,7 +54167,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["StatusResponseOfListOfstring"];
+                        "application/json": components["schemas"]["PaginatedResponseOfstring"];
                     };
                 };
                 /** @description Bad Request */
@@ -105198,6 +105202,15 @@ export interface components {
             /** Format: int32 */
             total?: null | number | string;
         };
+        PaginatedResponseOfBannedUser: {
+            data?: components["schemas"]["BannedUser"][];
+            /** Format: int32 */
+            nextPage?: null | number | string;
+            hasMore?: boolean;
+            nextCursor?: null | string;
+            /** Format: int32 */
+            total?: null | number | string;
+        };
         PaginatedResponseOfBlockedTrack: {
             data?: components["schemas"]["BlockedTrack"][];
             /** Format: int32 */
@@ -105704,6 +105717,15 @@ export interface components {
         };
         PaginatedResponseOfStreamRecap: {
             data?: components["schemas"]["StreamRecap"][];
+            /** Format: int32 */
+            nextPage?: null | number | string;
+            hasMore?: boolean;
+            nextCursor?: null | string;
+            /** Format: int32 */
+            total?: null | number | string;
+        };
+        PaginatedResponseOfstring: {
+            data?: string[];
             /** Format: int32 */
             nextPage?: null | number | string;
             hasMore?: boolean;
@@ -111446,19 +111468,6 @@ export interface components {
         StatusResponseOfListOfActivityEvent: {
             status?: string;
             data?: null | components["schemas"]["ActivityEvent"][];
-            message?: null | string;
-            /**
-             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
-             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
-             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
-             *     generic error toast) reads this field.
-             */
-            code?: null | string;
-            args?: null | unknown[];
-        };
-        StatusResponseOfListOfBannedUser: {
-            status?: string;
-            data?: null | components["schemas"]["BannedUser"][];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on

@@ -141,7 +141,7 @@ public class EventStoreController : BaseController
         if (_tenant.BroadcasterId is not { } broadcasterId)
             return UnauthenticatedResponse("No channel resolved for the caller.");
 
-        if (file is null || file.Length == 0)
+        if (file.Length == 0)
             return BadRequestResponse("An import file is required.");
 
         await using Stream upload = file.OpenReadStream();
