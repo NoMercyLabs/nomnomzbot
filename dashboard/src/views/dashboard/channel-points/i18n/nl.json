@@ -100,6 +100,28 @@
         "rejectDescription": "Twitch annuleert elk verzoek en geeft de punten terug.",
         "rejectRefund": "Elke kijker krijgt zijn kanaalpunten terug.",
         "rejectConfirm": "{count} afwijzen"
+      },
+      "sync": {
+        "button": "Synchroniseren met Twitch",
+        "waiting": "{count} beloning staat hier opgeslagen maar nog niet op Twitch. | {count} beloningen staan hier opgeslagen maar nog niet op Twitch.",
+        "create": "{count} aanmaken op Twitch"
+      },
+      "takeOver": {
+        "hint": "Neem het over om er een botbeloning van te maken die je hier kunt bewerken.",
+        "pending": "Hernoem of verwijder {title} in het Twitch Creator Dashboard. Druk daarna op Overname afronden.",
+        "start": "Overnemen",
+        "finish": "Overname afronden"
+      },
+      "timers": {
+        "title": "Lopende timers",
+        "paused": "Gepauzeerd op {time}",
+        "pause": "Pauzeren",
+        "resume": "Hervatten",
+        "complete": "Afronden",
+        "cancel": "Stoppen",
+        "cancelTitle": "De timer voor {title} stoppen?",
+        "cancelDescription": "De aftelling stopt nu. De kijker krijgt de punten niet terug.",
+        "cancelAction": "Timer stoppen"
       }
     }
   }

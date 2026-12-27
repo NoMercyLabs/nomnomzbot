@@ -75,6 +75,8 @@ public sealed class RewardLifecycleHandler
                 Cost = @event.Cost,
                 IsEnabled = @event.IsEnabled,
                 IsPaused = @event.IsPaused,
+                Description = @event.Prompt,
+                IsUserInputRequired = @event.IsUserInputRequired,
                 IsPlatform = true,
             }
         );

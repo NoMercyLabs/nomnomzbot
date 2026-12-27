@@ -226,21 +226,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   rewards: ['GET /channels/{channelId}/rewards/{rewardId}'],
   'rewards/import': ['POST /channels/{channelId}/rewards/import'],
   'rewards/leaderboard': ['GET /channels/{channelId}/rewards/leaderboard'],
-  'rewards/recreate': ['POST /channels/{channelId}/rewards/{rewardId}/recreate'],
-  'rewards/redemption-timers': ['GET /channels/{channelId}/rewards/redemption-timers'],
-  'rewards/redemption-timers/cancel': [
-    'POST /channels/{channelId}/rewards/redemption-timers/{timerId}/cancel',
-  ],
-  'rewards/redemption-timers/complete': [
-    'POST /channels/{channelId}/rewards/redemption-timers/{timerId}/complete',
-  ],
-  'rewards/redemption-timers/pause': [
-    'POST /channels/{channelId}/rewards/redemption-timers/{timerId}/pause',
-  ],
-  'rewards/redemption-timers/resume': [
-    'POST /channels/{channelId}/rewards/redemption-timers/{timerId}/resume',
-  ],
-  'rewards/sync': ['POST /channels/{channelId}/rewards/sync'],
   'roles/effective': ['GET /channels/{channelId}/roles/effective/{userId}'],
   scopes: ['GET /channels/{channelId}/scopes'],
   'sdk/event-catalog': ['GET /sdk/event-catalog'],

@@ -174,6 +174,44 @@ public sealed class RewardServiceTwitchPullSyncTests
     }
 
     [Fact]
+    public async Task Sync_stores_the_color_and_limits_twitch_holds_for_new_and_known_rewards()
+    {
+        (RewardService sut, AuthDbContext db, ITwitchChannelPointsApi points) = Build();
+        TwitchCustomReward limited = Reward("tw-reward-1", "Limited", 100, enabled: true) with
+        {
+            BackgroundColor = "#9146FF",
+            MaxPerStreamSetting = new(true, 5),
+            MaxPerUserPerStreamSetting = new(true, 2),
+            GlobalCooldownSetting = new(true, 30),
+        };
+        points
+            .GetCustomRewardsAsync(
+                Channel,
+                Arg.Any<IReadOnlyList<string>?>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success<IReadOnlyList<TwitchCustomReward>>([limited]));
+
+        foreach (string pass in (string[])["new row", "known row"])
+        {
+            (await sut.SyncWithTwitchAsync(Channel.ToString())).IsSuccess.Should().BeTrue(pass);
+            db.ChangeTracker.Clear();
+            Reward stored = await db.Rewards.SingleAsync(r => r.TwitchRewardId == "tw-reward-1");
+            stored.BackgroundColor.Should().Be("#9146FF", pass);
+            stored.MaxPerStream.Should().Be(5, pass);
+            stored.MaxPerUserPerStream.Should().Be(2, pass);
+            stored.GlobalCooldownSeconds.Should().Be(30, pass);
+
+            stored.BackgroundColor = null;
+            stored.MaxPerStream = null;
+            stored.MaxPerUserPerStream = null;
+            stored.GlobalCooldownSeconds = null;
+            await db.SaveChangesAsync();
+        }
+    }
+
+    [Fact]
     public async Task Sync_keeps_a_streamer_set_auto_accept()
     {
         (RewardService sut, AuthDbContext db, ITwitchChannelPointsApi points) = Build();

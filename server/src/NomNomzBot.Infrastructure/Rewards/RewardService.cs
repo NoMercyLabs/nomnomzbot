@@ -172,7 +172,7 @@ public class RewardService : IRewardService
                 Title = tr.Title,
                 Cost = tr.Cost,
                 Description = tr.Prompt,
-                Response = request.Response,
+                Response = BlankToNull(request.Response),
                 ReplyDelivery = ReplyDelivery.ForStorage(request.ReplyDelivery),
                 IsEnabled = tr.IsEnabled,
                 IsManageable = true,
@@ -198,7 +198,7 @@ public class RewardService : IRewardService
                 Title = request.Title,
                 Cost = request.Cost,
                 Description = request.Prompt,
-                Response = request.Response,
+                Response = BlankToNull(request.Response),
                 ReplyDelivery = ReplyDelivery.ForStorage(request.ReplyDelivery),
                 BackgroundColor = request.BackgroundColor,
                 MaxPerStream = request.MaxPerStream,
@@ -329,6 +329,8 @@ public class RewardService : IRewardService
         // later read reflects the real Twitch state instead of always showing null for these four fields.
         if (confirmed is not null)
             ApplyTwitchConfirmedFields(reward, confirmed);
+        else if (reward.TwitchRewardId is null)
+            ApplyLocalOnlyFields(reward, request);
 
         if (request.Title is not null)
             reward.Title = request.Title;
@@ -336,8 +338,9 @@ public class RewardService : IRewardService
             reward.Cost = request.Cost.Value;
         if (request.Prompt is not null)
             reward.Description = request.Prompt;
+        // A blank reply is no reply: stored as null, so it never counts as something to run.
         if (request.Response is not null)
-            reward.Response = request.Response;
+            reward.Response = BlankToNull(request.Response);
         if (request.ReplyDelivery is not null)
             reward.ReplyDelivery = ReplyDelivery.ForStorage(request.ReplyDelivery);
         if (request.IsEnabled.HasValue)
@@ -1120,6 +1123,17 @@ public class RewardService : IRewardService
         if (liveRewards.IsFailure)
             return liveRewards.WithValue<RewardDetail>(default!);
 
+        // The original is the truth for everything the copy must carry, and it is gone once the streamer deletes
+        // it to free the title. So its values are saved on the row now, before anything can park or fail.
+        TwitchCustomReward? original = liveRewards.Value.FirstOrDefault(r =>
+            r.Id == external.TwitchRewardId
+        );
+        if (original is not null)
+        {
+            ApplyTwitchState(external, original, manageable: false);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
         // Exclude `external`'s own live entry — it hasn't been deleted yet by definition (we're trying to
         // take it over), so it always matches its own title; the conflict we care about is any OTHER entry
         // still sitting on that name.
@@ -1142,7 +1156,15 @@ public class RewardService : IRewardService
                 Title: external.Title,
                 Cost: external.Cost ?? 0,
                 Prompt: external.Description,
-                IsEnabled: external.IsEnabled
+                IsEnabled: external.IsEnabled,
+                BackgroundColor: external.BackgroundColor,
+                IsUserInputRequired: external.IsUserInputRequired,
+                IsMaxPerStreamEnabled: external.MaxPerStream.HasValue,
+                MaxPerStream: external.MaxPerStream,
+                IsMaxPerUserPerStreamEnabled: external.MaxPerUserPerStream.HasValue,
+                MaxPerUserPerStream: external.MaxPerUserPerStream,
+                IsGlobalCooldownEnabled: external.GlobalCooldownSeconds.HasValue,
+                GlobalCooldownSeconds: external.GlobalCooldownSeconds
             ),
             cancellationToken
         );
@@ -1167,6 +1189,25 @@ public class RewardService : IRewardService
         external.Description = tr.Prompt;
         external.Cost = tr.Cost;
         external.IsEnabled = tr.IsEnabled;
+        // Twitch cannot create a paused reward, so a paused original is paused again right after.
+        if (external.IsPaused && !tr.IsPaused)
+        {
+            Result<TwitchCustomReward> paused = await _channelPoints.UpdateCustomRewardAsync(
+                broadcaster,
+                tr.Id,
+                new(IsPaused: true),
+                cancellationToken
+            );
+            if (paused.IsFailure)
+                _logger.LogWarning(
+                    "Reward take-over: '{Title}' was paused, but pausing the new copy failed for {BroadcasterId}: {Error}",
+                    external.Title,
+                    broadcaster,
+                    paused.ErrorMessage
+                );
+            else
+                tr = paused.Value;
+        }
         external.IsPaused = tr.IsPaused;
         external.IsPlatform = true;
         external.IsManageable = true;
@@ -1203,8 +1244,8 @@ public class RewardService : IRewardService
         return Result.Failure<RewardDetail>(
             $"Twitch won't allow a second reward titled \"{external.Title}\" — and the bot can't rename or "
                 + "remove the original since it wasn't created by this client. Rename or delete "
-                + $"\"{external.Title}\" in your Twitch Creator Dashboard, then click Finalize migration to "
-                + "finish taking control — nothing you've configured here will be lost while you wait.",
+                + $"\"{external.Title}\" in your Twitch Creator Dashboard, then press Finish take-over. "
+                + "Nothing you have set up here is lost while you wait.",
             "MIGRATION_PENDING_EXTERNAL_REMOVAL"
         );
     }
@@ -1304,6 +1345,7 @@ public class RewardService : IRewardService
                     IsManageable = manageable,
                     IsUserInputRequired = tr.IsUserInputRequired,
                 };
+                ApplyTwitchConfirmedFields(created, tr);
                 _db.Rewards.Add(created);
                 touched.Add(created);
                 upsertedCount++;
@@ -1344,6 +1386,7 @@ public class RewardService : IRewardService
         reward.Description = tr.Prompt;
         reward.IsManageable = manageable;
         reward.IsUserInputRequired = tr.IsUserInputRequired;
+        ApplyTwitchConfirmedFields(reward, tr);
         if (manageable)
         {
             reward.IsPlatform = true;
@@ -1452,6 +1495,23 @@ public class RewardService : IRewardService
             false => null,
         };
     }
+
+    /// <summary>A reward Twitch has never seen has no confirmation to copy, so the patch is the only source of its
+    /// color and limits. A limit of 0 or less turns it off, the same as on Twitch.</summary>
+    private static void ApplyLocalOnlyFields(Reward reward, UpdateRewardRequest request)
+    {
+        if (request.BackgroundColor is not null)
+            reward.BackgroundColor = request.BackgroundColor;
+        if (request.MaxPerStream.HasValue)
+            reward.MaxPerStream = LimitValue(request.MaxPerStream);
+        if (request.MaxPerUserPerStream.HasValue)
+            reward.MaxPerUserPerStream = LimitValue(request.MaxPerUserPerStream);
+        if (request.GlobalCooldownSeconds.HasValue)
+            reward.GlobalCooldownSeconds = LimitValue(request.GlobalCooldownSeconds);
+    }
+
+    private static string? BlankToNull(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? null : text;
 
     /// <summary>Clamps a requested countdown to sane bounds: 0/negative clears it; the ceiling is 24h.</summary>
     private static int? NormalizeTimerDuration(int? requested) =>

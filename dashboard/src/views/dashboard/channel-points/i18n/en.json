@@ -100,6 +100,28 @@
         "rejectDescription": "Twitch cancels each request and gives the points back.",
         "rejectRefund": "Every viewer gets their channel points back.",
         "rejectConfirm": "Reject {count}"
+      },
+      "sync": {
+        "button": "Sync with Twitch",
+        "waiting": "{count} reward is saved here but not on Twitch yet. | {count} rewards are saved here but not on Twitch yet.",
+        "create": "Create {count} on Twitch"
+      },
+      "takeOver": {
+        "hint": "Take control to make this a bot reward that you can edit here.",
+        "pending": "Rename or delete {title} in the Twitch Creator Dashboard. Then press Finish take-over.",
+        "start": "Take control",
+        "finish": "Finish take-over"
+      },
+      "timers": {
+        "title": "Running timers",
+        "paused": "Paused at {time}",
+        "pause": "Pause",
+        "resume": "Resume",
+        "complete": "Finish",
+        "cancel": "Stop",
+        "cancelTitle": "Stop the timer for {title}?",
+        "cancelDescription": "The countdown ends now. The viewer does not get their points back.",
+        "cancelAction": "Stop timer"
       }
     }
   }
