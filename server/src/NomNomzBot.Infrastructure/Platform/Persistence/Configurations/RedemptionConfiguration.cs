@@ -25,6 +25,7 @@ public class RedemptionConfiguration : IEntityTypeConfiguration<Redemption>
         builder.Property(e => e.RewardId).IsRequired().HasMaxLength(80);
         builder.Property(e => e.RewardTitle).IsRequired().HasMaxLength(255);
         builder.Property(e => e.UserId).IsRequired().HasMaxLength(50);
+        builder.Property(e => e.Provider).IsRequired().HasMaxLength(20).HasDefaultValue("twitch");
         builder.Property(e => e.UserDisplayName).IsRequired().HasMaxLength(255);
         builder.Property(e => e.UserInput).HasMaxLength(500);
         builder.Property(e => e.Status).IsRequired().HasMaxLength(20);

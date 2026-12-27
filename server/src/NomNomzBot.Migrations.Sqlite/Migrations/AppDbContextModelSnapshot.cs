@@ -11337,6 +11337,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<int>("Cost")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("twitch");
+
                     b.Property<DateTime>("RedeemedAt")
                         .HasColumnType("TEXT");
 

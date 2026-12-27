@@ -30,6 +30,9 @@ public class Redemption : ITenantScoped
     public string RewardId { get; set; } = null!;
     public string RewardTitle { get; set; } = null!;
     public string UserId { get; set; } = null!;
+
+    /// <summary>The platform <see cref="UserId"/> belongs to.</summary>
+    public string Provider { get; set; } = "twitch";
     public string UserDisplayName { get; set; } = null!;
     public int Cost { get; set; }
     public string? UserInput { get; set; }

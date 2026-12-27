@@ -74,6 +74,8 @@ public sealed class RewardRedemptionProjection(IApplicationDbContext db) : IProj
         row.RewardTitle =
             payload["RewardTitle"]?.Value<string>() ?? row.RewardTitle ?? string.Empty;
         row.UserId = payload["UserId"]?.Value<string>() ?? row.UserId ?? string.Empty;
+        // Only the status update names its platform; the add comes from Twitch alone.
+        row.Provider = payload["Provider"]?.Value<string>() ?? row.Provider;
         row.UserDisplayName =
             payload["UserDisplayName"]?.Value<string>() ?? row.UserDisplayName ?? string.Empty;
         row.UpdatedAt = @event.OccurredAt;

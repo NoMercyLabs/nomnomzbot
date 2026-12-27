@@ -18,6 +18,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Domain.EventStore.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Rewards;
@@ -146,6 +147,34 @@ public sealed class RewardServiceRedemptionsTests
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         result.Value.Items[0].UserAvatarUrl.Should().Be("https://static-cdn.jtvnw.net/avatar.png");
+    }
+
+    [Fact]
+    public async Task ListRedemptions_never_gives_a_kick_redeemer_the_twitch_person_with_the_same_number()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        db.Users.Add(
+            new()
+            {
+                Id = Guid.Parse("0192a000-0000-7000-8000-00000000f002"),
+                TwitchUserId = "u1",
+                Username = "twitch_person",
+                UsernameNormalized = "twitch_person",
+                DisplayName = "Twitch_Person",
+                ProfileImageUrl = "https://static-cdn.jtvnw.net/avatar.png",
+            }
+        );
+        Redemption onKick = Redeem("r1", "fulfilled", new(2025, 8, 1, 0, 0, 0, DateTimeKind.Utc));
+        onKick.Provider = AuthEnums.Platform.Kick;
+        db.Redemptions.Add(onKick);
+        await db.SaveChangesAsync();
+
+        Result<PagedList<RedemptionListItem>> result = await Build(db)
+            .ListRedemptionsAsync(Channel.ToString(), null, new());
+
+        RedemptionListItem item = result.Value.Items.Single();
+        item.Platform.Should().Be(AuthEnums.Platform.Kick);
+        item.UserAvatarUrl.Should().BeNull();
     }
 
     [Fact]

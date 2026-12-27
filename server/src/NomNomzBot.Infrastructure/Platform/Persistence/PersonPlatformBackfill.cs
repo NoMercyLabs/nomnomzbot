@@ -91,6 +91,20 @@ public static class PersonPlatformBackfill
     }
 
     /// <summary>
+    /// The rows of the <c>AddPlatformToRedemptions</c> migration. A redemption happens on the channel's own
+    /// platform, so the rows of a Kick channel are Kick people and all others stay Twitch.
+    /// </summary>
+    public static void RunForRedemptions(MigrationBuilder migrationBuilder) =>
+        migrationBuilder.Sql(
+            """
+            UPDATE "Redemptions" SET "Provider" = 'kick'
+            WHERE EXISTS (
+                SELECT 1 FROM "Channels" c
+                WHERE c."Id" = "Redemptions"."BroadcasterId" AND c."Provider" = 'kick');
+            """
+        );
+
+    /// <summary>
     /// The settings of a person outside Twitch get their platform in the key; every other key stays. A channel
     /// that already has the new key keeps that one, and its old row goes.
     /// </summary>

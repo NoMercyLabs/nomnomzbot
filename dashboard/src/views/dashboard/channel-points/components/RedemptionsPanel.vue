@@ -314,6 +314,7 @@ function rejectOpen(open: boolean): void {
                 <UserName
                   class="min-w-0 truncate"
                   :user-id="row.userId"
+                  :platform="row.platform"
                   :name="row.userDisplayName"
                   :color="row.userColor"
                 />

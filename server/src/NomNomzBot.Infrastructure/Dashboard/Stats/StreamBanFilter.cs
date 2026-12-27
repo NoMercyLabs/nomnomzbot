@@ -280,14 +280,19 @@ public static class StreamBanQueries
         return rows;
     }
 
-    /// <summary>Only Twitch has channel-point rewards, so a redemption's viewer id is a Twitch id.</summary>
     public static IQueryable<Redemption> WithoutBanned(
         this IQueryable<Redemption> rows,
         BannedPeople banned
     )
     {
-        List<string> ids = [.. banned.IdsByPlatform()[AuthEnums.Platform.Twitch]];
-        return rows.Where(r => !ids.Contains(r.UserId));
+        foreach (IGrouping<string, string> onPlatform in banned.IdsByPlatform())
+        {
+            string platform = onPlatform.Key;
+            List<string> ids = [.. onPlatform];
+            rows = rows.Where(r => r.Provider != platform || !ids.Contains(r.UserId));
+        }
+
+        return rows;
     }
 
     public static IQueryable<Record> WithoutBanned(

@@ -638,7 +638,8 @@ public class ModerationController : BaseController
     public async Task<IActionResult> UnbanUser(
         string channelId,
         string userId,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string? platform = null
     )
     {
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
@@ -650,7 +651,8 @@ public class ModerationController : BaseController
             operatorUserId,
             userId,
             actorId,
-            ct
+            ct,
+            platform
         );
         return ResultResponse(result);
     }

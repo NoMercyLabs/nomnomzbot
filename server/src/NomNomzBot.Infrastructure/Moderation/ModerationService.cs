@@ -250,23 +250,35 @@ public class ModerationService : IModerationService
         Guid operatorUserId,
         string targetUserId,
         string? moderatorId = null,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        string? platform = null
     )
     {
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.ChannelNotFound<ModerationActionResult>(broadcasterId);
 
         // A row the bot banned on YouTube is lifted on YouTube, also when it shows on the Twitch channel.
-        Guid? youTubeTenant = await FindYouTubeBanTenantAsync(
-            tenantId,
-            targetUserId,
-            cancellationToken
-        );
+        Guid? youTubeTenant = platform switch
+        {
+            null or AuthEnums.Platform.YouTube => await FindYouTubeBanTenantAsync(
+                tenantId,
+                targetUserId,
+                cancellationToken
+            ),
+            _ => null,
+        };
         string provider = youTubeTenant switch
         {
             null => await ResolveProviderAsync(tenantId, cancellationToken),
             _ => AuthEnums.Platform.YouTube,
         };
+        // The same number can be somebody else here, so a ban from another platform is never lifted by number.
+        if (platform is not null && platform != provider)
+            return Result.Failure<ModerationActionResult>(
+                $"The bot found no ban for this viewer on {ChannelPlatformModerator.DisplayName(platform)} in this channel.",
+                "NOT_FOUND"
+            );
+
         if (provider != AuthEnums.Platform.Twitch)
         {
             Result lifted = await _platformModerator.UnbanAsync(

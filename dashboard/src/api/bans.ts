@@ -51,11 +51,14 @@ export function useLiftBanned(channelId: MaybeRefOrGetter<string | null>) {
     mutationFn: async (ban: BannedUser): Promise<void> => {
       const { error, response } = await client.DELETE(
         '/api/v{version}/channels/{channelId}/moderation/bans/{userId}',
-        { params: { path: {
-          version,
-          channelId: toValue(channelId) as string,
-          userId: ban.userId,
-        } } },
+        { params: {
+          path: {
+            version,
+            channelId: toValue(channelId) as string,
+            userId: ban.userId,
+          },
+          query: { platform: ban.platform },
+        } },
       );
 
       if (error !== undefined)

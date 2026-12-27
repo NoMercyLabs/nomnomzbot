@@ -29,6 +29,7 @@ type Call = {
   method: string;
   path: string;
   userId: string;
+  platform: string;
 };
 
 const calls = vi.hoisted(() => [] as Call[]);
@@ -53,12 +54,13 @@ vi.mock('@/api/client', () => ({
     }),
     DELETE: async (
       path: string,
-      init: { params: { path: { userId: string } } },
+      init: { params: { path: { userId: string }; query: { platform: string } } },
     ): Promise<Answer> => {
       calls.push({
         method: 'DELETE',
         path,
         userId: init.params.path.userId,
+        platform: init.params.query.platform,
       });
 
       if (access.fails)
@@ -163,6 +165,7 @@ describe('BannedView', () => {
         method: 'DELETE',
         path: '/api/v{version}/channels/{channelId}/moderation/bans/{userId}',
         userId: 'u1',
+        platform: 'twitch',
       },
     ]);
 

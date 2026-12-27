@@ -236,4 +236,19 @@ public sealed class ModerationServiceYouTubeBansTests
             .Should()
             .BeEquivalentTo([TwitchTenant, YouTubeTenant]);
     }
+
+    [Theory]
+    [InlineData(AuthEnums.Platform.Kick)]
+    [InlineData(AuthEnums.Platform.YouTube)]
+    public async Task Unbanning_a_person_of_another_platform_never_lifts_the_twitch_ban_with_that_number(
+        string platform
+    )
+    {
+        Result<ModerationActionResult> result = await NewService()
+            .UnbanAsync(TwitchTenant.ToString(), Operator, "100", platform: platform);
+
+        result.ErrorCode.Should().Be("NOT_FOUND");
+        await _twitch.DidNotReceiveWithAnyArgs().UnbanAsOperatorAsync(default, default!, default!);
+        _db.Records.Should().BeEmpty();
+    }
 }

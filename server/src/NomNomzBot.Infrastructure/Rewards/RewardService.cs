@@ -28,6 +28,7 @@ using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Templating;
 
 namespace NomNomzBot.Infrastructure.Rewards;
@@ -618,30 +619,38 @@ public class RewardService : IRewardService
 
         int total = await query.CountAsync(cancellationToken);
 
-        List<RedemptionListItem> items = await query
+        List<Redemption> rows = await query
+            .AsNoTracking()
             .OrderByDescending(r => r.RedeemedAt)
             .Skip((pagination.Page - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
-            .GroupJoin(
-                _db.Users,
-                r => r.UserId,
-                u => u.TwitchUserId,
-                (r, users) => new { Redemption = r, User = users.FirstOrDefault() }
-            )
-            .Select(x => new RedemptionListItem(
-                x.Redemption.RedemptionId,
-                x.Redemption.RewardId,
-                x.Redemption.RewardTitle,
-                x.Redemption.UserId,
-                x.Redemption.UserDisplayName,
-                x.User != null ? x.User.ProfileImageUrl : null,
-                x.Redemption.Cost,
-                x.Redemption.UserInput,
-                x.Redemption.Status,
-                x.Redemption.RedeemedAt,
-                x.User != null ? x.User.Color : null
-            ))
             .ToListAsync(cancellationToken);
+        Dictionary<(string Platform, string Id), User> people = await _db.HoldersOfAccountsAsync(
+            _db.Users.AsNoTracking(),
+            rows.Select(row => (row.Provider, row.UserId)),
+            cancellationToken
+        );
+        List<RedemptionListItem> items =
+        [
+            .. rows.Select(row =>
+            {
+                User? redeemer = people.GetValueOrDefault((row.Provider, row.UserId));
+                return new RedemptionListItem(
+                    row.RedemptionId,
+                    row.RewardId,
+                    row.RewardTitle,
+                    row.UserId,
+                    row.UserDisplayName,
+                    redeemer?.ProfileImageUrl,
+                    row.Cost,
+                    row.UserInput,
+                    row.Status,
+                    row.RedeemedAt,
+                    redeemer?.Color,
+                    row.Provider
+                );
+            }),
+        ];
 
         if (_heldText is not null)
         {
@@ -655,7 +664,8 @@ public class RewardService : IRewardService
                         item.UserId,
                         item.UserInput,
                         cancellationToken,
-                        new DateTimeOffset(DateTime.SpecifyKind(item.RedeemedAt, DateTimeKind.Utc))
+                        new DateTimeOffset(DateTime.SpecifyKind(item.RedeemedAt, DateTimeKind.Utc)),
+                        item.Platform
                     )
                 )
                     items[index] = item with { UserInput = null };

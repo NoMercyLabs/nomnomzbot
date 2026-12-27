@@ -52494,7 +52494,9 @@ export interface paths {
         /** Unban a user from the channel via the Twitch moderation API. */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    platform?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -106243,6 +106245,8 @@ export interface components {
             /** Format: date-time */
             redeemedAt: string;
             userColor?: null | string;
+            /** @default twitch */
+            platform: string;
         };
         /**
          * @description One live/recent countdown for a time-limited reward redemption. `RemainingSeconds` is
