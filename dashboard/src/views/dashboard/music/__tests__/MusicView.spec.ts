@@ -448,6 +448,15 @@ describe('MusicView', () => {
     expect(panel('Request queue').querySelector('[data-toggle-requests]')).toBeNull();
   });
 
+  it('gives someone who may only view no remove button on a queue row', async () => {
+    heldActionKeys = ['music:queue:view'];
+    queue = [{ ...track(1, 'Video', 'Channel', 'ifillz'), waitsForMusicPlayer: true }];
+
+    await open();
+
+    expect(panel('Request queue').querySelector('[aria-label="Remove Video"]')).toBeNull();
+  });
+
   it('pauses a playing track and offers Play for a paused one', async () => {
     await open();
 

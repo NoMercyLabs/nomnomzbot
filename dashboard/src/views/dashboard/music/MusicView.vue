@@ -461,6 +461,7 @@ const span = layout.span;
                   {{ $t("dashboard.music.queue.next") }}
                 </Button>
                 <Button
+                  v-if="canModerateQueue"
                   variant="ghost"
                   size="icon-sm"
                   :aria-label="$t('dashboard.music.queue.remove', { title: item.trackName })"
