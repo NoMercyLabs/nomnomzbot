@@ -490,7 +490,7 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 14
     permissions:
       contents: read
       packages: read
@@ -547,6 +547,18 @@ jobs:
           # A saved secret is encrypted under the generated key; "ready_redirect" means it was stored and read back.
           echo "$body" | grep -q 'ready_redirect'
           docker compose -f docker-compose.lite.yml exec -T api test -s /app/data/keys/root-kek.key
+
+      # The addresses a streamer pastes into OBS, opened in a real browser on the image that goes live. A page that
+      # does not find the key in its own address shipped on 2026-12-27; a red step here stops the release.
+      - name: Every handed-out address finds its key
+        run: |
+          set -eu
+          version=$(node -p "require('./dashboard/package-lock.json').packages['node_modules/playwright'].version")
+          mkdir -p "$RUNNER_TEMP/browser"
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund "playwright@${version}"
+          ln -s "$RUNNER_TEMP/browser/node_modules" dashboard/node_modules
+          dashboard/node_modules/.bin/playwright install --with-deps --only-shell chromium
+          node dashboard/scripts/check-handed-out-addresses.mjs http://localhost:5080
 
       - name: Restart the container
         run: |
