@@ -23,25 +23,17 @@ namespace NomNomzBot.Application.Contracts.Kick;
 public interface IKickApiClient
 {
     /// <summary>
-    /// Sends a chat message (<c>POST /public/v1/chat</c>, scope <c>chat:write</c>) as the token's own
-    /// user into <paramref name="broadcasterUserId"/>'s channel. Kick caps a message at 500 characters —
-    /// longer input is rejected <c>VALIDATION_FAILED</c> before any call. Kick supports NATIVE replies:
-    /// pass <paramref name="replyToMessageId"/> to thread onto an existing message. Returns the created
-    /// message id.
+    /// Sends a chat message (<c>POST /public/v1/chat</c>, scope <c>chat:write</c>) and returns its id. Kick
+    /// caps a message at 500 characters — longer input is rejected <c>VALIDATION_FAILED</c> before any call.
+    /// Kick supports NATIVE replies: pass <paramref name="replyToMessageId"/> to thread onto a message.
+    /// A 403 is <c>MISSING_SCOPE</c> with <see cref="KickErrorDetails.Forbidden"/> as its detail.
     /// </summary>
-    /// <param name="isBotAccount">
-    /// True when the token belongs to a dedicated Kick bot-account connection rather than the streamer's
-    /// own account. Kick's send-chat-message body takes a required <c>type</c> of <c>"user"</c> or
-    /// <c>"bot"</c>: a <c>"bot"</c> send always lands in the channel attached to the bot's OWN token, so
-    /// <paramref name="broadcasterUserId"/> is omitted from the request in that case rather than sent
-    /// (and ignored). A <c>"user"</c> send still needs it to name the target channel.
-    /// </param>
     Task<Result<string>> SendMessageAsync(
         string accessToken,
         long broadcasterUserId,
+        KickChatSender sender,
         string content,
         string? replyToMessageId = null,
-        bool isBotAccount = false,
         CancellationToken cancellationToken = default
     );
 
@@ -135,8 +127,7 @@ public interface IKickApiClient
     /// <summary>
     /// Applies a title/category change on the token owner's OWN channel (<c>PATCH /public/v1/channels</c>,
     /// scope <c>channel:write</c>). The token holder's channel is implicit — Kick's PATCH takes no
-    /// <c>broadcaster_user_id</c>. A category NAME must already be resolved to Kick's numeric category id
-    /// by the caller (Kick's channel PATCH takes an id, not a name).
+    /// <c>broadcaster_user_id</c>. The category goes by its id: see <see cref="FindCategoryAsync"/>.
     /// </summary>
     Task<Result> UpdateChannelAsync(
         string accessToken,
@@ -144,7 +135,20 @@ public interface IKickApiClient
         int? categoryId,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// The category with exactly this name, upper and lower case ignored
+    /// (<c>GET /public/v2/categories?name=</c>). <c>NOT_FOUND</c> when Kick has none.
+    /// </summary>
+    Task<Result<KickCategoryMatch>> FindCategoryAsync(
+        string accessToken,
+        string name,
+        CancellationToken cancellationToken = default
+    );
 }
+
+/// <summary>A Kick category, with the name as Kick writes it.</summary>
+public sealed record KickCategoryMatch(int Id, string Name);
 
 /// <summary>One channel's current title/category/live state (the GET read shape).</summary>
 public sealed record KickChannel(

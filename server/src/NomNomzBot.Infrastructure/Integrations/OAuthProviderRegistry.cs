@@ -104,12 +104,13 @@ public sealed class OAuthProviderRegistry : IOAuthProviderRegistry
             UsesPkce: true,
             ScopeSets: new Dictionary<string, IReadOnlyList<string>>
             {
-                // The streamer-plane grant the Kick chat platform needs (slice 3b-2c; live docs
-                // 2026-07-11): send + moderation + the webhook event subscription the chat READ rides.
+                // Send, title and category, moderation, and the event subscription that brings chat in.
                 ["kick.chat"] =
                 [
                     "user:read",
                     "chat:write",
+                    "channel:read",
+                    "channel:write",
                     "moderation:ban",
                     "moderation:chat_message:manage",
                     "events:subscribe",
@@ -119,12 +120,8 @@ public sealed class OAuthProviderRegistry : IOAuthProviderRegistry
             ReturnsToSignIn: true
         );
 
-    // A channel's dedicated Kick bot account (mirrors twitch_bot's ChannelBotController): the SAME Kick OAuth
-    // app + endpoints as the streamer's own connect (CredentialsProvider="kick" — there is no separate
-    // KICK_BOT_CLIENT_ID/SECRET, only a distinct authorizing Kick account and a distinct persisted provider
-    // key, kick_bot, so KickAccessTokenProvider.IsBotAccount resolves it before falling back to the
-    // streamer's own kick connection). The chat scopes match kick.chat exactly — the bot needs the identical
-    // send + moderation + event-subscription grant, just under its own account.
+    // The streamer's own Kick bot: the same Kick app as the streamer's connect, signed in with the bot's
+    // account and stored under its own key. It only chats; everything else uses the streamer's account.
     private OAuthProviderDescriptor KickBot() =>
         new(
             Provider: AuthEnums.IntegrationProvider.KickBot,
@@ -135,14 +132,7 @@ public sealed class OAuthProviderRegistry : IOAuthProviderRegistry
             UsesPkce: true,
             ScopeSets: new Dictionary<string, IReadOnlyList<string>>
             {
-                ["kick_bot.chat"] =
-                [
-                    "user:read",
-                    "chat:write",
-                    "moderation:ban",
-                    "moderation:chat_message:manage",
-                    "events:subscribe",
-                ],
+                ["kick_bot.chat"] = ["user:read", "chat:write"],
             },
             IsByok: ResolveIsByok("Kick"),
             CredentialsProvider: AuthEnums.IntegrationProvider.Kick,

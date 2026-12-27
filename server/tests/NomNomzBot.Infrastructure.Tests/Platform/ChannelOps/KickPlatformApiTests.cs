@@ -22,9 +22,8 @@ namespace NomNomzBot.Infrastructure.Tests.Platform.ChannelOps;
 /// Proves the Kick half of the channel-ops seam (S027): a title change actually reaches Kick's
 /// <c>PATCH /public/v1/channels</c> via <see cref="IKickApiClient.UpdateChannelAsync"/> on the streamer's
 /// own vaulted token, and a subsequent channel read reflects the new title — a real state change, not
-/// merely a 200 status. A requested category resolves through a channel read to Kick's numeric id (Kick's
-/// public API has no category-search endpoint); an unresolvable category and any tags are rejected
-/// honestly rather than dropped.
+/// merely a 200 status. A category name is looked up at Kick and changed by its id; an unknown category and
+/// any tags are rejected, never dropped.
 /// </summary>
 public sealed class KickPlatformApiTests
 {
@@ -104,35 +103,46 @@ public sealed class KickPlatformApiTests
     }
 
     [Fact]
-    public async Task An_exact_matching_category_name_resolves_to_its_current_kick_id()
+    public async Task A_new_category_is_changed_by_its_kick_id()
     {
-        (KickPlatformApi api, IKickApiClient client, _) = Build();
+        (KickPlatformApi api, IKickApiClient client, FakeKickChannelStore store) = Build();
+        client
+            .FindCategoryAsync(Token, "chess", Arg.Any<CancellationToken>())
+            .Returns(Result.Success(new KickCategoryMatch(9, "Chess")));
 
         Result<PlatformStreamInfoApplied> result = await api.UpdateStreamInfoAsync(
             BroadcasterId,
-            new PlatformStreamInfoUpdate(CategoryName: "Just Chatting")
+            new PlatformStreamInfoUpdate(CategoryName: "chess")
         );
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.CategoryName.Should().Be("Just Chatting");
-        await client.Received(1).UpdateChannelAsync(Token, null, 5, Arg.Any<CancellationToken>());
+        result.Value.CategoryName.Should().Be("Chess");
+        store.Read().CategoryId.Should().Be(9);
+        store.Read().StreamTitle.Should().Be("Old title");
     }
 
-    [Fact]
-    public async Task An_unresolvable_category_is_rejected_never_silently_dropped()
+    [Theory]
+    [InlineData("NOT_FOUND", "VALIDATION_FAILED", "Kick has no category named 'Chess'.*")]
+    [InlineData("SERVICE_UNAVAILABLE", "SERVICE_UNAVAILABLE", "from Kick")]
+    public async Task A_category_that_is_not_found_changes_nothing(
+        string kickCode,
+        string code,
+        string message
+    )
     {
-        (KickPlatformApi api, IKickApiClient client, _) = Build();
+        (KickPlatformApi api, IKickApiClient client, FakeKickChannelStore store) = Build();
+        client
+            .FindCategoryAsync(Token, "Chess", Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<KickCategoryMatch>("from Kick", kickCode));
 
         Result<PlatformStreamInfoApplied> result = await api.UpdateStreamInfoAsync(
             BroadcasterId,
-            new PlatformStreamInfoUpdate(CategoryName: "Some Category Kick Doesn't Have")
+            new PlatformStreamInfoUpdate(Title: "New title!", CategoryName: "Chess")
         );
 
-        result.IsFailure.Should().BeTrue();
-        result.ErrorCode.Should().Be("VALIDATION_FAILED");
-        await client
-            .DidNotReceiveWithAnyArgs()
-            .UpdateChannelAsync(default!, default, default, Arg.Any<CancellationToken>());
+        result.ErrorCode.Should().Be(code);
+        result.ErrorMessage.Should().Match(message);
+        store.PatchCallCount.Should().Be(0);
     }
 
     [Fact]
@@ -172,19 +182,18 @@ public sealed class KickPlatformApiTests
     private sealed class FakeKickChannelStore(string title, string categoryName, int categoryId)
     {
         private string _title = title;
-        private readonly string _categoryName = categoryName;
-        private readonly int _categoryId = categoryId;
+        private int _categoryId = categoryId;
 
         public int PatchCallCount { get; private set; }
 
         public KickChannel Read() =>
-            new(KickUserId, _title, _categoryName, _categoryId, IsLive: true, ViewerCount: 10);
+            new(KickUserId, _title, categoryName, _categoryId, IsLive: true, ViewerCount: 10);
 
-        public void Apply(string? newTitle, int? _)
+        public void Apply(string? newTitle, int? newCategoryId)
         {
             PatchCallCount++;
-            if (newTitle is not null)
-                _title = newTitle;
+            _title = newTitle ?? _title;
+            _categoryId = newCategoryId ?? _categoryId;
         }
     }
 }

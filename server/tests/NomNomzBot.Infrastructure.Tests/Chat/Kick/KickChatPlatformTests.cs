@@ -11,6 +11,8 @@
 
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Domain.Chat.Interfaces;
@@ -20,39 +22,22 @@ using NSubstitute;
 namespace NomNomzBot.Infrastructure.Tests.Chat.Kick;
 
 /// <summary>
-/// Proves the Kick half of the chat seam: sends and moderation ride the tenant's vaulted token with the
-/// numeric broadcaster id the provider resolved; a reply threads NATIVELY (reply id forwarded, not
-/// degraded); the seam's seconds convert to Kick's minutes (ceiling, 1–10080 clamp); a token-less tenant
-/// or a non-numeric target is an honest no-op with no API call.
+/// Moderation on Kick: it uses the streamer's token and channel id, the seam's seconds become Kick's
+/// minutes (rounded up, 1–10080), and a non-numeric target makes no call. Who speaks in chat is proven in
+/// <see cref="KickChatVoiceTests"/>.
 /// </summary>
 public sealed class KickChatPlatformTests
 {
     private static readonly Guid Tenant = Guid.Parse("0192c000-0000-7000-8000-0000000000a1");
     private const long KickId = 12345;
 
-    private static (KickChatPlatform Platform, IKickApiClient Client) Build(
-        bool withToken = true,
-        bool isBotAccount = false
-    )
+    private static (KickChatPlatform Platform, IKickApiClient Client) Build()
     {
         IKickAccessTokenProvider tokens = Substitute.For<IKickAccessTokenProvider>();
         tokens
             .GetAsync(Tenant, Arg.Any<CancellationToken>())
-            .Returns(withToken ? new KickAccess("kick-bearer-1", KickId) : null);
-        tokens
-            .GetOwnBotAsync(Tenant, Arg.Any<CancellationToken>())
-            .Returns(isBotAccount ? new KickAccess("kick-bearer-1", KickId) : null);
+            .Returns(new KickAccess("kick-bearer-1", KickId));
         IKickApiClient client = Substitute.For<IKickApiClient>();
-        client
-            .SendMessageAsync(
-                Arg.Any<string>(),
-                Arg.Any<long>(),
-                Arg.Any<string>(),
-                Arg.Any<string?>(),
-                Arg.Any<bool>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(Result.Success("m-1"));
         client
             .TimeoutUserAsync(
                 Arg.Any<string>(),
@@ -72,87 +57,14 @@ public sealed class KickChatPlatformTests
             )
             .Returns(Result.Success());
 
-        KickChatPlatform platform = new(tokens, client, NullLogger<KickChatPlatform>.Instance);
+        KickChatPlatform platform = new(
+            tokens,
+            client,
+            Substitute.For<IApplicationDbContext>(),
+            Substitute.For<IBotChatSendRefusalReporter>(),
+            NullLogger<KickChatPlatform>.Instance
+        );
         return (platform, client);
-    }
-
-    [Fact]
-    public async Task A_send_rides_the_resolved_token_and_broadcaster_id()
-    {
-        (KickChatPlatform platform, IKickApiClient client) = Build();
-
-        bool sent = await platform.SendMessageAsync(Tenant, "hello kick");
-
-        sent.Should().BeTrue();
-        await client
-            .Received(1)
-            .SendMessageAsync(
-                "kick-bearer-1",
-                KickId,
-                "hello kick",
-                null,
-                false,
-                Arg.Any<CancellationToken>()
-            );
-    }
-
-    [Fact]
-    public async Task A_send_on_a_dedicated_bot_account_connection_forwards_the_bot_flag()
-    {
-        (KickChatPlatform platform, IKickApiClient client) = Build(isBotAccount: true);
-
-        bool sent = await platform.SendMessageAsync(Tenant, "hello kick");
-
-        sent.Should().BeTrue();
-        await client
-            .Received(1)
-            .SendMessageAsync(
-                "kick-bearer-1",
-                KickId,
-                "hello kick",
-                null,
-                true,
-                Arg.Any<CancellationToken>()
-            );
-    }
-
-    [Fact]
-    public async Task A_reply_threads_natively_with_the_parent_message_id()
-    {
-        (KickChatPlatform platform, IKickApiClient client) = Build();
-
-        await platform.SendReplyAsync(Tenant, "parent-9", "threaded reply");
-
-        await client
-            .Received(1)
-            .SendMessageAsync(
-                "kick-bearer-1",
-                KickId,
-                "threaded reply",
-                "parent-9",
-                false,
-                Arg.Any<CancellationToken>()
-            );
-    }
-
-    [Fact]
-    public async Task A_tenant_without_a_usable_token_fails_honestly_with_no_api_call()
-    {
-        (KickChatPlatform platform, IKickApiClient client) = Build(withToken: false);
-
-        bool sent = await platform.SendMessageAsync(Tenant, "hello");
-
-        sent.Should().BeFalse();
-        await client
-            .DidNotReceiveWithAnyArgs()
-            .SendMessageAsync(
-                default!,
-                default,
-                default!,
-                default,
-                default,
-                Arg.Any<CancellationToken>()
-            );
     }
 
     [Fact]

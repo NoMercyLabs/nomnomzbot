@@ -18,11 +18,9 @@ namespace NomNomzBot.Infrastructure.Platform.ChannelOps;
 
 /// <summary>
 /// The Kick half of the channel-ops seam (S027): title/category writes ride the streamer's own vaulted
-/// Kick token via <c>PATCH /public/v1/channels</c>. Kick's PATCH keys categories by numeric id, not name,
-/// so a category NAME is resolved first through a channel read (<see cref="IKickApiClient.GetChannelAsync"/>)
-/// — Kick's public API has no category-search endpoint, so an unresolvable name is rejected rather than
-/// guessed. Kick has no stream-tags concept: a request carrying tags is rejected (<c>VALIDATION_FAILED</c>),
-/// mirroring how <see cref="YouTubePlatformApi"/> rejects fields its platform cannot represent.
+/// Kick token via <c>PATCH /public/v1/channels</c>. Kick changes a category by its id, so the name is looked
+/// up first (<see cref="IKickApiClient.FindCategoryAsync"/>) and an unknown name is rejected.
+/// A request carrying tags is rejected (<c>VALIDATION_FAILED</c>), mirroring how <see cref="YouTubePlatformApi"/> rejects fields its platform cannot represent.
 /// </summary>
 public sealed class KickPlatformApi : IPlatformApi
 {
@@ -71,50 +69,32 @@ public sealed class KickPlatformApi : IPlatformApi
                 "MISSING_SCOPE"
             );
 
-        int? categoryId = null;
-        string? resolvedCategory = update.CategoryName;
+        KickCategoryMatch? category = null;
         if (update.CategoryName is not null)
         {
-            Result<KickChannel> current = await _client.GetChannelAsync(
+            Result<KickCategoryMatch> found = await _client.FindCategoryAsync(
                 access.AccessToken,
-                access.BroadcasterUserId,
+                update.CategoryName,
                 cancellationToken
             );
-            if (current.IsFailure)
+            if (found.ErrorCode == "NOT_FOUND")
                 return Result.Failure<PlatformStreamInfoApplied>(
-                    current.ErrorMessage!,
-                    current.ErrorCode,
-                    current.ErrorDetail
-                );
-
-            // Kick's public API has no category-search endpoint — a category id can only be carried
-            // forward from the current channel read (an exact-name match) or left unresolved, in which
-            // case the caller's requested category cannot be applied and the update is rejected honestly
-            // rather than silently dropped.
-            if (
-                string.Equals(
-                    current.Value.CategoryName,
-                    update.CategoryName,
-                    StringComparison.OrdinalIgnoreCase
-                )
-            )
-            {
-                categoryId = current.Value.CategoryId;
-                resolvedCategory = current.Value.CategoryName;
-            }
-            else
-            {
-                return Result.Failure<PlatformStreamInfoApplied>(
-                    $"Kick category '{update.CategoryName}' could not be resolved to a category id.",
+                    $"Kick has no category named '{update.CategoryName}'. Use the exact name from Kick.",
                     "VALIDATION_FAILED"
                 );
-            }
+            if (found.IsFailure)
+                return Result.Failure<PlatformStreamInfoApplied>(
+                    found.ErrorMessage!,
+                    found.ErrorCode,
+                    found.ErrorDetail
+                );
+            category = found.Value;
         }
 
         Result applied = await _client.UpdateChannelAsync(
             access.AccessToken,
             update.Title,
-            categoryId,
+            category?.Id,
             cancellationToken
         );
         if (applied.IsFailure)
@@ -125,7 +105,7 @@ public sealed class KickPlatformApi : IPlatformApi
             );
 
         return Result.Success(
-            new PlatformStreamInfoApplied(update.Title, resolvedCategory, Tags: null)
+            new PlatformStreamInfoApplied(update.Title, category?.Name, Tags: null)
         );
     }
 }

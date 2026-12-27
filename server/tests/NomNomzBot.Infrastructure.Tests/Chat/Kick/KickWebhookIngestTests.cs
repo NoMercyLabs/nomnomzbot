@@ -11,8 +11,10 @@
 
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Chat;
+using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Community.Events;
 using NomNomzBot.Domain.Identity.Entities;
@@ -363,26 +365,34 @@ public sealed class KickWebhookIngestTests
     {
         using SelfEchoGuardDatabase guards = GuardDatabase();
         (KickWebhookIngest ingest, AuthDbContext db, RecordingEventBus bus) = Build(guards.Guard);
+        db.Channels.Single(channel => channel.Id == Tenant).BotChoice = AuthEnums
+            .BotChoice
+            .Streamer;
+        db.SaveChanges();
 
-        NomNomzBot.Application.Contracts.Kick.IKickAccessTokenProvider tokens =
-            Substitute.For<NomNomzBot.Application.Contracts.Kick.IKickAccessTokenProvider>();
+        IKickAccessTokenProvider tokens = Substitute.For<IKickAccessTokenProvider>();
         tokens
             .GetAsync(Tenant, Arg.Any<CancellationToken>())
-            .Returns(new NomNomzBot.Application.Contracts.Kick.KickAccess("kick-bearer-1", 12345));
-        NomNomzBot.Application.Contracts.Kick.IKickApiClient client =
-            Substitute.For<NomNomzBot.Application.Contracts.Kick.IKickApiClient>();
+            .Returns(new KickAccess("kick-bearer-1", 12345));
+        IKickApiClient client = Substitute.For<IKickApiClient>();
         string capturedMessage = null!;
         client
             .SendMessageAsync(
                 Arg.Any<string>(),
                 Arg.Any<long>(),
+                KickChatSender.Account,
                 Arg.Do<string>(m => capturedMessage = m),
                 Arg.Any<string?>(),
-                Arg.Any<bool>(),
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Success("m-echo"));
-        KickChatPlatform platform = new(tokens, client, NullLogger<KickChatPlatform>.Instance);
+        KickChatPlatform platform = new(
+            tokens,
+            client,
+            db,
+            Substitute.For<IBotChatSendRefusalReporter>(),
+            NullLogger<KickChatPlatform>.Instance
+        );
         ChatPlatformRouter router = new(
             [platform],
             db,

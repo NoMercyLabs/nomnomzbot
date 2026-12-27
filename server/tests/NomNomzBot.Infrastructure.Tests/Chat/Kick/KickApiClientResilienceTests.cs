@@ -14,6 +14,7 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Infrastructure.Chat.Kick;
 using NomNomzBot.Infrastructure.Platform.Resilience;
 
@@ -80,7 +81,12 @@ public sealed class KickApiClientResilienceTests
         ScriptedHandler handler = new(HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK);
         KickApiClient client = NewClient(handler);
 
-        Result<string> result = await client.SendMessageAsync("token", 12345, "hello");
+        Result<string> result = await client.SendMessageAsync(
+            "token",
+            12345,
+            KickChatSender.Account,
+            "hello"
+        );
 
         handler
             .AttemptCount.Should()
@@ -97,7 +103,12 @@ public sealed class KickApiClientResilienceTests
         ScriptedHandler handler = new(HttpStatusCode.TooManyRequests, HttpStatusCode.OK);
         KickApiClient client = NewClient(handler);
 
-        Result<string> result = await client.SendMessageAsync("token", 12345, "hello");
+        Result<string> result = await client.SendMessageAsync(
+            "token",
+            12345,
+            KickChatSender.Account,
+            "hello"
+        );
 
         handler
             .AttemptCount.Should()
@@ -116,7 +127,12 @@ public sealed class KickApiClientResilienceTests
         );
         KickApiClient client = NewClient(handler);
 
-        Result<string> result = await client.SendMessageAsync("token", 12345, "hello");
+        Result<string> result = await client.SendMessageAsync(
+            "token",
+            12345,
+            KickChatSender.Account,
+            "hello"
+        );
 
         handler
             .AttemptCount.Should()

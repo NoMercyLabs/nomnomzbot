@@ -29,8 +29,12 @@ namespace NomNomzBot.Infrastructure.Chat.Kick;
 public sealed class KickApiClient : IKickApiClient
 {
     private const string KickApiBase = "https://api.kick.com/public/v1";
+    private const string CategoriesAddress = "https://api.kick.com/public/v2/categories";
     private const int MessageCap = 500;
     private const int ReasonCap = 100;
+    private const int CategoryNameMinimum = 3;
+    private const int CategoryNameCap = 100;
+    private const int CategoryPageSize = 1000;
 
     private readonly HttpClient _http;
     private readonly ILogger<KickApiClient> _logger;
@@ -50,9 +54,9 @@ public sealed class KickApiClient : IKickApiClient
     public async Task<Result<string>> SendMessageAsync(
         string accessToken,
         long broadcasterUserId,
+        KickChatSender sender,
         string content,
         string? replyToMessageId = null,
-        bool isBotAccount = false,
         CancellationToken cancellationToken = default
     )
     {
@@ -68,23 +72,23 @@ public sealed class KickApiClient : IKickApiClient
 
         HttpRequestMessage request = new(HttpMethod.Post, $"{KickApiBase}/chat");
         request.Headers.Authorization = new("Bearer", accessToken);
-        // A dedicated bot-account send always targets the channel attached to the bot's OWN token — Kick
-        // ignores (and the docs mark as inapplicable) broadcaster_user_id for type:"bot", so it is omitted
-        // rather than sent-and-ignored. A streamer-account send still needs it to name the target channel.
-        object body = isBotAccount
-            ? new
+        // Kick ignores broadcaster_user_id for type "bot" and posts in the channel of the token.
+        object body = sender switch
+        {
+            KickChatSender.AppBot => new
             {
                 content,
                 type = "bot",
                 reply_to_message_id = replyToMessageId,
-            }
-            : new
+            },
+            _ => new
             {
                 content,
                 type = "user",
                 broadcaster_user_id = broadcasterUserId,
                 reply_to_message_id = replyToMessageId,
-            };
+            },
+        };
         request.Content = JsonContent.Create(body);
 
         Result<SendChatResponse> sent = await SendForBodyAsync<SendChatResponse>(
@@ -94,6 +98,9 @@ public sealed class KickApiClient : IKickApiClient
         );
         if (sent.IsFailure)
             return Result.Failure<string>(sent.ErrorMessage!, sent.ErrorCode, sent.ErrorDetail);
+
+        if (sent.Value.Data?.IsSent == false)
+            return Result.Failure<string>("Kick did not send the message.", "NOT_SENT");
 
         return Result.Success(sent.Value.Data?.MessageId ?? string.Empty);
     }
@@ -324,6 +331,48 @@ public sealed class KickApiClient : IKickApiClient
         return await SendAsync(request, "update channel", cancellationToken);
     }
 
+    public async Task<Result<KickCategoryMatch>> FindCategoryAsync(
+        string accessToken,
+        string name,
+        CancellationToken cancellationToken = default
+    )
+    {
+        Result<KickCategoryMatch> notFound = Result.Failure<KickCategoryMatch>(
+            "The Kick category was not found.",
+            "NOT_FOUND"
+        );
+        if (name.Length is < CategoryNameMinimum or > CategoryNameCap)
+            return notFound;
+
+        HttpRequestMessage request = new(
+            HttpMethod.Get,
+            $"{CategoriesAddress}?name={Uri.EscapeDataString(name)}&limit={CategoryPageSize}"
+        );
+        request.Headers.Authorization = new("Bearer", accessToken);
+
+        Result<CategoryListResponse> listed = await SendForBodyAsync<CategoryListResponse>(
+            request,
+            "find category",
+            cancellationToken
+        );
+        if (listed.IsFailure)
+            return Result.Failure<KickCategoryMatch>(
+                listed.ErrorMessage!,
+                listed.ErrorCode,
+                listed.ErrorDetail
+            );
+
+        // Kick does not say whether its name filter is exact, so a look-alike is not taken.
+        ChannelCategory? match = listed.Value.Data?.FirstOrDefault(category =>
+            string.Equals(category.Name, name, StringComparison.OrdinalIgnoreCase)
+        );
+        return match switch
+        {
+            { Name: { } exactName } => Result.Success(new KickCategoryMatch(match.Id, exactName)),
+            _ => notFound,
+        };
+    }
+
     private async Task<Result> PostBanAsync(
         string accessToken,
         object body,
@@ -402,7 +451,8 @@ public sealed class KickApiClient : IKickApiClient
         if (status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             return Result.Failure(
                 "The Kick connection is missing the required scope.",
-                "MISSING_SCOPE"
+                "MISSING_SCOPE",
+                status == HttpStatusCode.Forbidden ? KickErrorDetails.Forbidden : null
             );
         if (status == HttpStatusCode.NotFound)
             return Result.Failure("The Kick resource was not found.", "NOT_FOUND");
@@ -421,6 +471,9 @@ public sealed class KickApiClient : IKickApiClient
 
     private sealed class SendChatData
     {
+        [JsonPropertyName("is_sent")]
+        public bool? IsSent { get; set; }
+
         [JsonPropertyName("message_id")]
         public string? MessageId { get; set; }
     }
@@ -486,6 +539,12 @@ public sealed class KickApiClient : IKickApiClient
 
         [JsonPropertyName("stream")]
         public ChannelStream? Stream { get; set; }
+    }
+
+    private sealed class CategoryListResponse
+    {
+        [JsonPropertyName("data")]
+        public List<ChannelCategory>? Data { get; set; }
     }
 
     private sealed class ChannelCategory

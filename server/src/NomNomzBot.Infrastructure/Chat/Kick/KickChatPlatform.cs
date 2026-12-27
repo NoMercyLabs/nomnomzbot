@@ -10,38 +10,48 @@
 // -----------------------------------------------------------------------------
 
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Chat.Kick;
 
 /// <summary>
-/// The Kick half of the chat seam (BUILD slice 3b-2c, bot-account resolution S-KICK-BOT-ACCOUNT): sends
-/// and moderation ride a registered <c>kick_bot</c> connection's own token when one exists, falling back
-/// to the STREAMER's own vaulted Kick token otherwise (the self-host bot-identity pattern — the bot chats
-/// as the streamer until a dedicated identity is registered). Kick has NATIVE replies (<c>reply_to_message_id</c>) — a reply threads
-/// for real, unlike YouTube's degrade-to-send. Timeouts convert the seam's seconds to Kick's MINUTES
-/// (ceiling, clamped 1–10080); unban is direct by (broadcaster, user) — no ban-id ledger needed. A
-/// tenant without a usable token fails honestly (logged, no API call), surfacing the connect/reauth
-/// need instead of pretending.
+/// The Kick half of the chat seam. A bot line goes out in the voice the streamer chose
+/// (<see cref="ChannelVoices.ReadOnKickAsync"/>); when that voice cannot speak, nothing is sent, never the
+/// same line under another name. Moderation always uses the streamer's own account. Kick has native replies
+/// (<c>reply_to_message_id</c>). Timeouts convert the seam's seconds to Kick's minutes (rounded up, 1–10080).
+/// Without a usable token there is no API call, only a log line.
 /// </summary>
 public sealed class KickChatPlatform : IChatPlatform
 {
     private const int MaxTimeoutMinutes = 10080;
 
+    /// <summary>Kick does not tell the name of the app's bot, so a refusal names the product.</summary>
+    private const string SharedBotName = "NomNomzBot";
+
     private readonly IKickAccessTokenProvider _tokens;
     private readonly IKickApiClient _client;
+    private readonly IApplicationDbContext _db;
+    private readonly IBotChatSendRefusalReporter _refusals;
     private readonly ILogger<KickChatPlatform> _logger;
 
     public KickChatPlatform(
         IKickAccessTokenProvider tokens,
         IKickApiClient client,
+        IApplicationDbContext db,
+        IBotChatSendRefusalReporter refusals,
         ILogger<KickChatPlatform> logger
     )
     {
+        _db = db;
+        _refusals = refusals;
         _tokens = tokens;
         _client = client;
         _logger = logger;
@@ -53,25 +63,30 @@ public sealed class KickChatPlatform : IChatPlatform
         Guid broadcasterId,
         string message,
         CancellationToken cancellationToken = default
-    ) => await SendCoreAsync(broadcasterId, message, replyToMessageId: null, cancellationToken);
+    ) => await SendAsBotAsync(broadcasterId, message, replyToMessageId: null, cancellationToken);
 
-    // IKickAccessTokenProvider.GetAsync resolves whichever identity (dedicated kick_bot connection, or
-    // the streamer's own account) is configured for this channel — there is no forced-owner overload yet
-    // to bypass a connected bot account, so this degrades to the same resolved identity as a normal send
-    // rather than guaranteeing the broadcaster's own account. Matches every IChatPlatform's contract that
-    // an operation a platform cannot fully perform degrades gracefully instead of throwing.
     public async Task<bool> SendMessageAsBroadcasterAsync(
         Guid broadcasterId,
         string message,
         CancellationToken cancellationToken = default
-    ) => await SendCoreAsync(broadcasterId, message, replyToMessageId: null, cancellationToken);
+    )
+    {
+        Result sent = await SendAsync(
+            broadcasterId,
+            AuthEnums.BotChoice.Streamer,
+            message,
+            replyToMessageId: null,
+            cancellationToken
+        );
+        return sent.IsSuccess;
+    }
 
     public async Task<bool> SendReplyAsync(
         Guid broadcasterId,
         string replyToMessageId,
         string message,
         CancellationToken cancellationToken = default
-    ) => await SendCoreAsync(broadcasterId, message, replyToMessageId, cancellationToken);
+    ) => await SendAsBotAsync(broadcasterId, message, replyToMessageId, cancellationToken);
 
     public Task<bool> TimeoutUserAsync(
         Guid broadcasterId,
@@ -197,37 +212,95 @@ public sealed class KickChatPlatform : IChatPlatform
         return deleted.IsSuccess;
     }
 
-    private async Task<bool> SendCoreAsync(
+    /// <summary>
+    /// Sends a bot line in the voice of this channel. A refusal by Kick goes to the channel's action-required
+    /// inbox and a delivery clears it; any other failure says nothing about the bot's place in the channel.
+    /// </summary>
+    private async Task<bool> SendAsBotAsync(
         Guid broadcasterId,
         string message,
         string? replyToMessageId,
         CancellationToken ct
     )
     {
-        KickAccess? ownBot = await _tokens.GetOwnBotAsync(broadcasterId, ct);
-        KickAccess? access = ownBot ?? await _tokens.GetAsync(broadcasterId, ct);
+        string? voice = await ChannelVoices.ReadOnKickAsync(_db, broadcasterId, ct);
+        if (voice is null)
+        {
+            _logger.LogInformation(
+                "Kick send skipped for {BroadcasterId}: the streamer did not choose who speaks",
+                broadcasterId
+            );
+            return false;
+        }
+
+        Result sent = await SendAsync(broadcasterId, voice, message, replyToMessageId, ct);
+        if (sent.IsSuccess)
+            await _refusals.ReportDeliveredAsync(broadcasterId, ct);
+        else if (sent.ErrorDetail == KickErrorDetails.Forbidden)
+            await _refusals.ReportRefusedAsync(
+                broadcasterId,
+                await VoiceNameAsync(broadcasterId, voice, ct),
+                ct
+            );
+        return sent.IsSuccess;
+    }
+
+    private async Task<Result> SendAsync(
+        Guid broadcasterId,
+        string voice,
+        string message,
+        string? replyToMessageId,
+        CancellationToken ct
+    )
+    {
+        KickAccess? access = voice switch
+        {
+            AuthEnums.BotChoice.Own => await _tokens.GetOwnBotAsync(broadcasterId, ct),
+            _ => await _tokens.GetAsync(broadcasterId, ct),
+        };
         if (access is null)
         {
             LogNoToken("send", broadcasterId);
-            return false;
+            return Result.Failure("No usable Kick token for this voice.", "MISSING_SCOPE");
         }
 
         Result<string> sent = await _client.SendMessageAsync(
             access.AccessToken,
             access.BroadcasterUserId,
+            voice == AuthEnums.BotChoice.Shared ? KickChatSender.AppBot : KickChatSender.Account,
             message,
             replyToMessageId,
-            ownBot is not null,
             ct
         );
         if (sent.IsFailure)
             _logger.LogWarning(
-                "Kick send failed for {BroadcasterId}: {Error} ({Code})",
+                "Kick send as {Voice} failed for {BroadcasterId}: {Error} ({Code})",
+                voice,
                 broadcasterId,
                 sent.ErrorMessage,
                 sent.ErrorCode
             );
-        return sent.IsSuccess;
+        return sent;
+    }
+
+    private async Task<string> VoiceNameAsync(
+        Guid broadcasterId,
+        string voice,
+        CancellationToken ct
+    )
+    {
+        string? name = voice switch
+        {
+            AuthEnums.BotChoice.Own => (
+                await KickConnections.OwnBotAsync(_db, broadcasterId, ct)
+            )?.ProviderAccountName,
+            AuthEnums.BotChoice.Streamer => await _db
+                .Channels.Where(channel => channel.Id == broadcasterId)
+                .Select(channel => channel.Name)
+                .FirstOrDefaultAsync(ct),
+            _ => null,
+        };
+        return name ?? SharedBotName;
     }
 
     private async Task<bool> ModerateAsync(

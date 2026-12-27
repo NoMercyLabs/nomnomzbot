@@ -12,10 +12,11 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
-/// <summary>The one answer to "who speaks in this Twitch chat", for every send, read and moderator grant.</summary>
+/// <summary>The one answer to "who speaks in this chat", for every send, read and moderator grant.</summary>
 internal static class ChannelVoices
 {
     /// <summary>
@@ -31,13 +32,40 @@ internal static class ChannelVoices
         if (await ChannelOwnBots.Of(db, broadcasterId).AnyAsync(ct))
             return AuthEnums.BotChoice.Own;
 
-        string? stored = await db
+        string? stored = await StoredChoiceAsync(db, broadcasterId, ct);
+        return stored == AuthEnums.BotChoice.Own ? null : stored;
+    }
+
+    /// <summary>
+    /// The same answer for a Kick chat, where the own bot is the connected Kick bot. A Kick channel without a
+    /// choice of its own follows the streamer's main channel.
+    /// </summary>
+    public static async Task<string?> ReadOnKickAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        if (await KickConnections.OwnBotAsync(db, broadcasterId, ct) is not null)
+            return AuthEnums.BotChoice.Own;
+
+        Guid mainChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
+        string? stored =
+            await StoredChoiceAsync(db, broadcasterId, ct)
+            ?? await StoredChoiceAsync(db, mainChannelId, ct);
+        return stored == AuthEnums.BotChoice.Own ? null : stored;
+    }
+
+    private static Task<string?> StoredChoiceAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct
+    ) =>
+        db
             .Channels.IgnoreQueryFilters()
             .Where(channel => channel.Id == broadcasterId)
             .Select(channel => channel.BotChoice)
             .FirstOrDefaultAsync(ct);
-        return stored == AuthEnums.BotChoice.Own ? null : stored;
-    }
 
     /// <summary>Whether the streamer picked the shared bot and it still speaks here.</summary>
     public static async Task<bool> IsSharedBotAsync(
