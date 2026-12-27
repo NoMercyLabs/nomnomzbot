@@ -37,14 +37,14 @@ public sealed class CurrencyEarningServiceTests
         CurrencyEarningService Sut,
         EventStoreTestDbContext Db,
         RecordingEventBus Bus
-    ) New(SqliteTestDatabase database)
+    ) New(SqliteTestDatabase database, FakeTimeProvider? clock = null)
     {
         EventStoreTestDbContext db = database.NewContext();
         EventStoreTestUnitOfWork uow = new(db);
         TenantSequenceAllocator allocator = new(db);
         RecordingEventBus bus = new();
-        CurrencyAccountService accounts = new(db, allocator, uow, bus, Clock);
-        CurrencyEarningService sut = new(db, accounts, bus, Clock);
+        CurrencyAccountService accounts = new(db, allocator, uow, bus, clock ?? Clock);
+        CurrencyEarningService sut = new(db, accounts, bus, clock ?? Clock);
         return (sut, db, bus);
     }
 
@@ -175,6 +175,25 @@ public sealed class CurrencyEarningServiceTests
 
         second.Value.Should().Be(2); // clamped to the remaining 10 - 8
         bus.Published.OfType<CurrencyEarnedEvent>().Should().Contain(e => e.Capped);
+    }
+
+    [Fact]
+    public async Task A_chat_rule_with_only_seconds_pays_once_per_that_time()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        FakeTimeProvider clock = new(Clock.GetUtcNow());
+        (CurrencyEarningService sut, EventStoreTestDbContext db, _) = New(database, clock);
+        await SeedAsync(db, EarningSource.ChatMessage, rate: 5, windowSeconds: 60);
+
+        Result<long> first = await sut.ApplyEarningAsync(Channel, Earn(1, Guid.CreateVersion7()));
+        clock.Advance(TimeSpan.FromSeconds(59));
+        Result<long> tooSoon = await sut.ApplyEarningAsync(Channel, Earn(1, Guid.CreateVersion7()));
+        clock.Advance(TimeSpan.FromSeconds(1));
+        Result<long> later = await sut.ApplyEarningAsync(Channel, Earn(1, Guid.CreateVersion7()));
+
+        first.Value.Should().Be(5);
+        tooSoon.Value.Should().Be(0);
+        later.Value.Should().Be(5);
     }
 
     [Fact]
