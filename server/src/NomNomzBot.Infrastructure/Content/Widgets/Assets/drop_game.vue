@@ -39,7 +39,15 @@ const settings = NomNomz.defineSettings({
     min: 0,
     step: 100,
   }),
-  accentColor: field.color('#ff2d6f', {
+  soundVolume: field.number(100, {
+    label: 'Sound volume (%)',
+    help: 'How loud the sounds of the theme pack play. 0 is silent. The master volume and the mute of the channel also apply.',
+    section: 'Behavior',
+    min: 0,
+    max: 100,
+    step: 5,
+  }),
+  accentColor:field.color('#ff2d6f', {
     label: 'Accent color',
     section: 'Appearance',
   }),
@@ -106,6 +114,8 @@ const drawings: Styles = reactive({});
 const scale = ref(1);
 const root = useTemplateRef('root');
 const started = new Set<number>();
+/** The master volume of the channel, 0 while muted. The bot sends it only when it is below 100. */
+let channelVolume = 100;
 let roundOpen = false;
 let wantedPack = '';
 let pendingPack: NnzDropPack | undefined;
@@ -394,8 +404,13 @@ function play(name: 'spawn' | Outcome): void {
 
   if (!source) return;
 
+  const volume = (settings.soundVolume / 100) * (channelVolume / 100);
+
+  if (volume <= 0) return;
+
   const sound = new Audio(linkOf(source, packUrl.value));
 
+  sound.volume = Math.min(1, volume);
   sound.play().catch(() => {});
 }
 
@@ -615,6 +630,9 @@ onMounted(() => {
 
   rescale();
   useSettings();
+  NomNomz.onSettings(({ channelMasterVolume }) => {
+    channelVolume = Number(channelMasterVolume ?? 100);
+  });
   GAME_EVENTS.forEach((type) => NomNomz.on(type, onFrame));
 });
 

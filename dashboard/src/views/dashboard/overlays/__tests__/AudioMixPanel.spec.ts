@@ -218,6 +218,32 @@ describe('AudioMixPanel', () => {
     });
   });
 
+  it('mutes without losing the chosen volume and turns the sound back on', async () => {
+    const wrapper = await open();
+    const mute = wrapper.find('[data-action="mute"]');
+    const master = wrapper.find<HTMLInputElement>('input[data-audio-mix="masterVolume"]');
+
+    await mute.trigger('click');
+    await flushPromises();
+
+    expect(puts[0]?.body).toEqual({
+      masterVolume: 80,
+      ttsVolume: 60,
+      isMuted: true,
+    });
+    expect(master.element.value).toBe('80');
+    expect(mute.attributes('aria-pressed')).toBe('true');
+
+    await mute.trigger('click');
+    await flushPromises();
+
+    expect(puts[1]?.body).toEqual({
+      masterVolume: 80,
+      ttsVolume: 60,
+      isMuted: false,
+    });
+  });
+
   it('shows the translated server refusal on the field it names and nowhere else', async () => {
     refuseWith = 'audio_mix_tts_volume_out_of_range';
 

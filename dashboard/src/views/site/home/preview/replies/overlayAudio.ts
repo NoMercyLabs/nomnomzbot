@@ -15,6 +15,8 @@ import { get, one } from './shape';
 // The volumes of the sample channel, with the server's own defaults and limits beside them.
 const mix = {
   masterVolume: 80,
+  effectiveMasterVolume: 80,
+  isMuted: false,
   ttsVolume: 70,
   musicDuckPercent: 40,
   defaultMasterVolume: 100,

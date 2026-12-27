@@ -103,6 +103,13 @@ internal sealed class PipelineOptionsTestDbContext : DbContext, IApplicationDbCo
 
         b.Entity<ChannelAudioMix>(e => e.HasKey(m => m.Id));
 
+        // The mute of the audio mix is a per-channel configuration row.
+        b.Entity<NomNomzBot.Domain.Platform.Entities.Configuration>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Ignore(c => c.Channel);
+        });
+
         b.Entity<PickList>(e =>
         {
             e.HasKey(p => p.Id);
@@ -178,6 +185,7 @@ internal sealed class PipelineOptionsTestDbContext : DbContext, IApplicationDbCo
         typeof(SoundClip),
         typeof(PickList),
         typeof(ChannelAudioMix),
+        typeof(NomNomzBot.Domain.Platform.Entities.Configuration),
         typeof(Widget),
         typeof(ChannelAsset),
         typeof(DiscordGuildConnection),

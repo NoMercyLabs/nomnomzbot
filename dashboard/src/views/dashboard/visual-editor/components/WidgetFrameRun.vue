@@ -16,7 +16,8 @@
 import { useEventListener } from '@vueuse/core';
 import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue';
 
-import { fetchWidgetBuild, type WidgetProject } from '@/api/widgetCode';
+import { useChannelVolume } from '@/api/audioMix';
+import { fetchWidgetBuild,type WidgetProject } from '@/api/widgetCode';
 import type { Widget } from '@/api/widgets';
 import { splitSampleFiles } from '@/components/code-editor/fire/event-sample-files';
 import { widgetSampleOf } from '@/components/code-editor/fire/fire-sample';
@@ -56,6 +57,7 @@ const settings = (props.widget.settings ?? {}) as JsonObject;
 const liveMusic = useLiveMusic();
 
 const { channelId } = useCurrentChannel();
+const channelVolume = useChannelVolume(channelId);
 
 const preview = useWidgetPreview({
   frame,
@@ -72,6 +74,7 @@ const preview = useWidgetPreview({
   }),
   fireSamples: props.samples,
   live: () => liveMusic.music.value,
+  channelVolume: () => channelVolume.value,
   eventSubscriptions: props.widget.eventSubscriptions,
   console: { add: ignore, clear: ignore },
 });

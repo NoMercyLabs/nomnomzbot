@@ -15,7 +15,7 @@ import {
   type UseMutationReturnType,
   type UseQueryReturnType,
 } from '@tanstack/vue-query';
-import { toValue, type MaybeRefOrGetter } from 'vue';
+import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue';
 
 import type { KeyParts } from '@/lib/array';
 
@@ -55,6 +55,18 @@ export function useAudioMix(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseQueryReturnType<ChannelAudioMix | null, Error> {
   return channelQuery(channelId, audioMixKey, readAudioMix);
+}
+
+/** The master volume that plays now, 0 while muted; undefined until the bot answered. */
+export function useChannelVolume(
+  channelId: MaybeRefOrGetter<string | null>,
+): ComputedRef<number | undefined> {
+  const mix = useAudioMix(channelId);
+
+  return computed(() =>
+    mix.data.value
+      ? Number(mix.data.value.effectiveMasterVolume)
+      : undefined);
 }
 
 // One write for both volumes. The panel shows the saved values until the server accepts the change, so a

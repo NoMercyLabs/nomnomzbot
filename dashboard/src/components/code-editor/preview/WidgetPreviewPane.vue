@@ -15,7 +15,9 @@
 import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ErrorIcon from '~icons/nnz/alert-circle';
+import { useChannelVolume } from '@/api/audioMix';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import type { EditorFiles, EditorWidget } from '@/composables/useEditorBridge';
 import type { JsonObject, JsonValue } from '@/lib/json';
 import EventFireBar from '../fire/EventFireBar.vue';
@@ -77,6 +79,8 @@ const {
 } = usePreviewStage(body, props.widget?.size);
 
 const liveMusic = useLiveMusic();
+const { channelId } = useCurrentChannel();
+const channelVolume = useChannelVolume(channelId);
 
 const preview = useWidgetPreview({
   frame,
@@ -87,6 +91,7 @@ const preview = useWidgetPreview({
   widget: () => props.widget,
   fireSamples: props.fireSamples,
   live: () => liveMusic.music.value,
+  channelVolume: () => channelVolume.value,
   eventSubscriptions: props.eventSubscriptions ?? [],
   console: { add: props.log, clear: props.clearConsole },
   previewAction: props.previewAction,

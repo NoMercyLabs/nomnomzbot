@@ -104,6 +104,11 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
             new NomNomzBot.Infrastructure.Platform.Persistence.Configurations.ConfigurationEntityConfiguration()
         );
 
+        // A widget that plays its own sounds receives the channel's master volume.
+        modelBuilder.ApplyConfiguration(
+            new NomNomzBot.Infrastructure.Platform.Persistence.Configurations.ChannelAudioMixConfiguration()
+        );
+
         // Minimal ChannelEvent mapping for the seed providers that read the channel-event log; its Channel and
         // User navigations are ignored like the minimal Channel/User mappings above.
         modelBuilder.Entity<ChannelEvent>(b =>
@@ -158,6 +163,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
                 && t != typeof(RenderedAlertCapture)
                 && t != typeof(ChannelEvent)
                 && t != typeof(NomNomzBot.Domain.Platform.Entities.Configuration)
+                && t != typeof(NomNomzBot.Domain.Sound.Entities.ChannelAudioMix)
                 && t != typeof(NomNomzBot.Domain.CustomCode.Entities.CodeScript)
                 && t != typeof(NomNomzBot.Domain.CustomCode.Entities.CodeScriptVersion)
                 // The cheer board leaves opted-out people out, so it reads these two.
@@ -514,7 +520,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Sound.Entities.SoundClip> SoundClips =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Sound.Entities.ChannelAudioMix> ChannelAudioMixes =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Sound.Entities.ChannelAudioMix>();
     public DbSet<NomNomzBot.Domain.Assets.Entities.ChannelAsset> ChannelAssets =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.CustomEvents.Entities.CustomDataSource> CustomDataSources =>

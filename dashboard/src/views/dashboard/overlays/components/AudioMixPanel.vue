@@ -28,8 +28,10 @@ import type { PanelState } from '@/composables/usePanelState';
 import { lookup } from '@/lib/array';
 import { errorText } from '@/lib/errors';
 import ActionRow from '@/components/layout/ActionRow.vue';
+import Muted from '~icons/nnz/volume-muted';
+import Loud from '~icons/nnz/volume-two';
 
-type Field = keyof AudioMixChange;
+type Field = Exclude<keyof AudioMixChange, 'isMuted'>;
 
 // In the drawer the sheet frames the panel, so it drops its own border.
 defineProps<{ flush?: boolean }>();
@@ -104,10 +106,30 @@ function defaultOf(field: Field): number {
   return Number(standards[field]);
 }
 
+const muted = computed(() => stored.value?.isMuted === true);
+
 function hintOf(field: Field): string {
-  return stored.value
-    ? t('dashboard.overlays.audioMix.defaultHint', { value: defaultOf(field) })
-    : '';
+  if (!stored.value)
+    return '';
+
+  return muted.value && field === 'masterVolume'
+    ? t('dashboard.overlays.audioMix.mutedHint', { value: Number(stored.value.masterVolume) })
+    : t('dashboard.overlays.audioMix.defaultHint', { value: defaultOf(field) });
+}
+
+// The mute goes out with the saved volumes, so the bot keeps them and plays them again after an unmute.
+function toggleMute(): void {
+  const current = stored.value;
+
+  if (!current) return;
+
+  const change = {
+    masterVolume: Number(current.masterVolume),
+    ttsVolume: Number(current.ttsVolume),
+    isMuted: !muted.value,
+  } as const satisfies AudioMixChange;
+
+  save.mutate(change);
 }
 
 function clamp(field: Field, raw: number): number {
@@ -201,6 +223,21 @@ const failure = computed(() => {
           :description="$t(`dashboard.overlays.audioMix.${row.text}.description`)"
           :hint="hintOf(row.field)"
         >
+          <Button
+            v-if="row.field === 'masterVolume'"
+            variant="ghost"
+            size="icon"
+            class="[--button-icon:20px]! max-md:[--button-height:44px]!"
+            data-action="mute"
+            :aria-pressed="muted"
+            :aria-label="$t('dashboard.overlays.audioMix.mute')"
+            :title="$t(muted ? 'dashboard.overlays.audioMix.unmute' : 'dashboard.overlays.audioMix.mute')"
+            :disabled="!writable || save.isPending.value"
+            @click="toggleMute"
+          >
+            <Muted v-if="muted" class="size-5 text-destructive" />
+            <Loud v-else class="size-5" />
+          </Button>
           <Slider
             class="w-40"
             :model-value="[draft[row.field]]"
