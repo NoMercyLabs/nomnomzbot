@@ -12,12 +12,14 @@
 using System.Net;
 using System.Text;
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Identity.Login;
+using NomNomzBot.Infrastructure.Integrations;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
@@ -118,7 +120,12 @@ public sealed class GoogleYouTubeLoginProviderTests
             .GetAsync(AuthEnums.LoginProvider.YouTube, Arg.Any<CancellationToken>())
             .Returns(new SystemAppCredentials("yt-client-id", "yt-client-secret"));
 
-        return new(new SingleClientFactory(handler), credentials);
+        return new(
+            new SingleClientFactory(handler),
+            credentials,
+            new OAuthProviderRegistry(new ConfigurationBuilder().Build()),
+            TimeProvider.System
+        );
     }
 
     /// <summary>Routes each request to the canned response registered for its endpoint, recording what was sent.</summary>
