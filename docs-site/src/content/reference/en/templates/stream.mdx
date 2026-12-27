@@ -64,12 +64,14 @@ Your recap then posts the helper itself, braces and all, so [give it a second te
 | `{stream.chatters.unique}` | How many different viewers chatted | `33` |
 | `{stream.commandsRun}` | How many times a command ran | `88` |
 | `{stream.followers.new}` | How many follows came in | `6` |
-| `{stream.followers.latest}` | The newest follower, [up to the fifth](#how-the-bot-counts) | `ViewerTwo` |
+| `{stream.followers.latest}` | The newest follower | `ViewerTwo` |
 | `{stream.followers.newList}` | The names of the first five people who followed, in the order they followed; empty when nobody followed | `ViewerOne, ViewerTwo` |
+| `{stream.hypetrains}` | How many hype trains ended | `1` |
+| `{stream.hypetrains.topLevel}` | The highest level a hype train reached | `3` |
 | `{stream.messages}` | How many chat messages were sent | `2,430` |
-| `{stream.raiders}` | The names of the channels that raided, biggest raid first, up to five; empty when no raid came in | `OtherStreamer, ThirdStreamer` |
-| `{stream.raiders.count}` | The same number as `{stream.raids.in}` | `2` |
-| `{stream.raids.in}` | How many raids came in, up to five | `2` |
+| `{stream.raiders}` | The names of all channels that raided, biggest raid first, each named once; empty when no raid came in | `OtherStreamer, ThirdStreamer` |
+| `{stream.raiders.count}` | How many different channels raided | `2` |
+| `{stream.raids.in}` | How many raids came in | `2` |
 | `{stream.raids.lastRaider}` | The channel that raided with the most viewers | `OtherStreamer` |
 | `{stream.raids.lastRaiderViewers}` | The viewer count of that biggest raid | `25` |
 | `{stream.redemptions}` | How many channel point rewards were redeemed | `14` |
@@ -77,7 +79,7 @@ Your recap then posts the helper itself, braces and all, so [give it a second te
 | `{stream.subs.gifted}` | How many subscriptions were gifted | `5` |
 | `{stream.subs.new}` | How many new subscriptions came in, gifts not included | `3` |
 | `{stream.subs.resubs}` | How many resubscriptions were shared in chat | `2` |
-| `{stream.subs.selfSubs}` | How many people subscribed or resubscribed for themselves, gifts not included, up to five | `1` |
+| `{stream.subs.selfSubs}` | How many people subscribed or resubscribed for themselves, gifts not included | `1` |
 | `{stream.subs.topGifter}` | The viewer who gifted the most subscriptions | `ViewerTwo` |
 | `{stream.subs.total}` | New, resubscribed and gifted subscriptions added together | `10` |
 | `{stream.topChatter}` | The viewer with the most chat messages, with their count | `ViewerOne (140)` |
@@ -93,7 +95,7 @@ These look across the streams the bot has recorded for your channel, not only th
 | --- | --- | --- |
 | `{stream.count}` | How many streams the bot has recorded | `214` |
 | `{stream.count.month}` | How many of them started this month | `11` |
-| `{stream.games.history}` | The categories your latest streams started with, newest first, each named once; give how many, from 1 to 25, after a colon | `{stream.games.history:3}` gives `Software and Game Development, Just Chatting, Minecraft` |
+| `{stream.games.history}` | The categories of your latest streams, newest first, each named once; give how many, from 1 to 25, after a colon | `{stream.games.history:3}` gives `Software and Game Development, Just Chatting, Minecraft` |
 | `{stream.hours.month}` | How many hours you streamed this month, with up to two decimals, followed by `h`; a running stream is added after it ends | `46h` |
 | `{stream.number}` | The number of your newest stream, from the same count as `{stream.count}`, written with `stream #` in front | `stream #214` |
 
@@ -113,7 +115,7 @@ Once you go offline, it is the stream you just ended, and [Counts and top lists]
 | `{stream.last.peak}` | Its highest viewer count | `61` |
 | `{stream.last.relative}` | How long ago it ended, rounded | `2 days ago` |
 | `{stream.last.since}` | How long ago it ended, in words, with two units at most | `1 day, 16 hours` |
-| `{stream.last.subs}` | How many new subscriptions it had, gifted ones included and resubscriptions not | `4` |
+| `{stream.last.subs}` | How many new subscriptions it had, gifts and resubscriptions not included | `4` |
 | `{stream.last.title}` | The title it started with | `Chill Saturday` |
 
 ## When a helper has no value
@@ -137,8 +139,9 @@ This gives `Most bits from ViewerOne (500)`, or `No cheers this time` when nobod
 - `{stream.topCommand}`
 - `{stream.topChatter}` and `{stream.topChatters:3}`
 - `{stream.viewers.peak}`, when the bot has no viewer count for the stream
+- `{stream.hypetrains}` and `{stream.hypetrains.topLevel}`, when no hype train ended
 
-**Hype trains in a recap.** Leave `{stream.hypetrains}` (the number of hype trains) and `{stream.hypetrains.topLevel}` (the highest level) out of your replies, because both stay as typed even after a hype train.
+**Hype trains.** A recap counts a train once it has ended.
 To talk about a train while it is running, use the [hype train helpers](/reference/templates/hypetrain).
 
 **No category or title is set.** `{stream.game}` and `{stream.title}` leave an empty space.
@@ -157,14 +160,14 @@ The other uptime, start time and viewer forms under **Live now**, and `{stream.i
 ## How the bot counts
 
 **Lists stop at five.** A list of viewer or channel names holds at most five, even when you ask `{stream.topChatters}` for more.
-After the fifth follow of a stream, `{stream.followers.latest}` keeps naming the fifth person.
-A channel that raided twice is named twice in `{stream.raiders}`.
+`{stream.raiders}` is the exception and names every channel that raided.
 
-**Category and title changes.** The bot records the category and title a stream goes live with.
-If you start in Just Chatting and switch to Minecraft, `{stream.last.game}` and `{stream.games.history}` give Just Chatting for that stream.
-`{stream.game}` and `{stream.title}` do follow the change.
+**Category and title changes.** The stream keeps the category and title it went live with.
+If you start in Just Chatting and switch to Minecraft, `{stream.games.history}` gives both and `{stream.last.game}` gives Just Chatting.
+`{stream.game}` and `{stream.title}` follow the change.
 
-**Gifted subscriptions.** `{stream.last.subs}` includes them and `{stream.subs.new}` does not, so the two can differ for the same stream.
+**Gifted subscriptions.** `{stream.last.subs}` and `{stream.subs.new}` count paid new subscriptions only.
+`{stream.subs.gifted}` counts the gifts.
 
 **Banned viewers.** The counts and top lists leave out viewers who are banned in your channel.
 The helpers for the last stream count everyone.

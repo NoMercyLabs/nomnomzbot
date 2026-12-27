@@ -15,7 +15,7 @@
     <string name="template_helper_stream_startedAt_local">Het tijdstip waarop de stream live ging, in de tijdzone van het kanaal</string>
     <string name="template_helper_stream_startedAt_relative">Hoe lang geleden de stream live ging: 2 uur geleden</string>
     <string name="template_helper_stream_status">live of offline</string>
-    <string name="template_helper_stream_id">Het Twitch-id van de lopende stream</string>
+    <string name="template_helper_stream_id">Het id dat de bot aan de lopende stream geeft, niet het Twitch-id</string>
     <string name="template_helper_stream_title_short">De streamtitel ingekort tot een aantal tekens, afgesloten met een beletselteken</string>
     <string name="template_helper_stream_game_short">De categorienaam, ingekort tot 40 tekens</string>
     <string name="template_helper_stream_game_link">De Twitch-maplink van de huidige categorie</string>

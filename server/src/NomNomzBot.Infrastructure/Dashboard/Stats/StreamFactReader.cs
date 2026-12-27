@@ -27,6 +27,9 @@ public sealed record StreamFact(string Type, JsonObject Data)
 
     public int Int(string key) => Data[key] is JsonValue v && v.TryGetValue(out int n) ? n : 0;
 
+    /// <summary>True on the subscribe fact of someone who got a gifted sub, who did not pay for it.</summary>
+    public bool IsGiftRecipient => Flag("isGift");
+
     public string? Text(string key) =>
         Data[key] is JsonValue v && v.TryGetValue(out string? s) ? s : null;
 

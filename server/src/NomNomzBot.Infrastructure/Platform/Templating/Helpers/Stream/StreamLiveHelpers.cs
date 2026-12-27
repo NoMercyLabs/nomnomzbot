@@ -77,7 +77,7 @@ internal sealed class StreamLiveHelpers()
         ),
         StreamHelperRow.Memory(
             "stream.id",
-            "40123456789",
+            "01K7Z3V9Q2M4X8R6T1B5N0C7DE",
             (channel, _) =>
                 (channel.IsLive && !string.IsNullOrEmpty(channel.CurrentStreamId)) switch
                 {

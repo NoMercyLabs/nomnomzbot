@@ -24,7 +24,7 @@ public sealed class SubsMetric(StreamFactReader facts) : StreamMetric<StreamStat
     )
     {
         int fresh = (await facts.OfTypeAsync(window, "channel.subscribe", ct)).Count(f =>
-            !f.Flag("isGift")
+            !f.IsGiftRecipient
         );
         int resub = (await facts.OfTypeAsync(window, "channel.subscription.message", ct)).Count;
         int gift = (await facts.OfTypeAsync(window, "channel.subscription.gift", ct)).Sum(f =>

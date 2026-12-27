@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json.Serialization;
 using NomNomzBot.Application.Commands.Dtos;
 
 namespace NomNomzBot.Application.Contracts.Analytics;
@@ -69,7 +70,9 @@ public sealed record StreamListItemDto(
     int? PeakViewers,
     long TotalMessages,
     int UniqueChatters,
-    int NewFollowers
+    int NewFollowers,
+    // Every category the stream ran in, newest first. Read by the history helpers, not sent to clients.
+    [property: JsonIgnore] IReadOnlyList<string>? Categories = null
 );
 
 /// <summary>

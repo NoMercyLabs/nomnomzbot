@@ -31,17 +31,19 @@ public sealed class SelfSubsMetric(StreamFactReader facts) : StreamMetric<List<s
             ct
         );
         return fresh
-            .Where(f => !f.Flag("isGift"))
+            .Where(f => !f.IsGiftRecipient)
             .Concat(resubs)
             .OrderBy(f => f.OccurredAt())
             .Select(f => f.Text("userDisplayName"))
             .Where(name => !string.IsNullOrEmpty(name))
             .Select(name => name!)
             .Distinct(StringComparer.Ordinal)
-            .Take(StreamRanking.ListCap)
             .ToList();
     }
 
-    protected override void Assign(StreamStatsDto stats, List<string> result) =>
-        stats.SelfSubs = result;
+    protected override void Assign(StreamStatsDto stats, List<string> result)
+    {
+        stats.SelfSubs = result.Take(StreamRanking.ListCap).ToList();
+        stats.SelfSubCount = result.Count;
+    }
 }

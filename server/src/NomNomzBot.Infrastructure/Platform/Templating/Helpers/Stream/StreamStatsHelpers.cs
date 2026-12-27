@@ -32,7 +32,7 @@ internal sealed class StreamStatsHelpers()
             "stream.followers.latest",
             "ViewerTwo",
             "newFollowers",
-            (s, _) => s.NewFollowers?.LastOrDefault()
+            (s, _) => s.LatestFollower
         ),
         Count("stream.subs.new", "3", "subs", s => s.Subs?.New),
         Count("stream.subs.resubs", "2", "subs", s => s.Subs?.Resub),
@@ -44,10 +44,10 @@ internal sealed class StreamStatsHelpers()
             "gifters",
             (s, _) => s.Gifters?.FirstOrDefault()?.Name
         ),
-        Count("stream.subs.selfSubs", "1", "selfSubs", s => s.SelfSubs?.Count),
+        Count("stream.subs.selfSubs", "1", "selfSubs", s => s.SelfSubCount),
         Count("stream.bits.total", "1,250", "bits", s => s.Bits?.Total),
         Ranked("stream.bits.top", "ViewerOne (500)", "bits", s => s.Bits?.Top.FirstOrDefault()),
-        Count("stream.raids.in", "1", "raidsIn", s => s.RaidsIn?.Count),
+        Count("stream.raids.in", "1", "raidsIn", s => s.RaidCount),
         StreamHelperRow.Stats(
             "stream.raids.lastRaider",
             "OtherStreamer",
@@ -64,10 +64,9 @@ internal sealed class StreamStatsHelpers()
             "stream.raiders",
             "OtherStreamer, ThirdStreamer",
             "raidsIn",
-            (s, _) =>
-                s.RaidsIn is { } raiders ? string.Join(", ", raiders.Select(r => r.Name)) : null
+            (s, _) => s.Raiders is { } raiders ? string.Join(", ", raiders) : null
         ),
-        Count("stream.raiders.count", "2", "raidsIn", s => s.RaidsIn?.Count),
+        Count("stream.raiders.count", "2", "raidsIn", s => s.Raiders?.Count),
         Count("stream.hypetrains", "1", "hypeTrain", s => s.HypeTrain?.Trains),
         Count("stream.hypetrains.topLevel", "3", "hypeTrain", s => s.HypeTrain?.Level),
         Count("stream.redemptions", "14", "redemptions", s => s.Redemptions?.Total),
@@ -77,7 +76,7 @@ internal sealed class StreamStatsHelpers()
         Count("stream.commandsRun", "88", "commandsRun", s => s.CommandsRun?.Total),
         Ranked(
             "stream.topCommand",
-            "!hug (31)",
+            "hug (31)",
             "commandsRun",
             s => s.CommandsRun?.Top.FirstOrDefault()
         ),

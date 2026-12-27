@@ -31,10 +31,13 @@ public sealed class RaidsInMetric(StreamFactReader facts) : StreamMetric<List<St
                 Viewers = f.Int("viewerCount"),
             })
             .OrderByDescending(r => r.Viewers)
-            .Take(StreamRanking.ListCap)
             .ToList();
     }
 
-    protected override void Assign(StreamStatsDto stats, List<StreamStatsRaidDto> result) =>
-        stats.RaidsIn = result;
+    protected override void Assign(StreamStatsDto stats, List<StreamStatsRaidDto> result)
+    {
+        stats.RaidsIn = result.Take(StreamRanking.ListCap).ToList();
+        stats.RaidCount = result.Count;
+        stats.Raiders = result.Select(raid => raid.Name).Distinct(StringComparer.Ordinal).ToList();
+    }
 }

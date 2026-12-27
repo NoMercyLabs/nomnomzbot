@@ -651,6 +651,72 @@ public sealed class ChannelAnalyticsServiceTests
     }
 
     [Fact]
+    public async Task ListStreams_names_a_category_switched_to_mid_stream()
+    {
+        (ChannelAnalyticsService sut, AuthDbContext db) = Build();
+        db.Streams.Add(StreamRow("s-1", StreamStart, StreamEnd));
+        db.EventJournals.AddRange(
+            CategoryUpdate(1, "Minecraft", StreamStart.AddHours(1)),
+            CategoryUpdate(2, "Art", StreamEnd.AddHours(1))
+        );
+        await db.SaveChangesAsync();
+
+        PagedList<StreamListItemDto> page = (await sut.ListStreamsAsync(Channel, new())).Value;
+
+        page.Items.Single().Categories.Should().Equal("Minecraft", "Just Chatting");
+    }
+
+    [Fact]
+    public async Task GetStream_does_not_count_gift_recipients_as_new_subscribers()
+    {
+        (ChannelAnalyticsService sut, AuthDbContext db) = Build();
+        db.Streams.Add(StreamRow("s-1", StreamStart, StreamEnd));
+        NomNomzBot.Domain.Identity.Entities.ChannelEvent paid = EventRow(
+            "paid",
+            "channel.subscribe",
+            StreamStart.AddMinutes(1)
+        );
+        paid.Data = """{"isGift":false}""";
+        db.ChannelEvents.Add(paid);
+        for (int i = 0; i < 5; i++)
+        {
+            NomNomzBot.Domain.Identity.Entities.ChannelEvent gifted = EventRow(
+                $"gifted-{i}",
+                "channel.subscribe",
+                StreamStart.AddMinutes(2)
+            );
+            gifted.Data = """{"isGift":true}""";
+            db.ChannelEvents.Add(gifted);
+        }
+
+        await db.SaveChangesAsync();
+
+        StreamAnalyticsDto stats = (await sut.GetStreamAsync(Channel, "s-1")).Value;
+
+        stats.NewSubscribers.Should().Be(1);
+    }
+
+    private static NomNomzBot.Domain.EventStore.Entities.EventJournal CategoryUpdate(
+        long position,
+        string category,
+        DateTimeOffset at
+    ) =>
+        new()
+        {
+            Id = position,
+            EventId = Guid.CreateVersion7(),
+            BroadcasterId = Channel,
+            StreamPosition = position,
+            EventType = "ChannelUpdatedEvent",
+            EventVersion = 1,
+            Source = "domain",
+            Payload = $$"""{"NewGameName":"{{category}}"}""",
+            Metadata = "{}",
+            OccurredAt = at.UtcDateTime,
+            RecordedAt = at.UtcDateTime,
+        };
+
+    [Fact]
     public async Task GetStream_folds_only_the_activity_inside_the_streams_window()
     {
         (ChannelAnalyticsService sut, AuthDbContext db) = Build();
