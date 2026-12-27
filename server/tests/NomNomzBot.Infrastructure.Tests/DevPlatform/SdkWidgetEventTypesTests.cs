@@ -176,7 +176,9 @@ public sealed partial class SdkWidgetEventTypesTests
         dts.Should().Contain("type NnzWidgetAnyEvent =");
         dts.Should().Contain("[eventType: 'follow', data: NnzFakeFollow]");
         dts.Should()
-            .Contain("onAny(handler: (...event: NnzWidgetAnyEvent) => void): NnzOverlaySdk;");
+            .Contain(
+                "onAny(handler: (...event: [...NnzWidgetAnyEvent, meta?: NnzEventMeta]) => void): NnzOverlaySdk;"
+            );
     }
 
     [Fact]

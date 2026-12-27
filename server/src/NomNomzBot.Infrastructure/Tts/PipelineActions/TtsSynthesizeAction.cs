@@ -50,6 +50,9 @@ public sealed class TtsSynthesizeAction : ICommandAction
 
     public string ActionType => "tts_synthesize";
 
+    public IReadOnlyList<string> OutputVariables =>
+        ["tts.audioUrl", "tts.durationMs", "tts.voiceId"];
+
     public LocalizedText Category => new("pipeline.category.tts");
 
     public LocalizedText Description => new("pipeline.tts_synthesize.description");

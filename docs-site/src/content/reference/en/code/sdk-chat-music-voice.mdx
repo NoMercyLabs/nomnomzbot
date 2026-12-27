@@ -118,8 +118,8 @@ The call runs the same step that plays one track in a pipeline, so its grant is 
 The channel's speech settings are on [Text to speech](/reference/audio/text-to-speech).
 Switch text to speech on, and check these settings before a script speaks.
 
-Keep **Minimum bits** at 0.
-A line from a script always counts as 0 bits, even when the chat message that started it carried bits, so any higher number refuses every line.
+**Minimum bits** looks at the bits of the chat message that started the script.
+A script that starts in another way counts as 0 bits, so any higher number refuses its lines.
 
 **Who may be heard** looks at the role of the viewer who started the script, even when the line is in the bot's own voice.
 Set it to **Everyone** when any viewer may start a script that speaks.
@@ -192,7 +192,7 @@ A block is either a text block, which has words and its own voice, or a pause bl
 
 A pause block has only `pause`, the silence in milliseconds: `{ pause: 500 }`.
 The silence goes after the block before it, and adds to that block's `breakAfterMs`.
-Keep the silence between two blocks at 5,000 milliseconds or less.
+The silence between two blocks is at most 5,000 milliseconds.
 
 **Maximum characters** cuts each block on its own, and **Cooldown** does not count here.
 
@@ -311,9 +311,9 @@ Each of these mistakes is a failed call with the code `invalid_argument`:
 
 - a left-out, `null` or empty list
 - more than 20 blocks, pause blocks included
-- a block without text and without a `pause` from 0 to 10,000
+- a block without text and without a `pause` of 0 or more
 - a list that holds only pause blocks
-- a `breakAfterMs` outside 0 to 10,000
+- a `breakAfterMs` below 0
 - a field of the wrong type, for example a `rate` that is text or a `stress` that is not `true` or `false`
 
 The call gives `null`, and the script goes on, even when the list is left out.
@@ -323,8 +323,8 @@ The call gives `null`, and the script goes on, even when the list is left out.
 ::Troubleshooting
 
 **Speech fails with "TTS on this channel needs at least" and a number of bits.**
-**Minimum bits** is above 0, and a line from a script always counts as 0 bits.
-Set it back to 0 in the [message rules](/reference/audio/text-to-speech#message-rules).
+**Minimum bits** is above 0, and the chat message that started the script carried fewer bits than that.
+Lower it in the [message rules](/reference/audio/text-to-speech#message-rules), or cheer enough bits.
 
 ::
 
@@ -411,7 +411,7 @@ A `pause` field on a text block does nothing, so use `breakAfterMs` there or add
 ::Troubleshooting
 
 **A pause in `speakSequence` is shorter than you asked for.**
-The bot accepts up to 10,000 milliseconds without an error, but a silence longer than 5,000 still plays as 5 seconds.
+A silence is at most 5,000 milliseconds. The bot shortens a longer `pause` or `breakAfterMs` to 5 seconds without an error.
 
 ::
 

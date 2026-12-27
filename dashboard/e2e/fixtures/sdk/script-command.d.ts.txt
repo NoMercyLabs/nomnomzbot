@@ -3802,10 +3802,10 @@ interface NnzApiPaint {
 }
 
 interface NnzApiTrack {
-  /** The track title. */
-  track: string;
-  /** The artist name. */
-  artist: string;
+  /** The track title. null when it is not known. */
+  track: string | null;
+  /** The artist name. null when it is not known. */
+  artist: string | null;
   /** The album name. null when it is not known. */
   album: string | null;
   /** The length of the track, in ms. */
@@ -3826,7 +3826,7 @@ interface NnzApiTtsResult {
   voiceId: string;
   /** How many characters TTS accepted for the line. */
   characterCount: number;
-  /** How long the line takes to play, in ms. 0 in a test run, where nothing is synthesized. */
+  /** How long the line takes to play, in ms. 0 in a test run, where nothing is synthesized, and for a line held for approval. */
   durationMs: number;
 }
 
@@ -3840,7 +3840,7 @@ interface NnzApiTtsSegment {
   rate?: number;
   /** Pitch change in percent, for example 10. */
   pitch?: number;
-  /** Silence after this part, 0 to 10000 ms. Ignored after the last part. */
+  /** Silence after this part, 0 to 5000 ms; a longer value is shortened to 5000. Ignored after the last part. */
   breakAfterMs?: number;
   /** Loudness change in percent, for example 20. */
   volume?: number;
@@ -3850,7 +3850,7 @@ interface NnzApiTtsSegment {
 
 /** A pause block of NomNomz.api.tts.speakSequence: silence after the block before it. */
 interface NnzApiTtsPause {
-  /** The silence, 0 to 10000 ms. */
+  /** The silence, 0 to 5000 ms; a longer value is shortened to 5000. */
   pause: number;
 }
 
@@ -4009,7 +4009,7 @@ interface NnzStreamMetricMap {
   /** Total bits and the top cheerers (count = bits). */
   bits: NnzStreamRanked;
   /** Who streamed: the channel's display name and profile picture, for headers and watermarks. */
-  channel: NnzStreamChannel;
+  channel?: NnzStreamChannel;
   /** Chat message count and the number of different chatters. */
   chat: NnzStreamChat;
   /** Commands run in the window and the most-used ones. */
@@ -4021,7 +4021,7 @@ interface NnzStreamMetricMap {
   /** Gifters by gift count; anonymous gifts are merged as "Anonymous". */
   gifters: NnzStreamNamedCount[];
   /** The hype trains that ended during the stream. Absent when there was none. */
-  hypeTrain: NnzStreamHypeTrain;
+  hypeTrain?: NnzStreamHypeTrain;
   /** Display names of the viewers who followed during the stream, oldest first. */
   newFollowers: string[];
   /** The highest viewer count the stream recorded. */
@@ -6859,9 +6859,9 @@ interface NnzApiStorageNamespace {
 
 /** Speak text on the overlay; read/assign a viewer's per-channel voice (setVoice with no voiceId clears to the channel default). */
 interface NnzApiTtsNamespace {
-  /** Leave voiceId, ratePercent or pitchPercent undefined to keep the normal value. The line speaks in the bot's own voice unless asUser is set: 'viewer' reads it in the triggering viewer's saved voice, a login or id in that user's saved voice. Null when TTS refused the line or asUser is unknown. */
+  /** Leave voiceId, ratePercent or pitchPercent undefined to keep the normal value. The line speaks in the bot's own voice unless asUser is set: 'viewer' reads it in the triggering viewer's saved voice, a login or id in that user's saved voice. Null when TTS refused the line or asUser is unknown. Also null, with no lastError, when the bot account started the script and skip bot messages is on. */
   speak(text: string, voiceId?: string, ratePercent?: number, pitchPercent?: number, asUser?: string): NnzApiTtsResult | null;
-  /** Speaks 1 to 20 parts, each in its own voice, as ONE audio clip. Null when a part is invalid or TTS refused the line. */
+  /** Speaks 1 to 20 parts, each in its own voice, as ONE audio clip. Null when a part is invalid or TTS refused the line. Also null, with no lastError, when the bot account started the script and skip bot messages is on. */
   speakSequence(segments: (NnzApiTtsSegment | NnzApiTtsPause)[]): NnzApiTtsResult | null;
   /** The voice assigned to a viewer. userIdOrLogin is optional and defaults to the user who triggered the script. null when the viewer uses the channel default or no viewer matches. */
   getVoice(userIdOrLogin?: string): NnzApiTtsVoice | null;

@@ -50,5 +50,12 @@ public interface ICommandAction
     /// </summary>
     bool ResolvesOwnTemplates => false;
 
+    /// <summary>
+    /// The variables this action writes under a fixed name for later steps, so the save-time template check
+    /// accepts them. A name the streamer chooses is a field marked
+    /// <see cref="PipelineActionFieldDescriptor.DeclaresVariable"/> instead.
+    /// </summary>
+    IReadOnlyList<string> OutputVariables => [];
+
     Task<ActionResult> ExecuteAsync(PipelineExecutionContext ctx, ActionDefinition action);
 }

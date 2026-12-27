@@ -11,6 +11,7 @@
 
 using System.Text.Json;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Infrastructure.Tts;
 
 namespace NomNomzBot.Infrastructure.CustomCode;
 
@@ -22,9 +23,6 @@ internal static class ScriptTtsSegmentParser
 {
     /// <summary>The most parts one utterance may carry.</summary>
     internal const int MaxSegments = 20;
-
-    /// <summary>The longest silence a part may ask for after itself, in milliseconds.</summary>
-    internal const int MaxBreakMs = 10_000;
 
     /// <summary>Parses <paramref name="json"/>; on failure <paramref name="error"/> says what is wrong.</summary>
     internal static List<TtsSpeakSegment>? TryParse(string? json, out string error)
@@ -64,7 +62,7 @@ internal static class ScriptTtsSegmentParser
                         segments[^1] = segments[^1] with
                         {
                             BreakAfterMs = Math.Min(
-                                MaxBreakMs,
+                                TtsProsody.MaxBreakMs,
                                 segments[^1].BreakAfterMs + pauseMs
                             ),
                         };
@@ -135,9 +133,9 @@ internal static class ScriptTtsSegmentParser
             return null;
         }
 
-        if (breakMs is < 0 or > MaxBreakMs)
+        if (breakMs is < 0)
         {
-            error = $"tts.speakSequence segment {index} breakAfterMs must be 0 to {MaxBreakMs}.";
+            error = $"tts.speakSequence segment {index} breakAfterMs must not be negative.";
             return null;
         }
 
@@ -146,7 +144,7 @@ internal static class ScriptTtsSegmentParser
             voice,
             rate,
             pitch,
-            (int)Math.Round(breakMs ?? 0),
+            (int)Math.Round(Math.Min(breakMs ?? 0, TtsProsody.MaxBreakMs)),
             VolumePercent: volume,
             Stressed: stressed
         );
@@ -168,19 +166,19 @@ internal static class ScriptTtsSegmentParser
         return true;
     }
 
-    // A pause block { pause: ms }: silence after the block before it. Null when the item is not a pause block
-    // or its pause is out of range.
+    // A pause block { pause: ms }: silence after the block before it, shortened to what the speech service
+    // accepts. Null when the item is not a pause block or its pause is negative.
     private static int? PauseOf(JsonElement item)
     {
         if (
             item.ValueKind != JsonValueKind.Object
             || item.TryGetProperty("text", out _)
             || !TryNumber(item, "pause", out double? pause)
-            || pause is null or < 0 or > MaxBreakMs
+            || pause is null or < 0
         )
             return null;
 
-        return (int)Math.Round(pause.Value);
+        return (int)Math.Round(Math.Min(pause.Value, TtsProsody.MaxBreakMs));
     }
 
     // Absent or null is "no override" (true, null); a present non-number is a malformed segment (false).

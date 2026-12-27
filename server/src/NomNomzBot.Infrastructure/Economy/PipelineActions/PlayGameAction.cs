@@ -31,6 +31,8 @@ public sealed class PlayGameAction(IGameService games, IRoleResolver roles, IUse
 {
     public string ActionType => "play_game";
 
+    public IReadOnlyList<string> OutputVariables => ["outcome", "payout", "net", "balance"];
+
     public LocalizedText Category => new("pipeline.category.economy");
 
     public LocalizedText Description => new("pipeline.play_game.description");

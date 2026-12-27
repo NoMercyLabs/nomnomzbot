@@ -1212,7 +1212,7 @@ interface NnzStreamMetricMap {
   /** Total bits and the top cheerers (count = bits). */
   bits: NnzStreamRanked;
   /** Who streamed: the channel's display name and profile picture, for headers and watermarks. */
-  channel: NnzStreamChannel;
+  channel?: NnzStreamChannel;
   /** Chat message count and the number of different chatters. */
   chat: NnzStreamChat;
   /** Commands run in the window and the most-used ones. */
@@ -1224,7 +1224,7 @@ interface NnzStreamMetricMap {
   /** Gifters by gift count; anonymous gifts are merged as "Anonymous". */
   gifters: NnzStreamNamedCount[];
   /** The hype trains that ended during the stream. Absent when there was none. */
-  hypeTrain: NnzStreamHypeTrain;
+  hypeTrain?: NnzStreamHypeTrain;
   /** Display names of the viewers who followed during the stream, oldest first. */
   newFollowers: string[];
   /** The highest viewer count the stream recorded. */
@@ -2580,7 +2580,7 @@ interface NnzOverlaySdk {
   off(eventType: `custom.${string}`, handler: (data: NnzCustomDataWidgetPayload, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   off(eventType: string, handler: (data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
   /** Runs the handler for every event this widget receives. */
-  onAny(handler: (...event: NnzWidgetAnyEvent) => void): NnzOverlaySdk;
+  onAny(handler: (...event: [...NnzWidgetAnyEvent, meta?: NnzEventMeta]) => void): NnzOverlaySdk;
   /** Fires immediately with the injected settings, then again on every dashboard change. */
   onSettings(handler: (settings: Record<string, NnzOpenSettingValue>) => void): NnzOverlaySdk;
   /** The settings of this widget: the form the streamer fills in, and the values your code reads. Name each setting
@@ -2785,8 +2785,9 @@ interface NnzActionResult {
   output: string | null;
   error: string | null;
   /** Set when the bot refused to run it: AUTH_REQUIRED (the overlay connection is not signed in),
-   *  FORBIDDEN (another channel's widget, or this widget is turned off), NOT_FOUND, VALIDATION_FAILED or
-   *  RATE_LIMITED. A refusal is not exhaustive: treat an unknown code as a refusal too. */
+   *  FORBIDDEN (the token is for another widget, this widget is turned off, or the channel owner may not
+   *  run actions), NOT_FOUND (no such widget on this channel, or no such action type) or RATE_LIMITED.
+   *  A refusal is not exhaustive: treat an unknown code as a refusal too. */
   errorCode: string | null;
   /** The action's context after the run, e.g. tts.audioUrl and tts.durationMs. */
   variables: Record<string, string>;

@@ -173,6 +173,8 @@ public sealed class ObsRequestAction(IObsControlService obs, IOutgoingRaidStream
 {
     public override string ActionType => "obs_request";
 
+    public override IReadOnlyList<string> OutputVariables => ["obs.last_error", "obs.response"];
+
     public override LocalizedText Description => new("pipeline.obs_request.description");
     public override IReadOnlyList<PipelineActionFieldDescriptor> Fields =>
         [

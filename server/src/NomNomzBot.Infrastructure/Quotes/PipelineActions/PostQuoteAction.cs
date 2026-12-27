@@ -32,6 +32,8 @@ public sealed class PostQuoteAction : ICommandAction
 
     public string ActionType => "post_quote";
 
+    public IReadOnlyList<string> OutputVariables => ["quote"];
+
     public LocalizedText Category => new("pipeline.category.quotes");
 
     public LocalizedText Description => new("pipeline.post_quote.description");

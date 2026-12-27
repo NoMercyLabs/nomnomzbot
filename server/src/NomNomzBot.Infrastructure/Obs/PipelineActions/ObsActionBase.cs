@@ -40,6 +40,8 @@ public abstract class ObsActionBase : ICommandAction
 
     public virtual IReadOnlyList<PipelineActionFieldDescriptor> Fields => [];
 
+    public virtual IReadOnlyList<string> OutputVariables => ["obs.last_error"];
+
     public abstract Task<ActionResult> ExecuteAsync(
         PipelineExecutionContext ctx,
         ActionDefinition action

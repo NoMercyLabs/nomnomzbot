@@ -209,8 +209,13 @@ function staticStrings(methodName) {
   if (start === -1) throw new Error(`Missing SDK runtime emitter ${methodName}`);
   const following = runtimeSource.slice(start).search(/\n    (?:public|private) static /);
   const body = runtimeSource.slice(start, following === -1 ? undefined : start + following);
-  const calls = [...body.matchAll(/sb\.Append(Line)?\(\s*("(?:[^"\\]|\\.)*"|'[^']'|)\s*\);/g)];
-  const total = [...body.matchAll(/sb\.Append(?:Line)?\(/g)].length;
+  // The one interpolation a script declaration has is the settings type, which is its default on this page.
+  const settingsDefault = /string settingsType = "([^"]+)"/.exec(body)?.[1];
+  const literalBody = settingsDefault
+    ? body.replaceAll(/\$"([^"{}]*)\{settingsType\}([^"{}]*)"/g, (_, before, after) => `"${before}${settingsDefault}${after}"`)
+    : body;
+  const calls = [...literalBody.matchAll(/sb\.Append(Line)?\(\s*("(?:[^"\\]|\\.)*"|'[^']'|)\s*\);/g)];
+  const total = [...literalBody.matchAll(/sb\.Append(?:Line)?\(/g)].length;
   if (total !== calls.length) throw new Error(`${methodName}: nonliteral SDK declarations require review`);
   return calls.map((call) => (call[2] ? call[2].startsWith("'") ? call[2].slice(1, -1) : JSON.parse(call[2]) : '') + (call[1] ? '\n' : '')).join('');
 }
@@ -254,7 +259,7 @@ const metrics = infrastructureSources.filter(([, source]) => /:\s*StreamMetric\s
   const key = /string Key => "([^"]+)"/.exec(source)?.[1];
   const result = /:\s*StreamMetric<([\w?]+(?:<[\w?]+>)?)>/.exec(source)?.[1];
   if (!key || !result) throw new Error(`Unresolved stream metric producer: ${file}`);
-  return { key, type: metricType(result), optional: /^(int|long|double|bool)\?$/.test(result) };
+  return { key, type: metricType(result), optional: result.endsWith('?') };
 });
 if (metrics.length !== metricMap.length) throw new Error('Stream metric count changed');
 for (const metric of metrics) {
@@ -266,9 +271,17 @@ const script = parse(scriptSource, 'script.d.ts');
 if (script.parseDiagnostics.length || widget.parseDiagnostics.length) throw new Error('SDK declarations contain TypeScript syntax errors');
 const scriptDeclarations = script.statements.filter((node) => ts.isInterfaceDeclaration(node) || ts.isVariableStatement(node));
 const bootstrapFile = read(resolve(infraRoot, 'CustomCode/Jint/JintScriptExecutor.cs'));
-const bootstrap = /const string Bootstrap = """\n([\s\S]*?)\n\s*""";/.exec(bootstrapFile)?.[1];
-if (!bootstrap) throw new Error('Script bootstrap source changed');
-const sandbox = createContext({ __argsJson: '[]', __call: () => null, __getVar: () => null, __setVar() {}, __send() {}, __stop() {}, __log() {}, __sleep() {} });
+const bootstrapParts = /const string Bootstrap =\s*(ScriptWebGlobals\.Source\s*\+\s*)?"""\n([\s\S]*?)\n\s*""";/.exec(bootstrapFile);
+if (!bootstrapParts) throw new Error('Script bootstrap source changed');
+let webGlobals = '';
+if (bootstrapParts[1]) {
+  const webGlobalsFile = read(resolve(infraRoot, 'CustomCode/Jint/ScriptWebGlobals.cs'));
+  const webGlobalsSource = /const string Source = """\n([\s\S]*?)\n\s*""";/.exec(webGlobalsFile)?.[1];
+  if (!webGlobalsSource) throw new Error('Script web globals source changed');
+  webGlobals = `${webGlobalsSource}\n`;
+}
+const bootstrap = webGlobals + bootstrapParts[2];
+const sandbox = createContext({ __argsJson: '[]', __settingsJson: '{}', __call: () => null, __getVar: () => null, __setVar() {}, __send() {}, __stop() {}, __log() {}, __sleep() {}, __timerAdd: () => 0, __timerClear() {}, __nowMs: () => 0, __randomHex: () => '' });
 runInContext(bootstrap, sandbox, { timeout: 1000 });
 const scriptInterfaces = new Map(scriptDeclarations.filter(ts.isInterfaceDeclaration).map((node) => [node.name.text, node]));
 function verifyMembers(value, node, path, interfaces = scriptInterfaces, source = script) {
@@ -281,9 +294,9 @@ function verifyMembers(value, node, path, interfaces = scriptInterfaces, source 
     if (typeName && interfaces.has(typeName)) verifyMembers(value[name], interfaces.get(typeName), `${path}.${name}`, interfaces, source);
   }
 }
-const nnzDeclaration = scriptDeclarations.find(ts.isVariableStatement)?.declarationList.declarations.find((node) => node.name.getText(script) === 'nnz');
-if (!nnzDeclaration || !ts.isTypeLiteralNode(nnzDeclaration.type)) throw new Error('Missing nnz global declaration');
-verifyMembers(sandbox.nnz, nnzDeclaration.type, 'nnz');
+const scriptGlobal = scriptDeclarations.filter(ts.isVariableStatement).flatMap((node) => [...node.declarationList.declarations]).find((node) => node.name.getText(script) === 'NomNomz');
+if (!scriptGlobal || !ts.isTypeLiteralNode(scriptGlobal.type)) throw new Error('Missing NomNomz global declaration');
+verifyMembers(sandbox.NomNomz, scriptGlobal.type, 'NomNomz');
 const overlayController = read(resolve(sourceRoot, 'server/src/NomNomzBot.Api/Controllers/OverlaySdkController.cs'));
 const overlayScript = /const string Sdk = """\n([\s\S]*?)\n\s*""";/.exec(overlayController)?.[1];
 if (!overlayScript) throw new Error('Overlay SDK script source changed');
@@ -309,7 +322,7 @@ const fence = (source) => `\n\`\`\`ts\n${source}\n\`\`\`\n`;
 const details = (title, source) => `<details>\n<summary>${title}</summary>\n${fence(source)}\n</details>\n`;
 const cell = (value) => '`' + value.replaceAll('|', '\\|').replaceAll('`', '\\`') + '`';
 
-const scriptSection = scriptDeclarations.map((node) => details(node.name?.text ?? 'nnz', clean(node, script))).join('\n');
+const scriptSection = scriptDeclarations.map((node) => details(node.name?.text ?? 'NomNomz', clean(node, script))).join('\n');
 const widgetNames = ['NnzOverlaySdk', 'NnzEventMeta', 'NnzOverlayActions', 'NnzActionResult', 'NnzOverlayData', 'NnzMusicQueueItem', 'NnzOverlaySpotify', 'NnzOverlayTemplate', 'NnzOverlayWidget'];
 const widgetSection = widgetNames.map((name) => details(name, clean(requireDeclaration(name), widget))).join('\n');
 const actionSection = '| Action type | Parameters |\n| --- | --- |\n' + actionMap.map((action) => `| ${cell(propertyName(action))} | ${action.type.members.length ? [...action.type.members].map((member) => cell(clean(member, widget))).join('<br />') : 'No fields.'} |`).join('\n') + '\n\n' + details('NnzActionsWithOptionalParams', clean(requireDeclaration('NnzActionsWithOptionalParams'), widget));

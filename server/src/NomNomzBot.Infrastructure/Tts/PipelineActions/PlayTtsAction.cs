@@ -90,6 +90,8 @@ public sealed class PlayTtsAction : ICommandAction
 
     public string ActionType => "play_tts";
 
+    public IReadOnlyList<string> OutputVariables => ["tts.durationMs", "tts.voiceId"];
+
     public LocalizedText Category => new("pipeline.category.tts");
 
     public LocalizedText Description => new("pipeline.play_tts.description");

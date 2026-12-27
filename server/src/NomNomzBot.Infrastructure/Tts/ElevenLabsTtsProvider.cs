@@ -114,10 +114,11 @@ public sealed class ElevenLabsTtsProvider : ITtsProvider
         }
     }
 
-    // ElevenLabs has no SSML: no rate, pitch, volume, stress or pause. So the blocks of one voice that follow
-    // each other are spoken as one text in one call (a sentence cut into blocks stays one sentence), each voice
-    // change is its own call, and the mp3 bytes are joined into one clip. A pause is not rendered. One failed
-    // call fails the whole clip — a half-spoken sentence is worse than a clear "no audio" rejection.
+    // ElevenLabs has no SSML: no pitch, volume, stress or pause; only the rate is sent, as the voice speed. So
+    // the blocks of one voice and speed that follow each other are spoken as one text in one call (a sentence cut
+    // into blocks stays one sentence), each change of voice or speed is its own call, and the mp3 bytes are joined
+    // into one clip. A pause is not rendered. One failed call fails the whole clip — a half-spoken sentence is
+    // worse than a clear "no audio" rejection.
     public async Task<TtsSynthesisResult> SynthesizeSegmentsAsync(
         IReadOnlyList<TtsSegment> segments,
         CancellationToken cancellationToken = default

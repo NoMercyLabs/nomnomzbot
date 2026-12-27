@@ -77,6 +77,8 @@ public sealed class DrawGiveawayAction(IGiveawayService giveaways, IApplicationD
 {
     public string ActionType => "draw_giveaway";
 
+    public IReadOnlyList<string> OutputVariables => ["giveaway.winners"];
+
     public LocalizedText Category => new("pipeline.category.giveaways");
 
     public LocalizedText Description => new("pipeline.draw_giveaway.description");
