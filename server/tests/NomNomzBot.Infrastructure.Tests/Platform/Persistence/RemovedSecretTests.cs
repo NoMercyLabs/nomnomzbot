@@ -32,6 +32,7 @@ using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Supporters;
 using NomNomzBot.Infrastructure.Supporters.Adapters;
 using NomNomzBot.Infrastructure.Tests.Commands;
+using NomNomzBot.Infrastructure.Tests.Persistence;
 using NomNomzBot.Infrastructure.Tests.Supporters;
 using NomNomzBot.Infrastructure.Webhooks;
 using NSubstitute;
@@ -372,7 +373,12 @@ public sealed class RemovedSecretTests : IDisposable
             }
         );
         await _database.Db.SaveChangesAsync();
-        GiveawayCodePoolService service = new(_database.Db, Protector(), TimeProvider.System);
+        GiveawayCodePoolService service = new(
+            _database.Db,
+            Protector(),
+            TimeProvider.System,
+            new PassThroughUnitOfWork()
+        );
 
         Result deleted = await service.DeletePoolAsync(RealCommandsDb.Channel, pool.Id);
 

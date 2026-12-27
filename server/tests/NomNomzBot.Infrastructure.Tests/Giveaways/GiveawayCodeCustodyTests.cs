@@ -76,10 +76,7 @@ public sealed class GiveawayCodeCustodyTests
     private static (GiveawayCodePoolService Pools, AuthDbContext Db) BuildPools()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
-        return (
-            new(db, new FakeProtector(), TimeProvider.System, new PassThroughUnitOfWork()),
-            db
-        );
+        return (new(db, new FakeProtector(), TimeProvider.System, new PassThroughUnitOfWork()), db);
     }
 
     // A pasted list often holds the same key twice, and a second paste repeats the first one.
