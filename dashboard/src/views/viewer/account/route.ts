@@ -20,5 +20,6 @@ export const viewerAccountRoute = {
     loadPage(
       () => import('./AccountView.vue'),
       (locale) => import(`./i18n/${locale}.json`),
+      (locale) => import(`../components/i18n/${locale}.json`),
     ),
 } as const satisfies RouteRecordRaw;

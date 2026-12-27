@@ -20,5 +20,6 @@ export const viewerMeRoute = {
     loadPage(
       () => import('./MeView.vue'),
       (locale) => import(`./i18n/${locale}.json`),
+      (locale) => import(`../components/i18n/${locale}.json`),
     ),
 } as const satisfies RouteRecordRaw;

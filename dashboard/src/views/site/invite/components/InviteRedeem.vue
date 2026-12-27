@@ -14,6 +14,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useRedeemInviteCode } from '@/api/billing';
+import { useModeratedChannels, useMyChannels } from '@/api/channels';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -26,6 +27,16 @@ const props = defineProps<{ code: string; gift: string }>();
 
 const { t } = useI18n();
 const { channels, current, isLoaded } = useCurrentChannel();
+
+// The same two reads as above, shared by their keys. A failed one would otherwise load for ever.
+const mine = useMyChannels();
+const moderated = useModeratedChannels();
+const channelsFailed = computed(() => mine.isError.value || moderated.isError.value);
+
+function retryChannels(): void {
+  void mine.refetch();
+  void moderated.refetch();
+}
 
 // An invite is a gift for a streamer's own channel, never for a channel they only moderate.
 const target = computed<ChannelChoice | null>(() => {
@@ -52,7 +63,16 @@ async function redeemNow(): Promise<void> {
 </script>
 
 <template>
-  <PublicWait v-if="!isLoaded">{{ $t('site.invite.channelLoading') }}</PublicWait>
+  <InlineNotice
+    v-if="channelsFailed"
+    tone="error"
+    compact
+    data-channel-error
+    @retry="retryChannels"
+  >
+    {{ $t('site.invite.channelFailed') }}
+  </InlineNotice>
+  <PublicWait v-else-if="!isLoaded">{{ $t('site.invite.channelLoading') }}</PublicWait>
   <div v-else-if="target === null" class="flex flex-col gap-3">
     <InlineNotice tone="info" compact>{{ $t('site.invite.noChannel') }}</InlineNotice>
     <Button as-child class="w-full">

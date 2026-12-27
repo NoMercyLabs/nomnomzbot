@@ -17,6 +17,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { i18n } from '@/i18n';
 
+import componentWords from '../../components/i18n/en.json';
 import MeView from '../MeView.vue';
 import en from '../i18n/en.json';
 
@@ -90,6 +91,7 @@ function freshAnswers() {
         isAcceptingRequests: true,
         enabledProviders: ['spotify'],
       }),
+    '/community/me/standing': () => ok({ standing: 'Subscriber', levelValue: 1 }),
     '/viewer/me': () => ok(summary),
     '/viewer/me/queue': () =>
       ok({
@@ -116,6 +118,7 @@ function freshAnswers() {
 
 async function mountPage(): Promise<VueWrapper> {
   i18n.global.mergeLocaleMessage('en', en);
+  i18n.global.mergeLocaleMessage('en', componentWords);
   const router: Router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -242,6 +245,20 @@ describe('the viewer page', () => {
     const wrapper = await mountPage();
 
     expect(wrapper.find('[data-queue-closed]').exists()).toBe(false);
+  });
+
+  it('says which stats did not load and reads them again on Try again', async () => {
+    answers['/viewer/me'] = () => refused(500);
+    const wrapper = await mountPage();
+    const notice = wrapper.get('[data-viewer-stats-error]');
+
+    expect(wrapper.find('[data-viewer-stats]').exists()).toBe(false);
+
+    answers['/viewer/me'] = () => ok(summary);
+    await notice.get('button').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.get('[data-viewer-stats]').text()).toContain('1,204');
   });
 
   it('follows the channel live under its id', async () => {

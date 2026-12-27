@@ -4,15 +4,6 @@
       "title": "Jij in {channel}",
       "notFound": "Dit kanaal is hier niet ingesteld.",
       "retry": "Opnieuw proberen",
-      "standing": {
-        "label": "Jouw status hier: {standing}",
-        "Everyone": "Kijker",
-        "Subscriber": "Abonnee",
-        "Vip": "VIP",
-        "Artist": "Artiest",
-        "Moderator": "Moderator",
-        "error": "Je status is niet geladen."
-      },
       "pronouns": {
         "title": "Voornaamwoorden",
         "description": "Naast je naam te zien waar je chat. Kanaalcommando's kunnen ze wijzigen, en alejo.io ook zolang je zelf niets hebt gekozen.",

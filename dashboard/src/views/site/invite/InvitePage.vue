@@ -50,6 +50,11 @@ onMounted(async () => {
 
 const pending = computed(() => invite.isPending.value || !sessionChecked.value);
 const usable = computed(() => invite.data.value?.isUsable === true);
+const failed = computed(() => !pending.value && invite.isError.value);
+const cardState = computed<'error' | 'ready'>(() =>
+  failed.value
+    ? 'error'
+    : 'ready');
 
 // What the invite gives, in words: the tier and its length, or the founders badge when there is no tier.
 const gift = computed<string>(() => {
@@ -72,12 +77,13 @@ const title = computed<string>(() => {
   return t('site.invite.unusable.title');
 });
 
-const description = computed<string>(() => {
+const description = computed<string | undefined>(() => {
   if (pending.value)
     return t('site.invite.loading');
 
-  if (invite.isError.value)
-    return t('site.invite.failed');
+  // A failed read is told by the card itself, with its Try again.
+  if (failed.value)
+    return undefined;
 
   return usable.value
     ? t('site.invite.gives', { gift: gift.value })
@@ -106,7 +112,10 @@ function signIn(): void {
       heading="h1"
       tier="lead"
       pad
+      :state="cardState"
+      :error-text="$t('site.invite.failed')"
       class="w-full"
+      @retry="invite.refetch()"
     >
       <PublicWait v-if="pending">{{ $t('site.invite.loading') }}</PublicWait>
       <template v-else-if="usable">
@@ -124,6 +133,13 @@ function signIn(): void {
           <RouterLink to="/" data-action="home">{{ $t('site.invite.home') }}</RouterLink>
         </Button>
       </TaskActions>
+
+      <!-- After a failed read, Try again is the one action; the way home stays quiet beside it. -->
+      <template v-if="failed" #footer>
+        <Button variant="ghost" class="w-full" as-child>
+          <RouterLink to="/" data-action="home">{{ $t('site.invite.home') }}</RouterLink>
+        </Button>
+      </template>
     </PanelCard>
   </PublicTaskShell>
 </template>

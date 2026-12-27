@@ -64,6 +64,9 @@ let redeemAnswer: Response = Response.json({
   },
 });
 
+// A path listed here answers with a server error.
+const down = new Set<string>();
+
 // The fake outside world: the bot's answers by method and path. Every request is written down.
 async function answer(request: Request): Promise<Response> {
   const path = new URL(request.url).pathname;
@@ -76,6 +79,9 @@ async function answer(request: Request): Promise<Response> {
       ? null
       : JSON.parse(text),
   });
+
+  if (down.has(path))
+    return Response.json({ status: 500 }, { status: 500 });
 
   if (path.startsWith('/api/v1/billing/invites/'))
     return Response.json({ data: invite });
@@ -141,6 +147,7 @@ beforeEach(() => {
   seen.length = 0;
   assign.mockClear();
   invite = sixMonths;
+  down.clear();
 
   redeemAnswer = Response.json({
     data: {
@@ -173,6 +180,35 @@ describe('the invite page heading', () => {
 
     expect(wrapper.findAll('h1')).toHaveLength(1);
     expect(wrapper.find('h1').text()).toBe(words.site.invite.unusable.title);
+  });
+});
+
+describe('the invite page, when a read fails', () => {
+  it('offers Try again for the invite and shows the gift once it loads', async () => {
+    down.add('/api/v1/billing/invites/WELCOME6');
+    const wrapper = await open('WELCOME6', false);
+
+    expect(wrapper.text()).toContain(words.site.invite.failed);
+    expect(wrapper.find('[data-action="sign-in"]').exists()).toBe(false);
+
+    down.clear();
+    await control(wrapper, '[data-slot="panel-error"] button').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Unlimited for 6 months');
+  });
+
+  it('ends the channel wait with Try again when the channel list cannot be read', async () => {
+    down.add('/api/v1/channels');
+    const wrapper = await open('WELCOME6', true);
+
+    expect(wrapper.text()).not.toContain(words.site.invite.channelLoading);
+
+    down.clear();
+    await control(wrapper, '[data-channel-error] button').trigger('click');
+    await flushPromises();
+
+    expect(control(wrapper, '[data-action="redeem"]').text()).toBe('Redeem on Stoney_Eagle');
   });
 });
 

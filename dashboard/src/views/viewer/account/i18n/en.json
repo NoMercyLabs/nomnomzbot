@@ -4,15 +4,6 @@
       "title": "You in {channel}",
       "notFound": "This channel is not set up here.",
       "retry": "Try again",
-      "standing": {
-        "label": "Your standing here: {standing}",
-        "Everyone": "Viewer",
-        "Subscriber": "Twitch subscriber",
-        "Vip": "VIP",
-        "Artist": "Artist",
-        "Moderator": "Moderator",
-        "error": "Your standing did not load."
-      },
       "pronouns": {
         "title": "Pronouns",
         "description": "Shown beside your name wherever you chat. Channel commands can change them, and so can alejo.io while you have picked nothing.",

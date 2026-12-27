@@ -30,10 +30,24 @@ const none = '0';
 const catalog = usePronounCatalog();
 const mine = useMyPronouns();
 const save = useSetMyPronouns();
-const state = usePanelState(catalog);
+// The panel needs both reads: the list to pick from and what the person holds now.
+// Without the second one the pickers would claim "nothing picked".
+const state = usePanelState({
+  data: computed(() =>
+    mine.data.value === undefined
+      ? undefined
+      : catalog.data.value),
+  isPending: computed(() => catalog.isPending.value || mine.isPending.value),
+  isError: computed(() => catalog.isError.value || mine.isError.value),
+});
 
 const primary = computed<string>(() => String(mine.data.value?.pronounId ?? none));
 const alt = computed<string>(() => String(mine.data.value?.altPronounId ?? none));
+
+function retry(): void {
+  void catalog.refetch();
+  void mine.refetch();
+}
 
 function pickPrimary(value: AcceptableValue): void {
   save.mutate({ pronounId: Number(value) });
@@ -52,7 +66,7 @@ function pickAlt(value: AcceptableValue): void {
     :state="state"
     :error-text="$t('viewer.account.pronouns.error')"
     data-viewer-pronouns
-    @retry="catalog.refetch()"
+    @retry="retry"
   >
     <div class="grid gap-4 sm:grid-cols-2">
       <Field>

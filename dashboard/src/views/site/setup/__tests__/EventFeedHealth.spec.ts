@@ -30,6 +30,7 @@ const http = vi.hoisted(() => ({
   GET: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
   POST: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
   use: vi.fn<() => void>(),
+  channels: vi.fn<() => Promise<{ id: string }[]>>(),
 }));
 
 vi.mock('@/api/client', () => ({ client: http }));
@@ -42,7 +43,7 @@ vi.mock('@/api/auth', () => ({
 vi.mock('@/api/channels', () => ({
   myChannelsQuery: {
     queryKey: ['channels', 'mine'],
-    queryFn: async () => [{ id: 'c1' }],
+    queryFn: () => http.channels(),
   },
 }));
 
@@ -61,6 +62,8 @@ beforeEach(() => {
   missing = lacking;
   http.GET.mockReset();
   http.POST.mockReset();
+  http.channels.mockReset();
+  http.channels.mockResolvedValue([{ id: 'c1' }]);
 
   http.GET.mockImplementation(async (path) => {
     if (path.endsWith('/missing-scopes'))
@@ -94,10 +97,11 @@ afterEach(() => {
 });
 
 async function open(): Promise<VueWrapper> {
+  // A read is not retried, as in the app.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
   mounted = mount(EventFeedHealth, {
-    global: {
-      plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
-    },
+    global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
   });
 
   await vi.advanceTimersByTimeAsync(0);
@@ -118,6 +122,21 @@ async function grant(view: VueWrapper): Promise<void> {
 
 const dialog = (): HTMLElement | null =>
   document.body.querySelector<HTMLElement>('[data-slot="regrant-dialog"]');
+
+describe('Event feed health: a channel list that cannot be read', () => {
+  it('stops checking, offers Try again and judges the feed once the list loads', async () => {
+    http.channels.mockRejectedValueOnce(new Error('down'));
+    const view = await open();
+
+    expect(view.text()).not.toContain(feed.checking);
+
+    await view.get('[data-feed-error] button').trigger('click');
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+
+    expect(view.text()).toContain(feed.missingScopes);
+  });
+});
 
 describe('Event feed health: the permission re-grant', () => {
   it('guides the grant in a dialog: the code and a waiting line while the approval is open', async () => {

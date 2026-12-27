@@ -44,7 +44,7 @@ defineEmits<{ retry: [] }>();
     <header class="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h1 class="min-w-0 text-xl font-semibold">{{ title }}</h1>
       <div class="flex items-center gap-2">
-        <span v-if="$slots.status" data-slot="viewer-page-status"><slot name="status" /></span>
+        <div v-if="$slots.status" data-slot="viewer-page-status"><slot name="status" /></div>
         <span v-if="$slots.actions" data-slot="viewer-page-actions"><slot name="actions" /></span>
       </div>
     </header>

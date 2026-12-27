@@ -18,6 +18,7 @@
       "signIn": "Sign in with Twitch to claim",
       "redeem": "Redeem on {channel}",
       "channelLoading": "Loading your channel…",
+      "channelFailed": "Your channel did not load.",
       "noChannel": "You have no channel set up here yet. Open the dashboard to set one up, then open this link again.",
       "redeemed": "{channel} now has {gift}.",
       "dashboard": "Open the dashboard",

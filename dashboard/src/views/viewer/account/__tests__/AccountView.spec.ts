@@ -18,6 +18,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { Select } from '@/components/ui/select';
 import { i18n } from '@/i18n';
 
+import componentWords from '../../components/i18n/en.json';
 import AccountView from '../AccountView.vue';
 import en from '../i18n/en.json';
 
@@ -185,6 +186,7 @@ function freshAnswers(): Record<string, () => Answer> {
 
 async function mountPage(): Promise<VueWrapper> {
   i18n.global.mergeLocaleMessage('en', en);
+  i18n.global.mergeLocaleMessage('en', componentWords);
   const router: Router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -375,6 +377,20 @@ describe('the viewer account page', () => {
 
     expect(sent.some((call) => call.method === 'DELETE' && call.path.endsWith('/tts/me/voice'))).toBe(true);
     expect(wrapper.find('[data-voice-reset]').exists()).toBe(false);
+  });
+
+  it('never claims no pronoun is picked when the own pronouns did not load', async () => {
+    answers['GET /pronouns/me'] = () => refused(500);
+    const wrapper = await mountPage();
+    const panel = wrapper.get('[data-viewer-pronouns]');
+
+    expect(panel.find('[data-field-primary]').exists()).toBe(false);
+
+    answers['GET /pronouns/me'] = () => ok(myPronoun);
+    await panel.get('[data-slot="panel-error"] button').trigger('click');
+    await flushPromises();
+
+    expect(panel.findAllComponents(Select)[0]!.props('modelValue')).toBe('1');
   });
 
   it('says why the voices are missing when the bot refuses the catalog', async () => {
