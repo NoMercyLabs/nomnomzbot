@@ -102,6 +102,18 @@ public enum PipelineActionFieldKind
     /// <summary>One of the channel's commands, saved by its name.</summary>
     CommandName,
 
+    /// <summary>One of the channel's timers, saved by its id.</summary>
+    Timer,
+
+    /// <summary>One of the channel's chat triggers, picked by its text, saved by its id.</summary>
+    ChatTrigger,
+
+    /// <summary>One built-in command the channel can switch off; the saved value is its key.</summary>
+    BuiltinCommand,
+
+    /// <summary>One optional part of the bot (an emote set, link previews); the saved value is its key.</summary>
+    Feature,
+
     /// <summary>One registered pipeline action type; the saved value is the action type key.</summary>
     ActionType,
 
@@ -288,6 +300,10 @@ public static class PipelineActionFieldKindExtensions
             PipelineActionFieldKind.Pipeline => "pipeline",
             PipelineActionFieldKind.PipelineName => "pipeline_name",
             PipelineActionFieldKind.CommandName => "command_name",
+            PipelineActionFieldKind.Timer => "timer",
+            PipelineActionFieldKind.ChatTrigger => "chat_trigger",
+            PipelineActionFieldKind.BuiltinCommand => "builtin_command",
+            PipelineActionFieldKind.Feature => "feature",
             PipelineActionFieldKind.ActionType => "action_type",
             PipelineActionFieldKind.SavingsJar => "savings_jar",
             PipelineActionFieldKind.Giveaway => "giveaway",

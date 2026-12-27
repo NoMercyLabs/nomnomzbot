@@ -57,6 +57,8 @@ public sealed class CommandConfigValidator : ICommandConfigValidator
         PipelineActionFieldKind.SavingsJar,
         PipelineActionFieldKind.Giveaway,
         PipelineActionFieldKind.WebhookEndpoint,
+        PipelineActionFieldKind.Timer,
+        PipelineActionFieldKind.ChatTrigger,
     };
 
     // Patterns that indicate a value looks like a URL or credential (heuristic).

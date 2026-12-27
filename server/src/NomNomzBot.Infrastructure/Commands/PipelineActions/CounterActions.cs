@@ -15,18 +15,9 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Commands.PipelineActions;
-
-/// <summary>
-/// The channel that holds the counters of a run: the streamer's main channel, where <c>{count.&lt;key&gt;}</c>
-/// reads them, also when the run started in Kick or YouTube chat.
-/// </summary>
-internal static class CounterChannel
-{
-    internal static Guid Of(IChannelRegistry channels, PipelineExecutionContext ctx) =>
-        channels.Get(ctx.BroadcasterId)?.ConfigBroadcasterId ?? ctx.BroadcasterId;
-}
 
 /// <summary>
 /// Pipeline action <c>set_counter</c> (commands-pipelines.md, G.4): upserts a per-channel named counter
@@ -76,7 +67,7 @@ public sealed class SetCounterAction(INamedCounterService counters, IChannelRegi
             return ActionResult.Failure("set_counter 'value' must be a whole number.");
 
         Result set = await counters.SetAsync(
-            CounterChannel.Of(channels, ctx),
+            PipelineConfigChannel.Of(channels, ctx),
             key,
             value,
             ctx.CancellationToken
@@ -141,7 +132,7 @@ public sealed class AdjustCounterAction(INamedCounterService counters, IChannelR
             return ActionResult.Failure("adjust_counter 'delta' must be a whole number.");
 
         Result<long> adjusted = await counters.AdjustAsync(
-            CounterChannel.Of(channels, ctx),
+            PipelineConfigChannel.Of(channels, ctx),
             key,
             delta,
             ctx.CancellationToken

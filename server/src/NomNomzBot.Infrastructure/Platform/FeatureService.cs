@@ -189,6 +189,17 @@ public class FeatureService : IFeatureService
         CancellationToken cancellationToken = default
     )
     {
+        bool enabled = await IsFeatureEnabledAsync(channelId, featureKey, cancellationToken);
+        return await SetFeatureAsync(channelId, featureKey, !enabled, cancellationToken);
+    }
+
+    public async Task<Result<FeatureStatusDto>> SetFeatureAsync(
+        string channelId,
+        string featureKey,
+        bool enabled,
+        CancellationToken cancellationToken = default
+    )
+    {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return Result.Failure<FeatureStatusDto>(
                 $"Invalid channel id '{channelId}'.",
@@ -200,16 +211,13 @@ public class FeatureService : IFeatureService
             cancellationToken
         );
 
-        // The flip's target state, computed from the row (or the key's own default when no row exists yet).
-        bool targetEnabled = !(feature?.IsEnabled ?? DefaultOnFor(featureKey));
-
         // The entitlement gate is authoritative over opt-in: you cannot turn ON a feature the channel's tier /
         // deployment / platform flag does not include. Turning OFF is always allowed (an over-privileged row can
         // always be revoked — e.g. after a downgrade).
         (bool entitled, string? reason, string? requiredTier) = ToEntitlement(
             await _featureFlags.EvaluateAsync(featureKey, broadcasterId, cancellationToken)
         );
-        if (targetEnabled && !entitled)
+        if (enabled && !entitled)
             return Result.Failure<FeatureStatusDto>(
                 $"Feature '{featureKey}' is not available on the channel's current plan.",
                 "NOT_ENTITLED"
@@ -217,20 +225,11 @@ public class FeatureService : IFeatureService
 
         if (feature is null)
         {
-            // Seed a missing row at the key's own default (true for the emote-provider keys, false otherwise) —
-            // a channel with no row yet is sitting at that default, so the flip below moves it away in ONE call
-            // instead of always materializing an enabled row that a default-ON key would then need a second
-            // click to turn off.
-            feature = new()
-            {
-                BroadcasterId = broadcasterId,
-                FeatureKey = featureKey,
-                IsEnabled = DefaultOnFor(featureKey),
-            };
+            feature = new() { BroadcasterId = broadcasterId, FeatureKey = featureKey };
             _db.ChannelFeatures.Add(feature);
         }
 
-        feature.IsEnabled = targetEnabled;
+        feature.IsEnabled = enabled;
         feature.EnabledAt = feature.IsEnabled ? _timeProvider.GetUtcNow().UtcDateTime : null;
 
         await _db.SaveChangesAsync(cancellationToken);

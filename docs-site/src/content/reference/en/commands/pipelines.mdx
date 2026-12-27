@@ -373,6 +373,17 @@ To stop those too, switch off the chat trigger or the reward itself, and remove 
 
 **Delete pipeline** at the bottom of the steps card asks first and names each command, trigger, timer or event response that would stop running anything.
 
+## Switch things on or off from a step
+
+The steps under **Switches** in **Steps to add** turn one thing on or off: **Switch timer**, **Switch command**, **Switch chat trigger**, **Switch built-in command** and **Switch feature**.
+Pick the thing, and set **State** to **On**, **Off** or **The other way**, which turns on into off and off into on.
+A later step can say what happened with `{switch.name}` and `{switch.state}`.
+A command that a timer, reward or trigger still uses cannot go off, so the step fails and says so.
+
+**Change reward**, under **Rewards**, does the same for a channel point reward.
+It can also pause the reward, resume it, or give it a new price.
+It works only for a reward the bot made.
+
 ## Work faster
 
 ### Start from a recipe

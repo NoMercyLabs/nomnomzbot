@@ -58,6 +58,10 @@ const MUST_EXIST = [
   'pipeline',
   'pipeline_name',
   'webhook_endpoint',
+  'timer',
+  'chat_trigger',
+  'builtin_command',
+  'feature',
 ] as const satisfies PickerKind[];
 
 // The rest of a helper after the cursor, up to its closing brace.

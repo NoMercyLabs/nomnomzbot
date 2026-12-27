@@ -74,6 +74,32 @@ internal static class PipelineOptionPage
         string? imageUrl = null
     ) => new(value, label, secondaryText, imageUrl, PipelineOptionState.Selectable);
 
+    /// <summary>One option of a thing a step switches: it can be picked when it is off, and says which it is.</summary>
+    public static PipelineOption Switchable(string value, string label, bool isOn) =>
+        Option(value, label, isOn ? "on" : "off");
+
+    /// <summary>Every row of a list the service gives in pages, or the service's failure.</summary>
+    public static async Task<Result<IReadOnlyList<T>>> ReadAllAsync<T>(
+        Func<PaginationParams, Task<Result<PagedList<T>>>> readPage
+    )
+    {
+        List<T> items = [];
+        int page = 1;
+        bool more = true;
+        while (more)
+        {
+            Result<PagedList<T>> read = await readPage(new(page, PaginationParams.MaxPageSize));
+            if (read.IsFailure)
+                return read.ToTyped<IReadOnlyList<T>>();
+
+            items.AddRange(read.Value.Items);
+            more = read.Value.HasNextPage;
+            page++;
+        }
+
+        return Result.Success<IReadOnlyList<T>>(items);
+    }
+
     /// <summary>
     /// <paramref name="request"/> with a saved owned id in its canonical Guid text, so a value saved in the 26-character
     /// ULID wire form finds the option whose value is the Guid. Any other value is left as it is and matches nothing.

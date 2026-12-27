@@ -551,7 +551,13 @@
             "set_variable": "remember, store, save value",
             "run_code": "code, javascript, script",
             "run_pipeline": "call pipeline, start pipeline",
-            "show_media": "show image, show video, gif"
+            "show_media": "show image, show video, gif",
+            "switch_timer": "turn on timer, turn off timer, enable, disable, stop timer",
+            "switch_command": "turn on command, turn off command, enable, disable",
+            "switch_chat_trigger": "turn on trigger, turn off trigger, enable, disable",
+            "switch_builtin": "turn on built-in, turn off built-in, enable, disable",
+            "switch_feature": "turn on feature, turn off feature, emotes, link preview",
+            "reward_update": "turn on reward, turn off reward, pause reward, price, cost, channel points"
           }
         },
         "draft": {
