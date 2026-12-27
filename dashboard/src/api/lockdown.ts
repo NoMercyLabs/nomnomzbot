@@ -26,6 +26,7 @@ const shieldControls = [0, 1, 2, 3];
 const version = '1';
 const lockdownPath = '/api/v{version}/channels/{channelId}/spam-defense/lockdown';
 const endPath = '/api/v{version}/channels/{channelId}/spam-defense/lockdown/end';
+const extendPath = '/api/v{version}/channels/{channelId}/spam-defense/lockdown/extend';
 
 export const lockdownKey = (id: string | null): KeyParts => ['channels', id, 'lockdown'];
 
@@ -72,12 +73,16 @@ export function useStartLockdown(channelId: MaybeRefOrGetter<string | null>) {
   });
 }
 
-export function useEndLockdown(channelId: MaybeRefOrGetter<string | null>) {
+// A change to the running window: both calls name only the platform.
+function useWindowChange(
+  channelId: MaybeRefOrGetter<string | null>,
+  path: typeof endPath | typeof extendPath,
+) {
   const queries = useQueryClient();
 
   return useMutation({
     mutationFn: async (platform: string): Promise<void> => {
-      const { error, response } = await client.POST(endPath, {
+      const { error, response } = await client.POST(path, {
         params: { path: { version, channelId: toValue(channelId) as string } },
         body: { platform },
       });
@@ -87,4 +92,12 @@ export function useEndLockdown(channelId: MaybeRefOrGetter<string | null>) {
     },
     onSuccess: () => queries.invalidateQueries({ queryKey: lockdownKey(toValue(channelId)) }),
   });
+}
+
+export function useEndLockdown(channelId: MaybeRefOrGetter<string | null>) {
+  return useWindowChange(channelId, endPath);
+}
+
+export function useExtendLockdown(channelId: MaybeRefOrGetter<string | null>) {
+  return useWindowChange(channelId, extendPath);
 }

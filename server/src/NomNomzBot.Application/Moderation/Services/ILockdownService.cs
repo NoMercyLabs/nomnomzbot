@@ -44,6 +44,16 @@ public interface ILockdownService
     );
 
     /// <summary>
+    /// A moderator keeps the active window going: its end moves by the policy's lockdown length, up to the
+    /// policy ceiling, whether or not automatic extension is on. Fails when it already ends at the ceiling.
+    /// </summary>
+    Task<Result<LockdownWindowStatus>> AddTimeAsync(
+        Guid broadcasterId,
+        string platform,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// Every window of this broadcaster not yet fully restored: active ones, and expired or ended ones whose
     /// restore left a control tightened. Empty when the room is back to normal.
     /// </summary>

@@ -227,6 +227,7 @@ public sealed class SpamDefenseLockdownControllerTests
     [InlineData(nameof(SpamDefenseController.GetLockdown), "spam:lockdown:read")]
     [InlineData(nameof(SpamDefenseController.EngageLockdown), "spam:lockdown:manage")]
     [InlineData(nameof(SpamDefenseController.EndLockdown), "spam:lockdown:manage")]
+    [InlineData(nameof(SpamDefenseController.ExtendLockdown), "spam:lockdown:manage")]
     public void Each_lockdown_action_sits_behind_its_own_key(string method, string key)
     {
         string? actual = typeof(SpamDefenseController)

@@ -272,7 +272,13 @@ public static class SpamSettingCatalogue
             Groups.Network,
             PendingSlice: PendingSlices.Network
         ),
-        new(nameof(SpamDefenseSettings.RequiredCorroborations), Groups.Network, 1, 20),
+        new(
+            nameof(SpamDefenseSettings.RequiredCorroborations),
+            Groups.Network,
+            1,
+            20,
+            PendingSlices.Network
+        ),
     ];
 
     /// <summary>The descriptor for a settings property, or null when there is none.</summary>

@@ -358,6 +358,7 @@ public abstract class BaseController : ControllerBase
             or "PRIMARY_IDENTITY"
             or "LAST_MANAGER"
             or "LAST_PLATFORM"
+            or "LOCKDOWN_AT_MAXIMUM"
             or "CONCURRENCY_CONFLICT"
             or "ESCALATION_STATE_RACE"
             or "USAGE_RECORD_RACE"
