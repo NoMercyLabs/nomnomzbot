@@ -13,8 +13,6 @@ using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Dashboard.Dtos;
-using NomNomzBot.Domain.Chat.Entities;
-using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
