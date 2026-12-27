@@ -12,7 +12,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useReviewQueue, type ReviewQueueItem } from '@/api/home';
+import { reviewReasonSource, useReviewQueue, type ReviewQueueItem } from '@/api/home';
 import { useShieldMode } from '@/api/shield';
 import InlineFlow from '@/components/layout/InlineFlow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -53,6 +53,8 @@ const REASON_KEYS = {
   viewerreport: 'dashboard.home.queue.reason.viewerReport',
   botflag: 'dashboard.home.queue.reason.botFlag',
   chatfilter: 'dashboard.home.queue.reason.chatFilter',
+  chatfilterHeld: 'dashboard.home.queue.reason.chatFilterHeld',
+  chatfilterFlagged: 'dashboard.home.queue.reason.chatFilterFlagged',
   heatthreshold: 'dashboard.home.queue.reason.heat',
   suspicioususer: 'dashboard.home.queue.reason.suspicious',
   accountagegate: 'dashboard.home.queue.reason.newcomer',
@@ -63,7 +65,7 @@ function reason(item: ReviewQueueItem): string {
     return t('dashboard.home.queue.reason.automodCategory', { category: item.autoModCategory });
   }
 
-  const key = (REASON_KEYS as Record<string, string | undefined>)[item.source];
+  const key = (REASON_KEYS as Record<string, string | undefined>)[reviewReasonSource(item)];
 
   return t(key ?? 'dashboard.home.queue.reason.other');
 }
