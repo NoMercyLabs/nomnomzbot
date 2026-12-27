@@ -20,6 +20,7 @@ using NomNomzBot.Domain.Economy.Events;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Tests.EventStore;
+using NomNomzBot.Infrastructure.Tests.Games;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 using FakeTimeProvider = Microsoft.Extensions.Time.Testing.FakeTimeProvider;
@@ -76,7 +77,15 @@ public sealed class LiveGameEconomyTests
         IAgeConsentService age = Substitute.For<IAgeConsentService>();
         age.HasGrantedAsync(Channel, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success(ageGranted));
-        GameService sut = new(db, accounts, age, new FixedRandomizer(), bus, Clock);
+        GameService sut = new(
+            db,
+            accounts,
+            age,
+            new FixedRandomizer(),
+            bus,
+            Clock,
+            ShippedLiveGames.Catalog()
+        );
         return (sut, db, bus);
     }
 

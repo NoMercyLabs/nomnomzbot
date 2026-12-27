@@ -361,6 +361,14 @@ public sealed class GameBuiltinsTests
     [InlineData("PER_STREAM_LIMIT", "Per-stream play limit reached for this game.")]
     [InlineData("FORBIDDEN", "Insufficient role to play this game.")]
     [InlineData("AGE_CONSENT_REQUIRED", "This game requires confirming you are 18 or older.")]
+    [InlineData(
+        "GAME_CANNOT_PAY",
+        "This game cannot pay out a win on that bet, so no bet was taken."
+    )]
+    [InlineData(
+        "MAX_BALANCE_EXCEEDED",
+        "A win would put you over the maximum balance, so no bet was taken. Try a smaller bet."
+    )]
     [InlineData("SOMETHING_NEW", "That didn't work — try again.")]
     public async Task Every_service_refusal_code_speaks_from_its_own_slot(
         string code,

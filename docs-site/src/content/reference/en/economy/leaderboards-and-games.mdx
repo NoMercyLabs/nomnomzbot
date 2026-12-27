@@ -131,7 +131,7 @@ Set a **Maximum bet** before you switch a game on if you do not want that.
 | --- | --- |
 | **Minimum bet** and **Maximum bet** | The smallest and largest bet. When empty, the smallest is 1 and the largest is the viewer's whole balance. |
 | **Win chance (%)** | How often a viewer wins. When you empty it, the bot puts back the standard chance of that game. |
-| **Payout multiplier** | What a win pays: the bet times this number. Do not leave it empty, because a win then pays nothing. |
+| **Payout multiplier** | What a win pays: the bet times this number. When you empty it, the bot puts back the standard payout of that game. |
 | **House edge (%)** | A number the bot saves with the game. Changing it does not change the odds or the payout, so use **Win chance (%)** and **Payout multiplier** for those. |
 | **Plays per stream** | How often one viewer may play per stream. Empty means no limit. The count runs until your next stream starts, so plays after you go offline count too. |
 | **Cooldown per viewer (seconds)** | How long one viewer waits between plays. The field takes minutes and seconds, such as 5:00. |
@@ -279,10 +279,16 @@ Also check that the game is switched on, on the **Mini-games** tab.
 Switch the game on, on the **Mini-games** tab of **Games**.
 If it is on, check the command itself in the [built-in commands](/reference/commands/built-in-commands).
 
-**Viewers cannot play the game called duel.**
-Duel is a name in the **Mini-games** list without a chat command, so switching it on gives viewers nothing to type.
-Leave it off and switch on `!coinflip`, `!dice` or `!slots` instead.
-If a **Play game** step uses duel, choose another game there too, because with duel's starting settings the viewer always loses the bet.
+**The bot says a game cannot pay out a win.**
+The bot takes no bet when a win could not be paid.
+Set **Win chance (%)** and **Payout multiplier** of that game above 0, or empty both to get the standard values.
+
+**The bot says a win would pass the maximum balance.**
+The bot takes no bet when the winnings do not fit under **Maximum balance** of your currency.
+The viewer can try a smaller bet, or you can raise the maximum.
+
+**A Play game step does not run the raffle or the drop game.**
+Those are live games, so use the **Start live game** step for them.
 
 **The raffle closed without a winner.**
 Fewer than 2 people joined, and the bot refunded the entries.

@@ -212,6 +212,10 @@
     <string name="builtin_reply_coinflip_streamlimit_description">The player used all their plays for this stream.</string>
     <string name="builtin_reply_coinflip_currencydisabled_label">No currency</string>
     <string name="builtin_reply_coinflip_currencydisabled_description">The channel currency is turned off.</string>
+    <string name="builtin_reply_coinflip_cannotpay_label">Cannot pay out</string>
+    <string name="builtin_reply_coinflip_cannotpay_description">The game has no win chance or payout, so no bet was taken.</string>
+    <string name="builtin_reply_coinflip_maxbalance_label">Balance too high</string>
+    <string name="builtin_reply_coinflip_maxbalance_description">A win would pass the maximum balance, so no bet was taken.</string>
     <string name="builtin_reply_coinflip_playfailed_label">Play failed</string>
     <string name="builtin_reply_coinflip_playfailed_description">The game failed for another reason.</string>
     <string name="builtin_reply_dice_usage_label">How to use</string>
@@ -238,6 +242,10 @@
     <string name="builtin_reply_dice_streamlimit_description">The player used all their plays for this stream.</string>
     <string name="builtin_reply_dice_currencydisabled_label">No currency</string>
     <string name="builtin_reply_dice_currencydisabled_description">The channel currency is turned off.</string>
+    <string name="builtin_reply_dice_cannotpay_label">Cannot pay out</string>
+    <string name="builtin_reply_dice_cannotpay_description">The game has no win chance or payout, so no bet was taken.</string>
+    <string name="builtin_reply_dice_maxbalance_label">Balance too high</string>
+    <string name="builtin_reply_dice_maxbalance_description">A win would pass the maximum balance, so no bet was taken.</string>
     <string name="builtin_reply_dice_playfailed_label">Play failed</string>
     <string name="builtin_reply_dice_playfailed_description">The game failed for another reason.</string>
     <string name="builtin_reply_slots_usage_label">How to use</string>
@@ -264,6 +272,10 @@
     <string name="builtin_reply_slots_streamlimit_description">The player used all their plays for this stream.</string>
     <string name="builtin_reply_slots_currencydisabled_label">No currency</string>
     <string name="builtin_reply_slots_currencydisabled_description">The channel currency is turned off.</string>
+    <string name="builtin_reply_slots_cannotpay_label">Cannot pay out</string>
+    <string name="builtin_reply_slots_cannotpay_description">The game has no win chance or payout, so no bet was taken.</string>
+    <string name="builtin_reply_slots_maxbalance_label">Balance too high</string>
+    <string name="builtin_reply_slots_maxbalance_description">A win would pass the maximum balance, so no bet was taken.</string>
     <string name="builtin_reply_slots_playfailed_label">Play failed</string>
     <string name="builtin_reply_slots_playfailed_description">The game failed for another reason.</string>
     <string name="builtin_reply_var_discord_invite">The Discord invite link</string>

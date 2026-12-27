@@ -48,7 +48,8 @@
         "pick": "Kies een minispel om het te bewerken.",
         "age": "18+",
         "toggle": "Zet {name} aan of uit",
-        "editHint": "Laat een veld leeg voor geen limiet.",
+        "editHint": "Laat een veld voor inzet of aantal spellen leeg voor geen limiet.",
+        "standardHint": "Laat leeg voor de standaardwaarde van het spel.",
         "fields": {
           "minBet": "Minimale inzet",
           "maxBet": "Maximale inzet",

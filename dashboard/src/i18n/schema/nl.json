@@ -158,6 +158,10 @@
           "description": "De inzet is lager dan het minimum of hoger dan het maximum.",
           "label": "Inzet buiten bereik"
         },
+        "cannotpay": {
+          "description": "Het spel heeft geen winkans of uitbetaling, dus er is niets ingezet.",
+          "label": "Kan niet uitbetalen"
+        },
         "currencydisabled": {
           "description": "De valuta van het kanaal staat uit.",
           "label": "Geen valuta"
@@ -169,6 +173,10 @@
         "lost": {
           "description": "De speler verliest het spel.",
           "label": "Verloren"
+        },
+        "maxbalance": {
+          "description": "Met winst komt de speler boven het maximale saldo, dus er is niets ingezet.",
+          "label": "Saldo te hoog"
         },
         "notallowed": {
           "description": "De rol van de speler is te laag voor dit spel.",
@@ -226,6 +234,10 @@
           "description": "De inzet is lager dan het minimum of hoger dan het maximum.",
           "label": "Inzet buiten bereik"
         },
+        "cannotpay": {
+          "description": "Het spel heeft geen winkans of uitbetaling, dus er is niets ingezet.",
+          "label": "Kan niet uitbetalen"
+        },
         "currencydisabled": {
           "description": "De valuta van het kanaal staat uit.",
           "label": "Geen valuta"
@@ -237,6 +249,10 @@
         "lost": {
           "description": "De speler verliest het spel.",
           "label": "Verloren"
+        },
+        "maxbalance": {
+          "description": "Met winst komt de speler boven het maximale saldo, dus er is niets ingezet.",
+          "label": "Saldo te hoog"
         },
         "notallowed": {
           "description": "De rol van de speler is te laag voor dit spel.",
@@ -938,6 +954,10 @@
           "description": "De inzet is lager dan het minimum of hoger dan het maximum.",
           "label": "Inzet buiten bereik"
         },
+        "cannotpay": {
+          "description": "Het spel heeft geen winkans of uitbetaling, dus er is niets ingezet.",
+          "label": "Kan niet uitbetalen"
+        },
         "currencydisabled": {
           "description": "De valuta van het kanaal staat uit.",
           "label": "Geen valuta"
@@ -949,6 +969,10 @@
         "lost": {
           "description": "De speler verliest het spel.",
           "label": "Verloren"
+        },
+        "maxbalance": {
+          "description": "Met winst komt de speler boven het maximale saldo, dus er is niets ingezet.",
+          "label": "Saldo te hoog"
         },
         "notallowed": {
           "description": "De rol van de speler is te laag voor dit spel.",

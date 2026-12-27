@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Games.Services;
 using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Economy.Events;
@@ -36,7 +37,8 @@ public sealed class GameService(
     IAgeConsentService ageConsent,
     IGameRandomizer randomizer,
     IEventBus eventBus,
-    TimeProvider clock
+    TimeProvider clock,
+    ILiveGameCatalog liveGames
 ) : IGameService
 {
     // The built-in game catalog — seeded lazily on first list call when the channel has no configs.
@@ -52,7 +54,6 @@ public sealed class GameService(
         ("coinflip", GameCategory.Gambling, 50m, 5m, 1.9m),
         ("dice", GameCategory.Gambling, 50m, 5m, 1.9m),
         ("slots", GameCategory.Gambling, 30m, 20m, 2.5m),
-        ("duel", GameCategory.Minigame, null, null, null),
         // Live overlay games (live-games.md §4.1/§4.2) — seeded disabled like every game; each reads its
         // own knobs from ConfigJson with in-code defaults. drop_game: payout = multiplier × stake inside
         // the win radius. raffle: pot-based single-winner draw (no multiplier).
@@ -63,6 +64,10 @@ public sealed class GameService(
     // Heist and Crash were removed on 2026-11-26; a channel seeded before then still holds their config rows,
     // which are never listed again.
     private static readonly string[] RemovedGames = ["heist", "crash"];
+
+    // Duel never had a chat command or odds, so it is no longer seeded. A row whose streamer gave it a win
+    // chance and a payout still plays from a pipeline and stays listed; any other duel row is hidden.
+    private const string DuelGame = "duel";
 
     private static readonly HashSet<string> EnabledOnSeed = ["drop_game"];
 
@@ -94,6 +99,10 @@ public sealed class GameService(
                 g.BroadcasterId == broadcasterId
                 && g.DeletedAt == null
                 && !RemovedGames.Contains(g.GameType)
+                && (
+                    g.GameType != DuelGame
+                    || (g.WinChancePercent != null && g.PayoutMultiplier != null)
+                )
             )
             .OrderBy(g => g.GameType)
             .ToListAsync(ct);
@@ -182,6 +191,13 @@ public sealed class GameService(
     {
         int index = CatalogIndexOf(gameType);
         return index < 0 ? null : DefaultGames[index].WinChance;
+    }
+
+    /// <summary>The catalog payout multiplier of <paramref name="gameType"/>; null for a game with none.</summary>
+    private static decimal? CatalogPayoutMultiplier(string gameType)
+    {
+        int index = CatalogIndexOf(gameType);
+        return index < 0 ? null : DefaultGames[index].PayoutMultiplier;
     }
 
     public async Task<Result<GameConfigDto>> ResetGameAsync(
@@ -276,9 +292,10 @@ public sealed class GameService(
         game.MinBet = request.MinBet;
         game.MaxBet = request.MaxBet;
         game.HouseEdgePercent = request.HouseEdgePercent;
-        // An empty win chance takes the catalog's, or every play of a chance game loses.
+        // An empty win chance or payout takes the catalog's, or no play of the game could ever pay.
         game.WinChancePercent = request.WinChancePercent ?? CatalogWinChance(request.GameType);
-        game.PayoutMultiplier = request.PayoutMultiplier;
+        game.PayoutMultiplier =
+            request.PayoutMultiplier ?? CatalogPayoutMultiplier(request.GameType);
         game.CooldownSeconds = request.CooldownSeconds;
         game.MaxPlaysPerStream = request.MaxPlaysPerStream;
         game.Permission = permission;
@@ -307,6 +324,12 @@ public sealed class GameService(
         );
         if (game is null)
             return Result.Failure<GamePlayResultDto>("Game not found.", "NOT_FOUND");
+        // A live game takes its entries through its own session; it has no win chance to roll here.
+        if (liveGames.TryGet(game.GameType, out _))
+            return Result.Failure<GamePlayResultDto>(
+                $"'{game.GameType}' is a live game. Use the Start live game step to play it. No bet was taken.",
+                "GAME_CANNOT_PAY"
+            );
         if (!game.IsEnabled)
             return Result.Failure<GamePlayResultDto>("Game is disabled.", "GAMBLING_DISABLED");
 
@@ -343,6 +366,20 @@ public sealed class GameService(
             return Result.Failure<GamePlayResultDto>(
                 "Bet is outside the allowed range.",
                 "BET_OUT_OF_RANGE"
+            );
+
+        decimal winChancePercent = game.WinChancePercent ?? CatalogWinChance(game.GameType) ?? 0m;
+        decimal multiplier = game.PayoutMultiplier ?? CatalogPayoutMultiplier(game.GameType) ?? 0m;
+        long winPayout = (long)Math.Round(request.BetAmount * (double)multiplier);
+        if (winChancePercent <= 0 || winPayout <= 0)
+            return Result.Failure<GamePlayResultDto>(
+                $"'{game.GameType}' cannot pay a win on this bet. Set its win chance and payout multiplier. No bet was taken.",
+                "GAME_CANNOT_PAY"
+            );
+        if (await WinPassesMaxBalanceAsync(broadcasterId, request, winPayout, ct))
+            return Result.Failure<GamePlayResultDto>(
+                "A win on this bet would pass the maximum balance. No bet was taken.",
+                "MAX_BALANCE_EXCEEDED"
             );
 
         int cooldownSeconds = EffectiveCooldownSeconds(game);
@@ -404,13 +441,8 @@ public sealed class GameService(
         if (debit.IsFailure)
             return Result.Failure<GamePlayResultDto>(debit.ErrorMessage, debit.ErrorCode);
 
-        double winChance = (double)(game.WinChancePercent ?? 0m) / 100.0;
-        bool won = randomizer.NextUnitInterval() < winChance;
-        long payout = won switch
-        {
-            true => (long)Math.Round(request.BetAmount * (double)(game.PayoutMultiplier ?? 0m)),
-            false => 0,
-        };
+        bool won = randomizer.NextUnitInterval() < (double)winChancePercent / 100.0;
+        long payout = won ? winPayout : 0;
         GameOutcome outcome = won ? GameOutcome.Win : GameOutcome.Lose;
 
         long balanceAfter = debit.Value.BalanceAfter;
@@ -484,6 +516,35 @@ public sealed class GameService(
                 Result: null
             )
         );
+    }
+
+    /// <summary>
+    /// True when the wallet could not hold a win on this bet: the ledger refuses such a credit, so the player
+    /// would only ever lose. A viewer without a wallet starts with the starting balance. A bet above the
+    /// balance is left to the debit, which refuses it with its own reason.
+    /// </summary>
+    private async Task<bool> WinPassesMaxBalanceAsync(
+        Guid broadcasterId,
+        PlayGameRequest request,
+        long winPayout,
+        CancellationToken ct
+    )
+    {
+        CurrencyConfig? config = await db.CurrencyConfigs.FirstOrDefaultAsync(
+            c => c.BroadcasterId == broadcasterId,
+            ct
+        );
+        if (config?.MaxBalance is not { } maxBalance)
+            return false;
+
+        long? wallet = await db
+            .CurrencyAccounts.Where(a =>
+                a.BroadcasterId == broadcasterId && a.ViewerUserId == request.PlayerUserId
+            )
+            .Select(a => (long?)a.Balance)
+            .FirstOrDefaultAsync(ct);
+        long afterBet = (wallet ?? config.StartingBalance) - request.BetAmount;
+        return afterBet >= 0 && afterBet + winPayout > maxBalance;
     }
 
     public async Task<Result<PagedList<GamePlayDto>>> GetGameHistoryAsync(

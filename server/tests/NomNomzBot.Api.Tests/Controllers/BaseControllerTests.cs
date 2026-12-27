@@ -308,6 +308,7 @@ public class BaseControllerTests
     [InlineData("ACCOUNT_FROZEN")]
     [InlineData("CURRENCY_DISABLED")]
     [InlineData("MAX_BALANCE_EXCEEDED")]
+    [InlineData("GAME_CANNOT_PAY")]
     [InlineData("OUT_OF_STOCK")]
     [InlineData("ON_COOLDOWN")]
     [InlineData("PER_STREAM_LIMIT")]

@@ -25,6 +25,11 @@ export const limitFields = [
 
 type LimitField = (typeof limitFields)[number];
 
+// The server fills these two with the standard value of the game when they are saved empty.
+export function hasStandardValue(field: LimitField): boolean {
+  return field === 'winChancePercent' || field === 'payoutMultiplier';
+}
+
 // The settings of a mini-game as they are typed. An empty limit means no limit.
 export type GameConfigForm = Record<LimitField, string> & {
   cooldownSeconds: number;

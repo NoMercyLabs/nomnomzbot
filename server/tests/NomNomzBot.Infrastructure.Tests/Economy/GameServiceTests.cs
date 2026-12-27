@@ -9,8 +9,11 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using FluentAssertions;
+using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Domain.Economy.Entities;
@@ -18,8 +21,10 @@ using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Economy.Events;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Economy;
+using NomNomzBot.Infrastructure.Economy.PipelineActions;
 using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Tests.EventStore;
+using NomNomzBot.Infrastructure.Tests.Games;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 using FakeTimeProvider = Microsoft.Extensions.Time.Testing.FakeTimeProvider;
@@ -70,8 +75,191 @@ public sealed class GameServiceTests
         IAgeConsentService age = Substitute.For<IAgeConsentService>();
         age.HasGrantedAsync(Channel, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success(ageGranted));
-        GameService sut = new(db, accounts, age, new FixedRandomizer(roll), bus, Clock);
+        GameService sut = new(
+            db,
+            accounts,
+            age,
+            new FixedRandomizer(roll),
+            bus,
+            Clock,
+            ShippedLiveGames.Catalog()
+        );
         return (sut, db, bus);
+    }
+
+    private static Guid SeedGameOf(
+        EventStoreTestDbContext db,
+        string gameType,
+        decimal? winChance,
+        decimal? payout
+    )
+    {
+        GameConfig game = new()
+        {
+            BroadcasterId = Channel,
+            GameType = gameType,
+            Category = GameCategory.Minigame,
+            IsEnabled = true,
+            WinChancePercent = winChance,
+            PayoutMultiplier = payout,
+            Permission = "Everyone",
+        };
+        db.GameConfigs.Add(game);
+        db.SaveChanges();
+        return game.Id;
+    }
+
+    private static void ShouldHaveTakenNothing(EventStoreTestDbContext db)
+    {
+        db.ChangeTracker.Clear();
+        db.CurrencyLedgerEntries.Count(entry => entry.EntryType == CurrencyEntryType.SpendGame)
+            .Should()
+            .Be(0, "a refused bet is never debited");
+        db.GamePlays.Count().Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("duel", null, null)]
+    [InlineData("duel", 50, null)]
+    [InlineData("coinflip", 0, 2)]
+    [InlineData("coinflip", 50, 0)]
+    [InlineData("raffle", null, null)]
+    [InlineData("raffle", 50, 2)]
+    [InlineData("drop_game", null, 2)]
+    public async Task A_game_that_cannot_pay_a_win_refuses_the_bet_and_takes_nothing(
+        string gameType,
+        int? winChance,
+        int? payout
+    )
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (GameService sut, EventStoreTestDbContext db, _) = New(database, roll: 0.1);
+        Guid game = SeedGameOf(db, gameType, winChance, payout);
+
+        Result<GamePlayResultDto> play = await sut.PlayAsync(Channel, new(game, Player, 20, 0));
+
+        play.ErrorCode.Should().Be("GAME_CANNOT_PAY");
+        ShouldHaveTakenNothing(db);
+    }
+
+    [Fact]
+    public async Task The_play_game_step_refuses_the_raffle_with_a_reason_and_takes_nothing()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (GameService sut, EventStoreTestDbContext db, _) = New(database, roll: 0.1);
+        SeedGameOf(db, "raffle", null, null);
+        IRoleResolver roles = Substitute.For<IRoleResolver>();
+        roles
+            .ResolveEffectiveLevelAsync(Player, Channel, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(0));
+
+        ActionResult result = await new PlayGameAction(sut, roles).ExecuteAsync(
+            new()
+            {
+                BroadcasterId = Channel,
+                TriggeredByUserId = Player.ToString(),
+                TriggeredByDisplayName = "Viewer",
+                MessageId = "m1",
+                RawMessage = "",
+            },
+            new()
+            {
+                Type = "play_game",
+                Parameters = new()
+                {
+                    ["game_type"] = JsonSerializer.SerializeToElement("raffle"),
+                    ["bet"] = JsonSerializer.SerializeToElement(20),
+                },
+            }
+        );
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("live game");
+        ShouldHaveTakenNothing(db);
+    }
+
+    [Theory]
+    [InlineData(100, 20, "MAX_BALANCE_EXCEEDED")] // 100 - 20 + 40 = 120
+    [InlineData(119, 20, "MAX_BALANCE_EXCEEDED")]
+    [InlineData(120, 20, null)]
+    [InlineData(100, 500, "INSUFFICIENT_FUNDS")]
+    public async Task A_win_that_passes_the_maximum_balance_is_refused_before_the_bet_is_taken(
+        long maxBalance,
+        long bet,
+        string? refusal
+    )
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (GameService sut, EventStoreTestDbContext db, _) = New(database, roll: 0.1);
+        db.CurrencyConfigs.Single(c => c.BroadcasterId == Channel).MaxBalance = maxBalance;
+        Guid game = SeedGame(db, winChance: 50, payout: 2);
+
+        Result<GamePlayResultDto> play = await sut.PlayAsync(Channel, new(game, Player, bet, 0));
+
+        play.ErrorCode.Should().Be(refusal);
+        if (refusal is null)
+            play.Value.BalanceAfter.Should().Be(120);
+        else
+            ShouldHaveTakenNothing(db);
+    }
+
+    [Fact]
+    public async Task A_saved_game_with_an_empty_payout_pays_the_catalog_payout()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (GameService sut, EventStoreTestDbContext db, _) = New(database, roll: 0.1);
+        Guid game = SeedGameOf(db, "slots", 30, null);
+
+        Result<GamePlayResultDto> play = await sut.PlayAsync(Channel, new(game, Player, 20, 0));
+
+        play.IsSuccess.Should().BeTrue(play.ErrorMessage);
+        play.Value.PayoutAmount.Should().Be(50, "slots pays 2.5 times the bet");
+        play.Value.BalanceAfter.Should().Be(130);
+    }
+
+    [Fact]
+    public async Task Saving_an_empty_payout_stores_the_catalog_payout_and_a_win_pays_it()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (GameService sut, _, _) = New(database, roll: 0.1);
+        (await sut.ListGamesAsync(Channel)).IsSuccess.Should().BeTrue();
+
+        Result<GameConfigDto> saved = await sut.UpsertGameAsync(
+            Channel,
+            CustomCoinflip() with
+            {
+                PayoutMultiplier = null,
+                Requires18Plus = false,
+                Permission = "Everyone",
+            }
+        );
+        Result<GamePlayResultDto> play = await sut.PlayAsync(
+            Channel,
+            new(saved.Value.Id, Player, 10, 0)
+        );
+
+        saved.Value.PayoutMultiplier.Should().Be(1.9m);
+        play.Value.PayoutAmount.Should().Be(19);
+        play.Value.BalanceAfter.Should().Be(109);
+    }
+
+    [Theory]
+    [InlineData(null, null, false)]
+    [InlineData(50, null, false)]
+    [InlineData(50, 2, true)]
+    public async Task A_saved_duel_is_listed_only_when_the_streamer_gave_it_odds_and_a_payout(
+        int? winChance,
+        int? payout,
+        bool listed
+    )
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (GameService sut, EventStoreTestDbContext db, _) = New(database, roll: 0.1);
+        SeedGameOf(db, "duel", winChance, payout);
+
+        IReadOnlyList<GameConfigDto> games = (await sut.ListGamesAsync(Channel)).Value;
+
+        games.Any(game => game.GameType == "duel").Should().Be(listed);
     }
 
     private static Guid SeedGame(

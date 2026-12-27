@@ -50,14 +50,6 @@ const games = [
     payoutMultiplier: 2,
   },
   {
-    gameType: 'duel',
-    category: 'Minigame',
-    isEnabled: false,
-    winChancePercent: null,
-    houseEdgePercent: null,
-    payoutMultiplier: null,
-  },
-  {
     gameType: 'raffle',
     category: 'Gambling',
     isEnabled: false,

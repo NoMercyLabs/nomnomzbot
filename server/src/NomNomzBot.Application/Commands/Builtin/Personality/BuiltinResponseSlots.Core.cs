@@ -253,6 +253,12 @@ public static partial class BuiltinResponseSlots
         /// <summary>The player cannot cover the bet; <c>{game.bet}</c>, <c>{game.balance}</c>, <c>{game.currency}</c> are set.</summary>
         public const string InsufficientFunds = "insufficientfunds";
 
+        /// <summary>The game has no win chance or payout, so no bet was taken — no variables.</summary>
+        public const string CannotPay = "cannotpay";
+
+        /// <summary>A win would pass the channel's maximum balance, so no bet was taken — no variables.</summary>
+        public const string MaxBalance = "maxbalance";
+
         /// <summary>The player must confirm they are 18 or older first — no variables.</summary>
         public const string AgeConsentRequired = "ageconsentrequired";
 

@@ -14,6 +14,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Pipeline;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Games.Services;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Economy.Pipeline;
@@ -21,15 +22,18 @@ namespace NomNomzBot.Infrastructure.Economy.Pipeline;
 /// <summary>
 /// Supplies the games the asking channel has configured for the <c>game_type</c> picker kind. The saved value is the
 /// game type; the secondary text is the game's category, with ", disabled" added for a game the channel turned off.
+/// Live games are left out: they start with their own step and take no direct bet.
 /// A game list that cannot be read is unavailable, with the service's reason.
 /// </summary>
 internal sealed class GameTypeOptionProvider : IPipelineOptionProvider
 {
     private readonly IGameService _games;
+    private readonly ILiveGameCatalog _liveGames;
 
-    public GameTypeOptionProvider(IGameService games)
+    public GameTypeOptionProvider(IGameService games, ILiveGameCatalog liveGames)
     {
         _games = games;
+        _liveGames = liveGames;
     }
 
     public PipelineActionFieldKind Kind => PipelineActionFieldKind.GameType;
@@ -44,7 +48,10 @@ internal sealed class GameTypeOptionProvider : IPipelineOptionProvider
         if (games.IsFailure)
             return PipelineOptionPage.Unavailable(games.ErrorMessage!);
 
-        return PipelineOptionPage.Of(games.Value.Select(ToOption), request);
+        return PipelineOptionPage.Of(
+            games.Value.Where(game => !_liveGames.TryGet(game.GameType, out _)).Select(ToOption),
+            request
+        );
     }
 
     private static PipelineOption ToOption(GameConfigDto game) =>

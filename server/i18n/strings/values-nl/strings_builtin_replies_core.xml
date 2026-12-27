@@ -212,6 +212,10 @@
     <string name="builtin_reply_coinflip_streamlimit_description">De speler heeft alle beurten van deze stream gebruikt.</string>
     <string name="builtin_reply_coinflip_currencydisabled_label">Geen valuta</string>
     <string name="builtin_reply_coinflip_currencydisabled_description">De valuta van het kanaal staat uit.</string>
+    <string name="builtin_reply_coinflip_cannotpay_label">Kan niet uitbetalen</string>
+    <string name="builtin_reply_coinflip_cannotpay_description">Het spel heeft geen winkans of uitbetaling, dus er is niets ingezet.</string>
+    <string name="builtin_reply_coinflip_maxbalance_label">Saldo te hoog</string>
+    <string name="builtin_reply_coinflip_maxbalance_description">Met winst komt de speler boven het maximale saldo, dus er is niets ingezet.</string>
     <string name="builtin_reply_coinflip_playfailed_label">Spelen mislukt</string>
     <string name="builtin_reply_coinflip_playfailed_description">Het spel mislukte om een andere reden.</string>
     <string name="builtin_reply_dice_usage_label">Hoe te gebruiken</string>
@@ -238,6 +242,10 @@
     <string name="builtin_reply_dice_streamlimit_description">De speler heeft alle beurten van deze stream gebruikt.</string>
     <string name="builtin_reply_dice_currencydisabled_label">Geen valuta</string>
     <string name="builtin_reply_dice_currencydisabled_description">De valuta van het kanaal staat uit.</string>
+    <string name="builtin_reply_dice_cannotpay_label">Kan niet uitbetalen</string>
+    <string name="builtin_reply_dice_cannotpay_description">Het spel heeft geen winkans of uitbetaling, dus er is niets ingezet.</string>
+    <string name="builtin_reply_dice_maxbalance_label">Saldo te hoog</string>
+    <string name="builtin_reply_dice_maxbalance_description">Met winst komt de speler boven het maximale saldo, dus er is niets ingezet.</string>
     <string name="builtin_reply_dice_playfailed_label">Spelen mislukt</string>
     <string name="builtin_reply_dice_playfailed_description">Het spel mislukte om een andere reden.</string>
     <string name="builtin_reply_slots_usage_label">Hoe te gebruiken</string>
@@ -264,6 +272,10 @@
     <string name="builtin_reply_slots_streamlimit_description">De speler heeft alle beurten van deze stream gebruikt.</string>
     <string name="builtin_reply_slots_currencydisabled_label">Geen valuta</string>
     <string name="builtin_reply_slots_currencydisabled_description">De valuta van het kanaal staat uit.</string>
+    <string name="builtin_reply_slots_cannotpay_label">Kan niet uitbetalen</string>
+    <string name="builtin_reply_slots_cannotpay_description">Het spel heeft geen winkans of uitbetaling, dus er is niets ingezet.</string>
+    <string name="builtin_reply_slots_maxbalance_label">Saldo te hoog</string>
+    <string name="builtin_reply_slots_maxbalance_description">Met winst komt de speler boven het maximale saldo, dus er is niets ingezet.</string>
     <string name="builtin_reply_slots_playfailed_label">Spelen mislukt</string>
     <string name="builtin_reply_slots_playfailed_description">Het spel mislukte om een andere reden.</string>
     <string name="builtin_reply_var_discord_invite">De Discord-uitnodigingslink</string>

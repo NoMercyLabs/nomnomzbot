@@ -483,7 +483,8 @@ public sealed class DropGameTests
             Substitute.For<IAgeConsentService>(),
             Substitute.For<IGameRandomizer>(),
             bus,
-            clock
+            clock,
+            ShippedLiveGames.Catalog()
         );
 
         Result<IReadOnlyList<GameConfigDto>> listed = await games.ListGamesAsync(Channel);
