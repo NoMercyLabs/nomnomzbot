@@ -73,6 +73,7 @@ import {
 } from '../slashCommands';
 import { useChannelCommands } from '../useChannelCommands';
 import { useComposerSuggestions } from '../useComposerSuggestions';
+import { useKeptText } from '../useKeptText';
 import { useKeyboardSend } from '../useKeyboardSend';
 import { useOptimisticSend } from '../useOptimisticSend';
 import { useSentHistory } from '../useSentHistory';
@@ -403,6 +404,22 @@ function fill(message: string): void {
   editor.value?.chain().setContent({ type: 'doc', content: [{ type: 'paragraph', content }] }, { emitUpdate: true })
     .focus('end').run();
 }
+
+const keptText = useKeptText(
+  () => props.channelId,
+  () => merge(optimistic.unsent(), [text.value]).join(' '),
+);
+
+// Back from Twitch: the text waits in the box, and the person presses Send.
+watch([editor, () => props.channelId], ([box]) => {
+  if (!box) return;
+
+  const kept = keptText.take();
+
+  if (kept !== '') {
+    fill(kept);
+  }
+}, { immediate: true });
 
 // An open list takes the arrows, Tab and Escape, and Enter once a row is chosen; else Enter sends and Escape ends
 // a reply. Either way the key stops here, so the page keeps its own Escape for the chatter focus.

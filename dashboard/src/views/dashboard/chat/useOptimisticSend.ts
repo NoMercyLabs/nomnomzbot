@@ -31,6 +31,7 @@ import {
 } from '@/api/chat';
 import { chatIdentityKey, type ChatIdentity } from '@/api/chatIdentity';
 import { ApiError } from '@/api/errors';
+import { askWhenPermissionMissing } from '@/composables/ownPermission';
 import type { KeyParts } from '@/lib/array';
 import { errorText } from '@/lib/errors';
 import { confirmSent, confirmWaitMs, twinOf } from '@/api/chatSent';
@@ -205,6 +206,8 @@ export function useOptimisticSend(channelId: () => string | null, feed: SendFeed
 
       accepted(line, messageId);
     } catch (error: unknown) {
+      askWhenPermissionMissing(error);
+
       const held = error instanceof ApiError && error.serverCode === automodHeld;
 
       update(line, {
@@ -258,6 +261,18 @@ export function useOptimisticSend(channelId: () => string | null, feed: SendFeed
         entry.localKey !== line.localKey || !entry.sending));
   }
 
+  // The messages that did not go out and still wait in the feed for Retry.
+  function unsent(): string[] {
+    const channel = channelId();
+
+    if (!channel)
+      return [];
+
+    return linesOf(channel)
+      .filter((line) => line.sending?.state === 'failed')
+      .map((line) => line.message);
+  }
+
   // A send box that closes ends the wait at once, so no accepted line stays muted with nobody to settle it.
   onScopeDispose(() => {
     for (const [timer, line] of timers) {
@@ -270,5 +285,6 @@ export function useOptimisticSend(channelId: () => string | null, feed: SendFeed
     send,
     retry,
     dismiss,
+    unsent,
   };
 }

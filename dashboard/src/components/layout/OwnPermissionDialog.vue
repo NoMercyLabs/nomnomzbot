@@ -39,7 +39,11 @@ const reasons = new Map<string, string>([
 const viewerPermissions = new Set(['user:read:chat', 'user:write:chat', 'user:read:emotes']);
 
 const route = useRoute();
-const reason = computed(() => reasons.get(askedPermission.value ?? '') ?? 'other');
+// The closing dialog keeps its sentence until it is gone.
+const reason = computed<string>((shown) =>
+  askedPermission.value === null
+    ? shown ?? 'other'
+    : reasons.get(askedPermission.value) ?? 'other');
 
 // A viewer page asks for chat only; everywhere else one yes covers all moderator actions.
 function roleFor(permission: string): LoginRole {
