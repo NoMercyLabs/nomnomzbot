@@ -87,7 +87,14 @@
       },
       "playback": {
         "label": "Playback",
-        "help": "Turn this off to stop all playback."
+        "help": "Turn this off to stop new song requests. The music and the queue keep playing."
+      },
+      "playerProblem": {
+        "title": "The Music Player in OBS cannot play",
+        "blocked": "Reconnect Spotify on the Integrations page, check that the account is Premium, then refresh the source in OBS.",
+        "muted": "OBS blocks its sound. Turn on \"Control audio via OBS\" on the source, then refresh the source.",
+        "error": "It could not start Spotify. Check Spotify Premium, then refresh the source in OBS.",
+        "other": "It reports a problem. Refresh the source in OBS."
       },
       "queue": {
         "title": "Request queue",

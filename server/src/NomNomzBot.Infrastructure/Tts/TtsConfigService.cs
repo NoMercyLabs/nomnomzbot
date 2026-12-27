@@ -209,13 +209,12 @@ public class TtsConfigService : ITtsConfigService
 
         // The entity's own initializers ARE the defaults, so a reset can never drift from a fresh channel.
         // Deliberately untouched: the default voice (its own reset is FollowPlatformDefaultVoice), the BYOK
-        // cipher envelope + region, and the lexicon / per-viewer voices (other tables).
+        // cipher envelope + region, the provider budgets + fallback order (their own panel), and the lexicon /
+        // per-viewer voices (other tables).
         TtsConfig defaults = new();
         config.IsEnabled = defaults.IsEnabled;
         config.Mode = defaults.Mode;
         config.DefaultProvider = defaults.DefaultProvider;
-        config.ProviderBudgetsJson = defaults.ProviderBudgetsJson;
-        config.FallbackProvidersJson = defaults.FallbackProvidersJson;
         config.MaxCharacters = defaults.MaxCharacters;
         config.MinPermission = defaults.MinPermission;
         config.CooldownSeconds = defaults.CooldownSeconds;

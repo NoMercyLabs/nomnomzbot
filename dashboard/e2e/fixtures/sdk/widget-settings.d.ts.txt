@@ -4044,8 +4044,9 @@ interface NnzOverlaySdk {
    *  The values work like Vue props: a change on the dashboard shows in your template at once. */
   defineSettings<const F extends NnzSettingsForm>(form: F & NnzCheckedForm<F>): NnzDeclaredSettings<F>;
   /** The size of this widget in pixels: defineCanvas({ width: 800, height: 300 }). The browser source in OBS and the
-   *  preview get this size when you save. Write numbers, not variables. */
-  defineCanvas(size: { width: number; height: number }): void;
+   *  preview get this size when you save. Add audio: true when the widget plays sound, and the OBS setup
+   *  says to control its audio via OBS. Write values, not variables. */
+  defineCanvas(size: { width: number; height: number; audio?: boolean }): void;
   /** Logs the message and reports it to the server as a widget runtime error. */
   reportError(message: string): void;
   /** The link of an image or sound in this widget's own files, by its path: asset('assets/qr.png').

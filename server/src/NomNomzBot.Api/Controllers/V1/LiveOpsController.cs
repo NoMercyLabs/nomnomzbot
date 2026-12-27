@@ -531,43 +531,6 @@ public class LiveOpsController : BaseController
         };
     }
 
-    /// <summary>
-    /// PUBLIC webcal subscription feed for the channel's schedule (RFC 5545, text/calendar). Where
-    /// <see cref="GetScheduleICalendar"/> serves a one-time Bearer-authed snapshot, this authorizes with the
-    /// per-channel <c>OverlayToken</c> as a query param — the stable, read-only credential a calendar app embeds
-    /// in a <c>webcal://…/live-ops/schedule/icalendar/subscribe?token=…</c> URL so it can keep polling the feed
-    /// without a user session. The token must belong to the channel named in the route.
-    /// </summary>
-    [AllowAnonymous]
-    [HttpGet("schedule/icalendar/subscribe")]
-    [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/calendar")]
-    public async Task<IActionResult> SubscribeScheduleICalendar(
-        string channelId,
-        [FromQuery] string? token,
-        CancellationToken ct
-    )
-    {
-        if (!Guid.TryParse(channelId, out Guid broadcasterId))
-            return BadRequestResponse("Invalid channel id.");
-        if (string.IsNullOrWhiteSpace(token))
-            return UnauthenticatedResponse("A calendar token is required.");
-
-        ChannelOverlayInfo? channel = await _channels.GetByOverlayTokenAsync(token, ct);
-        if (
-            channel is null
-            || !Guid.TryParse(channel.BroadcasterId, out Guid tokenChannel)
-            || tokenChannel != broadcasterId
-        )
-            return UnauthenticatedResponse("Invalid calendar token.");
-
-        Result<string> result = await _schedule.GetICalendarAsync(broadcasterId, ct);
-        return result.IsFailure switch
-        {
-            true => TwitchResultResponse(result),
-            false => Content(result.Value, "text/calendar"),
-        };
-    }
-
     /// <summary>Add a single or recurring broadcast segment to the schedule (Helix POST /schedule/segment).</summary>
     [RequireAction("live-ops:schedule:write")]
     [HttpPost("schedule/segment")]

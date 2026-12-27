@@ -15,6 +15,7 @@ import { useRouter } from 'vue-router';
 import Inbox from '~icons/nnz/inbox';
 
 import { useActionRequired, useDismissActionRequired } from '@/api/actionRequired';
+import TypedLines from '@/components/layout/TypedLines.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,6 +25,7 @@ import {
 } from '@/components/ui/responsive-popover';
 import { useAttentionWords } from '@/composables/useAttentionWords';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { errorText } from '@/lib/errors';
 import { type SaveError, useSaveErrorsStore } from '@/stores/saveErrors';
 
 import { pageLabel } from './pageLabels';
@@ -82,7 +84,7 @@ const attention = computed(() =>
         <!-- Between the words and the count: frame.css pads a button by its first and last child. -->
         <span
           v-if="count && arrivals"
-          :key="arrivals"
+          :key="`pulse-${arrivals}`"
           data-inbox-pulse
           aria-hidden="true"
           class="inbox-pulse pointer-events-none absolute inset-0 rounded-full"
@@ -116,7 +118,9 @@ const attention = computed(() =>
           <span class="text-sm text-muted-foreground" data-save-where>{{
             t('frame.inbox.on', { page: pageOf(failed) })
           }}</span>
-          <span class="text-sm text-muted-foreground" data-save-why>{{ failed.reason ?? t(failed.messageKey) }}</span>
+          <span class="text-sm text-muted-foreground" data-save-why>{{
+            failed.refusal ? errorText(failed.refusal, t) : t(failed.messageKey)
+          }}</span>
           <div class="mt-1 flex items-center gap-1 self-start">
             <Button variant="outline" size="sm" as-child class="text-foreground">
               <RouterLink :to="failed.where" @click="open = false">
@@ -134,7 +138,7 @@ const attention = computed(() =>
           class="flex flex-col gap-1 rounded-md px-3 py-2"
         >
           <span class="text-sm font-medium text-balance">{{ item.title }}</span>
-          <span v-if="item.message" class="text-sm wrap-break-word whitespace-pre-line text-balance text-muted-foreground">{{ item.message }}</span>
+          <span v-if="item.message" class="text-sm wrap-break-word whitespace-pre-line text-balance text-muted-foreground"><TypedLines :text="item.message" /></span>
           <div class="mt-1 flex items-center gap-1 self-start">
             <Button v-if="item.route"
                     variant="outline"

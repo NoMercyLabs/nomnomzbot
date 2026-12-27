@@ -11,7 +11,7 @@
 
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import Sortable from 'sortablejs';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { computed, defineComponent, h, reactive, ref, type Ref } from 'vue';
 import { createMemoryHistory, createRouter, createWebHistory, RouterView, type Router, type RouterHistory } from 'vue-router';
 
@@ -1183,8 +1183,16 @@ describe('changing the steps', () => {
   });
 
   it('saves stop-on-match on a step that has a condition', async () => {
+    const kept = pipeline.graph;
+
+    pipeline.graph = { steps: [{ ...steps[2]!, condition: steps[0]!.condition }] };
+
+    onTestFinished(() => {
+      pipeline.graph = kept;
+    });
+
     await open();
-    await press('[data-step-id="check"] button');
+    await press('[data-step-id="pause"] button');
 
     const toggle = document.body.querySelector<HTMLButtonElement>(
       '[data-step-field="stop_on_match"] button[role="switch"]',
@@ -1218,8 +1226,6 @@ describe('changing the steps', () => {
       'count',
       'max_iterations',
       'max_loop_runtime_seconds',
-      'continue_on_error',
-      'stop_on_match',
     ]);
 
     expect(fieldInput('count').value).toBe('1');
@@ -2507,5 +2513,121 @@ describe('adding a step exactly where the person wants it', () => {
     await flushPromises();
 
     expect(document.activeElement).toBe(document.body.querySelector('[data-step-palette] input'));
+  });
+});
+
+// A saved pipeline with a switch case, two random paths and a block that stored both dead switches.
+describe('switch cases, random paths and block switches', () => {
+  const branching: PipelineStep[] = [
+    step({
+      id: 'sw',
+      block_kind: 'switch',
+      block_config: { value: '{args.1}' },
+      action: { type: 'block' },
+      continue_on_error: true,
+      stop_on_match: true,
+      condition: {
+        type: 'comparison',
+        operator: 'gt',
+        left: '{args.count}',
+        right: '2',
+        negate: false,
+      },
+    }),
+    step({
+      id: 'red',
+      parent_step_id: 'sw',
+      block_kind: 'switch_case',
+      block_config: { match: 'red' },
+      action: { type: 'block' },
+    }),
+    step({
+      id: 'dice',
+      order: 1,
+      block_kind: 'random_branch',
+      action: { type: 'block' },
+    }),
+    step({
+      id: 'heads',
+      parent_step_id: 'dice',
+      block_kind: 'random_case',
+      block_config: { weight: 3 },
+      action: { type: 'block' },
+    }),
+    step({
+      id: 'tails',
+      parent_step_id: 'dice',
+      order: 1,
+      block_kind: 'random_case',
+      block_config: { weight: 1 },
+      action: { type: 'block' },
+    }),
+    step({
+      id: 'pause',
+      order: 2,
+      action: { type: 'wait' },
+    }),
+  ];
+  const kept = pipeline.graph;
+
+  beforeEach(() => {
+    pipeline.graph = { steps: branching };
+  });
+
+  afterEach(() => {
+    pipeline.graph = kept;
+  });
+
+  const openLane = async (id: string, lane: number): Promise<void> => {
+    card(id).querySelectorAll<HTMLButtonElement>('[data-lane-open]')[lane]!.click();
+    await settle();
+  };
+
+  const sentStep = (id: string): PipelineStep | undefined =>
+    save.mutateAsync.mock.calls[0]?.[0].graph?.steps.find((each: PipelineStep) =>
+      each.id === id);
+
+  it('saves the stored case, paths and block switches as they were', async () => {
+    await open();
+    await press('[data-step-id="pause"] button');
+    await type('seconds', '5');
+    await press('[data-workbench-save]');
+
+    const sent = save.mutateAsync.mock.calls[0]?.[0].graph?.steps;
+
+    expect(sent?.slice(0, 5)).toEqual(branching.slice(0, 5));
+  });
+
+  it('opens a case from its lane title and saves what it matches', async () => {
+    await open();
+    await openLane('sw', 0);
+    await type('match', 'blue');
+    await press('[data-workbench-save]');
+
+    expect(sentStep('red')?.block_config).toEqual({ match: 'blue' });
+  });
+
+  it('opens a random path from its lane title and saves its weight', async () => {
+    await open();
+    await openLane('dice', 1);
+
+    expect(document.body.querySelector('[data-step-test]')).toBeNull();
+    expect(document.body.querySelector('[data-step-duplicate]')).toBeNull();
+
+    await type('weight', '5');
+    await press('[data-workbench-save]');
+
+    expect(sentStep('tails')?.block_config).toEqual({ weight: 5 });
+  });
+
+  it('shows neither step switch, nor what it would say, on a block', async () => {
+    await open();
+
+    expect(card('sw').querySelector('[data-step-stops]')).toBeNull();
+
+    await press('[data-step-id="sw"] button');
+
+    expect(document.body.querySelector('[data-step-field="continue_on_error"]')).toBeNull();
+    expect(document.body.querySelector('[data-step-field="stop_on_match"]')).toBeNull();
   });
 });

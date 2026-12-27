@@ -139,9 +139,8 @@ describe('Readability presets', () => {
 const states = (scope: HTMLElement): (string | undefined)[] =>
   [...scope.querySelectorAll<HTMLElement>('button')].map((item) => item.dataset.state);
 const rowOf = (title: string): HTMLElement =>
-  [...document.body.querySelectorAll<HTMLElement>('[data-view="readability"] .min-h-11')].find(
-    (row) => row.textContent?.includes(title),
-  ) as HTMLElement;
+  [...document.body.querySelectorAll<HTMLElement>('[data-view="readability"] [data-slot$="-row"]')]
+    .find((row) => row.textContent?.includes(title)) as HTMLElement;
 
 // Owner 2026-10-20: "readability is not using the right selection component for each option".
 describe('Readability controls', () => {

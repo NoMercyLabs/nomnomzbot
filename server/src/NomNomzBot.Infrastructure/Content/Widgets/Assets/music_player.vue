@@ -12,7 +12,7 @@
   Copyright (c) NoMercy Labs. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
+import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 
 // The volume and the mute work on both players. The level of !volume comes on top of it for YouTube.
 const settings = NomNomz.defineSettings({
@@ -44,6 +44,25 @@ const settings = NomNomz.defineSettings({
 const spotifyStatus = ref<string>('');
 const trackProvider = ref<string>('');
 let musicPoll: number | undefined;
+
+// What stops the Spotify sound goes to the bot, which shows it on the Music page: an OBS source of
+// one pixel is never looked at. The page knows these sentences by heart (musicPlayerProblems.ts).
+const PROBLEMS: Record<string, string> = {
+  blocked:
+    'Spotify refused the Music Player. Reconnect Spotify, check that the account is Premium, then refresh this source.',
+  muted:
+    'OBS blocks the sound of the Music Player. Turn on "Control audio via OBS", then refresh this source.',
+  error:
+    'The Music Player could not start Spotify. Check Spotify Premium, then refresh this source.',
+};
+
+watch(spotifyStatus, (status) => {
+  const problem = PROBLEMS[status];
+
+  if (problem && settings.enableAudio) {
+    NomNomz.reportError(problem);
+  }
+});
 
 // ── YouTube player (IFrame Player API) ────────────────────────────────────────
 // The bot hands the head of the song queue over as `youtube.play`; this page plays it and reports PLAYING,

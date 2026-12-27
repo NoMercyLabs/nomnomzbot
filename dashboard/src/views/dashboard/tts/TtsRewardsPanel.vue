@@ -43,7 +43,7 @@ const state = computed<PanelState>(() => {
 });
 
 function cost(count: number | string): string {
-  return t('dashboard.tts.rewards.cost', { count: String(count) });
+  return t('dashboard.tts.rewards.cost', { count: Number(count) });
 }
 
 function speak(rewardId: string, speaksViaTts: boolean): void {
@@ -67,7 +67,7 @@ function speak(rewardId: string, speaksViaTts: boolean): void {
         v-for="reward in list"
         :key="reward.id"
         :model-value="reward.speaksViaTts"
-        :disabled="!can('tts:config:write')"
+        :disabled="!can('reward:manage')"
         :title="reward.title"
         :description="cost(reward.cost)"
         @update:model-value="speak(reward.id, $event)"

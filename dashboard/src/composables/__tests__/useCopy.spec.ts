@@ -46,8 +46,19 @@ describe('useCopy', () => {
     expect(await copy(SECRET)).toBe(false);
     expect(copied.value).toBe(false);
     expect(failed.value).toBe(true);
-    expect(message.value).toBe(i18n.global.t('common.copyBlocked'));
+    expect(message.value).toContain('https');
+    expect(message.value).not.toContain('Select the text');
     expect(message.value).not.toContain(SECRET);
+  });
+
+  it('says to select the text only when the caller shows that text', async () => {
+    setClipboard(undefined);
+    const { copy, message } = useCopy({ shown: true });
+
+    await copy(SECRET);
+
+    expect(message.value).toBe(i18n.global.t('common.copyBlocked'));
+    expect(message.value).toContain('Select the text');
   });
 
   it('a clipboard that refuses is a failure, not a Copied', async () => {

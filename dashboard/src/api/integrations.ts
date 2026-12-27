@@ -17,7 +17,7 @@ import {
 } from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
-import type { KeyParts } from '@/lib/array';
+import { merge, type KeyParts } from '@/lib/array';
 
 import { channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
@@ -34,9 +34,10 @@ export type NewSpotifyCredentials = components['schemas']['SetChannelSpotifyCred
 const version = '1';
 
 // The scope set each provider asks for when the streamer connects (server OAuthProviderRegistry).
-// Spotify asks for the playlists too: !banger and the playlist pickers write to them.
+// Spotify asks for the playlists too (!banger and the playlist pickers write to them) and for streaming,
+// which the Music Player in OBS needs to play at all.
 export const connectScopeSets = {
-  spotify: 'spotify.playback+spotify.library',
+  spotify: 'spotify.playback+spotify.library+spotify.streaming',
   kick: 'kick.chat',
   kick_bot: 'kick_bot.chat',
   youtube: 'youtube.manage',
@@ -148,6 +149,33 @@ export function useDisconnectIntegration(
   });
 }
 
+// Takes one chat platform off the channel. The server refuses it for the only platform (LAST_PLATFORM).
+export function useDisconnectPlatform(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<void, Error, string, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, string, undefined>({
+    mutationFn: async (provider: string): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/integrations/{provider}/disconnect',
+        { params: { path: {
+          channelId: toValue(channelId) as string,
+          provider,
+          version,
+        } } },
+      );
+
+      if (error !== undefined)
+        throw refusal('disconnect integration', error, response.status);
+    },
+    onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: integrationsKey(toValue(channelId)) });
+      await queries.invalidateQueries({ queryKey: connectionsKey(toValue(channelId)) });
+    },
+  });
+}
+
 // What the streamer still has to do after all access is taken back: the ids of services and parts, not words.
 export type AccessLeft = {
   // Ended here, but the service refused or could not be reached.
@@ -193,6 +221,8 @@ export function useRevokeAllIntegrations(
 // The permissions a connected service can add later, each asked for on its own (server OAuthProviderRegistry).
 // The bot asks again for what the channel already allowed, so adding one never takes another away.
 export const extraScopeSets: Record<string, readonly string[]> = {
+  // Connections made before the first connect asked for it: Reconnect adds it.
+  spotify: ['spotify.streaming'],
   youtube: ['youtube.members', 'youtube.analytics'],
 };
 
@@ -204,7 +234,10 @@ export function reconnectScopeSet(provider: string): string | undefined {
   if (!base)
     return undefined;
 
-  return [base, ...(extraScopeSets[provider] ?? [])].join('+');
+  const asked = merge(base.split('+'), extraScopeSets[provider] ?? []);
+  const unique = new Set(asked);
+
+  return [...unique].join('+');
 }
 
 export interface ConnectRequest {

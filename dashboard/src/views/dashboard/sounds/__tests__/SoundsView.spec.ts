@@ -19,8 +19,10 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { i18n } from '@/i18n';
 import common from '@/i18n/locales/en.json';
 
+import permissions from '../../settings/permissions/i18n/en.json';
 import SoundsView from '../SoundsView.vue';
 import en from '../i18n/en.json';
+import nl from '../i18n/nl.json';
 
 type ClipRow = {
   id: string;
@@ -159,6 +161,7 @@ beforeEach(() => {
   setActivePinia(createPinia());
   i18n.global.mergeLocaleMessage('en', common);
   i18n.global.mergeLocaleMessage('en', en);
+  i18n.global.mergeLocaleMessage('en', permissions);
 
   vi.stubGlobal(
     'ResizeObserver',
@@ -277,6 +280,54 @@ describe('SoundsView', () => {
     expect(rows()).toHaveLength(1);
   });
 
+  it('offers the file choice in the language of the page', async () => {
+    await open();
+
+    document.querySelector<HTMLElement>('[data-sound-new]')?.click();
+    await settle();
+
+    const pick = (): string =>
+      document.querySelector('[data-sound-pick]')?.parentElement?.textContent ?? '';
+
+    expect(pick()).toContain('Choose audio file');
+    expect(pick()).toContain('No file chosen');
+
+    await chooseFile(new File(['abc'], 'boom.mp3', { type: 'audio/mpeg' }));
+
+    expect(pick()).toContain('boom.mp3');
+  });
+
+  it('names the role that may play the clip as people read it', async () => {
+    clips = [{ ...clip('boom', 'Boom'), minPermissionLevel: 'LeadModerator' }];
+    await open();
+
+    await openClip();
+
+    expect(document.querySelector('[data-sound-permission]')?.textContent).toContain('Lead moderator');
+  });
+
+  it('names the loudest volume in the add dialog label', async () => {
+    await open();
+
+    document.querySelector<HTMLElement>('[data-sound-new]')?.click();
+    await settle();
+
+    const label = document.querySelector('label[for="sound-volume"]');
+
+    expect(label?.textContent?.trim()).toBe('Volume (0 to 100)');
+  });
+
+  it.each([
+    ['en', en, '3 minutes'],
+    ['nl', nl, '3 minuten'],
+  ])('names the formats and the length limit in the %s upload help', (_locale, words, length) => {
+    const help = words.dashboard.sounds.dialog.fileHelp;
+
+    for (const part of ['MP3', 'OGG', 'WAV', '10 MB', length]) {
+      expect(help).toContain(part);
+    }
+  });
+
   it('refuses an upload without a file and says why, without sending', async () => {
     clips = [];
     await open();
@@ -295,7 +346,7 @@ describe('SoundsView', () => {
     await open();
 
     await openClip();
-    await fill('[data-sound-cooldown]', '0:30');
+    await fill('[data-sound-cooldown]', '30');
     await fill('[data-sound-trigger]', ' boom ');
     saveClip();
     await settle();

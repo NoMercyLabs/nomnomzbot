@@ -363,6 +363,7 @@ function remove(): void {
         v-model:simple-kind="replyType"
         :simple-options="replyTypes"
         :new-pipeline-name="`!${row.name}`"
+        pipeline-only
       >
         <!-- Text and Random reply share one grid cell; the hidden one still holds its height, so the
              switch between them never moves what sits below. -->
@@ -410,6 +411,29 @@ function remove(): void {
           v-model="draft.botReplyKind"
           :label="$t('dashboard.commands.editor.botReplyKind')"
           :options="botReplyKindOptions"
+        />
+      </Field>
+
+      <Field>
+        <div class="flex items-center gap-1.5">
+          <FieldLabel for="command-aliases">{{ $t("dashboard.commands.editor.aliases") }}</FieldLabel>
+          <FieldInfo>{{ $t("dashboard.commands.editor.aliasesHelp") }}</FieldInfo>
+        </div>
+        <Input
+          id="command-aliases"
+          v-model="draft.aliases"
+          :aria-label="$t('dashboard.commands.editor.aliases')"
+        />
+      </Field>
+
+      <Field>
+        <FieldLabel for="command-description">{{
+          $t("dashboard.commands.editor.description")
+        }}</FieldLabel>
+        <Input
+          id="command-description"
+          v-model="draft.description"
+          :aria-label="$t('dashboard.commands.editor.description')"
         />
       </Field>
 

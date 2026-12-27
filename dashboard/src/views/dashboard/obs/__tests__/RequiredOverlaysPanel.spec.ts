@@ -211,7 +211,7 @@ describe('RequiredOverlaysPanel', () => {
         obsSetup: {
           width: 1920,
           height: 1080,
-          controlAudioViaObs: false,
+          controlAudioViaObs: true,
           shutdownWhenHidden: false,
         },
       }),

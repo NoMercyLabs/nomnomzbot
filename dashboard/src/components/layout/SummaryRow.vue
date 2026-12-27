@@ -18,6 +18,8 @@
 import { computed, useSlots } from 'vue';
 import ChevronRight from '~icons/nnz/chevron-right';
 
+import TypedLines from './TypedLines.vue';
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
@@ -125,7 +127,7 @@ const bodyClass = computed<string>(() => {
       :is="pick ? 'button' : 'div'"
       :type="pick ? 'button' : undefined"
       data-slot="summary-row-body"
-      class="flex min-h-11 min-w-0 flex-auto items-center gap-3 rounded-lg px-3 py-2 text-left [&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
+      class="flex min-h-(--row-h) min-w-0 flex-auto items-center gap-3 rounded-lg px-3 py-(--row-pad-y) text-left [&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
       :class="[bodyClass, stackBodyClass]"
       v-bind="$attrs"
     >
@@ -140,7 +142,7 @@ const bodyClass = computed<string>(() => {
         ><slot name="title">{{ title }}</slot></span>
         <span v-if="detail" class="flex w-0 min-w-full items-center gap-2 text-sm text-muted-foreground">
           <slot name="detail-lead" />
-          <span :class="detailClass">{{ detail }}</span>
+          <span :class="detailClass"><TypedLines :text="detail" /></span>
         </span>
         <span
           v-if="meta || $slots.meta"

@@ -129,6 +129,8 @@
         "delete": "Verwijderen",
         "duplicate": "Dupliceren",
         "copyName": "{name} kopie",
+        "copyFailed": "De kopie kon niet worden gemaakt. Laad de pagina opnieuw en zoek haar in de lijst.",
+        "copyWithoutSecrets": "De kopie laat deze geheime instellingen leeg: {names}. Vul ze zelf in bij de kopie.",
         "back": "Terug naar de lijst"
       },
       "test": {

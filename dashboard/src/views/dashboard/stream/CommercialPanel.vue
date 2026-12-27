@@ -10,10 +10,12 @@
 -->
 <script setup lang="ts">
 // Runs an ad break on Twitch. The length is one of the lengths Twitch allows; Run is the one action here.
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useIsNotAffiliate } from '@/api/rewards';
 import { useStartCommercial } from '@/api/schedule';
+import { useStreamInfo } from '@/api/stream';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
@@ -28,6 +30,18 @@ const { can } = useCan();
 const start = useStartCommercial(channelId);
 
 const lengthSeconds = ref<number>(LENGTHS[0]);
+const info = useStreamInfo(channelId);
+const notAffiliate = useIsNotAffiliate(channelId);
+// Twitch refuses an ad from these channels, so the button says why before it is pressed.
+const blocked = computed<string | null>(() => {
+  if (notAffiliate.value)
+    return t('dashboard.stream.ads.notAffiliate');
+
+  if (info.data.value?.isLive === false)
+    return t('dashboard.stream.ads.offline');
+
+  return null;
+});
 
 function run(): void {
   start.mutate(lengthSeconds.value);
@@ -56,8 +70,18 @@ function run(): void {
       <p v-if="start.isSuccess.value" class="text-sm text-muted-foreground" role="status">
         {{ start.data.value?.message || t('dashboard.stream.ads.started') }}
       </p>
+      <p v-if="blocked" id="commercial-blocked" class="text-sm text-muted-foreground">
+        {{ blocked }}
+      </p>
       <div class="flex justify-end">
-        <Button data-commercial-run :disabled="start.isPending.value" @click="run">
+        <Button
+          data-commercial-run
+          :disabled="start.isPending.value || blocked !== null"
+          :aria-describedby="blocked
+            ? 'commercial-blocked'
+            : undefined"
+          @click="run"
+        >
           {{ t('dashboard.stream.ads.run') }}
         </Button>
       </div>

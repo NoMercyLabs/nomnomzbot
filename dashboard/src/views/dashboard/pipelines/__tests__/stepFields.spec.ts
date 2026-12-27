@@ -525,3 +525,42 @@ describe('the problems of a step', () => {
     expect(stepProblems(step({}), undefined, problemWords)).toEqual([]);
   });
 });
+
+describe('a switch the bot reads as on until the step says otherwise', () => {
+  const switches = [
+    ['obs_input_mute', 'muted'],
+    ['obs_filter', 'enabled'],
+    ['run_pipeline', 'wait'],
+    ['vts_set_expression', 'active'],
+  ] as const;
+
+  const shown = (type: string, name: string, stored: Record<string, boolean>): string[] => {
+    const only = field({
+      name,
+      kind: 'boolean',
+    });
+    const action = {
+      type,
+      ...stored,
+    };
+    const descriptor = {
+      type,
+      fields: [only],
+    } as unknown as PipelineActionDescriptor;
+    const rows = actionRows(step({ action }), descriptor, words);
+
+    return brief(rows);
+  };
+
+  it.each(switches)('shows the %s switch as on while the step stores nothing', (type, name) => {
+    expect(shown(type, name, {})).toEqual([`${name}:switch:true`]);
+  });
+
+  it.each(switches)('shows a stored off of the %s switch as off', (type, name) => {
+    expect(shown(type, name, { [name]: false })).toEqual([`${name}:switch:false`]);
+  });
+
+  it('leaves every other switch off while nothing is stored', () => {
+    expect(shown('obs_show_nested_scene', 'visible', {})).toEqual(['visible:switch:false']);
+  });
+});

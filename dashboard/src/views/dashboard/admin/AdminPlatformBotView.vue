@@ -23,6 +23,7 @@ import {
   useAdminPlatformBot,
   useStartPlatformBotReconnect,
 } from '@/api/adminPlatformBot';
+import { ApiError } from '@/api/errors';
 import { isBotLoginWaiting } from '@/api/whiteLabelBot';
 import ConnectionRow from '@/components/layout/ConnectionRow.vue';
 import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
@@ -56,13 +57,10 @@ const statusState = usePanelState(status, (row) =>
 const code = computed(() => start.data.value ?? null);
 const reason = computed(() => justification.value.trim());
 const connection = computed(() => status.data.value?.state ?? 'NeverConnected');
-const failureKey = computed(() => {
-  const message = (start.error.value ?? poll.error.value)?.message ?? '';
-
-  return message.includes('PREVIEW_STALE')
+const failureKey = computed(() =>
+  isStale(start.error.value ?? poll.error.value)
     ? 'dashboard.admin.platformBot.stale'
-    : 'dashboard.admin.platformBot.failed';
-});
+    : 'dashboard.admin.platformBot.failed');
 const failed = computed(
   () =>
     preview.isError.value ||
@@ -79,8 +77,15 @@ useBackLayer(computed(() =>
 
 const timer = useIntervalFn(checkApproval, intervalMs, { immediate: false });
 
+// The channel count moved after the preview, so the server refused the confirmed number.
+function isStale(error: Error | null): boolean {
+  return error instanceof ApiError && error.serverCode === 'PREVIEW_STALE';
+}
+
 async function showPreview(): Promise<void> {
   outcome.value = null;
+  start.reset();
+  poll.reset();
   previewed.value = await preview.mutateAsync(reason.value).catch(() => null);
 }
 
@@ -94,7 +99,14 @@ async function begin(): Promise<void> {
     .mutateAsync({ justification: reason.value, confirmedAffectedChannelCount: previewed.value })
     .catch(() => null);
 
-  if (started === null) return;
+  if (started === null) {
+    // A stale count can never be confirmed: offer the preview again.
+    if (isStale(start.error.value)) {
+      previewed.value = null;
+    }
+
+    return;
+  }
 
   intervalMs.value = Number(started.interval) * 1000;
   timer.resume();

@@ -29,10 +29,20 @@ import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 import CategoryPicker from '@/views/dashboard/stream/CategoryPicker.vue';
 
-import { draftFromForm, formFromQuote, formProblem, maxQuoteLength, type QuoteForm } from './quoteForm';
+import {
+  draftFromForm,
+  formFromQuote,
+  formProblem,
+  maxQuoteLength,
+  withTypedGame,
+  type QuoteForm,
+} from './quoteForm';
 
 const props = defineProps<{ quote: Quote }>();
-const emit = defineEmits<{ remove: [quote: Quote] }>();
+const emit = defineEmits<{
+  remove: [quote: Quote];
+  saved: [quote: Quote];
+}>();
 
 const { t, n } = useI18n();
 const { can } = useCan();
@@ -46,8 +56,11 @@ const confirmOpen = ref(false);
 const writable = computed<boolean>(() => can('quotes:write'));
 const saved = computed<QuoteForm>(() => formFromQuote(props.quote));
 const fields = ['text', 'quotedDisplayName', 'contextGame', 'quotedAt'] as const;
+// The text typed in the game picker that no result was clicked for yet.
+const typedGame = ref('');
+const edited = computed<QuoteForm>(() => withTypedGame(form.value, typedGame.value));
 const dirtyCount = computed<number>(() =>
-  fields.filter((field) => form.value[field] !== saved.value[field]).length);
+  fields.filter((field) => edited.value[field] !== saved.value[field]).length);
 const unsaved = computed<string>(() =>
   dirtyCount.value === 0
     ? ''
@@ -58,7 +71,7 @@ const title = computed<string>(() =>
 
 // True when the quote was saved.
 async function submit(): Promise<boolean> {
-  const problem = formProblem(form.value);
+  const problem = formProblem(edited.value);
 
   failure.value = problem === undefined
     ? null
@@ -67,11 +80,22 @@ async function submit(): Promise<boolean> {
   if (failure.value !== null)
     return false;
 
+  const draft = draftFromForm(edited.value, null);
+  const sent: Quote = {
+    ...props.quote,
+    text: draft.text,
+    quotedDisplayName: draft.quotedDisplayName,
+    contextGame: draft.contextGame,
+    quotedAt: draft.quotedAt,
+  };
+
+  // The fields show what is sent, so trimmed spaces do not count as unsaved afterward.
+  form.value = formFromQuote(sent);
+  typedGame.value = '';
+
   try {
-    await save.mutateAsync({
-      existing: props.quote,
-      draft: draftFromForm(form.value, null),
-    });
+    await save.mutateAsync({ existing: props.quote, draft });
+    emit('saved', sent);
 
     return true;
   } catch (error) {
@@ -83,6 +107,7 @@ async function submit(): Promise<boolean> {
 
 function discard(): void {
   failure.value = null;
+  typedGame.value = '';
   form.value = formFromQuote(props.quote);
 }
 
@@ -136,9 +161,11 @@ function remove(): void {
           <div id="quote-edit-game" data-quote-game>
             <CategoryPicker v-if="writable"
                             v-model="form.contextGame"
+                            v-model:search="typedGame"
                             :channel-id="channelId"
                             :recent="[]"
                             allow-free
+                            clearable
             />
             <p v-else class="text-sm">{{ form.contextGame }}</p>
           </div>

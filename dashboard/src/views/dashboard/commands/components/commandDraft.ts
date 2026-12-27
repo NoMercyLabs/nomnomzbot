@@ -58,6 +58,9 @@ export interface CommandDraft {
   customPrefix: string;
   matchMode: MatchMode;
   matchPattern: string;
+  // The other names as typed, separated by commas.
+  aliases: string;
+  description: string;
   mode: ReplyMode;
   kind: ReplyKind;
   templateResponse: string;
@@ -89,12 +92,28 @@ function canonicalLevel(level: string): string {
   );
 }
 
+// The bot stores a command name in lower case and without the `!` people type in chat.
+export function cleanedName(raw: string): string {
+  return raw.trim().replace(/^!+/, '').toLowerCase();
+}
+
+function aliasList(typed: string): string[] {
+  const names = typed
+    .split(',')
+    .map(cleanedName)
+    .filter((name): boolean => name !== '');
+
+  return [...new Set(names)];
+}
+
 export function draftOf(row: CommandListItem): CommandDraft {
   return {
     prefixMode: prefixModeOf(row.prefixMode),
     customPrefix: row.customPrefix ?? '',
     matchMode: matchModeOf(row.matchMode),
     matchPattern: row.matchPattern ?? '',
+    aliases: (row.aliases ?? []).join(', '),
+    description: row.description ?? '',
     mode: row.tier === 'pipeline'
       ? 'full'
       : 'simple',
@@ -112,10 +131,10 @@ export function draftOf(row: CommandListItem): CommandDraft {
   };
 }
 
-function sameReplies(left: readonly string[], right: readonly string[]): boolean {
+function sameList(left: readonly string[], right: readonly string[]): boolean {
   return (
     left.length === right.length &&
-    left.every((reply, index): boolean => reply === right[index])
+    left.every((line, index): boolean => line === right[index])
   );
 }
 
@@ -139,8 +158,19 @@ export function changeOf(draft: CommandDraft, row: CommandListItem): CommandChan
     ? draft.replies
     : [];
 
-  if (simple && !sameReplies(replies, saved.replies)) {
+  if (simple && !sameList(replies, saved.replies)) {
     change.templateResponses = replies;
+  }
+
+  // An empty list or an empty text clears what the command had.
+  const aliases = aliasList(draft.aliases);
+
+  if (!sameList(aliases, aliasList(saved.aliases))) {
+    change.aliases = aliases;
+  }
+
+  if (draft.description !== saved.description) {
+    change.description = draft.description;
   }
 
   if (simple && row.tier !== 'template') {
@@ -217,10 +247,12 @@ export function sameDraft(left: CommandDraft, right: CommandDraft): boolean {
     left.customPrefix === right.customPrefix &&
     left.matchMode === right.matchMode &&
     left.matchPattern === right.matchPattern &&
+    left.aliases === right.aliases &&
+    left.description === right.description &&
     left.mode === right.mode &&
     left.kind === right.kind &&
     left.templateResponse === right.templateResponse &&
-    sameReplies(left.replies, right.replies) &&
+    sameList(left.replies, right.replies) &&
     left.pipelineId === right.pipelineId &&
     left.codeScriptId === right.codeScriptId &&
     left.speakWithTts === right.speakWithTts &&

@@ -212,9 +212,26 @@ describe('API and devices', () => {
     const allowed = [...document.body.querySelectorAll('[data-token-scopes]')].map((cell) => cell.textContent?.trim());
 
     expect(allowed).toEqual([
-      'Start pipelines, Read data, Listen to events',
-      'Read data, Speak as the bot',
+      'Start pipelines, chat commands and actions\u00a0· Read data\u00a0· Listen to events',
+      'Read data\u00a0· Speak as the bot',
     ]);
+  });
+
+  it('says in the New key dialog that the start right also runs chat commands and actions', async () => {
+    await open();
+    await click(q('[data-new-token]'));
+
+    expect(q('[data-field="scopes"]').textContent).toContain('Start pipelines, chat commands and actions');
+  });
+
+  it('says in the New key dialog that an empty end date still ends the key, and when at the latest', async () => {
+    await open();
+    await click(q('[data-new-token]'));
+
+    const dialog = q('[data-dialog="create-token"]').textContent;
+
+    expect(dialog).toContain('Leave empty and the key ends after one year.');
+    expect(dialog).toContain('A key lasts two years at most.');
   });
 
   it('says why an expired key cannot be rotated, and still lets it be revoked', async () => {
@@ -349,7 +366,7 @@ describe('approving a device', () => {
 
     expect(callTo('POST', '/pair/device/pending')?.body).toEqual({ userCode: 'WXYZ-9876' });
     expect(q('[data-device]').textContent).toContain('The device calls itself "streamdeck: Office Deck"');
-    expect(shownActions()).toEqual(['Start pipelines', 'Read data', 'Listen to events']);
+    expect(shownActions()).toEqual(['Start pipelines, chat commands and actions', 'Read data', 'Listen to events']);
     expect(q('[data-device-expires]').textContent).toContain(formatTime(device.expiresAt, 'timeSeconds', 'en'));
     expect(q('[data-device-chat]')).toBeNull();
     expect(q('[data-look]')).toBeNull();
@@ -382,7 +399,7 @@ describe('approving a device', () => {
     await open('/app/settings/api-devices?code=N5HTW55G');
 
     expect(codeField().value).toBe('N5HTW55G');
-    expect(shownActions()).toEqual(['Start pipelines', 'Read data', 'Listen to events']);
+    expect(shownActions()).toEqual(['Start pipelines, chat commands and actions', 'Read data', 'Listen to events']);
     expect(callTo('POST', '/pair/device/approve')).toBeUndefined();
 
     await click(q('[data-approve]'));

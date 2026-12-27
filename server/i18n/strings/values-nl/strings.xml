@@ -3220,6 +3220,10 @@
     <string name="pipelines_option_contain">Heel plaatje</string>
     <string name="pipelines_option_cover">Vullen en bijsnijden</string>
     <string name="pipelines_option_fill">Uitrekken</string>
+    <string name="pipelines_option_off">Uit</string>
+    <string name="pipelines_option_track">Dit nummer</string>
+    <string name="pipelines_option_context">Afspeellijst of album</string>
+    <string name="pipelines_field_positionSeconds">Positie (seconden)</string>
     <string name="pipelines_option_pop">Pop</string>
     <string name="pipelines_option_fade">Vervagen</string>
     <string name="pipelines_option_slide_up">Omhoog schuiven</string>
@@ -5355,9 +5359,9 @@
     <string name="widget_media_pop_defaultHeight_help">Hoe hoog een pop is als de stap geen hoogte instelt.</string>
     <string name="widget_media_pop_defaultFit_help">Hoe het plaatje het vak vult als de stap niets kiest.</string>
     <string name="widget_media_pop_defaultAnimation_help">Hoe een pop binnenkomt en verdwijnt als de stap niets kiest.</string>
-    <string name="widget_media_pop_defaultFit_option_contain">Passend (heel plaatje, niets afgesneden)</string>
-    <string name="widget_media_pop_defaultFit_option_cover">Vullend (vak vullen, randen afsnijden)</string>
-    <string name="widget_media_pop_defaultFit_option_fill">Uitrekken (vak vullen, vorm verandert)</string>
+    <string name="widget_media_pop_defaultFit_option_contain">Heel plaatje</string>
+    <string name="widget_media_pop_defaultFit_option_cover">Vullen en bijsnijden</string>
+    <string name="widget_media_pop_defaultFit_option_fill">Uitrekken</string>
     <string name="widget_media_pop_defaultAnimation_option_pop">Pop (groeit in beeld)</string>
     <string name="widget_media_pop_defaultAnimation_option_fade">Vervagen</string>
     <string name="widget_media_pop_defaultAnimation_option_slide_up">Omhoog schuiven</string>
@@ -6043,7 +6047,7 @@
     <string name="pipeline_submit_media_description">Dien een media-item in voor de media-deelwachtrij</string>
     <string name="pipeline_media_playback_description">Bestuur de media-deelspeler</string>
     <string name="pipeline_media_playback_command_help">Wat de media-speler doet: play, pause, stop, skip, seek, volume, replay of play_now.</string>
-    <string name="pipeline_media_playback_value_help">Het getal voor seek (seconden) of volume (0 tot 100), of het item-id voor play_now en replay. Ondersteunt sjabloonvariabelen.</string>
+    <string name="pipeline_media_playback_value_help">Het getal voor seek (seconden) of volume (0 tot 100), of het item-id voor play_now en replay. Kopieer dat id met de kopieerknop van het item op de pagina Media delen. Ondersteunt sjabloonvariabelen.</string>
     <string name="pipeline_timeout_description">Zet een kijker tijdelijk in de timeout</string>
     <string name="pipeline_warn_description">Waarschuw een kijker in de chat</string>
     <string name="pipeline_warn_user_id_help">De kijker die een waarschuwing krijgt. Leeg richt zich op de gebruiker die deze pipeline activeerde.</string>
@@ -6079,7 +6083,7 @@
     <string name="pipeline_show_media_y_help">Afstand tot de bovenrand, in pixels van de browserbron. Laat leeg om te centreren.</string>
     <string name="pipeline_show_media_width_help">Breedte in pixels. Laat leeg voor de standaardbreedte van de Media Pop-widget.</string>
     <string name="pipeline_show_media_height_help">Hoogte in pixels. Laat leeg voor de standaardhoogte van de Media Pop-widget.</string>
-    <string name="pipeline_show_media_fit_help">Hoe het plaatje het vak vult: contain houdt het hele plaatje, cover vult en snijdt bij, fill rekt het uit. Laat leeg voor de standaard van de widget.</string>
+    <string name="pipeline_show_media_fit_help">Hoe het plaatje het vak vult: Heel plaatje toont alles, Vullen en bijsnijden vult het vak en snijdt de randen af, Uitrekken verandert de vorm. Laat leeg voor de standaard van de widget.</string>
     <string name="pipeline_show_media_animation_help">Hoe de pop binnenkomt en verdwijnt. Laat leeg voor de standaard van de widget.</string>
     <string name="pipeline_show_media_duration_ms_help">Hoelang het in beeld blijft, in milliseconden. Standaard 5000. Mogelijk is 500 tot 60000.</string>
     <string name="pipeline_show_media_volume_help">Geluidsvolume van een video, van 0 tot 100. Standaard 0, dus stil.</string>

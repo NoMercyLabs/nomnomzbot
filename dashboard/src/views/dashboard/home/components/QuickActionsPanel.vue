@@ -13,7 +13,7 @@
 // the timers and a running poll or prediction. Each row reads its own source, so one failing
 // source shows its own line and the others still render. Nothing here is invented: a source
 // with no data says so.
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
@@ -37,21 +37,17 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import BarChart from '~icons/nnz/bar-chart';
+import { useShownPoll } from '@/composables/useShownPoll';
 import Megaphone from '~icons/nnz/megaphone';
 import NoteDouble from '~icons/nnz/note-double';
 import Timer24 from '~icons/nnz/timer';
 
 import PollDialog from './PollDialog.vue';
 import PredictionDialog from './PredictionDialog.vue';
+import QuickPollRow from './QuickPollRow.vue';
+import type { Running } from './quickPollRow';
 import ShoutoutSuggestions from './ShoutoutSuggestions.vue';
 import TimersDialog from './TimersDialog.vue';
-
-type Running = {
-  title: string;
-  kind: 'poll' | 'prediction';
-  target: number | null;
-};
 
 const { t } = useI18n();
 const router = useRouter();
@@ -126,62 +122,47 @@ const runningPoll = computed<Poll | null>(
   () => (pollsQuery.data.value ?? []).find(isPollRunning) ?? null,
 );
 
-// The poll the dialog shows stays there after it ends, so its final result is visible until closed.
-const shownPollId = ref<string | null>(null);
-const dialogPoll = computed<Poll | null>(
-  () =>
-    runningPoll.value ??
-    (pollsQuery.data.value ?? []).find((poll) => poll.id === shownPollId.value) ??
-    null,
-);
-
-watch(runningPoll, (poll: Poll | null) => {
-  if (poll !== null) {
-    shownPollId.value = poll.id;
-  } else if (!pollOpen.value) {
-    shownPollId.value = null;
-  }
-});
-
-watch(pollOpen, (isOpen: boolean) => {
-  if (!isOpen) {
-    shownPollId.value = runningPoll.value?.id ?? null;
-  }
-});
+const dialogPoll = useShownPoll(runningPoll, () => pollsQuery.data.value ?? [], pollOpen);
+const shownPoll = dialogPoll.shown;
 
 const predictionOpen = ref(false);
 const runningPrediction = computed<Prediction | null>(
   () => (predictionsQuery.data.value ?? []).find(isPredictionRunning) ?? null,
 );
 
-const running = computed(() => {
+// A poll and a prediction can run at the same time; each gets its own row.
+const running = computed<Running[]>(() => {
+  const rows: Running[] = [];
   const poll = runningPoll.value;
+  const prediction = runningPrediction.value;
 
   if (poll !== null) {
-    return {
+    rows.push({
       title: poll.title,
       kind: 'poll',
       target: new Date(poll.startedAt).getTime() + Number(poll.duration) * MS,
-    };
+    });
   }
 
-  const prediction = runningPrediction.value;
+  if (prediction !== null) {
+    const open = prediction.status.toUpperCase() === 'ACTIVE';
 
-  if (prediction === null)
-    return null;
+    rows.push({
+      title: prediction.title,
+      kind: 'prediction',
+      target: open
+        ? new Date(prediction.createdAt).getTime() + Number(prediction.predictionWindow) * MS
+        : null,
+    });
+  }
 
-  const open = prediction.status.toUpperCase() === 'ACTIVE';
-
-  return {
-    title: prediction.title,
-    kind: 'prediction',
-    target: open
-      ? new Date(prediction.createdAt).getTime() + Number(prediction.predictionWindow) * MS
-      : null,
-  } as const satisfies Running;
+  return rows;
 });
 const pollsPending = computed(() => pollsQuery.isPending.value || predictionsQuery.isPending.value);
 const pollsFailed = computed(() => pollsQuery.isError.value || predictionsQuery.isError.value);
+const pollShown = computed<boolean>(
+  () => can('live-ops:polls:read') || can('live-ops:predictions:read'),
+);
 
 // A moderator on a channel that has not signed up cannot read ads, polls or predictions: say so once, in plain words.
 const broadcasterOnly = computed<boolean>(
@@ -201,6 +182,16 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
       {{ t('dashboard.home.quick.broadcasterOnly') }}
     </p>
     <RowGroup>
+      <!-- A running poll or prediction ends by itself, so it leads; the offer to start one comes last. -->
+      <QuickPollRow
+        v-if="pollShown && running.length > 0"
+        :running="running"
+        :pending="pollsPending"
+        :failed="pollsFailed"
+        @open-poll="pollOpen = true"
+        @open-prediction="predictionOpen = true"
+      />
+
       <div v-if="can('live-ops:ads:read')" data-quick-row="ad">
         <Skeleton v-if="adQuery.isPending.value" class="h-11 rounded-lg" />
         <SummaryRow
@@ -301,76 +292,18 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
         </SummaryRow>
       </div>
 
-      <div
-        v-if="can('live-ops:polls:read') || can('live-ops:predictions:read')"
-        data-quick-row="poll"
-      >
-        <Skeleton v-if="pollsPending" class="h-11 rounded-lg" />
-        <SummaryRow
-          v-else-if="running !== null"
-          :title="running.title"
-          :detail="
-            t(
-              running.kind === 'poll'
-                ? 'dashboard.home.quick.pollRunning'
-                : 'dashboard.home.quick.predictionRunning',
-            )
-          "
-        >
-          <template #leading><BarChart class="size-5 text-muted-foreground" /></template>
-          <template #end>
-            <span class="text-sm font-medium">
-              <Countdown
-                v-if="running.target !== null"
-                :target="running.target"
-                :label="running.title"
-              />
-              <template v-else>{{ t('dashboard.home.quick.locked') }}</template>
-            </span>
-          </template>
-          <template #trailing>
-            <Button v-if="runningPoll !== null" variant="ghost" size="sm" @click="pollOpen = true">
-              {{ t('dashboard.home.quick.pollOpen') }}
-            </Button>
-            <Button v-else variant="ghost" size="sm" @click="predictionOpen = true">
-              {{ t('dashboard.home.quick.predictionOpen') }}
-            </Button>
-          </template>
-        </SummaryRow>
-        <SummaryRow
-          v-else
-          :title="t('dashboard.home.quick.pollTitle')"
-          :detail="
-            pollsFailed ? t('dashboard.home.quick.pollError') : t('dashboard.home.quick.pollNone')
-          "
-        >
-          <template #leading><BarChart class="size-5 text-muted-foreground" /></template>
-          <template v-if="!pollsFailed" #trailing>
-            <Button
-              v-if="can('live-ops:polls:write')"
-              data-start-poll
-              variant="outline"
-              size="sm"
-              @click="pollOpen = true"
-            >
-              {{ t('dashboard.home.quick.pollStart') }}
-            </Button>
-            <Button
-              v-if="can('live-ops:predictions:write')"
-              data-start-prediction
-              variant="outline"
-              size="sm"
-              @click="predictionOpen = true"
-            >
-              {{ t('dashboard.home.quick.predictionStart') }}
-            </Button>
-          </template>
-        </SummaryRow>
-      </div>
+      <QuickPollRow
+        v-if="pollShown && running.length === 0"
+        :running="running"
+        :pending="pollsPending"
+        :failed="pollsFailed"
+        @open-poll="pollOpen = true"
+        @open-prediction="predictionOpen = true"
+      />
     </RowGroup>
     <ShoutoutSuggestions v-if="can('moderation:shoutout')" :channel-id="channelId" />
     <TimersDialog v-model:open="timersOpen" :timers="allTimers" />
-    <PollDialog v-model:open="pollOpen" :poll="dialogPoll" @new-poll="shownPollId = null" />
+    <PollDialog v-model:open="pollOpen" :poll="shownPoll" @new-poll="dialogPoll.forget" />
     <PredictionDialog v-model:open="predictionOpen" :prediction="runningPrediction" />
   </PanelCard>
 </template>

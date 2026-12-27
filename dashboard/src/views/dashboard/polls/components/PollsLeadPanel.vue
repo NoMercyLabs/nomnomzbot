@@ -9,9 +9,10 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The one lead panel of the page. While a poll or prediction runs it shows that one with large bars and
-// the single action it needs next (End, Lock or Resolve). With nothing running it offers Start a poll as
-// the one primary action, with Prediction beside it as an outline sibling. The accent lives only here.
+// The one lead panel of the page. Each running poll or prediction is a block with large bars and the
+// single action it needs next (End, Lock or Resolve); with both running the poll's is the primary one.
+// With nothing running it offers Start a poll as the one primary action, with Prediction beside it as an
+// outline sibling. The accent lives only here.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -50,48 +51,63 @@ const endPoll = useEndPoll(channelId);
 const lockPrediction = useLockPrediction(channelId);
 const { can } = useCan();
 
-// What the running poll or prediction needs next is a change; a person who cannot change it only watches.
-const canChange = computed(() =>
-  props.poll !== null
-    ? can('live-ops:polls:write')
-    : can('live-ops:predictions:write'),
-);
+type LeadBlock = {
+  kind: 'poll' | 'prediction';
+  title: string;
+  bars: LeadBar[];
+  // Null when voting is closed and the result is awaited.
+  closesAt: number | null;
+  // What it needs next is a change; a person who cannot change it only watches.
+  canChange: boolean;
+};
 
-const running = computed(() => props.poll !== null || props.prediction !== null);
-const title = computed(() => props.poll?.title ?? props.prediction?.title ?? '');
-const bars = computed<LeadBar[]>(() => {
-  if (props.poll !== null)
-    return pollBars(props.poll);
-
-  return props.prediction === null
-    ? []
-    : predictionBars(props.prediction);
-});
-const kindLabel = computed(() =>
-  props.poll !== null
-    ? t('dashboard.polls.kind.poll')
-    : t('dashboard.polls.kind.prediction'),
-);
 const predictionOpen = computed(() => props.prediction?.status.toUpperCase() === 'ACTIVE');
-const closesAt = computed<number | null>(() => {
-  if (props.poll !== null)
-    return new Date(props.poll.startedAt).getTime() + Number(props.poll.duration) * MS;
 
-  if (props.prediction === null || !predictionOpen.value)
-    return null;
+// A poll and a prediction can run at the same time; each gets its own block and its own control.
+const blocks = computed<LeadBlock[]>(() => {
+  const list: LeadBlock[] = [];
 
-  const window = Number(props.prediction.predictionWindow) * MS;
+  if (props.poll !== null) {
+    list.push({
+      kind: 'poll',
+      title: props.poll.title,
+      bars: pollBars(props.poll),
+      closesAt: new Date(props.poll.startedAt).getTime() + Number(props.poll.duration) * MS,
+      canChange: can('live-ops:polls:write'),
+    });
+  }
 
-  return new Date(props.prediction.createdAt).getTime() + window;
+  if (props.prediction !== null) {
+    const window = Number(props.prediction.predictionWindow) * MS;
+
+    list.push({
+      kind: 'prediction',
+      title: props.prediction.title,
+      bars: predictionBars(props.prediction),
+      closesAt: predictionOpen.value
+        ? new Date(props.prediction.createdAt).getTime() + window
+        : null,
+      canChange: can('live-ops:predictions:write'),
+    });
+  }
+
+  return list;
 });
 
-function detail(bar: LeadBar): string {
+// One primary button in the panel: while the poll has one, the prediction's is outline.
+const predictionVariant = computed<'default' | 'outline'>(() =>
+  props.poll !== null && can('live-ops:polls:write')
+    ? 'outline'
+    : 'default',
+);
+
+function detail(block: LeadBlock, bar: LeadBar): string {
   const parts = [
     t('dashboard.polls.votes', { count: bar.votes, shown: n(bar.votes) }),
     `${n(bar.percent)}%`,
   ];
 
-  if (props.prediction !== null) {
+  if (block.kind === 'prediction') {
     parts.push(t('dashboard.polls.points', { count: bar.points, shown: n(bar.points) }));
   }
 
@@ -113,50 +129,74 @@ function lockCurrentPrediction(): void {
 
 <template>
   <PanelCard tier="lead" :title="t('dashboard.polls.lead.title')" pad>
-    <div v-if="running" data-lead="running" class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="flex min-w-0 flex-col gap-1">
-          <span class="text-xs text-muted-foreground">{{ kindLabel }}</span>
-          <span class="text-lg font-semibold">{{ title }}</span>
-        </div>
-        <span v-if="closesAt !== null" class="text-sm font-medium tabular-nums">
-          <Countdown :target="closesAt" :label="title" />
-        </span>
-        <span v-else class="text-sm text-muted-foreground">{{ t('dashboard.polls.lead.locked') }}</span>
-      </div>
-      <ul class="flex flex-col gap-3">
-        <li v-for="bar in bars" :key="bar.id" class="flex flex-col gap-1.5">
-          <div class="flex items-baseline justify-between gap-3 text-sm">
-            <span :class="bar.leading ? 'font-medium' : 'text-muted-foreground'">{{ bar.title }}</span>
-            <span class="text-muted-foreground tabular-nums">{{ detail(bar) }}</span>
+    <div v-if="blocks.length > 0" data-lead="running" class="flex flex-col gap-6">
+      <section
+        v-for="block in blocks"
+        :key="block.kind"
+        class="flex flex-col gap-4 not-first:border-t not-first:border-border not-first:pt-6"
+      >
+        <div class="flex flex-col gap-1">
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="text-xs text-muted-foreground">
+              {{ t(`dashboard.polls.kind.${block.kind}`) }}
+            </span>
+            <span v-if="block.closesAt !== null" class="text-sm font-medium tabular-nums">
+              <Countdown :target="block.closesAt" :label="block.title" />
+            </span>
+            <span v-else class="text-sm text-muted-foreground">
+              {{ t('dashboard.polls.lead.locked') }}
+            </span>
           </div>
-          <PollBar size="lg" :tone="bar.leading ? 'accent' : 'muted'" :percent="bar.percent" />
-        </li>
-      </ul>
-      <div v-if="canChange" class="flex flex-wrap gap-2">
-        <Button
-          v-if="poll !== null"
-          data-lead-end
-          :disabled="endPoll.isPending.value"
-          @click="endCurrentPoll"
-        >
-          {{ t('dashboard.polls.lead.endPoll') }}
-        </Button>
-        <Button
-          v-else-if="predictionOpen"
-          data-lead-lock
-          :disabled="lockPrediction.isPending.value"
-          @click="lockCurrentPrediction"
-        >
-          {{ t('dashboard.polls.lead.lock') }}
-        </Button>
-        <Button v-else data-lead-resolve @click="emit('openPrediction')">
-          {{ t('dashboard.polls.lead.resolve') }}
-        </Button>
-        <Button v-if="prediction !== null && predictionOpen" variant="ghost" @click="emit('openPrediction')">
-          {{ t('dashboard.polls.lead.details') }}
-        </Button>
-      </div>
+          <span class="text-lg font-semibold text-balance">{{ block.title }}</span>
+        </div>
+        <ul class="flex flex-col gap-3">
+          <li v-for="bar in block.bars" :key="bar.id" class="flex flex-col gap-1.5">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+              <span
+                class="text-balance"
+                :class="bar.leading ? 'font-medium' : 'text-muted-foreground'"
+              >
+                {{ bar.title }}
+              </span>
+              <span class="ml-auto whitespace-nowrap text-muted-foreground tabular-nums">
+                {{ detail(block, bar) }}
+              </span>
+            </div>
+            <PollBar size="lg" :tone="bar.leading ? 'accent' : 'muted'" :percent="bar.percent" />
+          </li>
+        </ul>
+        <div v-if="block.canChange" class="flex flex-wrap gap-2">
+          <Button
+            v-if="block.kind === 'poll'"
+            data-lead-end
+            :disabled="endPoll.isPending.value"
+            @click="endCurrentPoll"
+          >
+            {{ t('dashboard.polls.lead.endPoll') }}
+          </Button>
+          <template v-else-if="predictionOpen">
+            <Button
+              data-lead-lock
+              :variant="predictionVariant"
+              :disabled="lockPrediction.isPending.value"
+              @click="lockCurrentPrediction"
+            >
+              {{ t('dashboard.polls.lead.lock') }}
+            </Button>
+            <Button variant="ghost" @click="emit('openPrediction')">
+              {{ t('dashboard.polls.lead.details') }}
+            </Button>
+          </template>
+          <Button
+            v-else
+            data-lead-resolve
+            :variant="predictionVariant"
+            @click="emit('openPrediction')"
+          >
+            {{ t('dashboard.polls.lead.resolve') }}
+          </Button>
+        </div>
+      </section>
     </div>
     <div v-else data-lead="empty" class="flex flex-col gap-3">
       <p class="text-sm text-muted-foreground">{{ t('dashboard.polls.lead.idle') }}</p>

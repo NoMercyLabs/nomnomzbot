@@ -20,6 +20,9 @@ export type SaveWhat = {
   params?: Record<string, string>;
 };
 
+// A failed call with the server's own sentence; a store holds no API types, so only what it reads.
+type Refusal = Error & { detail?: string };
+
 export type SaveError = {
   id: string;
   titleKey: string;
@@ -28,8 +31,8 @@ export type SaveError = {
   what: SaveWhat | null;
   // The page the change was made on, so the inbox can name it and lead back to it.
   where: string;
-  // The server's own sentence when it refused the change; shown in place of the message.
-  reason?: string;
+  // The refusal the server explained; its words are shown in place of the message.
+  refusal?: Refusal;
   detectedAt: string;
   // How many times this same change failed on this same page; the inbox lists it once with the count.
   count: number;
@@ -44,13 +47,13 @@ export const useSaveErrorsStore = defineStore('saveErrors', () => {
     messageKey: string,
     what: SaveWhat | null = null,
     where = `${location.pathname}${location.search}`,
-    reason?: string,
+    refusal?: Refusal,
   ): void {
     const same = items.value.find((item) =>
       item.titleKey === titleKey &&
       item.messageKey === messageKey &&
       item.where === where &&
-      item.reason === reason &&
+      item.refusal?.message === refusal?.message &&
       JSON.stringify(item.what) === JSON.stringify(what));
 
     if (same) {
@@ -66,7 +69,7 @@ export const useSaveErrorsStore = defineStore('saveErrors', () => {
       messageKey,
       what,
       where,
-      reason,
+      refusal,
       detectedAt: new Date().toISOString(),
       count: 1,
     });

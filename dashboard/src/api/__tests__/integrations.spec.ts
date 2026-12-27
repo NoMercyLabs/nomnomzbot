@@ -11,11 +11,22 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { connectScopeSets } from '../integrations';
+import { connectScopeSets, reconnectScopeSet } from '../integrations';
+
+const spotifySets = [
+  'spotify.playback',
+  'spotify.library',
+  'spotify.streaming',
+];
 
 describe('connectScopeSets', () => {
   // !banger and the playlist pickers write to Spotify playlists: a connect without them fails every !banger.
-  it('asks Spotify for playback and the playlists in one consent', () => {
-    expect(connectScopeSets.spotify.split('+')).toEqual(['spotify.playback', 'spotify.library']);
+  // The Music Player in OBS needs the streaming permission to play Spotify at all.
+  it('asks Spotify for playback, the playlists and streaming in one consent', () => {
+    expect(connectScopeSets.spotify.split('+')).toEqual(spotifySets);
+  });
+
+  it('asks for each Spotify permission once when a connected channel reconnects', () => {
+    expect(reconnectScopeSet('spotify')?.split('+')).toEqual(spotifySets);
   });
 });

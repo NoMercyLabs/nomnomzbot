@@ -10,6 +10,8 @@
         "approve": "Goedkeuren",
         "confirm": "Ja, unban",
         "deny": "Weigeren",
+        "reason": "Reden aan Twitch (optioneel)",
+        "reasonFor": "Reden aan Twitch over {name}",
         "error": "Het verzoek van {name} kon niet worden afgehandeld."
       }
     }

@@ -179,7 +179,11 @@ async function save(): Promise<void> {
               <FieldLabel for="soundclip-cooldown">{{ $t("dashboard.sounds.dialog.cooldown") }}</FieldLabel>
               <FieldInfo>{{ $t("dashboard.sounds.dialog.cooldownHelp") }}</FieldInfo>
             </div>
-            <DurationInput id="soundclip-cooldown" v-model="draft.cooldownSeconds" />
+            <DurationInput
+              id="soundclip-cooldown"
+              v-model="draft.cooldownSeconds"
+              bare="seconds"
+            />
           </Field>
         </div>
 

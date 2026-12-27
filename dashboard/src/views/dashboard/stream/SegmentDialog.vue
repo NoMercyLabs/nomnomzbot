@@ -13,6 +13,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useIsNotAffiliate } from '@/api/rewards';
 import {
   useCreateSegment,
   useUpdateSegment,
@@ -23,7 +24,12 @@ import {
 import type { Category } from '@/api/stream';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
-import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
+import {
+  Field,
+  FieldInfo,
+  FieldLabel,
+  FieldTitle,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { fromLocalInput, localTimeZone, minutesBetween, toLocalInput } from '@/lib/time';
@@ -31,6 +37,9 @@ import { fromLocalInput, localTimeZone, minutesBetween, toLocalInput } from '@/l
 import CategoryPicker from './CategoryPicker.vue';
 
 const DEFAULT_MINUTES = 120;
+// The segment lengths Twitch accepts, in minutes.
+const MIN_MINUTES = 30;
+const MAX_MINUTES = 1380;
 
 const props = defineProps<{ segment: ScheduleSegment | null }>();
 const open = defineModel<boolean>('open', { required: true });
@@ -48,10 +57,23 @@ const categoryId = ref<string | null>(null);
 const isRecurring = ref(false);
 
 const editing = computed(() => props.segment !== null);
+// Only Affiliates and Partners may add a one-time segment, so for the others a new one stays weekly.
+const onlyWeekly = useIsNotAffiliate(channelId);
+const repeats = computed<boolean>({
+  get: () => onlyWeekly.value || isRecurring.value,
+  set: (value: boolean) => {
+    isRecurring.value = value;
+  },
+});
+// Twitch moves the start of a one-time segment only.
+const startFixed = computed<boolean>(() => props.segment?.isRecurring === true);
 const pending = computed(() => create.isPending.value || update.isPending.value);
-const valid = computed(
-  () => startTime.value !== '' && Number.isInteger(Number(duration.value)) && Number(duration.value) >= 30,
-);
+const valid = computed(() => {
+  const minutes = Number(duration.value);
+  const allowed = Number.isInteger(minutes) && minutes >= MIN_MINUTES && minutes <= MAX_MINUTES;
+
+  return startTime.value !== '' && allowed;
+});
 const zone = localTimeZone();
 
 watch(open, (isOpen: boolean) => {
@@ -87,7 +109,7 @@ function submit(): void {
       startTime: fromLocalInput(startTime.value),
       timezone: zone,
       duration: duration.value,
-      isRecurring: isRecurring.value,
+      isRecurring: repeats.value,
       categoryId: categoryId.value,
       title: title.value.trim(),
     };
@@ -97,13 +119,17 @@ function submit(): void {
     return;
   }
 
+  const moved = !startFixed.value && startTime.value !== toLocalInput(props.segment.startTime);
   const change: SegmentChange = {
-    startTime: fromLocalInput(startTime.value),
     duration: duration.value,
     categoryId: categoryId.value,
     title: title.value.trim(),
     timezone: zone,
   };
+
+  if (moved) {
+    change.startTime = fromLocalInput(startTime.value);
+  }
 
   update.mutate({ segmentId: props.segment.id, change }, { onSuccess: close });
 }
@@ -116,20 +142,36 @@ function submit(): void {
     :description="t('dashboard.stream.schedule.segmentHint')"
     :action="t('dashboard.stream.schedule.saveSegment')"
     :pending="pending"
+    :disabled="!valid"
     @submit="submit"
   >
     <Field>
-      <FieldLabel for="segment-start">{{ t('dashboard.stream.schedule.startTime') }}</FieldLabel>
-      <Input id="segment-start" v-model="startTime" type="datetime-local" />
+      <FieldLabel for="segment-start">
+        {{ t('dashboard.stream.schedule.startTime') }}
+        <FieldInfo v-if="startFixed">
+          {{ t('dashboard.stream.schedule.weeklyStartFixed') }}
+        </FieldInfo>
+      </FieldLabel>
+      <Input
+        id="segment-start"
+        v-model="startTime"
+        type="datetime-local"
+        :disabled="startFixed"
+      />
     </Field>
     <Field>
-      <FieldLabel for="segment-duration">{{ t('dashboard.stream.schedule.duration') }}</FieldLabel>
+      <FieldLabel for="segment-duration">
+        {{ t('dashboard.stream.schedule.duration') }}
+        <FieldInfo>
+          {{ t('dashboard.stream.schedule.durationRange', { min: MIN_MINUTES, max: MAX_MINUTES }) }}
+        </FieldInfo>
+      </FieldLabel>
       <Input
         id="segment-duration"
         v-model="duration"
         type="number"
-        min="30"
-        max="1440"
+        :min="MIN_MINUTES"
+        :max="MAX_MINUTES"
       />
     </Field>
     <Field>
@@ -145,10 +187,15 @@ function submit(): void {
         @picked="pickCategory"
       />
     </Field>
-    <LabeledSwitch
-      v-if="!editing"
-      v-model="isRecurring"
-      :label="t('dashboard.stream.schedule.isRecurring')"
-    />
+    <div v-if="!editing" class="flex flex-col gap-1">
+      <LabeledSwitch
+        v-model="repeats"
+        :label="t('dashboard.stream.schedule.isRecurring')"
+        :disabled="onlyWeekly"
+      />
+      <p v-if="onlyWeekly" class="text-sm text-muted-foreground">
+        {{ t('dashboard.stream.schedule.onlyWeekly') }}
+      </p>
+    </div>
   </FormDialog>
 </template>

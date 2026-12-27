@@ -428,6 +428,21 @@ describe('HomeView', () => {
     expect(document.body.querySelector('a[href="/app/chat"]')?.textContent).toContain('Open chat');
   });
 
+  it('writes the viewer and follower counts with thousands separators', async () => {
+    const before = { viewerCount: liveStats.viewerCount, followerCount: liveStats.followerCount };
+
+    Object.assign(liveStats, { viewerCount: 1058, followerCount: 1260 });
+
+    try {
+      await open();
+
+      expect(text()).toContain('1,058viewers');
+      expect(text()).toContain('1,260followers');
+    } finally {
+      Object.assign(liveStats, before);
+    }
+  });
+
   // Owner 2026-12-12 "bad ui": a held row named nobody's reason and no time, so a moderator could not judge it.
   it('says why each held message waits and how long ago it was held', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });

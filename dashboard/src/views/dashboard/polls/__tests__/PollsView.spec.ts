@@ -147,6 +147,7 @@ vi.mock('@/api/access', () => ({
 }));
 
 let mounted: VueWrapper | null = null;
+let queries = new QueryClient();
 
 beforeEach(() => {
   access.held = allKeys;
@@ -165,18 +166,28 @@ afterEach(() => {
 });
 
 async function open(): Promise<void> {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   mounted = mount(PollsView, {
     attachTo: document.body,
     global: {
-      plugins: [i18n, [VueQueryPlugin, { queryClient }]],
+      plugins: [i18n, [VueQueryPlugin, { queryClient: queries }]],
     },
   });
 
+  await settle();
+}
+
+async function settle(): Promise<void> {
   await flushPromises();
   await new Promise((done) => setTimeout(done, 200));
   await flushPromises();
+}
+
+// The server changed what it holds; read it again, as the live update does.
+async function refresh(): Promise<void> {
+  await queries.invalidateQueries();
+  await settle();
 }
 
 const cardTexts = (): string[] =>
@@ -250,6 +261,47 @@ describe('PollsView lead panel', () => {
 
     expect(leading).toHaveLength(1);
     expect(leading?.[0]?.className).toContain('bg-primary');
+  });
+});
+
+describe('PollsView running items', () => {
+  const lockedPrediction = {
+    id: 'live2',
+    title: 'Win the run?',
+    status: 'ACTIVE',
+    predictionWindow: 120,
+    createdAt: new Date().toISOString(),
+    endedAt: null,
+    lockedAt: null,
+    outcomes: [],
+  };
+
+  it('keeps the end-poll and the lock control while a poll and a prediction both run', async () => {
+    server.polls = [runningPoll];
+    server.predictions = [lockedPrediction];
+    await open();
+
+    const lead = document.querySelector('[data-lead="running"]');
+
+    expect(lead?.textContent).toContain('Play next?');
+    expect(lead?.textContent).toContain('Win the run?');
+    expect(lead?.querySelector('[data-lead-end]')).not.toBeNull();
+    expect(lead?.querySelector('[data-lead-lock]')).not.toBeNull();
+    expect(lead?.querySelector('[data-lead-lock]')?.getAttribute('data-variant')).toBe('outline');
+  });
+
+  it('keeps the final result in the open dialog when the poll ends', async () => {
+    await open();
+
+    (document.querySelector('[data-lead-start="poll"]') as HTMLElement).click();
+    await flushPromises();
+
+    server.polls = [runningPoll];
+    await refresh();
+    server.polls = [{ ...runningPoll, status: 'COMPLETED' }];
+    await refresh();
+
+    expect(document.querySelector('[data-poll-final]')).not.toBeNull();
   });
 });
 

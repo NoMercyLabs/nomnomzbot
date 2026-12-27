@@ -64,6 +64,13 @@ internal static class TriggeringUserLookup
         if (Guid.TryParse(run.TriggeredByUserId, out Guid alreadyGuid))
             return Result.Success(alreadyGuid);
 
+        // Some events start a run without a person.
+        if (string.IsNullOrWhiteSpace(run.TriggeredByUserId))
+            return Result.Failure<Guid>(
+                $"{verb} requires a valid triggering viewer.",
+                "VALIDATION_FAILED"
+            );
+
         return ToUserId(await users.GetOrCreateTriggeringUserAsync(run), verb);
     }
 

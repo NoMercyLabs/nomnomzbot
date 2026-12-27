@@ -7,7 +7,8 @@
         "loadFailed": "De deelkeuzes konden niet worden geladen.",
         "choice": {
           "accept": "Aannemen",
-          "share": "Delen"
+          "share": "Delen",
+          "both": "Aannemen en delen"
         },
         "type": {
           "shared_chat_bans": {
@@ -34,10 +35,10 @@
         },
         "massBan": {
           "title": "Massabans van moderators",
-          "description": "Een moderator kan een lijst accounts bannen in elk kanaal dat hij modereert. Hier bepaal je of dat ook jouw kanaal bereikt.",
+          "description": "Een moderator kan een lijst accounts bannen in het eigen kanaal en beperken in de kanalen waar diegene modereert. Hier bepaal je of dat ook jouw kanaal bereikt.",
           "loadFailed": "De keuze voor massabans kon niet worden geladen.",
           "label": "Massabans van moderators accepteren",
-          "hint": "Staat dit aan, dan bant een massaban van een van je moderators die accounts ook in dit kanaal. Alleen jij kunt dit veranderen.",
+          "hint": "Staat dit aan, dan beperkt een massaban van een van je moderators die accounts in dit kanaal. Alleen jij kunt dit veranderen.",
           "switch": "Accepteren"
         },
         "networkBlock": {

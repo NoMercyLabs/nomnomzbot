@@ -62,6 +62,14 @@ const tips = [
   tip('t3', 'Cat', 300, '2026-10-15T11:00:00Z'),
 ];
 
+const twoCurrencies = [
+  tip('t1', 'Bob', 500, '2026-10-15T10:00:00Z'),
+  { ...tip('t2', 'Amy', 900, '2026-10-15T12:00:00Z'), currency: 'JPY' },
+  tip('t3', 'Cat', 1000, '2026-10-15T11:00:00Z'),
+];
+
+let shownTips: object[] = tips;
+
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({
     known: ref(true),
@@ -84,7 +92,7 @@ vi.mock('@/api/client', () => ({
       let data: unknown = [];
 
       if (path.includes('/supporters/events')) {
-        data = tips;
+        data = shownTips;
       } else if (path.includes('/activity')) {
         data = feed;
       }
@@ -130,6 +138,7 @@ afterEach(() => {
   mounted = null;
   document.body.innerHTML = '';
   localStorage.clear();
+  shownTips = tips;
 });
 
 describe('the subscriptions sort', () => {
@@ -163,6 +172,15 @@ describe('the cheers sort', () => {
 describe('the tips sort', () => {
   it('sorts by the largest amount first', async () => {
     expect(await order('supporters-tips', 3, { key: 'amount', direction: 'desc' })).toEqual(['Bob', 'Cat', 'Amy']);
+  });
+
+  it('keeps each currency together when sorting by amount, in both directions', async () => {
+    shownTips = twoCurrencies;
+
+    expect(await order('supporters-tips', 3, { key: 'amount', direction: 'desc' })).toEqual(['Amy', 'Cat', 'Bob']);
+
+    mounted?.unmount();
+    expect(await order('supporters-tips', 3, { key: 'amount', direction: 'asc' })).toEqual(['Amy', 'Bob', 'Cat']);
   });
 
   it('sorts A to Z by name', async () => {

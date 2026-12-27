@@ -20,7 +20,7 @@
           "revoked": "Ingetrokken"
         },
         "scopes": {
-          "invoke": "Pipelines starten",
+          "invoke": "Pipelines, chatcommando's en acties starten",
           "read": "Gegevens lezen",
           "events": "Naar events luisteren",
           "chat": "Als de bot praten"
@@ -39,11 +39,11 @@
           "name": "Naam",
           "namePlaceholder": "Stream Deck op mijn bureau",
           "scopes": "Toegestane acties",
-          "scopesHelp": "Geef een sleutel alleen wat de tool nodig heeft. Als de bot praten laat de tool chatberichten plaatsen.",
+          "scopesHelp": "Geef een sleutel alleen wat de tool nodig heeft. Het startrecht voert pipelines, chatcommando's en acties uit met jouw rechten als streamer. Als de bot praten laat de tool chatberichten plaatsen.",
           "pipelines": "Pipelines die hij mag starten",
-          "pipelinesHelp": "Kies er geen om alle pipelines toe te staan.",
+          "pipelinesHelp": "Kies er geen om elke pipeline, elk chatcommando en elke actie toe te staan. Kies er wel, dan start de sleutel alleen die pipelines.",
           "expires": "Eindigt op",
-          "expiresHelp": "Laat leeg voor een sleutel die niet eindigt."
+          "expiresHelp": "Laat leeg en de sleutel eindigt na een jaar. Een sleutel geldt hoogstens twee jaar."
         },
         "secret": {
           "title": "Sleutel voor {name}",

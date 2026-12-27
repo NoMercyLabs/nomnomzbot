@@ -55,6 +55,23 @@ describe('the segmented control', () => {
     expect(group.classes()).not.toContain('auto-cols-fr');
   });
 
+  // The readability presets pass the default while showing none: pressing it must still apply it.
+  it('emits the value it was given when nothing shows as chosen and a person presses it', async () => {
+    const wrapper = mount(SegmentedControl, {
+      props: {
+        label: 'Presets',
+        options,
+        modelValue: 'normal',
+        none: true,
+      },
+    });
+    const items: DOMWrapper<Element>[] = wrapper.findAll('[data-slot="toggle-group-item"]');
+
+    await items[0]!.trigger('click');
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['normal']]);
+  });
+
   it('emits the option a person presses and keeps one chosen when the open one is pressed again', async () => {
     const wrapper = control('wide');
     const items: DOMWrapper<Element>[] = wrapper.findAll('[data-slot="toggle-group-item"]');

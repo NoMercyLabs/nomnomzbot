@@ -129,6 +129,8 @@
         "delete": "Delete",
         "duplicate": "Duplicate",
         "copyName": "{name} copy",
+        "copyFailed": "The copy could not be made. Reload the page and look for it in the list.",
+        "copyWithoutSecrets": "The copy leaves these secret settings empty: {names}. Type them in on the copy.",
         "back": "Back to the list"
       },
       "test": {

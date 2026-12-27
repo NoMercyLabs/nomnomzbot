@@ -40,15 +40,12 @@ import QuoteDialog from './QuoteDialog.vue';
 import QuoteEditor from './QuoteEditor.vue';
 import QuoteRow from './QuoteRow.vue';
 
-const pageSize = 50;
-
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 
 const search = ref('');
 const typed = refDebounced(search, 300);
-const limit = ref(pageSize);
 
 const tablet = useScreenFrom('tablet');
 // The list comes in pages, so the server sorts it.
@@ -61,17 +58,18 @@ const sort = useListSortControl<QuoteSort>('quotes', () => [
   { value: 'name', label: t('listSort.keys.name') },
 ]);
 
-const quotes = useQuotes(channelId, typed, limit, () => ({
+const quotes = useQuotes(channelId, typed, () => ({
   key: sort.key.value,
   direction: sort.direction.value,
 }));
 const remove = useDeleteQuote(channelId);
 
-const rows = computed(() => quotes.data.value?.quotes ?? []);
-const total = computed<number>(() => quotes.data.value?.total ?? 0);
-const hasMore = computed(() => quotes.data.value?.hasMore === true);
-const listState = usePanelState(quotes, (page) =>
-  page.quotes.length === 0);
+const pages = computed(() => quotes.data.value?.pages ?? []);
+const rows = computed(() =>
+  pages.value.flatMap((page) => page.quotes));
+const total = computed<number>(() => pages.value.at(-1)?.total ?? 0);
+const listState = usePanelState(quotes, (data) =>
+  data.pages[0]?.quotes.length === 0);
 
 const creating = ref(false);
 const actionError = ref<string | undefined>(undefined);
@@ -111,8 +109,11 @@ function removeQuote(item: Quote): void {
   });
 }
 
-function loadMore(): void {
-  limit.value += pageSize;
+// The pane keeps the random quote itself, so a save has to reach it here.
+function keepSaved(saved: Quote): void {
+  if (random.value?.id === saved.id) {
+    random.value = saved;
+  }
 }
 </script>
 
@@ -172,8 +173,11 @@ function loadMore(): void {
           data-quote-row
           @click="pane.open(item.id)"
         />
-        <template v-if="hasMore" #footer>
-          <ShowMoreFooter data-quote-more :remaining="total - rows.length" @more="loadMore" />
+        <template v-if="quotes.hasNextPage.value" #footer>
+          <ShowMoreFooter data-quote-more
+                          :remaining="total - rows.length"
+                          @more="quotes.fetchNextPage()"
+          />
         </template>
       </ListPanel>
     </template>
@@ -185,7 +189,12 @@ function loadMore(): void {
         :back-label="t('common.back')"
         @back="pane.close()"
       >
-        <QuoteEditor v-if="open" :key="open.id" :quote="open" @remove="removeQuote" />
+        <QuoteEditor v-if="open"
+                     :key="open.id"
+                     :quote="open"
+                     @remove="removeQuote"
+                     @saved="keepSaved"
+        />
       </DetailEditorPane>
     </template>
   </ListDetail>

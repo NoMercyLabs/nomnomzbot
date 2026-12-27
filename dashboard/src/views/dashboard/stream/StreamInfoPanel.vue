@@ -227,8 +227,9 @@ function submit(): void {
     :error-text="t('dashboard.stream.info.error')"
     @retry="infoQuery.refetch()"
   >
-    <div class="flex flex-col gap-6" :inert="!canEdit">
-      <div class="flex flex-col gap-2">
+    <!-- Each field is inert on its own, so a reader can still open the content labels. -->
+    <div class="flex flex-col gap-6">
+      <div class="flex flex-col gap-2" :inert="!canEdit">
         <div class="flex items-baseline justify-between">
           <FieldLabel for="stream-title">{{
             t("dashboard.stream.info.titleLabel")
@@ -279,7 +280,7 @@ function submit(): void {
         </Collapsible>
       </div>
 
-      <div class="flex flex-col gap-2">
+      <div class="flex flex-col gap-2" :inert="!canEdit">
         <span class="text-sm font-medium">{{ t("dashboard.stream.info.category") }}</span>
         <CategoryPicker
           v-if="canEdit"
@@ -291,12 +292,12 @@ function submit(): void {
         <p v-else class="text-sm">{{ form.gameName }}</p>
       </div>
 
-      <div class="flex flex-col gap-2">
+      <div class="flex flex-col gap-2" :inert="!canEdit">
         <span class="text-sm font-medium">{{ t("dashboard.stream.info.tags") }}</span>
         <TagInput :model-value="form.tags" @update:model-value="setTags" />
       </div>
 
-      <div class="flex flex-col gap-1">
+      <div class="flex flex-col gap-1" :inert="!canEdit">
         <span class="text-sm font-medium">{{ t("dashboard.stream.info.language") }}</span>
         <OptionSelect
           v-if="canEdit"

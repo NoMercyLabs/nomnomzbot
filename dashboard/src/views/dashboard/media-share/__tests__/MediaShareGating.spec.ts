@@ -72,6 +72,14 @@ let mounted: VueWrapper | null = null;
 
 beforeEach(() => {
   held.keys = [];
+
+  // The volume slider measures itself; jsdom has no ResizeObserver.
+  vi.stubGlobal('ResizeObserver', class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  });
+
   setActivePinia(createPinia());
   i18n.global.mergeLocaleMessage('en', en);
 });

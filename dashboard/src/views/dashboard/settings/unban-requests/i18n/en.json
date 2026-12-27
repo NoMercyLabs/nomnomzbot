@@ -10,6 +10,8 @@
         "approve": "Approve",
         "confirm": "Yes, unban",
         "deny": "Deny",
+        "reason": "Reason for Twitch (optional)",
+        "reasonFor": "Reason for Twitch about {name}",
         "error": "The request from {name} could not be settled."
       }
     }

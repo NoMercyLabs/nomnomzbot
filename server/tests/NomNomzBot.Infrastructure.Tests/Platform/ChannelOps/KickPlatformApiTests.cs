@@ -13,6 +13,7 @@ using FluentAssertions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Application.Contracts.Platform;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Platform.ChannelOps;
 using NSubstitute;
 
@@ -64,7 +65,7 @@ public sealed class KickPlatformApiTests
     public async Task Provider_key_is_kick()
     {
         (KickPlatformApi api, _, _) = Build();
-        api.Provider.Should().Be(NomNomzBot.Domain.Identity.Enums.AuthEnums.Platform.Kick);
+        api.Provider.Should().Be(AuthEnums.Platform.Kick);
     }
 
     [Fact]

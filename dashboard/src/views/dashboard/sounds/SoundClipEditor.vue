@@ -53,6 +53,8 @@ const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const save = useSaveSoundClip(channelId);
 
+const roleLabel = (level: string): string => t(`dashboard.settings.permissions.role.${level}`);
+
 // A rename sends the clip as saved, with only the new display name: unsaved edits in the form stay unsent.
 async function rename(displayName: string): Promise<void> {
   await save.mutateAsync({
@@ -151,18 +153,23 @@ async function countConsequences(): Promise<string[]> {
         </div>
         <DurationInput id="sound-edit-cooldown"
                        v-model="form.cooldownSeconds"
+                       bare="seconds"
                        data-sound-cooldown
         />
       </Field>
       <Field>
         <FieldLabel>{{ $t("dashboard.sounds.dialog.permission") }}</FieldLabel>
         <Select v-model="form.minPermissionLevel">
-          <SelectTrigger :aria-label="$t('dashboard.sounds.dialog.permission')" class="w-full">
-            <SelectValue />
+          <SelectTrigger
+            :aria-label="$t('dashboard.sounds.dialog.permission')"
+            data-sound-permission
+            class="w-full"
+          >
+            <SelectValue>{{ roleLabel(form.minPermissionLevel) }}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem v-for="level in rungNames" :key="level" :value="level">
-              {{ level }}
+              {{ roleLabel(level) }}
             </SelectItem>
           </SelectContent>
         </Select>

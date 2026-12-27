@@ -254,11 +254,18 @@ const badges = computed(() =>
       : [];
   }));
 
+// A chatter from another platform than the channel's own always shows it: two people can share a name.
+const showPlatform = computed<boolean>(() => {
+  const { display, line, channelPlatform } = props;
+
+  return display.platform || Boolean(channelPlatform && line.provider !== channelPlatform);
+});
+
 const showMarks = computed<boolean>(() => {
   const { display, line } = props;
   const hasBadges = display.badges && badges.value.length > 0;
 
-  return Boolean(display.platform || line.sourceChannelName || isBotLine.value || hasBadges);
+  return Boolean(showPlatform.value || line.sourceChannelName || isBotLine.value || hasBadges);
 });
 
 const lineStyle = computed(() =>
@@ -432,7 +439,7 @@ onBeforeUnmount(() => {
   }
 });
 
-const { copy, message: copyResult } = useCopy();
+const { copy, message: copyResult } = useCopy({ shown: true });
 
 async function copyMessage(): Promise<void> {
   const copied = await copy(props.line.message);
@@ -605,7 +612,7 @@ const headRoom = computed(() =>
               class="flex items-center gap-1"
             >
               <PlatformLogo
-                v-if="display.platform"
+                v-if="showPlatform"
                 data-platform
                 :platform="line.provider"
                 class="size-4 flex-none"

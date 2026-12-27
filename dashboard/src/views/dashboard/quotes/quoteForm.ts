@@ -46,6 +46,15 @@ export function formProblem(form: QuoteForm): QuoteProblem | undefined {
   return undefined;
 }
 
+// Text typed in the game picker stands as the game, also when no result was clicked.
+export function withTypedGame(form: QuoteForm, typed: string) {
+  const contextGame = typed.trim();
+
+  return contextGame === ''
+    ? form
+    : { ...form, contextGame } as const satisfies QuoteForm;
+}
+
 const blankAsNull = (value: string): string | null => {
   const text = value.trim();
 

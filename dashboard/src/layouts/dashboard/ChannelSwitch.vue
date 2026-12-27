@@ -15,6 +15,7 @@ import { useRoute, useRouter } from 'vue-router';
 import ChevronDown from '~icons/nnz/chevron-down';
 
 import { useViewAs } from '@/api/viewAs';
+import PlatformMark from '@/components/layout/PlatformMark.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Command,
@@ -123,9 +124,10 @@ async function pick(row: ChannelChoice): Promise<void> {
         current ? initials(current.displayName) : ''
       }}</AvatarFallback>
     </Avatar>
-    <span class="block min-w-0 flex-1 truncate text-sm font-medium">{{
-      current?.displayName ?? t('frame.channel.none')
-    }}</span>
+    <span class="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium">
+      <span class="truncate">{{ current?.displayName ?? t('frame.channel.none') }}</span>
+      <PlatformMark v-if="current" :platform="current.provider" />
+    </span>
   </div>
   <ResponsivePopover v-else v-model:open="open">
     <ResponsivePopoverTrigger>
@@ -142,9 +144,10 @@ async function pick(row: ChannelChoice): Promise<void> {
           }}</AvatarFallback>
         </Avatar>
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-sm font-medium">{{
-            current?.displayName ?? t('frame.channel.none')
-          }}</span>
+          <span class="flex items-center gap-1.5 text-sm font-medium">
+            <span class="truncate">{{ current?.displayName ?? t('frame.channel.none') }}</span>
+            <PlatformMark v-if="current" :platform="current.provider" />
+          </span>
           <span
             v-if="current && !compact && stateWord(current)"
             class="flex items-center gap-1.5 text-xs text-muted-foreground"
@@ -163,7 +166,12 @@ async function pick(row: ChannelChoice): Promise<void> {
         />
       </button>
     </ResponsivePopoverTrigger>
-    <ResponsivePopoverContent align="start" class="w-72 p-0" :title="t('frame.channel.switch')">
+    <!-- The list grows with its longest name, so channels with a long name stay apart. -->
+    <ResponsivePopoverContent
+      align="start"
+      class="w-max max-w-[min(28rem,calc(100vw-1rem))] min-w-72 p-0"
+      :title="t('frame.channel.switch')"
+    >
       <Command>
         <CommandInput :placeholder="t('frame.channel.find')" />
         <CommandList class="max-md:max-h-none max-md:overflow-visible">
@@ -171,7 +179,7 @@ async function pick(row: ChannelChoice): Promise<void> {
           <CommandGroup v-for="group in groups" :key="group.key" :heading="group.heading">
             <CommandItem
               v-for="row in group.rows"
-              :key="row.login"
+              :key="`${row.provider}:${row.login}`"
               :value="row.displayName"
               @select="pick(row)"
             >
@@ -181,7 +189,12 @@ async function pick(row: ChannelChoice): Promise<void> {
                   initials(row.displayName)
                 }}</AvatarFallback>
               </Avatar>
-              <span class="min-w-0 flex-1 truncate">{{ row.displayName }}</span>
+              <span class="flex min-w-0 flex-1 items-center gap-1.5">
+                <span data-channel-name class="line-clamp-2 min-w-0 wrap-anywhere">{{
+                  row.displayName
+                }}</span>
+                <PlatformMark :platform="row.provider" />
+              </span>
               <span
                 v-if="stateWord(row)"
                 class="flex items-center gap-1.5 text-xs text-muted-foreground"

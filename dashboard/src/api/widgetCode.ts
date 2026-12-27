@@ -95,7 +95,13 @@ export async function saveWidgetProject(
   if (error === undefined)
     return { ok: true, message: '' };
 
-  return { ok: false, message: refusal('save widget project', error, response.status).message };
+  const { message, buildErrors } = refusal('save widget project', error, response.status);
+
+  return {
+    ok: false,
+    message,
+    errors: buildErrors,
+  };
 }
 
 // The widget's own `NomNomz` declarations; its settings are typed from its schema. Null when they cannot load.

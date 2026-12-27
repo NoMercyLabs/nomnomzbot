@@ -60,6 +60,26 @@ describe('StepInspector block help', () => {
     expect(document.body.querySelector('[data-block-help-example]')?.textContent?.trim()).toBe(help.example);
   });
 
+  // A sheet around the details is open too, so the chevron may only follow its own button.
+  it('turns the help chevron with its own section, not with the panel around it', () => {
+    mounted = mount(StepInspector, {
+      attachTo: document.body,
+      props: {
+        step: newBlock('random_branch', () => 'r1')[0]!,
+        number: '1',
+        descriptor: undefined,
+        readOnly: false,
+      },
+      global: { plugins: [i18n] },
+    });
+
+    const trigger = mounted.get('[data-block-help] button');
+
+    expect(trigger.classes()).toContain('group');
+    expect(trigger.get('svg').classes()).toContain('group-data-[state=open]:rotate-180');
+    expect(trigger.get('svg').classes()).not.toContain('in-data-[state=open]:rotate-180');
+  });
+
   it('shows no help section for an action step', () => {
     const step: PipelineStep = {
       id: 'a1',
@@ -88,7 +108,7 @@ describe('StepInspector block help', () => {
     expect(mounted.find('[data-block-help]').exists()).toBe(false);
   });
 
-  it('edits the check of a new If and lets "stop here" on once the check has a rule', async () => {
+  it('edits the check of a new If and offers it neither step switch', async () => {
     const step: PipelineStep = newBlock('if', () => 'if1')[0]!;
 
     mounted = mount(StepInspector, {
@@ -118,7 +138,8 @@ describe('StepInspector block help', () => {
     await mounted.setProps({ step: { ...step, condition: patches.at(-1)![0].condition } });
 
     expect(mounted.find('[data-check-empty]').exists()).toBe(false);
-    expect(mounted.get('[data-step-field="stop_on_match"] button').attributes('disabled')).toBeUndefined();
+    expect(mounted.find('[data-step-field="stop_on_match"]').exists()).toBe(false);
+    expect(mounted.find('[data-step-field="continue_on_error"]').exists()).toBe(false);
   });
 
   it('adds a check to a plain step that has none', async () => {

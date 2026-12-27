@@ -760,7 +760,7 @@
         "confirm": {
           "ban": {
             "title": "Mass ban raid accounts?",
-            "description": "Ban {count} different accounts assessed hostile, across participating channels? The server checks this number and refuses the ban if the list changed.",
+            "description": "Mass ban {count} different accounts assessed hostile? They are banned in your own channel and restricted in the other participating channels. The server checks this number and refuses the ban if the list changed.",
             "action": "Mass ban"
           },
           "clear": {

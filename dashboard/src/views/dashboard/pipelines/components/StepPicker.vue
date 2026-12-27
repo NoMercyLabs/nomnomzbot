@@ -16,7 +16,7 @@ import ChevronDown from '~icons/nnz/chevron-down';
 import Check from '~icons/nnz/check';
 import Edit from '~icons/nnz/edit';
 import { refDebounced } from '@vueuse/core';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import {
@@ -72,6 +72,14 @@ const list = computed(() =>
   options.data.value);
 const items = computed(() =>
   list.value?.items ?? []);
+
+// A list the bot could not read is an ordinary answer and is kept like one, so opening asks for it again.
+watch(open, (opened: boolean): void => {
+  if (opened && list.value?.sourceAvailable === false) {
+    void options.refetch();
+  }
+});
+
 const listed = computed(() =>
   items.value.find((option) =>
     option.value === props.value));

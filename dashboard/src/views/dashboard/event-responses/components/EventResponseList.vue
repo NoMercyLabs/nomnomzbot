@@ -61,10 +61,18 @@ const rows = computed<EventResponse[]>(() => {
 });
 
 // Off is a word of the detail line, not a badge: beside the test button and the switch it squeezed the name.
+function sourceOf(row: EventResponse): string {
+  if (row.followsPlatformDefault)
+    return t('dashboard.eventResponses.list.default');
+
+  if (row.responseType === 'pipeline')
+    return t('dashboard.eventResponses.list.actions');
+
+  return t('dashboard.eventResponses.list.own');
+}
+
 function detailOf(row: EventResponse): string {
-  const source = row.followsPlatformDefault
-    ? t('dashboard.eventResponses.list.default')
-    : t('dashboard.eventResponses.list.own');
+  const source = sourceOf(row);
 
   return row.isEnabled
     ? source

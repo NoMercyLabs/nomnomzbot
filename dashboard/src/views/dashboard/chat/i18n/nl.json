@@ -760,7 +760,7 @@
         "confirm": {
           "ban": {
             "title": "Raidaccounts massaal verbannen?",
-            "description": "{count} verschillende accounts die vijandig zijn beoordeeld verbannen in deelnemende kanalen? De server controleert dit aantal en weigert de ban als de lijst is veranderd.",
+            "description": "{count} verschillende accounts die vijandig zijn beoordeeld massaal verbannen? Ze worden verbannen in je eigen kanaal en beperkt in de andere deelnemende kanalen. De server controleert dit aantal en weigert de ban als de lijst is veranderd.",
             "action": "Massaal verbannen"
           },
           "clear": {

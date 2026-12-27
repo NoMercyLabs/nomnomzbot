@@ -30,6 +30,7 @@ type PostOptions = { params: { path: { id: string } }; body: Record<string, unkn
 const state = vi.hoisted(() => ({
   posted: [] as Posted[],
   status: 200,
+  saveRefused: false,
   rebuilt: [
     {
       id: 'w1',
@@ -69,14 +70,31 @@ vi.mock('@/api/client', () => ({
 
       return { data: { data: [], hasMore: false }, response: { status: 200, ok: true } };
     },
-    PUT: async () => ({
-      data: { data: { rebuilt: state.rebuilt } },
-      response: {
-        status: 200,
-        ok: true,
-        statusText: 'OK',
-      },
-    }),
+    PUT: async () =>
+      state.saveRefused
+        ? {
+            error: {
+              message: 'The script does not compile.',
+              data: { errors: [{
+                message: 'Cannot find name nope.',
+                file: 'index.ts',
+                line: 1,
+              }] },
+            },
+            response: {
+              status: 400,
+              ok: false,
+              statusText: '',
+            },
+          }
+        : {
+            data: { data: { rebuilt: state.rebuilt } },
+            response: {
+              status: 200,
+              ok: true,
+              statusText: '',
+            },
+          },
     POST: async (path: string, options: PostOptions) => {
       if (path.endsWith('/publish'))
         return { data: { data: { rebuilt: state.rebuilt } }, response: { status: 200, ok: true } };
@@ -196,6 +214,34 @@ describe('useScriptEditor on a library', () => {
     const editor = await openEditor();
 
     expect(await editor.history.rollback('v1')).toEqual({ ok: false, message: BROKEN });
+  });
+});
+
+describe('useScriptEditor save', () => {
+  it('marks the line of each error when the bot refuses the save', async () => {
+    state.saveRefused = true;
+    const editor = await openEditor();
+
+    expect(await editor.save({ 'index.ts': 'nope' })).toEqual({
+      ok: false,
+      message: 'The script does not compile.',
+      errors: [{
+        message: 'Cannot find name nope.',
+        file: 'index.ts',
+        line: 1,
+      }],
+    });
+  });
+
+  it('says that a saved script runs the new code', async () => {
+    state.saveRefused = false;
+    state.rebuilt = [];
+    const editor = await openEditor();
+
+    expect(await editor.save({ 'index.ts': 'export const a = 1;' })).toEqual({
+      ok: true,
+      message: 'Saved and compiled. The script now runs this version.',
+    });
   });
 });
 

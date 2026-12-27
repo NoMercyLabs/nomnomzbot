@@ -168,6 +168,26 @@ public class MediaShareController : BaseController
         return ResultResponse(Result.Success(_playback.GetState(broadcasterId)));
     }
 
+    /// <summary>Run one player command: play_now, replay, play, pause, stop, seek or volume.</summary>
+    [RequireAction("media:moderate")]
+    [HttpPost("player/command")]
+    [ProducesResponseType<StatusResponseDto<MediaPlayerStateDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SendPlayerCommand(
+        [FromBody] MediaPlaybackCommandRequest request,
+        CancellationToken ct
+    )
+    {
+        if (_tenant.BroadcasterId is not { } broadcasterId)
+            return UnauthenticatedResponse("No tenant resolved.");
+        if (!MediaPlaybackCommands.PlayerRoute.Contains(request.Command))
+            return BadRequestResponse(
+                $"Unknown player command '{request.Command}'. Use one of: {string.Join(", ", MediaPlaybackCommands.PlayerRoute)}.",
+                "VALIDATION_FAILED"
+            );
+
+        return ResultResponse(await _playback.SendCommandAsync(broadcasterId, request, ct));
+    }
+
     /// <summary>The channel's media-share config (defaults when never set).</summary>
     [RequireAction("media:read")]
     [HttpGet("config")]

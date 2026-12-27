@@ -11,25 +11,15 @@
 <script setup lang="ts">
 // The Connect button on a YouTube request that waits for the Music Player page in OBS. It opens the same setup
 // dialog as the OBS page's Music Player row. Someone who cannot read the overlays sees no button.
-import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useChannelAccess } from '@/api/access';
-import { useRequiredOverlays, type RequiredOverlay } from '@/api/widgets';
-import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import ObsSetupAction from '@/views/dashboard/overlays/components/ObsSetupAction.vue';
-
-const MUSIC_PLAYER_KEY = 'music_player';
+import { MUSIC_PLAYER_KEY, useMusicPlayerOverlay } from './useMusicPlayerOverlay';
 
 withDefaults(defineProps<{ primary?: boolean }>(), { primary: false });
 
 const { t } = useI18n();
-const { channelId } = useCurrentChannel();
-const access = useChannelAccess(channelId);
-const canReadOverlays = computed<boolean>(() => access.can('widget:read'));
-const required = useRequiredOverlays(channelId, canReadOverlays);
-const player = computed<RequiredOverlay | undefined>(() =>
-  required.data.value?.find((overlay: RequiredOverlay) => overlay.key === MUSIC_PLAYER_KEY));
+const { player } = useMusicPlayerOverlay();
 </script>
 
 <template>

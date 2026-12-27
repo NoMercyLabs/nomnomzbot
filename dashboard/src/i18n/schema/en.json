@@ -1331,6 +1331,7 @@
       },
       "var": {
         "age": "How old the account is",
+        "ban_count": "How many songs this person has banned",
         "bot_link": "The link to the bot's website",
         "command": "The command's name",
         "commands": "The list of commands",
@@ -1952,7 +1953,7 @@
       },
       "description": "Control the media-share player",
       "value": {
-        "help": "The number for seek (seconds) or volume (0 to 100), or the item id for play_now and replay. Supports template variables."
+        "help": "The number for seek (seconds) or volume (0 to 100), or the item id for play_now and replay. Copy that id with the copy button of the item on the Media share page. Supports template variables."
       }
     },
     "music_add_to_playlist": {
@@ -2625,7 +2626,7 @@
         "placeholder": "5000"
       },
       "fit": {
-        "help": "How the picture fills its box: contain keeps the whole picture, cover fills the box and crops, fill stretches it. Leave blank to use the widget's default."
+        "help": "How the picture fills its box: Whole picture shows all of it, Fill and crop fills the box and cuts the edges, Stretch changes the shape. Leave blank to use the widget's default."
       },
       "height": {
         "help": "Height in pixels. Leave blank to use the Media Pop widget's default height."
@@ -3593,9 +3594,9 @@
         "help": "How the picture fills its box when the step does not choose.",
         "label": "Fit",
         "option": {
-          "contain": "Contain (whole picture, no cropping)",
-          "cover": "Cover (fill the box, crop the edges)",
-          "fill": "Stretch (fill the box, change the shape)"
+          "contain": "Whole picture",
+          "cover": "Fill and crop",
+          "fill": "Stretch"
         }
       },
       "defaultHeight": {
@@ -4208,6 +4209,7 @@
     "pick_variable": "Store pick in variable (optional)",
     "pipeline": "Pipeline",
     "playlist_id": "Playlist ID",
+    "positionSeconds": "Position (seconds)",
     "query": "Query",
     "quote_number": "Quote number",
     "reason": "Reason",
@@ -4260,11 +4262,14 @@
     "SexualThemes": "Sexual themes",
     "ViolentGraphic": "Violent or graphic scenes",
     "contain": "Whole picture",
+    "context": "Playlist or album",
     "cover": "Fill and crop",
     "fade": "Fade",
     "fill": "Stretch",
     "none": "None",
+    "off": "Off",
     "pop": "Pop",
-    "slide_up": "Slide up"
+    "slide_up": "Slide up",
+    "track": "This song"
   }
 }

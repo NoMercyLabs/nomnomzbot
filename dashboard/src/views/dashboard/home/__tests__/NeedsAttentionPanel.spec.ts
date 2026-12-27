@@ -133,11 +133,16 @@ describe('NeedsAttentionPanel operator notice', () => {
 
     await openPanel();
 
-    const message = [...document.body.querySelectorAll<HTMLElement>('span')]
-      .find((line) => line.textContent === 'First line.\nSecond line.' && line.children.length === 0);
+    // One balanced block for each typed line: Chromium does not balance a text that holds a line break.
+    const lines = [...document.body.querySelectorAll<HTMLElement>('[data-typed-line]')];
 
     expect(document.body.textContent).toContain('A message from the NomNomzBot team');
-    expect(message?.className).toContain('whitespace-pre-line');
+
+    expect(lines.map((line) => line.textContent)).toEqual([
+      'First line.',
+      'Second line.',
+    ]);
+
     expect(dismissButtons()).toHaveLength(1);
   });
 });

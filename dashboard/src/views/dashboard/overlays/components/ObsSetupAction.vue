@@ -103,15 +103,14 @@ const facts = computed<{
       label: t('dashboard.overlays.setup.size.label'),
       value: t(sizeKey.value, { width, height }),
     },
-    {
-      id: 'audio',
-      label: t('dashboard.overlays.setup.audio.label'),
-      value: t(
-        controlAudioViaObs
-          ? 'dashboard.overlays.setup.audio.on'
-          : 'dashboard.overlays.setup.audio.off',
-      ),
-    },
+    // A size read from an overlay's own code says nothing about sound, so only a declared sound gets a line.
+    ...(controlAudioViaObs
+      ? [{
+          id: 'audio',
+          label: t('dashboard.overlays.setup.audio.label'),
+          value: t('dashboard.overlays.setup.audio.on'),
+        }]
+      : []),
     {
       id: 'shutdown',
       label: t('dashboard.overlays.setup.shutdown.label'),

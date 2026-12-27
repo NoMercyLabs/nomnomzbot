@@ -34,6 +34,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { useShowMore } from '@/composables/useShowMore';
 import { useTime } from '@/composables/useTime';
 import { centsAsMoney } from '@/lib/number';
+import { sortedByText } from '@/lib/order';
 
 import Diamond from '~icons/nnz/diamond';
 import GiftCard from '~icons/nnz/gift-card';
@@ -139,8 +140,8 @@ const sortedCheers = computed<CheerRow[]>(() =>
     }
   }),
 );
-const sortedEvents = computed<SupporterEvent[]>(() =>
-  tipSort.sorted(events.data.value ?? [], (event, key) => {
+const sortedEvents = computed<SupporterEvent[]>(() => {
+  const rows = tipSort.sorted(events.data.value ?? [], (event, key) => {
     switch (key) {
       case 'name':
         return event.supporterDisplayName;
@@ -149,8 +150,14 @@ const sortedEvents = computed<SupporterEvent[]>(() =>
       case 'created':
         return Date.parse(event.receivedAt);
     }
-  }),
-);
+  });
+
+  // Amounts of two currencies do not compare, so each currency stays together.
+  return tipSort.key.value === 'amount'
+    ? sortedByText(rows, (event) =>
+        event.currency ?? '')
+    : rows;
+});
 
 const shownSubscriptions = useShowMore(sortedSubscriptions);
 const shownCheers = useShowMore(sortedCheers);

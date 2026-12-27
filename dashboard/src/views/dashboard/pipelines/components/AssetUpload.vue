@@ -9,9 +9,9 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Adds a picture or video to the channel's files from the step that needs it, and picks it right away.
+// Adds a picture or video to the channel's files from the field that needs it, and picks it right away.
 import Upload from '~icons/nnz/upload';
-import { ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useUploadAsset } from '@/api/assets';
@@ -25,6 +25,18 @@ import { assetTitle, uniqueAssetName } from '@/views/dashboard/overlays/componen
 import { pipelineWords } from './stepWords';
 
 void ensureWords(pipelineWords);
+
+// `accept` narrows the files for a field that takes pictures only.
+const props = withDefaults(
+  defineProps<{ accept?: string }>(),
+  { accept: 'image/*,video/mp4,video/webm' },
+);
+// The button names only the kinds the field takes.
+const uploadKey = computed<string>(() =>
+  props.accept === 'image/*'
+    ? 'dashboard.pipelines.workbench.picker.uploadPicture'
+    : 'dashboard.pipelines.workbench.picker.upload',
+);
 
 const emit = defineEmits<{ uploaded: [id: string] }>();
 
@@ -71,15 +83,15 @@ async function uploadFile(event: Event): Promise<void> {
       <Upload aria-hidden="true" />
       {{ $t(upload.isPending.value
         ? 'dashboard.pipelines.workbench.picker.uploading'
-        : 'dashboard.pipelines.workbench.picker.upload') }}
+        : uploadKey) }}
     </Button>
     <input
       ref="fileInput"
       type="file"
       class="hidden"
       tabindex="-1"
-      accept="image/*,video/mp4,video/webm"
-      :aria-label="$t('dashboard.pipelines.workbench.picker.upload')"
+      :accept="accept"
+      :aria-label="$t(uploadKey)"
       @change="uploadFile"
     >
     <InlineNotice v-if="problem" tone="error" compact>{{ problem }}</InlineNotice>

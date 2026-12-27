@@ -23,7 +23,7 @@ const stackClasses = {
 } as const satisfies Record<typeof props.stack, string>
 
 const classes = computed(() => cn(
-  'p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0',
+  'px-2 py-(--row-pad-y) align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0',
   stacked.value && stackClasses[props.stack],
   props.class,
 ))

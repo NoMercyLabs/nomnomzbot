@@ -19,8 +19,29 @@
           "nextAd": "Next ad",
           "lastDecision": "Last decision",
           "none": "None yet",
-          "error": "Twitch refused: {code}.",
-          "blocked": "The bot stopped trying. Save the policy again to retry."
+          "error": {
+            "reconnect": "Twitch did not let the bot manage your ads. Reconnect Twitch on the Integrations page.",
+            "retry": "Twitch refused the last request. The bot tries again in a short while."
+          },
+          "outcome": {
+            "snoozed": "The bot delayed the next ad.",
+            "started": "The bot started an ad.",
+            "targetStarted": "The bot started an ad to reach your ads per hour target.",
+            "busyLimitReached": "The ad was not delayed, because this stream used all of its snoozes.",
+            "noSnoozeLeft": "The ad was not delayed, because Twitch has no snooze left for your channel.",
+            "heldOff": "The bot held back, but it could not delay the ad.",
+            "other": "The bot made a decision about your ads."
+          },
+          "reason": {
+            "raid": "A raid came in {count} minute ago. | A raid came in {count} minutes ago.",
+            "hypeTrain": "A hype train ran {count} minute ago. | A hype train ran {count} minutes ago.",
+            "subBurst": "A burst of gifted Twitch or Kick subs, or YouTube memberships, came in {count} minute ago. | A burst of gifted Twitch or Kick subs, or YouTube memberships, came in {count} minutes ago.",
+            "goal": "A goal was reached {count} minute ago. | A goal was reached {count} minutes ago.",
+            "busyChat": "Chat was busy: {count} message per minute. | Chat was busy: {count} messages per minute.",
+            "quietChat": "Chat was quiet: {count} message per minute. | Chat was quiet: {count} messages per minute.",
+            "target": "Your target is {count} ad per hour. | Your target is {count} ads per hour."
+          },
+          "blocked": "The bot stopped trying."
         },
         "mode": {
           "title": "Mode",
@@ -47,7 +68,7 @@
           "title": "Never run an ad after",
           "holdOffOnRaid": "A raid",
           "holdOffOnHypeTrain": "A hype train",
-          "holdOffOnSubBurst": "A burst of Twitch gift subs",
+          "holdOffOnSubBurst": "A burst of gifted Twitch or Kick subs, or YouTube memberships",
           "holdOffOnGoal": "A goal reached"
         }
       }

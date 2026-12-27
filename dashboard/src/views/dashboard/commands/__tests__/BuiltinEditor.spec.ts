@@ -431,6 +431,64 @@ describe('BuiltinEditor', () => {
     expect(reset.key).toBe('uptime');
   });
 
+  it('counts the role and each cooldown as its own change', async () => {
+    Element.prototype.hasPointerCapture = (): boolean => false;
+    Element.prototype.releasePointerCapture = (): void => undefined;
+    Element.prototype.scrollIntoView = (): void => undefined;
+    await open();
+    await click(button('Customize'));
+
+    await type(input('Chat cooldown (seconds)'), '30');
+    await type(input('Per-person cooldown (seconds)'), '40');
+
+    editor()
+      .querySelector<HTMLElement>('[role="combobox"]')!
+      .dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          button: 0,
+          pointerType: 'mouse',
+        }),
+      );
+
+    await settle();
+
+    const moderator = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (option) => option.textContent?.trim() === 'Moderators',
+    )!;
+
+    moderator.dispatchEvent(
+      new PointerEvent('pointerup', {
+        bubbles: true,
+        button: 0,
+        pointerType: 'mouse',
+      }),
+    );
+
+    await settle();
+
+    expect(document.body.textContent).toContain('3 unsaved changes');
+  });
+
+  it('names the default role with the same words as the role list', async () => {
+    builtins = [builtin({ defaultMinPermissionLevel: 'Subscriber' })];
+    await open();
+    await click(button('Customize'));
+
+    expect(editor().textContent).toContain('Using the default');
+
+    builtins = [builtin({
+      defaultMinPermissionLevel: 'Subscriber',
+      minPermissionLevelOverride: 'Moderator',
+    })];
+
+    mounted!.unmount();
+    document.body.innerHTML = '';
+    await open();
+
+    expect(editor().textContent).toContain('Overrides the default (Twitch subscribers)');
+  });
+
   it('resets a customized built-in to its defaults after a confirm that names what is lost', async () => {
     builtins = [builtin({
       cooldownSecondsOverride: 30,

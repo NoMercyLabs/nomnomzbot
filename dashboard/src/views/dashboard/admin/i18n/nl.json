@@ -586,7 +586,7 @@
           "trust": "Vertrouwen",
           "newcomers": "Nieuwe accounts en nieuwe volgers",
           "content": "Berichtinhoud",
-          "campaign": "Gecoordineerde campagnes",
+          "campaign": "Gecoördineerde campagnes",
           "bursts": "Plotselinge activiteit",
           "lockdown": "Raid-lockdown",
           "network": "Gedeelde spamlijst"
@@ -649,7 +649,7 @@
           },
           "qualifyNoStandingShare": {
             "label": "Aandeel vreemden dat het een campagne maakt",
-            "explanation": "Wanneer veel accounts tegelijk hetzelfde posten, is dit hoeveel van die groep mensen zonder status in jouw kanaal moeten zijn voordat het als gecoordineerde spam geldt in plaats van een grap van de community.",
+            "explanation": "Wanneer veel accounts tegelijk hetzelfde posten, is dit hoeveel van die groep mensen zonder status in jouw kanaal moeten zijn voordat het als gecoördineerde spam geldt in plaats van een grap van de community.",
             "cost": "Lager vangt campagnes eerder, maar gaat copypasta als aanval behandelen. Hoger betekent dat een campagne bijna volledig uit vreemden moet bestaan voordat er iets gebeurt."
           },
           "dequalifyNoStandingShare": {
@@ -659,8 +659,8 @@
           },
           "minimumCohortSize": {
             "label": "Minste accounts die een campagne kunnen zijn",
-            "explanation": "Onder dit aantal verschillende accounts wordt niets als gecoordineerd behandeld, hoe identiek de berichten ook zijn.",
-            "cost": "Lager vangt kleine gecoordineerde groepen, maar riskeert dat een paar vrienden die elkaar citeren als aanval gelden. Hoger laat kleine campagnes door."
+            "explanation": "Onder dit aantal verschillende accounts wordt niets als gecoördineerd behandeld, hoe identiek de berichten ook zijn.",
+            "cost": "Lager vangt kleine gecoördineerde groepen, maar riskeert dat een paar vrienden die elkaar citeren als aanval gelden. Hoger laat kleine campagnes door."
           },
           "windowSeconds": {
             "label": "Hoe lang een groep wordt gevolgd",
@@ -950,8 +950,8 @@
         "title": "Platformbot",
         "error": "De status van de platformbot kon niet worden geladen.",
         "failed": "De herverbinding is niet gestart. Controleer de reden en probeer het opnieuw.",
-        "stale": "Het aantal kanalen is veranderd. Bekijk de voorvertoning opnieuw voordat je herverbindt.",
-        "denied": "De herverbinding is niet goedgekeurd. Bekijk de voorvertoning opnieuw om te beginnen.",
+        "stale": "Het aantal kanalen is veranderd. Bekijk de kanalen opnieuw voordat je herverbindt.",
+        "denied": "De herverbinding is niet goedgekeurd. Bekijk de kanalen opnieuw om te beginnen.",
         "state": {
           "title": "Verbinding",
           "description": "Het gedeelde botaccount dat spreekt voor elk kanaal zonder eigen bot.",
@@ -1079,11 +1079,11 @@
           "modes": {
             "publish_as_new": {
               "label": "Als nieuw publiceren",
-              "hint": "Kanalen krijgen deze versie als nieuwe kopie. Hun eigen kopieen blijven zoals ze zijn."
+              "hint": "Alleen de huidige versie verandert. Kanalen houden de kopieën die ze al hebben."
             },
             "update_in_place_where_untouched": {
-              "label": "Kopieen bijwerken die niemand aanpaste",
-              "hint": "Kopieen die een kanaal nooit aanpaste gaan naar deze versie. Aangepaste kopieen worden overgeslagen."
+              "label": "Kopieën bijwerken die niemand aanpaste",
+              "hint": "Kopieën die een kanaal nooit aanpaste gaan naar deze versie. Aangepaste kopieën worden overgeslagen."
             },
             "force": {
               "label": "Forceren",
@@ -1091,6 +1091,7 @@
             }
           },
           "forceWarning": "Forceren overschrijft aanpassingen die kanalen in hun eigen kopie maakten. Die aanpassingen gaan verloren.",
+          "note": "Waarom forceer je deze publicatie? (verplicht)",
           "preview": "Voorbeeld",
           "confirm": "Publiceren",
           "confirmForce": "Geforceerd publiceren",
@@ -1118,7 +1119,7 @@
         },
         "detail": {
           "empty": "Kies een definitie.",
-          "installs": "{installed} geinstalleerde kopieen, {behind} achter op de huidige versie, {edited} aangepast door het kanaal."
+          "installs": "{installed} geïnstalleerde kopieën, {behind} achter op de huidige versie, {edited} aangepast door het kanaal."
         },
         "fields": {
           "kind": "Soort",
@@ -1137,7 +1138,7 @@
           "open": "Intrekken",
           "title": "Deze definitie intrekken",
           "action": "Definitie intrekken",
-          "consequence": "Als je {name} intrekt, wordt het niet meer aangeboden. {installed} geinstalleerde kopieen blijven draaien ({behind} achter, {edited} aangepast). In geen enkel kanaal verandert iets."
+          "consequence": "Als je {name} intrekt, wordt het niet meer aangeboden. {installed} geïnstalleerde kopieën blijven draaien ({behind} achter, {edited} aangepast). In geen enkel kanaal verandert iets."
         },
         "kindKey": "{kind} / {key}",
         "audio": {
@@ -1153,7 +1154,7 @@
           "delete": {
             "open": "{name} verwijderen",
             "title": "{name} verwijderen",
-            "description": "Het bestand verdwijnt uit de platformbibliotheek. Kanalen die al een sjabloon hebben geinstalleerd houden hun eigen kopie.",
+            "description": "Het bestand verdwijnt uit de platformbibliotheek. Kanalen die al een sjabloon hebben geïnstalleerd houden hun eigen kopie.",
             "action": "Bestand verwijderen"
           }
         }
@@ -1244,7 +1245,7 @@
           "action": "Opnieuw",
           "title": "Wissen opnieuw proberen voor persoon {hash}",
           "confirm": "Wissen opnieuw proberen",
-          "consequence": "Dit wist {rows} rijen in {categories} categorieen. Dit kan niet ongedaan.",
+          "consequence": "Dit wist {rows} rijen in {categories} categorieën. Dit kan niet ongedaan.",
           "nothing": "Er is niets meer te wissen voor deze persoon.",
           "loading": "Tellen wat dit wist...",
           "error": "De telling kon niet laden, dus opnieuw proberen is geblokkeerd."

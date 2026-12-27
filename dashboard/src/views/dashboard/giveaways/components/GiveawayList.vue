@@ -46,7 +46,7 @@ function numberOf(row: Giveaway, key: GiveawaySort): number {
 }
 
 function entryMode(row: Giveaway): string {
-  return row.keyword
+  return row.entryMode === 'keyword'
     ? t('dashboard.giveaways.keyword', { keyword: row.keyword })
     : t('dashboard.giveaways.viewerEntryMode');
 }

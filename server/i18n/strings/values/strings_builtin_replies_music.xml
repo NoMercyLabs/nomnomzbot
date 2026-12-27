@@ -209,6 +209,7 @@
     <string name="builtin_reply_var_song_provider">The music service</string>
     <string name="builtin_reply_var_song_attribution">Who requested it, or where it comes from</string>
     <string name="builtin_reply_var_song_link">A link to the song</string>
+    <string name="builtin_reply_var_ban_count">How many songs this person has banned</string>
     <string name="builtin_reply_var_count">How many songs were removed</string>
     <string name="builtin_reply_var_target">The viewer whose songs were cleared</string>
     <string name="builtin_reply_clearsongs_usage_label">Clear songs usage</string>

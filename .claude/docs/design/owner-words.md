@@ -454,4 +454,7 @@ i want to be able to navigate to any channel and the ui reacting to my role and 
 2026-12-24 | can you add a download all button on the recaps? | Analytics, Recaps: "Download all" draws every kept recap one after the other with a progress bar and saves recaps.zip
 2026-12-26 | so we don't need a separate account for nomz_bot? | WP-DOC-193: the bot talks on Kick under its own name and in the right channel
 2026-12-26 | for fuck sake, you do NOT NEED MY ANSWER FOR THAT!!! | restarting the dashboard server on port 5089 (dev.nomnomz.bot) is Arc's own call
+2026-12-27 | Can we speed this up, at this speed I can retire before it's done | the push hook now runs lint, types and guard specs before a lane reaches GitHub; one GitHub run per release
+2026-12-27 | I know I am right. I know it's the way of your working, and we have been here over and over and over, and you never improve. I am sick and tired of it. | a fix of my way of working goes into a tool that cannot be skipped, not into one more rule
+2026-12-27 | You don't need to tell me. I know I am. | never open a reply with "you are right"
 2026-12-26 | can we do more slices at once please? this is taking way to long | lifts "2 builders at a time": as many builders as the PC takes, each with 3 small items, every heavy step through the memory queue, one GitHub run for all lanes together

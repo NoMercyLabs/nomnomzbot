@@ -76,6 +76,19 @@ describe('the empty state', () => {
     expect(action.find('button[data-make]').text()).toBe('Make the first');
   });
 
+  it('balances its lines, bare or not, so no sentence ends on a lone word', () => {
+    const plain = mount(EmptyState, { props: { description: 'Plain.' } });
+    const bare = mount(EmptyState, {
+      props: {
+        description: 'Bare.',
+        bare: true,
+      },
+    });
+
+    expect(plain.classes()).toContain('text-balance');
+    expect(bare.classes()).toContain('text-balance');
+  });
+
   it('shows no icon when icon is false and none when bare', () => {
     const plain = mount(EmptyState, {
       props: {

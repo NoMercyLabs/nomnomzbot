@@ -1079,7 +1079,7 @@
           "modes": {
             "publish_as_new": {
               "label": "Publish as new",
-              "hint": "Channels get this version as a new copy. Their own copies stay as they are."
+              "hint": "Only the current version changes. Channels keep the copies they have."
             },
             "update_in_place_where_untouched": {
               "label": "Update copies nobody edited",
@@ -1091,6 +1091,7 @@
             }
           },
           "forceWarning": "Force overwrites edits channels made to their own copy. Those edits are lost.",
+          "note": "Why do you force this publish? (required)",
           "preview": "Preview",
           "confirm": "Publish",
           "confirmForce": "Force publish",

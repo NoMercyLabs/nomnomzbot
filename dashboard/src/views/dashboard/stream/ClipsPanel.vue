@@ -10,7 +10,7 @@
 -->
 
 <script setup lang="ts">
-// The channel's Twitch clips, newest first. Each clip can go to the streamer's YouTube channel.
+// The channel's Twitch clips, most viewed first (Twitch's order).Each clip can go to the streamer's YouTube channel.
 // Google allows the app 100 uploads a day in total, so the panel says how many are left.
 import type { InfiniteData } from '@tanstack/vue-query';
 import Upload from '~icons/nnz/upload';

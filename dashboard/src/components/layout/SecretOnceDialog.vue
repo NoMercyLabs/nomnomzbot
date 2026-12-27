@@ -39,7 +39,7 @@ defineProps<{
 
 const emit = defineEmits<{ done: [] }>();
 
-const { copy, copied, failed, message } = useCopy();
+const { copy, copied, failed, message } = useCopy({ shown: true });
 </script>
 
 <template>

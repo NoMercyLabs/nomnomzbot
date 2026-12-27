@@ -30,7 +30,13 @@ import type { Spot } from './stepEdits';
 import { stepProblems } from './stepFields';
 import { actionIcon, blockIcon } from './stepIcons';
 import { runOf, type RunMarks, type StepRunState } from './stepRun';
-import { FOLD_ALL, type MoveDirection, type StepLane, type StepNode } from './stepTree';
+import {
+  FOLD_ALL,
+  headKey,
+  type MoveDirection,
+  type StepLane,
+  type StepNode,
+} from './stepTree';
 import { vLaneDrag, type LaneDrag } from './useStepDrag';
 import {
   conditionSentence,
@@ -134,7 +140,13 @@ const shownLanes = computed(() =>
       lane,
       title: laneName(lane, index),
       meaning: laneMeaning(lane, onlyIf.value, { t, te }),
+      open: props.selectedKey === headKey(props.node.key, index),
     }) as const satisfies ShownLane));
+
+function openHead(_lane: StepLane, index: number): void {
+  emit('select', headKey(props.node.key, index));
+}
+
 const ends = computed(() => runEnd(step.value, { t, te }));
 
 // Each card folds its own lanes; the page's fold-all sets every card at once.
@@ -327,6 +339,7 @@ function addTo(lane: StepLane, index: number): void {
       @add="addTo"
       @add-path="addPath"
       @remove-path="removePath"
+      @open-head="openHead"
     >
       <!-- Always rendered, so a step can be dropped into a lane that has none yet. An "only if" lane holds no
            steps of its own until a step is added through its button. -->

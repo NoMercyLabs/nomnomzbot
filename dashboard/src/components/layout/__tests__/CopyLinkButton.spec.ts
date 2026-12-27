@@ -95,7 +95,7 @@ describe('CopyLinkButton', () => {
     const status = mounted.get('[data-copy-status]');
 
     expect(status.attributes('role')).toBe('status');
-    expect(status.text()).toBe(i18n.global.t('common.copyBlocked'));
+    expect(status.text()).toBe(i18n.global.t('common.copyBlockedHidden'));
     expect(mounted.text()).not.toContain('SECRET_TOKEN');
     expect(mounted.get('[data-copy-link]').text()).toBe('Copy link');
   });

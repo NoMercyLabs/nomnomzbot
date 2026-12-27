@@ -20,7 +20,7 @@
           "revoked": "Revoked"
         },
         "scopes": {
-          "invoke": "Start pipelines",
+          "invoke": "Start pipelines, chat commands and actions",
           "read": "Read data",
           "events": "Listen to events",
           "chat": "Speak as the bot"
@@ -39,11 +39,11 @@
           "name": "Name",
           "namePlaceholder": "Stream Deck on my desk",
           "scopes": "Allowed actions",
-          "scopesHelp": "Give a key only what the tool needs. Speak as the bot lets the tool post chat messages.",
+          "scopesHelp": "Give a key only what the tool needs. The start right runs pipelines, chat commands and actions with your rights as the streamer. Speak as the bot lets the tool post chat messages.",
           "pipelines": "Pipelines it may start",
-          "pipelinesHelp": "Pick none to allow every pipeline.",
+          "pipelinesHelp": "Pick none to allow every pipeline, chat command and action. Pick some and the key starts only those pipelines.",
           "expires": "Ends on",
-          "expiresHelp": "Leave empty for a key that does not end."
+          "expiresHelp": "Leave empty and the key ends after one year. A key lasts two years at most."
         },
         "secret": {
           "title": "Key for {name}",

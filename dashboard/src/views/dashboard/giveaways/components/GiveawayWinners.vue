@@ -64,7 +64,9 @@ function statusOf(winner: GiveawayWinner): string {
           <StatusBadge tone="off" :label="statusOf(winner)" />
         </template>
         <template v-if="can('giveaways:write')" #trailing>
+          <!-- A replaced winner cannot be drawn again: the server refuses it. -->
           <Button
+            v-if="winner.status !== 'redrawn'"
             type="button"
             variant="ghost"
             size="icon"

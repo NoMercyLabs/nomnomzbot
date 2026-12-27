@@ -31,7 +31,7 @@ import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 
-import type { MatchMode, PrefixMode } from './commandDraft';
+import { cleanedName, type MatchMode, type PrefixMode } from './commandDraft';
 import RandomReplyList from './RandomReplyList.vue';
 import TriggerFields from './TriggerFields.vue';
 import CodeScriptPicker from './CodeScriptPicker.vue';
@@ -114,10 +114,6 @@ const triggerOk = computed<boolean>(
     (matchMode.value !== 'Regex' || matchPattern.value !== ''),
 );
 
-function cleaned(raw: string): string {
-  return raw.trim().replace(/^!+/, '').toLowerCase();
-}
-
 // Only the trigger options that differ from the bot's defaults travel with the new command.
 function triggerOf() {
   return {
@@ -180,7 +176,7 @@ function missingReaction(): string | undefined {
 }
 
 async function submit(): Promise<void> {
-  const clean = cleaned(name.value);
+  const clean = cleanedName(name.value);
 
   if (clean === '') {
     error.value = t('dashboard.commands.dialog.nameRequired');
@@ -242,7 +238,8 @@ async function submit(): Promise<void> {
       v-model:target="reaction"
       v-model:simple-kind="replyType"
       :simple-options="replyTypes"
-      :new-pipeline-name="`!${cleaned(name)}`"
+      :new-pipeline-name="`!${cleanedName(name)}`"
+      pipeline-only
     >
       <CodeScriptPicker v-if="kind === 'code'" v-model="codeScriptId" />
       <RandomReplyList v-else-if="kind === 'random'" v-model="replies" />

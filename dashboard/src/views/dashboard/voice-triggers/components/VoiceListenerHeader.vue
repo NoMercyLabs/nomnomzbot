@@ -12,6 +12,7 @@
 // The voice listener in the page header: when it last reported a match, and a button that opens it
 // in its own small Chrome window. The link carries the listener token, so it is opened, never shown.
 import ArrowUpRight from '~icons/nnz/arrow-up-right';
+import { useIntervalFn, useNow } from '@vueuse/core';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -24,6 +25,9 @@ const props = defineProps<{ triggers: VoiceTrigger[]; link: string | undefined }
 
 const { t, locale } = useI18n();
 
+// The clock ticks, so "just now" ages on a page that stays open.
+const now = useNow({ scheduler: (tick: () => void) => useIntervalFn(tick, 1000) });
+
 const latest = computed<string | undefined>(() =>
   props.triggers
     .map((item): string | null | undefined => item.lastFiredAt)
@@ -35,12 +39,12 @@ const label = computed<string>(() => {
   if (latest.value === undefined)
     return t('dashboard.voiceTriggers.listener.none');
 
-  const now = new Date();
-
-  if (now.getTime() - new Date(latest.value).getTime() < 60_000)
+  if (now.value.getTime() - new Date(latest.value).getTime() < 60_000)
     return t('dashboard.voiceTriggers.listener.justNow');
 
-  return t('dashboard.voiceTriggers.listener.last', { ago: agoText(latest.value, now, locale.value) });
+  return t('dashboard.voiceTriggers.listener.last', {
+    ago: agoText(latest.value, now.value, locale.value),
+  });
 });
 
 function popOut(): void {

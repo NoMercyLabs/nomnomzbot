@@ -31,9 +31,9 @@ const settings = NomNomz.defineSettings({
     step: 1,
   }),
   defaultFit: field.select('contain', {
-    contain: 'Contain (whole picture, no cropping)',
-    cover: 'Cover (fill the box, crop the edges)',
-    fill: 'Stretch (fill the box, change the shape)',
+    contain: 'Whole picture',
+    cover: 'Fill and crop',
+    fill: 'Stretch',
   }, {
     label: 'Fit',
     help: 'How the picture fills its box when the step does not choose.',

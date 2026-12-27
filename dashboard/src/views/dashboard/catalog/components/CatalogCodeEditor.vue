@@ -63,7 +63,11 @@ async function saveEditor(files: EditorFiles): Promise<CompileFeedback> {
   if (!session)
     return { ok: false, message: '' };
 
-  return saveScriptProject(session.id, { ...session.project, files });
+  const saved = await saveScriptProject(session.id, { ...session.project, files });
+
+  return saved.ok
+    ? { ...saved, message: t('codeEditor.labels.compiled') }
+    : saved;
 }
 </script>
 

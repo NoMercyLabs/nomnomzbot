@@ -322,6 +322,46 @@ describe('GiveawaysView', () => {
     expect(rows()[0]).toContain(en.dashboard.giveaways.status.open);
   });
 
+  it('opens a closed giveaway for entries again, beside the draw', async () => {
+    giveaways = [giveaway('g3', 'Cap', 'closed', 4)];
+    await open('?giveaway=g3');
+
+    expect(actionNames()).toEqual(['open', 'draw']);
+
+    action('open')?.click();
+    await settle();
+
+    expect(posts).toEqual(['/api/v{version}/giveaways/{id}/open']);
+  });
+
+  it('says how an active-viewers giveaway is entered, not the keyword it never reads', async () => {
+    giveaways = [{ ...giveaway('g4', 'Lurkers', 'open', 2), entryMode: 'active_viewers' }];
+    await open();
+
+    expect(rows()[0]).toContain(en.dashboard.giveaways.viewerEntryMode);
+    expect(rows()[0]).not.toContain('!enter');
+  });
+
+  it('asks no amount per winner while the pot pays, and creates it without one', async () => {
+    giveaways = [{ ...giveaway('g5', 'Pot night', 'draft', 0), prizeMode: 'currency' }];
+    await open('?giveaway=g5');
+
+    expect(document.querySelector('[data-giveaway-prize-amount]')).not.toBeNull();
+
+    document
+      .querySelector<HTMLElement>('[data-giveaway-prize-from-pot] [role="switch"]')
+      ?.click();
+
+    await settle();
+
+    expect(document.querySelector('[data-giveaway-prize-amount]')).toBeNull();
+
+    click('[data-editor-save]');
+    await settle();
+
+    expect(bodies[0]).toMatchObject({ prizeFromPot: true, prizeCurrencyAmount: null });
+  });
+
   it('redraws a winner through the redraw endpoint', async () => {
     giveaways = [giveaway('g1', 'Summer key', 'drawn', 12)];
 
@@ -340,6 +380,30 @@ describe('GiveawaysView', () => {
     await settle();
 
     expect(posts).toEqual(['/api/v{version}/giveaways/{id}/winners/{winnerId}/redraw']);
+  });
+
+  it('offers no redraw for a winner who was already replaced', async () => {
+    giveaways = [giveaway('g1', 'Summer key', 'drawn', 12)];
+
+    winners = [
+      {
+        id: 'w1',
+        viewerDisplayName: 'Kitte',
+        status: 'redrawn',
+        isRedraw: false,
+      },
+      {
+        id: 'w2',
+        viewerDisplayName: 'Luna',
+        status: 'pending',
+        isRedraw: true,
+      },
+    ];
+
+    await open('?giveaway=g1');
+
+    expect(document.querySelectorAll('[data-winner-row]')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-winner-redraw]')).toHaveLength(1);
   });
 
   it('lists the entries of the open giveaway', async () => {

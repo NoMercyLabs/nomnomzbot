@@ -1019,10 +1019,14 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("engagement:write", "Change how the bot greets viewers and rewards loyalty.", Mod);
 
         // Media share (media-share.md §5) — the viewer clip/video queue. Reading + moderating the queue
-        // (approve/reject/skip/reorder) is Moderator work; changing the config (enable/cost/caps) also
+        // (approve/reject/skip/reorder/player) is Moderator work; changing the config (enable/cost/caps) also
         // defaults to Moderator now (S-MOD-PERMS) — reversible bot-internal tooling.
         M("media:read", "See the videos viewers sent in, the player and its settings.", Mod);
-        M("media:moderate", "Approve, reject, skip and reorder videos viewers sent in.", Mod);
+        M(
+            "media:moderate",
+            "Approve, reject, skip, reorder and play videos viewers sent in, and control the player.",
+            Mod
+        );
         M("media:write", "Change the price, limits and rules for sending in videos.", Mod);
 
         // Supporter events (supporter-events.md §5) — monetization ingest (tips/memberships/merch/charity).

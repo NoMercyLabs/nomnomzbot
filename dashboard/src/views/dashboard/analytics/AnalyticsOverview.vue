@@ -35,7 +35,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { formatLength } from '@/lib/time';
 
-import { averageSeconds, liveSeconds, perPeriod, topCategory } from './analyticsFacts';
+import { averageSeconds, liveSeconds, perPeriod, streamLines, topCategory } from './analyticsFacts';
 
 type Highlight = {
   key: string;
@@ -74,10 +74,11 @@ function count(value: number | string | null | undefined): number | string {
 }
 
 const perHour = computed<string | undefined>(() => {
-  if (!known.value || live.value === 0)
+  if (live.value === 0)
     return undefined;
 
-  const lines = Math.round(Number(known.value.totalMessages) / (live.value / 3600));
+  // The range's chat total counts offline chat too, so the rate uses the streams' own lines.
+  const lines = Math.round(streamLines(rows.value) / (live.value / 3600));
 
   return t('dashboard.analytics.kpi.perHour', { count: n(lines) });
 });
@@ -116,7 +117,9 @@ const growthTake = computed<string>(() => {
 });
 
 const chattersTake = computed<string>(() => {
-  const busiest = Math.max(0, ...chatters.value.map((row: ChartRow) => Number(row.value)));
+  // The days, not the chart's rows: the year chart shows months.
+  const counts = (days.data.value ?? []).map((day) => Number(day.uniqueChatters));
+  const busiest = Math.max(0, ...counts);
 
   return t('dashboard.analytics.chatters.takeaway', { count: n(busiest) });
 });

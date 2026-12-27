@@ -14,13 +14,12 @@ The videos play in the **Media share** browser source in OBS, and that source is
 | Permission | What it covers | Default role |
 | --- | --- | --- |
 | **See shared media** | Opens the page. | Moderator |
-| **Approve or skip shared media** | **Approve**, **Reject**, **Skip**, **Remove**, **Move up** and **Move down**. | Moderator |
+| **Approve, skip and play shared media** | Every button in the queue, and the controls in **On stream**. | Moderator |
 | **Change the media share settings** | Changing anything in the settings panel. Without it, the settings are read only. | Moderator |
-| **Create and change pipelines** | The controls in **On stream**, and the **Play now** and **Replay** buttons. | Editor |
+| **Create and change pipelines** | The button that copies the id of an item, for a [pipeline step](#control-the-player-from-a-pipeline). | Editor |
 
-So a moderator can approve, reject and reorder items, but cannot pause, stop or skip the one that is playing.
-To let moderators run the player, lower **Create and change pipelines** to Moderator on [Permissions](/reference/settings/permissions#set-the-lowest-role-for-an-action).
-That also lets them change your pipelines, which run as you.
+So a moderator can run the queue and the player without you.
+To keep this for higher roles, raise **Approve, skip and play shared media** on [Permissions](/reference/settings/permissions#set-the-lowest-role-for-an-action).
 
 ## Turn media share on
 
@@ -270,7 +269,7 @@ Pick what it does in **Command**, and fill in **Value** only when the table asks
 | **Replay** | Leave empty to start the current item again from the beginning, or give the id of a played or skipped item. |
 | **Play now** | The id of the item to play. It is required. |
 
-The **Media share** page does not show item ids, so use the buttons in the queue when you want to pick an item yourself.
+To get the id of an item, use the copy button at the end of its row in the queue.
 
 ### Change how the overlay looks
 

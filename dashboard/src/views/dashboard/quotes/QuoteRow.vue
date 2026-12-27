@@ -37,7 +37,9 @@ const attribution = computed<string>(() => {
 </script>
 
 <template>
-  <SummaryRow pick
+  <!-- A quote is a whole sentence: its lines fill the column, and still never end on one lone word. -->
+  <SummaryRow class="**:text-pretty"
+              pick
               clamp
               :selected="selected"
               :title="quote.text"

@@ -10,9 +10,12 @@
 // -----------------------------------------------------------------------------
 
 import {
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
+  type InfiniteData,
+  type UseInfiniteQueryReturnType,
   type UseMutationReturnType,
   type UseQueryReturnType,
 } from '@tanstack/vue-query';
@@ -45,15 +48,30 @@ export const mediaShareConfigKey = (channelId: string | null): KeyParts => [
   'media-share-config',
 ];
 
-async function readQueue(): Promise<MediaShareRequest[]> {
+type QueuePage = {
+  rows: MediaShareRequest[];
+  total: number;
+  hasMore: boolean;
+};
+
+// The rows of every page read so far, and how many the channel has in all.
+export type MediaShareQueue = { rows: MediaShareRequest[]; total: number };
+
+async function readQueue(page: number): Promise<QueuePage> {
   const { data, error, response } = await client.GET('/api/v{version}/media-share/queue', {
-    params: { path: { version }, query: { PageSize: pageSize } },
+    params: { path: { version }, query: { Page: page, PageSize: pageSize } },
   });
 
   if (error !== undefined)
     throw failed('media share', response.status, error);
 
-  return [...(data?.data ?? [])];
+  const rows = [...(data?.data ?? [])];
+
+  return {
+    rows,
+    total: Number(data?.total ?? rows.length),
+    hasMore: data?.hasMore === true,
+  };
 }
 
 async function readConfig(): Promise<MediaShareConfig | null> {
@@ -67,10 +85,24 @@ async function readConfig(): Promise<MediaShareConfig | null> {
   return data?.data ?? null;
 }
 
+// The bot sends every unfinished item first and then the history, newest first; older history comes on request.
 export function useMediaShareQueue(
   channelId: MaybeRefOrGetter<string | null>,
-): UseQueryReturnType<MediaShareRequest[], Error> {
-  return channelQuery(channelId, mediaShareQueueKey, readQueue);
+): UseInfiniteQueryReturnType<MediaShareQueue, Error> {
+  return useInfiniteQuery({
+    queryKey: computed(() => mediaShareQueueKey(toValue(channelId))),
+    queryFn: ({ pageParam }: { pageParam: number }): Promise<QueuePage> => readQueue(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last: QueuePage, all: QueuePage[]): number | undefined =>
+      last.hasMore
+        ? all.length + 1
+        : undefined,
+    select: ({ pages }: InfiniteData<QueuePage, number>) => ({
+      rows: pages.flatMap((page) => page.rows),
+      total: pages.at(-1)?.total ?? 0,
+    }) as const satisfies MediaShareQueue,
+    enabled: computed(() => toValue(channelId) !== null),
+  });
 }
 
 export function useMediaShareConfig(
@@ -139,14 +171,18 @@ export type MediaPlaybackCommand =
   | 'play' |
   'pause' |
   'stop' |
-  'skip' |
   'seek' |
   'volume' |
   'replay' |
   'play_now';
 
-// A number for seek and volume; the queue item id for replay and play_now.
-export type MediaPlaybackRequest = { command: MediaPlaybackCommand; value?: number | string };
+// Seek takes a position, volume a level from 0 to 100, replay and play_now the queue item id.
+export type MediaPlaybackRequest = {
+  command: MediaPlaybackCommand;
+  positionSeconds?: number;
+  volume?: number;
+  requestId?: string;
+};
 
 export const mediaSharePlayerKey = (channelId: string | null): KeyParts => [
   'channels',
@@ -183,39 +219,26 @@ async function readPlayer(): Promise<MediaSharePlayerState | null> {
   return (data?.data ?? null) as MediaSharePlayerState | null;
 }
 
-// One player command through the bot's media_playback action; the bot then drives the overlay.
+// One player command under media:moderate; the bot then drives the overlay.
 export function useMediaSharePlayback(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<void, Error, MediaPlaybackRequest, undefined> {
   const queries = useQueryClient();
 
   return useMutation<void, Error, MediaPlaybackRequest, undefined>({
-    mutationFn: async ({ command, value }): Promise<void> => {
-      const { data, error, response } = await client.POST(
-        '/api/v{version}/channels/{channelId}/actions/run',
-        {
-          params: { path: { version, channelId: toValue(channelId) as string } },
-          body: {
-            actionType: 'media_playback',
-            parameters: { command, value: value === undefined
-              ? ''
-              : String(value) },
-          },
-        },
-      );
+    mutationFn: async (request): Promise<void> => {
+      const { error, response } = await client.POST('/api/v{version}/media-share/player/command', {
+        params: { path: { version } },
+        body: request,
+      });
 
       if (error !== undefined)
         throw refusal('media share action', error, response.status);
-
-      if (data?.data?.success === false)
-        throw refusal('media share action', { detail: data.data.error }, 422);
     },
-    onSuccess: async (_data, request): Promise<void> => {
+    onSuccess: async (_data, { volume }): Promise<void> => {
       const key = mediaSharePlayerKey(toValue(channelId));
 
-      if (request.command === 'volume' && typeof request.value === 'number') {
-        const volume = request.value;
-
+      if (volume !== undefined) {
         queries.setQueryData<MediaSharePlayerState | null>(key, (player) =>
           player
             ? { ...player, volume }

@@ -35,6 +35,13 @@ export function liveSeconds(rows: readonly StreamRow[]): number {
   return rows.reduce((total: number, row) => total + seconds(row), 0);
 }
 
+// The chat of the streams that have a length, so it can be set against their live time.
+export function streamLines(rows: readonly StreamRow[]): number {
+  return rows
+    .filter((row) => seconds(row) > 0)
+    .reduce((total: number, row) => total + Number(row.totalMessages), 0);
+}
+
 export function averageSeconds(rows: readonly StreamRow[]): number {
   return rows.length === 0
     ? 0

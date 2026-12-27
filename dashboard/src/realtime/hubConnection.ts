@@ -14,7 +14,7 @@ import { promiseTimeout } from '@vueuse/core';
 import type { Ref } from 'vue';
 
 import { activeBot } from '@/api/activeBot';
-import { getAccessToken } from '@/api/auth';
+import { getAccessToken, isSessionRefused, renewAccessToken } from '@/api/auth';
 
 import type { HubEventContext, HubEventHandler } from './hubEvent';
 import type { HubStatus } from './hubStatus';
@@ -31,9 +31,31 @@ function retryWait(failedTries: number): number {
   return (retryWaits[failedTries] ?? longestWait) * (0.5 + Math.random() / 2);
 }
 
+// What a failed try means: try again at once, try again after a wait, or stop for good.
+type Failure = 'again' | 'later' | 'refused';
+
+// The handshake answers 401 for a token that ran out, and SignalR names that code only in the message.
+// A 403, or a 401 for a token that is brand new, is a refusal that no other token changes.
+async function afterFailure(reason: string, sentToken: string, renewed: boolean): Promise<Failure> {
+  const code = /Status code '(401|403)'/u.exec(reason)?.[1];
+
+  if (code === undefined)
+    return 'later';
+
+  if (code === '403' || renewed)
+    return 'refused';
+
+  if (await renewAccessToken(sentToken))
+    return 'again';
+
+  return isSessionRefused()
+    ? 'refused'
+    : 'later';
+}
+
 export type HubLink = {
   connection: HubConnection;
-  // False when the link was closed first, or when the only try failed.
+  // False when the link was closed first, when the bot refused the person, or when the only try failed.
   open: (tries: 'until connected' | 'once') => Promise<boolean>;
   close: () => Promise<void>;
 };
@@ -71,21 +93,38 @@ export function buildHub(
     return Promise.race([woken, promiseTimeout(time).then(() => false)]);
   }
 
+  async function attempt(renewed: boolean): Promise<'connected' | Failure> {
+    const sentToken = getAccessToken();
+
+    try {
+      await connection.start();
+
+      return 'connected';
+    } catch (error) {
+      return afterFailure(String(error), sentToken, renewed);
+    }
+  }
+
   async function open(tries: 'until connected' | 'once'): Promise<boolean> {
     let failedTries = 0;
+    let renewed = false;
 
     while (!closing.signal.aborted) {
-      try {
-        await connection.start();
+      const result = await attempt(renewed);
 
-        if (closing.signal.aborted)
-          return false;
+      renewed = result === 'again';
 
-        status.value = 'connected';
+      if (closing.signal.aborted)
+        return false;
 
-        return true;
-      } catch {
-        if (closing.signal.aborted || tries === 'once')
+      if (result === 'connected' || result === 'refused') {
+        status.value = result;
+
+        return result === 'connected';
+      }
+
+      if (result === 'later') {
+        if (tries === 'once')
           return false;
 
         status.value = 'reconnecting';

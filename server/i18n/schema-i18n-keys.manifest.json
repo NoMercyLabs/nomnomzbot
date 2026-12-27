@@ -623,6 +623,7 @@
     "builtin.reply.uptime.offline.description",
     "builtin.reply.uptime.offline.label",
     "builtin.reply.var.age",
+    "builtin.reply.var.ban_count",
     "builtin.reply.var.bot_link",
     "builtin.reply.var.command",
     "builtin.reply.var.commands",

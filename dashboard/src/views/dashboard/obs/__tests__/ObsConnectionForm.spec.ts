@@ -12,12 +12,14 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
+import { defineComponent, h, ref } from 'vue';
 
+import { useObsConnection, type ObsConnection } from '@/api/obs';
 import { i18n } from '@/i18n';
 
 import ObsConnectionForm from '../components/ObsConnectionForm.vue';
 import en from '../i18n/en.json';
+import { useObsBridgeAddress } from '../useObsBridgeAddress';
 
 type Put = { path: string; body: unknown };
 
@@ -30,7 +32,10 @@ vi.mock('@/api/access', () => ({
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
-    GET: async () => ({ data: { data: null }, response: { status: 200, ok: true } }),
+    GET: async (path: string) => ({
+      data: { data: answer(path) },
+      response: { status: 200, ok: true },
+    }),
     PUT: async (path: string, init: { body?: unknown }) => {
       puts.push({ path, body: init.body });
 
@@ -44,9 +49,65 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 }));
 
 let mounted: VueWrapper | null = null;
+// The server makes the bridge link when its address is first read, and the saved route turns with it.
+let bridgeMade = false;
+
+function answer(path: string): object | null {
+  if (path.endsWith('/obs/bridge/setup')) {
+    bridgeMade = true;
+
+    return {
+      isRevealed: true,
+      bridgeUrl: 'https://example.test/bridge?token=fake',
+    };
+  }
+
+  if (path.endsWith('/obs/connection')) {
+    const route = bridgeMade
+      ? 'bridge'
+      : 'direct';
+
+    return savedConnection(false, route);
+  }
+
+  return null;
+}
+
+function savedConnection(hasPassword: boolean, mode: string): ObsConnection {
+  return {
+    mode,
+    host: 'localhost',
+    port: 4455,
+    hasPassword,
+    hasBridgeToken: false,
+    legacyBridgeAddressInUse: false,
+    eventSubscriptionsMask: 5,
+    isEnabled: true,
+    lastError: 'Connection refused',
+    lastConnectedAt: '2026-10-18T10:00:00Z',
+    eventKinds: [
+      {
+        name: 'General',
+        bit: 1,
+        onByDefault: true,
+      },
+      {
+        name: 'Scenes',
+        bit: 4,
+        onByDefault: true,
+      },
+      {
+        name: 'Inputs',
+        bit: 8,
+        onByDefault: true,
+      },
+    ],
+  };
+}
 
 beforeEach(() => {
   puts.length = 0;
+  bridgeMade = false;
   i18n.global.mergeLocaleMessage('en', en);
 });
 
@@ -85,36 +146,33 @@ async function show(hasPassword: boolean): Promise<VueWrapper> {
     global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }], i18n] },
     props: {
       open: true,
-      connection: {
-        mode: 'direct',
-        host: 'localhost',
-        port: 4455,
-        hasPassword,
-        hasBridgeToken: false,
-        legacyBridgeAddressInUse: false,
-        eventSubscriptionsMask: 5,
-        isEnabled: true,
-        lastError: 'Connection refused',
-        lastConnectedAt: '2026-10-18T10:00:00Z',
-        eventKinds: [
-          {
-            name: 'General',
-            bit: 1,
-            onByDefault: true,
-          },
-          {
-            name: 'Scenes',
-            bit: 4,
-            onByDefault: true,
-          },
-          {
-            name: 'Inputs',
-            bit: 8,
-            onByDefault: true,
-          },
-        ],
-      },
+      connection: savedConnection(hasPassword, 'direct'),
     },
+  });
+
+  await flushPromises();
+
+  return mounted;
+}
+
+// The page as the streamer has it: the saved link from its query, and a button that reads the address.
+const AddressPage = defineComponent({
+  setup() {
+    const channelId = ref<string>('c1');
+    const connection = useObsConnection(channelId);
+    const address = useObsBridgeAddress(channelId);
+
+    return () => [
+      h('button', { 'data-read-address': '', onClick: () => address.resolve() }),
+      h(ObsConnectionForm, { open: true, connection: connection.data.value }),
+    ];
+  },
+});
+
+async function showWithAddressRead(): Promise<VueWrapper> {
+  mounted = mount(AddressPage, {
+    attachTo: document.body,
+    global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }], i18n] },
   });
 
   await flushPromises();
@@ -183,5 +241,49 @@ describe('ObsConnectionForm', () => {
     const sent = puts[0]?.body as Record<string, unknown> | undefined;
 
     expect(sent?.password).toBe('');
+  });
+
+  it('switches an existing link to the bridge from the route choice', async () => {
+    await show(false);
+
+    const choices = field('[data-obs-route]').querySelectorAll<HTMLButtonElement>('[data-segment]');
+
+    choices[1]?.click();
+    await flushPromises();
+    await click('[data-form-action]');
+
+    const sent = puts[0]?.body as Record<string, unknown> | undefined;
+
+    expect(sent?.mode).toBe('bridge');
+  });
+
+  it('hides host and port on the bridge route and keeps their values', async () => {
+    await show(false);
+
+    const choices = field('[data-obs-route]').querySelectorAll<HTMLButtonElement>('[data-segment]');
+    const saved = (field('[data-obs-host]') as HTMLInputElement).value;
+
+    choices[1]?.click();
+    await flushPromises();
+
+    expect(document.querySelector('[data-obs-host]')).toBeNull();
+    expect(document.querySelector('[data-obs-port]')).toBeNull();
+
+    choices[0]?.click();
+    await flushPromises();
+
+    expect((field('[data-obs-host]') as HTMLInputElement).value).toBe(saved);
+  });
+
+  it('keeps the bridge route on a save made after the address was copied', async () => {
+    const view = await showWithAddressRead();
+
+    await view.find('[data-read-address]').trigger('click');
+    await flushPromises();
+    await click('[data-form-action]');
+
+    const sent = puts[0]?.body as Record<string, unknown> | undefined;
+
+    expect(sent?.mode).toBe('bridge');
   });
 });

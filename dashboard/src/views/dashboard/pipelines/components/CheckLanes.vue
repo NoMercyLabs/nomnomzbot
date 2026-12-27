@@ -12,6 +12,7 @@
 // The lanes under a check or a block: each with its name, what taking it means, its steps (the slot) and a
 // button that adds a step at its end. The card fills in the steps, so a card and its lanes nest without a cycle.
 import Add from '~icons/nnz/add';
+import ChevronRight from '~icons/nnz/chevron-right';
 import Minus from '~icons/nnz/remove';
 import { computed, type VNode } from 'vue';
 
@@ -19,11 +20,14 @@ import { Button } from '@/components/ui/button';
 
 import { canRemovePath } from './onlyIfLanes';
 import type { StepLane } from './stepTree';
+import { isUnnamedCase } from './stepWords';
 
 export type ShownLane = {
   lane: StepLane;
   title: string;
   meaning: string | null;
+  // Whether the settings of this lane's case step are open.
+  open?: boolean;
 };
 
 // canAddPath is true for a switch or random block, whose lanes are paths a person adds and removes.
@@ -37,6 +41,8 @@ const emit = defineEmits<{
   add: [lane: StepLane, index: number];
   addPath: [];
   removePath: [lane: StepLane];
+  // A switch case or random path has settings of its own; its title opens them.
+  openHead: [lane: StepLane, index: number];
 }>();
 
 const editable = computed(() =>
@@ -51,14 +57,28 @@ defineSlots<{
 
 <template>
   <div
-    v-for="({ lane, title, meaning }, index) in lanes"
+    v-for="({ lane, title, meaning, open }, index) in lanes"
     :key="index"
     data-step-lane
     :data-lane-kind="lane.kind"
     class="ml-4 flex flex-col gap-2 border-l-2 pl-4"
   >
-    <span class="flex flex-wrap items-baseline gap-2">
-      <span class="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">
+    <span class="flex flex-wrap gap-2" :class="lane.head ? 'items-center' : 'items-baseline'">
+      <span v-if="lane.head">
+        <Button
+          data-lane-open
+          type="button"
+          variant="outline"
+          size="sm"
+          class="rounded-full text-xs font-semibold aria-pressed:border-ring aria-pressed:bg-muted"
+          :aria-pressed="open === true"
+          @click="emit('openHead', lane, index)"
+        >
+          <span>{{ title }}</span>
+          <ChevronRight class="size-4" aria-hidden="true" />
+        </Button>
+      </span>
+      <span v-else class="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">
         {{ title }}
       </span>
       <span v-if="meaning" data-lane-meaning class="text-xs text-muted-foreground">
@@ -84,11 +104,13 @@ defineSlots<{
       type="button"
       variant="ghost"
       size="sm"
-      class="w-fit"
+      class="h-auto! min-h-(--btn-h-sm) w-fit max-w-full justify-start py-1.5! text-left leading-5! text-balance whitespace-normal"
       @click="emit('add', lane, index)"
     >
       <Add aria-hidden="true" />
-      {{ $t("dashboard.pipelines.workbench.palette.addTo", { lane: title }) }}
+      {{ isUnnamedCase(lane)
+        ? $t("dashboard.pipelines.workbench.lane.addHere")
+        : $t("dashboard.pipelines.workbench.palette.addTo", { lane: title }) }}
     </Button>
   </div>
   <Button

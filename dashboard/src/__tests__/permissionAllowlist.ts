@@ -81,6 +81,8 @@ export const permissionAllowlist = [
       'settings/custom-event-feeds/components/EventFeedEditor.vue': 1,
       'settings/webhooks/components/InboundEditor.vue': 1,
       'settings/billing/components/InvoicesPanel.vue': 3,
+      // Copies the public calendar address of Twitch.
+      'stream/CalendarLink.vue': 1,
       'voice-triggers/VoiceTriggersView.vue': 1,
       'voice-triggers/components/VoiceListenerHeader.vue': 1,
       'visual-editor/components/LayerRow.vue': 3,
@@ -97,13 +99,16 @@ export const permissionAllowlist = [
       'overlays/components/SettingGroup.vue': 3,
       'overlays/components/StringListEditor.vue': 4,
       'pipelines/components/CheckEditor.vue': 3,
-      'pipelines/components/CheckLanes.vue': 3,
+      // One of the four only opens a case or path in the details, so a reader may press it too.
+      'pipelines/components/CheckLanes.vue': 4,
       'pipelines/components/ListField.vue': 4,
       'pipelines/components/MapField.vue': 2,
       'pipelines/components/PlacementField.vue': 1,
       'pipelines/components/StepField.vue': 5,
       'pipelines/components/StepInspector.vue': 6,
-      'stream/CategoryPicker.vue': 3,
+      // Opens the file choice of the browser; the page opens this dialog only with sounds:write.
+      'sounds/SoundClipAddDialog.vue': 1,
+      'stream/CategoryPicker.vue': 4,
       'pipelines/components/TtsSegmentsField.vue': 5,
       'settings/custom-event-feeds/components/FieldMapEditor.vue': 2,
       'settings/webhooks/components/OutboundFields.vue': 2,
