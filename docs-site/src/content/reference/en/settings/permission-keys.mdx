@@ -5,9 +5,9 @@ description: Every permission key you can use with !permit, what each one lets s
 
 {/* Written by scripts/gen-permission-keys.mjs. Run that script instead of editing this page. */}
 
-This is the full list of permission keys: 276 in total.
-You can give 252 of them to one person with `!permit`.
-The other 24 are [at the end](#keys-you-cannot-give-with-permit), because the bot does not let you hand them out.
+This is the full list of permission keys: 258 in total.
+You can give 232 of them to one person with `!permit`.
+The other 26 are [at the end](#keys-you-cannot-give-with-permit), because the bot does not let you hand them out.
 
 To give one, type the person's name, the key and the number of minutes:
 
@@ -69,11 +69,7 @@ You can change the role for most of them on the [Permissions](/reference/setting
 
 | Key | What it lets someone do | Who has it at the start |
 | --- | --- | --- |
-| `channel:brandedcontent:write` | Mark the stream as paid or sponsored content. | Editor |
-| `channel:ccl:write` | Set the content warnings shown on the stream. | Editor |
-| `channel:extensions:write` | Change which Twitch extensions are active on the channel. | Moderator |
 | `channel:game:write` | Change the category or game of the stream. | Moderator |
-| `channel:language:write` | Change which language Twitch lists the stream under. | Moderator |
 | `channel:tags:write` | Change the tags that help viewers find the stream. | Moderator |
 | `channel:title:write` | Change the stream title and the other stream details. | Moderator |
 
@@ -95,7 +91,6 @@ You can change the role for most of them on the [Permissions](/reference/setting
 | `chat:send` | Send chat messages and whispers as themselves or as the bot. | Moderator |
 | `chat:viewer:read` | Read the live chat and viewer profiles when signed in. | Everyone |
 | `chat:viewer:send` | Send chat messages under their own name from the website. | Everyone |
-| `chat:whisper:send` | Send a private message to a viewer. | Editor |
 
 ## Chat polls
 
@@ -115,8 +110,6 @@ You can change the role for most of them on the [Permissions](/reference/setting
 
 | Key | What it lets someone do | Who has it at the start |
 | --- | --- | --- |
-| `commands:builtin:read` | See the commands that come with the bot. | Moderator |
-| `commands:builtin:write` | Change the commands that come with the bot. | Moderator |
 | `commands:read` | See every command, its replies and the ready-made presets. | Moderator |
 | `commands:write` | Add, change and delete commands, and switch built-in commands on or off. | Moderator |
 
@@ -162,7 +155,6 @@ You can change the role for most of them on the [Permissions](/reference/setting
 | `economy:consent:read` | See whether they agreed to play with points. | Everyone |
 | `economy:consent:revoke` | Withdraw their agreement to play points games. | Everyone |
 | `economy:consent:write` | Agree to play points games. | Everyone |
-| `economy:earning` | Earn points by watching and taking part. | Everyone |
 | `economy:earning-rules:delete` | Delete a rule, so that activity no longer gives viewers points. | Moderator |
 | `economy:earning-rules:read` | See how viewers can earn points. | Moderator |
 | `economy:earning-rules:write` | Add and change the ways viewers earn points. | Moderator |
@@ -201,9 +193,7 @@ You can change the role for most of them on the [Permissions](/reference/setting
 | Key | What it lets someone do | Who has it at the start |
 | --- | --- | --- |
 | `eventstore:journal:read` | Read the full record of everything that happened on the channel. | Broadcaster |
-| `eventstore:projection:read` | See the totals and lists built from the channel's record. | Moderator |
-| `eventstore:projection:rebuild` | Build those totals and lists again from the channel's record. | Broadcaster |
-| `eventstore:replay:republish` | Send past events out again to overlays and tools. | Broadcaster |
+| `eventstore:projection:rebuild` | Build the totals and lists again from the channel's record. | Broadcaster |
 | `eventstore:replay:write` | Play past events through the bot again. | Broadcaster |
 
 ## Event responses
@@ -305,11 +295,9 @@ You can change the role for most of them on the [Permissions](/reference/setting
 | `moderation:blocklist:write` | Add and remove blocked words, here or in every channel they moderate. | Lead moderator |
 | `moderation:chat:settings:read` | See chat rules such as slow mode and followers only. | Moderator |
 | `moderation:chat:settings:write` | Change chat rules such as slow mode and followers only. | Moderator |
-| `moderation:chatcolor:write` | Change the color of the bot's name in chat. | Moderator |
 | `moderation:delete_message` | Delete one chat message or clear the whole chat. | Moderator |
 | `moderation:escalation:read` | See what happens when a viewer breaks a rule again. | Moderator |
 | `moderation:escalation:write` | Change the steps for repeat offenses and reset a viewer's count. | Lead moderator |
-| `moderation:evidence:build` | Collect a viewer's messages and history into an evidence file. | Moderator |
 | `moderation:filter:read` | See the chat filters and blocked words, and test a filter. | Moderator |
 | `moderation:filter:write` | Add, change and delete chat filters and rules. | Lead moderator |
 | `moderation:history:read` | See earlier actions such as bans, for the channel or one viewer. | Moderator |
@@ -330,7 +318,6 @@ You can change the role for most of them on the [Permissions](/reference/setting
 | `moderation:shoutout` | Give shoutouts and set up the automatic ones. | Moderator |
 | `moderation:suspicioususer:read` | See whether a viewer is marked as suspicious on Twitch. | Lead moderator |
 | `moderation:suspicioususer:write` | Mark a viewer as suspicious or change their moderation standing. | Lead moderator |
-| `moderation:timeout` | Stop a viewer from chatting for a set time. | Moderator |
 | `moderation:unban` | Lift a ban so the viewer can chat again. | Moderator |
 | `moderation:unbanrequest:read` | See the requests from banned viewers to come back. | Moderator |
 | `moderation:unbanrequest:resolve` | Approve or deny a request to lift a ban. | Lead moderator |
@@ -345,13 +332,10 @@ You can change the role for most of them on the [Permissions](/reference/setting
 | `music:config:read` | See the music settings, song history and blocked songs. | Moderator |
 | `music:config:write` | Change the music and song request settings. | Moderator |
 | `music:library:read` | See the playlists of the connected music account. | Moderator |
-| `music:library:write` | Change the playlists of the connected music account. | Moderator |
 | `music:queue:moderate` | Open or close requests, and skip, move, remove or ban songs. | Moderator |
 | `music:queue:read` | See the song that plays now and the songs waiting. | Everyone |
 | `music:remote:control` | Set volume, seek, shuffle, repeat and pick the playback device. | Moderator |
-| `music:request:spotify` | Request songs that play through Spotify. | Everyone |
 | `music:request:submit` | Add a song to the queue from the song request page. | Everyone |
-| `music:request:youtube` | Request songs that play through YouTube. | Broadcaster |
 | `music:token:read` | See the secret link of the song request page. | Broadcaster |
 
 ## Notifications
@@ -384,12 +368,6 @@ You can change the role for most of them on the [Permissions](/reference/setting
 | `pipelines:validate` | Check a pipeline for mistakes without saving it. | Moderator |
 | `pipelines:write` | Add, change, delete and run pipelines, which act as the streamer. | Editor |
 
-## Pronouns
-
-| Key | What it lets someone do | Who has it at the start |
-| --- | --- | --- |
-| `pronouns:self:write` | Choose how the bot refers to them, such as she, he or they. | Everyone |
-
 ## Quotes
 
 | Key | What it lets someone do | Who has it at the start |
@@ -414,7 +392,6 @@ You can change the role for most of them on the [Permissions](/reference/setting
 | `reward:manage` | Add, change and delete rewards, and control their timers. | Editor |
 | `reward:read` | See the channel point rewards, redemptions and reward timers. | Moderator |
 | `reward:redemption:fulfill` | Mark a redeemed reward as done. | Moderator |
-| `reward:redemption:read` | See which rewards viewers redeemed. | Moderator |
 | `reward:redemption:refund` | Cancel a redeemed reward and give the points back. | Moderator |
 | `reward:sync` | Copy rewards to and from Twitch, or create one there again. | Broadcaster |
 
@@ -458,9 +435,7 @@ You can change the role for most of them on the [Permissions](/reference/setting
 
 | Key | What it lets someone do | Who has it at the start |
 | --- | --- | --- |
-| `stream:preset:write` | Save a title and category set to reuse later. | Moderator |
 | `stream:read` | See the stream details and search categories and channels. | Moderator |
-| `stream:schedule:write` | Change the planned stream times that viewers see on Twitch. | Moderator |
 
 ## Supporters
 
@@ -552,7 +527,7 @@ You can change the role for most of them on the [Permissions](/reference/setting
 
 ## Keys you cannot give with !permit
 
-The bot refuses a permit for these 24 keys.
+The bot refuses a permit for these 26 keys.
 A person needs the role in the last column to use one.
 
 ### Automation
@@ -603,6 +578,8 @@ A person needs the role in the last column to use one.
 | Key | What it lets someone do | Who has it at the start |
 | --- | --- | --- |
 | `music:control:write` | Let outside tools run pipelines that control the streamer's music. | Moderator |
+| `music:request:spotify` | Request songs that play through Spotify. | Everyone |
+| `music:request:youtube` | Request songs that play through YouTube. | Broadcaster |
 | `music:token:rotate` | Replace the secret link of the song request page. | Broadcaster |
 
 ### OBS
