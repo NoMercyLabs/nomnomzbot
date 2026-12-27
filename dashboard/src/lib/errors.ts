@@ -28,6 +28,14 @@ const translatedCodes = new Map<string, string>([
   ['LOCKDOWN_AT_MAXIMUM', 'errors.lockdownAtMaximum'],
 ]);
 
+// What to do about each kind of failure, said after the reason. The other kinds end with their own next step.
+const nextSteps = new Map<string, string>([
+  ['errors.invalid', 'errors.next.invalid'],
+  ['errors.refused', 'errors.next.refused'],
+  ['errors.forbidden', 'errors.next.forbidden'],
+  ['errors.notFound', 'errors.next.notFound'],
+]);
+
 // Errors a screen has put into words. The default failure toast skips them, so one failure says one thing.
 const shownErrors = new WeakSet<object>();
 
@@ -97,11 +105,10 @@ export function describeError(error: unknown, t: Translate): string {
     if (error.detail !== undefined && selfExplainingCodes.has(error.serverCode ?? ''))
       return error.detail;
 
-    const base = t(error.messageKey);
+    const nextStep = nextSteps.get(error.messageKey);
+    const parts = [t(error.messageKey), error.detail, nextStep && t(nextStep)];
 
-    return error.detail === undefined
-      ? base
-      : `${base} ${error.detail}`;
+    return parts.filter(Boolean).join(' ');
   }
 
   return error instanceof Error

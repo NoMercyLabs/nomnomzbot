@@ -11,9 +11,11 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { toastError, toastSuccess, toastWithRetry, toastWithUndo } from '../useActionToast';
+import { errorToast, toastSuccess, toastWithUndo } from '../useActionToast';
 
 interface ToastOptions {
+  description?: string;
+  closeButton?: boolean;
   duration?: number;
   action?: { label: string; onClick: () => void };
 }
@@ -56,15 +58,22 @@ describe('action toast', () => {
     expect(onUndo).toHaveBeenCalledTimes(1);
   });
 
-  it('passes the retry label and the click callback to the error toast', () => {
+  it('says what failed and why, offers a retry, and stays until the person closes it', () => {
     const onRetry = vi.fn<() => void>();
 
-    toastWithRetry('Failed', onRetry);
+    errorToast({
+      what: 'Timer Hydrate was not saved.',
+      error: new Error('The name is taken.'),
+      retry: onRetry,
+    });
 
     const message = error.mock.lastCall?.[0];
     const options = error.mock.lastCall?.[1];
 
-    expect(message).toBe('Failed');
+    expect(message).toBe('Timer Hydrate was not saved.');
+    expect(options?.description).toBe('The name is taken.');
+    expect(options?.duration).toBe(Infinity);
+    expect(options?.closeButton).toBe(true);
     expect(options?.action?.label).toBe('common.flow.retry');
 
     options?.action?.onClick();
@@ -74,9 +83,7 @@ describe('action toast', () => {
 
   it('keeps a plain toast free of a button and a custom duration', () => {
     toastSuccess('Saved');
-    toastError('Broken');
 
     expect(success).toHaveBeenCalledWith('Saved', undefined);
-    expect(error).toHaveBeenCalledWith('Broken', undefined);
   });
 });

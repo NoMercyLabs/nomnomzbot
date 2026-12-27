@@ -40,6 +40,7 @@ const pageInset = '48px'
     }"
     :offset="props.offset ?? pageInset"
     :toast-options="props.toastOptions ?? {
+      closeButtonAriaLabel: $t('common.close'),
       classes: {
         toast: 'pointer-events-auto rounded-2xl shadow-lg',
         description: 'text-muted-foreground!',

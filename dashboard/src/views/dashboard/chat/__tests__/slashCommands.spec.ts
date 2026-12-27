@@ -154,8 +154,16 @@ describe('runSlash: every Twitch command reaches the platform', () => {
     ['/shoutout viewer_one', 'shoutout', { targetTwitchUserId: 'u1' }],
     ['/mod far_away', 'moderator', { person: personOn('twitch', 'tw-77'), moderator: true }],
     ['/unmod viewer_one', 'moderator', { person: personOn('twitch', 'u1'), moderator: false }],
-    ['/vip viewer_one', 'vip', { person: personOn('twitch', 'u1'), vip: true }],
-    ['/unvip far_away', 'vip', { person: personOn('twitch', 'tw-77'), vip: false }],
+    ['/vip viewer_one', 'vip', {
+      person: personOn('twitch', 'u1'),
+      name: 'Viewer_One',
+      vip: true,
+    }],
+    ['/unvip far_away', 'vip', {
+      person: personOn('twitch', 'tw-77'),
+      name: 'Far_Away',
+      vip: false,
+    }],
     ['/commercial', 'commercial', 30],
     ['/commercial 90', 'commercial', 90],
     ['/marker', 'marker', null],

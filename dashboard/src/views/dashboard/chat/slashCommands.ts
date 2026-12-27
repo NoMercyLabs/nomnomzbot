@@ -256,9 +256,12 @@ function onPerson<T>(context: SlashContext, act: (person: PersonRef) => Promise<
     act(person));
 }
 
-function onTwitchPerson<T>(context: SlashContext, act: (person: PersonRef) => Promise<T>) {
-  return actOn(context, findPeople, twitchChannelReaches, ({ person }) =>
-    act(person));
+function onTwitchPerson<T>(
+  context: SlashContext,
+  act: (person: PersonRef, name: string) => Promise<T>,
+) {
+  return actOn(context, findPeople, twitchChannelReaches, ({ person, displayName }) =>
+    act(person, displayName));
 }
 
 const anywhere: Reaches = () => true;
@@ -346,15 +349,15 @@ const commands = [
     name: 'vip',
     takes: [needsListed('user')],
     run: (context) =>
-      onTwitchPerson(context, (person) =>
-        context.actions.vip({ person, vip: true })),
+      onTwitchPerson(context, (person, name) =>
+        context.actions.vip({ person, name, vip: true })),
   },
   {
     name: 'unvip',
     takes: [needsListed('user')],
     run: (context) =>
-      onTwitchPerson(context, (person) =>
-        context.actions.vip({ person, vip: false })),
+      onTwitchPerson(context, (person, name) =>
+        context.actions.vip({ person, name, vip: false })),
   },
   {
     name: 'shoutout',

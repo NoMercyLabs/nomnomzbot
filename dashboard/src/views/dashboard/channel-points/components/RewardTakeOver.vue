@@ -12,19 +12,16 @@
 // A reward another app made: take it over as a bot reward. Twitch keeps names unique, so the streamer first
 // renames or deletes the original there, and then finishes here.
 import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
 
 import { ApiError } from '@/api/errors';
 import { useTakeOverReward, type Reward } from '@/api/rewards';
 import { Button } from '@/components/ui/button';
-import { toastError } from '@/composables/useActionToast';
+import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { errorText } from '@/lib/errors';
 
 const props = defineProps<{ reward: Reward }>();
 
-const { t } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const takeOver = useTakeOverReward(channelId);
@@ -36,7 +33,7 @@ function start(): void {
     onError: (error) => {
       if (error instanceof ApiError && error.serverCode === 'MIGRATION_PENDING_EXTERNAL_REMOVAL') return;
 
-      toastError(errorText(error, t));
+      errorToast({ error });
     },
   });
 }

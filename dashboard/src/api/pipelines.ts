@@ -296,7 +296,10 @@ export function useSavePipeline(
   const missing = useMissingSources();
 
   return useOptimisticSave<Pipeline, PipelineChange>({
-    describe: ({ id, name }) => ({ key: 'savePipeline', params: { name: name ?? id } }),
+    describe: ({ id, name }, cached) => ({
+      key: 'savePipeline',
+      params: { name: name ?? cached?.name ?? id },
+    }),
     queryKey: ({ id }: PipelineChange) => pipelineKey(toValue(channelId), id),
     mutationFn: async (change: PipelineChange): Promise<Pipeline> => {
       const saved = await writePipeline(toValue(channelId) as string, change);

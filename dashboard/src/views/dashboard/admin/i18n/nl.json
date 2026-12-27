@@ -590,7 +590,7 @@
         "save": "Standaarden opslaan",
         "saving": "Opslaan",
         "saved": "Spam-standaarden opgeslagen.",
-        "saveError": "De spam-standaarden konden niet worden opgeslagen: {reason}",
+        "saveError": "De spam-standaarden konden niet worden opgeslagen.",
         "loadError": "De spam-standaarden konden niet laden.",
         "forbidden": "Je mag de spam-standaarden niet zien.",
         "invariantsTitle": "Garanties zonder schakelaar",

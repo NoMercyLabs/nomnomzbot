@@ -358,6 +358,7 @@ describe('notes', () => {
 
     const done: Promise<unknown> = hook.add.mutateAsync({
       person: viewer,
+      name: 'Viewer',
       content: 'new note',
       pinned: true,
     });
@@ -404,6 +405,7 @@ describe('notes', () => {
     await expect(
       hook.add.mutateAsync({
         person: viewer,
+        name: 'Viewer',
         content: 'x',
         pinned: false,
       }),
@@ -411,7 +413,7 @@ describe('notes', () => {
 
     expect(queries.getQueryData(userNotesKey(channel, viewer))).toEqual([note]);
     expect(inbox.items).toHaveLength(1);
-    expect(inbox.items[0]?.what).toEqual({ key: 'addUserNote', params: { userId: 't1' } });
+    expect(inbox.items[0]?.what).toEqual({ key: 'addUserNote', params: { name: 'Viewer' } });
   });
 });
 

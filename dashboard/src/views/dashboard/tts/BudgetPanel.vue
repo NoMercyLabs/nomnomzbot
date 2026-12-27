@@ -23,6 +23,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
@@ -78,7 +79,7 @@ const budgetDraft = useSettingsDraft<BudgetDraft | null>({
   send: async (draft) => {
     await save.mutateAsync({ providerBudgets: draft.budgets, fallbackProviders: draft.fallback });
   },
-  refused: () => toast.error(t('dashboard.tts.budget.saveFailed')),
+  refused: (error) => errorToast({ what: t('dashboard.tts.budget.saveFailed'), error }),
 });
 
 const budgets = computed(() => budgetDraft.draft.value?.budgets ?? []);

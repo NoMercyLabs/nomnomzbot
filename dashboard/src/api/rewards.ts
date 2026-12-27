@@ -21,7 +21,7 @@ import { channelOptions, channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
 import type { components } from './schema';
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
-import { chunk, type KeyParts } from '@/lib/array';
+import { chunk, rowName, type KeyParts } from '@/lib/array';
 
 export type Reward = components['schemas']['RewardDetail'];
 export type Redemption = components['schemas']['RedemptionListItem'];
@@ -173,7 +173,10 @@ export function useUpdateReward(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<Reward[], Error, RewardEdit, number> {
   return useOptimisticSave<Reward[], RewardEdit>({
-    describe: () => ({ key: 'updateReward' }),
+    describe: ({ rewardId }, rewards) => ({
+      key: 'updateReward',
+      params: { name: rowName(rewards, rewardId, (reward) => reward.title) },
+    }),
     queryKey: () => rewardsKey(toValue(channelId)),
     mutationFn: async ({ rewardId, change }: RewardEdit): Promise<Reward[]> => {
       const id = toValue(channelId) as string;

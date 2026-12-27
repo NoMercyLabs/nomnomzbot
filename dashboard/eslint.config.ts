@@ -30,6 +30,7 @@ import { trailingArrowArgument } from './eslint-rules/trailing-arrow-argument';
 import { membersPerLine } from './eslint-rules/members-per-line';
 import { genericOverAnnotation } from './eslint-rules/generic-over-annotation';
 import { namedPollers } from './eslint-rules/named-pollers';
+import { noRawErrorMessage } from './eslint-rules/no-raw-error-message';
 
 // The Tailwind plugin answers through a sync worker that gives up after 30 s. On a busy machine a whole-tree run
 // crashed on that ("Atomics.wait() failed: timed-out") before it judged one rule, 2026-12-04 and -05.
@@ -45,8 +46,33 @@ const pluginApp = {
     'members-per-line': membersPerLine,
     'generic-over-annotation': genericOverAnnotation,
     'named-pollers': namedPollers,
+    'no-raw-error-message': noRawErrorMessage,
   },
 };
+
+// The views that still print a raw error message, with how many times. It only shrinks: move a place to errorText
+// or errorToast and lower its count, or drop the line at zero.
+const rawErrorMessages = {
+  'src/views/dashboard/admin/AdminScheduledJobsView.vue': 1,
+  'src/views/dashboard/admin/AdminWebhookDeliveriesView.vue': 1,
+  'src/views/dashboard/admin/components/FeatureFlagOverrides.vue': 1,
+  'src/views/dashboard/admin/components/PlatformActionDefaults.vue': 1,
+  'src/views/dashboard/admin/components/PlatformBuiltinReplyDefaults.vue': 1,
+  'src/views/dashboard/admin/components/PlatformEventResponseDefaults.vue': 1,
+  'src/views/dashboard/admin/components/PlatformTtsVoiceDefault.vue': 1,
+  'src/views/dashboard/admin/components/ProviderCredentialRow.vue': 2,
+  'src/views/dashboard/admin/components/TenantActions.vue': 1,
+  'src/views/dashboard/admin/components/TenantLimitsPanel.vue': 1,
+  'src/views/dashboard/analytics/RecapPreview.vue': 1,
+  'src/views/dashboard/chat/components/ChatIdentityPanel.vue': 1,
+  'src/views/dashboard/overlays/components/useDraftSchema.ts': 1,
+  'src/views/dashboard/settings/ad-scheduler/AdSchedulerView.vue': 1,
+  'src/views/dashboard/settings/automod/AutomodView.vue': 1,
+  'src/views/dashboard/settings/automod/TwitchAutomodPanel.vue': 1,
+  'src/views/dashboard/settings/spam-defense/SpamDefenseView.vue': 1,
+  'src/views/dashboard/settings/webhooks/components/EgressAllowlistCard.vue': 3,
+  'src/views/dashboard/visual-editor/components/WidgetFrame.vue': 1,
+} as const satisfies Record<string, number>;
 
 // The queries that may ask again on a timer, each with the reason. Anything else waits for a server push.
 const allowedPollers = [
@@ -221,6 +247,14 @@ export default defineConfigWithVueTs(
     ignores: ['src/**/__tests__/**'],
     plugins: { app: pluginApp },
     rules: { 'app/named-pollers': ['error', { allow: allowedPollers }] },
+  },
+
+  {
+    name: 'app/no-raw-error-message',
+    files: ['src/views/**/*.{vue,ts}'],
+    ignores: ['src/**/__tests__/**'],
+    plugins: { app: pluginApp },
+    rules: { 'app/no-raw-error-message': ['error', { baseline: rawErrorMessages }] },
   },
 
   {

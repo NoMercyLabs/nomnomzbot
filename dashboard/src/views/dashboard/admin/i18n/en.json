@@ -590,7 +590,7 @@
         "save": "Save defaults",
         "saving": "Saving",
         "saved": "Spam defaults saved.",
-        "saveError": "The spam defaults could not be saved: {reason}",
+        "saveError": "The spam defaults could not be saved.",
         "loadError": "The spam defaults could not load.",
         "forbidden": "You may not see the spam defaults.",
         "invariantsTitle": "Guarantees with no switch",

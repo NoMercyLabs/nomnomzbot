@@ -11,20 +11,16 @@
 <script setup lang="ts">
 // The moderator's own yes for every channel they moderate. It saves at once.
 import { useQueryClient } from '@tanstack/vue-query';
-import { useI18n } from 'vue-i18n';
-import { toast } from 'vue-sonner';
 
 import { useOwnNameSpamEverywhere, useSetOwnNameSpamEverywhere } from '@/api/ownNameSpamEverywhere';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { FieldLabel } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
-import { errorText } from '@/lib/errors';
 
 // On a settings page the hint reads at the size of the rows beneath it; in the mod tools it stays small.
 defineProps<{ page?: boolean }>();
 
-const { t } = useI18n();
 const queries = useQueryClient();
 const choice = useOwnNameSpamEverywhere();
 const save = useSetOwnNameSpamEverywhere();
@@ -37,10 +33,8 @@ async function set(enabled: boolean): Promise<void> {
     await queries.invalidateQueries({
       predicate: (query) => query.queryKey[0] === 'channels' && query.queryKey[2] === 'action-required',
     });
-  } catch (error) {
-    toast.error(error instanceof Error
-      ? errorText(error, t)
-      : t('common.spamEverywhere.saveFailed'));
+  } catch {
+    // The save shows the failure.
   }
 }
 </script>

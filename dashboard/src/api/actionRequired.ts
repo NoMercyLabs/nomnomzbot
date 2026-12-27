@@ -17,11 +17,13 @@ import {
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
+import { i18n } from '@/i18n';
+import { rowName, type KeyParts } from '@/lib/array';
 
+import { attentionWords } from './actionRequiredText';
 import { failed } from './channelQuery';
 import { client } from './client';
 import type { components } from './schema';
-import type { KeyParts } from '@/lib/array';
 
 export type ActionRequiredItem = components['schemas']['ActionRequiredItem'];
 
@@ -47,13 +49,23 @@ async function readActionRequired(channelId: string): Promise<ActionRequiredItem
   return data?.data ?? [];
 }
 
+// The title the list shows for this notice.
+function noticeTitle(item: ActionRequiredItem): string {
+  const { t, te, locale } = i18n.global;
+
+  return attentionWords(item, { t, te, locale }).title;
+}
+
 // Dismisses one item by its stable id. The list drops it at once and takes the server's list after;
 // the server hides a dismissed item until a new occurrence of it appears.
 export function useDismissActionRequired(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<ActionRequiredItem[], Error, string, number> {
   return useOptimisticSave<ActionRequiredItem[], string>({
-    describe: (itemId) => ({ key: 'dismissActionRequired', params: { itemId } }),
+    describe: (itemId, items) => ({
+      key: 'dismissActionRequired',
+      params: { name: rowName(items, itemId, noticeTitle) },
+    }),
     queryKey: () => actionRequiredKey(toValue(channelId)),
     mutationFn: async (itemId: string): Promise<ActionRequiredItem[]> => {
       const id = toValue(channelId) as string;

@@ -17,7 +17,8 @@
 // failure: the reason to show when the action rejects; without it a plain "did not work" line shows.
 // harm: the confirm button is red only when the action destroys something.
 // The step is wider than one button, so wrap every control it replaces in the slot; right lines it up with the end
-// of a row. A long result or failure is cut to one short line (full text on hover and for screen readers).
+// of a row. A long result is cut to one short line (full text on hover and for screen readers); a failure wraps, so
+// the whole reason is in view.
 import { onKeyStroke } from '@vueuse/core';
 import { nextTick, ref, watch } from 'vue';
 import Check from '~icons/nnz/check';
@@ -138,8 +139,7 @@ watch(step, async (now: InlineFlowStep, before: InlineFlowStep) => {
       <template v-else-if="step === 'failed'">
         <span
           data-flow-message
-          :title="failure ?? $t('common.flow.failed')"
-          class="max-w-56 truncate text-destructive"
+          class="min-w-0 wrap-anywhere text-destructive"
         >{{ failure ?? $t('common.flow.failed') }}</span>
         <Button data-flow-act="back" size="sm" variant="ghost" @click="back">{{
           $t('common.flow.done')

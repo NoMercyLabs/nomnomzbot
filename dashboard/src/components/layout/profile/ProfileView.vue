@@ -351,7 +351,7 @@ function toggleModerator(): void {
 function toggleVip(): void {
   if (isVip.value === null) return;
 
-  vipChange.mutate({ person: props.who, vip: !isVip.value });
+  vipChange.mutate({ person: props.who, name: title.value, vip: !isVip.value });
 }
 
 const undoOffer = useUndoOffer(channelId);
@@ -512,7 +512,7 @@ async function banNow(): Promise<void> {
             force-mount
             :class="[PANEL_CLASS, 'grid content-start gap-8']"
           >
-            <ProfileNotes :who="who" />
+            <ProfileNotes :who="who" :name="title" />
             <ProfileHistory :internal-user-id="person.internalUserId ?? null" />
             <section v-if="actions.length > 0" data-profile-actions class="grid gap-3">
               <h3 class="text-sm font-semibold">{{ $t("profile.moderation.counts") }}</h3>

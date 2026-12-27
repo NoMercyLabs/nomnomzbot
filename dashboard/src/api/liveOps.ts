@@ -17,7 +17,7 @@ import { useOptimisticSave } from '@/composables/useOptimisticSave';
 import { channelOptions, channelQuery, failed } from './channelQuery';
 import { client } from './client';
 import type { components } from './schema';
-import type { KeyParts } from '@/lib/array';
+import { rowName, type KeyParts } from '@/lib/array';
 
 export type Poll = components['schemas']['TwitchPoll'];
 export type Prediction = components['schemas']['TwitchPrediction'];
@@ -129,7 +129,10 @@ export function useToggleTimer(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<Timer[], Error, string, number> {
   return useOptimisticSave<Timer[], string>({
-    describe: (timerId) => ({ key: 'toggleTimer', params: { id: timerId } }),
+    describe: (timerId, timers) => ({
+      key: 'toggleTimer',
+      params: { name: rowName(timers, timerId, (timer) => timer.name) },
+    }),
     queryKey: () => timersKey(toValue(channelId)),
     mutationFn: async (timerId: string): Promise<Timer[]> => {
       const id = toValue(channelId) as string;
@@ -339,7 +342,10 @@ export function useLockPrediction(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<Prediction[], Error, string, number> {
   return useOptimisticSave<Prediction[], string>({
-    describe: (predictionId) => ({ key: 'lockPrediction', params: { id: predictionId } }),
+    describe: (predictionId, predictions) => ({
+      key: 'lockPrediction',
+      params: { name: rowName(predictions, predictionId, (prediction) => prediction.title) },
+    }),
     queryKey: () => predictionsKey(toValue(channelId)),
     mutationFn: (predictionId: string): Promise<Prediction[]> =>
       endPrediction(toValue(channelId) as string, predictionId, { status: 'LOCKED' }),
@@ -356,7 +362,10 @@ export function useResolvePrediction(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<Prediction[], Error, PredictionResolution, number> {
   return useOptimisticSave<Prediction[], PredictionResolution>({
-    describe: ({ predictionId }) => ({ key: 'resolvePrediction', params: { id: predictionId } }),
+    describe: ({ predictionId }, predictions) => ({
+      key: 'resolvePrediction',
+      params: { name: rowName(predictions, predictionId, (prediction) => prediction.title) },
+    }),
     queryKey: () => predictionsKey(toValue(channelId)),
     mutationFn: (resolution: PredictionResolution): Promise<Prediction[]> =>
       endPrediction(toValue(channelId) as string, resolution.predictionId, {
@@ -376,7 +385,10 @@ export function useCancelPrediction(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<Prediction[], Error, string, number> {
   return useOptimisticSave<Prediction[], string>({
-    describe: (predictionId) => ({ key: 'cancelPrediction', params: { id: predictionId } }),
+    describe: (predictionId, predictions) => ({
+      key: 'cancelPrediction',
+      params: { name: rowName(predictions, predictionId, (prediction) => prediction.title) },
+    }),
     queryKey: () => predictionsKey(toValue(channelId)),
     mutationFn: (predictionId: string): Promise<Prediction[]> =>
       endPrediction(toValue(channelId) as string, predictionId, { status: 'CANCELED' }),
@@ -390,7 +402,10 @@ export function useEndPoll(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<Poll[], Error, string, number> {
   return useOptimisticSave<Poll[], string>({
-    describe: (pollId) => ({ key: 'endPoll', params: { id: pollId } }),
+    describe: (pollId, polls) => ({
+      key: 'endPoll',
+      params: { name: rowName(polls, pollId, (poll) => poll.title) },
+    }),
     queryKey: () => pollsKey(toValue(channelId)),
     mutationFn: async (pollId: string): Promise<Poll[]> => {
       const id = toValue(channelId) as string;

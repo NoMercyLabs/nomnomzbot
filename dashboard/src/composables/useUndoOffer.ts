@@ -13,7 +13,7 @@ import { toValue, type MaybeRefOrGetter } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
-import { toastError, toastWithUndo } from '@/composables/useActionToast';
+import { errorToast, toastWithUndo } from '@/composables/useActionToast';
 
 export type UndoOffer = {
   // What the Undo is about (one person's timeout). A newer offer for the same thing replaces the older one.
@@ -49,7 +49,7 @@ export function useUndoOffer(channelId: MaybeRefOrGetter<string | null>) {
       offers.delete(about);
 
       if (toValue(channelId) !== madeIn) {
-        toastError(t('common.flow.undoOtherChannel'));
+        errorToast({ what: t('common.flow.undoOtherChannel') });
 
         return;
       }

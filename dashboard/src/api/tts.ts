@@ -43,7 +43,8 @@ export type TtsVoicePage = {
   total: number | null;
 };
 
-export type TtsVoicePick = { voiceId: string; provider: string };
+// `name` is what the voice is called, for the words of a failed save.
+export type TtsVoicePick = { voiceId: string; name: string; provider: string };
 // No text: the bot speaks the voice's own introduction.
 export type TtsSampleRequest = { voiceId: string; text?: string };
 
@@ -223,7 +224,7 @@ export function useSetTtsVoice(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<TtsConfig | null, Error, TtsVoicePick, number> {
   return useOptimisticSave<TtsConfig | null, TtsVoicePick>({
-    describe: ({ voiceId }) => ({ key: 'setTtsVoice', params: { id: voiceId } }),
+    describe: ({ name }) => ({ key: 'setTtsVoice', params: { name } }),
     queryKey: () => ttsConfigKey(toValue(channelId)),
     mutationFn: async ({ voiceId, provider }: TtsVoicePick): Promise<TtsConfig | null> => {
       const { data, error, response } = await client.PUT(
@@ -310,7 +311,7 @@ export function usePersonVoice(
 }
 
 // voice null puts the person back on the channel voice.
-export type PersonVoiceChange = { person: PersonRef; voice: TtsVoice | null };
+export type PersonVoiceChange = { person: PersonRef; name: string; voice: TtsVoice | null };
 
 async function writePersonVoice(
   channelId: string,
@@ -340,11 +341,11 @@ export function useSetPersonVoice(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<PersonVoice | null, Error, PersonVoiceChange, number> {
   return useOptimisticSave<PersonVoice | null, PersonVoiceChange>({
-    describe: ({ person, voice }) => ({
+    describe: ({ name, voice }) => ({
       key: voice
         ? 'setPersonVoice'
         : 'clearPersonVoice',
-      params: { userId: person.id },
+      params: { name },
     }),
     queryKey: ({ person }: PersonVoiceChange) => personVoiceKey(toValue(channelId), person),
     mutationFn: async (change: PersonVoiceChange): Promise<PersonVoice | null> => {

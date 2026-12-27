@@ -51,6 +51,20 @@ export function oneOf<const Item extends string>(
   return list.find((item) => item === value);
 }
 
+// What a person calls the row with this id. The id stands in only when the list does not hold
+// the row.
+export function rowName<Row extends { id: string }>(
+  rows: readonly Row[] | undefined,
+  id: string,
+  nameOf: (row: Row) => string,
+): string {
+  const row = rows?.find((item) => item.id === id);
+
+  return row === undefined
+    ? id
+    : nameOf(row);
+}
+
 // The entry of a constant table for a key that arrives as a plain string (a status, an event type, a
 // key name), or undefined when the table has no such key. The key is narrowed through the table's own
 // key list, so no `as keyof` cast is needed and a name like "toString" never reaches the prototype.

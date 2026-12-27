@@ -94,7 +94,14 @@ describe('Spam removal in every moderated channel', () => {
     await flushPromises();
 
     expect(queries.getQueryData(key)).toEqual({ enabled: true });
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('A support session'));
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Not saved: Save spam removal in every channel you moderate',
+        expect.objectContaining({ description: expect.stringContaining('A support session') }),
+      ),
+    );
+
+    expect(toast.error).toHaveBeenCalledTimes(1);
 
     wrapper.unmount();
   });

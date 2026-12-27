@@ -309,7 +309,7 @@ describe('useScriptEditor test run', () => {
 
     expect(outcome).toEqual({
       ok: false,
-      message: 'Some of the input is not valid. The script does not compile.',
+      message: 'Some of the input is not valid. The script does not compile. Check it and try again.',
       errors: [{
         code: 'TS2304',
         message: 'Cannot find name nope.',

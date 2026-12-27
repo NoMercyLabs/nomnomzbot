@@ -21,9 +21,11 @@ import { errorText } from '@/lib/errors';
 
 const toasts = vi.hoisted(() => ({ errors: [] as string[] }));
 
-vi.mock('@/composables/useActionToast', () => ({
-  toastError: (message: string): void => {
-    toasts.errors.push(message);
+vi.mock('vue-sonner', () => ({
+  toast: {
+    error: (message: string): void => {
+      toasts.errors.push(message);
+    },
   },
 }));
 

@@ -152,6 +152,7 @@ export function useStanding(
 // level null puts the person back to normal.
 export type StandingChange = {
   person: PersonRef;
+  name: string;
   level: StandingLevel | null;
   reason: string | null;
 };
@@ -186,9 +187,9 @@ export function useSetStanding(
   const queries = useQueryClient();
 
   return useOptimisticSave<ModerationStanding | null, StandingChange>({
-    describe: ({ person, level }) => ({ key: level === null
+    describe: ({ name, level }) => ({ key: level === null
       ? 'clearStanding'
-      : 'setStanding', params: { userId: person.id } }),
+      : 'setStanding', params: { name } }),
     queryKey: ({ person }: StandingChange) => standingKey(toValue(channelId), person),
     mutationFn: async (change: StandingChange): Promise<ModerationStanding | null> => {
       const id = toValue(channelId) as string;
@@ -260,17 +261,21 @@ export function useSuspiciousFlag(
 }
 
 // A status sets the flag; null clears it. Twitch answers with the flag it now holds.
-export type SuspiciousChange = { userId: string; status: SuspiciousStatusKind | null };
+export type SuspiciousChange = {
+  userId: string;
+  name: string;
+  status: SuspiciousStatusKind | null;
+};
 
 export function useSuspiciousChange(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<SuspiciousStatusKind | null, Error, SuspiciousChange, number> {
   return useOptimisticSave<SuspiciousStatusKind | null, SuspiciousChange>({
-    describe: ({ userId, status }) => ({
+    describe: ({ name, status }) => ({
       key: status === null
         ? 'clearSuspiciousFlag'
         : 'setSuspiciousFlag',
-      params: { userId },
+      params: { name },
     }),
     queryKey: ({ userId }: SuspiciousChange) => suspiciousFlagKey(toValue(channelId), userId),
     apply: (

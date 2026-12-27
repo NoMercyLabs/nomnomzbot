@@ -16,7 +16,9 @@ import {
   type UseMutationReturnType,
 } from '@tanstack/vue-query';
 
-import { explainedRefusal } from '@/lib/errors';
+import { errorToastUnlessShown } from '@/composables/useActionToast';
+import { i18n } from '@/i18n';
+import { explainedRefusal, ownPermissionOf } from '@/lib/errors';
 import { type SaveWhat, useSaveErrorsStore } from '@/stores/saveErrors';
 
 export interface OptimisticSaveOptions<TData, TVariables> {
@@ -28,12 +30,25 @@ export interface OptimisticSaveOptions<TData, TVariables> {
   apply: (current: TData | undefined, variables: TVariables) => TData | undefined;
   titleKey?: string;
   messageKey?: string;
-  // What the change was, in words, for the error inbox when it fails.
-  describe?: (variables: TVariables) => SaveWhat;
+  // What the change was, in words, for the error inbox when it fails. `cached` is the entry as it
+  // stood before the change, so the words can name the row.
+  describe?: (variables: TVariables, cached: TData | undefined) => SaveWhat;
 }
 
 export const SAVE_FAILED_TITLE: string = 'frame.inbox.saveFailedTitle';
 export const SAVE_FAILED_MESSAGE: string = 'frame.inbox.saveFailedMessage';
+
+// The headline of the toast, the same words the error inbox uses: the change and the row it was made on.
+function notSavedText(what: SaveWhat | null, titleKey = SAVE_FAILED_TITLE): string {
+  const { t } = i18n.global;
+
+  if (what === null)
+    return t(titleKey);
+
+  const change = t(`frame.inbox.what.${what.key}`, what.params ?? {});
+
+  return t('frame.inbox.notSaved', { what: change });
+}
 
 // One save to one cache entry: the entry and the save's ticket.
 function saveId(queryKey: QueryKey, ticket: number | undefined): string {
@@ -121,7 +136,7 @@ export function useOptimisticSave<TData, TVariables>(
         queries.setQueryData<TData>(queryKey, entry.confirmed);
       }
 
-      const what = options.describe?.(variables) ?? null;
+      const what = options.describe?.(variables, entry.confirmed) ?? null;
       const where = pages.get(saveId(queryKey, ticket));
 
       errors.report(
@@ -131,6 +146,11 @@ export function useOptimisticSave<TData, TVariables>(
         where,
         explainedRefusal(error),
       );
+
+      // The permission dialog speaks for a missing permission of the person; no toast joins it.
+      if (ownPermissionOf(error) !== undefined) return;
+
+      errorToastUnlessShown({ what: notSavedText(what, options.titleKey), error });
     },
     onSettled: (
       _data: TData | undefined,
