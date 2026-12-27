@@ -18,7 +18,6 @@ using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Domain.CustomEvents.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.CustomEvents;
-using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Tests.Egress;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Seeding;
@@ -53,7 +52,8 @@ internal sealed class SocketFeedRig : IAsyncDisposable
         CustomDataIngestService ingest = new(db, bus, Substitute.For<ICacheService>());
 
         ServiceCollection services = new();
-        services.AddSingleton<IRunOnceGuard>(new NoOpRunOnceGuard());
+        // NoOpRunOnceGuard holds one lock for the whole process, so a rig of another class would get no runner.
+        services.AddSingleton<IRunOnceGuard>(new SharedFakeRunOnceGuard());
         services.AddSingleton<IApplicationDbContext>(db);
         services.AddSingleton<ITokenProtector>(new PrefixProtector());
         services.AddSingleton<ICustomDataIngestService>(ingest);
@@ -61,11 +61,10 @@ internal sealed class SocketFeedRig : IAsyncDisposable
         ServiceProvider provider = services.BuildServiceProvider();
 
         ListLogger<CustomDataSocketHostedService> log = new();
-        ScriptedSocketSource sockets = new()
-        {
-            RunnerLog = () => string.Join(" / ", log.Entries.Select(entry => entry.Message)),
-        };
-        ManualClock clock = new();
+        Func<string> runnerLog = () =>
+            string.Join(" / ", log.Entries.Select(entry => entry.Message));
+        ScriptedSocketSource sockets = new() { RunnerLog = runnerLog };
+        ManualClock clock = new() { RunnerLog = runnerLog };
         CustomDataSocketHostedService service = new(
             provider.GetRequiredService<IServiceScopeFactory>(),
             sockets,

@@ -20,6 +20,9 @@ internal sealed class ManualClock : TimeProvider
     private readonly List<Wait> _waits = [];
     private TaskCompletionSource _nextWait = NewSignal();
 
+    /// <summary>What the runner logged, told when a wait runs out.</summary>
+    public Func<string> RunnerLog { get; init; } = () => "";
+
     public override ITimer CreateTimer(
         TimerCallback callback,
         object? state,
@@ -64,7 +67,9 @@ internal sealed class ManualClock : TimeProvider
             }
             catch (TimeoutException)
             {
-                throw new TimeoutException($"Nothing waited for {length}.");
+                throw new TimeoutException(
+                    $"Nothing waited for {length}. Runner log: {RunnerLog()}"
+                );
             }
         }
     }
