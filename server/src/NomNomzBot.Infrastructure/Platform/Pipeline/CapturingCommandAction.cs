@@ -39,6 +39,7 @@ public sealed class CapturingCommandAction(
     public LocalizedText Category => inner.Category;
     public LocalizedText Description => inner.Description;
     public IReadOnlyList<PipelineActionFieldDescriptor> Fields => inner.Fields;
+    public IReadOnlyList<string> OutputVariables => inner.OutputVariables;
 
     // Preview mode handles its own resolution below (send_message/send_reply only, for the captured chat
     // line); every other captured field is intentionally left raw in the recorded preview. If this were
