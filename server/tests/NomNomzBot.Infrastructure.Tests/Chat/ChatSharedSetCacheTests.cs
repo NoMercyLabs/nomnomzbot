@@ -112,7 +112,7 @@ public sealed class ChatSharedSetCacheTests
                 new ExplodeTextAdapter(),
                 new BadgeAdapter(badges),
                 new ThirdPartyEmoteAdapter(sets),
-                new TwitchEmoteUrlAdapter(sets),
+                ChatTestSets.TwitchEmotes(sets),
                 new CheermoteAdapter(new ChatCheermoteResolver(sets)),
                 new ImplodeTextAdapter(),
             ],

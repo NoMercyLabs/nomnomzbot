@@ -22,16 +22,21 @@ namespace NomNomzBot.Infrastructure.Chat.Adapters;
 /// emote urls are a deterministic CDN template keyed on the EventSub-supplied id — there is no lookup and so no possible
 /// miss. It only fills emote fragments the EventSub payload already flagged (<c>EmoteId</c> set) that the third-party
 /// step did not already claim (<c>Emote is null</c>); animated emotes use the animated format when the payload offers it.
-/// The emote's type, tier and owner come from the cached Twitch channel and global sets (cache only, never Helix); an
-/// emote the cache does not know keeps just the owner id, with the owner's name when it is cached.
+/// The emote's type and tier come from the cached Twitch channel and global sets, never from Helix. An emote of another
+/// channel is in neither, and Twitch sends only that channel's id with it, so <see cref="ChatEmoteOwnerDirectory"/>
+/// names it: one Helix call for a channel it has not seen, then from its cache.
 /// </summary>
 public sealed class TwitchEmoteUrlAdapter : IChatDecorationAdapter
 {
-    private readonly ChatSharedSetCache _sets;
+    private static readonly TimeSpan LongestLookup = TimeSpan.FromSeconds(1);
 
-    public TwitchEmoteUrlAdapter(ChatSharedSetCache sets)
+    private readonly ChatSharedSetCache _sets;
+    private readonly ChatEmoteOwnerDirectory _owners;
+
+    public TwitchEmoteUrlAdapter(ChatSharedSetCache sets, ChatEmoteOwnerDirectory owners)
     {
         _sets = sets;
+        _owners = owners;
     }
 
     public int Order => 30;
@@ -46,9 +51,11 @@ public sealed class TwitchEmoteUrlAdapter : IChatDecorationAdapter
             ct
         );
 
-        foreach (ChatMessageFragment fragment in context.Fragments)
-            if (IsUnresolvedTwitchEmote(fragment))
-                fragment.Emote = await BuildTwitchEmoteAsync(fragment, known, ct);
+        List<ChatMessageFragment> emotes = [.. context.Fragments.Where(IsUnresolvedTwitchEmote)];
+        IReadOnlyDictionary<string, ChatEmoteOwner> owners = await OwnersAsync(emotes, known, ct);
+
+        foreach (ChatMessageFragment emote in emotes)
+            emote.Emote = BuildTwitchEmote(emote, known, owners);
     }
 
     private static bool IsUnresolvedTwitchEmote(ChatMessageFragment fragment) =>
@@ -80,10 +87,10 @@ public sealed class TwitchEmoteUrlAdapter : IChatDecorationAdapter
         return known;
     }
 
-    private async Task<ChatEmote> BuildTwitchEmoteAsync(
+    private static ChatEmote BuildTwitchEmote(
         ChatMessageFragment fragment,
         Dictionary<string, ChatEmote> known,
-        CancellationToken ct
+        IReadOnlyDictionary<string, ChatEmoteOwner> owners
     )
     {
         bool animated = fragment.EmoteFormats.Contains("animated");
@@ -93,6 +100,7 @@ public sealed class TwitchEmoteUrlAdapter : IChatDecorationAdapter
             false => fragment.EmoteOwnerId,
         };
         known.TryGetValue(fragment.EmoteId!, out ChatEmote? cached);
+        ChatEmoteOwner? named = ownerId is null ? null : owners.GetValueOrDefault(ownerId);
 
         return new(
             EmoteProvider.Twitch,
@@ -106,20 +114,37 @@ public sealed class TwitchEmoteUrlAdapter : IChatDecorationAdapter
             Formats: fragment.EmoteFormats,
             Type: cached?.Type,
             Tier: cached?.Tier,
-            Owner: cached?.Owner ?? await OwnerFromIdAsync(ownerId, ct),
+            Owner: cached?.Owner
+                ?? named
+                ?? (ownerId is null ? null : new ChatEmoteOwner(ownerId, null, null)),
             StaticUrls: TwitchEmoteMapper.BuildStaticUrls(fragment.EmoteId!)
         );
     }
 
-    private async Task<ChatEmoteOwner?> OwnerFromIdAsync(string? ownerId, CancellationToken ct)
+    // The channels that own the emotes of this line, in one lookup. A line never waits longer than LongestLookup for a
+    // name: without an answer the emote keeps the bare id, and a later line asks again.
+    private async Task<IReadOnlyDictionary<string, ChatEmoteOwner>> OwnersAsync(
+        IEnumerable<ChatMessageFragment> emotes,
+        Dictionary<string, ChatEmote> known,
+        CancellationToken ct
+    )
     {
-        if (ownerId is null)
-            return null;
-
-        ChatEmoteOwner? cached = await _sets.GetAsync<ChatEmoteOwner>(
-            ChatEmoteCacheKeys.TwitchOwner(ownerId),
-            ct
-        );
-        return cached ?? new ChatEmoteOwner(ownerId, null, null);
+        List<string> ids =
+        [
+            .. emotes
+                .Where(e => known.GetValueOrDefault(e.EmoteId!)?.Owner is null)
+                .Select(e => e.EmoteOwnerId)
+                .OfType<string>(),
+        ];
+        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(LongestLookup);
+        try
+        {
+            return await _owners.ResolveAsync(ids, limit.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return new Dictionary<string, ChatEmoteOwner>();
+        }
     }
 }

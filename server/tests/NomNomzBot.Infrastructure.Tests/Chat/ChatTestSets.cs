@@ -10,8 +10,13 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Caching;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Infrastructure.Chat;
+using NomNomzBot.Infrastructure.Chat.Adapters;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat;
 
@@ -20,4 +25,19 @@ internal static class ChatTestSets
 {
     public static ChatSharedSetCache Over(ICacheService cache, TimeProvider? clock = null) =>
         new(cache, new MemoryCache(new MemoryCacheOptions()), clock ?? TimeProvider.System);
+
+    /// <summary>The real adapter for Twitch's own emotes; without a users API, Twitch names no channel.</summary>
+    public static TwitchEmoteUrlAdapter TwitchEmotes(
+        ChatSharedSetCache sets,
+        ITwitchUsersApi? users = null
+    ) => new(sets, new(sets, users ?? NoAnswer(), NullLogger<ChatEmoteOwnerDirectory>.Instance));
+
+    private static ITwitchUsersApi NoAnswer()
+    {
+        ITwitchUsersApi users = Substitute.For<ITwitchUsersApi>();
+        users
+            .GetUsersByIdsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<IReadOnlyList<TwitchUser>>("No answer", "UNAVAILABLE"));
+        return users;
+    }
 }

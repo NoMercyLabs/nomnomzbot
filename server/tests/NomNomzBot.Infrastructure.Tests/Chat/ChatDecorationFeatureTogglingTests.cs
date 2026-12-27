@@ -238,7 +238,7 @@ public sealed class ChatDecorationFeatureTogglingTests
         [
             new ExplodeTextAdapter(),
             new ThirdPartyEmoteAdapter(ChatTestSets.Over(cache)),
-            new TwitchEmoteUrlAdapter(ChatTestSets.Over(cache)),
+            ChatTestSets.TwitchEmotes(ChatTestSets.Over(cache)),
             new ImplodeTextAdapter(),
         ];
 

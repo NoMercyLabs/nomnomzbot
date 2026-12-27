@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Logging;
-using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.ValueObjects;
@@ -27,13 +26,14 @@ public sealed class ChatEmoteOwnerDirectory
 {
     private const int GetUsersBatchSize = 100;
     private static readonly TimeSpan OwnerTtl = TimeSpan.FromHours(24);
+    private static readonly TimeSpan NamelessTtl = TimeSpan.FromHours(1);
 
-    private readonly ICacheService _cache;
+    private readonly ChatSharedSetCache _cache;
     private readonly ITwitchUsersApi _users;
     private readonly ILogger<ChatEmoteOwnerDirectory> _logger;
 
     public ChatEmoteOwnerDirectory(
-        ICacheService cache,
+        ChatSharedSetCache cache,
         ITwitchUsersApi users,
         ILogger<ChatEmoteOwnerDirectory> logger
     )
@@ -52,11 +52,12 @@ public sealed class ChatEmoteOwnerDirectory
         Dictionary<string, ChatEmoteOwner> owners = new(StringComparer.Ordinal);
         List<string> misses = [];
 
-        // Turbo emotes carry the owner "twitch"; one non-numeric id makes Twitch reject the whole batch.
+        // Turbo emotes carry the owner "twitch" and global ones "0"; one id that is no account makes Twitch reject the
+        // whole batch.
         foreach (
             string id in twitchUserIds
                 .Distinct(StringComparer.Ordinal)
-                .Where(id => id.Length > 0 && id.All(char.IsAsciiDigit))
+                .Where(id => id.Length > 0 && id != "0" && id.All(char.IsAsciiDigit))
         )
         {
             ChatEmoteOwner? cached = await _cache.GetAsync<ChatEmoteOwner>(
@@ -104,5 +105,14 @@ public sealed class ChatEmoteOwnerDirectory
             owners[user.Id] = owner;
             await _cache.SetAsync(ChatEmoteCacheKeys.TwitchOwner(user.Id), owner, OwnerTtl, ct);
         }
+
+        // A closed account has no name. It is remembered as that, or every line with its emote would ask again.
+        foreach (string id in ids.Where(id => !owners.ContainsKey(id)))
+            await _cache.SetAsync(
+                ChatEmoteCacheKeys.TwitchOwner(id),
+                new ChatEmoteOwner(id, null, null),
+                NamelessTtl,
+                ct
+            );
     }
 }

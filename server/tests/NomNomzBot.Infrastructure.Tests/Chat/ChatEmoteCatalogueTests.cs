@@ -157,7 +157,7 @@ public sealed class ChatEmoteCatalogueTests
         }
 
         ChatEmoteOwnerDirectory owners = new(
-            cache,
+            ChatTestSets.Over(cache),
             users,
             NullLogger<ChatEmoteOwnerDirectory>.Instance
         );
@@ -1118,7 +1118,7 @@ public sealed class ChatEmoteCatalogueTests
                 }
             );
         ChatEmoteOwnerDirectory directory = new(
-            new FakeCache(),
+            ChatTestSets.Over(new FakeCache()),
             users,
             NullLogger<ChatEmoteOwnerDirectory>.Instance
         );
