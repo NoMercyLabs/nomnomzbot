@@ -139,7 +139,12 @@ afterEach(() => {
 
 describe('a person the bot knows', () => {
   it('goes on to the dashboard at once and never sees the three choices', async () => {
-    answers({ 'GET arrival': data({ ...newcomer, known: true, ownChannelId: 'c-9' }) });
+    answers({ 'GET arrival': data({
+      ...newcomer,
+      known: true,
+      ownChannelId: 'c-9',
+    }) });
+
     const { page, router } = await open();
 
     expect(router.currentRoute.value.path).toBe('/app');
@@ -147,7 +152,12 @@ describe('a person the bot knows', () => {
   });
 
   it('reads why a sign-in failed before going on to the page it was for', async () => {
-    rememberStart({ provider: 'twitch', returnTo: '/me/biscuit_live', role: 'person' });
+    rememberStart({
+      provider: 'twitch',
+      returnTo: '/me/biscuit_live',
+      role: 'person',
+    });
+
     answers({ 'GET arrival': data({ ...newcomer, known: true }) });
     const { page, router } = await open('/welcome?error=two_accounts&provider=twitch');
 
@@ -167,6 +177,7 @@ describe('a new person', () => {
 
     expect(page.get('h1').text()).toBe('Welcome, Crumb');
     expect(document.activeElement).toBe(action(page, 'set-up').element);
+
     expect(page.findAll('[data-action]').map((item) => item.attributes('data-action'))).toEqual([
       'set-up',
       'moderate',
@@ -177,10 +188,16 @@ describe('a new person', () => {
 
   it('makes the channel, drops the old channel list and opens the dashboard', async () => {
     queryClient.setQueryData(myChannelsQuery.queryKey, []);
+
     answers({
       'GET arrival': data(newcomer),
-      'POST arrival/channel': data({ ...newcomer, known: true, ownChannelId: 'c-9' }),
+      'POST arrival/channel': data({
+        ...newcomer,
+        known: true,
+        ownChannelId: 'c-9',
+      }),
     });
+
     const { page, router } = await open();
 
     await action(page, 'set-up').trigger('click');
@@ -198,6 +215,7 @@ describe('a new person', () => {
       'POST arrival/channel': () =>
         Response.json({ code: 'STREAMER_PERMISSIONS_NEEDED' }, { status: 409 }),
     });
+
     const { page } = await open();
 
     await action(page, 'set-up').trigger('click');
@@ -223,8 +241,13 @@ describe('a new person', () => {
   it('stores Just watch and goes on', async () => {
     answers({
       'GET arrival': data(newcomer),
-      'PUT arrival': data({ ...newcomer, known: true, intent: 'watch' }),
+      'PUT arrival': data({
+        ...newcomer,
+        known: true,
+        intent: 'watch',
+      }),
     });
+
     const { page, router } = await open();
 
     await action(page, 'watch').trigger('click');
@@ -239,6 +262,7 @@ describe('a new person', () => {
       'GET arrival': data(newcomer),
       'PUT arrival': () => new Response('{}', { status: 500 }),
     });
+
     const { page, router } = await open();
 
     await action(page, 'watch').trigger('click');
@@ -264,11 +288,21 @@ describe('a new person', () => {
 
 describe('a streamer who came back with the streamer permissions', () => {
   it('gets the channel without another click', async () => {
-    rememberStart({ provider: 'twitch', returnTo: '/welcome', role: 'broadcaster' });
+    rememberStart({
+      provider: 'twitch',
+      returnTo: '/welcome',
+      role: 'broadcaster',
+    });
+
     answers({
       'GET arrival': data(newcomer),
-      'POST arrival/channel': data({ ...newcomer, known: true, ownChannelId: 'c-9' }),
+      'POST arrival/channel': data({
+        ...newcomer,
+        known: true,
+        ownChannelId: 'c-9',
+      }),
     });
+
     const { router } = await open();
 
     expect(count('POST arrival/channel')).toBe(1);
@@ -276,12 +310,18 @@ describe('a streamer who came back with the streamer permissions', () => {
   });
 
   it('is told what is missing, not sent to the platform again in a circle', async () => {
-    rememberStart({ provider: 'twitch', returnTo: '/welcome', role: 'broadcaster' });
+    rememberStart({
+      provider: 'twitch',
+      returnTo: '/welcome',
+      role: 'broadcaster',
+    });
+
     answers({
       'GET arrival': data(newcomer),
       'POST arrival/channel': () =>
         Response.json({ code: 'STREAMER_PERMISSIONS_NEEDED' }, { status: 409 }),
     });
+
     const { page } = await open();
 
     expect(assign).not.toHaveBeenCalled();
@@ -290,7 +330,12 @@ describe('a streamer who came back with the streamer permissions', () => {
   });
 
   it('gets no channel after a refusal', async () => {
-    rememberStart({ provider: 'twitch', returnTo: '/welcome', role: 'broadcaster' });
+    rememberStart({
+      provider: 'twitch',
+      returnTo: '/welcome',
+      role: 'broadcaster',
+    });
+
     answers({ 'GET arrival': data(newcomer) });
     const { page } = await open('/welcome?error=refused&provider=twitch');
 
@@ -313,7 +358,12 @@ describe('Help moderate', () => {
     expect(page.get('[data-slot="ask-streamer"]').text()).toContain('Twitch');
     expect(page.find('[data-slot="helped-channels"]').exists()).toBe(false);
 
-    now = { ...newcomer, known: true, channels: [helped] };
+    now = {
+      ...newcomer,
+      known: true,
+      channels: [helped],
+    };
+
     await vi.advanceTimersByTimeAsync(6000);
     await flushPromises();
 

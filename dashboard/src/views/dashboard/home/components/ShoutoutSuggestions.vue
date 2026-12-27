@@ -73,6 +73,7 @@ async function send(entry: ShoutoutSuggestion): Promise<void> {
 
   try {
     const path = await shoutout.mutateAsync({ targetTwitchUserId: entry.twitchUserId });
+
     sent.value.set(entry.twitchUserId, shoutoutOutcomeKey(path));
   } catch (error: unknown) {
     claimError(error);

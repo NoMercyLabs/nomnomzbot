@@ -2472,7 +2472,7 @@
         "help": "The command to run once, after the delay, without a wrapper pipeline."
       },
       "dedupe_key": {
-        "help": "A waiting run with the same key is replaced: the new time and values take its place, so only one run is waiting."
+        "help": "Skips scheduling a new run if one with the same key is already scheduled. This prevents duplicate scheduled runs."
       },
       "delay_seconds": {
         "help": "How many seconds from now the pipeline runs."
@@ -2986,6 +2986,7 @@
       "ad_seconds": "The length of the coming ad break in seconds (e.g. \"90\")",
       "ad_when": "When the next ad starts (e.g. \"in ~3 minutes\")",
       "also_said": "\"They also said: ...\" followed by the resub message, pre-formatted with a lead-in and quotes; empty when the resubscriber didn't write one",
+      "amount": "What the cheer was worth, ready to read: the bits, or the Super Chat money",
       "anonymous": "Whether the sender chose to stay anonymous (\"true\"/\"false\")",
       "args": "Command argument N (e.g. {'{'}args.1{'}'} is the first word after the command)",
       "args_all": "Everything typed after the command, as one text",
@@ -3010,6 +3011,7 @@
       "clip_url": "The link to the clip (e.g. \"https://clips.twitch.tv/ExampleClip\")",
       "cost": "The channel-points reward's cost",
       "count": "A named counter current value (e.g. {'{'}count.deaths{'}'})",
+      "currency": "The currency code of a Super Chat; empty for a bits cheer",
       "custom_data": "A field from an ingested custom data source (e.g. {'{'}custom.mysource.field{'}'})",
       "date": "Today date",
       "date_expr_diff": "The difference to another date, as a total (411 days) or a breakdown (1 year, 1 month, 16 days)",

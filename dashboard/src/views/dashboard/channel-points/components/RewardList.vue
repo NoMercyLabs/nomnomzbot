@@ -26,7 +26,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import type { ListSortWithControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
-import { ensureWords } from '@/i18n';
+import { ensureWords, schemaWords } from '@/i18n';
 import { boundTarget, type PickedTarget } from '@/lib/bindingTarget';
 import { errorText } from '@/lib/errors';
 import { actionTitle, pipelineWords } from '@/views/dashboard/pipelines/components/stepWords';
@@ -49,7 +49,9 @@ const pipelines = usePipelines(channelId);
 const commands = useCommands(channelId);
 
 // An action is named with the pipeline editor's words.
+void ensureWords(schemaWords);
 void ensureWords(pipelineWords);
+
 const update = useUpdateReward(channelId);
 const remove = useDeleteReward(channelId);
 const pane = useQueryPane('reward');

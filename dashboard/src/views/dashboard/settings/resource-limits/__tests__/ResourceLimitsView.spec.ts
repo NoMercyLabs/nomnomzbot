@@ -134,7 +134,10 @@ function answer(path: string): Answer {
     return { data: { data: [file], hasMore: false }, response: { ok: true, status: 200 } };
 
   if (path.endsWith('/blast-radius'))
-    return { data: { data: { categories: [], isMinimum: false } }, response: { ok: true, status: 200 } };
+    return {
+      data: { data: { categories: [], isMinimum: false } },
+      response: { ok: true, status: 200 },
+    };
 
   if (path.endsWith('/billing/limits'))
     return { data: { data: limits }, response: { ok: true, status: 200 } };
@@ -439,6 +442,7 @@ describe('Resource limits page', () => {
     expect(http.DELETE).toHaveBeenCalledWith('/api/v{version}/assets/{id}', {
       params: { path: { version: '1', id: 'a1' } },
     });
+
     expect(limitReads()).toBeGreaterThan(before);
   });
 

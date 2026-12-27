@@ -61,7 +61,13 @@ function openTwitch(): void {
   const returnTo = route.fullPath;
 
   keepTypedWork();
-  rememberStart({ provider: 'twitch', returnTo, role });
+
+  rememberStart({
+    provider: 'twitch',
+    returnTo,
+    role,
+  });
+
   askedPermission.value = null;
   window.location.assign(signInUrl('twitch', returnTo, role));
 }

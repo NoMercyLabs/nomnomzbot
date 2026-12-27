@@ -96,6 +96,7 @@ export function useDeleteAsset(
     onSuccess: async () => {
       await queries.invalidateQueries({ queryKey: assetsKey(toValue(channelId)) });
       await queries.invalidateQueries({ queryKey: resourceLimitsKey(toValue(channelId)) });
+
       await queries.invalidateQueries({
         queryKey: ['channels', toValue(channelId), 'pipeline-options', 'asset'],
       });

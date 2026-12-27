@@ -56,8 +56,13 @@ export function presetChanges(row: CommandListItem, preset: PresetFields): Prese
     (field): boolean => !matches(field, row, preset),
   );
 
-  if (row.pipelineId) changes.push('pipeline');
-  if (row.codeScriptId) changes.push('script');
+  if (row.pipelineId) {
+    changes.push('pipeline');
+  }
+
+  if (row.codeScriptId) {
+    changes.push('script');
+  }
 
   return changes;
 }

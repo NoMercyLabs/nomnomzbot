@@ -587,8 +587,10 @@ describe('Integrations page', () => {
     });
 
     expect(http.DELETE).not.toHaveBeenCalled();
+
     expect(document.body.textContent)
       .toContain('At least 3 pipeline steps: Song request, Now playing');
+
     expect(document.body.textContent).not.toContain('blast_radius_category');
 
     const confirm = [...document.body.querySelectorAll('[role="alertdialog"] button')].find(

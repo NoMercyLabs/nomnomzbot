@@ -91,8 +91,9 @@ const outcome = computed<Outcome | null>(() =>
 const waiting = computed(() => pending.value !== null && outcome.value === null);
 
 watch(outcome, async (now) => {
-  if (now === 'linked')
+  if (now === 'linked') {
     await queries.invalidateQueries({ queryKey: myIdentitiesKey() });
+  }
 });
 
 function isDeviceCode(answer: LinkStart): answer is LinkStart & DeviceCode {
@@ -104,10 +105,11 @@ function link(provider: string): void {
 
   start.mutate({ provider, returnTo: route.path }, {
     onSuccess: (answer) => {
-      if (answer.authorizeUrl)
+      if (answer.authorizeUrl) {
         window.location.assign(answer.authorizeUrl);
-      else if (isDeviceCode(answer))
+      } else if (isDeviceCode(answer)) {
         pending.value = { provider, code: answer };
+      }
     },
   });
 }

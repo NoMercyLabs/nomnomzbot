@@ -125,7 +125,11 @@ async function open() {
 
   const wrapper = mount(
     {
-      components: { ExternalChatView, OwnPermissionDialog, TooltipProvider },
+      components: {
+        ExternalChatView,
+        OwnPermissionDialog,
+        TooltipProvider,
+      },
       // The dialog is mounted by App.vue; here it stands beside the view.
       template: '<TooltipProvider><ExternalChatView /><OwnPermissionDialog /></TooltipProvider>',
     },

@@ -312,7 +312,9 @@ async function liftBan(): Promise<void> {
 async function shoutOut(): Promise<void> {
   try {
     const path = await shoutout.mutateAsync({ targetTwitchUserId: props.who.id });
-    toast.success(t(shoutoutOutcomeKey(path), { name: title.value }));
+    const outcome = shoutoutOutcomeKey(path);
+
+    toast.success(t(outcome, { name: title.value }));
   } catch {
     // The default failure toast gives the reason.
   }

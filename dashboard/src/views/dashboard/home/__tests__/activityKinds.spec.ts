@@ -136,11 +136,14 @@ describe('describeActivity', () => {
   it('tells a resub apart from a new sub and names a pending YouTube shoutout', () => {
     const data = { tier: '1000' };
 
-    expect(detailOf(describeActivity(event('channel.subscribe', data))).key).toBe(
+    const sub = describeActivity(event('channel.subscribe', data));
+    const resub = describeActivity(event('channel.subscription.message', data));
+
+    expect(detailOf(sub).key).toBe(
       'dashboard.home.activity.detail.subscribed',
     );
 
-    expect(detailOf(describeActivity(event('channel.subscription.message', data))).key).toBe(
+    expect(detailOf(resub).key).toBe(
       'dashboard.home.activity.detail.resubscribed',
     );
 

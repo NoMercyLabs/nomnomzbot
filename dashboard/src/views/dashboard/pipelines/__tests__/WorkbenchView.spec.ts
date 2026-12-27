@@ -1529,6 +1529,7 @@ describe('the Runs view', () => {
       id: 100 + index,
       status,
     }));
+
     stored.runs.splice(0, stored.runs.length, ...runs);
 
     try {

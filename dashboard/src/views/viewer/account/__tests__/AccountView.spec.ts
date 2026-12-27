@@ -71,6 +71,7 @@ vi.mock('@/realtime/useViewerMusicLive', () => ({ useViewerMusicLive: () => unde
 
 vi.mock('@/api/client', () => ({
   client: {
+    use: () => undefined,
     GET: vi.fn<(path: string, options?: Options) => Promise<Answer>>(async (path, options) =>
       answer('GET', path, options)),
     PUT: vi.fn<(path: string, options?: Options) => Promise<Answer>>(async (path, options) =>
@@ -153,7 +154,11 @@ function freshAnswers(): Record<string, () => Answer> {
     },
     'POST /auth/identities/{identityId}/primary': () => ok({}),
     'GET /auth/providers': () =>
-      ok([{ key: 'youtube', displayName: 'YouTube', enabled: true }]),
+      ok([{
+        key: 'youtube',
+        displayName: 'YouTube',
+        enabled: true,
+      }]),
     'POST /auth/identities/{provider}/link': () =>
       ok({
         deviceCode: 'dev-1',
@@ -377,6 +382,7 @@ describe('the viewer account page', () => {
       error: { status: 'error', code: 'FEATURE_DISABLED' },
       response: { status: 403, ok: false },
     });
+
     const wrapper = await mountPage();
 
     expect(wrapper.get('[data-viewer-voice]').text()).toContain('has not turned on voice choice');

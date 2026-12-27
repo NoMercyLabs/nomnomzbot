@@ -70,6 +70,7 @@ describe('presetChanges', () => {
       'replyKind',
       'pipeline',
     ]);
+
     expect(presetChanges(row({ codeScriptId: 's1' }), preset)).toEqual(['script']);
   });
 

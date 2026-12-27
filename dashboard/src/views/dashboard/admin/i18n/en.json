@@ -168,8 +168,8 @@
         "eventsub": {
           "title": "Twitch event subscriptions",
           "description": "The events this channel asks Twitch to send to the bot, and the state of each one.",
-          "empty": "This channel has no event subscription yet.",
-          "error": "The event subscriptions could not load.",
+          "empty": "The bot asks Twitch for no events of this channel yet.",
+          "error": "The list of Twitch events could not load.",
           "none": "-",
           "columns": {
             "event": "Event",

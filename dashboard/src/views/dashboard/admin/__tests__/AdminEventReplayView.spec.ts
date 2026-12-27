@@ -64,7 +64,11 @@ const tenant = {
 const farTenant = {
   ...tenant,
   userId: 'u101',
-  channel: { ...tenant.channel, broadcasterId: 'b101', name: 'Zulu' },
+  channel: {
+    ...tenant.channel,
+    broadcasterId: 'b101',
+    name: 'Zulu',
+  },
 };
 
 const past = {
@@ -99,7 +103,9 @@ vi.mock('@/api/client', () => ({
         return { data: { data: [projection] }, response: { status: 200, ok: true } };
 
       if (path.endsWith('/admin/tenants')) {
-        const found = options?.params?.query?.search === 'zulu' ? farTenant : tenant;
+        const found = options?.params?.query?.search === 'zulu'
+          ? farTenant
+          : tenant;
 
         return { data: { data: [found] }, response: { status: 200, ok: true } };
       }

@@ -79326,6 +79326,15 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfIReadOnlyListOfPendingJarInvite"];
+                    };
+                };
                 /** @description Bad Request */
                 400: {
                     headers: {
@@ -79378,15 +79387,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["StatusResponseOfObject"];
-                    };
-                };
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StatusResponseOfIReadOnlyListOfPendingJarInvite"];
                     };
                 };
             };
@@ -106328,7 +106328,7 @@ export interface components {
             mode: string;
         };
         /**
-         * @description What a replay actually re-performed — every count is real work, and 0 is a valid, truthful
+         * @description What a replay actually re-performed— every count is real work, and 0 is a valid, truthful
          *         outcome (e.g. the response is disabled, or every subscribed widget was removed since the alert fired),
          *         never disguised as a full success. EventsReplayed is 1, or 1 + each named recipient of a gift bomb.
          */

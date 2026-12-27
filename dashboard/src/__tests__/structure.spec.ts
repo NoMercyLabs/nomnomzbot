@@ -1008,8 +1008,12 @@ const vocabularyLists: Record<string, readonly string[]> = {
   trustTiers,
 };
 const vocabularyHomes = ['api/vocabulary.ts', 'api/permissions.ts'] as const satisfies readonly string[];
-// A list that only looks like a ladder: the people page's filter tabs are no roles the bot ranks.
-const vocabularyLookalikes = ['views/dashboard/people/PeopleView.vue'] as const satisfies readonly string[];
+// A list that only looks like a ladder: the people page's filter tabs are no roles the bot ranks, and a chat
+// filter offers only the three floors that change who it filters.
+const vocabularyLookalikes = [
+  'views/dashboard/people/PeopleView.vue',
+  'views/dashboard/settings/chat-filters/chatFilterDraft.ts',
+] as const satisfies readonly string[];
 const quotedList = /\[\s*((?:'[^'\n]+'\s*,\s*)+'[^'\n]+'\s*,?)\s*\]/g;
 
 // The names of the vocabulary lists a text copies: a list with at least min(3, its length) of one list's words.

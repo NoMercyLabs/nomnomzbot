@@ -148,7 +148,13 @@ describe('activity row actions', () => {
 
   it('offers no Replay on a row the server cannot show again', async () => {
     allowed = true;
-    await rowsFor([{ ...event, type: 'supporter.tip', canReplay: false }]);
+
+    await rowsFor([{
+      ...event,
+      type: 'supporter.tip',
+      canReplay: false,
+    }]);
+
     expect(document.body.querySelector('[data-activity-replay]')).toBeNull();
   });
 

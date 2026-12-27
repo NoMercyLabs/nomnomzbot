@@ -32,6 +32,10 @@ export const crudExceptions = {
     'PUT /channels/{channelId}/rewards/{rewardId}':
       'Full-replace twin of the PATCH route the dashboard calls for the same edit.',
   },
+  'system/setup/credentials/spotify': {
+    'PUT /system/setup/credentials/spotify':
+      'Each channel brings its own Spotify app (owner 2026-12-07), so the setup wizard has no step for a shared one.',
+  },
   'stream/title': {
     'PATCH /channels/{channelId}/stream/title':
       'One-field twin of the PUT /stream route (api/stream.ts useSaveStreamInfo) that saves title, category and tags together.',

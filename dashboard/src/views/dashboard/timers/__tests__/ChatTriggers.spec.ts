@@ -76,7 +76,11 @@ const trigger = (id: string, overrides: Row = {}) => ({
   ...overrides,
 }) as const satisfies Row;
 
-type Answer = { response: { status: number; ok: boolean }; data?: { data: Row }; error?: unknown };
+type Answer = {
+  response: { status: number; ok: boolean };
+  data?: { data: Row };
+  error?: unknown;
+};
 
 function write(method: string, options?: Options): Answer {
   const id = options?.params?.path?.triggerId;

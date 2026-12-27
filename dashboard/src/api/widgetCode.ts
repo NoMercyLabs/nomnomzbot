@@ -137,7 +137,10 @@ export async function fetchWidgetBuild(channelId: string, widgetId: string): Pro
 
 // The sample payload of every event type; the editor's fire bar sends from this table. With a widget id the
 // table carries that widget's own samples.
-export async function fetchWidgetSamples(channelId: string, widgetId?: string): Promise<JsonObject> {
+export async function fetchWidgetSamples(
+  channelId: string,
+  widgetId?: string,
+): Promise<JsonObject> {
   const { data, error, response } = await client.GET(
     '/api/v{version}/channels/{channelId}/widgets/test-event/samples',
     {

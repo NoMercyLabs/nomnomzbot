@@ -31,7 +31,8 @@ export function useReadableRedirect(): void {
   function isSwitching(): boolean {
     const named = routeChannel(route);
 
-    if (named === null) return false;
+    if (named === null)
+      return false;
 
     const login = current.value?.login;
 
