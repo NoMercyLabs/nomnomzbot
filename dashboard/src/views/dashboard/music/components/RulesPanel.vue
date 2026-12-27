@@ -12,8 +12,9 @@
 // The request rules (mockup 15-music, panel 113-141) in three tabs: Requests (who may ask and the limits),
 // Sources (the services and the banger playlist) and Blocked (the songs nobody may request).
 // Edits stay in a draft until Save; Discard drops the draft without a request. Only changed fields are sent.
+// A read that lands while somebody types updates only the fields they did not change.
 // Every tab stays mounted, so an edit made on one tab survives a visit to another.
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -31,6 +32,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 
 import RotateLeft from '~icons/nnz/rotate-left';
 
@@ -54,17 +56,28 @@ const resetOpen = ref(false);
 const state = usePanelState(configQuery, (config: MusicConfig | null): boolean =>
   config === null);
 
-const draft = ref<RuleDraft | null>(null);
+const stored = computed(() => {
+  const config = configQuery.data.value;
 
-watch(
-  () => configQuery.data.value,
-  (config: MusicConfig | null | undefined) => {
-    draft.value = config
-      ? draftOf(config)
-      : null;
+  return config
+    ? draftOf(config)
+    : null;
+});
+
+const { draft, submit, discard } = useSettingsDraft<RuleDraft | null>({
+  saved: () => stored.value,
+  writable: () => can('music:config:write'),
+  canSend: draftValid,
+  send: async (form) => {
+    const config = configQuery.data.value;
+
+    if (config) {
+      await save.mutateAsync(changeOf(config, form));
+    }
   },
-  { immediate: true },
-);
+  // The save already reports its refusal to the error inbox.
+  refused: () => undefined,
+});
 
 const change = computed(() => {
   const config = configQuery.data.value;
@@ -77,12 +90,10 @@ const change = computed(() => {
 const valid = computed<boolean>(() => draft.value === null || draftValid(draft.value));
 const dirty = computed<boolean>(() => valid.value && Object.keys(change.value).length > 0);
 
-// The header switch saves on its own; the draft follows it so Save never sends it a second time.
-function setRequestsOpen(open: boolean): void {
-  if (draft.value) {
-    draft.value.requestsOpen = open;
-  }
+// The header switch saves on its own; the draft follows the stored value, so Save never sends it again.
+const requestsOpen = computed<boolean>(() => configQuery.data.value?.requestsOpen === true);
 
+function setRequestsOpen(open: boolean): void {
   save.mutate({ requestsOpen: open });
 }
 
@@ -98,9 +109,9 @@ function setEaseDown(on: boolean): void {
   save.mutate({ easeVolumeDown: on });
 }
 
-function saveRules(): void {
+async function saveRules(): Promise<void> {
   if (dirty.value) {
-    save.mutate(change.value);
+    await submit();
   }
 }
 
@@ -118,17 +129,11 @@ const resetEffects = computed<string[]>(() =>
     t(`dashboard.music.rules.reset.fields.${field}`)),
 );
 
+// A reset replaces what was typed, so the draft is dropped first.
 function resetRules(): void {
   resetOpen.value = false;
+  discard();
   save.mutate(resetChanges.value);
-}
-
-function discard(): void {
-  const config = configQuery.data.value;
-
-  draft.value = config
-    ? draftOf(config)
-    : null;
 }
 </script>
 
@@ -147,7 +152,7 @@ function discard(): void {
       <LabeledSwitch
         :label="$t('dashboard.music.rules.open')"
         action="music:config:write"
-        :model-value="draft.requestsOpen"
+        :model-value="requestsOpen"
         data-setting="requests-open"
         @update:model-value="setRequestsOpen"
       />

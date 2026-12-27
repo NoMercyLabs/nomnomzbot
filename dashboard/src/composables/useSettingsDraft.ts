@@ -45,9 +45,10 @@ function isChanged<Values extends object>(form: Values, before: Values): boolean
   return keysOf(form).some((field) => !sameField(form, before, field));
 }
 
-// Gives every field the person did not change its new saved value.
+// Gives every field the person did not change its new saved value. A field the bot now leaves out counts too:
+// the API omits empty fields.
 function followSaved<Values extends object>(form: Values, before: Values, fresh: Values): void {
-  for (const field of keysOf(fresh)) {
+  for (const field of keysOf({ ...before, ...fresh })) {
     if (sameField(form, before, field)) {
       form[field] = fresh[field];
     }

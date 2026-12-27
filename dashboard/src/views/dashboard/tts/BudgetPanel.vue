@@ -8,8 +8,12 @@
 
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
+<!--
+  The character budgets and the fallback order. They are one draft: nothing can be saved before the stored
+  budgets are read, and a later read keeps what somebody typed.
+-->
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
@@ -19,41 +23,72 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePanelState } from '@/composables/usePanelState';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
+
+type BudgetDraft = {
+  budgets: TtsBudgetChange['providerBudgets'];
+  fallback: string[];
+};
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const config = useTtsConfig(channelId);
 const options = useTtsOptions(channelId);
 const save = useSaveTtsBudgets(channelId);
-const budgets = ref<TtsBudgetChange['providerBudgets']>([]);
-const fallback = ref<string[]>([]);
+const { can } = useCan();
+const writable = computed(() => can('tts:config:write'));
+const state = usePanelState(config, (data) => data === null);
 
-watch(() => config.data.value, (stored) => {
-  if (!stored) return;
+const storedBudgets = computed<BudgetDraft | null>(() => {
+  const stored = config.data.value;
 
-  budgets.value = (stored.providerBudgets ?? []).map((budget) => ({
-    provider: budget.provider,
-    monthlyCharacters: Number(budget.monthlyCharacters),
-    shares: budget.shares.filter((share) => share.name !== 'default').map((share) => ({
-      name: share.name, monthlyCharacters: Number(share.monthlyCharacters),
+  if (!stored)
+    return null;
+
+  return {
+    budgets: (stored.providerBudgets ?? []).map((budget) => ({
+      provider: budget.provider,
+      monthlyCharacters: Number(budget.monthlyCharacters),
+      shares: budget.shares.filter((share) => share.name !== 'default').map((share) => ({
+        name: share.name, monthlyCharacters: Number(share.monthlyCharacters),
+      })),
     })),
-  }));
+    fallback: [...(stored.fallbackProviders ?? [])],
+  };
+});
 
-  fallback.value = [...(stored.fallbackProviders ?? [])];
-}, { immediate: true });
+function isValid(form: BudgetDraft): boolean {
+  return form.budgets.every((budget) =>
+    Number.isInteger(budget.monthlyCharacters) && budget.monthlyCharacters > 0 &&
+    budget.shares.every((share) => share.name.trim() !== '' && share.name !== 'default' &&
+      Number.isInteger(share.monthlyCharacters) && share.monthlyCharacters > 0) &&
+    new Set(budget.shares.map((share) => share.name)).size === budget.shares.length &&
+    budget.shares.reduce((sum, share) => sum + share.monthlyCharacters, 0) <=
+      budget.monthlyCharacters);
+}
 
+const budgetDraft = useSettingsDraft<BudgetDraft | null>({
+  saved: () => storedBudgets.value,
+  writable: () => writable.value,
+  canSend: isValid,
+  send: async (draft) => {
+    await save.mutateAsync({ providerBudgets: draft.budgets, fallbackProviders: draft.fallback });
+  },
+  refused: () => toast.error(t('dashboard.tts.budget.saveFailed')),
+});
+
+const budgets = computed(() => budgetDraft.draft.value?.budgets ?? []);
+const fallback = computed(() => budgetDraft.draft.value?.fallback ?? []);
 const availableProviders = computed(() => (options.data.value?.providers ?? [])
   .filter((provider) => !budgets.value.some((budget) => budget.provider === provider)));
 const availableFallback = computed(() => (options.data.value?.providers ?? [])
   .filter((provider) => !fallback.value.includes(provider)));
-const valid = computed(() => budgets.value.every((budget) =>
-  Number.isInteger(budget.monthlyCharacters) && budget.monthlyCharacters > 0 &&
-  budget.shares.every((share) => share.name.trim() !== '' && share.name !== 'default' &&
-    Number.isInteger(share.monthlyCharacters) && share.monthlyCharacters > 0) &&
-    new Set(budget.shares.map((share) => share.name)).size === budget.shares.length &&
-      budget.shares.reduce((sum, share) => sum + share.monthlyCharacters, 0) <=
-      budget.monthlyCharacters));
+const valid = computed(
+  () => budgetDraft.draft.value !== null && isValid(budgetDraft.draft.value),
+);
 
 function defaultShare(budget: TtsBudgetChange['providerBudgets'][number]): number {
   return budget.monthlyCharacters -
@@ -80,18 +115,24 @@ function move(index: number, direction: number): void {
   fallback.value.splice(next, 0, provider);
 }
 
-function submit(): void {
-  if (!valid.value) return;
-
-  save.mutate({ providerBudgets: budgets.value, fallbackProviders: fallback.value }, {
-    onSuccess: () => toast.success(t('dashboard.tts.budget.saved')),
-    onError: () => toast.error(t('dashboard.tts.budget.saveFailed')),
-  });
+async function submit(): Promise<void> {
+  if (await budgetDraft.submit()) {
+    toast.success(t('dashboard.tts.budget.saved'));
+  }
 }
 </script>
 
 <template>
-  <PanelCard pad :title="$t('dashboard.tts.budget.title')" :description="$t('dashboard.tts.budget.description')">
+  <PanelCard
+    data-view="tts-budgets"
+    pad
+    :title="$t('dashboard.tts.budget.title')"
+    :description="$t('dashboard.tts.budget.description')"
+    :state="state"
+    :empty-text="$t('dashboard.tts.settings.error')"
+    :error-text="$t('dashboard.tts.settings.error')"
+    @retry="config.refetch()"
+  >
     <form class="flex flex-col gap-6" @submit.prevent="submit">
       <div v-for="(budget, index) in budgets" :key="budget.provider" class="flex flex-col gap-3 border-b pb-4">
         <div class="flex items-center justify-between gap-2">
@@ -177,7 +218,12 @@ function submit(): void {
           </Button>
         </div>
       </div>
-      <Button type="submit" class="self-start" :disabled="!valid || save.isPending.value">
+      <Button
+        type="submit"
+        class="self-start"
+        data-budget-save
+        :disabled="!writable || !valid || save.isPending.value"
+      >
         {{ $t('dashboard.tts.budget.save') }}
       </Button>
     </form>

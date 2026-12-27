@@ -141,6 +141,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 
 let mounted: VueWrapper | null = null;
 let pinia: Pinia;
+let queries: QueryClient;
 
 beforeEach(() => {
   calls.length = 0;
@@ -183,7 +184,7 @@ const settle = async (): Promise<void> => {
 };
 
 async function open(): Promise<void> {
-  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   // The frame mounts the one TooltipProvider; the page under test needs one above it.
   const framed = defineComponent(() => () => h(TooltipProvider, () =>
@@ -651,6 +652,25 @@ describe('Media share page', () => {
         path: '/api/v{version}/media-share/config',
         body: { ...config, maxQueueLength: 25 },
       },
+    ]);
+  });
+
+  it('keeps a typed setting through a later read, which updates the other fields', async () => {
+    currency = { isEnabled: true };
+    await open();
+    await openSettings();
+
+    const field = document.body.querySelector<HTMLInputElement>('[data-field="maxQueueLength"]');
+
+    field!.value = '25';
+    field!.dispatchEvent(new Event('input'));
+    entryCost = 50;
+    await queries.invalidateQueries();
+    await settle();
+    await press(document, '[data-action="save"]');
+
+    expect(calls.map((call) => call.body)).toEqual([
+      { ...config, maxQueueLength: 25, entryCost: 50 },
     ]);
   });
 
