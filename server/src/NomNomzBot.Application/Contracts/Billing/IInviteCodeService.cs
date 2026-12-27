@@ -83,9 +83,14 @@ public interface IInviteCodeService
     /// <summary>Admin-grants a founders badge directly (no invite); publishes the badge event.</summary>
     Task<Result<FoundersBadgeDto>> GrantFoundersBadgeAsync(
         Guid broadcasterId,
+        Guid? actorUserId,
         CancellationToken ct = default
     );
 
     /// <summary>Takes the badge off the channel; a new grant puts it back. NOT_FOUND when it has none.</summary>
-    Task<Result> RemoveFoundersBadgeAsync(Guid broadcasterId, CancellationToken ct = default);
+    Task<Result> RemoveFoundersBadgeAsync(
+        Guid broadcasterId,
+        Guid? actorUserId,
+        CancellationToken ct = default
+    );
 }

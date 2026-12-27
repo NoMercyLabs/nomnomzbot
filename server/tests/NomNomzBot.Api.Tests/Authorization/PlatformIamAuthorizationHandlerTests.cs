@@ -136,7 +136,7 @@ public sealed class PlatformIamAuthorizationHandlerTests
         await handler.HandleAsync(context);
 
         context.HasSucceeded.Should().BeTrue();
-        (await db.IamAuditLogs.CountAsync()).Should().Be(0, "self-host writes no audit");
+        (await db.IamAuditLogs.CountAsync()).Should().Be(0, "no principal to name in a row");
     }
 
     [Fact]

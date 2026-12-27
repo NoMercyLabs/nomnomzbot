@@ -79,7 +79,7 @@ public sealed class PlanEndAndGraceTests
         Guid proId = await StartProAsync(planId: null);
         await _plans.CancelAsync(Channel, AtTheEnd);
 
-        await _plans.GrantTierAsync(Channel, proId, isInviteOnlyGrant: false);
+        await _plans.GrantTierAsync(Channel, proId, isInviteOnlyGrant: false, actorUserId: null);
         _clock.SetUtcNow(Now.AddYears(1));
 
         (await TierKeyAsync()).Should().Be("pro");

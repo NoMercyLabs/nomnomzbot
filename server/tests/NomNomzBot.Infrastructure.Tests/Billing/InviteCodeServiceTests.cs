@@ -499,8 +499,8 @@ public sealed class InviteCodeServiceTests : IDisposable
         using AppDbContext db = NewDbContext();
         InviteCodeService sut = NewService(db);
 
-        Result<FoundersBadgeDto> first = await sut.GrantFoundersBadgeAsync(ChannelId);
-        await sut.GrantFoundersBadgeAsync(ChannelId);
+        Result<FoundersBadgeDto> first = await sut.GrantFoundersBadgeAsync(ChannelId, null);
+        await sut.GrantFoundersBadgeAsync(ChannelId, null);
 
         first.Value.IsActive.Should().BeTrue();
         (await db.FoundersBadges.CountAsync(b => b.BroadcasterId == ChannelId)).Should().Be(1);
@@ -513,15 +513,25 @@ public sealed class InviteCodeServiceTests : IDisposable
     {
         using AppDbContext db = NewDbContext();
         InviteCodeService sut = NewService(db);
-        await sut.GrantFoundersBadgeAsync(ChannelId);
+        Guid actor = Guid.CreateVersion7();
+        await sut.GrantFoundersBadgeAsync(ChannelId, actor);
 
-        (await sut.RemoveFoundersBadgeAsync(ChannelId)).IsSuccess.Should().BeTrue();
+        (await sut.RemoveFoundersBadgeAsync(ChannelId, actor)).IsSuccess.Should().BeTrue();
         (await sut.GetFoundersBadgeAsync(ChannelId)).Value!.IsActive.Should().BeFalse();
-        (await sut.RemoveFoundersBadgeAsync(ChannelId)).ErrorCode.Should().Be("NOT_FOUND");
+        (await sut.RemoveFoundersBadgeAsync(ChannelId, actor)).ErrorCode.Should().Be("NOT_FOUND");
 
-        await sut.GrantFoundersBadgeAsync(ChannelId);
+        await sut.GrantFoundersBadgeAsync(ChannelId, actor);
         (await sut.GetFoundersBadgeAsync(ChannelId)).Value!.IsActive.Should().BeTrue();
         (await db.FoundersBadges.CountAsync(b => b.BroadcasterId == ChannelId)).Should().Be(1);
+
+        List<IamAuditLog> audit = await db.IamAuditLogs.OrderBy(log => log.Id).ToListAsync();
+        audit
+            .Select(log => log.Permission)
+            .Should()
+            .Equal("founders_badge:grant", "founders_badge:remove", "founders_badge:grant");
+        audit
+            .Should()
+            .OnlyContain(log => log.TargetBroadcasterId == ChannelId && log.PrincipalId == actor);
     }
 
     [Fact]

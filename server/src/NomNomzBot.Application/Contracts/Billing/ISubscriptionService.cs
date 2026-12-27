@@ -94,6 +94,7 @@ public interface ISubscriptionService
         Guid broadcasterId,
         Guid tierId,
         bool isInviteOnlyGrant,
+        Guid? actorUserId,
         CancellationToken ct = default
     );
 

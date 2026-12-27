@@ -319,6 +319,7 @@ public sealed class InviteCodeService(
 
     public async Task<Result<FoundersBadgeDto>> GrantFoundersBadgeAsync(
         Guid broadcasterId,
+        Guid? actorUserId,
         CancellationToken ct = default
     )
     {
@@ -330,6 +331,7 @@ public sealed class InviteCodeService(
         {
             // The code stays on the row, so a removed badge does not make that code usable again.
             badge = await SwitchBadgeOnAsync(broadcasterId, badge?.InviteCode, ct);
+            AuditBadge("founders_badge:grant", broadcasterId, actorUserId);
             await db.SaveChangesAsync(ct);
             await eventBus.PublishAsync(
                 new FoundersBadgeGrantedEvent
@@ -346,6 +348,7 @@ public sealed class InviteCodeService(
 
     public async Task<Result> RemoveFoundersBadgeAsync(
         Guid broadcasterId,
+        Guid? actorUserId,
         CancellationToken ct = default
     )
     {
@@ -358,6 +361,7 @@ public sealed class InviteCodeService(
 
         // The row stays: it blocks a second redeem of the code that gave the badge.
         badge.IsActive = false;
+        AuditBadge("founders_badge:remove", broadcasterId, actorUserId);
         await db.SaveChangesAsync(ct);
         await eventBus.PublishAsync(
             new ChannelConfigChangedEvent
@@ -371,6 +375,18 @@ public sealed class InviteCodeService(
         );
         return Result.Success();
     }
+
+    private void AuditBadge(string action, Guid broadcasterId, Guid? actorUserId) =>
+        db.IamAuditLogs.Add(
+            BillingAudit.Row(
+                action,
+                broadcasterId,
+                "founders_badge",
+                actorUserId,
+                "badge=founders",
+                clock.GetUtcNow().UtcDateTime
+            )
+        );
 
     /// <summary>One row per channel: a badge that was removed is switched on again, never added twice.</summary>
     private async Task<FoundersBadge> SwitchBadgeOnAsync(

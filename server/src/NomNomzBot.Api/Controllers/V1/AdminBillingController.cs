@@ -176,6 +176,7 @@ public class AdminBillingController(
             broadcasterId,
             request.TierId,
             request.IsInviteOnlyGrant,
+            Caller(),
             ct
         );
         await PublishChangeAsync(
@@ -195,7 +196,11 @@ public class AdminBillingController(
     [EnableRateLimiting(SecuritySensitiveRateLimitPolicy.PolicyName)]
     public async Task<IActionResult> GrantFounder(Guid broadcasterId, CancellationToken ct)
     {
-        Result<FoundersBadgeDto> granted = await invites.GrantFoundersBadgeAsync(broadcasterId, ct);
+        Result<FoundersBadgeDto> granted = await invites.GrantFoundersBadgeAsync(
+            broadcasterId,
+            Caller(),
+            ct
+        );
         await PublishChangeAsync(granted, "founder", "granted", broadcasterId, broadcasterId, ct);
         return ResultResponse(granted);
     }
@@ -206,7 +211,7 @@ public class AdminBillingController(
     [EnableRateLimiting(SecuritySensitiveRateLimitPolicy.PolicyName)]
     public async Task<IActionResult> RemoveFounder(Guid broadcasterId, CancellationToken ct)
     {
-        Result removed = await invites.RemoveFoundersBadgeAsync(broadcasterId, ct);
+        Result removed = await invites.RemoveFoundersBadgeAsync(broadcasterId, Caller(), ct);
         await PublishChangeAsync(removed, "founder", "removed", broadcasterId, broadcasterId, ct);
         return ResultResponse(removed);
     }

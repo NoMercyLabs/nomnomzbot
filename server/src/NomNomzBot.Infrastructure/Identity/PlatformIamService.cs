@@ -26,13 +26,13 @@ using NomNomzBot.Infrastructure.Platform.Deployment;
 namespace NomNomzBot.Infrastructure.Identity;
 
 /// <summary>
-/// Plane-C platform IAM (roles-permissions §3.7). On self-host every authorize short-circuits to true with no
-/// audit (the operator is implicitly full) — decided from the DEPLOYMENT MODE (fix D2), never from whether any
+/// Plane-C platform IAM (roles-permissions §3.7). On self-host every authorize is allowed (the operator is
+/// implicitly full) — decided from the DEPLOYMENT MODE (fix D2), never from whether any
 /// <c>IamPrincipal</c> row exists: the self-host owner is bootstrapped with a real principal + role assignment
 /// (<c>AuthService.MintPlatformOwnerPrincipalAsync</c>), so principal existence alone can no longer distinguish
 /// self-host from SaaS. On SaaS, a principal's effective permissions are the union over its active, non-expired,
-/// in-scope role assignments, every authorize is written to the append-only audit log, and management ops are
-/// themselves gated on iam:* keys.
+/// in-scope role assignments, and management ops are themselves gated on iam:* keys. Both write every authorize
+/// and every management op to the append-only audit log.
 /// </summary>
 public sealed class PlatformIamService(
     IApplicationDbContext db,
@@ -54,18 +54,22 @@ public sealed class PlatformIamService(
         string? targetResource = null
     )
     {
-        if (!IsSaas)
-            return Result.Success(true); // self-host → owner = full, no audit
-
         IamPrincipal? principal = await db.IamPrincipals.FirstOrDefaultAsync(
             p => p.Id == principalId,
             cancellationToken
         );
+        // Self-host → owner = full; the decision is still written down below.
         bool allowed =
-            principal is { IsActive: true }
-            && (
-                await EffectivePermissionsAsync(principalId, targetBroadcasterId, cancellationToken)
-            ).Contains(permissionKey);
+            !IsSaas
+            || (
+                principal is { IsActive: true }
+                && await HasPermissionAsync(
+                    principalId,
+                    permissionKey,
+                    targetBroadcasterId,
+                    cancellationToken
+                )
+            );
         IamOutcome outcome = allowed ? IamOutcome.Allowed : IamOutcome.Denied;
 
         db.IamAuditLogs.Add(
@@ -191,16 +195,15 @@ public sealed class PlatformIamService(
                 }
             );
 
-        if (IsSaas)
-            await AddAuditAsync(
-                actingPrincipalId,
-                CreatePrincipalPermission,
-                targetPrincipalId: principal.Id,
-                roleId: null,
-                scopeChannelId: null,
-                reason: null,
-                cancellationToken
-            );
+        await AddAuditAsync(
+            actingPrincipalId,
+            CreatePrincipalPermission,
+            targetPrincipalId: principal.Id,
+            roleId: null,
+            scopeChannelId: null,
+            reason: null,
+            cancellationToken
+        );
 
         await db.SaveChangesAsync(cancellationToken);
 
@@ -273,16 +276,15 @@ public sealed class PlatformIamService(
         };
         db.IamRoleAssignments.Add(assignment);
 
-        if (IsSaas)
-            await AddAuditAsync(
-                actingPrincipalId,
-                ManagePermission,
-                targetPrincipalId: principalId,
-                roleId: roleId,
-                scopeChannelId: scopeChannelId,
-                reason: reason,
-                cancellationToken
-            );
+        await AddAuditAsync(
+            actingPrincipalId,
+            ManagePermission,
+            targetPrincipalId: principalId,
+            roleId: roleId,
+            scopeChannelId: scopeChannelId,
+            reason: reason,
+            cancellationToken
+        );
 
         await db.SaveChangesAsync(cancellationToken);
 
@@ -325,16 +327,15 @@ public sealed class PlatformIamService(
         assignment.RevokedAt = clock.GetUtcNow().UtcDateTime;
         assignment.Reason = reason ?? assignment.Reason;
 
-        if (IsSaas)
-            await AddAuditAsync(
-                actingPrincipalId,
-                ManagePermission,
-                targetPrincipalId: assignment.PrincipalId,
-                roleId: assignment.RoleId,
-                scopeChannelId: assignment.ScopeChannelId,
-                reason: reason,
-                cancellationToken
-            );
+        await AddAuditAsync(
+            actingPrincipalId,
+            ManagePermission,
+            targetPrincipalId: assignment.PrincipalId,
+            roleId: assignment.RoleId,
+            scopeChannelId: assignment.ScopeChannelId,
+            reason: reason,
+            cancellationToken
+        );
 
         await db.SaveChangesAsync(cancellationToken);
         return Result.Success();
@@ -492,16 +493,15 @@ public sealed class PlatformIamService(
         principal.IsActive = false;
         await SetUserPlatformMarkerAsync(principal, isPlatformPrincipal: false, cancellationToken);
 
-        if (IsSaas)
-            await AddAuditAsync(
-                actingPrincipalId,
-                ManagePermission,
-                targetPrincipalId: principalId,
-                roleId: null,
-                scopeChannelId: null,
-                reason: reason,
-                cancellationToken
-            );
+        await AddAuditAsync(
+            actingPrincipalId,
+            ManagePermission,
+            targetPrincipalId: principalId,
+            roleId: null,
+            scopeChannelId: null,
+            reason: reason,
+            cancellationToken
+        );
 
         await db.SaveChangesAsync(cancellationToken);
         return Result.Success();
@@ -526,16 +526,15 @@ public sealed class PlatformIamService(
         principal.IsActive = true;
         await SetUserPlatformMarkerAsync(principal, isPlatformPrincipal: true, cancellationToken);
 
-        if (IsSaas)
-            await AddAuditAsync(
-                actingPrincipalId,
-                ManagePermission,
-                targetPrincipalId: principalId,
-                roleId: null,
-                scopeChannelId: null,
-                reason: null,
-                cancellationToken
-            );
+        await AddAuditAsync(
+            actingPrincipalId,
+            ManagePermission,
+            targetPrincipalId: principalId,
+            roleId: null,
+            scopeChannelId: null,
+            reason: null,
+            cancellationToken
+        );
 
         await db.SaveChangesAsync(cancellationToken);
         return Result.Success();
@@ -691,7 +690,7 @@ public sealed class PlatformIamService(
 
     /// <summary>
     /// Appends one <c>IamAuditLog</c> row for a management mutation (assign/revoke/create/deactivate/
-    /// reactivate) — SaaS-only, per the entity's append-only, SaaS-only contract. The acting principal's
+    /// reactivate), per the entity's append-only contract. The acting principal's
     /// type is looked up fresh so the row records who actually did it, matching the shape
     /// <see cref="AuthorizePlatformAsync"/> already writes for access evaluations.
     /// </summary>
