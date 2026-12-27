@@ -94,7 +94,7 @@ async function runRebuild(): Promise<void> {
         <Button v-if="can('eventstore:replay:write')"
                 variant="outline"
                 data-replay
-                :disabled="replay.isPending.value"
+                :loading="replay.isPending.value"
                 @click="runReplay"
         >
           <Replay class="size-5" />
@@ -105,7 +105,7 @@ async function runRebuild(): Promise<void> {
         <Button v-if="can('eventstore:projection:rebuild')"
                 variant="outline"
                 data-rebuild
-                :disabled="rebuild.isPending.value"
+                :loading="rebuild.isPending.value"
                 @click="confirmOpen = true"
         >
           <Database class="size-5" />

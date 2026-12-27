@@ -54,6 +54,10 @@ const state = usePanelState(deliveries, (rows) =>
 const rows = computed(() => deliveries.data.value ?? []);
 const failure = ref<string | undefined>(undefined);
 
+function isRetrying(deliveryId: number | string): boolean {
+  return retry.isPending.value && retry.variables.value?.deliveryId === Number(deliveryId);
+}
+
 async function again(deliveryId: number | string): Promise<void> {
   failure.value = undefined;
 
@@ -115,6 +119,7 @@ async function again(deliveryId: number | string): Promise<void> {
           variant="ghost"
           size="icon"
           data-delivery-retry
+          :loading="isRetrying(delivery.id)"
           :disabled="retry.isPending.value"
           :aria-label="$t('dashboard.settings.webhooks.deliveries.retry')"
           @click="again(delivery.id)"

@@ -155,6 +155,8 @@ const changeLevel = (actionKey: string, rung: RungName): Promise<void> =>
                 size="icon"
                 data-action-reset
                 :aria-label="$t('dashboard.settings.permissions.matrix.reset', { action: name })"
+                :loading="reset.isPending.value && reset.variables.value === row.actionKey"
+                :disabled="reset.isPending.value"
                 @click="run(reset.mutateAsync(row.actionKey))"
               >
                 <Reset class="size-5" />

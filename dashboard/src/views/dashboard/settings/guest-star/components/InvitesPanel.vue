@@ -70,7 +70,8 @@ function removeInvite(invite: GuestStarInvite): void {
         :key="invite.userId"
         :invite="invite"
         :can-remove="canWrite"
-        :removing="remove.isPending.value"
+        :removing="remove.isPending.value && remove.variables.value?.guestTwitchUserId === invite.userId"
+        :waiting="remove.isPending.value"
         @remove="removeInvite(invite)"
       />
     </RowGroup>

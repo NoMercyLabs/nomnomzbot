@@ -170,7 +170,7 @@ function makeNewLinks(): void {
           variant="outline"
           size="sm"
           data-regenerate-open
-          :disabled="regenerate.isPending.value"
+          :loading="regenerate.isPending.value"
           @click="confirming = true"
         >
           {{ $t("dashboard.settings.guestStar.settings.regenerateAction") }}
@@ -181,7 +181,8 @@ function makeNewLinks(): void {
       <Button
         data-save-settings
         :variant="dirty ? 'default' : 'outline'"
-        :disabled="!dirty || save.isPending.value"
+        :loading="save.isPending.value"
+        :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
         @click="submit"
       >
         {{ $t("dashboard.settings.guestStar.settings.save") }}

@@ -89,7 +89,12 @@ function drop(term: string): void {
           :aria-label="$t('dashboard.settings.blockedTerms.termLabel')"
           :placeholder="$t('dashboard.settings.blockedTerms.termPlaceholder')"
         />
-        <Button type="submit" data-add :disabled="trimmed === '' || add.isPending.value">
+        <Button
+          type="submit"
+          data-add
+          :loading="add.isPending.value"
+          :disabled-reason="trimmed === '' ? $t('common.off.fillIn') : undefined"
+        >
           {{ $t("dashboard.settings.blockedTerms.add") }}
         </Button>
       </form>
@@ -124,6 +129,7 @@ function drop(term: string): void {
               variant="outline"
               size="sm"
               :data-term-remove="term"
+              :loading="remove.isPending.value && remove.variables.value === term"
               :disabled="remove.isPending.value"
               @click="drop(term)"
             >

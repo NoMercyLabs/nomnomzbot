@@ -22,6 +22,7 @@ import { useFormattedTime } from '@/composables/useTime';
 const props = defineProps<{
   joinedAt: string | null | undefined;
   busy: boolean;
+  joining?: boolean;
 }>();
 
 defineEmits<{ join: []; leave: [] }>();
@@ -57,7 +58,7 @@ const since = useFormattedTime(() => props.joinedAt, 'dateTime');
     >
       {{ $t('dashboard.settings.channelManagement.presence.leave') }}
     </Button>
-    <Button v-else-if="can('setup:write')" data-join :disabled="busy" @click="$emit('join')">
+    <Button v-else-if="can('setup:write')" data-join :loading="joining" :disabled="busy" @click="$emit('join')">
       {{ $t('dashboard.settings.channelManagement.presence.join') }}
     </Button>
   </ActionRow>

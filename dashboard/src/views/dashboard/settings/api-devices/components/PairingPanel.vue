@@ -64,7 +64,8 @@ async function makeCode(): Promise<void> {
           data-mint
           type="submit"
           variant="outline"
-          :disabled="label.trim() === '' || mint.isPending.value"
+          :loading="mint.isPending.value"
+          :disabled-reason="label.trim() === '' ? $t('common.off.fillIn') : undefined"
         >
           {{ $t('dashboard.settings.apiDevices.pairing.mint.action') }}
         </Button>

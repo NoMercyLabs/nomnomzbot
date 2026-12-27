@@ -109,7 +109,7 @@ function accountLine(account: FollowBotBlock): string {
           variant="outline"
           size="sm"
           data-follow-bots-restore
-          :disabled="restore.isPending.value"
+          :loading="restore.isPending.value"
           @click="restore.mutate(group.batchId)"
         >
           {{ $t("dashboard.settings.spamCatches.followBots.restore") }}

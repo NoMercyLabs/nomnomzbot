@@ -150,7 +150,7 @@ async function countConsequences(): Promise<string[]> {
               type="button"
               variant="outline"
               data-outbound-reenable
-              :disabled="reenable.isPending.value"
+              :loading="reenable.isPending.value"
               @click="attempt(() => reenable.mutateAsync(endpoint.id))"
             >
               {{ $t('dashboard.settings.webhooks.outbound.reenable') }}
@@ -196,7 +196,7 @@ async function countConsequences(): Promise<string[]> {
         variant="ghost"
         size="sm"
         data-outbound-test
-        :disabled="test.isPending.value"
+        :loading="test.isPending.value"
         @click="sendTest"
       >
         <Send aria-hidden="true" />

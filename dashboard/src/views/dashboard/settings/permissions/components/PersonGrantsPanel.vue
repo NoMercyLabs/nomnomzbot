@@ -305,8 +305,9 @@ async function add(): Promise<void> {
         variant="outline"
         data-grant-add
         :disabled="
-          picked === null || capability === undefined || endPassed || grant.isPending.value
+          picked === null || capability === undefined || endPassed
         "
+        :loading="grant.isPending.value"
         @click="add"
       >
         <Add class="size-5" />

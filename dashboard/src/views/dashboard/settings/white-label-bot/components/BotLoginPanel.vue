@@ -232,7 +232,7 @@ onMounted(begin);
           </p>
           <Button
             variant="outline"
-            :disabled="browserLogin.isPending.value"
+            :loading="browserLogin.isPending.value"
             @click="openBrowserLogin"
           >
             {{ $t('dashboard.settings.whiteLabelBot.browser.action') }}

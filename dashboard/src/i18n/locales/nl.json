@@ -139,7 +139,17 @@
       "nothingToUndo": "Verander eerst iets, daarna kun je het ongedaan maken.",
       "nothingToRedo": "Maak eerst iets ongedaan, daarna kun je het opnieuw doen.",
       "addStep": "Voeg eerst een stap toe.",
-      "typeToConfirm": "Typ eerst {words} in het veld."
+      "typeToConfirm": "Typ eerst {words} in het veld.",
+      "fillIn": "Vul eerst het lege veld in.",
+      "listFull": "Deze lijst is vol. Verwijder er eerst één.",
+      "previewFirst": "Bekijk eerst het voorbeeld, daarna kun je het versturen.",
+      "lastPlatform": "Dit is je enige platform. Verbind eerst een ander platform.",
+      "ownerRole": "De eigenaar houdt deze rol. Kies een andere persoon.",
+      "changeFirst": "Verander eerst iets. Daarna zie je wie het raakt.",
+      "confirmWarning": "Vink eerst de waarschuwing aan, daarna kun je toepassen.",
+      "nothingMatches": "Het voorbeeld vond geen gebeurtenissen. Kies een ander kanaal of een andere periode.",
+      "alreadyOpen": "Dit is al open. Verander de reden om het opnieuw te openen.",
+      "retired": "Dit is al teruggetrokken."
     },
     "missingSources": {
       "titleOne": "Er ontbreekt één ding",

@@ -132,7 +132,8 @@ function confirmRemove(): void {
         type="submit"
         variant="outline"
         data-add
-        :disabled="trimmed === '' || add.isPending.value"
+        :loading="add.isPending.value"
+          :disabled-reason="trimmed === '' ? $t('common.off.fillIn') : undefined"
       >
         {{ $t("dashboard.settings.webhooks.allowlist.add") }}
       </Button>

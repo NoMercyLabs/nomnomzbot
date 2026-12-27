@@ -182,7 +182,7 @@ async function add(): Promise<void> {
             variant="ghost"
             size="icon"
             data-member-remove
-            :disabled="member.isOwner"
+            :disabled-reason="member.isOwner ? $t('common.off.ownerRole') : undefined"
             :aria-label="$t('dashboard.settings.permissions.team.remove', { name: spokenName(member) })"
             @click="askRemove(member)"
           >
@@ -207,7 +207,12 @@ async function add(): Promise<void> {
         :label="$t('dashboard.settings.permissions.team.newRole')"
         :options="addOptions"
       />
-      <Button data-member-add :disabled="picked === null || addMember.isPending.value" @click="add">
+      <Button
+          data-member-add
+          :loading="addMember.isPending.value"
+          :disabled-reason="picked === null ? $t('common.off.pick') : undefined"
+          @click="add"
+        >
         <Add class="size-5" />
         {{ $t('dashboard.settings.permissions.team.add') }}
       </Button>

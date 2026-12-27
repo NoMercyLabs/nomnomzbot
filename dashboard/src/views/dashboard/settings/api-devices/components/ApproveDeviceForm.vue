@@ -181,7 +181,7 @@ if (code.value !== '') {
         {{ $t('dashboard.settings.apiDevices.pairing.approve.expires', { time: time.timeSeconds(device.expiresAt) }) }}
       </p>
       <div class="flex flex-wrap gap-2">
-        <Button data-approve type="submit" :disabled="approve.isPending.value">
+        <Button data-approve type="submit" :loading="approve.isPending.value">
           {{ $t('dashboard.settings.apiDevices.pairing.approve.action') }}
         </Button>
         <Button
@@ -200,7 +200,8 @@ if (code.value !== '') {
       data-look
       type="submit"
       variant="outline"
-      :disabled="code === '' || look.isPending.value"
+      :loading="look.isPending.value"
+      :disabled-reason="code === '' ? $t('common.off.fillIn') : undefined"
     >
       {{ $t('dashboard.settings.apiDevices.pairing.approve.look') }}
     </Button>

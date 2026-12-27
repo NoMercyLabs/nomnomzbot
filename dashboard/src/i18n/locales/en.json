@@ -139,7 +139,17 @@
       "nothingToUndo": "Change something first, then you can undo it.",
       "nothingToRedo": "Undo something first, then you can redo it.",
       "addStep": "Add a step first.",
-      "typeToConfirm": "Type {words} in the field first."
+      "typeToConfirm": "Type {words} in the field first.",
+      "fillIn": "Fill in the empty field first.",
+      "listFull": "This list is full. Remove one first.",
+      "previewFirst": "Look at the preview first, then you can send it.",
+      "lastPlatform": "This is your only platform. Connect another platform first.",
+      "ownerRole": "The owner keeps this role. Pick another person.",
+      "changeFirst": "Change something first. Then you see who it affects.",
+      "confirmWarning": "Tick the warning first, then you can apply.",
+      "nothingMatches": "The preview found no events. Change the channel or the time range.",
+      "alreadyOpen": "This is open already. Change the reason to open it again.",
+      "retired": "This is retired already."
     },
     "missingSources": {
       "titleOne": "One thing is missing",

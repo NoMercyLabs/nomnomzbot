@@ -94,7 +94,7 @@ async function submit(): Promise<void> {
       : $t('dashboard.settings.integrations.details.title', { name })"
     :action="$t('dashboard.settings.integrations.details.continue', { name })"
     :pending="save.isPending.value"
-    :disabled="!complete"
+    :disabled-reason="complete ? undefined : $t('common.off.fillIn')"
     :error="error"
     @submit="submit"
   >

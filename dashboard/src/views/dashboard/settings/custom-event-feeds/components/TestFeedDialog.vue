@@ -100,7 +100,7 @@ async function fetchNow(): Promise<void> {
           variant="outline"
           size="sm"
           data-fetch-now
-          :disabled="fetcher.isPending.value"
+          :loading="fetcher.isPending.value"
           @click="fetchNow"
         >
           <Download class="size-4" />

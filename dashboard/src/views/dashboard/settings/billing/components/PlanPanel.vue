@@ -237,7 +237,7 @@ function confirmCancel(): void {
             v-if="plan.cancelAtPeriodEnd"
             data-action="resume"
             size="sm"
-            :disabled="resume.isPending.value"
+            :loading="resume.isPending.value"
             @click="keepPlan"
           >
             {{ $t('dashboard.settings.billing.plan.resume') }}
@@ -246,7 +246,7 @@ function confirmCancel(): void {
             data-action="payment"
             size="sm"
             variant="outline"
-            :disabled="portal.isPending.value"
+            :loading="portal.isPending.value"
             @click="openPayment"
           >
             <CreditCard class="size-5" />

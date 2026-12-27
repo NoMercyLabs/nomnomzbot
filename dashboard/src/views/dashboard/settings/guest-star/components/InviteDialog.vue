@@ -60,7 +60,7 @@ function submit(): void {
     :description="$t('dashboard.settings.guestStar.invites.dialogDescription')"
     :action="$t('dashboard.settings.guestStar.invites.send')"
     :pending="invite.isPending.value"
-    :disabled="guest === null"
+    :disabled-reason="guest === null ? $t('common.off.pick') : undefined"
     :error="error"
     @submit="submit"
   >

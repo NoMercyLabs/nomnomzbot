@@ -95,7 +95,7 @@ function confirmErase(): void {
         <Button
           variant="destructive"
           data-erase
-          :disabled="account === undefined"
+          :disabled-reason="account === undefined ? $t('common.off.waitForData') : undefined"
           @click="askErase"
         >
           {{ $t('dashboard.settings.yourData.erase.action') }}

@@ -86,7 +86,8 @@ const verdict = computed<string | null>(() => {
           variant="outline"
           size="sm"
           data-action="try"
-          :disabled="sample.trim() === '' || tester.isPending.value"
+          :loading="tester.isPending.value"
+          :disabled-reason="sample.trim() === '' ? $t('common.off.fillIn') : undefined"
           @click="tryIt"
         >
           {{ $t('dashboard.settings.chatFilters.test.run') }}

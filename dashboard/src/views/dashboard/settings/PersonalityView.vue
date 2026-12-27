@@ -115,7 +115,9 @@ function pick(value: AcceptableValue): void {
         variant="ghost"
         size="sm"
         data-action="reset-defaults"
-        :disabled="atDefault || save.isPending.value"
+        :loading="save.isPending.value && save.variables.value === defaultTone"
+        :disabled="save.isPending.value"
+        :disabled-reason="atDefault ? $t('common.off.atDefaults') : undefined"
         @click="resetToDefault"
       >
         {{ $t("common.resetToDefaults") }}
