@@ -542,7 +542,15 @@ describe('Voice triggers typed work', () => {
     }
   });
 
+  it('offers no upload to a person who may not add files', async () => {
+    await open();
+    await click(rowOf('word a'));
+
+    expect(document.body.querySelector('[data-voice-editor] input[type="file"]')).toBeNull();
+  });
+
   it('selects a sticker that is uploaded from the field', async () => {
+    held = ['voicetriggers:read', 'voicetriggers:write', 'sounds:write'];
     await open();
     await click(rowOf('word a'));
 

@@ -32,7 +32,7 @@ import type { components } from './schema';
 import { client } from './client';
 import type { KeyParts } from '@/lib/array';
 
-import { parseProblem, problemError } from './errors';
+import { problemError } from './errors';
 
 export type CodeScriptSummary = components['schemas']['CodeScriptSummary'];
 export type CodeScriptDetail = components['schemas']['CodeScriptDetail'];
@@ -463,7 +463,9 @@ export async function saveScriptProject(id: string, project: ScriptProject): Pro
     message: response.ok
       ? ''
       : reason ?? response.statusText,
-    errors: parseProblem(error).buildErrors,
+    errors: response.ok
+      ? undefined
+      : refusal('script project', error, response.status).buildErrors,
     rebuilt: data?.data?.rebuilt ?? [],
   };
 }

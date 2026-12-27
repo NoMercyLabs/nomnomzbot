@@ -810,21 +810,6 @@ describe('ScriptsView', () => {
     expect(router.currentRoute.value.query.script).toBe('s1');
   });
 
-  it('shows the errors of the newest code when the bot refused it', async () => {
-    versions = [{
-      id: 'v2',
-      version: 2,
-      validationStatus: 'rejected',
-      validationErrors: [{ message: 'Cannot find name nope.', line: 4 }],
-    }];
-
-    await open('/app/scripts?script=s1');
-
-    expect(document.body.querySelector('[data-slot="script-problems"]')?.textContent).toContain(
-      'Line 4: Cannot find name nope.',
-    );
-  });
-
   it('names each power in plain words and keeps a power it has no words for readable', async () => {
     detailExtra = {
       ...detailExtra,
@@ -939,21 +924,18 @@ describe('ScriptsView', () => {
   });
 
   it('shows the line of a validation error in the detail, without a code block', async () => {
-    detailExtra = {
-      ...detailExtra,
-      currentVersion: {
-        version: 3,
-        declaredCapabilities: [],
-        sourceCode: 'NomNomz.chat.send("hi")\nbroken(',
-        validationStatus: 'Invalid',
-        validationErrors: [{
-          code: 'syntax',
-          message: 'Unexpected end',
-          line: 2,
-          column: 8,
-        }],
-      },
-    };
+    // The bot never makes a refused version the live one, so its errors sit on the newest version.
+    versions = [{
+      id: 'v4',
+      version: 4,
+      validationStatus: 'rejected',
+      validationErrors: [{
+        code: 'syntax',
+        message: 'Unexpected end',
+        line: 2,
+        column: 8,
+      }],
+    }];
 
     await open('/app/scripts?script=s1');
 
