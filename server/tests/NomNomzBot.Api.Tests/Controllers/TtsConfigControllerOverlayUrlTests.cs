@@ -12,7 +12,6 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Controllers.V1;
-using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -67,8 +66,7 @@ public sealed class TtsConfigControllerOverlayUrlTests
             Substitute.For<ICurrentUserService>(),
             widgetService,
             Substitute.For<ITtsDispatchService>(),
-            Substitute.For<IWidgetNotifier>(),
-            Substitute.For<ITtsClearedQueueRefund>()
+            Substitute.For<ITtsPlaybackControl>()
         );
 
     private static IWidgetService WidgetsWithBothSurfaces()

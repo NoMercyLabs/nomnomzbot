@@ -1250,6 +1250,8 @@
     "pipeline.timeout.user_id.help",
     "pipeline.tts_clear_voice.description",
     "pipeline.tts_clear_voice.target_variable.help",
+    "pipeline.tts_playback.command.help",
+    "pipeline.tts_playback.description",
     "pipeline.tts_set_voice.description",
     "pipeline.tts_set_voice.target_variable.help",
     "pipeline.tts_set_voice.voice_id.help",

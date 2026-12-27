@@ -68,8 +68,7 @@ public sealed class TtsConfigControllerOwnVoiceTests
             currentUser,
             Substitute.For<IWidgetService>(),
             Substitute.For<ITtsDispatchService>(),
-            Substitute.For<NomNomzBot.Api.Hubs.IWidgetNotifier>(),
-            Substitute.For<ITtsClearedQueueRefund>()
+            Substitute.For<ITtsPlaybackControl>()
         );
     }
 

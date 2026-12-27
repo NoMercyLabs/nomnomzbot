@@ -16,6 +16,7 @@ using NomNomzBot.Application.Abstractions.Eventing;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Contracts.EventStore;
+using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Application.Obs.Services;
@@ -71,6 +72,9 @@ public static class HubSeamRegistration
         services.Replace(ServiceDescriptor.Scoped<IRenderedAlertReplayer, RenderedAlertReplayer>());
         services.Replace(
             ServiceDescriptor.Scoped<ISoundClipOverlayNotifier, SoundClipOverlayNotifierAdapter>()
+        );
+        services.Replace(
+            ServiceDescriptor.Scoped<ITtsPlaybackControl, TtsPlaybackControlAdapter>()
         );
         services.Replace(
             ServiceDescriptor.Scoped<IWidgetEventNotifier, WidgetEventNotifierAdapter>()

@@ -46,8 +46,7 @@ public sealed class TtsConfigControllerPlaybackControlTests
             Substitute.For<ICurrentUserService>(),
             Substitute.For<IWidgetService>(),
             Substitute.For<ITtsDispatchService>(),
-            notifier,
-            refund
+            new TtsPlaybackControlAdapter(notifier, refund)
         );
         return (controller, notifier, refund);
     }

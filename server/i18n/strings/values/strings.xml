@@ -3050,7 +3050,7 @@
     <string name="pipeline_song_promote_description">Make a song in the queue the next one to play</string>
     <string name="pipeline_song_promote_song_help">The song code, or the number !queue shows. Supports template variables (e.g. {args.1}).</string>
     <string name="pipeline_song_restore_description">Put songs back that were taken out of the queue in the last two minutes</string>
-    <string name="pipeline_song_restore_song_help">The code of one removed song. Blank puts back everything the last removal took out, for example all songs of a cleared viewer. Points were given back at the removal, so a returned song is free.</string>
+    <string name="pipeline_song_restore_song_help">The code of one removed song. Blank puts back everything the last removal took out, for example all songs of a cleared viewer. A paid song that was refunded comes back free, so let only moderators use this step.</string>
     <string name="pipelines_block_song_queue_open">Open song queue</string>
     <string name="pipelines_block_song_queue_close">Close song queue</string>
     <string name="pipelines_block_song_request_favorite">Request a favorite song</string>
@@ -3107,6 +3107,13 @@
     <string name="pipelines_block_tts_set_voice">TTS: set viewer voice</string>
     <string name="pipelines_block_tts_clear_voice">TTS: clear viewer voice</string>
     <string name="pipelines_block_tts_synthesize">TTS: make audio</string>
+    <string name="pipelines_block_tts_playback">TTS: pause, skip or clear</string>
+    <string name="pipelines_option_pause">Pause</string>
+    <string name="pipelines_option_resume">Resume</string>
+    <string name="pipelines_option_skip">Skip</string>
+    <string name="pipelines_option_clear">Clear</string>
+    <string name="pipeline_tts_playback_description">Pause, resume, skip or clear the speech on stream</string>
+    <string name="pipeline_tts_playback_command_help">Pause holds all speech until Resume. Skip stops the line that plays now. Clear also drops every line that waits, and gives the points of paid lines that did not play back. The TTS Caption page must be open in OBS.</string>
     <string name="pipelines_block_redemption_fulfill">Complete redemption</string>
     <string name="pipelines_block_redemption_refund">Refund redemption</string>
     <string name="pipelines_block_scene_reserve">Reserve scene</string>

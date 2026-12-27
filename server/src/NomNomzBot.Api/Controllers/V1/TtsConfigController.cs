@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Api.Authorization;
-using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
@@ -44,8 +43,7 @@ public class TtsConfigController : BaseController
     private readonly ICurrentUserService _currentUser;
     private readonly IWidgetService _widgetService;
     private readonly ITtsDispatchService _ttsDispatchService;
-    private readonly IWidgetNotifier _overlayNotifier;
-    private readonly ITtsClearedQueueRefund _clearedQueueRefund;
+    private readonly ITtsPlaybackControl _playbackControl;
 
     public TtsConfigController(
         ITtsConfigService ttsConfigService,
@@ -54,18 +52,16 @@ public class TtsConfigController : BaseController
         ICurrentUserService currentUser,
         IWidgetService widgetService,
         ITtsDispatchService ttsDispatchService,
-        IWidgetNotifier overlayNotifier,
-        ITtsClearedQueueRefund clearedQueueRefund
+        ITtsPlaybackControl playbackControl
     )
     {
-        _clearedQueueRefund = clearedQueueRefund;
         _ttsConfigService = ttsConfigService;
         _ttsLexiconService = ttsLexiconService;
         _db = db;
         _currentUser = currentUser;
         _widgetService = widgetService;
         _ttsDispatchService = ttsDispatchService;
-        _overlayNotifier = overlayNotifier;
+        _playbackControl = playbackControl;
     }
 
     /// <summary>
@@ -141,33 +137,28 @@ public class TtsConfigController : BaseController
     [RequireAction("tts:playback:control")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
     public Task<IActionResult> SkipPlayback(string channelId, CancellationToken ct) =>
-        SendPlaybackControlAsync(channelId, "skip", ct);
+        SendPlaybackControlAsync(channelId, TtsPlaybackCommands.Skip, ct);
 
     /// <summary>Stop the current utterance and drop every queued utterance behind it.</summary>
     [HttpPost("playback/clear")]
     [RequireAction("tts:playback:control")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> ClearPlayback(string channelId, CancellationToken ct)
-    {
-        IActionResult sent = await SendPlaybackControlAsync(channelId, "clear", ct);
-        if (sent is OkObjectResult && Guid.TryParse(channelId, out Guid broadcasterId))
-            await _clearedQueueRefund.RefundClearedAsync(broadcasterId, ct);
-        return sent;
-    }
+    public Task<IActionResult> ClearPlayback(string channelId, CancellationToken ct) =>
+        SendPlaybackControlAsync(channelId, TtsPlaybackCommands.Clear, ct);
 
     /// <summary>Pause the overlay's TTS queue — the current utterance and everything behind it holds.</summary>
     [HttpPost("playback/pause")]
     [RequireAction("tts:playback:control")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
     public Task<IActionResult> PausePlayback(string channelId, CancellationToken ct) =>
-        SendPlaybackControlAsync(channelId, "pause", ct);
+        SendPlaybackControlAsync(channelId, TtsPlaybackCommands.Pause, ct);
 
     /// <summary>Resume a paused overlay TTS queue.</summary>
     [HttpPost("playback/resume")]
     [RequireAction("tts:playback:control")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
     public Task<IActionResult> ResumePlayback(string channelId, CancellationToken ct) =>
-        SendPlaybackControlAsync(channelId, "resume", ct);
+        SendPlaybackControlAsync(channelId, TtsPlaybackCommands.Resume, ct);
 
     /// <summary>
     /// Pushes a TTS queue command carrying <paramref name="action"/> to the channel's
@@ -181,10 +172,10 @@ public class TtsConfigController : BaseController
         CancellationToken ct
     )
     {
-        if (!Guid.TryParse(channelId, out _))
+        if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        await _overlayNotifier.TtsQueueControlAsync(channelId, action, ct);
+        await _playbackControl.SendAsync(broadcasterId, action, ct);
         return Ok(new StatusResponseDto<object> { Data = new { action } });
     }
 
