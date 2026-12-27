@@ -709,6 +709,9 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
         b.Entity<NomNomzBot.Domain.Commands.Entities.PipelineStepCondition>().HasKey(e => e.Id);
         b.Entity<NomNomzBot.Domain.PickLists.Entities.PickList>().HasKey(e => e.Id);
         b.Entity<NomNomzBot.Domain.PickLists.Entities.PickList>().Ignore(e => e.Channel);
+        b.Entity<NomNomzBot.Domain.Engagement.Entities.ViewerEngagementState>()
+            .Ignore(e => e.Channel)
+            .Ignore(e => e.Viewer);
         // Mapped (not ignored) — S-ADMIN-7b's cross-tenant person history reads the REAL journal, so this
         // harness needs it queryable the same way the production AppDbContext does.
         b.ApplyConfiguration(
@@ -903,7 +906,7 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Engagement.Entities.EngagementConfig> EngagementConfigs =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Engagement.Entities.ViewerEngagementState> ViewerEngagementStates =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Engagement.Entities.ViewerEngagementState>();
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareConfig> MediaShareConfigs =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest> MediaShareRequests =>
