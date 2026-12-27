@@ -13,19 +13,22 @@ import { expect, type Page } from '@playwright/test';
 
 const LOADING = '[aria-busy="true"]';
 
-// Resolves when nothing loads and the page drew no new or fewer elements for 300 ms; after 10 s it goes on anyway.
+// Resolves when nothing loads and for 300 ms the page drew no other elements and turned no control on or off (a control
+// is off until the person's rights are known); after 10 s it goes on anyway.
 function quiet(loading: string): Promise<void> {
   return new Promise((resolve) => {
     const start = performance.now();
     let since = start;
-    let last = -1;
+    let last = '';
 
     const look = (): void => {
       const now = performance.now();
-      const count = document.querySelectorAll('body *').length;
+      const drawn = document.querySelectorAll('body *').length;
+      const off = document.querySelectorAll('body :disabled').length;
+      const state = `${drawn} ${off}`;
 
-      if (count !== last || document.querySelector(loading)) {
-        last = count;
+      if (state !== last || document.querySelector(loading)) {
+        last = state;
         since = now;
       }
 

@@ -287,19 +287,20 @@
   [data-slot='dropdown-menu-sub-trigger'],
   [data-slot='command-item'],
   [data-slot='input'],
-  [data-slot='input-group'],
+  .group\/input-group,
   .group\/select-trigger {
     min-height: var(--hit);
   }
-  /* The field inside a group fills it; a group with a row above or below the field keeps its own height. */
-  [data-slot='input-group']:not(:has(> [data-align^='block'])) > input {
+  /* By class, because a group can carry a slot name of its own (search-field). The field inside a group fills it; a
+     group with a row above or below the field keeps its own height. */
+  .group\/input-group:not(:has(> [data-align^='block'])) > input {
     align-self: stretch;
     height: auto;
   }
   /* A phone zooms the page when a person types in text under 16px. */
   [data-slot='input'],
   [data-slot='textarea'],
-  [data-slot='input-group'] > :is(input, textarea) {
+  .group\/input-group > :is(input, textarea) {
     font-size: var(--text-base);
   }
 }

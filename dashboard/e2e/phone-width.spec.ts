@@ -311,7 +311,11 @@ test.describe('pickers under a finger', () => {
     const options = page.locator('[data-slot="select-item"]');
 
     expect(await lowestHeight(options)).toBeGreaterThanOrEqual(FINGER);
-    expect(await edgesThatMiss(options)).toEqual([]);
+    // A choice that is switched off (a level under the lowest one allowed) takes no tap at all.
+    const open = page.locator('[data-slot="select-item"]:not([data-disabled])');
+
+    expect(await open.count()).toBeGreaterThan(0);
+    expect(await edgesThatMiss(open)).toEqual([]);
   });
 
   test('a menu gives 44px rows that are hit edge to edge', async ({ page }) => {
