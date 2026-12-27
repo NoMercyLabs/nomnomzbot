@@ -64,6 +64,7 @@
     "refused": "De bot weigerde dit.",
     "noticeAlreadyClosed": "Iemand op het kanaal heeft dit bericht al gesloten, dus het kan niet meer worden teruggenomen.",
     "lastPlatform": "Dit is je enige platform. Koppel eerst een ander platform voordat je dit ontkoppelt.",
+    "featureDisabled": "Deze functie staat uit voor dit kanaal.",
     "obsUnavailable": "OBS gaf geen antwoord. Controleer de verbinding.",
     "notFound": "Dit is niet gevonden.",
     "forbidden": "Je hebt hier geen recht voor.",

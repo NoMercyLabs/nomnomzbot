@@ -54,12 +54,20 @@ describe('the timezone choices', () => {
 });
 
 describe('the timezone picker', () => {
-  it('shows the detected zone while the value is empty', () => {
+  it('shows no zone as chosen while none is saved', () => {
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const i18n = createI18n({
       legacy: false,
       locale: 'en',
-      messages: { en: { dashboard: { settings: { basics: { timezone: { detected: 'Detected: {zone}' } } } } } },
+      messages: {
+        en: {
+          dashboard: {
+            settings: {
+              basics: { timezone: { detected: 'Detected: {zone}', placeholder: 'Not set (UTC)' } },
+            },
+          },
+        },
+      },
     });
     const wrapper = mount(TimezoneSelect, {
       attachTo: document.body,
@@ -67,6 +75,7 @@ describe('the timezone picker', () => {
       global: { plugins: [i18n] },
     });
 
-    expect(wrapper.get('[role="combobox"]').text()).toContain(detected);
+    expect(wrapper.get('[role="combobox"]').text()).toBe('Not set (UTC)');
+    expect(wrapper.get('[role="combobox"]').text()).not.toContain(detected);
   });
 });

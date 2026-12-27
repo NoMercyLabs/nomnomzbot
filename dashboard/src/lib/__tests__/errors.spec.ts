@@ -53,6 +53,16 @@ describe('errorText', () => {
     expect(errorText(error, t)).toBe('No right. You are not a moderator.');
   });
 
+  it('says a switched-off feature is off, not that the person has no right', () => {
+    const error = failed('warn', 403, {
+      status: 'error',
+      message: 'Code scripts are disabled.',
+      code: 'FEATURE_DISABLED',
+    });
+
+    expect(errorText(error, t)).toBe('errors.featureDisabled');
+  });
+
   it('shows the message of a plain error', () => {
     expect(errorText(new Error('boom'), t)).toBe('boom');
   });

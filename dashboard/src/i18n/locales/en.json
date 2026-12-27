@@ -64,6 +64,7 @@
     "refused": "The bot refused this.",
     "noticeAlreadyClosed": "Somebody on the channel already closed this notice, so it cannot be taken back.",
     "lastPlatform": "This is your only platform. Connect another platform before you disconnect this one.",
+    "featureDisabled": "This feature is switched off for this channel.",
     "obsUnavailable": "OBS did not answer. Check the connection.",
     "notFound": "That could not be found.",
     "forbidden": "You do not have the right for this.",

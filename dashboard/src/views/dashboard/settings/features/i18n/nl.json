@@ -12,6 +12,13 @@
           "other": "Meer functies"
         },
         "upgrade": "Hoger abonnement",
+        "notAvailable": "Niet beschikbaar",
+        "locked": {
+          "plan": "Hiervoor is het abonnement {plan} nodig.",
+          "higherPlan": "Hiervoor is een hoger abonnement nodig.",
+          "deployment": "Deze installatie van NomNomzBot heeft deze functie niet.",
+          "unavailable": "Deze functie is nu niet beschikbaar voor je kanaal."
+        },
         "scopes": "Heeft deze Twitch-rechten nodig: {scopes}",
         "since": "Aan sinds {date}"
       }

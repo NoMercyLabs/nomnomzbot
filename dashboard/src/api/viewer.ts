@@ -105,6 +105,38 @@ export function useViewerQueue(
   );
 }
 
+export type ViewerMessage = components['schemas']['ViewerMessage'];
+
+export const viewerMessagesKey = (channelId: string | null): KeyParts => [
+  'channels',
+  channelId,
+  'viewer',
+  'messages',
+];
+
+const recentMessageCount = 20;
+
+// The viewer's own newest chat lines in the channel: the bot keys the read on the signed-in caller.
+export function useViewerMessages(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<ViewerMessage[], Error> {
+  return channelQuery(
+    channelId,
+    viewerMessagesKey,
+    async (id: string): Promise<ViewerMessage[]> => {
+      const { data, error, response } = await client.GET(
+        '/api/v{version}/channels/{channelId}/viewer/me/messages',
+        { params: { path: { version, channelId: id }, query: { PageSize: recentMessageCount } } },
+      );
+
+      if (error !== undefined)
+        throw failed('viewer messages', response.status, error);
+
+      return data?.data ?? [];
+    },
+  );
+}
+
 export type ViewerCommand = components['schemas']['ViewerCommand'];
 export type CommandArgument = components['schemas']['CommandArgument'];
 export type CommandArgumentOption = components['schemas']['CommandArgumentOption'];

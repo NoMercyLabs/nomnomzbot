@@ -36,7 +36,8 @@ export function timezoneChoices(
 </script>
 
 <script setup lang="ts">
-// A searchable timezone picker. The value is always the IANA id; an empty value shows the detected zone.
+// A searchable timezone picker. The value is always the IANA id. An empty value is no saved zone, so none shows as
+// chosen; the detected zone stands first in the list for the person to pick.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -57,22 +58,11 @@ const options = computed(() =>
     model.value,
     (zone) => t('dashboard.settings.basics.timezone.detected', { zone }),
   ));
-
-// An empty value stands for "follow this browser", so the picker shows the detected zone for it.
-const shown = computed({
-  get: () =>
-    model.value === ''
-      ? detected
-      : model.value,
-  set: (value: string) => {
-    model.value = value;
-  },
-});
 </script>
 
 <template>
   <OptionSelect
-    v-model="shown"
+    v-model="model"
     searchable
     class="w-56"
     :options="options"

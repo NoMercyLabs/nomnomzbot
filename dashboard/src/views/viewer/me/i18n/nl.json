@@ -30,6 +30,12 @@
         "error": "Je wachtrij is niet geladen.",
         "position": "#{n} · eerstvolgende | #{n}",
         "total": "{count} nummers in de hele wachtrij"
+      },
+      "messages": {
+        "title": "Je recente berichten",
+        "description": "Alleen je eigen berichten in dit kanaal, de nieuwste bovenaan.",
+        "empty": "Je hebt hier nog geen bericht gestuurd.",
+        "error": "Je berichten zijn niet geladen."
       }
     }
   }

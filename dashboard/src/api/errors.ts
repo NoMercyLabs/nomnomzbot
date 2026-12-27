@@ -571,6 +571,7 @@ export const apiOperations = {
   'viewer channel': 'viewer',
   'viewer summary': 'viewer',
   'viewer queue': 'viewer',
+  'viewer messages': 'viewer',
   'watched channels': 'viewer',
   'pronoun catalog': 'viewer',
   'my pronouns': 'viewer',

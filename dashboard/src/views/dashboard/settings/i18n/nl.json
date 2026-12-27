@@ -97,7 +97,7 @@
         "timezone": {
           "title": "Tijdzone",
           "description": "Wordt gebruikt voor schema's en voor tijden in antwoorden.",
-          "placeholder": "Kies een tijdzone",
+          "placeholder": "Niet ingesteld (UTC)",
           "detected": "Gedetecteerd: {zone}",
           "search": "Zoek tijdzones",
           "empty": "Geen tijdzone gevonden."
