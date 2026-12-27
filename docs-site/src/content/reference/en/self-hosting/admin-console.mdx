@@ -53,25 +53,23 @@ Most only read.
 | **Channel usage** | The latest metering period of each channel, with its usage, **TTS characters** and **Cost**. A usage without a price shows "No price yet". | Read only. |
 | **Error budget** | Webhook delivery per channel over the last 24 hours: attempts, errors, error rate and budget left. A channel that has used it all shows "Budget spent". | Read only. |
 | **Event replay** | The earlier replays, by every operator. | Rebuild a channel's data from its events, as described below. |
-| **Audit log** | Some of the changes operators made, with the operator, permission, channel, reason and outcome (**Allowed** or **Denied**). New entries appear by themselves. See [what it records](#what-the-audit-log-records). | Filter by **Permission**, **Outcome**, **Operator**, **Channel**, **From day** and **To day**. |
+| **Audit log** | What operators did in the console, with the operator, permission, channel, reason and outcome (**Allowed** or **Denied**). New entries appear by themselves. See [what it records](#what-the-audit-log-records). | Filter by **Permission**, **Outcome**, **Operator**, **Channel**, **From day** and **To day**. |
 
 ### What the audit log records
 
-On your own server, the audit log records these changes:
+The bot writes an entry each time it checks whether an operator may do something.
+So opening a page of the console can leave an entry too, not only a change.
+This works the same on your own server, where the outcome of these checks is always **Allowed**.
 
-- a webhook delivery sent again
-- a scheduled job tried again
-- an event replay
-- a change to a feature flag
-- a change to a platform default
-- a new version of system content that you publish
+Where the console asks for a reason, such as when you suspend a channel or look a person up on **Support**, the entry keeps that reason.
+Emergency access is marked as **Break-glass**.
+
+These changes also get an entry of their own that names the channel:
+
 - a plan you gift to a channel, or a gift you end
+- a channel's own tier that you set
+- the founders badge, when you give it or take it away
 - a notice you send to a channel or take back, with its text
-
-Other work in the console leaves no entry there.
-That includes suspending a channel, opening a support session, changing someone's access and looking a person up on **Support**, even where the dashboard says the audit log keeps your reason.
-Setting a channel's own tier, giving the founders badge, adding, drafting or retiring system content and changing the audio library leave none either.
-The hosted bot also records every operator permission check, and marks emergency access as **Break-glass**.
 
 ### Replay events
 
@@ -362,23 +360,21 @@ You can delete a file once no item uses it, and channels that already installed 
 ### Access
 
 **Access** shows who holds platform access, and it is where you take that access away.
-**Principals** lists the people and service accounts, and **Roles** shows which permissions each role gives.
+**Principals** lists the people and service accounts.
 Under **Act as someone**, the **Act as** button starts a [session as one person](#act-as-someone).
 
 You cannot add a person here.
 To let a friend help you run the installation, [make their account an administrator](#make-another-account-an-administrator), and they appear in the list after they sign in.
-They can then do everything you can, because roles limit nobody on your own server.
+They can then do everything you can.
+Roles limit nobody on your own server, so the page shows no roles there.
 
 If the person's Twitch ID is in `INITIAL_ADMIN_TWITCH_ID`, take it out and start the bot again with `up -d` first.
 Otherwise they become an administrator again at their next sign-in.
 To stop someone, choose **Deactivate** and then **Deactivate principal**.
-**Reactivate** gives the access back right away, without a question.
+They lose their access when their sign-in renews, normally within an hour.
+Your own row has no **Deactivate**, because the bot refuses to deactivate the account you are using.
+**Reactivate** turns the access on again, without a question.
 **Hide inactive principals** leaves deactivated people out of the list.
-
-The role controls only change what someone may do on the hosted bot:
-
-- **Assign role** asks for a **Role**, and optionally when it **Expires** and a **Reason**. Leave **Expires** empty for no end date.
-- The cross on a role removes it, after you confirm with **Revoke role**.
 
 ### Platform bot
 
@@ -405,7 +401,7 @@ A change reaches every channel that has no setting of its own.
 
 1. Choose **Edit**, or **Change voice** for the voice, and pick a value.
 2. Read how many channels it changes and how many keep their own setting.
-3. If the page shows "I understand this lowers a protected default for every channel above.", tick it. You see it for every change to the role of a protected action, also when you raise it.
+3. If the page shows "I understand this changes a protected default for every channel above.", tick it. You see it for every change to the role of a protected action, also when you raise it.
 4. Choose the apply button, which names the number of channels, such as **Apply to 12 channels**.
 
 Roles run from **Everyone**, **Twitch subscribers**, **VIPs**, **Artists**, **Moderators**, **Lead moderators** and **Editors** up to **The broadcaster**.
@@ -547,14 +543,6 @@ Use **Update copies nobody edited** instead. Copies a channel edited stay as the
 No channel that knows this account has switched on **Ban here**.
 Ask the streamers who want the ban to switch it on, then preview again.
 If you apply the block anyway, a channel that switches it on later bans the account when it next chats there.
-
-::
-
-::Troubleshooting
-
-**Access warns "You lose this access in your own session."**
-The page shows this when you change your own account.
-On your own server a role change does not take your access away, and the bot refuses to deactivate the account you are using.
 
 ::
 
