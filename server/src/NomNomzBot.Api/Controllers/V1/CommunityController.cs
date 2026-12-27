@@ -553,7 +553,8 @@ public partial class CommunityController : BaseController
         string term = (q ?? string.Empty).Trim().ToLowerInvariant();
 
         // A "channel viewer" is a User who has chatted here on Twitch or has a tracked ViewerProfile here.
-        IQueryable<User> known = _db.Users.Where(u => u.TwitchUserId != null);
+        // An erased person can keep an account id for a ban that must stand; no search ever shows it.
+        IQueryable<User> known = _db.Users.Where(u => u.TwitchUserId != null && !u.IsAnonymized);
         IQueryable<ChatMessage> peopleLines = _db
             .ChatMessages.WrittenByPeople()
             .Where(m => m.Provider == AuthEnums.Platform.Twitch);
