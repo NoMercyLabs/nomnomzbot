@@ -284,7 +284,7 @@ public sealed class OverlaySdkController : ControllerBase
                   if (msg.result.initialState) applySettings(msg.result.initialState);
                   applySeed(msg.result.seed);
                   ws.send(JSON.stringify({ type: 1, target: "WidgetReady", arguments: [widgetId] }) + RS);
-                  if (msg.result.success === true) { subscribeReady = true; sendSubscribe(); flushWaitingCalls(); }
+                  if (msg.result.success === true) { subscribeReady = true; sendSubscribe(); sendUnconfirmedStarts(); flushWaitingCalls(); }
                 }
               });
             };
@@ -388,15 +388,36 @@ public sealed class OverlaySdkController : ControllerBase
               el.addEventListener("ended", advance);
               el.addEventListener("error", advance);
             }
-            el.play().then(function () { armHandoff(el, advance); }).catch(function (e) {
+            el.play().then(function () { lineStarted(el); armHandoff(el, advance); }).catch(function (e) {
               report(el.isClip ? "audio playback blocked: " + ((e && e.message) || e) : "tts playback blocked: " + ((e && e.message) || e));
               advance();
             });
           }
 
+          // Tells the bot which lines were really heard, so a cleared queue refunds only the others. A start the
+          // bot has not confirmed is kept and sent again after the next join.
+          var unconfirmedStarts = {}; // lineId -> element
+          function lineStarted(el) {
+            if (el.started) return;
+            el.started = true;
+            if (el.lineId == null) return;
+            unconfirmedStarts[el.lineId] = el;
+            if (subscribeReady) sendLineStart(el);
+          }
+          function sendLineStart(el) {
+            callHub("ReportTtsLineStarted", [widgetId, el.lineId]).then(function (mayPlay) {
+              delete unconfirmedStarts[el.lineId];
+              // Refunded by a clear that never reached this page: stop it.
+              if (mayPlay === false && ttsQueue[0] === el) ttsSkip();
+            }, function () {});
+          }
+          function sendUnconfirmedStarts() {
+            Object.keys(unconfirmedStarts).forEach(function (id) { sendLineStart(unconfirmedStarts[id]); });
+          }
+
           // Dashboard-driven live queue controls (skip/clear/pause/resume) — pushed as a "TtsQueueControl"
-          // hub target from TtsConfigController's playback/* endpoints. The server never sees what is
-          // queued or playing (that state lives only here), so these mutate ttsQueue/ttsPaused directly.
+          // hub target from TtsConfigController's playback/* endpoints. The queue lives only here, so these
+          // mutate ttsQueue/ttsPaused directly; a clear is answered with the lines it dropped unheard.
           // They act on TTS lines only: a clip in the lane is left to play, and is started when its turn comes.
           function ttsSkip() {
             var el = ttsQueue[0];
@@ -407,8 +428,13 @@ public sealed class OverlaySdkController : ControllerBase
             var el = ttsQueue[0];
             var lineWasPlaying = el && !el.isClip;
             if (lineWasPlaying) el.pause();
+            var unheard = ttsQueue.filter(function (queued) { return !queued.isClip && !queued.started && queued.lineId != null; });
             ttsQueue = ttsQueue.filter(function (queued) { return queued.isClip; });
             if (lineWasPlaying) playNextTts();
+            return unheard.map(function (line) { return line.lineId; });
+          }
+          function answerClear(clearId, unheardLineIds) {
+            if (clearId) callHub("ReportTtsQueueCleared", [widgetId, clearId, unheardLineIds]).catch(function () {});
           }
           function ttsPause() {
             ttsPaused = true;
@@ -422,7 +448,7 @@ public sealed class OverlaySdkController : ControllerBase
           function ttsQueueControl(data) {
             switch ((data || {}).action) {
               case "skip": ttsSkip(); break;
-              case "clear": ttsClear(); break;
+              case "clear": answerClear(data.clearId, ttsClear()); break;
               case "pause": ttsPause(); break;
               case "resume": ttsResume(); break;
               default: break;
@@ -500,6 +526,7 @@ public sealed class OverlaySdkController : ControllerBase
               var vol = (payload.options || {}).volume;
               tts.volume = vol == null ? 1 : Math.max(0, Math.min(1, Number(vol)));
               // The chat message and the viewer the line came from, so a moderation retraction can stop it.
+              tts.lineId = payload.lineId == null ? null : payload.lineId;
               tts.sourceMessageId = payload.sourceMessageId || null;
               tts.authorUserId = payload.authorUserId || null;
               tts.authorPlatform = payload.authorPlatform || "twitch";

@@ -375,11 +375,16 @@ public record TtsSpeakPayload(
     bool Synced = false,
     string? SourceMessageId = null,
     string? AuthorUserId = null,
-    string? AuthorPlatform = null
+    string? AuthorPlatform = null,
+    // The page reports this id when it starts the line, so the bot knows which lines were really heard.
+    int? LineId = null
 );
 
-/// <summary>Pushed to the audio page to skip, clear, pause or resume the TTS queue.</summary>
-public record TtsQueueControlPayload(string Action);
+/// <summary>
+/// Pushed to the audio page to skip, clear, pause or resume the TTS queue. A clear carries
+/// <paramref name="ClearId"/>: the page answers with the lines it dropped unheard.
+/// </summary>
+public record TtsQueueControlPayload(string Action, Guid? ClearId = null);
 
 /// <summary>Optional prosody overrides for a client-edge utterance (all null = provider defaults).</summary>
 public record TtsSpeakOptions(double? Rate, double? Pitch, double? Volume);

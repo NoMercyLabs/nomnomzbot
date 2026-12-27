@@ -113,7 +113,8 @@ public sealed class TtsSpeakBroadcastHandler(
                     AudioUrl: @event.AudioUrl,
                     SourceMessageId: @event.SourceMessageId,
                     AuthorUserId: NullIfEmpty(@event.RequestedByTwitchUserId),
-                    AuthorPlatform: @event.RequesterPlatform
+                    AuthorPlatform: @event.RequesterPlatform,
+                    LineId: @event.UsageRecordId
                 ),
                 cancellationToken
             );

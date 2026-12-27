@@ -82,8 +82,13 @@ public interface IWidgetNotifier
         CancellationToken ct = default
     );
 
-    /// <summary>Pushes a TTS queue command to the channel's newest TTS page.</summary>
-    Task TtsQueueControlAsync(string broadcasterId, string action, CancellationToken ct = default);
+    /// <summary>Pushes a TTS queue command to the channel's newest TTS page; the page answers a <paramref name="clearId"/>.</summary>
+    Task TtsQueueControlAsync(
+        string broadcasterId,
+        string action,
+        Guid? clearId = null,
+        CancellationToken ct = default
+    );
 
     /// <summary>Broadcasts one generic overlay-feed event to every overlay client that hosts no widget.</summary>
     Task BroadcastOverlayEventAsync(
@@ -210,8 +215,9 @@ public class WidgetNotifier : IWidgetNotifier
     public Task TtsQueueControlAsync(
         string broadcasterId,
         string action,
+        Guid? clearId = null,
         CancellationToken ct = default
-    ) => TtsPage(broadcasterId)?.TtsQueueControl(new(action)) ?? Task.CompletedTask;
+    ) => TtsPage(broadcasterId)?.TtsQueueControl(new(action, clearId)) ?? Task.CompletedTask;
 
     public Task BroadcastOverlayEventAsync(
         string broadcasterId,

@@ -14,49 +14,123 @@ using NomNomzBot.Application.Contracts.Tts;
 namespace NomNomzBot.Infrastructure.Tts;
 
 /// <summary>
-/// The paid TTS lines of each channel that were sent to the overlay and may still wait in its queue, with the time
-/// each one is expected to start. The overlay audio page owns the real queue; this is the server's own list, so a
-/// cleared queue can refund the lines that never played. Singleton: one shared list per channel.
+/// The paid TTS lines of each channel and what became of them: waiting, heard or refunded. The overlay page owns
+/// the real queue and reports what it plays; this list turns those reports into refunds. Singleton: one shared
+/// list per channel.
 /// </summary>
 public sealed class TtsPaidLineLedger
 {
-    private readonly Lock _gate = new();
-    private readonly Dictionary<Guid, List<WaitingLine>> _byChannel = [];
+    /// <summary>A line older than this is forgotten, so a channel without an open page does not grow the list forever.</summary>
+    private static readonly TimeSpan KeepFor = TimeSpan.FromHours(24);
 
-    public void Record(
-        Guid broadcasterId,
-        TtsRequestSource source,
-        DateTimeOffset startsAt,
-        DateTimeOffset now
-    )
+    private readonly Lock _gate = new();
+    private readonly Dictionary<Guid, Dictionary<int, PaidLine>> _byChannel = [];
+
+    /// <summary>Notes a paid line. Call it before the line goes to the page, so its report always finds it.</summary>
+    public void Record(Guid broadcasterId, int lineId, TtsRequestSource source, DateTimeOffset now)
     {
         lock (_gate)
         {
-            if (!_byChannel.TryGetValue(broadcasterId, out List<WaitingLine>? lines))
+            if (!_byChannel.TryGetValue(broadcasterId, out Dictionary<int, PaidLine>? lines))
             {
                 lines = [];
                 _byChannel[broadcasterId] = lines;
             }
 
-            lines.RemoveAll(line => line.StartsAt <= now);
-            lines.Add(new(source, startsAt));
+            foreach ((int oldLineId, PaidLine line) in lines)
+                if (now - line.RecordedAt > KeepFor)
+                    lines.Remove(oldLineId);
+            lines[lineId] = new PaidLine(source, now);
         }
     }
 
-    /// <summary>
-    /// Empties the channel's list and returns the lines that had not started at <paramref name="now"/>; a line
-    /// that started has played (or is playing) and is dropped without a refund.
-    /// </summary>
-    public IReadOnlyList<TtsRequestSource> TakeNotStarted(Guid broadcasterId, DateTimeOffset now)
+    /// <summary>The line left the server. From now on a clear reaches the page after the line does.</summary>
+    public void MarkSent(Guid broadcasterId, int lineId)
+    {
+        lock (_gate)
+            if (Find(broadcasterId, lineId) is { } line)
+                line.WasSent = true;
+    }
+
+    /// <summary>The page plays the line. False when it was refunded already, so it must not play.</summary>
+    public bool MarkHeard(Guid broadcasterId, int lineId)
     {
         lock (_gate)
         {
-            if (!_byChannel.Remove(broadcasterId, out List<WaitingLine>? lines))
-                return [];
+            if (Find(broadcasterId, lineId) is not { } line)
+                return true;
+            if (line.State == PaidLineState.Refunded)
+                return false;
 
-            return lines.Where(line => line.StartsAt > now).Select(line => line.Source).ToList();
+            line.State = PaidLineState.Heard;
+            return true;
         }
     }
 
-    private sealed record WaitingLine(TtsRequestSource Source, DateTimeOffset StartsAt);
+    public bool HasWaiting(Guid broadcasterId)
+    {
+        lock (_gate)
+            return LinesOf(broadcasterId).Values.Any(line => line.State == PaidLineState.Waiting);
+    }
+
+    /// <summary>The lines that were sent and not heard yet. A line that is still on its way to the page is left out.</summary>
+    public IReadOnlyList<int> SentAndWaiting(Guid broadcasterId)
+    {
+        lock (_gate)
+            return LinesOf(broadcasterId)
+                .Where(entry => entry.Value is { WasSent: true, State: PaidLineState.Waiting })
+                .Select(entry => entry.Key)
+                .ToList();
+    }
+
+    /// <summary>
+    /// Marks the still waiting lines among <paramref name="lineIds"/> as refunded and returns the redemptions to
+    /// cancel, each one once. A redemption with a line that was heard, or that was returned before, is left out.
+    /// </summary>
+    public IReadOnlyList<TtsRequestSource> TakeUnheard(Guid broadcasterId, IEnumerable<int> lineIds)
+    {
+        lock (_gate)
+        {
+            HashSet<string> settledRedemptions = LinesOf(broadcasterId)
+                .Values.Where(line => line.State != PaidLineState.Waiting)
+                .Select(line => line.Source.RedemptionId)
+                .ToHashSet();
+            List<TtsRequestSource> unheard = [];
+            foreach (int lineId in lineIds)
+            {
+                if (Find(broadcasterId, lineId) is not { State: PaidLineState.Waiting } line)
+                    continue;
+
+                line.State = PaidLineState.Refunded;
+                if (settledRedemptions.Add(line.Source.RedemptionId))
+                    unheard.Add(line.Source);
+            }
+
+            return unheard;
+        }
+    }
+
+    private PaidLine? Find(Guid broadcasterId, int lineId) =>
+        LinesOf(broadcasterId).GetValueOrDefault(lineId);
+
+    private Dictionary<int, PaidLine> LinesOf(Guid broadcasterId) =>
+        _byChannel.GetValueOrDefault(broadcasterId) ?? [];
+
+    private enum PaidLineState
+    {
+        Waiting,
+        Heard,
+        Refunded,
+    }
+
+    private sealed class PaidLine(TtsRequestSource source, DateTimeOffset recordedAt)
+    {
+        public TtsRequestSource Source { get; } = source;
+
+        public DateTimeOffset RecordedAt { get; } = recordedAt;
+
+        public bool WasSent { get; set; }
+
+        public PaidLineState State { get; set; }
+    }
 }

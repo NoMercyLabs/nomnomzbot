@@ -1655,9 +1655,13 @@ public static class DependencyInjection
             TtsSceneReservation
         >();
 
-        // Paid TTS lines that wait to play — singleton (one shared list per channel); the scoped refund reads it
-        // when the overlay queue is cleared. Neither ends in "Service", so registered here.
+        // Paid TTS lines and the overlay's reports about them — singletons (one shared list per channel); the scoped
+        // refund reads them when the overlay queue is cleared. None ends in "Service", so registered here.
         services.AddSingleton<TtsPaidLineLedger>();
+        services.AddSingleton<TtsPlaybackReports>();
+        services.AddSingleton<Application.Contracts.Tts.ITtsPlaybackReports>(provider =>
+            provider.GetRequiredService<TtsPlaybackReports>()
+        );
         services.AddScoped<
             Application.Contracts.Tts.ITtsClearedQueueRefund,
             TtsClearedQueueRefund

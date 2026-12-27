@@ -543,7 +543,6 @@ public sealed partial class TtsDispatchServiceTests
         IReadOnlyList<string>? fallbackProviders = null,
         IRewardService? rewards = null,
         TtsPaidLineLedger? ledger = null,
-        IOverlayAudioLane? lane = null,
         bool skipBotMessages = false
     )
     {
@@ -658,8 +657,7 @@ public sealed partial class TtsDispatchServiceTests
             NullLogger<TtsDispatchService>.Instance,
             random,
             rewards,
-            ledger,
-            lane
+            ledger
         );
         return new()
         {
@@ -2007,55 +2005,77 @@ public sealed partial class TtsDispatchServiceTests
     }
 
     [Fact]
-    public async Task A_paid_line_that_plays_waits_in_the_ledger_and_a_cleared_queue_refunds_it_once()
+    public async Task A_cleared_queue_refunds_exactly_the_paid_lines_the_page_did_not_play()
     {
         IRewardService rewards = RefundableRewards();
         TtsPaidLineLedger ledger = new();
-        IOverlayAudioLane lane = Substitute.For<IOverlayAudioLane>();
-        lane.RemainingMs(Tenant).Returns(30_000);
-        Harness harness = Build(rewards: rewards, ledger: ledger, lane: lane);
-
-        Result<TtsDispatchOutcome> played = await harness.Service.RequestSpeakAsync(
-            PaidRedemption("read my reward")
-        );
+        Harness harness = Build(rewards: rewards, ledger: ledger);
+        TtsPlaybackReports reports = new(ledger, harness.Clock);
         TtsClearedQueueRefund clearing = new(
             ledger,
+            reports,
             rewards,
-            harness.Clock,
             NullLogger<TtsClearedQueueRefund>.Instance
         );
+        await harness.Service.RequestSpeakAsync(PaidRedemption("this one is heard"));
+        await harness.Service.RequestSpeakAsync(
+            PaidRedemption("this one waits") with
+            {
+                Source = new TtsRequestSource("reward-1", "redemption-2"),
+            }
+        );
+        List<int> lineIds = await harness
+            .Db.TtsUsageRecords.OrderBy(record => record.Id)
+            .Select(record => record.Id)
+            .ToListAsync();
 
-        played.Value.Disposition.Should().Be(TtsDispatchDisposition.Dispatched);
-        await AssertRefundedOnceAsync(rewards, 0);
-        int first = await clearing.RefundClearedAsync(Tenant);
-        int second = await clearing.RefundClearedAsync(Tenant);
+        bool mayPlay = reports.LineStarted(Tenant, lineIds[0]);
+        TtsQueueClear clear = clearing.Begin(Tenant);
+        reports.QueueCleared(Tenant, clear.Id, [lineIds[1]]);
+        int first = await clearing.FinishAsync(clear, pageIsOpen: true);
+        int second = await clearing.FinishAsync(clearing.Begin(Tenant), pageIsOpen: true);
 
+        mayPlay.Should().BeTrue();
         first.Should().Be(1);
-        second.Should().Be(0);
-        await AssertRefundedOnceAsync(rewards, 1);
+        second.Should().Be(0, "a line is refunded once");
+        await AssertRefundedOnceAsync(rewards, 0);
+        await rewards
+            .Received(1)
+            .SetRedemptionStatusAsync(
+                Tenant.ToString(),
+                "redemption-2",
+                "CANCELED",
+                "reward-1",
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]
-    public async Task A_paid_line_that_already_started_playing_is_not_refunded_by_a_clear()
+    public async Task A_page_that_never_answers_a_clear_costs_no_points_and_may_not_play_the_line_later()
     {
         IRewardService rewards = RefundableRewards();
         TtsPaidLineLedger ledger = new();
-        IOverlayAudioLane lane = Substitute.For<IOverlayAudioLane>();
-        lane.RemainingMs(Tenant).Returns(0);
-        Harness harness = Build(rewards: rewards, ledger: ledger, lane: lane);
-        await harness.Service.RequestSpeakAsync(PaidRedemption("read my reward"));
-        harness.Clock.Advance(TimeSpan.FromSeconds(1));
+        Harness harness = Build(rewards: rewards, ledger: ledger);
+        TtsPlaybackReports reports = new(ledger, harness.Clock);
         TtsClearedQueueRefund clearing = new(
             ledger,
+            reports,
             rewards,
-            harness.Clock,
             NullLogger<TtsClearedQueueRefund>.Instance
         );
+        await harness.Service.RequestSpeakAsync(PaidRedemption("read my reward"));
+        int lineId = (await harness.Db.TtsUsageRecords.SingleAsync()).Id;
 
-        int refunded = await clearing.RefundClearedAsync(Tenant);
-
-        refunded.Should().Be(0);
+        TtsQueueClear clear = clearing.Begin(Tenant);
+        Task<int> finishing = clearing.FinishAsync(clear, pageIsOpen: true);
         await AssertRefundedOnceAsync(rewards, 0);
+        harness.Clock.Advance(TtsPlaybackReports.AnswerTimeout);
+        int refunded = await finishing;
+        reports.QueueCleared(Tenant, clear.Id, [lineId]);
+
+        refunded.Should().Be(1);
+        reports.LineStarted(Tenant, lineId).Should().BeFalse("its points were given back");
+        await AssertRefundedOnceAsync(rewards, 1);
     }
 
     [Fact]
