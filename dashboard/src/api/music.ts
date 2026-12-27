@@ -183,12 +183,42 @@ export function useBlockedTracks(
 }
 
 type QueueMutation = UseMutationReturnType<MusicQueue, Error, void, number>;
-type RowMutation<TInput = { position: number }> = UseMutationReturnType<
+type RowMutation<TInput = QueuedSong> = UseMutationReturnType<
   MusicQueue,
   Error,
   TInput,
   number
 >;
+
+// The song a person clicked. The code names it wherever it is by now; a request from before codes has a
+// blank code and is found by its position.
+export type QueuedSong = {
+  code: string;
+  position: number;
+  title: string;
+};
+
+function indexOfSong(rows: QueueItem[], { code, position }: QueuedSong): number {
+  return rows.findIndex((item) =>
+    code === ''
+      ? item.position === position
+      : item.code === code);
+}
+
+function songParams(channelId: string, { code, position }: QueuedSong) {
+  const query = code === ''
+    ? {}
+    : { code };
+
+  return {
+    path: {
+      version,
+      channelId,
+      position,
+    },
+    query,
+  };
+}
 
 // Rows keep the position numbers the bot handed out, in order, so the next call names the row on screen.
 function renumbered(original: QueueItem[], rows: QueueItem[]): QueueItem[] {
@@ -295,25 +325,14 @@ export function useSkipMusic(channelId: MaybeRefOrGetter<string | null>): QueueM
 }
 
 export function usePromoteQueueItem(channelId: MaybeRefOrGetter<string | null>): RowMutation {
-  return useOptimisticSave<MusicQueue, { position: number }>({
-    describe: ({ position }) => ({
-      key: 'promoteQueueItem',
-      params: { position: String(position) },
-    }),
+  return useOptimisticSave<MusicQueue, QueuedSong>({
+    describe: ({ title }) => ({ key: 'promoteQueueItem', params: { title } }),
     queryKey: () => musicQueueKey(toValue(channelId)),
-    mutationFn: async ({ position }: { position: number }): Promise<MusicQueue> => {
+    mutationFn: async (song: QueuedSong): Promise<MusicQueue> => {
       const id = toValue(channelId) as string;
       const { error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/music/queue/{position}/promote',
-        {
-          params: {
-            path: {
-              version,
-              channelId: id,
-              position,
-            },
-          },
-        },
+        { params: songParams(id, song) },
       );
 
       if (error !== undefined)
@@ -321,13 +340,17 @@ export function usePromoteQueueItem(channelId: MaybeRefOrGetter<string | null>):
 
       return readQueue(id);
     },
-    apply: (current: MusicQueue | undefined, { position }: { position: number }) => {
-      const moved = current?.queue.find((item) => item.position === position);
+    apply: (current: MusicQueue | undefined, song: QueuedSong) => {
+      if (current === undefined)
+        return undefined;
 
-      if (current === undefined || moved === undefined)
+      const from = indexOfSong(current.queue, song);
+      const moved = current.queue[from];
+
+      if (moved === undefined)
         return current;
 
-      const rest = current.queue.filter((item) => item.position !== position);
+      const rest = current.queue.filter((_, index) => index !== from);
 
       return {
         ...current,
@@ -337,35 +360,20 @@ export function usePromoteQueueItem(channelId: MaybeRefOrGetter<string | null>):
   });
 }
 
-export type QueueMove = {
-  position: number;
-  toPosition: number;
-};
+export type QueueMove = QueuedSong & { toPosition: number };
 
 // A dragged song lands exactly where it was dropped; the bot keeps the fair-queue rules for later requests.
 export function useMoveQueueItem(
   channelId: MaybeRefOrGetter<string | null>,
 ): RowMutation<QueueMove> {
   return useOptimisticSave<MusicQueue, QueueMove>({
-    describe: ({ position, toPosition }) => ({
-      key: 'moveQueueItem',
-      params: { position: String(position), toPosition: String(toPosition) },
-    }),
+    describe: ({ title }) => ({ key: 'moveQueueItem', params: { title } }),
     queryKey: () => musicQueueKey(toValue(channelId)),
-    mutationFn: async ({ position, toPosition }: QueueMove): Promise<MusicQueue> => {
+    mutationFn: async ({ toPosition, ...song }: QueueMove): Promise<MusicQueue> => {
       const id = toValue(channelId) as string;
       const { error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/music/queue/{position}/move',
-        {
-          params: {
-            path: {
-              version,
-              channelId: id,
-              position,
-            },
-          },
-          body: { toPosition },
-        },
+        { params: songParams(id, song), body: { toPosition } },
       );
 
       if (error !== undefined)
@@ -373,11 +381,11 @@ export function useMoveQueueItem(
 
       return readQueue(id);
     },
-    apply: (current: MusicQueue | undefined, { position, toPosition }: QueueMove) => {
+    apply: (current: MusicQueue | undefined, { toPosition, ...song }: QueueMove) => {
       if (current === undefined)
         return current;
 
-      const from = current.queue.findIndex((item) => item.position === position);
+      const from = indexOfSong(current.queue, song);
       const to = current.queue.findIndex((item) => item.position === toPosition);
 
       if (from < 0 || to < 0)
@@ -392,36 +400,26 @@ export function useMoveQueueItem(
   });
 }
 
-function leavesQueue(current: MusicQueue | undefined, position: number) {
+function leavesQueue(current: MusicQueue | undefined, song: QueuedSong) {
   if (current === undefined)
     return undefined;
 
-  const rest = current.queue.filter((item) => item.position !== position);
+  const from = indexOfSong(current.queue, song);
+  const rest = current.queue.filter((_, index) => index !== from);
 
   return { ...current, queue: renumbered(current.queue, rest) } as const satisfies MusicQueue;
 }
 
 // A removed song leaves the queue at once; a refused remove puts it back and reaches the error inbox.
 export function useRemoveQueueItem(channelId: MaybeRefOrGetter<string | null>): RowMutation {
-  return useOptimisticSave<MusicQueue, { position: number }>({
-    describe: ({ position }) => ({
-      key: 'removeQueueItem',
-      params: { position: String(position) },
-    }),
+  return useOptimisticSave<MusicQueue, QueuedSong>({
+    describe: ({ title }) => ({ key: 'removeQueueItem', params: { title } }),
     queryKey: () => musicQueueKey(toValue(channelId)),
-    mutationFn: async ({ position }: { position: number }): Promise<MusicQueue> => {
+    mutationFn: async (song: QueuedSong): Promise<MusicQueue> => {
       const id = toValue(channelId) as string;
       const { error, response } = await client.DELETE(
         '/api/v{version}/channels/{channelId}/music/queue/{position}',
-        {
-          params: {
-            path: {
-              version,
-              channelId: id,
-              position,
-            },
-          },
-        },
+        { params: songParams(id, song) },
       );
 
       if (error !== undefined)
@@ -429,10 +427,40 @@ export function useRemoveQueueItem(channelId: MaybeRefOrGetter<string | null>): 
 
       return readQueue(id);
     },
-    apply: (
-      current: MusicQueue | undefined,
-      { position }: { position: number },
-    ): MusicQueue | undefined => leavesQueue(current, position),
+    apply: leavesQueue,
+  });
+}
+
+export type RestoredSong = Pick<QueuedSong, 'code' | 'title'>;
+
+// Puts a removed or banned song back and lifts the ban made with it. The bot knows its old place, so the
+// row shows once the bot answers.
+export function useRestoreQueueItem(
+  channelId: MaybeRefOrGetter<string | null>,
+): RowMutation<RestoredSong> {
+  const queries = useQueryClient();
+
+  return useOptimisticSave<MusicQueue, RestoredSong>({
+    describe: ({ title }) => ({ key: 'restoreQueueItem', params: { title } }),
+    queryKey: () => musicQueueKey(toValue(channelId)),
+    mutationFn: async ({ code }: RestoredSong): Promise<MusicQueue> => {
+      const id = toValue(channelId) as string;
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/music/queue/restore',
+        {
+          params: { path: { version, channelId: id } },
+          body: { code },
+        },
+      );
+
+      if (error !== undefined)
+        throw failed('restore song', response.status, error);
+
+      await queries.invalidateQueries({ queryKey: blockedTracksKey(id) });
+
+      return readQueue(id);
+    },
+    apply: (current: MusicQueue | undefined): MusicQueue | undefined => current,
   });
 }
 
@@ -480,22 +508,14 @@ export function useRemoveRequesterSongs(
 export function useBanQueueItem(channelId: MaybeRefOrGetter<string | null>): RowMutation {
   const queries = useQueryClient();
 
-  return useOptimisticSave<MusicQueue, { position: number }>({
-    describe: ({ position }) => ({ key: 'banQueueItem', params: { position: String(position) } }),
+  return useOptimisticSave<MusicQueue, QueuedSong>({
+    describe: ({ title }) => ({ key: 'banQueueItem', params: { title } }),
     queryKey: () => musicQueueKey(toValue(channelId)),
-    mutationFn: async ({ position }: { position: number }): Promise<MusicQueue> => {
+    mutationFn: async (song: QueuedSong): Promise<MusicQueue> => {
       const id = toValue(channelId) as string;
       const { error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/music/queue/{position}/ban',
-        {
-          params: {
-            path: {
-              version,
-              channelId: id,
-              position,
-            },
-          },
-        },
+        { params: songParams(id, song) },
       );
 
       if (error !== undefined)
@@ -505,10 +525,7 @@ export function useBanQueueItem(channelId: MaybeRefOrGetter<string | null>): Row
 
       return readQueue(id);
     },
-    apply: (
-      current: MusicQueue | undefined,
-      { position }: { position: number },
-    ): MusicQueue | undefined => leavesQueue(current, position),
+    apply: leavesQueue,
   });
 }
 

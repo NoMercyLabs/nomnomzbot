@@ -25,13 +25,9 @@ import { useI18n } from 'vue-i18n';
 import { useChannelAccess } from '@/api/access';
 import { useConnections } from '@/api/home';
 import {
-  useBanQueueItem,
-  useMoveQueueItem,
   usePauseMusic,
-  usePromoteQueueItem,
   useMusicConfig,
   useMusicQueue,
-  useRemoveQueueItem,
   useResumeMusic,
   useSaveMusicConfig,
   useSetRequestsOpen,
@@ -68,6 +64,7 @@ import PlayerButtons from './components/PlayerButtons.vue';
 import ThanksPanel from './components/ThanksPanel.vue';
 import RequesterBulkRemove from './components/RequesterBulkRemove.vue';
 import RulesPanel from './components/RulesPanel.vue';
+import { useQueueChanges } from './components/useQueueChanges';
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -77,10 +74,7 @@ const connections = useConnections(channelId);
 const pause = usePauseMusic(channelId);
 const resume = useResumeMusic(channelId);
 const skip = useSkipMusic(channelId);
-const promote = usePromoteQueueItem(channelId);
-const move = useMoveQueueItem(channelId);
-const remove = useRemoveQueueItem(channelId);
-const ban = useBanQueueItem(channelId);
+const changes = useQueueChanges(channelId);
 const setRequests = useSetRequestsOpen(channelId);
 const access = useChannelAccess(channelId);
 const canModerateQueue = computed(() => access.can('music:queue:moderate'));
@@ -117,21 +111,32 @@ const firstWaiting = computed<QueueItem['position'] | undefined>(
 // A song dragged by its handle lands where it was dropped (Stoney: "i need to be able to drag mine to the end").
 const queueList = useTemplateRef<HTMLElement>('queueList');
 
-function dropped(event: SortableEvent): void {
-  // Sortable moved the node itself. Put it back so Vue alone orders the rows from the server's answer;
-  // a node left where it was dropped plus a keyed patch shows an order the bot does not play.
-  event.item.remove();
-  event.from.insertBefore(event.item, event.from.children[event.oldIndex ?? 0] ?? null);
+// The code stays with a song while its place changes. A request from before codes has only its place.
+function rowKey(item: QueueItem): string {
+  return item.code === ''
+    ? `position-${item.position}`
+    : item.code;
+}
 
-  const from = rows.value[event.oldIndex ?? -1];
+function dropped(event: SortableEvent): void {
+  const { item: node, from: list } = event;
+  // The queue can change during the drag, so the row itself says which song it is, not its old index.
+  const key = node.querySelector<HTMLElement>('[data-queue-item]')?.dataset.queueItem;
+  const fromIndex = rows.value.findIndex((item) => rowKey(item) === key);
+  const from = rows.value[fromIndex];
   const to = rows.value[event.newIndex ?? -1];
 
-  if (from === undefined || to === undefined || from === to) return;
+  // Sortable moved the node itself. Put it back so Vue alone orders the rows from the server's answer;
+  // a node left where it was dropped plus a keyed patch shows an order the bot does not play.
+  node.remove();
 
-  move.mutate({
-    position: Number(from.position),
-    toPosition: Number(to.position),
-  });
+  if (from === undefined) return;
+
+  list.insertBefore(node, list.children[fromIndex] ?? null);
+
+  if (to === undefined || from === to) return;
+
+  changes.move(from, to);
 }
 
 // The queue list is drawn only once the queue has loaded, after the page mounted: watch for the element.
@@ -210,12 +215,10 @@ const confirmOpen = computed<boolean>({
 function confirmRemove(): void {
   if (removing.value === null) return;
 
-  const position = Number(removing.value.position);
-
   if (banning.value) {
-    ban.mutate({ position });
+    changes.ban(removing.value);
   } else {
-    remove.mutate({ position });
+    changes.remove(removing.value);
   }
 
   removing.value = null;
@@ -402,11 +405,11 @@ const span = layout.span;
             <!-- list-order: the song queue; its order is the play order, and the person drags rows to change it -->
             <SummaryRow
               v-for="item in rows"
-              :key="item.position"
+              :key="rowKey(item)"
               :title="item.trackName"
               :detail="item.artist"
               truncate
-              data-queue-item
+              :data-queue-item="rowKey(item)"
             >
               <template v-if="item.requestedBy || item.waitsForMusicPlayer" #meta>
                 <i18n-t v-if="item.requestedBy" keypath="dashboard.music.queue.by" scope="global">
@@ -464,7 +467,7 @@ const span = layout.span;
                   variant="outline"
                   size="sm"
                   :aria-label="$t('dashboard.music.queue.nextRow', { title: item.trackName })"
-                  @click="promote.mutate({ position: Number(item.position) })"
+                  @click="changes.promote(item)"
                 >
                   <ListEnd aria-hidden="true" />
                   {{ $t("dashboard.music.queue.next") }}

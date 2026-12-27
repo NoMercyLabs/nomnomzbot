@@ -26,6 +26,7 @@ import {
   useSetRequestsOpen,
   type MusicConfig,
   type MusicQueue,
+  type QueuedSong,
 } from '../music';
 
 type Answer = {
@@ -60,6 +61,7 @@ const queue: MusicQueue = {
       requestedBy: 'x',
       cost: 0,
       waitsForMusicPlayer: false,
+      code: 'S1',
     },
     {
       position: 2,
@@ -71,6 +73,7 @@ const queue: MusicQueue = {
       requestedBy: 'y',
       cost: 0,
       waitsForMusicPlayer: false,
+      code: 'S2',
     },
     {
       position: 3,
@@ -82,9 +85,16 @@ const queue: MusicQueue = {
       requestedBy: 'z',
       cost: 0,
       waitsForMusicPlayer: false,
+      code: 'S3',
     },
   ],
 };
+
+const secondSong = {
+  code: 'S2',
+  position: 2,
+  title: 'Two',
+} as const satisfies QueuedSong;
 
 const config: MusicConfig = {
   isEnabled: true,
@@ -145,7 +155,7 @@ beforeEach(() => {
 });
 
 describe('useRemoveQueueItem', () => {
-  it('drops the row at once, renumbers the rest, and sends DELETE with the row position', async () => {
+  it('drops the row at once, renumbers the rest, and sends DELETE with the code of the song', async () => {
     let finish: (answer: Answer) => void = () => {};
 
     http.DELETE.mockReturnValue(new Promise<Answer>((done) => (finish = done)));
@@ -161,7 +171,7 @@ describe('useRemoveQueueItem', () => {
 
     queries.setQueryData(musicQueueKey(channel), queue);
 
-    const sent: Promise<unknown> = hook.mutateAsync({ position: 2 });
+    const sent: Promise<unknown> = hook.mutateAsync(secondSong);
 
     await settle();
 
@@ -174,7 +184,7 @@ describe('useRemoveQueueItem', () => {
 
     const [path, init] = http.DELETE.mock.calls[0] as [
       string,
-      { params: { path: Record<string, unknown> } },
+      { params: Record<'path' | 'query', Record<string, unknown>> },
     ];
 
     expect(path).toBe('/api/v{version}/channels/{channelId}/music/queue/{position}');
@@ -184,6 +194,8 @@ describe('useRemoveQueueItem', () => {
       channelId: channel,
       position: 2,
     });
+
+    expect(init.params.query).toEqual({ code: 'S2' });
 
     finish({ response: ok });
     await sent;
@@ -199,12 +211,12 @@ describe('useRemoveQueueItem', () => {
 
     queries.setQueryData(musicQueueKey(channel), queue);
 
-    await hook.mutateAsync({ position: 2 }).catch(() => undefined);
+    await hook.mutateAsync(secondSong).catch(() => undefined);
     await settle();
 
     expect(queries.getQueryData<MusicQueue>(musicQueueKey(channel))).toEqual(queue);
     expect(inbox.items).toHaveLength(1);
-    expect(inbox.items[0]?.what).toEqual({ key: 'removeQueueItem', params: { position: '2' } });
+    expect(inbox.items[0]?.what).toEqual({ key: 'removeQueueItem', params: { title: 'Two' } });
   });
 });
 
