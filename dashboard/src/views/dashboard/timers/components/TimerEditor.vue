@@ -388,6 +388,7 @@ function restoreDefault(): void {
         :save-label="$t('dashboard.timers.editor.save')"
         :unsaved="unsaved"
         :can-save="dirtyCount > 0 && problem === null"
+        :save-reason="dirtyCount > 0 ? $t('common.off.fixFields') : undefined"
         :saving="update.isPending.value"
         :confirm-title="$t('dashboard.timers.editor.confirmTitle', { name: row.name })"
         :confirm-description="$t('dashboard.timers.editor.confirmBody')"
@@ -403,7 +404,8 @@ function restoreDefault(): void {
             variant="outline"
             size="sm"
             data-timer-duplicate
-            :disabled="create.isPending.value || timer.data.value === undefined"
+            :loading="create.isPending.value"
+            :disabled-reason="timer.data.value === undefined ? $t('common.off.waitForData') : undefined"
             @click="duplicate"
           >
             <Copy aria-hidden="true" />

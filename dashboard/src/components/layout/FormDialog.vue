@@ -20,7 +20,8 @@
 // The dialog renders in a portal, so it reads the lock from the scope that opened it: locked, the
 // fields are disabled (own ReadOnlyScope) and the primary cannot submit.
 import Cross from '~icons/nnz/cross';
-import { nextTick, onScopeDispose, ref, watch } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
@@ -37,7 +38,6 @@ import {
   DialogFooter,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
 
 // Dialog renders no element of its own, so hooks such as data-* from the owner land on the visible content.
 defineOptions({ inheritAttrs: false });
@@ -49,7 +49,9 @@ const props = withDefaults(
     description?: string;
     action: string;
     pending?: boolean;
-    // The owner holds the primary off while the form cannot be sent yet (a preview still loading).
+    // The owner holds the primary off while the form cannot be sent yet, and says what the person does about it.
+    disabledReason?: string;
+    // Off without words: only where the body of the dialog already says why.
     disabled?: boolean;
     error?: string;
     // A confirm that takes something away (deactivate, revoke) gets the destructive treatment, not the lead one.
@@ -60,11 +62,14 @@ const props = withDefaults(
     description: undefined,
     pending: false,
     disabled: false,
+    disabledReason: undefined,
     error: undefined,
   },
 );
 
 const emit = defineEmits<{ 'update:open': [open: boolean]; submit: [] }>();
+
+const { t } = useI18n();
 
 const body = ref<HTMLElement | null>(null);
 const locked = useReadOnly();
@@ -107,10 +112,26 @@ function setOpen(open: boolean): void {
 // own message shows and the owner's submit does not run.
 const parts = providePendingSaves();
 
-async function submit(): Promise<void> {
-  if (props.pending || props.disabled || locked.value) return;
+// The parts save before the owner hears of the submit, so the owner's pending is still false in that time: the
+// dialog itself is busy then, and a second press sends nothing.
+const savingParts = ref<boolean>(false);
+const busy = computed<boolean>(() => props.pending || savingParts.value);
 
-  if (!(await parts.saveAll())) return;
+const offReason = computed(() =>
+  locked.value
+    ? t('common.readOnly')
+    : props.disabledReason);
+
+async function submit(): Promise<void> {
+  if (busy.value || props.disabled || offReason.value !== undefined) return;
+
+  savingParts.value = true;
+
+  try {
+    if (!(await parts.saveAll())) return;
+  } finally {
+    savingParts.value = false;
+  }
 
   emit('submit');
 }
@@ -234,9 +255,10 @@ function focusFirstField(event: Event): void {
             data-form-action
             type="submit"
             :variant="destructive ? 'destructive' : 'default'"
-            :disabled="pending || disabled || locked"
+            :loading="busy"
+            :disabled="disabled"
+            :disabled-reason="offReason"
           >
-            <Spinner v-if="pending" />
             {{ action }}
           </Button>
         </DialogFooter>

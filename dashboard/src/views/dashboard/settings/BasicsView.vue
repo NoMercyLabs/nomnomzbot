@@ -35,6 +35,7 @@ import {
 import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useOffReason } from '@/composables/useOffReason';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { locales } from '@/i18n';
 import { merge } from '@/lib/array';
@@ -97,6 +98,7 @@ const stepRows = [
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
+const { saveOff } = useOffReason();
 const basics = useBasics(channelId);
 const save = useUpdateBasics(channelId);
 
@@ -167,8 +169,6 @@ function stepError(key: StepKey, before: StepKey | null): string | null {
 
   return null;
 }
-
-const canSave = computed(() => dirty.value && canSend() && !save.isPending.value);
 
 const state = computed<PanelState>(() => {
   if (basics.isError.value)
@@ -337,7 +337,8 @@ async function send(form: Draft): Promise<void> {
         <Button
           size="sm"
           :variant="dirty ? 'default' : 'outline'"
-          :disabled="!canSave"
+          :loading="save.isPending.value"
+          :disabled-reason="saveOff({ dirty, invalid: !canSend() })"
           @click="submit"
         >
           {{ $t('dashboard.settings.basics.save') }}

@@ -91,7 +91,7 @@ describe('the page create button', () => {
 
     expect(wrapper.emitted('create')).toBeUndefined();
 
-    await wrapper.get('[data-slot="page-create"]').trigger('focus');
+    await wrapper.get('[data-slot="off-reason"]').trigger('focus');
     await flushPromises();
 
     expect(document.body.querySelector('[data-slot="tooltip-content"]')?.textContent).toContain(

@@ -181,7 +181,12 @@ function removeRule(): void {
       >
         {{ t('dashboard.discord.liveRole.remove') }}
       </Button>
-      <Button type="submit" :disabled="!canSave" data-save-live-role>
+      <Button
+        type="submit"
+        :loading="busy"
+        :disabled-reason="canSave ? undefined : $t('common.off.pick')"
+        data-save-live-role
+      >
         {{ t('dashboard.discord.editor.save') }}
       </Button>
     </div>

@@ -292,7 +292,8 @@ if (!props.embedded) {
         data-save
         :variant="dirty ? 'default' : 'outline'"
         size="sm"
-        :disabled="!dirty || saving"
+        :loading="saving"
+        :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
         @click="submit"
       >
         <Save aria-hidden="true" />

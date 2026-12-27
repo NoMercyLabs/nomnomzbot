@@ -17,7 +17,7 @@ import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { useReadOnly } from '@/components/layout/readOnly';
 import { i18n } from '@/i18n';
 
-const reason = 'You can view this, but your role cannot change it.';
+const reason = 'You can view this, but your role cannot change it. Ask the streamer for a higher role.';
 
 function controls() {
   return [h('input', { name: 'name' }), h('button', { type: 'button' }, 'Save')];

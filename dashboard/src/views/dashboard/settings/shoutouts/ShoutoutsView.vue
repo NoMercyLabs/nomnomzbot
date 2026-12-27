@@ -209,7 +209,8 @@ const unsaved = {
           size="sm"
           data-action="save"
           :variant="dirty ? 'default' : 'outline'"
-          :disabled="!dirty || saveTemplate.isPending.value"
+          :loading="saveTemplate.isPending.value"
+          :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
           @click="submit"
         >
           {{ $t("dashboard.settings.shoutouts.message.save") }}

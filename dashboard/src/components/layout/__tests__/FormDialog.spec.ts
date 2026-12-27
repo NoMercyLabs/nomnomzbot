@@ -248,6 +248,53 @@ describe('the form dialog', () => {
     expect(mounted.emitted('submit')).toHaveLength(1);
   });
 
+  it('sends one submit for a double press while a part of the form still saves', async () => {
+    let finish: (works: boolean) => void = () => undefined;
+    let saves = 0;
+
+    const SlowPart = defineComponent({
+      setup() {
+        joinPendingSaves({
+          dirty: () => true,
+          save: () => {
+            saves += 1;
+
+            return new Promise<boolean>((resolve) => {
+              finish = resolve;
+            });
+          },
+          discard: () => undefined,
+        });
+
+        return () => h('input', { 'data-testid': 'name', name: 'name' });
+      },
+    });
+
+    mounted = mount(FormDialog, {
+      props: {
+        open: true,
+        title: 'New command',
+        action: 'Create command',
+      },
+      slots: { default: () => [h(SlowPart)] },
+      attachTo: document.body,
+      global: { plugins: [i18n] },
+    });
+
+    await flushPromises();
+    primary().click();
+    press(field('name'), 'Enter');
+    await flushPromises();
+
+    expect(primary().getAttribute('aria-busy')).toBe('true');
+    expect(saves).toBe(1);
+
+    finish(true);
+    await flushPromises();
+
+    expect(mounted.emitted('submit')).toHaveLength(1);
+  });
+
   it('shows no error area when there is no error', async () => {
     await dialog();
 

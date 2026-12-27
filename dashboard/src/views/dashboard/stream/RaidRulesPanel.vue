@@ -488,7 +488,8 @@ function addStep(): void {
         data-raid-rules-save
         class="ml-auto"
         :variant="dirty ? 'default' : 'outline'"
-        :disabled="!dirty || save.isPending.value"
+        :loading="save.isPending.value"
+        :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
         @click="submit"
       >
         {{ t("dashboard.stream.raids.save") }}

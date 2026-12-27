@@ -129,7 +129,18 @@
     "showMoreUncounted": "Show more",
     "makeFirst": "Make the first one",
     "fieldInfo": "More about this field",
-    "readOnly": "You can view this, but your role cannot change it.",
+    "readOnly": "You can view this, but your role cannot change it. Ask the streamer for a higher role.",
+    "off": {
+      "noChanges": "Change something first, then you can save.",
+      "fixFields": "Fix the field that shows a message first.",
+      "pick": "Pick something from the list first.",
+      "atDefaults": "This has the standard settings already. Change something before you reset it.",
+      "waitForData": "This is still loading. Wait a moment.",
+      "nothingToUndo": "Change something first, then you can undo it.",
+      "nothingToRedo": "Undo something first, then you can redo it.",
+      "addStep": "Add a step first.",
+      "typeToConfirm": "Type {words} in the field first."
+    },
     "missingSources": {
       "titleOne": "One thing is missing",
       "titleMany": "Some things are missing",

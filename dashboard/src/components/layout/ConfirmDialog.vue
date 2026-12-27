@@ -15,6 +15,7 @@
 // leaves the dialog open: the owner closes it (v-model:open) when the work is done, so pending can show.
 // The default slot shows the thing the action hits (a song, a user), between the header and the consequences.
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import BlastList from '@/components/layout/BlastList.vue';
 import { useConfirmFailure } from '@/components/layout/confirmFailure';
@@ -30,7 +31,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
 
 const props = withDefaults(
   defineProps<{
@@ -64,6 +64,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{ 'update:open': [open: boolean]; confirm: [] }>();
 
+const { t } = useI18n();
+
 // A refused mutation started by this confirm shows here unless the owner passes its own `error`.
 const { failure, confirmPressed } = useConfirmFailure(() => props.open);
 const shownError = computed(() => props.error ?? failure.value);
@@ -81,6 +83,15 @@ const typed = ref('');
 const armed = computed(
   () => props.typeToConfirm === undefined || typed.value === props.typeToConfirm,
 );
+
+const offReason = computed(() => {
+  if (locked.value)
+    return t('common.readOnly');
+
+  return armed.value
+    ? undefined
+    : t('common.off.typeToConfirm', { words: props.typeToConfirm ?? '' });
+});
 
 watch(() => props.open, () => {
   typed.value = '';
@@ -121,10 +132,10 @@ watch(() => props.open, () => {
         <Button
           data-confirm-action
           :variant="tone"
-          :disabled="pending || locked || !armed"
+          :loading="pending"
+          :disabled-reason="offReason"
           @click="confirm"
         >
-          <Spinner v-if="pending" />
           {{ action }}
         </Button>
       </AlertDialogFooter>

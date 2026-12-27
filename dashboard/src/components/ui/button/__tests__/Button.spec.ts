@@ -13,8 +13,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { Fragment, h } from 'vue'
+import { defineComponent, Fragment, h, ref } from 'vue'
 import { createMemoryHistory, createRouter, RouterLink } from 'vue-router'
+import { phoneWidth, setWidth } from '@/__tests__/viewport'
 import Button from '../Button.vue'
 import { buttonVariants } from '..'
 
@@ -55,6 +56,50 @@ describe('buttonVariants touch height', () => {
     expect(classes).toContain('size-9')
     expect(classes).toContain('md:size-8')
     expect(classes).not.toContain('size-8')
+  })
+})
+
+describe('a button that is off or busy', () => {
+  it('says on a phone why it is off, as text in view, and sends no click', () => {
+    setWidth(phoneWidth)
+    const press = vi.fn()
+    const wrapper = mount(Button, {
+      props: { disabledReason: 'Fill in the empty field first.' },
+      attrs: { onClick: press },
+      slots: { default: () => 'Save' },
+    })
+
+    wrapper.get('button').element.click()
+
+    expect(press).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-slot=off-reason-text]').text()).toBe('Fill in the empty field first.')
+  })
+
+  it('sends one click for a double press on a Save that turns busy', async () => {
+    const press = vi.fn()
+    const Save = defineComponent({
+      setup() {
+        const loading = ref(false)
+
+        return () => h(Button, {
+          loading: loading.value,
+          onClick: () => {
+            press()
+            loading.value = true
+          },
+        }, () => 'Save')
+      },
+    })
+    const wrapper = mount(Save)
+    const button = wrapper.get('button')
+
+    button.element.click()
+    await flushPromises()
+    button.element.click()
+
+    expect(press).toHaveBeenCalledTimes(1)
+    expect(button.attributes('aria-busy')).toBe('true')
+    expect(button.find('[data-slot=button-spinner]').exists()).toBe(true)
   })
 })
 

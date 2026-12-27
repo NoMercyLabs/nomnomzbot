@@ -3,8 +3,12 @@ import { cva } from 'class-variance-authority'
 
 export { default as Button } from './Button.vue'
 
+// One faint off look for the buttons with a fill or an edge: the color of the action is gone, so an off lead
+// button never looks like the thing to press. A busy button keeps its color.
+const offLook = 'disabled:not-aria-busy:border-(--kit-quiet-edge) disabled:not-aria-busy:bg-(--kit-quiet-bg) disabled:not-aria-busy:bg-none disabled:not-aria-busy:text-(--kit-quiet-text)'
+
 export const buttonVariants = cva(
-  'rounded-md border border-transparent bg-clip-padding font-(family-name:--kit-font-button) [word-spacing:0.14em] text-sm font-medium active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none cursor-pointer disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-65 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  'rounded-md border border-transparent bg-clip-padding font-(family-name:--kit-font-button) [word-spacing:0.14em] text-sm font-medium active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none cursor-pointer disabled:pointer-events-none disabled:cursor-not-allowed disabled:not-aria-busy:opacity-65 [&_svg]:pointer-events-none [&_svg]:shrink-0 aria-busy:[&>svg:not([data-slot=button-spinner])]:hidden',
   {
     variants: {
       variant: {
@@ -29,6 +33,7 @@ export const buttonVariants = cva(
       },
     },
     compoundVariants: [
+      { variant: ['default', 'outline', 'secondary', 'destructive', 'attention'], class: offLook },
       // In a gray row the fill is the row's own gray, so a text button needs an edge to read as a button.
       { variant: 'outline', size: ['default', 'xs', 'sm', 'lg'], class: 'border-input' },
       // An icon-only ghost has no text to underline, so it gets the outline edge instead.

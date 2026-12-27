@@ -249,6 +249,7 @@ function retry(): void {
         </p>
         <ReadOnlyScope
           :class="view === 'live' ? 'flex flex-1 flex-col' : ''"
+          noted
           :read-only="!canControl"
           :reason="$t('dashboard.obs.needsControl')"
         >

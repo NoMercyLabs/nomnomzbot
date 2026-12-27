@@ -24,6 +24,7 @@ import SpamSettingsForm, { type SpamFormState } from '@/components/spam/SpamSett
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useOffReason } from '@/composables/useOffReason';
 import { usePanelState } from '@/composables/usePanelState';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
@@ -33,6 +34,7 @@ const MANAGE = 'spam:policy:manage';
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
+const { saveOff } = useOffReason();
 
 const policy = useSpamDefensePolicy(channelId);
 const save = useSaveSpamDefensePolicy(channelId);
@@ -72,7 +74,7 @@ function refused(error: Error): void {
       <Button
         variant="ghost"
         data-action="reset-defaults"
-        :disabled="defaults.data.value === undefined"
+        :disabled-reason="defaults.data.value === undefined ? $t('common.off.waitForData') : undefined"
         @click="resetToDefaults"
       >
         {{ $t("common.resetToDefaults") }}
@@ -80,7 +82,8 @@ function refused(error: Error): void {
       <Button
         data-save
         :variant="form?.dirty ? 'default' : 'outline'"
-        :disabled="!form?.dirty || form.invalid || save.isPending.value"
+        :loading="save.isPending.value"
+        :disabled-reason="saveOff({ dirty: form?.dirty === true, invalid: form?.invalid })"
         @click="formRef?.submit()"
       >
         <Check aria-hidden="true" />

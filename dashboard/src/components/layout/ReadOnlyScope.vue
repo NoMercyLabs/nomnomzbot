@@ -17,17 +17,21 @@
 import { computed, provide } from 'vue';
 
 import { readOnlyKey, useReadOnly } from '@/components/layout/readOnly';
+import { usePhone } from '@/composables/useLayout';
 
 const props = withDefaults(
   defineProps<{
     readOnly: boolean;
     reason?: string;
+    // The page already says the reason in view, right above the scope.
+    noted?: boolean;
   }>(),
-  { reason: undefined },
+  { reason: undefined, noted: false },
 );
 
 const inherited = useReadOnly();
 const locked = computed(() => inherited.value || props.readOnly);
+const phone = usePhone();
 
 provide(readOnlyKey, locked);
 </script>
@@ -39,6 +43,14 @@ provide(readOnlyKey, locked);
     :disabled="locked"
     :title="locked ? (reason ?? $t('common.readOnly')) : undefined"
   >
+    <!-- A phone has no hover, so the scope that locks says it once in view, above what it locks. -->
+    <p
+      v-if="locked && !inherited && !noted && phone"
+      data-slot="read-only-reason"
+      class="w-full text-sm text-pretty text-muted-foreground"
+    >
+      {{ reason ?? $t('common.readOnly') }}
+    </p>
     <slot />
   </fieldset>
 </template>

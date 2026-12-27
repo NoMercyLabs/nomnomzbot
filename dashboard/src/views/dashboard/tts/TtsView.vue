@@ -291,6 +291,7 @@ const keysPanels = computed(
     </p>
     <ReadOnlyScope
       class="contents"
+      noted
       :read-only="!canWrite"
       :reason="$t('dashboard.tts.readOnlyReason')"
     >
@@ -308,6 +309,7 @@ const keysPanels = computed(
     </p>
     <ReadOnlyScope
       class="contents"
+      noted
       :read-only="!canWrite"
       :reason="$t('dashboard.tts.readOnlyReason')"
     >

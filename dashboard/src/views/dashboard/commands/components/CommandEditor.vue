@@ -506,6 +506,7 @@ function remove(): void {
         :save-label="$t('dashboard.commands.editor.save')"
         :unsaved="unsaved"
         :can-save="dirtyCount > 0 && valid"
+        :save-reason="dirtyCount > 0 ? $t('common.off.fixFields') : undefined"
         :saving="update.isPending.value"
         :confirm-title="$t('dashboard.commands.editor.confirmTitle', { name: row.name })"
         :confirm-description="$t('dashboard.commands.editor.confirmBody')"

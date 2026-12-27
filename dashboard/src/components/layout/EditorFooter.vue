@@ -31,6 +31,8 @@ withDefaults(
     unsaved?: string;
     canDiscard?: boolean;
     canSave?: boolean;
+    // Why Save is off, when it is not that nothing changed yet.
+    saveReason?: string;
     saving?: boolean;
     resetting?: boolean;
     confirmTitle?: string;
@@ -47,6 +49,7 @@ withDefaults(
     unsaved: '',
     canDiscard: true,
     canSave: true,
+    saveReason: undefined,
     saving: false,
     resetting: false,
     confirmTitle: '',
@@ -95,7 +98,7 @@ defineEmits<{
       type="button"
       variant="ghost"
       size="sm"
-      :disabled="resetting"
+      :loading="resetting"
       @click="$emit('reset')"
     >
       <RotateLeft aria-hidden="true" />
@@ -115,17 +118,19 @@ defineEmits<{
         type="button"
         variant="outline"
         size="sm"
-        :disabled="!canDiscard"
+        :disabled="!canDiscard || saving"
         @click="$emit('discard')"
       >
         {{ discardLabel }}
       </Button>
+      <!-- Save says why it is off; Discard beside it is off for the same reason, so it is said once. -->
       <Button
         data-editor-save
         type="button"
         variant="default"
         size="sm"
-        :disabled="!canSave || saving"
+        :loading="saving"
+        :disabled-reason="canSave ? undefined : (saveReason ?? $t('common.off.noChanges'))"
         @click="$emit('save')"
       >
         {{ saveLabel }}

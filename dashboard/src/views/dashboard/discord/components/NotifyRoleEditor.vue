@@ -189,7 +189,8 @@ async function postRoleButton(): Promise<void> {
         <Button
           type="button"
           variant="outline"
-          :disabled="!canPost"
+          :loading="postButton.isPending.value"
+          :disabled-reason="canPost ? undefined : $t('common.off.pick')"
           data-post-button
           @click="postRoleButton"
         >
@@ -234,7 +235,12 @@ async function postRoleButton(): Promise<void> {
       >
         {{ t('dashboard.discord.roles.remove') }}
       </Button>
-      <Button type="submit" :disabled="!canSave" data-save-role>
+      <Button
+        type="submit"
+        :loading="busy"
+        :disabled-reason="canSave ? undefined : $t('common.off.pick')"
+        data-save-role
+      >
         {{ t('dashboard.discord.editor.save') }}
       </Button>
     </div>
