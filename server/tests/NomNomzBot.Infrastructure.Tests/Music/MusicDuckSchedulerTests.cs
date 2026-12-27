@@ -91,6 +91,21 @@ public sealed class MusicDuckSchedulerTests
     }
 
     [Fact]
+    public async Task A_released_duck_ends_at_once_and_only_once()
+    {
+        (MusicDuckScheduler scheduler, RecordingSink sink, FakeTimeProvider time) = Build();
+        await scheduler.ReleaseAsync(Channel);
+        sink.Sent.Should().BeEmpty("there is no duck to end");
+        await scheduler.DuckAsync(Channel, 40, 5000);
+
+        await scheduler.ReleaseAsync(Channel);
+
+        sink.Sent.Should().Equal((Channel, new DuckStart(40)), (Channel, new DuckEnd()));
+        time.Advance(TimeSpan.FromMinutes(1));
+        sink.Sent.Should().HaveCount(2);
+    }
+
+    [Fact]
     public async Task Two_channels_duck_and_restore_independently()
     {
         (MusicDuckScheduler scheduler, RecordingSink sink, FakeTimeProvider time) = Build();

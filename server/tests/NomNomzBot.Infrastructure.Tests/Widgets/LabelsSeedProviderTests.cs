@@ -17,6 +17,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Widgets;
@@ -254,6 +255,48 @@ public sealed class LabelsSeedProviderTests : IDisposable
         body.GetProperty("displayName").GetString().Should().Be("NewestNel");
         body.GetProperty("userId").GetString().Should().Be("22");
         body.GetProperty("login").GetString().Should().Be("newestnel");
+    }
+
+    [Fact]
+    public async Task Latest_follower_skips_the_names_of_a_lockdown_and_the_minute_before_it()
+    {
+        await AddRows(
+            Row(
+                Broadcaster,
+                "channel.follow",
+                FollowData("OldOne", "11", "oldone"),
+                new(2026, 10, 7, 8, 0, 0, DateTimeKind.Utc)
+            ),
+            Row(
+                Broadcaster,
+                "channel.follow",
+                FollowData("JustBefore", "22", "justbefore"),
+                new(2026, 10, 7, 8, 59, 30, DateTimeKind.Utc)
+            ),
+            Row(
+                Broadcaster,
+                "channel.follow",
+                FollowData("Raider", "33", "raider"),
+                new(2026, 10, 7, 9, 5, 0, DateTimeKind.Utc)
+            )
+        );
+        _ctx.LockdownWindows.Add(
+            new LockdownWindowRecord
+            {
+                BroadcasterId = Broadcaster,
+                Platform = "twitch",
+                Trigger = "raid",
+                StartedAt = new(2026, 10, 7, 9, 0, 0, DateTimeKind.Utc),
+                ExpiresAt = new(2026, 10, 7, 9, 10, 0, DateTimeKind.Utc),
+            }
+        );
+        await _ctx.SaveChangesAsync();
+
+        IReadOnlyList<WidgetSeedFrame> frames = await Sut()
+            .SeedAsync(Broadcaster, Labels("latest_follower"), CancellationToken.None);
+
+        frames.Should().ContainSingle();
+        Body(frames[0]).GetProperty("displayName").GetString().Should().Be("OldOne");
     }
 
     [Fact]

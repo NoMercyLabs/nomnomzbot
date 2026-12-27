@@ -12,6 +12,7 @@
 using System.Text.Json;
 using FluentAssertions;
 using NomNomzBot.Application.Widgets.Dtos;
+using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Widgets;
 
@@ -77,5 +78,52 @@ public sealed class RecentFollowersSeedProviderTests
             .Select(f => ((JsonElement)f.Data!).GetProperty("displayName").GetString())
             .Should()
             .Equal("Bo", "Cy");
+    }
+
+    [Fact]
+    public async Task Names_from_a_lockdown_and_the_minute_before_it_do_not_come_back()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        await using (WidgetTestDbContext ctx = database.NewContext())
+        {
+            RenderedAlertCapture justBefore = Capture(Broadcaster, "follow", "Early", 10);
+            justBefore.CreatedAt = justBefore.CreatedAt.AddSeconds(-30);
+            ctx.RenderedAlertCaptures.AddRange(
+                Capture(Broadcaster, "follow", "Old", 1),
+                Capture(Broadcaster, "follow", "Ann", 5),
+                justBefore,
+                Capture(Broadcaster, "follow", "Raider", 15),
+                Capture(Broadcaster, "follow", "Cy", 25)
+            );
+            ctx.LockdownWindows.Add(
+                new LockdownWindowRecord
+                {
+                    BroadcasterId = Broadcaster,
+                    Platform = "twitch",
+                    Trigger = "raid",
+                    StartedAt = Start.AddMinutes(10),
+                    ExpiresAt = Start.AddMinutes(20),
+                }
+            );
+            await ctx.SaveChangesAsync();
+        }
+
+        await using WidgetTestDbContext readCtx = database.NewContext();
+        RecentFollowersSeedProvider sut = new(readCtx);
+
+        IReadOnlyList<WidgetSeedFrame> frames = await sut.SeedAsync(
+            Broadcaster,
+            new Widget
+            {
+                BroadcasterId = Broadcaster,
+                Settings = new Dictionary<string, object> { ["count"] = 3L },
+            },
+            CancellationToken.None
+        );
+
+        frames
+            .Select(f => ((JsonElement)f.Data!).GetProperty("displayName").GetString())
+            .Should()
+            .Equal("Old", "Ann", "Cy");
     }
 }

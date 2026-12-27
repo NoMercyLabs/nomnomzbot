@@ -12,7 +12,10 @@
 using FluentAssertions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Infrastructure.Platform.Persistence;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Moderation;
 
@@ -68,5 +71,98 @@ public partial class LockdownServiceTests
 
         Windows().Single().RestoredAt.Should().BeNull();
         (await SilencedOutputsAsync(Channel)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_open_pages_are_cleared_before_twitch_is_asked_to_tighten_the_room()
+    {
+        List<bool> slowModeAtClear = [];
+        _stream
+            .ClearAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                slowModeAtClear.Add(_room.SlowMode);
+                return Task.CompletedTask;
+            });
+
+        await EngageAsync("twitch", LockdownControl.SlowMode);
+
+        slowModeAtClear.Should().Equal(false);
+        _room.SlowMode.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task The_output_is_given_back_before_twitch_is_asked_to_restore_the_room()
+    {
+        await EngageAsync("twitch", LockdownControl.SlowMode);
+        List<bool> slowModeAtRefresh = [];
+        _stream
+            .RefreshAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                slowModeAtRefresh.Add(_room.SlowMode);
+                return Task.CompletedTask;
+            });
+
+        await RunAsync(s => s.EndAsync(Channel, "twitch"));
+
+        slowModeAtRefresh.Should().Equal(true);
+        _room.SlowMode.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_lockdown_on_a_linked_chat_holds_the_owner_channels_overlays_at_once()
+    {
+        Guid youTube = Guid.Parse("0199c000-0000-7000-8000-0000000000b3");
+        AddLinkedChannels(youTube);
+        // Asked first, so "no lockdown" is already cached for the owner channel.
+        (await SilencedOutputsAsync(Channel))
+            .Should()
+            .BeEmpty();
+
+        await RunAsync(s => s.EngageAsync(youTube, "youtube", "raid", [LockdownControl.SlowMode]));
+
+        (await SilencedOutputsAsync(Channel)).Should().BeEquivalentTo(AllOutputs);
+        (await SilencedOutputsAsync(Guid.NewGuid())).Should().BeEmpty();
+
+        await RunAsync(s => s.EndAsync(youTube, "youtube"));
+
+        (await SilencedOutputsAsync(Channel)).Should().BeEmpty();
+    }
+
+    private void AddLinkedChannels(Guid youTube)
+    {
+        Guid owner = Guid.Parse("0199c000-0000-7000-8000-0000000000a1");
+        using AppDbContext db = NewDbContext();
+        db.Channels.Add(
+            new()
+            {
+                Id = Channel,
+                OwnerUserId = owner,
+                Provider = AuthEnums.Platform.Twitch,
+                TwitchChannelId = "tw123",
+                ExternalChannelId = "tw123",
+                Name = "streamer",
+                NameNormalized = "streamer",
+                IsOnboarded = true,
+                DeploymentMode = AuthEnums.DeploymentMode.Saas,
+                BillingTierKey = "free",
+            }
+        );
+        db.Channels.Add(
+            new()
+            {
+                Id = youTube,
+                OwnerUserId = owner,
+                Provider = AuthEnums.Platform.YouTube,
+                ExternalChannelId = "UCstreamer",
+                Name = "Streamer YT",
+                NameNormalized = "streamer yt",
+                IsOnboarded = true,
+                DeploymentMode = AuthEnums.DeploymentMode.Saas,
+                BillingTierKey = "free",
+            }
+        );
+        db.SaveChanges();
     }
 }

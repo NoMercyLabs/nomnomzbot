@@ -17,11 +17,18 @@ import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
 import Alerts from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/alerts.vue';
 import ChatBox from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/chat_box.vue';
 import ChatOverlay from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Bundles/chat_overlay/index.vue';
+import EmoteWall from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/emote_wall.vue';
+import EventTicker from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/event_ticker.vue';
+import MediaPop from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/media_pop.vue';
+import RecentFollowers from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/recent_followers.vue';
+import RedemptionAlert from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/redemption_alert.vue';
+import Stage from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/stage.vue';
+import TtsCaption from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/tts_caption.vue';
 
 // Moderation removes a viewer (ban, timeout, nuke) or one message. The bot pushes a "retract" widget event
 // with the platform author id and, for one message, its id. Both chat widgets and the alerts widget must drop what
 // they hold from that source. The widgets are overlay SFCs served by the bot; this stub is the host SDK.
-type Handler = (data: unknown, type: string) => void;
+type Handler = (data: unknown, type: string, meta?: { occurredAt: string }) => void;
 
 const handlers: Record<string, Handler> = {};
 
@@ -199,6 +206,114 @@ describe('the alerts widget tells two platforms apart', () => {
     await vi.advanceTimersByTimeAsync(20_000);
 
     expect(wrapper.find('.nnz-title').exists()).toBe(false);
+  });
+});
+
+describe.each([
+  {
+    name: 'the redemption alert',
+    widget: RedemptionAlert,
+    event: 'reward_redeemed',
+    payload: {
+      userDisplayName: 'RaidViewer',
+      rewardTitle: 'Hydrate',
+      cost: 100,
+    },
+    shown: '.card',
+  },
+  {
+    name: 'the media pop',
+    widget: MediaPop,
+    event: 'media_pop_show',
+    payload: {
+      url: 'https://example.invalid/pop.png',
+      kind: 'image',
+      volume: 0,
+      durationMs: 30_000,
+    },
+    shown: '.pop',
+  },
+  {
+    name: 'the stage',
+    widget: Stage,
+    event: 'stage_effect',
+    payload: {
+      preset: 'run_across',
+      text: 'raid',
+      durationMs: 30_000,
+    },
+    shown: '.runner',
+  },
+  {
+    name: 'the emote wall',
+    widget: EmoteWall,
+    event: 'ChatMessage',
+    payload: {
+      fragments: [{
+        type: 'emote',
+        emote: { provider: 'twitch', urls: { 2: 'https://example.invalid/emote.png' } },
+      }],
+    },
+    shown: '.emote',
+  },
+  {
+    name: 'the speech caption',
+    widget: TtsCaption,
+    event: 'tts_speak',
+    payload: {
+      text: 'raid words',
+      user: 'RaidViewer',
+      durationMs: 30_000,
+    },
+    shown: '.nnz-ttscaption',
+  },
+])('a lockdown empties $name', ({ widget, event, payload, shown }) => {
+  it('takes what is on screen away', async () => {
+    const wrapper = mount(widget);
+
+    wrappers.push(wrapper);
+    handlers[event]!(payload, event);
+    await settle();
+
+    expect(wrapper.find(shown).exists()).toBe(true);
+
+    handlers.retract!({ reason: 'lockdown' }, 'retract');
+    // A card fades out first, so look after the fade.
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(wrapper.find(shown).exists()).toBe(false);
+  });
+});
+
+describe.each([
+  { name: 'the recent followers list', widget: RecentFollowers },
+  { name: 'the event ticker', widget: EventTicker },
+])('a lockdown on $name', ({ widget }) => {
+  it('drops the names of the last minute and keeps an older one', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+
+    const wrapper = mount(widget);
+    const longAgo = new Date(Date.now() - 5 * 60_000).toISOString();
+
+    wrappers.push(wrapper);
+    handlers.follow!({ userId: '1', displayName: 'EarlyViewer' }, 'follow', { occurredAt: longAgo });
+    follow('2', 'RaidViewer');
+    await settle();
+
+    expect(wrapper.text()).toContain('RaidViewer');
+
+    handlers.retract!({ reason: 'lockdown' }, 'retract');
+    await settle();
+
+    expect(wrapper.text()).toContain('EarlyViewer');
+    expect(wrapper.text()).not.toContain('RaidViewer');
   });
 });
 

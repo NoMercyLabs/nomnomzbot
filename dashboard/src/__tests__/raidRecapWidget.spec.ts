@@ -1183,3 +1183,26 @@ describe('raid_recap widget', () => {
     });
   });
 });
+
+describe('raid recap widget: a lockdown', () => {
+  it('keeps a recap that is still being read off the screen', async () => {
+    let answer: (value: typeof fixture) => void = () => {};
+
+    sdk.data.streamStats.mockReturnValue(
+      new Promise((done) => {
+        answer = done;
+      }),
+    );
+    Object.assign(sdk, widgetSettingsHost({ layout: 'grid' }));
+
+    const wrapper = mount(RaidRecap);
+
+    wrappers.push(wrapper);
+    handlers['raid_recap.show']!({ stream: { id: 's1' } });
+    handlers.retract!({ reason: 'lockdown' });
+    answer(fixture);
+    await flushPromises();
+
+    expect(wrapper.findAll('.grid [data-block]')).toHaveLength(0);
+  });
+});
