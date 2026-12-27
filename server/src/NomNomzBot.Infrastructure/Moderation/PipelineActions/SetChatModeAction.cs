@@ -104,12 +104,20 @@ public sealed class SetChatModeAction(IPipelineRoomService room) : ICommandActio
         {
             ("slow", true) => new(
                 SlowMode: true,
-                SlowModeWaitTime: Within(action, "slow_seconds", MinSlowSeconds, MaxSlowSeconds)
+                SlowModeWaitTime: Within(
+                    action.GetDouble("slow_seconds"),
+                    MinSlowSeconds,
+                    MaxSlowSeconds
+                )
             ),
             ("slow", false) => new(SlowMode: false),
             ("followers", true) => new(
                 FollowerMode: true,
-                FollowerModeDuration: Within(action, "follow_minutes", 0, MaxFollowMinutes)
+                FollowerModeDuration: Within(
+                    action.GetDouble("follow_minutes"),
+                    0,
+                    MaxFollowMinutes
+                )
             ),
             ("followers", false) => new(FollowerMode: false),
             ("subscribers", _) => new(SubscriberMode: on),
@@ -118,8 +126,8 @@ public sealed class SetChatModeAction(IPipelineRoomService room) : ICommandActio
         };
 
     // Null when no number is given: then Twitch uses its own default.
-    private static int? Within(ActionDefinition action, string field, int min, int max) =>
-        action.GetDouble(field) switch
+    private static int? Within(double? number, int min, int max) =>
+        number switch
         {
             double given => (int)Math.Clamp(given, min, max),
             null => null,
