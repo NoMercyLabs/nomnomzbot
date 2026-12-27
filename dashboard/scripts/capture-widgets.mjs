@@ -477,10 +477,21 @@ function paintText(color) {
   }`;
 }
 
-// Where each line of text is drawn, in CSS pixels, with its words.
+// Where each line of text is drawn, in CSS pixels, with its words. A line that rolls through a fade at the edge of
+// its box (the credits of the raid recap) is left out: it is meant to be unreadable there, and it was readable before.
 function textRects() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const found = [];
+  const fading = [...document.querySelectorAll('*')]
+    .map((box) => ({ box, mask: getComputedStyle(box).maskImage }))
+    .filter(({ mask }) => mask.includes('to bottom') || /^linear-gradient\((?:rgba?|#|transparent)/u.test(mask))
+    .map(({ box, mask }) => {
+      const depth = Math.max(...[...mask.matchAll(/(\d+(?:\.\d+)?)px/gu)].map((match) => Number(match[1])));
+
+      return { box, depth, edge: box.getBoundingClientRect() };
+    });
+  const isFading = (node, rect) => fading.some(({ box, depth, edge }) =>
+    box.contains(node) && (rect.top < edge.top + depth || rect.bottom > edge.bottom - depth));
 
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const words = node.textContent.trim();
@@ -492,6 +503,8 @@ function textRects() {
     range.selectNodeContents(node);
 
     for (const rect of range.getClientRects()) {
+      if (isFading(node, rect)) continue;
+
       // A DOMRect does not cross the frame boundary whole, so its edges are copied.
       found.push({
         words,

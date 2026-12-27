@@ -60,6 +60,7 @@ vi.mock('@/api/client', () => {
             id: 't1',
             name: 'sample_streamer',
             status: 'active',
+            deploymentMode: 'saas',
           } });
 
         if (!path.endsWith('/notices') || params.path.broadcasterId !== 't1')
