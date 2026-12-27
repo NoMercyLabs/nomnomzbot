@@ -69,7 +69,7 @@ const detail = useAdminTenant(channelId);
 const tenant = computed(() => detail.data.value ?? null);
 // A self-hosted channel has no plan and no invoices.
 const selfHosted = computed<boolean>(() =>
-  tenant.value?.deploymentMode?.startsWith('self_host') ?? false);
+  tenant.value?.deploymentMode.startsWith('self_host') ?? false);
 const tabs = computed(() =>
   TABS.filter((tab) => tab !== 'billing' || !selfHosted.value));
 const activeTab = computed<(typeof TABS)[number]>(() =>
