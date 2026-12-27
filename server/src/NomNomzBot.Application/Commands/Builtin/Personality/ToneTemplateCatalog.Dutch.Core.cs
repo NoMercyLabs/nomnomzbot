@@ -569,6 +569,33 @@ public static partial class ToneTemplateCatalog
             catalog,
             Dutch,
             key,
+            BuiltinResponseSlots.Game.Returned,
+            informative:
+            [
+                "De winst met {game.name} kon niet worden uitbetaald. Je inzet van {game.bet} is terug. Saldo: {game.balance}",
+            ],
+            friendly:
+            [
+                "Sorry, we konden je winst met {game.name} niet uitbetalen. Je krijgt je {game.bet} terug! Saldo: {game.balance}",
+            ],
+            sassy:
+            [
+                "Je won met {game.name}, maar de uitbetaling werd geweigerd. Hier is je {game.bet} terug. Saldo: {game.balance}",
+            ],
+            hype:
+            [
+                "WINST MET {game.name} NIET UITBETAALD. JE {game.bet} IS TERUG. SALDO: {game.balance}",
+            ],
+            chill:
+            [
+                "winst met {game.name} niet uitbetaald. je {game.bet} is terug. saldo: {game.balance}",
+            ]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            key,
             BuiltinResponseSlots.Game.BetOutOfRange,
             informative:
             [

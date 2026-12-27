@@ -542,6 +542,33 @@ public static partial class ToneTemplateCatalog
         Add(
             catalog,
             key,
+            BuiltinResponseSlots.Game.Returned,
+            variables: ["game.name", "game.bet", "game.balance"],
+            informative:
+            [
+                "The win on {game.name} could not be paid. Your bet of {game.bet} is back. Balance: {game.balance}",
+            ],
+            friendly:
+            [
+                "Sorry, we could not pay your win on {game.name}. You have your {game.bet} back! Balance: {game.balance}",
+            ],
+            sassy:
+            [
+                "You won on {game.name}, but the payout got refused. Take your {game.bet} back. Balance: {game.balance}",
+            ],
+            hype:
+            [
+                "COULD NOT PAY THE WIN ON {game.name}. YOUR {game.bet} IS BACK. BALANCE: {game.balance}",
+            ],
+            chill:
+            [
+                "couldn't pay the {game.name} win. your {game.bet} is back. balance: {game.balance}",
+            ]
+        );
+
+        Add(
+            catalog,
+            key,
             BuiltinResponseSlots.Game.BetOutOfRange,
             variables: ["game.bet", "game.min", "game.max", "game.balance", "game.currency"],
             informative:

@@ -218,6 +218,8 @@
     <string name="builtin_reply_coinflip_maxbalance_description">Met winst komt de speler boven het maximale saldo, dus er is niets ingezet.</string>
     <string name="builtin_reply_coinflip_playfailed_label">Spelen mislukt</string>
     <string name="builtin_reply_coinflip_playfailed_description">Het spel mislukte om een andere reden.</string>
+    <string name="builtin_reply_coinflip_returned_label">Inzet terug</string>
+    <string name="builtin_reply_coinflip_returned_description">Een winst kon niet worden uitbetaald, dus de inzet ging terug.</string>
     <string name="builtin_reply_dice_usage_label">Hoe te gebruiken</string>
     <string name="builtin_reply_dice_usage_description">De inzet ontbreekt of is geen getal boven nul.</string>
     <string name="builtin_reply_dice_notenabled_label">Spel staat uit</string>
@@ -248,6 +250,8 @@
     <string name="builtin_reply_dice_maxbalance_description">Met winst komt de speler boven het maximale saldo, dus er is niets ingezet.</string>
     <string name="builtin_reply_dice_playfailed_label">Spelen mislukt</string>
     <string name="builtin_reply_dice_playfailed_description">Het spel mislukte om een andere reden.</string>
+    <string name="builtin_reply_dice_returned_label">Inzet terug</string>
+    <string name="builtin_reply_dice_returned_description">Een winst kon niet worden uitbetaald, dus de inzet ging terug.</string>
     <string name="builtin_reply_slots_usage_label">Hoe te gebruiken</string>
     <string name="builtin_reply_slots_usage_description">De inzet ontbreekt of is geen getal boven nul.</string>
     <string name="builtin_reply_slots_notenabled_label">Spel staat uit</string>
@@ -278,6 +282,8 @@
     <string name="builtin_reply_slots_maxbalance_description">Met winst komt de speler boven het maximale saldo, dus er is niets ingezet.</string>
     <string name="builtin_reply_slots_playfailed_label">Spelen mislukt</string>
     <string name="builtin_reply_slots_playfailed_description">Het spel mislukte om een andere reden.</string>
+    <string name="builtin_reply_slots_returned_label">Inzet terug</string>
+    <string name="builtin_reply_slots_returned_description">Een winst kon niet worden uitbetaald, dus de inzet ging terug.</string>
     <string name="builtin_reply_var_discord_invite">De Discord-uitnodigingslink</string>
     <string name="builtin_reply_var_leaderboard_metric">Waarop de ranglijst rangschikt</string>
     <string name="builtin_reply_var_leaderboard_list">De beste items</string>

@@ -216,7 +216,7 @@ public sealed class CurrencyAccountService(
                 : null;
 
         CurrencyConfig? config = await LoadConfigAsync(broadcasterId, ct);
-        if (config is null || !config.IsEnabled)
+        if (config is null || (!config.IsEnabled && !ReturnsAStake(entryType, command.Amount)))
             return Result.Failure<LedgerWrite>("Currency is disabled.", "CURRENCY_DISABLED");
 
         // Retriable unit (Npgsql's retrying strategy rejects a bare Begin/Commit); the movement event is
@@ -481,6 +481,13 @@ public sealed class CurrencyAccountService(
     }
 
     /// <summary>
+    /// A returned bet or stake is the viewer's own points: a frozen wallet, a switched-off currency and the
+    /// maximum balance do not stop it, or the points would be gone.
+    /// </summary>
+    private static bool ReturnsAStake(CurrencyEntryType entryType, long amount) =>
+        entryType == CurrencyEntryType.RefundGame && amount > 0;
+
+    /// <summary>
     /// Appends one ledger entry and atomically applies the CAS-gated Balance update within the caller's tx.
     /// Guards, allocates the position. LifetimeEarned/LifetimeSpent are NOT written here — see the class
     /// remarks on <see cref="CurrencyBalanceProjection"/>, which owns those columns.
@@ -501,10 +508,15 @@ public sealed class CurrencyAccountService(
         CancellationToken ct
     )
     {
-        if (account.IsFrozen)
+        bool returnsAStake = ReturnsAStake(entryType, amount);
+        if (account.IsFrozen && !returnsAStake)
             return Result.Failure<CurrencyLedgerEntry>("Account is frozen.", "ACCOUNT_FROZEN");
 
-        long? maxBalance = config.MaxBalance;
+        long? maxBalance = returnsAStake switch
+        {
+            true => null,
+            false => config.MaxBalance,
+        };
         Guid accountId = account.Id;
         int updatedRows = await db
             .CurrencyAccounts.Where(a =>
