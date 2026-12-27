@@ -13,6 +13,7 @@ using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application;
+using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure;
 
@@ -65,6 +66,15 @@ public static class CapabilityContainer
                 .Select(d => d.ImplementationType!)
                 .Distinct()
                 .OrderBy(t => t.FullName, StringComparer.Ordinal),
+        ];
+
+    /// <summary>The <c>ActionType</c> of every registered pipeline step, each once, in order.</summary>
+    public static List<string> RegisteredActionTypes() =>
+        [
+            .. RegisteredImplementationsOf(typeof(ICommandAction))
+                .Select(t => Create<ICommandAction>(t).ActionType)
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal),
         ];
 
     /// <summary>An instance with no constructor run. Safe only to read members that use no injected state.</summary>
