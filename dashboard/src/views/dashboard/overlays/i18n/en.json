@@ -14,10 +14,10 @@
       "overlayKey": {
         "button": "New overlay key",
         "title": "Make a new overlay key?",
-        "stops": "Every overlay address stops working at once, on every streaming PC.",
-        "recopy": "Copy each overlay address into OBS again after this.",
+        "stops": "Every overlay address and the voice listener link stop working at once, on every streaming PC.",
+        "recopy": "After this, copy each overlay address into OBS again, and copy the voice listener link again on the Voice triggers page.",
         "action": "Make new key",
-        "done": "New overlay key made. Copy each overlay address into OBS again."
+        "done": "New overlay key made. Copy each overlay address into OBS again, and copy the voice listener link again."
       },
       "newAddress": {
         "button": "New address",

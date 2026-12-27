@@ -14,10 +14,10 @@
       "overlayKey": {
         "button": "Nieuwe overlay-sleutel",
         "title": "Een nieuwe overlay-sleutel maken?",
-        "stops": "Elk overlay-adres werkt meteen niet meer, op elke stream-pc.",
-        "recopy": "Kopieer daarna elk overlay-adres opnieuw naar OBS.",
+        "stops": "Elk overlay-adres en de luisterlink werken meteen niet meer, op elke stream-pc.",
+        "recopy": "Kopieer daarna elk overlay-adres opnieuw naar OBS, en kopieer de luisterlink opnieuw op de pagina Spraaktriggers.",
         "action": "Nieuwe sleutel maken",
-        "done": "Nieuwe overlay-sleutel gemaakt. Kopieer elk overlay-adres opnieuw naar OBS."
+        "done": "Nieuwe overlay-sleutel gemaakt. Kopieer elk overlay-adres opnieuw naar OBS, en kopieer de luisterlink opnieuw."
       },
       "newAddress": {
         "button": "Nieuw adres",
