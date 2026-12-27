@@ -83,7 +83,7 @@ async function open(row: RecentChannel): Promise<void> {
         <AvatarImage v-if="row.profileImageUrl" :src="row.profileImageUrl" :alt="''" />
         <AvatarFallback class="rounded-md text-xs">{{ initials(row.displayName) }}</AvatarFallback>
       </Avatar>
-      <span class="min-w-0 flex-1 truncate">{{ row.displayName }}</span>
+      <span class="line-clamp-2 min-w-0 flex-1 wrap-anywhere">{{ row.displayName }}</span>
     </CommandItem>
   </CommandGroup>
   <template v-for="group in groups" :key="group.key">
@@ -103,7 +103,7 @@ async function open(row: RecentChannel): Promise<void> {
           <AvatarImage v-if="row.profileImageUrl" :src="row.profileImageUrl" :alt="''" />
           <AvatarFallback class="rounded-md text-xs">{{ initials(row.displayName) }}</AvatarFallback>
         </Avatar>
-        <span class="min-w-0 flex-1 truncate">{{ row.displayName }}</span>
+        <span class="line-clamp-2 min-w-0 flex-1 wrap-anywhere">{{ row.displayName }}</span>
         <span
           v-if="row.isLive"
           class="flex items-center gap-1.5 text-xs text-muted-foreground"
