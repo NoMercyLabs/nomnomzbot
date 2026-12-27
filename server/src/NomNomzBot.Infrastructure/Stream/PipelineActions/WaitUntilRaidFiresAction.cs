@@ -12,6 +12,7 @@
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Raids;
 
 namespace NomNomzBot.Infrastructure.Stream.PipelineActions;
 
@@ -27,7 +28,8 @@ namespace NomNomzBot.Infrastructure.Stream.PipelineActions;
 /// drift built up in between (matches the legacy bot's own <c>twitchFireAt</c> wall-clock wait).
 ///
 /// A no-op (immediate success) when no prior <c>start_raid</c> ran in this execution, or when the
-/// deadline has already passed — never a failure, since the raid itself already happened either way.
+/// deadline has already passed. A failure only when the raid of this run was cancelled, before or during the
+/// wait: nobody left, so the steps after it must not run.
 /// Capped at <see cref="StartRaidAction.TwitchRaidWindowSeconds"/> so a corrupt/stale variable can never
 /// hang the pipeline.
 ///
@@ -45,14 +47,26 @@ public sealed class WaitUntilRaidFiresAction : ICommandAction
     public IReadOnlyList<PipelineActionFieldDescriptor> Fields => [];
 
     private readonly ILogger<WaitUntilRaidFiresAction> _logger;
+    private readonly IOutgoingRaidStreamGate _raidGate;
 
-    public WaitUntilRaidFiresAction(ILogger<WaitUntilRaidFiresAction> logger) => _logger = logger;
+    public WaitUntilRaidFiresAction(
+        ILogger<WaitUntilRaidFiresAction> logger,
+        IOutgoingRaidStreamGate raidGate
+    )
+    {
+        _logger = logger;
+        _raidGate = raidGate;
+    }
 
     public async Task<ActionResult> ExecuteAsync(
         PipelineExecutionContext ctx,
         ActionDefinition action
     )
     {
+        ActionResult? cancelled = RaidOfThisRun.FailIfCancelled(_raidGate, ctx);
+        if (cancelled is not null)
+            return cancelled;
+
         // Info level, deliberately — the flat chat-command path (!raid) never persists per-step
         // timing anywhere (confirmed 2026-09-02: PipelineExecutions stays empty for it), so this is
         // the ONLY record of whether this step actually engaged and by how much. Two prior
@@ -82,7 +96,10 @@ public sealed class WaitUntilRaidFiresAction : ICommandAction
             "wait_until_raid_fires: waiting {WaitSeconds}s to reach the recorded deadline",
             wait.Value.TotalSeconds
         );
-        await Task.Delay(wait.Value, ctx.CancellationToken);
+        cancelled = await RaidOfThisRun.WaitAsync(_raidGate, ctx, wait.Value);
+        if (cancelled is not null)
+            return cancelled;
+
         _logger.LogInformation("wait_until_raid_fires: done waiting, deadline reached");
         return ActionResult.Success("waited out the remaining time to the raid's auto-fire");
     }
