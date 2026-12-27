@@ -193,6 +193,7 @@ public sealed class AuthControllerWebReturnOriginTests
                 "code",
                 nonce,
                 Substitute.For<IInviteCodeService>(),
+                Substitute.For<IIdentityJoinService>(),
                 default
             );
             LastCallbackSetCookie = controller.Response.Headers["Set-Cookie"].ToString();

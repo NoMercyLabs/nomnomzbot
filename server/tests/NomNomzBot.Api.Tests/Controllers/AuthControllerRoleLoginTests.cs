@@ -110,7 +110,13 @@ public sealed class AuthControllerRoleLoginTests
 
         await Controller(auth, state).StartTwitchOAuth(null, null, null, null, role);
         await Controller(auth, state)
-            .HandleTwitchCallback("code", issued, Substitute.For<IInviteCodeService>(), default);
+            .HandleTwitchCallback(
+                "code",
+                issued,
+                Substitute.For<IInviteCodeService>(),
+                Substitute.For<IIdentityJoinService>(),
+                default
+            );
         return auth;
     }
 

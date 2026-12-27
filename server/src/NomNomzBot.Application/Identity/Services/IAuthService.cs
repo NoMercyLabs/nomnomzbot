@@ -70,6 +70,15 @@ public interface IAuthService
         TwitchLoginRole role = TwitchLoginRole.Viewer
     );
 
+    /// <summary>
+    /// Proves which Twitch account came back with the code. It writes no user, opens no session and stores no
+    /// token.
+    /// </summary>
+    Task<Result<ExternalIdentityProof>> ProveTwitchIdentityAsync(
+        OAuthCallbackDto callback,
+        CancellationToken cancellationToken = default
+    );
+
     // ── Device Code Flow login (no client secret) ────────────────────────────
     // NomNomzBot ships its own public client id, so the streamer logs in by approving a short user code at
     // twitch.tv/activate — no Twitch app registration. Start mints the code; the client polls until the

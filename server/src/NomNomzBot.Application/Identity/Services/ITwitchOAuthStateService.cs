@@ -96,6 +96,10 @@ public sealed record WebLoginHandoff(string Origin, AuthResultDto Auth);
 /// checked for shape by the issuing endpoint. It stays in this server-side single-use state, never travels
 /// through Twitch, and the callback redeems it once on the channel the sign-in opened. Null when none.
 /// </para>
+/// <para>
+/// <paramref name="LinkSessionId"/> is the web session a <c>join</c> flow started in. The callback joins the
+/// proven account with <paramref name="LinkUserId"/> only in the browser that still holds this session.
+/// </para>
 /// </summary>
 public sealed record TwitchOAuthFlowState(
     string Flow,
@@ -110,5 +114,6 @@ public sealed record TwitchOAuthFlowState(
     string? ReturnOrigin = null,
     Guid? ArrivingUserId = null,
     Guid? ArrivingChannelId = null,
-    string? InviteCode = null
+    string? InviteCode = null,
+    Guid? LinkSessionId = null
 );

@@ -1119,10 +1119,8 @@ public sealed class AuthService : IAuthService
         CancellationToken cancellationToken = default
     )
     {
-        Result<(TwitchUserInfo Bot, TokenResult Tokens)> exchange = await ExchangeBotCodeAsync(
-            callback,
-            cancellationToken
-        );
+        Result<(TwitchUserInfo Bot, TokenResult Tokens)> exchange =
+            await ExchangeCodeForAccountAsync(callback, cancellationToken);
         if (exchange.IsFailure)
             return exchange.WithValue<BotStatusDto>(null!);
         (TwitchUserInfo botUser, TokenResult tokens) = exchange.Value;
@@ -1327,10 +1325,8 @@ public sealed class AuthService : IAuthService
         if (entitled.IsFailure)
             return entitled.WithValue<BotStatusDto>(null!);
 
-        Result<(TwitchUserInfo Bot, TokenResult Tokens)> exchange = await ExchangeBotCodeAsync(
-            callback,
-            cancellationToken
-        );
+        Result<(TwitchUserInfo Bot, TokenResult Tokens)> exchange =
+            await ExchangeCodeForAccountAsync(callback, cancellationToken);
         if (exchange.IsFailure)
             return exchange.WithValue<BotStatusDto>(null!);
         (TwitchUserInfo botUser, TokenResult tokens) = exchange.Value;
@@ -1745,7 +1741,30 @@ public sealed class AuthService : IAuthService
         );
     }
 
-    private async Task<Result<(TwitchUserInfo, TokenResult)>> ExchangeBotCodeAsync(
+    public async Task<Result<ExternalIdentityProof>> ProveTwitchIdentityAsync(
+        OAuthCallbackDto callback,
+        CancellationToken cancellationToken = default
+    )
+    {
+        Result<(TwitchUserInfo Account, TokenResult Tokens)> exchange =
+            await ExchangeCodeForAccountAsync(callback, cancellationToken);
+        if (exchange.IsFailure)
+            return exchange.WithValue<ExternalIdentityProof>(null!);
+
+        TwitchUserInfo account = exchange.Value.Account;
+        return Result.Success(
+            new ExternalIdentityProof(
+                AuthEnums.Platform.Twitch,
+                account.Id,
+                account.Login,
+                account.DisplayName,
+                account.ProfileImageUrl,
+                ConnectionId: null
+            )
+        );
+    }
+
+    private async Task<Result<(TwitchUserInfo, TokenResult)>> ExchangeCodeForAccountAsync(
         OAuthCallbackDto callback,
         CancellationToken cancellationToken
     )
@@ -1762,17 +1781,17 @@ public sealed class AuthService : IAuthService
                 "TOKEN_EXCHANGE_FAILED"
             );
 
-        TwitchUserInfo? botUser = await GetUserFromTokenAsync(
+        TwitchUserInfo? account = await GetUserFromTokenAsync(
             tokens.AccessToken,
             cancellationToken
         );
-        if (botUser is null)
+        if (account is null)
             return Result.Failure<(TwitchUserInfo, TokenResult)>(
-                "Failed to fetch bot user info.",
+                "Failed to fetch Twitch user info.",
                 "USER_FETCH_FAILED"
             );
 
-        return Result.Success((botUser, tokens));
+        return Result.Success((account, tokens));
     }
 
     /// <summary>

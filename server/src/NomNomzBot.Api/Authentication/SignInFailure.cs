@@ -19,6 +19,7 @@ public static class SignInFailure
     public const string Expired = "expired";
     public const string NotSetUp = "not_set_up";
     public const string Failed = "failed";
+    public const string TwoAccounts = "two_accounts";
 
     /// <summary>The reason a sign-in could not start.</summary>
     public static string AtStart(string? errorCode) =>
@@ -37,6 +38,7 @@ public static class SignInFailure
         {
             "NETWORK_BLOCKED" => Blocked,
             "TWITCH_NOT_CONFIGURED" => NotSetUp,
+            "TWO_ACCOUNTS" => TwoAccounts,
             _ => Failed,
         };
 

@@ -382,6 +382,7 @@ public sealed class OAuthForwardedOriginTests
             "code",
             "nonce",
             Substitute.For<IInviteCodeService>(),
+            Substitute.For<IIdentityJoinService>(),
             default
         );
 
@@ -428,6 +429,7 @@ public sealed class OAuthForwardedOriginTests
             code,
             "nonce",
             connects,
+            Substitute.For<IIdentityJoinService>(),
             default
         );
 

@@ -138,7 +138,13 @@ public sealed class AuthControllerInviteSignUpTests
 
         await Controller(auth, state).StartTwitchOAuth(null, "web", "/app", null, null, invite);
         IActionResult result = await Controller(auth, state)
-            .HandleTwitchCallback("code", issued, invites, default);
+            .HandleTwitchCallback(
+                "code",
+                issued,
+                invites,
+                Substitute.For<IIdentityJoinService>(),
+                default
+            );
 
         return result.Should().BeOfType<RedirectResult>().Subject;
     }

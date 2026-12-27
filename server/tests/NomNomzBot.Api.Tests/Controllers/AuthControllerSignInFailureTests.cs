@@ -163,6 +163,7 @@ public sealed class AuthControllerSignInFailureTests
                 code,
                 state,
                 Substitute.For<IInviteCodeService>(),
+                Substitute.For<IIdentityJoinService>(),
                 default,
                 error
             );
@@ -174,7 +175,15 @@ public sealed class AuthControllerSignInFailureTests
             .PendingProviderAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns((string?)null);
         return Controller()
-            .HandleExternalCallback(provider, code, "web.nonce", connects, default, error);
+            .HandleExternalCallback(
+                provider,
+                code,
+                "web.nonce",
+                connects,
+                Substitute.For<IIdentityJoinService>(),
+                default,
+                error
+            );
     }
 
     private static string UrlOf(IActionResult result) =>
