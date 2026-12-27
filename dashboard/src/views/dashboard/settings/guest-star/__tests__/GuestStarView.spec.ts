@@ -15,8 +15,11 @@ import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed } from 'vue';
 
+import type { ViewerOption } from '@/api/community';
+import OptionSelect from '@/components/layout/OptionSelect.vue';
 import { i18n } from '@/i18n';
 
+import SlotSelect from '../components/SlotSelect.vue';
 import GuestStarView from '../GuestStarView.vue';
 import en from '../i18n/en.json';
 
@@ -70,6 +73,23 @@ const world = vi.hoisted(() => ({
 }));
 
 const base = '/api/v{version}/channels/{channelId}/guest-star';
+const community = '/api/v{version}/channels/{channelId}/community';
+
+const viewer = (id: string, label: string, platform: string): ViewerOption => ({
+  id,
+  label,
+  subLabel: label.toLowerCase(),
+  imageUrl: null,
+  inChannel: true,
+  platform,
+});
+
+// The Kick person comes first and shares the name: Guest Star is on Twitch, so nobody may be able to pick them.
+const viewers: ViewerOption[] = [
+  viewer('9009', 'NinaNewcomer', 'kick'),
+  viewer('2002', 'NinaNewcomer', 'twitch'),
+  viewer('4004', 'BobBuilder', 'twitch'),
+];
 
 const media = (): Media => ({
   isHostEnabled: true,
@@ -99,6 +119,24 @@ function serve(method: string, path: string, init: Init): Answer {
   const target = world.session?.guests.find((row) => row.slotId === slot);
 
   switch (`${method} ${path.replace(base, '')}`) {
+    case `GET ${community}/search`:
+      return ok(viewers.filter((row) => row.subLabel.includes(String(init.params.query?.q))));
+
+    case `GET ${community}/{userId}`: {
+      const person = viewers.find((row) =>
+        row.id === init.params.path.userId && row.platform === init.params.query?.platform);
+
+      return person === undefined
+        ? { error: { code: 'not_found' }, response: { ok: false, status: 404 } }
+        : ok({
+            id: person.id,
+            platform: person.platform,
+            username: person.subLabel,
+            displayName: person.label,
+            profileImageUrl: null,
+          });
+    }
+
     case 'GET /settings':
       return ok(world.settings);
     case 'PUT /settings':
@@ -252,6 +290,17 @@ async function typeInto(selector: string, value: string, event = 'input'): Promi
 
   field.value = value;
   field.dispatchEvent(new Event(event, { bubbles: true }));
+  await flushPromises();
+}
+
+async function pickPerson(partOfName: string): Promise<void> {
+  await typeInto('[data-person-search]', partOfName);
+  await vi.waitFor(() => expect(exists('[data-person-option]')).toBe(true));
+  await click(q('[data-person-option]'));
+}
+
+async function chooseSlot(wrapper: VueWrapper, slot: string): Promise<void> {
+  wrapper.findComponent(SlotSelect).findComponent(OptionSelect).vm.$emit('update:modelValue', slot);
   await flushPromises();
 }
 
@@ -417,11 +466,28 @@ describe('the guest star invites', () => {
     expect(exists('[data-invite="1001"]')).toBe(true);
   });
 
-  it('invites a person by Twitch user id from a dialog, and the invite appears in the list', async () => {
+  it('names the invited person, and shows the id only for someone the bot does not know', async () => {
+    world.invites.push({
+      userId: '4004',
+      invitedAt: '2026-11-18T10:00:00Z',
+      status: 'invited',
+    });
+
+    await mountView();
+
+    await vi.waitFor(() => {
+      expect(q('[data-invite="4004"]').textContent).toContain('BobBuilder');
+      expect(q('[data-invite="1001"]').textContent).toContain('1001');
+    });
+
+    expect(q('[data-invite="4004"]').textContent).not.toContain('4004');
+  });
+
+  it('sends the Twitch user id of the person picked by a part of the name, and the invite appears', async () => {
     await mountView();
 
     await click(q('[data-invite-open]'));
-    await typeInto('[data-field="guestTwitchUserId"]', '2002');
+    await pickPerson('newcom');
     await click(q('[data-form-action]'));
 
     expect(called('POST', '/sessions/{sessionId}/invites').map((row) => row.body)).toEqual([
@@ -462,11 +528,11 @@ describe('the guest star slots', () => {
   });
 
   it('assigns a guest to a slot from a dialog, and the guest appears in that slot', async () => {
-    await mountView();
+    const wrapper = await mountView();
 
     await click(q('[data-assign-open]'));
-    await typeInto('[data-field="guestTwitchUserId"]', '4004');
-    await typeInto('[data-field="slotId"]', '2');
+    await pickPerson('build');
+    await chooseSlot(wrapper, '2');
     await click(q('[data-form-action]'));
 
     expect(called('POST', '/sessions/{sessionId}/slots').map((row) => row.body)).toEqual([
@@ -477,10 +543,10 @@ describe('the guest star slots', () => {
   });
 
   it('moves a guest to a destination slot, and the guest shows in the new slot', async () => {
-    await mountView();
+    const wrapper = await mountView();
 
     await click(q('[data-guest-move="1"]'));
-    await typeInto('[data-field="destinationSlotId"]', '3');
+    await chooseSlot(wrapper, '3');
     await click(q('[data-form-action]'));
 
     expect(called('PATCH', '/sessions/{sessionId}/slots/{slotId}').map((row) => [row.params.slotId, row.body])).toEqual([
