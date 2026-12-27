@@ -93,6 +93,7 @@
         "resetDescription": "Dit event gaat terug naar hoe het op een nieuw kanaal begint. Een cheer of een raid krijgt de meegeleverde pipeline terug.",
         "resetLoses": "Je eigen regel verdwijnt: {line}",
         "resetEnabled": "Aan of uit gaat terug naar hoe dit event begint, dus het kan aan- of uitgaan.",
+        "resetEndsStream": "Dit event gaat aan. Vanaf dan stopt de bot je stream na elke raid die je stuurt, zodra de raid is uitgevoerd.",
         "resetSpeech": "Voorlezen volgt weer de standaard van het platform.",
         "resetDelivery": "De reactie gaat weer naar de Twitch-chat.",
         "resetLosesBinding": {

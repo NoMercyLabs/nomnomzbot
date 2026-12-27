@@ -731,9 +731,28 @@ describe('Event response screen says what is true', () => {
 
     const dialog = document.body.querySelector('[role="alertdialog"]')!.textContent;
 
-    expect(dialog).toContain('On or off goes back to the platform default');
+    expect(dialog).toContain('On or off goes back to how this event starts');
     expect(dialog).toContain('Read it aloud goes back to the platform default');
     expect(dialog).toContain('The reply goes back to Twitch chat');
+  });
+
+  it('warns that a reset ends the stream after a raid, for Outgoing raid only', async () => {
+    const warning = 'ends your stream after each raid you send, once the raid has gone through';
+
+    rows = [response('channel.raid.out'), response('channel.raid.start')];
+
+    await open();
+    await click(rowOf('channel.raid.out'));
+    await click(buttonByText('Reset to default'));
+
+    expect(document.body.querySelector('[role="alertdialog"]')!.textContent).toContain(warning);
+
+    mounted!.unmount();
+    await open();
+    await click(rowOf('channel.raid.start'));
+    await click(buttonByText('Reset to default'));
+
+    expect(document.body.querySelector('[role="alertdialog"]')!.textContent).not.toContain(warning);
   });
 
   it('does not call an untouched Cheer or Incoming raid your own text', async () => {

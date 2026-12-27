@@ -93,6 +93,7 @@
         "resetDescription": "This event goes back to how it starts on a new channel. A cheer or a raid gets its supplied pipeline back.",
         "resetLoses": "Your own line goes: {line}",
         "resetEnabled": "On or off goes back to how this event starts, so it can turn on or off.",
+        "resetEndsStream": "This event turns on. From then on the bot ends your stream after each raid you send, once the raid has gone through.",
         "resetSpeech": "Read it aloud goes back to the platform default.",
         "resetDelivery": "The reply goes back to Twitch chat.",
         "resetLosesBinding": {

@@ -141,7 +141,10 @@ const resetLoses = computed<string[]>(() => {
     lines.push(t(`dashboard.eventResponses.editor.resetLosesBinding.${bound.kind}`, { action: bound.actionType ?? '' }));
   }
 
-  lines.push(t('dashboard.eventResponses.editor.resetEnabled'));
+  // The supplied flow of an outgoing raid stops the stream, so the person reads that before they agree.
+  lines.push(props.row.eventType === 'channel.raid.out'
+    ? t('dashboard.eventResponses.editor.resetEndsStream')
+    : t('dashboard.eventResponses.editor.resetEnabled'));
 
   if (response.data.value?.speakWithTts) {
     lines.push(t('dashboard.eventResponses.editor.resetSpeech'));
