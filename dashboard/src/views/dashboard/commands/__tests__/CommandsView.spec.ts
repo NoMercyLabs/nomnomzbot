@@ -552,8 +552,8 @@ describe('CommandsView list', () => {
     ).toBe('Repeats !shoutout');
 
     expect(document.body.querySelector('[data-system-duplicates]')?.textContent?.trim()).toBe(
-      '2 of 3 channel commands repeat a system command. Your copy answers until you remove it, '
-        + 'except where the system command is always on.',
+      '2 of 3 channel commands repeat a system command. Your copy answers until you remove it, ' +
+      'except where the system command is always on.',
     );
   });
 
@@ -759,6 +759,28 @@ describe('CommandsView editor', () => {
 
     expect(unsaved()).toBe('1 unsaved change');
     expect(reply().value).toBe('Hi {zzz}');
+  });
+
+  it('saves the other names and the description with the same Save', async () => {
+    rows[0] = command('hello', { aliases: ['hi'], description: 'Greets' });
+    await open('/app/commands?command=hello');
+
+    expect(field('Other names').value).toBe('hi');
+    expect(field('Description').value).toBe('Greets');
+
+    await type(field('Other names'), '!Hi, hey,  hey');
+    await type(field('Description'), 'Says hello');
+    expect(unsaved()).toBe('2 unsaved changes');
+
+    buttonByText('Save changes').click();
+    await settle();
+
+    expect(writes('PUT')[0]!.body).toEqual({
+      aliases: ['hi', 'hey'],
+      description: 'Says hello',
+    });
+
+    expect(unsaved()).toBe('');
   });
 
   it('switches a command off with a PUT of isEnabled only, and puts it back when refused', async () => {

@@ -440,11 +440,17 @@ describe('BuiltinEditor', () => {
 
     await type(input('Chat cooldown (seconds)'), '30');
     await type(input('Per-person cooldown (seconds)'), '40');
+
     editor()
       .querySelector<HTMLElement>('[role="combobox"]')!
       .dispatchEvent(
-        new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }),
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          button: 0,
+          pointerType: 'mouse',
+        }),
       );
+
     await settle();
 
     const moderator = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
@@ -452,8 +458,13 @@ describe('BuiltinEditor', () => {
     )!;
 
     moderator.dispatchEvent(
-      new PointerEvent('pointerup', { bubbles: true, button: 0, pointerType: 'mouse' }),
+      new PointerEvent('pointerup', {
+        bubbles: true,
+        button: 0,
+        pointerType: 'mouse',
+      }),
     );
+
     await settle();
 
     expect(document.body.textContent).toContain('3 unsaved changes');
@@ -470,6 +481,7 @@ describe('BuiltinEditor', () => {
       defaultMinPermissionLevel: 'Subscriber',
       minPermissionLevelOverride: 'Moderator',
     })];
+
     mounted!.unmount();
     document.body.innerHTML = '';
     await open();
