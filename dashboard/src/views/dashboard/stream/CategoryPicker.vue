@@ -15,8 +15,10 @@ import { computed, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useCategorySearch, type Category } from '@/api/stream';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { ensureWords } from '@/i18n';
 import Cross from '~icons/nnz/cross';
 
@@ -41,7 +43,11 @@ const search = defineModel<string>('search', { default: '' });
 const asked: Readonly<Ref<string>> = refDebounced(search, 250);
 const results = useCategorySearch(() => props.channelId, asked);
 const found = computed<Category[]>(() => results.data.value ?? []);
-const searching = computed(() => asked.value.trim() !== '' && results.isPending.value);
+// A search that failed says so with Try again; it never reads as "no category found".
+const failed = computed<boolean>(() =>
+  results.isError.value && !results.isFetching.value && results.data.value === undefined);
+const searching = computed<boolean>(() =>
+  asked.value.trim() !== '' && results.data.value === undefined && !failed.value);
 
 const emit = defineEmits<{ picked: [category: Category] }>();
 
@@ -93,9 +99,20 @@ function pickFound(category: Category): void {
       v-if="asked.trim() !== ''"
       class="flex flex-col rounded-xl border border-border bg-muted p-1"
     >
-      <p v-if="searching" class="px-3 py-2 text-sm text-muted-foreground">
+      <p v-if="searching" class="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
+        <Spinner />
         {{ t('dashboard.stream.info.categorySearching') }}
       </p>
+      <InlineNotice
+        v-else-if="failed"
+        tone="error"
+        compact
+        data-category-error
+        class="px-3 py-2"
+        @retry="results.refetch()"
+      >
+        {{ t('dashboard.stream.info.categoryError') }}
+      </InlineNotice>
       <p v-else-if="found.length === 0" class="px-3 py-2 text-sm text-muted-foreground">
         {{ t('dashboard.stream.info.categoryNone') }}
       </p>

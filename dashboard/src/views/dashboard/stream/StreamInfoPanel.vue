@@ -38,6 +38,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { merge } from '@/lib/array';
 import { byText } from '@/lib/order';
 
@@ -202,18 +203,38 @@ function setLanguage(value: string): void {
   draft.value = { ...draft.value, language: value };
 }
 
-function submit(): void {
+function discard(): void {
+  draft.value = {};
+}
+
+// True when Twitch took it. A refusal keeps the edits, and the error inbox says why.
+async function submit(): Promise<boolean> {
+  const sent = draft.value;
   const { language: chosen, ...rest } = form.value;
   const body = languageChanged.value
     ? { ...rest, language: chosen }
     : rest;
 
-  save.mutate(body, {
-    onSuccess: () => {
-      draft.value = {};
-    },
-  });
+  try {
+    await save.mutateAsync(body);
+  } catch {
+    return false;
+  }
+
+  // Someone who typed on during the save keeps what they typed.
+  if (draft.value === sent) {
+    discard();
+  }
+
+  return true;
 }
+
+// Typed work makes another tab or page ask first: save, discard or stay.
+useUnsavedGuard({
+  dirty: () => canEdit.value && dirty.value,
+  save: submit,
+  discard,
+});
 </script>
 
 <template>
@@ -360,7 +381,7 @@ function submit(): void {
 
       <PageActionFooter v-if="canEdit">
         <div class="flex flex-1 items-center justify-end gap-2">
-          <Button variant="ghost" :disabled="!dirty" @click="draft = {}">{{
+          <Button variant="ghost" :disabled="!dirty" @click="discard">{{
             t("dashboard.stream.info.discard")
           }}</Button>
           <Button :disabled="!dirty || save.isPending.value" @click="submit">{{

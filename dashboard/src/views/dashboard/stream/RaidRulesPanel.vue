@@ -12,22 +12,26 @@
 // How this channel picks who to raid. Every point comes from these rules, per channel; a new channel starts neutral.
 // Each rule reads as one sentence with labeled controls. The form edits a copy. Save is the one primary action and
 // sends the whole set; the server refuses a set that breaks a limit and keeps the old one.
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { ApiFieldProblem } from '@/api/errors';
 import { useRaidRules, useSaveRaidRules, type RaidRules } from '@/api/schedule';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useEditorForm } from '@/composables/useEditorForm';
 import { usePanelState } from '@/composables/usePanelState';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { refusalProblems } from '@/lib/errors';
 import CategoryPicker from '@/views/dashboard/stream/CategoryPicker.vue';
 import PointsControl from '@/views/dashboard/stream/raidRules/PointsControl.vue';
 import RuleSection from '@/views/dashboard/stream/raidRules/RuleSection.vue';
+import { useRaidRemovals } from '@/views/dashboard/stream/raidRules/useRaidRemovals';
 import WordChips from '@/views/dashboard/stream/raidRules/WordChips.vue';
 import RaidProblemLines from '@/views/dashboard/stream/RaidProblemLines.vue';
 import Plus from '~icons/nnz/add';
@@ -41,20 +45,46 @@ const query = useRaidRules(channelId);
 const save = useSaveRaidRules(channelId);
 
 const state = usePanelState(query);
-const draft = ref<RaidRules | null>(null);
 const problems = ref<ApiFieldProblem[]>([]);
 
-watch(
-  () => query.data.value,
-  (rules: RaidRules | null | undefined) => {
-    const json = JSON.stringify(rules ?? null);
+type RulesForm = { rules: RaidRules | null };
 
-    draft.value = JSON.parse(json);
+// A copy, so an edit never changes the cached rules.
+function heldRules() {
+  const rules: RaidRules | null = JSON.parse(JSON.stringify(query.data.value ?? null));
+
+  return { rules } as const satisfies RulesForm;
+}
+
+// The shared draft rule: new rules from the server replace an untouched form, never one being changed.
+const { form, dirtyCount, failure, submit, saveToLeave, discard } = useEditorForm<RulesForm>({
+  saved: heldRules,
+  send: async ({ rules }: RulesForm): Promise<void> => {
+    if (rules === null) return;
+
+    problems.value = [];
+
+    try {
+      await save.mutateAsync(rules);
+    } catch (error) {
+      problems.value = refusalProblems(error);
+
+      throw error;
+    }
   },
-  { immediate: true },
-);
+});
 
-const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(query.data.value));
+const draft = computed<RaidRules | null>(() => form.value.rules);
+const dirty = computed<boolean>(() => dirtyCount.value > 0);
+
+// Changed rules make another tab or page ask first: save, discard or stay.
+useUnsavedGuard({
+  dirty: () => canEdit.value && dirty.value,
+  save: saveToLeave,
+  discard,
+});
+
+const { removeRule, offerWordBack } = useRaidRemovals(() => draft.value);
 
 function addCategory(): void {
   draft.value?.preferredCategories.push({
@@ -89,21 +119,6 @@ function addStep(): void {
     weight: 0,
     note: '',
   });
-}
-
-function removeAt<T>(list: T[] | undefined, index: number): void {
-  list?.splice(index, 1);
-}
-
-function refuse(error: Error): void {
-  problems.value = refusalProblems(error);
-}
-
-function submit(): void {
-  if (draft.value) {
-    problems.value = [];
-    save.mutate(draft.value, { onError: refuse });
-  }
 }
 </script>
 
@@ -147,7 +162,7 @@ function submit(): void {
                 variant="ghost"
                 size="icon"
                 :aria-label="t('dashboard.stream.raids.remove')"
-                @click="removeAt(draft.preferredCategories, index)"
+                @click="removeRule((rules) => rules.preferredCategories, index)"
               >
                 <Cross class="size-5" />
               </Button>
@@ -228,12 +243,16 @@ function submit(): void {
                 size="icon"
                 class="ml-auto"
                 :aria-label="t('dashboard.stream.raids.remove')"
-                @click="removeAt(draft.keywords, index)"
+                @click="removeRule((rules) => rules.keywords, index)"
               >
                 <Cross class="size-5" />
               </Button>
             </div>
-            <WordChips v-model="rule.words" :can-edit="canEdit" />
+            <WordChips
+              v-model="rule.words"
+              :can-edit="canEdit"
+              @removed="(word, at) => offerWordBack(rule, word, at)"
+            />
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-sm">{{ t("dashboard.stream.raids.gives") }}</span>
               <PointsControl
@@ -303,7 +322,7 @@ function submit(): void {
               variant="ghost"
               size="icon"
               :aria-label="t('dashboard.stream.raids.remove')"
-              @click="removeAt(draft.viewerBands, index)"
+              @click="removeRule((rules) => rules.viewerBands, index)"
             >
               <Cross class="size-5" />
             </Button>
@@ -366,7 +385,7 @@ function submit(): void {
               variant="ghost"
               size="icon"
               :aria-label="t('dashboard.stream.raids.remove')"
-              @click="removeAt(draft.recency.steps, index)"
+              @click="removeRule((rules) => rules.recency.steps, index)"
             >
               <Cross class="size-5" />
             </Button>
@@ -454,6 +473,16 @@ function submit(): void {
       </RuleSection>
     </div>
     <template v-if="draft && canEdit" #footer>
+      <!-- Beside Save, because the field it is about can be far up the page. -->
+      <InlineNotice
+        v-if="failure"
+        tone="error"
+        compact
+        data-raid-rules-failure
+        class="min-w-0 flex-[1_1_14rem]"
+      >
+        {{ failure }}
+      </InlineNotice>
       <Button
         data-raid-rules-save
         class="ml-auto"
