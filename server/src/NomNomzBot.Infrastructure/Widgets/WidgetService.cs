@@ -1922,7 +1922,7 @@ public class WidgetService : IWidgetService
         if (!string.Equals(framework, "vue", StringComparison.OrdinalIgnoreCase))
             return Result.Failure<IReadOnlyDictionary<string, string>>(
                 "Only a Vue widget can import a library script: a vanilla widget has no build step. "
-                    + "Change the widget's framework to Vue to use @lib imports.",
+                    + "Create a new Vue overlay to use @lib imports.",
                 "VALIDATION_FAILED"
             );
 

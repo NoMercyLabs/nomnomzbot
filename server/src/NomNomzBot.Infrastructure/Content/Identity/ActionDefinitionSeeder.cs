@@ -256,8 +256,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
 
         // Developer SDK (dev-platform.md §8) — the reflection-generated TS types + event catalog. A
         // non-destructive read of type metadata: DEFAULTS to the Moderator base but the broadcaster MAY lower
-        // it to Vip so a trusted VIP building widgets/scripts can pull types. Any authenticated caller on their
-        // own channel clears it out of the box.
+        // it to Vip so a trusted VIP building widgets/scripts can pull types.
         MFloor("sdk:read", "Download the files needed to build widgets and scripts.", Mod, Vip);
 
         // Roles & permits & code

@@ -220,7 +220,7 @@
         },
         "settings": {
           "title": "Instellingen",
-          "unsaved": "Niet opgeslagen wijzigingen. Open bronnen laden opnieuw bij opslaan.",
+          "unsaved": "Niet opgeslagen wijzigingen. Open bronnen krijgen de nieuwe instellingen als je opslaat.",
           "allSaved": "Alles opgeslagen.",
           "saved": "Opgeslagen.",
           "failed": "Niet opgeslagen. Je wijzigingen staan er nog; probeer het opnieuw.",

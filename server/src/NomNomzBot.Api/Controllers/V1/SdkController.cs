@@ -29,9 +29,9 @@ namespace NomNomzBot.Api.Controllers.V1;
 /// <summary>
 /// The developer-platform SDK surface (dev-platform.md §1.3, §8) — serves the reflection-generated TypeScript
 /// types and the event catalog straight from the running server, so an editor's types always match the live
-/// event set. Both endpoints are Gate-2 gated on <c>sdk:read</c> (any authenticated caller on their own
-/// channel); the <c>?context=</c> selector chooses the visibility tier set (<c>widget</c> = Public only,
-/// <c>script</c> = up to Broadcaster).
+/// event set. Both endpoints are Gate-2 gated on <c>sdk:read</c> (Moderator by default; the broadcaster may
+/// lower it to VIP); the <c>?context=</c> selector chooses the visibility tier set (<c>widget</c> = Public
+/// only, <c>script</c> = up to Broadcaster).
 /// </summary>
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/sdk")]
@@ -62,9 +62,9 @@ public class SdkController : BaseController
 
     /// <summary>
     /// The generated <c>nnz.d.ts</c> for the requested context, as <c>text/plain</c> — the <c>NnzEventMap</c>,
-    /// every payload interface, and the typed <c>NomNomz.on&lt;K&gt;</c> declaration. With <c>trigger</c> (an event
-    /// response key or <c>command</c>, script context only) <c>bot.getVar</c> is typed to that trigger's variable
-    /// keys. With <c>widget</c> (a widget id in the form the widget routes use, widget context only) the widget's
+    /// every payload interface, and, in the widget context only, the typed <c>NomNomz.on&lt;K&gt;</c> declaration.
+    /// With <c>trigger</c> (an event response key or <c>command</c>, script context only) <c>bot.getVar</c> is
+    /// typed to that trigger's variable keys. With <c>widget</c> (a widget id in the form the widget routes use, widget context only) the widget's
     /// own settings are typed from its settings schema; a widget of another channel is a <c>404</c>. <c>400</c> on
     /// an unknown context or trigger.
     /// </summary>

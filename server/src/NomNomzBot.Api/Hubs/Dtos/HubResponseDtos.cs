@@ -295,7 +295,7 @@ public record JoinChannelResponse(
     IReadOnlyList<string>? GrantedClasses = null
 );
 
-public record SendMessageResponse(bool Success, string? Error, string? MessageId);
+public record SendMessageResponse(bool Success, string? Error);
 
 /// <summary>
 /// The answer to a send to a Twitch channel off the bot. <paramref name="ErrorCode"/> is the machine-readable
