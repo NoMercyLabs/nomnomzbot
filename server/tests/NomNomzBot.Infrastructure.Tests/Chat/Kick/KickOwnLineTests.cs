@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Newtonsoft.Json.Linq;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Chat;
@@ -24,6 +25,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Chat.Kick;
+using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Platform.Eventing.Translators;
@@ -96,6 +98,8 @@ public sealed class KickOwnLineTests : IDisposable
             _db,
             Substitute.For<IBotChatSendRefusalReporter>(),
             _sentLines,
+            new BotModerationMarks(TimeProvider.System),
+            Substitute.For<ICurrentUserService>(),
             NullLogger<KickChatPlatform>.Instance
         );
         return platform.SendMessageAsync(Kick, BotEmittedLine.Stamp(text));

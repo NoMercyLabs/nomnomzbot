@@ -11,12 +11,17 @@
 
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Kick;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Chat.Kick;
+using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Moderation.EventHandlers;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat.Kick;
@@ -31,7 +36,10 @@ public sealed class KickChatPlatformTests
     private static readonly Guid Tenant = Guid.Parse("0192c000-0000-7000-8000-0000000000a1");
     private const long KickId = 12345;
 
-    private static (KickChatPlatform Platform, IKickApiClient Client) Build()
+    private static (KickChatPlatform Platform, IKickApiClient Client) Build(
+        IBotModerationMarks? marks = null,
+        ICurrentUserService? currentUser = null
+    )
     {
         IKickAccessTokenProvider tokens = Substitute.For<IKickAccessTokenProvider>();
         tokens
@@ -63,9 +71,64 @@ public sealed class KickChatPlatformTests
             Substitute.For<IApplicationDbContext>(),
             Substitute.For<IBotChatSendRefusalReporter>(),
             new(TimeProvider.System),
+            marks ?? new BotModerationMarks(TimeProvider.System),
+            currentUser ?? Substitute.For<ICurrentUserService>(),
             NullLogger<KickChatPlatform>.Instance
         );
         return (platform, client);
+    }
+
+    /// <summary>Kick signs a bot ban with the streamer's name, so the history must drop that name itself.</summary>
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, "StreamerGal")]
+    public async Task A_kick_ban_reads_automatic_unless_a_signed_in_person_made_it(
+        bool signedIn,
+        string? recordedName
+    )
+    {
+        BotModerationMarks marks = new(TimeProvider.System);
+        ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
+        currentUser.IsAuthenticated.Returns(signedIn);
+        (KickChatPlatform platform, IKickApiClient client) = Build(marks, currentUser);
+        client
+            .BanUserAsync(
+                Arg.Any<string>(),
+                Arg.Any<long>(),
+                Arg.Any<long>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success());
+        await platform.BanUserAsync(Tenant, "678", "spam");
+        IModerationProjectionService projections = Substitute.For<IModerationProjectionService>();
+
+        await new UserBannedProjectionHandler(projections, marks).HandleAsync(
+            new()
+            {
+                Provider = AuthEnums.Platform.Kick,
+                BroadcasterId = Tenant,
+                TargetUserId = "678",
+                TargetDisplayName = "BadActor",
+                ModeratorUserId = "12345",
+                ModeratorDisplayName = "StreamerGal",
+            }
+        );
+
+        await projections
+            .Received(1)
+            .ApplyActionAsync(
+                Tenant,
+                "678",
+                "ban",
+                Arg.Any<DateTime>(),
+                "12345",
+                recordedName,
+                null,
+                null,
+                AuthEnums.Platform.Kick,
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]

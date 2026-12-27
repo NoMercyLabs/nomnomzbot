@@ -18,7 +18,7 @@ internal static class BotActionNames
 {
     /// <summary>
     /// The name to record for an action: null when the bot took it on its own, so the history reads it as
-    /// automatic. Only Twitch actions are marked.
+    /// automatic.
     /// </summary>
     public static string? PersonName(
         this IBotModerationMarks marks,
@@ -27,9 +27,16 @@ internal static class BotActionNames
         string action,
         string? name
     ) =>
-        (provider == AuthEnums.Platform.Twitch && marks.WasIssuedByBot(targetId, action)) switch
+        marks.WasIssuedByBot(MarkId(provider, targetId), action) switch
         {
             true => null,
             false => name,
         };
+
+    /// <summary>
+    /// The id a mark is kept under. A Twitch mark is the bare id; another platform's id carries its
+    /// platform, so it never matches a Twitch viewer with the same number.
+    /// </summary>
+    public static string MarkId(string provider, string targetId) =>
+        provider == AuthEnums.Platform.Twitch ? targetId : $"{provider}:{targetId}";
 }
