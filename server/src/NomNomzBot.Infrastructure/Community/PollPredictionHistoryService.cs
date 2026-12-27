@@ -112,13 +112,9 @@ public sealed class PollPredictionHistoryService(IApplicationDbContext db)
         ];
 
         string? winnerId = null;
-        int top = options.Count == 0 ? 0 : options.Max(o => o.Votes);
-        if (
-            poll.Status == ChatPollStatus.Closed
-            && top > 0
-            && options.Count(o => o.Votes == top) == 1
-        )
-            winnerId = options.First(o => o.Votes == top).Id;
+        IReadOnlyList<int> leaders = ChatPollLeaders.Of([.. options.Select(o => o.Votes)]);
+        if (poll.Status == ChatPollStatus.Closed && leaders.Count == 1)
+            winnerId = options[leaders[0]].Id;
 
         DateTimeOffset? endedAt = (poll.ClosedAt is null) switch
         {
@@ -267,23 +263,39 @@ public sealed class PollPredictionHistoryService(IApplicationDbContext db)
         string? winnerId
     )
     {
-        int total = options.Sum(o => o.Votes);
+        // A prediction splits by the points bet, as the running one does; a poll splits by votes.
+        List<long> weights =
+        [
+            .. options.Select(o =>
+                (kind == PredictionKind) switch
+                {
+                    true => (long)o.Points,
+                    false => o.Votes,
+                }
+            ),
+        ];
+        long totalWeight = weights.Sum();
         List<PollPredictionOptionDto> dtos =
         [
-            .. options.Select(o => new PollPredictionOptionDto(
-                o.Id,
-                o.Title,
-                o.Votes,
-                o.Points,
-                (total == 0) switch
-                {
-                    true => 0,
-                    false => (int)
-                        Math.Round(100.0 * o.Votes / total, MidpointRounding.AwayFromZero),
-                },
-                winnerId is not null && o.Id == winnerId
-            )),
+            .. options.Select(
+                (o, i) =>
+                    new PollPredictionOptionDto(
+                        o.Id,
+                        o.Title,
+                        o.Votes,
+                        o.Points,
+                        SharePercent(weights[i], totalWeight),
+                        winnerId is not null && o.Id == winnerId
+                    )
+            ),
         ];
-        return new(id, kind, title, status, startedAt, endedAt, total, dtos);
+        return new(id, kind, title, status, startedAt, endedAt, options.Sum(o => o.Votes), dtos);
     }
+
+    private static int SharePercent(long weight, long total) =>
+        (total == 0) switch
+        {
+            true => 0,
+            false => (int)Math.Round(100.0 * weight / total, MidpointRounding.AwayFromZero),
+        };
 }

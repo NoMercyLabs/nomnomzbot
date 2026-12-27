@@ -1537,6 +1537,7 @@ public static class DependencyInjection
         services.AddScoped<IBuiltinCommand, Commands.Builtins.ClearSongsBuiltin>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.LeaderboardBuiltin>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.PlaylistBuiltin>();
+        services.AddScoped<IBuiltinCommand, Commands.Builtins.PollBuiltin>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.WhisperBuiltin>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.BotBuiltin>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.DiscordInviteBuiltin>();

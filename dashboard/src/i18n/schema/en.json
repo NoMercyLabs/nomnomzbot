@@ -757,6 +757,20 @@
           "label": "Points balance"
         }
       },
+      "poll": {
+        "alreadyopen": {
+          "description": "A moderator opens a chat poll while another one is still open.",
+          "label": "Poll already open"
+        },
+        "noneopen": {
+          "description": "A moderator closes the chat poll, but none is open.",
+          "label": "No open poll"
+        },
+        "usage": {
+          "description": "A moderator used !poll without a question and at least two options.",
+          "label": "How to use"
+        }
+      },
       "queue": {
         "empty": {
           "description": "Someone asks for the queue, but it is empty.",

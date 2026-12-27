@@ -589,6 +589,7 @@
           "number": "number",
           "permission": "permission",
           "pronoun": "pronoun",
+          "question": "question and options",
           "quote": "quote",
           "reason": "reason",
           "seconds": "seconds",

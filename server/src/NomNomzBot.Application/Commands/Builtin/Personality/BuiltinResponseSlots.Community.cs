@@ -45,6 +45,21 @@ public static partial class BuiltinResponseSlots
         public const string AccountUnresolved = "accountunresolved";
     }
 
+    /// <summary><c>!poll</c> — a moderator opens or closes the chat poll; <c>{prefix}</c> is always set.</summary>
+    public static class Poll
+    {
+        public const string Key = "poll";
+
+        /// <summary>The words after the command are not a poll and not "close".</summary>
+        public const string Usage = "usage";
+
+        /// <summary>One poll runs at a time, and one is open.</summary>
+        public const string AlreadyOpen = "alreadyopen";
+
+        /// <summary>There is no open poll to close.</summary>
+        public const string NoneOpen = "noneopen";
+    }
+
     /// <summary><c>!points</c> / <c>!balance</c> — the caller's balance in the channel's currency.</summary>
     public static class Points
     {
