@@ -363,7 +363,7 @@ public sealed class ObsScreenshotAction(IObsControlService obs) : ObsActionBase(
         if (!TryRequire(ctx, action, "source", out string source, out ActionResult failure))
             return failure;
         string format = Param(ctx, action, "format")?.Trim() ?? "png";
-        Application.Common.Models.Result<string> shot = await Obs.ScreenshotAsync(
+        Result<string> shot = await Obs.ScreenshotAsync(
             ctx.BroadcasterId,
             new(source, format),
             ctx.CancellationToken
