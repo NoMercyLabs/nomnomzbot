@@ -317,20 +317,8 @@ public class SpamDefenseController : BaseController
     {
         if (!Guid.TryParse(channelId, out Guid tenantId))
             return BadRequestResponse("Invalid channel id.");
-        if (string.IsNullOrWhiteSpace(request.Reason))
-            return BadRequestResponse("A reason is required.");
-        if (request.Controls is not { Count: > 0 })
-            return BadRequestResponse("Name at least one control to tighten.");
 
-        return ResultResponse(
-            await _lockdown.EngageAsync(
-                tenantId,
-                request.Platform,
-                $"manual: {request.Reason.Trim()}",
-                request.Controls.ToList(),
-                ct
-            )
-        );
+        return ResultResponse(await _lockdown.EngageByHandAsync(tenantId, request, ct));
     }
 
     /// <summary>Ends the platform's active window now and puts the room back. One click, at any point.</summary>

@@ -91,6 +91,17 @@ Some fields help you fill them in:
 - **Position and size** shows your stream at 1920 by 1080. Drag the box to move it, pull a corner to size it, or use the arrow keys; **Reset** puts it back.
 - Rarely used fields wait under **More options**.
 
+### Steps that change the chat room
+
+These steps work on Twitch only.
+They act in your name, so choose with care who may use the command that starts them.
+
+- **Clear chat** removes every message from the chat.
+- **Set chat mode** turns slow mode, followers only, subscribers only or emotes only on or off. The other modes stay as they are.
+- **Set Shield Mode** turns Twitch's Shield Mode on or off.
+- **Start lockdown** tightens the room settings you choose and keeps alerts quiet. It needs a reason and at least one setting. **End lockdown** puts everything back early; otherwise a [lockdown](/reference/moderation/spam-defense#raid-lockdown) ends by itself. A later step can use `{lockdown.minutes}` for the minutes that are left.
+- **Set blocked term** adds a word to Twitch's blocked terms, or removes it.
+
 ## Check it with a dry run
 
 A dry run uses the steps in the editor now, including changes you have not saved, and it does not save them.
