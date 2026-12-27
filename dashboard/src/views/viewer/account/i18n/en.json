@@ -65,7 +65,7 @@
         "inUse": "Your voice",
         "empty": "No voice matches.",
         "error": "The voices did not load.",
-        "closed": "The streamer has not turned on voice choice for viewers, or you cannot browse voices here."
+        "closed": "The streamer has not turned on voice choice for viewers."
       },
       "data": {
         "title": "My data",

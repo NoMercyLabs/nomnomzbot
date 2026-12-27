@@ -116,7 +116,20 @@ public sealed class ViewerSelfControllerTests
     public async Task Summary_reads_with_the_token_user_and_returns_the_service_tiles()
     {
         (ViewerSelfController controller, IViewerSelfService service) = Build(Caller.ToString());
-        ViewerSelfSummaryDto tiles = new(null, null, 12, 3, 1, true, 40, false, null, "1000", true);
+        ViewerSelfSummaryDto tiles = new(
+            null,
+            null,
+            12,
+            3,
+            1,
+            true,
+            40,
+            false,
+            null,
+            "1000",
+            true,
+            true
+        );
         service
             .GetSummaryAsync(Channel, Caller, Arg.Any<CancellationToken>())
             .Returns(Result.Success(tiles));

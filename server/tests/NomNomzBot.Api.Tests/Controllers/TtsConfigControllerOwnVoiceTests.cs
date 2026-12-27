@@ -100,6 +100,39 @@ public sealed class TtsConfigControllerOwnVoiceTests
         );
 
     [Fact]
+    public async Task GetOwnVoices_lists_the_catalogue_for_a_plain_viewer_when_voice_choice_is_on()
+    {
+        TtsConfigControllerOwnVoiceTestDbContext db =
+            TtsConfigControllerOwnVoiceTestDbContext.New();
+        SeedVoiceCatalogue(db);
+        await db.SaveChangesAsync();
+
+        IActionResult result = await Build(db, CallerUserId)
+            .GetOwnVoices(Broadcaster.ToString(), ct: CancellationToken.None);
+
+        OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        PaginatedResponse<TtsVoiceDto> body = (PaginatedResponse<TtsVoiceDto>)ok.Value!;
+        body.Data.Select(v => v.Id).Should().Equal(VoiceId);
+    }
+
+    [Fact]
+    public async Task GetOwnVoices_refuses_when_the_channel_turned_voice_choice_off()
+    {
+        TtsConfigControllerOwnVoiceTestDbContext db =
+            TtsConfigControllerOwnVoiceTestDbContext.New();
+        SeedVoiceCatalogue(db);
+        db.TtsConfigs.Add(
+            new() { BroadcasterId = Broadcaster, ViewerVoiceSelfServiceEnabled = false }
+        );
+        await db.SaveChangesAsync();
+
+        IActionResult result = await Build(db, CallerUserId)
+            .GetOwnVoices(Broadcaster.ToString(), ct: CancellationToken.None);
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(403);
+    }
+
+    [Fact]
     public async Task SetOwnVoice_writes_the_voice_against_the_callers_on_provider_external_id()
     {
         TtsConfigControllerOwnVoiceTestDbContext db =

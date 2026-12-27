@@ -101,23 +101,34 @@ async function readTtsConfig(id: string): Promise<TtsConfig | null> {
 
 export const ttsConfigOptions = (id: string) => channelOptions(ttsConfigKey, readTtsConfig, id);
 
-async function readVoicePage(channelId: string, q: string, page: number): Promise<TtsVoicePage> {
-  const { data, error, response } = await client.GET(
-    '/api/v{version}/channels/{channelId}/tts/voices',
-    {
-      params: {
-        path: { version, channelId },
-        query:
-          q === ''
-            ? { page, pageSize: voicePageSize }
-            : {
-                q,
-                page,
-                pageSize: voicePageSize,
-              },
-      },
-    },
-  );
+// The dashboard reads the catalog by role; a viewer picking their own voice has a self-scoped list.
+type VoiceList = 'catalog' | 'own';
+
+function requestVoices(list: VoiceList, channelId: string, q: string, page: number) {
+  const params = {
+    path: { version, channelId },
+    query:
+      q === ''
+        ? { page, pageSize: voicePageSize }
+        : {
+            q,
+            page,
+            pageSize: voicePageSize,
+          },
+  };
+
+  return list === 'own'
+    ? client.GET('/api/v{version}/channels/{channelId}/tts/me/voices', { params })
+    : client.GET('/api/v{version}/channels/{channelId}/tts/voices', { params });
+}
+
+async function readVoicePage(
+  channelId: string,
+  q: string,
+  page: number,
+  list: VoiceList = 'catalog',
+): Promise<TtsVoicePage> {
+  const { data, error, response } = await requestVoices(list, channelId, q, page);
 
   if (error !== undefined)
     throw failed('tts voices', response.status, error);
@@ -141,11 +152,18 @@ async function readVoicePage(channelId: string, q: string, page: number): Promis
 export function useTtsVoices(
   channelId: MaybeRefOrGetter<string | null>,
   filters: MaybeRefOrGetter<TtsVoiceFilters>,
+  list: VoiceList = 'catalog',
 ): UseInfiniteQueryReturnType<InfiniteData<TtsVoicePage, number>, Error> {
   return useInfiniteQuery({
-    queryKey: computed(() => ttsVoicesKey(toValue(channelId), toValue(filters))),
+    queryKey: computed(() => {
+      const key = ttsVoicesKey(toValue(channelId), toValue(filters));
+
+      return list === 'own'
+        ? [...key, list]
+        : key;
+    }),
     queryFn: ({ pageParam }: { pageParam: number }): Promise<TtsVoicePage> =>
-      readVoicePage(toValue(channelId) as string, toValue(filters).q.trim(), pageParam),
+      readVoicePage(toValue(channelId) as string, toValue(filters).q.trim(), pageParam, list),
     initialPageParam: firstVoicePage,
     getNextPageParam: (last: TtsVoicePage, all: TtsVoicePage[]): number | undefined =>
       last.hasMore

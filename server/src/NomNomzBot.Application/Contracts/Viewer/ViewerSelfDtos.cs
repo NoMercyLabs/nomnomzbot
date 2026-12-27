@@ -24,7 +24,7 @@ public sealed record WatchedChannelDto(
 /// <summary>
 /// The caller's OWN tiles in one channel. Never carries another viewer's data. <c>Balance</c> is null when the
 /// channel has points off or the caller has no account; <c>FollowedAt</c> is null when unknown; <c>SubTier</c> is
-/// the raw tier string the analytics profile keeps (null when not subscribed).
+/// the raw tier string (null when not subscribed, or when the tier is unknown).
 /// </summary>
 public sealed record ViewerSelfSummaryDto(
     DateTime? FirstSeenAt,
@@ -37,6 +37,7 @@ public sealed record ViewerSelfSummaryDto(
     bool SongRequestsEnabled,
     DateTime? FollowedAt,
     string? SubTier,
+    bool IsSubscribed,
     bool IsLive
 );
 

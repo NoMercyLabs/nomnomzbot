@@ -173,7 +173,7 @@ function freshAnswers(): Record<string, () => Answer> {
 
       return ok({});
     },
-    'GET /tts/voices': () =>
+    'GET /tts/me/voices': () =>
       ok([voice('v-1', 'Aria'), voice('v-2', 'Guy')], { hasMore: false, total: 2 }),
   };
 }
@@ -373,7 +373,10 @@ describe('the viewer account page', () => {
   });
 
   it('says why the voices are missing when the bot refuses the catalog', async () => {
-    answers['GET /tts/voices'] = () => refused(403);
+    answers['GET /tts/me/voices'] = () => ({
+      error: { status: 'error', code: 'FEATURE_DISABLED' },
+      response: { status: 403, ok: false },
+    });
     const wrapper = await mountPage();
 
     expect(wrapper.get('[data-viewer-voice]').text()).toContain('has not turned on voice choice');

@@ -16,6 +16,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Analytics.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Services.Viewer;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -252,7 +253,29 @@ public sealed class ViewerSelfServiceTests
         tiles.FirstSeenAt.Should().Be(Day(1).AddDays(-30));
         tiles.LastSeenAt.Should().Be(Day(1));
         tiles.SubTier.Should().Be("2000");
+        tiles.IsSubscribed.Should().BeTrue();
         tiles.IsLive.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Summary_reads_a_subscription_the_channel_standing_knows_without_a_tier()
+    {
+        Harness h = Build();
+        await SeedWorldAsync(h.Db);
+        h.Db.ChannelCommunityStandings.Add(
+            new()
+            {
+                BroadcasterId = ChannelOne,
+                UserId = Caller,
+                Standing = CommunityStanding.Subscriber,
+            }
+        );
+        await h.Db.SaveChangesAsync();
+
+        Result<ViewerSelfSummaryDto> result = await h.Sut.GetSummaryAsync(ChannelOne, Caller);
+
+        result.Value.IsSubscribed.Should().BeTrue();
+        result.Value.SubTier.Should().BeNull();
     }
 
     [Fact]

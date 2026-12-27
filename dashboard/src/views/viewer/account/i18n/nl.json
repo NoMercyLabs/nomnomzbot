@@ -65,7 +65,7 @@
         "inUse": "Jouw stem",
         "empty": "Geen stem gevonden.",
         "error": "De stemmen zijn niet geladen.",
-        "closed": "De streamer heeft stemkeuze voor kijkers niet aangezet, of je kunt hier geen stemmen bekijken."
+        "closed": "De streamer heeft stemkeuze voor kijkers niet aangezet."
       },
       "data": {
         "title": "Mijn gegevens",
