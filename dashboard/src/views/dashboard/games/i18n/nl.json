@@ -27,7 +27,8 @@
       "history": {
         "title": "Afgeronde spellen",
         "empty": "Er is nog geen spel afgerond.",
-        "error": "De geschiedenis kon niet worden geladen."
+        "error": "De geschiedenis kon niet worden geladen.",
+        "winners": "Winnaar: {names} | Winnaars: {names}"
       },
       "status": {
         "lobby": "Lobby",
@@ -52,7 +53,6 @@
         "fields": {
           "minBet": "Minimale inzet",
           "maxBet": "Maximale inzet",
-          "houseEdgePercent": "Huisvoordeel (%)",
           "winChancePercent": "Winkans (%)",
           "payoutMultiplier": "Uitbetalingsfactor",
           "maxPlaysPerStream": "Spellen per stream",

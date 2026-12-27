@@ -73,21 +73,24 @@ public static partial class ToneTemplateCatalog
             catalog,
             key,
             BuiltinResponseSlots.LiveGame.Settled,
-            variables: ["game.name", "game.winners", "game.payout"],
-            informative: ["{game.name} is over. Winners: {game.winners}. Paid out: {game.payout}."],
+            variables: ["game.name", "game.winnernames", "game.winners", "game.payout"],
+            informative:
+            [
+                "{game.name} is over. Winners: {game.winnernames}. Paid out: {game.payout}.",
+            ],
             friendly:
             [
-                "{game.name} is over! {game.winners} won, and {game.payout} was paid out. Well played, everyone!",
+                "{game.name} is over! Congratulations {game.winnernames}: {game.payout} was paid out. Well played, everyone!",
             ],
             sassy:
             [
-                "{game.name} is over. Winners: {game.winners}. Paid out: {game.payout}. The rest of you know who you are.",
+                "{game.name} is over. Winners: {game.winnernames}. Paid out: {game.payout}. The rest of you know who you are.",
             ],
             hype:
             [
-                "{game.name} IS OVER! {game.winners} WON! {game.payout} PAID OUT! WHAT A ROUND!",
+                "{game.name} IS OVER! WINNERS: {game.winnernames}! {game.payout} PAID OUT! WHAT A ROUND!",
             ],
-            chill: ["{game.name} is over. {game.winners} won. {game.payout} paid out."]
+            chill: ["{game.name} is over. winners: {game.winnernames}. {game.payout} paid out."]
         );
 
         Add(
@@ -144,7 +147,8 @@ public static partial class ToneTemplateCatalog
         samples["game.join"] = "!drop";
         samples["game.lobby"] = "60";
         samples["game.minbet"] = "10";
-        samples["game.winners"] = "3";
+        samples["game.winners"] = "2";
+        samples["game.winnernames"] = "Alex, Sam";
         samples["game.wait"] = "15";
     }
 }

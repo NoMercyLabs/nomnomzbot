@@ -31,7 +31,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
 
-import { configOf, formOfConfig, limitFields, type GameConfigForm } from '../gameConfigForm';
+import { configOf, formOfConfig, limitFieldsFor, type GameConfigForm } from '../gameConfigForm';
 
 const props = defineProps<{ config: GameConfig; name: string }>();
 
@@ -76,7 +76,7 @@ async function flip(enabled: boolean): Promise<void> {
     </template>
     <p class="text-sm text-muted-foreground">{{ $t('dashboard.games.configs.editHint') }}</p>
     <div class="grid gap-4 sm:grid-cols-2">
-      <Field v-for="field in limitFields" :key="field">
+      <Field v-for="field in limitFieldsFor(config.gameType)" :key="field">
         <FieldLabel :for="`game-${field}`">
           {{ $t(`dashboard.games.configs.fields.${field}`) }}
         </FieldLabel>

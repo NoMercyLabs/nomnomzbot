@@ -27,7 +27,8 @@
       "history": {
         "title": "Finished games",
         "empty": "No game has finished yet.",
-        "error": "The history could not be loaded."
+        "error": "The history could not be loaded.",
+        "winners": "Winner: {names} | Winners: {names}"
       },
       "status": {
         "lobby": "Lobby",
@@ -52,7 +53,6 @@
         "fields": {
           "minBet": "Minimum bet",
           "maxBet": "Maximum bet",
-          "houseEdgePercent": "House edge (%)",
           "winChancePercent": "Win chance (%)",
           "payoutMultiplier": "Payout multiplier",
           "maxPlaysPerStream": "Plays per stream",

@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import type { GameCatalogEntry } from '@/api/games';
+import type { GameCatalogEntry, GameSession } from '@/api/games';
 import type { StatusTone } from '@/components/layout/StatusBadge.vue';
 
 export function gameName(
@@ -19,7 +19,17 @@ export function gameName(
   return catalog?.find((entry) => entry.gameKey === gameType)?.displayName ?? gameType;
 }
 
-// The server may spell the end state either way; the translation table has one key for it.
+// A settled game keeps the chat names of its winners in its outcome; older games have none.
+export function winnerNames(session: GameSession): string[] {
+  const stored = session.outcome?.winnerNames;
+
+  return Array.isArray(stored)
+    ? stored.filter((name) =>
+        typeof name === 'string')
+    : [];
+}
+
+// The server may spell the end state either way;the translation table has one key for it.
 export function statusKey(status: string): string {
   // cspell:disable-next-line -- the server's status word
   return status.toLowerCase().replace('cancelled', 'canceled');

@@ -76,23 +76,23 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.LiveGame.Settled,
             informative:
             [
-                "{game.name} is afgelopen. Winnaars: {game.winners}. Uitbetaald: {game.payout}.",
+                "{game.name} is afgelopen. Winnaars: {game.winnernames}. Uitbetaald: {game.payout}.",
             ],
             friendly:
             [
-                "{game.name} is afgelopen! {game.winners} hebben gewonnen en {game.payout} is uitbetaald. Goed gespeeld, allemaal!",
+                "{game.name} is afgelopen! Gefeliciteerd {game.winnernames}: {game.payout} is uitbetaald. Goed gespeeld, allemaal!",
             ],
             sassy:
             [
-                "{game.name} is afgelopen. Winnaars: {game.winners}. Uitbetaald: {game.payout}. De rest weet wie ze zijn.",
+                "{game.name} is afgelopen. Winnaars: {game.winnernames}. Uitbetaald: {game.payout}. De rest weet wie ze zijn.",
             ],
             hype:
             [
-                "{game.name} IS AFGELOPEN! {game.winners} HEBBEN GEWONNEN! {game.payout} UITBETAALD! WAT EEN RONDE!",
+                "{game.name} IS AFGELOPEN! WINNAARS: {game.winnernames}! {game.payout} UITBETAALD! WAT EEN RONDE!",
             ],
             chill:
             [
-                "{game.name} is afgelopen. {game.winners} hebben gewonnen. {game.payout} uitbetaald.",
+                "{game.name} is afgelopen. winnaars: {game.winnernames}. {game.payout} uitbetaald.",
             ]
         );
 
