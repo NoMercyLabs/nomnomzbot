@@ -165,7 +165,7 @@ function runTransition(): void {
               class="w-28!"
             />
           </Field>
-          <Button data-obs-transition-button :disabled="cut.isPending.value" @click="runTransition">
+          <Button data-obs-transition-button :loading="cut.isPending.value" @click="runTransition">
             {{ $t('dashboard.obs.studio.cut') }}
           </Button>
         </div>

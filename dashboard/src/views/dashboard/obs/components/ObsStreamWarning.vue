@@ -75,7 +75,7 @@ function sendToStream(): void {
       class="mt-2"
       size="sm"
       data-obs-send-to-stream
-      :disabled="send.isPending.value"
+      :loading="send.isPending.value"
       @click="sendToStream"
     >
       {{ send.isPending.value ? $t('dashboard.obs.streamWarning.sending') : $t('dashboard.obs.streamWarning.send') }}

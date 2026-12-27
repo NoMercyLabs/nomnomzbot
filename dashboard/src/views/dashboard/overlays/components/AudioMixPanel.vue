@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The channel's master and TTS volume. Each row has a slider and a number box; both commit on release,
 // blur or Enter, and one write carries both volumes. The default and the limits come from the server.
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { audioMixRefusals, useAudioMix, useSaveAudioMix, type AudioMixChange } from '@/api/audioMix';
@@ -51,6 +51,8 @@ const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const mix = useAudioMix(channelId);
 const save = useSaveAudioMix(channelId);
+// Which control sent the running save, so only that button shows that it is busy.
+const sent = ref<'mute' | 'volume' | 'reset'>('volume');
 
 const stored = computed(() => mix.data.value ?? null);
 const writable = computed(() => can('sounds:write'));
@@ -129,6 +131,7 @@ function toggleMute(): void {
     isMuted: !muted.value,
   } as const satisfies AudioMixChange;
 
+  sent.value = 'mute';
   save.mutate(change);
 }
 
@@ -160,6 +163,7 @@ function commit(field: Field): void {
     [field]: draft[field],
   } as const satisfies AudioMixChange;
 
+  sent.value = 'volume';
   save.mutate(change, { onError: showStored });
 }
 
@@ -178,6 +182,7 @@ function resetToDefaults(): void {
       : undefined,
   } as const satisfies AudioMixChange;
 
+  sent.value = 'reset';
   save.mutate(change, { onError: showStored });
 }
 
@@ -232,7 +237,9 @@ const failure = computed(() => {
             :aria-pressed="muted"
             :aria-label="$t('dashboard.overlays.audioMix.mute')"
             :title="$t(muted ? 'dashboard.overlays.audioMix.unmute' : 'dashboard.overlays.audioMix.mute')"
-            :disabled="!writable || save.isPending.value"
+            :disabled="save.isPending.value"
+            :disabled-reason="writable ? undefined : $t('common.readOnly')"
+            :loading="save.isPending.value && sent === 'mute'"
             @click="toggleMute"
           >
             <Muted v-if="muted" class="size-5 text-destructive" />
@@ -289,7 +296,9 @@ const failure = computed(() => {
         variant="ghost"
         size="sm"
         data-action="reset-defaults"
-        :disabled="atDefaults || save.isPending.value"
+        :disabled="save.isPending.value"
+        :disabled-reason="atDefaults ? $t('common.off.atDefaults') : undefined"
+        :loading="save.isPending.value && sent === 'reset'"
         @click="resetToDefaults"
       >
         {{ $t("common.resetToDefaults") }}

@@ -363,7 +363,7 @@ async function sendTest(eventType: string): Promise<void> {
         <Button
           variant="outline"
           size="sm"
-          :disabled="updateFromGallery.isPending.value"
+          :loading="updateFromGallery.isPending.value"
           @click="updateOpen = true"
         >
           {{ $t("dashboard.overlays.detail.update.button") }}
@@ -447,7 +447,7 @@ async function sendTest(eventType: string): Promise<void> {
             data-overlay-duplicate
             variant="outline"
             size="sm"
-            :disabled="duplicate.isPending.value"
+            :loading="duplicate.isPending.value"
             @click="copyOverlay"
           >
             <Copy aria-hidden="true" />
@@ -457,7 +457,8 @@ async function sendTest(eventType: string): Promise<void> {
             data-overlay-new-address
             variant="outline"
             size="sm"
-            :disabled="!widget.overlayUrl || rotateAddress.isPending.value"
+            :loading="rotateAddress.isPending.value"
+            :disabled-reason="widget.overlayUrl ? undefined : $t('dashboard.overlays.detail.noAddress')"
             @click="addressOpen = true"
           >
             <Rotate aria-hidden="true" />

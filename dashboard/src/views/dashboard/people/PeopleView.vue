@@ -462,7 +462,7 @@ async function lookUp(): Promise<void> {
         <template v-if="searching || moreShown" #footer>
           <ShowMoreFooter v-if="moreShown" :remaining="listTotal - loadedCount" @more="loadMore" />
           <template v-else>
-            <Button variant="outline" size="sm" :disabled="lookup.isPending.value" @click="lookUp">
+            <Button variant="outline" size="sm" :loading="lookup.isPending.value" @click="lookUp">
               {{ $t("dashboard.people.lookup.button") }}
             </Button>
             <p v-if="lookupMissing !== ''" role="alert" class="text-sm text-muted-foreground">

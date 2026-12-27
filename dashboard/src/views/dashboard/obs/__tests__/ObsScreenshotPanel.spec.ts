@@ -138,7 +138,7 @@ describe('ObsScreenshotPanel', () => {
     const capture = view.get('[data-obs-shot-capture]');
 
     expect((capture.element as HTMLButtonElement).disabled).toBe(true);
-    expect(view.get('[data-obs-shot-hold]').attributes('title')).toBe(en.dashboard.obs.screenshot.pickFirst);
+    expect(view.get('[data-slot=off-reason-text]').text()).toBe(en.dashboard.obs.screenshot.pickFirst);
 
     await capture.trigger('click');
     await flushPromises();
