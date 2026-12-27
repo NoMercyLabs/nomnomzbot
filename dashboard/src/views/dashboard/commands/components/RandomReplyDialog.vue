@@ -12,8 +12,9 @@
 // The replies of a random-reply command, edited in a dialog so the editor never changes height.
 // The dialog edits a copy: Use these replies puts it in the command draft, Cancel drops it.
 // Another command's list can be the start; a chosen list is copied, never shared.
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import { Button } from '@/components/ui/button';
 
@@ -26,15 +27,45 @@ const replies = defineModel<string[]>({ required: true });
 defineProps<{ sets: ReplySet[] }>();
 
 const copy = ref<string[]>([]);
+// The list waiting for a yes: taking it over drops replies the streamer already has.
+const offered = ref<ReplySet | undefined>(undefined);
+const written = computed<number>(
+  () => copy.value.filter((line): boolean => line.trim() !== '').length,
+);
 
 watch(open, (isOpen: boolean): void => {
+  offered.value = undefined;
+
   if (isOpen) {
     copy.value = [...replies.value];
   }
 }, { immediate: true });
 
-function choose(set: ReplySet): void {
+function take(set: ReplySet): void {
   copy.value = [...set.replies];
+  offered.value = undefined;
+}
+
+function choose(set: ReplySet): void {
+  if (written.value === 0) {
+    take(set);
+
+    return;
+  }
+
+  offered.value = set;
+}
+
+function replace(): void {
+  if (offered.value) {
+    take(offered.value);
+  }
+}
+
+function setOffered(isOpen: boolean): void {
+  if (!isOpen) {
+    offered.value = undefined;
+  }
 }
 
 function apply(): void {
@@ -71,5 +102,13 @@ function apply(): void {
         </div>
       </div>
     </div>
+    <ConfirmDialog
+      :open="offered !== undefined"
+      :title="$t('dashboard.commands.editor.replaceTitle', { count: written })"
+      :description="$t('dashboard.commands.editor.replaceBody', { name: offered?.name ?? '' })"
+      :action="$t('dashboard.commands.editor.replaceAction')"
+      @update:open="setOffered"
+      @confirm="replace"
+    />
   </FormDialog>
 </template>
