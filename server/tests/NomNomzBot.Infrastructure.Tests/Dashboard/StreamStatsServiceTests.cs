@@ -485,6 +485,44 @@ public sealed class StreamStatsServiceTests
     }
 
     [Fact]
+    public async Task Raiders_and_latest_follower_are_not_cut_off_by_the_list_cap()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        db.Streams.Add(NewStream("s-busy", Started, Ended));
+        for (int i = 1; i <= 7; i++)
+        {
+            // The seventh raid is a second raid by the first channel.
+            string raider = i == 7 ? "Raider1" : "Raider" + i;
+            db.ChannelEvents.Add(
+                Fact(
+                    Broadcaster,
+                    "channel.raid",
+                    Started.AddMinutes(i),
+                    new { fromDisplayName = raider, viewerCount = 1 }
+                )
+            );
+            db.ChannelEvents.Add(
+                Fact(
+                    Broadcaster,
+                    "channel.follow",
+                    Started.AddMinutes(i),
+                    new { userDisplayName = "Follower" + i }
+                )
+            );
+        }
+
+        await db.SaveChangesAsync();
+
+        StreamStatsDto stats = (
+            await NewService(db, Ended.AddHours(1)).GetAsync(Broadcaster, "s-busy", null)
+        ).Value;
+
+        stats.RaidCount.Should().Be(7);
+        stats.Raiders.Should().HaveCount(6);
+        stats.LatestFollower.Should().Be("Follower7");
+    }
+
+    [Fact]
     public async Task Sub_metrics_split_new_resub_gift_and_self_subscribers()
     {
         StreamStatsDto stats = await AllAsync();

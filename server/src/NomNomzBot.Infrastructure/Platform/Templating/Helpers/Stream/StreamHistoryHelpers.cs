@@ -75,10 +75,17 @@ internal sealed class StreamHistoryHelpers()
 
     private static IEnumerable<string> Games(PagedList<StreamListItemDto> page) =>
         page
-            .Items.Select(s => s.GameName)
+            .Items.SelectMany(CategoriesOf)
             .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Select(name => name!)
             .Distinct(StringComparer.Ordinal);
+
+    private static IEnumerable<string> CategoriesOf(StreamListItemDto stream) =>
+        stream switch
+        {
+            { Categories.Count: > 0 } => stream.Categories,
+            { GameName: { } name } => [name],
+            _ => [],
+        };
 
     private static IEnumerable<StreamListItemDto> ThisMonth(
         PagedList<StreamListItemDto> page,

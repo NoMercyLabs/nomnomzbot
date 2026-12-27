@@ -128,6 +128,10 @@ internal static class StreamSurfaceFixture
             PeakViewers = 57,
             Followers = 6,
             NewFollowers = ["SampleViewer"],
+            LatestFollower = "SampleViewer",
+            RaidCount = 1,
+            Raiders = ["SampleRaider"],
+            SelfSubCount = 1,
             Subs = new StreamStatsSubsDto
             {
                 New = 3,
@@ -151,7 +155,7 @@ internal static class StreamSurfaceFixture
             CommandsRun = new StreamStatsRankedDto
             {
                 Total = 8,
-                Top = [new() { Name = "!hug", Count = 3 }],
+                Top = [new() { Name = "hug", Count = 3 }],
             },
         };
 }

@@ -152,6 +152,10 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
                 PeakViewers = 57,
                 Followers = 6,
                 NewFollowers = ["ViewerOne", "ViewerTwo"],
+                LatestFollower = "ViewerTwo",
+                RaidCount = 1,
+                Raiders = ["OtherStreamer"],
+                SelfSubCount = 1,
                 Subs = new StreamStatsSubsDto
                 {
                     New = 3,
@@ -180,7 +184,7 @@ internal sealed class StreamHelperFixture : IAsyncDisposable
                 CommandsRun = new StreamStatsRankedDto
                 {
                     Total = 88,
-                    Top = [new() { Name = "!hug", Count = 31 }],
+                    Top = [new() { Name = "hug", Count = 31 }],
                 },
             },
         };

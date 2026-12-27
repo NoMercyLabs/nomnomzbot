@@ -31,10 +31,12 @@ public sealed class NewFollowersMetric(StreamFactReader facts) : StreamMetric<Li
             .Where(name => !string.IsNullOrEmpty(name))
             .Select(name => name!)
             .Distinct(StringComparer.Ordinal)
-            .Take(StreamRanking.ListCap)
             .ToList();
     }
 
-    protected override void Assign(StreamStatsDto stats, List<string> result) =>
-        stats.NewFollowers = result;
+    protected override void Assign(StreamStatsDto stats, List<string> result)
+    {
+        stats.NewFollowers = result.Take(StreamRanking.ListCap).ToList();
+        stats.LatestFollower = result.LastOrDefault();
+    }
 }

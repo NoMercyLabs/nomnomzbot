@@ -5616,7 +5616,7 @@ interface NnzTemplateHelperMap {
   'stream.hours.month': 'How many hours the channel streamed this month';
   'stream.hypetrains': 'How many hype trains this stream had';
   'stream.hypetrains.topLevel': 'The highest hype train level of this stream';
-  'stream.id': 'The Twitch id of the running stream';
+  'stream.id': 'The id this bot gives the running stream, not the Twitch id';
   'stream.isLive': 'Whether the stream is currently live';
   'stream.last.duration': 'How long the last finished stream lasted: 4h 10m';
   'stream.last.endedAt': 'The date the last finished stream ended';

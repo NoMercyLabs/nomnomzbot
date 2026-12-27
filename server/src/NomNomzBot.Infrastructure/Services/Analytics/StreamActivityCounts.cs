@@ -9,9 +9,11 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat;
+using NomNomzBot.Domain.Stream.Events;
 
 namespace NomNomzBot.Infrastructure.Services.Analytics;
 
@@ -97,6 +99,53 @@ internal static class StreamActivityCounts
             .GroupBy(r => r.StreamId)
             .Select(g => new { StreamId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.StreamId, g => g.Count, ct);
+    }
+
+    /// <summary>
+    /// The categories each stream switched to while it ran, newest switch first. The stream row keeps only the
+    /// category it started with, so the later ones come from the journaled channel updates.
+    /// </summary>
+    public static async Task<Dictionary<string, List<string>>> CategorySwitchesByStreamAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        IReadOnlyList<StreamWindow> windows,
+        CancellationToken ct
+    )
+    {
+        if (windows.Count == 0)
+            return [];
+
+        DateTime from = windows.Min(w => w.Start);
+        var updates = await db
+            .EventJournals.AsNoTracking()
+            .Where(j =>
+                j.BroadcasterId == broadcasterId
+                && j.EventType == nameof(ChannelUpdatedEvent)
+                && !j.PayloadIsEncrypted
+                && j.OccurredAt >= from
+            )
+            .OrderByDescending(j => j.OccurredAt)
+            .Select(j => new { j.OccurredAt, j.Payload })
+            .ToListAsync(ct);
+
+        List<(DateTime At, string Category)> switches = [];
+        foreach (var update in updates)
+        {
+            string? category = JsonNode
+                .Parse(update.Payload)
+                ?[nameof(ChannelUpdatedEvent.NewGameName)]?.GetValue<string>();
+            if (!string.IsNullOrWhiteSpace(category))
+                switches.Add((update.OccurredAt, category));
+        }
+
+        return windows.ToDictionary(
+            w => w.StreamId,
+            w =>
+                switches
+                    .Where(s => s.At >= w.Start && s.At < w.End)
+                    .Select(s => s.Category)
+                    .ToList()
+        );
     }
 
     private sealed class StreamUser

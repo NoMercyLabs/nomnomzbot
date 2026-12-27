@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -18,6 +19,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Dashboard.Stats;
 using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Services.Analytics;
@@ -221,12 +223,24 @@ public sealed class ChannelAnalyticsService(IApplicationDbContext db, TimeProvid
             windows,
             ct
         );
+        Dictionary<string, List<string>> switches =
+            await StreamActivityCounts.CategorySwitchesByStreamAsync(
+                db,
+                broadcasterId,
+                windows,
+                ct
+            );
 
         List<StreamListItemDto> items =
         [
             .. page.Select(s =>
             {
                 StreamChatCounts counts = chat.GetValueOrDefault(s.Id);
+                List<string> categories =
+                [
+                    .. switches.GetValueOrDefault(s.Id) ?? [],
+                    .. string.IsNullOrWhiteSpace(s.GameName) ? [] : new[] { s.GameName },
+                ];
                 return new StreamListItemDto(
                     s.Id,
                     s.Title,
@@ -237,7 +251,8 @@ public sealed class ChannelAnalyticsService(IApplicationDbContext db, TimeProvid
                     s.PeakViewers,
                     counts.TotalMessages,
                     counts.UniqueChatters,
-                    follows.GetValueOrDefault(s.Id)
+                    follows.GetValueOrDefault(s.Id),
+                    [.. categories.Distinct(StringComparer.Ordinal)]
                 );
             }),
         ];
@@ -281,6 +296,8 @@ public sealed class ChannelAnalyticsService(IApplicationDbContext db, TimeProvid
             .Select(g => new { Type = g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.Type, g => g.Count, ct);
 
+        int newSubscribers = await PaidNewSubscribersAsync(broadcasterId, window, ct);
+
         long commandsRun = await db.CommandUsages.LongCountAsync(
             u =>
                 u.BroadcasterId == broadcasterId
@@ -318,7 +335,7 @@ public sealed class ChannelAnalyticsService(IApplicationDbContext db, TimeProvid
             totalMessages,
             uniqueChatters,
             eventCounts.GetValueOrDefault(StreamActivityCounts.FollowEventType),
-            eventCounts.GetValueOrDefault("channel.subscribe"),
+            newSubscribers,
             eventCounts.GetValueOrDefault("channel.cheer"),
             commandsRun,
             eventCounts.GetValueOrDefault("channel.channel_points_custom_reward_redemption.add"),
@@ -654,6 +671,29 @@ public sealed class ChannelAnalyticsService(IApplicationDbContext db, TimeProvid
         {
             return 0;
         }
+    }
+
+    // Every recipient of a gifted sub gets its own subscribe row. Only the paid ones are new subscribers.
+    private async Task<int> PaidNewSubscribersAsync(
+        Guid broadcasterId,
+        StreamWindow window,
+        CancellationToken ct
+    )
+    {
+        List<string?> rows = await db
+            .ChannelEvents.Where(e =>
+                e.ChannelId == broadcasterId
+                && e.Type == "channel.subscribe"
+                && e.CreatedAt >= window.Start
+                && e.CreatedAt < window.End
+            )
+            .Select(e => e.Data)
+            .ToListAsync(ct);
+
+        return rows.Count(data =>
+            JsonNode.Parse(data ?? "{}") is JsonObject json
+            && !new StreamFact("channel.subscribe", json).IsGiftRecipient
+        );
     }
 
     /// <summary>Whole seconds from start to end — null while the stream is live or never stamped.</summary>

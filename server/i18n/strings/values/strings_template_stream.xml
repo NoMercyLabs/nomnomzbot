@@ -16,7 +16,7 @@
     <string name="template_helper_stream_startedAt_local">The time the stream went live, in the channel time zone</string>
     <string name="template_helper_stream_startedAt_relative">How long ago the stream went live: 2 hours ago</string>
     <string name="template_helper_stream_status">live or offline</string>
-    <string name="template_helper_stream_id">The Twitch id of the running stream</string>
+    <string name="template_helper_stream_id">The id this bot gives the running stream, not the Twitch id</string>
     <string name="template_helper_stream_title_short">The stream title cut to a number of characters, closed with an ellipsis</string>
     <string name="template_helper_stream_game_short">The category name, cut to 40 characters</string>
     <string name="template_helper_stream_game_link">The Twitch directory link of the current category</string>

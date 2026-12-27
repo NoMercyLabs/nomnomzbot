@@ -73,7 +73,7 @@ public sealed class StreamHelpersTableTests
             { "{stream.topChatter}", "ViewerOne (140)" },
             { "{stream.topChatters:3}", "ViewerOne, ViewerTwo, ViewerThree" },
             { "{stream.topChatters:2}", "ViewerOne, ViewerTwo" },
-            { "{stream.topCommand}", "!hug (31)" },
+            { "{stream.topCommand}", "hug (31)" },
             // The last finished stream and the stream history.
             { "{stream.last.endedAt}", "2026-10-24" },
             { "{stream.last.since}", "1 day, 16 hours" },

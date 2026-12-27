@@ -49,6 +49,10 @@ public sealed record StreamStatsDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? NewFollowers { get; set; }
 
+    /// <summary>The newest follower of the whole stream; only the template helpers read it.</summary>
+    [JsonIgnore]
+    public string? LatestFollower { get; set; }
+
     /// <summary>Subscriptions during the stream: new, resubscribed, gifted and the total.</summary>
     [JsonPropertyName("subs")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -64,6 +68,10 @@ public sealed record StreamStatsDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? SelfSubs { get; set; }
 
+    /// <summary>How many people <see cref="SelfSubs"/> counts before its list is cut; template helpers only.</summary>
+    [JsonIgnore]
+    public int? SelfSubCount { get; set; }
+
     /// <summary>Total bits and the top cheerers (count = bits).</summary>
     [JsonPropertyName("bits")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -73,6 +81,14 @@ public sealed record StreamStatsDto
     [JsonPropertyName("raidsIn")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<StreamStatsRaidDto>? RaidsIn { get; set; }
+
+    /// <summary>How many raids arrived before <see cref="RaidsIn"/> is cut; template helpers only.</summary>
+    [JsonIgnore]
+    public int? RaidCount { get; set; }
+
+    /// <summary>Every raiding channel once, biggest raid first; template helpers only.</summary>
+    [JsonIgnore]
+    public List<string>? Raiders { get; set; }
 
     /// <summary>The hype trains that ended during the stream. Absent when there was none.</summary>
     [JsonPropertyName("hypeTrain")]
