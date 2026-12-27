@@ -64875,6 +64875,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/obs/inputs/sync-offset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Audio mixer — set an input's sound delay in milliseconds (obs-control.md §3.1). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ObsInputSyncOffsetRequest"];
+                    "text/json": components["schemas"]["ObsInputSyncOffsetRequest"];
+                    "application/*+json": components["schemas"]["ObsInputSyncOffsetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/obs/scene-items/visibility": {
         parameters: {
             query?: never;
@@ -104520,12 +104619,18 @@ export interface components {
         ObsHotkeyTriggerRequest: {
             hotkeyName: string;
         };
+        /**
+         * @description One OBS input. The mixer values are null for an input that carries no audio. A positive
+         *                 SyncOffsetMs plays the sound later, a negative one earlier.
+         */
         ObsInput: {
             name: string;
             kind: string;
             muted?: null | boolean;
             /** Format: double */
             volumeDb?: null | number | string;
+            /** Format: int32 */
+            syncOffsetMs?: null | number | string;
         };
         /**
          * @description One input kind OBS offers (`GetInputKindList`) with the settings a new input of that kind starts
@@ -104539,6 +104644,12 @@ export interface components {
         ObsInputMuteRequest: {
             inputName: string;
             muted: boolean;
+        };
+        /** @description REST body for the audio-mixer delay route: set an input's sound delay in milliseconds (-950 to 20000). */
+        ObsInputSyncOffsetRequest: {
+            inputName: string;
+            /** Format: int32 */
+            syncOffsetMs: number | string;
         };
         /** @description REST body for the audio-mixer volume route: set an input's volume in decibels (OBS's dB scale). */
         ObsInputVolumeRequest: {

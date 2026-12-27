@@ -1350,6 +1350,7 @@ type TemplateHelperName =
   | 'poll.choices'
   | 'poll.duration'
   | 'poll.id'
+  | 'poll.outcome'
   | 'poll.results'
   | 'poll.status'
   | 'poll.title'
@@ -1553,6 +1554,7 @@ interface NnzTemplateHelperMap {
   'poll.choices': 'Every poll choice, separated by commas';
   'poll.duration': 'How long the poll runs, as text (e.g. "5 minutes")';
   'poll.id': 'The poll ID';
+  'poll.outcome': 'How the vote went: winner, tie or no_votes';
   'poll.results': 'Every choice with its votes and share, separated by |';
   'poll.status': 'How the poll ended (completed, terminated or archived)';
   'poll.title': 'The poll question';
@@ -1707,14 +1709,23 @@ interface NnzActionParams {
   };
   'cancel_live_game': {
   };
+  'cancel_raid': {
+  };
   'check_balance': {
     set_var?: string;
     min?: number;
+  };
+  'clear_chat': {
   };
   'clear_viewer_data': {
     key: string;
   };
   'continue': {
+  };
+  'create_clip': {
+  };
+  'create_marker': {
+    note?: string;
   };
   'deduct_currency': {
     amount: number;
@@ -1725,6 +1736,17 @@ interface NnzActionParams {
   };
   'draw_giveaway': {
     giveaway_id?: string;
+  };
+  'end_chat_poll': {
+  };
+  'end_lockdown': {
+  };
+  'end_poll': {
+    hide_result?: boolean;
+  };
+  'end_prediction': {
+    result: 'resolve' | 'cancel' | 'lock';
+    winner?: string;
   };
   'enter_giveaway': {
     giveaway_id?: string;
@@ -1829,6 +1851,11 @@ interface NnzActionParams {
     input: string;
     muted?: boolean;
     toggle?: boolean;
+  };
+  'obs_input_sync': {
+    input: string;
+    mode?: 'set' | 'add' | 'subtract';
+    delay_ms: number;
   };
   'obs_input_volume': {
     input: string;
@@ -1948,6 +1975,14 @@ interface NnzActionParams {
   'return_value': {
     value?: string;
   };
+  'reward_update': {
+    reward: string;
+    state?: 'on' | 'off' | 'paused' | 'resumed';
+    cost?: number;
+  };
+  'run_ad': {
+    length_seconds: '30' | '60' | '90' | '120' | '150' | '180';
+  };
   'run_code': {
     code_script_id: string;
   };
@@ -2007,13 +2042,30 @@ interface NnzActionParams {
     recipient: string;
     message: string;
   };
+  'set_blocked_term': {
+    term: string;
+    change: 'add' | 'remove';
+  };
+  'set_chat_mode': {
+    mode: 'slow' | 'followers' | 'subscribers' | 'emotes';
+    state: 'on' | 'off';
+    slow_seconds?: number;
+    follow_minutes?: number;
+  };
   'set_counter': {
     key: string;
     value: number;
   };
+  'set_moderator': {
+    user_id: string;
+    state: 'on' | 'off';
+  };
   'set_pronoun': {
     username: string;
     pronoun: string;
+  };
+  'set_shield_mode': {
+    state: 'on' | 'off';
   };
   'set_stream_info': {
     title?: string;
@@ -2032,6 +2084,10 @@ interface NnzActionParams {
     key: string;
     value?: string;
     target?: string;
+  };
+  'set_vip': {
+    user_id: string;
+    state: 'on' | 'off';
   };
   'shoutout': {
     user_id: string;
@@ -2056,6 +2112,8 @@ interface NnzActionParams {
   };
   'show_raid_recap': {
   };
+  'snooze_ad': {
+  };
   'song_ban': {
     reason?: string;
   };
@@ -2064,9 +2122,16 @@ interface NnzActionParams {
   };
   'song_current': {
   };
+  'song_move': {
+    song: string;
+    position: number;
+  };
   'song_pause': {
   };
   'song_previous': {
+  };
+  'song_promote': {
+    song: string;
   };
   'song_queue': {
     max?: number;
@@ -2080,6 +2145,9 @@ interface NnzActionParams {
   };
   'song_request_favorite': {
     user_id?: string;
+  };
+  'song_restore': {
+    song?: string;
   };
   'song_resume': {
   };
@@ -2097,8 +2165,29 @@ interface NnzActionParams {
     intensity?: number;
     color?: string;
   };
+  'start_chat_poll': {
+    question: string;
+    options: string[];
+    duration_seconds?: number;
+    skip_announcement?: boolean;
+  };
   'start_live_game': {
     game_type: string;
+  };
+  'start_lockdown': {
+    reason: string;
+    controls: ('ShieldMode' | 'FollowersOnly' | 'SlowMode' | 'UniqueChat' | 'SubscribersOnly' | 'StrictAutoMod')[];
+  };
+  'start_poll': {
+    title: string;
+    choices: string[];
+    duration_seconds?: number;
+    points_per_vote?: number;
+  };
+  'start_prediction': {
+    title: string;
+    outcomes: string[];
+    window_seconds?: number;
   };
   'start_raid': {
     target: string;
@@ -2114,6 +2203,26 @@ interface NnzActionParams {
   'submit_media': {
     url: string;
   };
+  'switch_builtin': {
+    builtin: string;
+    state: 'on' | 'off' | 'toggle';
+  };
+  'switch_chat_trigger': {
+    trigger: string;
+    state: 'on' | 'off' | 'toggle';
+  };
+  'switch_command': {
+    command: string;
+    state: 'on' | 'off' | 'toggle';
+  };
+  'switch_feature': {
+    feature: string;
+    state: 'on' | 'off' | 'toggle';
+  };
+  'switch_timer': {
+    timer: string;
+    state: 'on' | 'off' | 'toggle';
+  };
   'timeout': {
     user_id?: string;
     duration: number;
@@ -2121,6 +2230,9 @@ interface NnzActionParams {
   };
   'tts_clear_voice': {
     target_variable?: string;
+  };
+  'tts_playback': {
+    command: 'pause' | 'resume' | 'skip' | 'clear';
   };
   'tts_set_voice': {
     voice_id: string;
@@ -2132,6 +2244,9 @@ interface NnzActionParams {
     rate?: number;
     pitch?: number;
     play_on_audio?: boolean;
+  };
+  'unban': {
+    user_id: string;
   };
   'unpermit': {
     target_variable?: string;
@@ -2353,7 +2468,7 @@ interface NnzEventMeta {
 }
 
 /** What field.pick can list: things this channel has. */
-type NnzSettingPicker = 'discord_channel' | 'discord_role' | 'twitch_user' | 'reward' | 'widget' | 'voice' | 'sound_clip' | 'pick_list' | 'asset' | 'script' | 'music_playlist' | 'twitch_reward' | 'obs_audio_input' | 'obs_scene' | 'obs_nested_scene' | 'obs_scene_item' | 'obs_filter' | 'obs_transition' | 'obs_input' | 'obs_hotkey' | 'vts_model' | 'vts_hotkey' | 'vts_expression' | 'game_type' | 'live_game_type' | 'pronoun' | 'music_device' | 'music_track' | 'pipeline' | 'pipeline_name' | 'command_name' | 'action_type' | 'savings_jar' | 'giveaway' | 'quote' | 'webhook_endpoint' | 'counter_key' | 'viewer_data_key' | 'permit_token' | 'event_name' | 'widget_event_type' | 'webhook_event_type' | 'vts_request_type' | 'vts_art_mesh_tag' | 'tts_speaker' | 'discord_user' | 'stream_category' | 'stream_language' | 'discord_server';
+type NnzSettingPicker = 'discord_channel' | 'discord_role' | 'twitch_user' | 'reward' | 'widget' | 'voice' | 'sound_clip' | 'pick_list' | 'asset' | 'script' | 'music_playlist' | 'twitch_reward' | 'obs_audio_input' | 'obs_scene' | 'obs_nested_scene' | 'obs_scene_item' | 'obs_filter' | 'obs_transition' | 'obs_input' | 'obs_hotkey' | 'vts_model' | 'vts_hotkey' | 'vts_expression' | 'game_type' | 'live_game_type' | 'pronoun' | 'music_device' | 'music_track' | 'pipeline' | 'pipeline_name' | 'command_name' | 'timer' | 'chat_trigger' | 'builtin_command' | 'feature' | 'action_type' | 'savings_jar' | 'giveaway' | 'quote' | 'webhook_endpoint' | 'counter_key' | 'viewer_data_key' | 'permit_token' | 'event_name' | 'widget_event_type' | 'webhook_event_type' | 'vts_request_type' | 'vts_art_mesh_tag' | 'tts_speaker' | 'discord_user' | 'stream_category' | 'stream_language' | 'discord_server';
 
 /** A plain value inside a group of settings. */
 type NnzSettingPlain = boolean | number | string | readonly NnzSettingPlain[] | NnzSettingGroup;

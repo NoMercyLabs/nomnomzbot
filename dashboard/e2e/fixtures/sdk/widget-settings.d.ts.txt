@@ -3306,6 +3306,11 @@ interface NnzActionParams {
     muted?: boolean;
     toggle?: boolean;
   };
+  'obs_input_sync': {
+    input: string;
+    mode?: 'set' | 'add' | 'subtract';
+    delay_ms: number;
+  };
   'obs_input_volume': {
     input: string;
     volume_db?: number;

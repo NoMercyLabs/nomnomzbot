@@ -2213,6 +2213,18 @@
         "help": "Wisselt de huidige demp-status van de ingang om, in plaats van deze direct in te stellen."
       }
     },
+    "obs_input_sync": {
+      "delay_ms": {
+        "help": "Milliseconden; 1000 is één seconde. OBS neemt -950 tot 20000 aan, en de stap stopt bij die grenzen. Boven 0 klinkt het geluid later, onder 0 eerder."
+      },
+      "description": "Stel de geluidsvertraging van een OBS-audio-ingang in of pas die aan",
+      "input": {
+        "help": "De audio-ingang waarvan het geluid te vroeg of te laat komt."
+      },
+      "mode": {
+        "help": "Instellen geeft de ingang precies deze vertraging. Toevoegen maakt het geluid later dan nu. Aftrekken maakt het eerder."
+      }
+    },
     "obs_input_volume": {
       "description": "Stel het volume van een OBS-audio-ingang in",
       "input": {
@@ -4449,6 +4461,7 @@
     "obs_filter": "OBS: filter aan of uit",
     "obs_hotkey": "OBS: sneltoets indrukken",
     "obs_input_mute": "OBS: invoer dempen",
+    "obs_input_sync": "OBS: geluidsvertraging instellen",
     "obs_input_volume": "OBS: invoervolume instellen",
     "obs_media": "OBS: mediabron bedienen",
     "obs_recording": "OBS: opname starten of stoppen",
@@ -4598,6 +4611,7 @@
     "cost": "Prijs in punten",
     "data": "Data (JSON)",
     "dedupe_key": "Deduplicatiesleutel",
+    "delay_ms": "Vertraging (ms)",
     "delay_seconds": "Vertraging (seconden)",
     "delta": "Delta",
     "denied_message": "Weigeringsbericht",
@@ -4749,10 +4763,12 @@
     "resolve": "Winnaar uitbetalen",
     "resume": "Hervatten",
     "resumed": "Hervat",
+    "set": "Instellen",
     "skip": "Overslaan",
     "slide_up": "Omhoog schuiven",
     "slow": "Langzame modus",
     "subscribers": "Alleen abonnees",
+    "subtract": "Aftrekken",
     "toggle": "Andersom",
     "track": "Dit nummer"
   }

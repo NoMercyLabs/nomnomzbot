@@ -2494,7 +2494,7 @@ interface NnzObsConnectionEstablished {
 interface NnzObsConnectionLost {
 }
 
-/** One piece of the channel's live OBS state changed (scene, preview, an output, studio mode, an input's mute or volume, the scene list, a scene item's visibility). Projected from ObsEventReceivedEvent so the dashboard can patch its OBS page in place. Only the fields that belong to Kind are set. */
+/** One piece of the channel's live OBS state changed (scene, preview, an output, studio mode, an input's mute, volume or delay, the scene list, a scene item's visibility). Projected from ObsEventReceivedEvent so the dashboard can patch its OBS page in place. Only the fields that belong to Kind are set. */
 interface NnzObsDashboardStateChanged {
   /** Which part changed, one of ObsStateKinds. */
   kind: string;
@@ -2504,12 +2504,14 @@ interface NnzObsDashboardStateChanged {
   active?: boolean | null;
   /** Whether an active recording is paused. */
   paused?: boolean | null;
-  /** The audio input whose mute or volume changed. */
+  /** The audio input whose mute, volume or delay changed. */
   inputName?: string | null;
   /** The input's new mute state. */
   muted?: boolean | null;
   /** The input's new volume in decibels. */
   volumeDb?: number | null;
+  /** The input's new sound delay in milliseconds; negative plays the sound earlier. */
+  syncOffsetMs?: number | null;
   /** The scene item whose visibility changed. */
   sceneItemId?: number | null;
   /** The scene item's new visibility, or a source filter's new enabled state. */
@@ -6108,6 +6110,11 @@ interface NnzActionParams {
     input: string;
     muted?: boolean;
     toggle?: boolean;
+  };
+  'obs_input_sync': {
+    input: string;
+    mode?: 'set' | 'add' | 'subtract';
+    delay_ms: number;
   };
   'obs_input_volume': {
     input: string;

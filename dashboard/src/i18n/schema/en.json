@@ -2213,6 +2213,18 @@
         "help": "Flips the input's current mute state instead of setting it directly."
       }
     },
+    "obs_input_sync": {
+      "delay_ms": {
+        "help": "Milliseconds; 1000 is one second. OBS takes -950 to 20000, and the step stops at those limits. Above 0 plays the sound later, below 0 plays it earlier."
+      },
+      "description": "Set or change the sound delay of an OBS audio input",
+      "input": {
+        "help": "The audio input whose sound comes too early or too late."
+      },
+      "mode": {
+        "help": "Set gives the input exactly this delay. Add makes the sound later than it is now. Subtract makes it earlier."
+      }
+    },
     "obs_input_volume": {
       "description": "Set an OBS audio input's volume",
       "input": {
@@ -4449,6 +4461,7 @@
     "obs_filter": "OBS: turn filter on or off",
     "obs_hotkey": "OBS: press hotkey",
     "obs_input_mute": "OBS: mute input",
+    "obs_input_sync": "OBS: set sound delay",
     "obs_input_volume": "OBS: set input volume",
     "obs_media": "OBS: control media source",
     "obs_recording": "OBS: start or stop recording",
@@ -4598,6 +4611,7 @@
     "cost": "Price in points",
     "data": "Data (JSON)",
     "dedupe_key": "Dedup key",
+    "delay_ms": "Delay (ms)",
     "delay_seconds": "Delay (seconds)",
     "delta": "Delta",
     "denied_message": "Denied message",
@@ -4749,10 +4763,12 @@
     "resolve": "Pay out the winner",
     "resume": "Resume",
     "resumed": "Resumed",
+    "set": "Set",
     "skip": "Skip",
     "slide_up": "Slide up",
     "slow": "Slow mode",
     "subscribers": "Subscribers only",
+    "subtract": "Subtract",
     "toggle": "The other way",
     "track": "This song"
   }

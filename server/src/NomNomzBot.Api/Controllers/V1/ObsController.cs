@@ -412,7 +412,7 @@ public class ObsController(
     [HttpPost("inputs/sync-offset")]
     [RequireAction("obs:control")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> SetInputSyncOffset(
+    public async Task<IActionResult> SetInputAudioDelay(
         Guid channelId,
         [FromBody] ObsInputSyncOffsetRequest request,
         CancellationToken ct

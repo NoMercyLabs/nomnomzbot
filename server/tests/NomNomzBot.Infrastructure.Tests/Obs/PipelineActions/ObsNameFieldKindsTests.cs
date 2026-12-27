@@ -95,7 +95,7 @@ public sealed class ObsNameFieldKindsTests
                 .Select(x => $"{x.ActionType}.{x.Field.Name}"),
         ];
 
-        Assert.Equal(14, declared.Count);
+        Assert.Equal(15, declared.Count);
         Assert.Equal(declared.Order(), plainTextNames.Order());
     }
 }
