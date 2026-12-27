@@ -165,6 +165,35 @@ public sealed class RunCodeActionTests
     }
 
     [Fact]
+    public async Task The_script_gets_every_word_the_trigger_set_including_the_first()
+    {
+        IScriptRunner runner = RunnerReturning(
+            new(
+                ScriptExecutionOutcome.Success,
+                new Dictionary<string, string>(),
+                null,
+                StopPipeline: false,
+                ErrorMessage: null,
+                DenialReason: null
+            )
+        );
+        RunCodeAction sut = new(runner);
+        PipelineExecutionContext ctx = Context();
+        ctx.Variables["args.1"] = "alice";
+        ctx.Variables["args.2"] = "bob";
+
+        await sut.ExecuteAsync(ctx, Action(ScriptId));
+
+        await runner
+            .Received(1)
+            .RunAsync(
+                ScriptId,
+                Arg.Is<ScriptInvocation>(i => i.Args.SequenceEqual(new[] { "alice", "bob" })),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
     public async Task A_run_without_a_chat_message_has_nothing_to_reply_to()
     {
         IScriptRunner runner = RunnerReturning(

@@ -22,11 +22,13 @@ namespace NomNomzBot.Application.Commands.Services;
 /// <param name="EffectiveRole">The human's role token as chat resolves it; null means viewer. Ignored for a system invoker.</param>
 /// <param name="Variables">Extra variables the surface supplies (an automation key's own settings); they are merged
 /// over the built-in ones except the identity and trigger variables, which the invoker always sets itself.</param>
+/// <param name="MessageId">The chat message that fired this, so a reply can answer it; null outside chat.</param>
 public sealed record InvocationContext(
     string? UserId,
     string? DisplayName,
     string Args,
     string TriggerSource,
     string? EffectiveRole = null,
-    IReadOnlyDictionary<string, string>? Variables = null
+    IReadOnlyDictionary<string, string>? Variables = null,
+    string? MessageId = null
 );

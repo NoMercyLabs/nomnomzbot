@@ -305,6 +305,24 @@ public sealed class JintScriptExecutorTests
     }
 
     [Fact]
+    public async Task A_runaway_regular_expression_names_its_own_limit()
+    {
+        JintScriptExecutor sut = new();
+        StubBridge bridge = new((_, _) => null);
+
+        ScriptExecutionOutcomeResult r = (
+            await sut.ExecuteAsync(
+                Request("/^(a+)+$/.test('a'.repeat(40) + '!');"),
+                Grant(),
+                bridge
+            )
+        ).Value;
+
+        r.Outcome.Should().Be(ScriptExecutionOutcome.Timeout);
+        r.ErrorMessage.Should().Be("A regular expression ran longer than its 1 second limit.");
+    }
+
+    [Fact]
     public async Task A_host_fault_stays_hidden_from_the_script_but_reaches_the_server_log()
     {
         ListLogger<JintScriptExecutor> log = new();

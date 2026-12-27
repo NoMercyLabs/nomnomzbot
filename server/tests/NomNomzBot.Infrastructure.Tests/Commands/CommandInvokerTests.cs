@@ -333,6 +333,32 @@ public sealed class CommandInvokerTests
     }
 
     [Fact]
+    public async Task Action_target_fired_by_a_viewer_acts_for_that_viewer_not_the_owner()
+    {
+        Harness h = Build();
+        h.Actions.RunAsync(Arg.Any<OwnerActionRequest>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new WidgetActionOutcome(true, null, null, new Dictionary<string, string>())
+                )
+            );
+        string viewerId = Guid.CreateVersion7().ToString();
+
+        await h.Invoker.InvokeAsync(
+            Channel,
+            new BindingTarget(BindingTargetKind.Action, null, "play_sound"),
+            new InvocationContext(viewerId, "Alice", "bob", "event")
+        );
+
+        OwnerActionRequest sent = (OwnerActionRequest)
+            h.Actions.ReceivedCalls().Single().GetArguments()[0]!;
+        sent.ActorUserId.Should().Be(viewerId);
+        sent.ActorDisplayName.Should().Be("Alice");
+        sent.ActorPlatform.Should().Be("twitch");
+        sent.Words.Should().Be("bob");
+    }
+
+    [Fact]
     public async Task Action_target_without_an_outer_sanction_runs_under_the_channels_action_basis()
     {
         Harness h = Build();

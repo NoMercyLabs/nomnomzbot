@@ -2079,7 +2079,8 @@ public sealed class ChatMessageHandler
                 text,
                 "chat-trigger",
                 EffectiveRole: variables["user.role"],
-                Variables: variables
+                Variables: variables,
+                MessageId: @event.MessageId
             ),
             ct
         );

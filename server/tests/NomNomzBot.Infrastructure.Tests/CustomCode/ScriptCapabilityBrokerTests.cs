@@ -89,6 +89,16 @@ public sealed class ScriptCapabilityBrokerTests
     }
 
     [Fact]
+    public async Task A_gated_off_feature_forbids_a_script_that_declares_nothing()
+    {
+        ScriptCapabilityBroker sut = Build(featureEnabled: false);
+
+        Result<ScriptCapabilityGrant> result = await sut.BuildGrantAsync(Channel, []);
+
+        result.ErrorCode.Should().Be("FORBIDDEN");
+    }
+
+    [Fact]
     public async Task No_declared_capabilities_yields_an_empty_grant()
     {
         ScriptCapabilityBroker sut = Build();

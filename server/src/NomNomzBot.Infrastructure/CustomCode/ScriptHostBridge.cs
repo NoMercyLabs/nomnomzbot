@@ -433,7 +433,16 @@ public sealed partial class ScriptHostBridge(
             byte[] buffer = new byte[allowed];
             int total = 0;
             int read;
-            while (total < allowed && (read = body.Read(buffer, total, allowed - total)) > 0)
+            // Async under the sync surface: a plain Read ignores the deadline while the server holds the body back.
+            while (
+                total < allowed
+                && (
+                    read = body.ReadAsync(buffer.AsMemory(total, allowed - total), ct)
+                        .AsTask()
+                        .GetAwaiter()
+                        .GetResult()
+                ) > 0
+            )
                 total += read;
             _egressUsed += total;
             if (total == allowed && allowed < MaxResponseBytes && body.ReadByte() >= 0)
@@ -444,9 +453,14 @@ public sealed partial class ScriptHostBridge(
                 false => ScriptFetchRequest.Envelope(response, uri, buffer, total),
             };
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // The call's deadline or the run itself ended it; the caller names which limit that was.
+            throw;
+        }
         catch
         {
-            // blocked egress / timeout / transport fault — fail closed
+            // blocked egress / transport fault — fail closed
             return Fail(
                 ScriptHostErrorCodes.UpstreamFailed,
                 "The request was blocked or failed before a response arrived."

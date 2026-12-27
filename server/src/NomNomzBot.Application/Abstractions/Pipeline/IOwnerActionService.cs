@@ -16,7 +16,9 @@ using NomNomzBot.Application.Widgets.Dtos;
 namespace NomNomzBot.Application.Abstractions.Pipeline;
 
 /// <summary>
-/// One pipeline action to run as the channel owner. <paramref name="Caller"/> names who asked (a widget name, a
+/// One pipeline action to run with the channel owner's permission. A reaction to a viewer names them in the
+/// <c>Actor*</c> fields, so the action acts for that viewer; without them it acts as the owner.
+/// <paramref name="Caller"/> names who asked (a widget name, a
 /// script) and <paramref name="RateLimitPartition"/> is the bucket that caller's calls share.
 /// <paramref name="Source"/> is the kind of caller and <paramref name="CallerId"/> the widget or script itself;
 /// a failure notice names both.
@@ -29,7 +31,12 @@ public sealed record OwnerActionRequest(
     string Caller,
     string RateLimitPartition,
     string Source,
-    Guid? CallerId = null
+    Guid? CallerId = null,
+    string? ActorUserId = null,
+    string? ActorDisplayName = null,
+    string? ActorPlatform = null,
+    string? Words = null,
+    string? MessageId = null
 );
 
 /// <summary>

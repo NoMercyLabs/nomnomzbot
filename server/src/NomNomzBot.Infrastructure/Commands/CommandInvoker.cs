@@ -356,8 +356,8 @@ public sealed class CommandInvoker(
             invoker.DisplayName,
             ScriptInvocationFactory.ArgsOf(context.Args),
             BuildVariables(context, invoker),
-            null,
-            invoker.DisplayName
+            context.MessageId,
+            ChatMentionName.For(invoker.DisplayName, invoker.Login)
         );
 
         Result<ScriptRunResult> run = await scripts.RunAsync(
@@ -513,6 +513,7 @@ public sealed class CommandInvoker(
             TriggeredByUserId = invoker.UserId,
             TriggeredByDisplayName = invoker.DisplayName,
             RawMessage = context.Args,
+            MessageId = context.MessageId,
             InitialVariables = BuildVariables(context, invoker),
         };
 
@@ -561,6 +562,11 @@ public sealed class CommandInvoker(
             ),
             false => null,
         };
+        // Only a real person is acted for: a timer has nobody, and an API key is not a person.
+        bool hasViewer =
+            !string.IsNullOrWhiteSpace(context.UserId) && context.TriggerSource != "automation";
+        string viewerPlatform =
+            context.Variables?.GetValueOrDefault("user.provider") ?? AuthEnums.Platform.Twitch;
         Result<WidgetActionOutcome> run = await ownerActions.RunAsync(
             new OwnerActionRequest(
                 broadcasterId,
@@ -569,7 +575,12 @@ public sealed class CommandInvoker(
                 BuildVariables(context, invoker),
                 context.TriggerSource,
                 $"binding-action:{broadcasterId}",
-                context.TriggerSource == "automation" ? "automation" : "binding"
+                context.TriggerSource == "automation" ? "automation" : "binding",
+                ActorUserId: hasViewer ? invoker.UserId : null,
+                ActorDisplayName: hasViewer ? invoker.DisplayName : null,
+                ActorPlatform: hasViewer ? viewerPlatform : null,
+                Words: context.Args,
+                MessageId: context.MessageId
             ),
             cancellationToken
         );
