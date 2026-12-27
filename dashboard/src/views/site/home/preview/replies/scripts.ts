@@ -147,11 +147,20 @@ const blast = {
   totalReferences: 1,
 } as const;
 
+// The recent events a script can be tested with.
+const testTriggers = [{
+  id: 'sample-trigger-0',
+  responseKey: '!lucky',
+  userDisplayName: 'pixel_moth',
+  variables: { user: 'pixel_moth' },
+}] as const;
+
 const summaries = scripts.map(summary);
 
 export const scriptReplies: FakeReply[] = [
   get('/api/v1/code-scripts', list(summaries)),
   get('/api/v1/code-scripts/plan', one({ includesScripts: true })),
+  get('/api/v1/code-scripts/test-triggers', one(testTriggers)),
   get('/api/v1/code-scripts/*/blast-radius', one(blast)),
   get('/api/v1/code-scripts/*', (url) =>
     one(detail(url))),
