@@ -126,7 +126,7 @@ public sealed class YouTubeLiveChatEventTranslatorTests
             YouTubeLiveChatEventTranslator.TranslateGiftedSubscription(message, TenantId);
 
         subscription.Should().NotBeNull();
-        subscription!.Provider.Should().Be(AuthEnums.Platform.YouTube);
+        subscription.Provider.Should().Be(AuthEnums.Platform.YouTube);
         subscription.BroadcasterId.Should().Be(TenantId);
         subscription.UserId.Should().Be("UCauthor");
         subscription.UserDisplayName.Should().Be("Author");
