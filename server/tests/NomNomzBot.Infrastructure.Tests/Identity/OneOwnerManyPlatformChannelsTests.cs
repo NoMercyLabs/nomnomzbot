@@ -25,6 +25,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
@@ -66,7 +67,7 @@ public sealed class OneOwnerManyPlatformChannelsTests
         store.Db.Channels.Add(NewChannel(owner, AuthEnums.Platform.Twitch, OwnerTwitchId, Older));
         await store.Db.SaveChangesAsync();
 
-        PlatformChannelProvisioner provisioner = new(store.Db);
+        PlatformChannelProvisioner provisioner = new(store.Db, new(DeploymentMode.Saas));
         Guid? youTube = await provisioner.GetOrCreateAsync(
             owner.Id,
             AuthEnums.Platform.YouTube,
@@ -112,12 +113,10 @@ public sealed class OneOwnerManyPlatformChannelsTests
         await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
         Streamer owner = await SeedStreamerAsync(store, "stoney", OwnerTwitchId);
 
-        Guid? switched = await new PlatformChannelProvisioner(store.Db).GetOrCreateAsync(
-            owner.User.Id,
-            AuthEnums.Platform.YouTube,
-            "UCother",
-            "Other"
-        );
+        Guid? switched = await new PlatformChannelProvisioner(
+            store.Db,
+            new(DeploymentMode.Saas)
+        ).GetOrCreateAsync(owner.User.Id, AuthEnums.Platform.YouTube, "UCother", "Other");
 
         switched.Should().NotBe(owner.YouTube.Id);
         (await store.Db.Channels.CountAsync(c => c.Provider == AuthEnums.Platform.YouTube))
@@ -443,6 +442,7 @@ public sealed class OneOwnerManyPlatformChannelsTests
             Substitute.For<IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
             Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
-            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>()
+            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>(),
+            new(DeploymentMode.Saas)
         );
 }

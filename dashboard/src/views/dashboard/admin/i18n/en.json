@@ -884,6 +884,8 @@
           "founder": "Grant founders badge",
           "reason": "Reason",
           "founderTitle": "Grant the founders badge to {channel}?",
+          "removeFounder": "Remove founders badge",
+          "removeFounderTitle": "Remove the founders badge from {channel}?",
           "tierTitle": "Give {channel} the {tier} tier?",
           "changed": "{count} limits change.",
           "confirm": "Apply grant"

@@ -22,6 +22,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
@@ -214,12 +215,10 @@ public sealed class DeletedChannelSignInTests
         );
         await db.SaveChangesAsync();
 
-        Guid? channelId = await new PlatformChannelProvisioner(db).GetOrCreateAsync(
-            ownerId,
-            AuthEnums.Platform.YouTube,
-            "UCyt",
-            "yt"
-        );
+        Guid? channelId = await new PlatformChannelProvisioner(
+            db,
+            new(DeploymentMode.Saas)
+        ).GetOrCreateAsync(ownerId, AuthEnums.Platform.YouTube, "UCyt", "yt");
 
         channelId.Should().BeNull();
         (await db.Channels.IgnoreQueryFilters().CountAsync()).Should().Be(1);
@@ -267,6 +266,7 @@ public sealed class DeletedChannelSignInTests
             Substitute.For<IBotModeratorStatusService>(),
             new SupportContactService(db, new ConfigurationBuilder().Build()),
             Substitute.For<IDeletedChannelAccessService>(),
-            Substitute.For<IDeletedChannelPlanService>()
+            Substitute.For<IDeletedChannelPlanService>(),
+            new(DeploymentMode.Saas)
         );
 }

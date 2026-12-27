@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
@@ -190,7 +191,7 @@ public sealed class ArrivalChannelServiceTests
             _gate,
             GrantsOver(db),
             AuthTestBuilder.RealVault(db),
-            new PlatformChannelProvisioner(db),
+            new PlatformChannelProvisioner(db, new(DeploymentMode.Saas)),
             Substitute.For<IYouTubeLiveChatClient>(),
             new ArrivalService(db),
             new RecordingEventBus(),

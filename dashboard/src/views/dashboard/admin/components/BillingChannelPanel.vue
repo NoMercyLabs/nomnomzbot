@@ -26,6 +26,7 @@ import {
   useGrantTier,
   useIssueGrant,
   useRefundInvoice,
+  useRemoveFounder,
   type BillingInvoice,
   type EntitlementGrant,
   type EntitlementGrantPreview,
@@ -75,6 +76,8 @@ const invoiceState = usePanelState(invoices, (list) =>
 const refund = useRefundInvoice();
 const grantTier = useGrantTier();
 const grantFounder = useGrantFounder();
+const removeFounder = useRemoveFounder();
+const removeFounderOpen = ref(false);
 const preview = useGrantPreview();
 const issue = useIssueGrant();
 const endGrant = useEndGrant();
@@ -186,6 +189,11 @@ async function confirmEnd(): Promise<void> {
 
   await endGrant.mutateAsync({ broadcasterId: channelId.value, grantId: ending.value.id });
   ending.value = null;
+}
+
+async function confirmRemoveFounder(): Promise<void> {
+  await removeFounder.mutateAsync(channelId.value);
+  removeFounderOpen.value = false;
 }
 
 function openGift(): void {
@@ -326,6 +334,9 @@ async function confirmAction(): Promise<void> {
         <Button variant="outline" size="sm" data-grant-founder @click="action = 'founder'">
           {{ t("dashboard.admin.billing.channel.founder") }}
         </Button>
+        <Button variant="outline" size="sm" data-remove-founder @click="removeFounderOpen = true">
+          {{ t("dashboard.admin.billing.channel.removeFounder") }}
+        </Button>
       </div>
     </template>
   </PanelCard>
@@ -343,6 +354,13 @@ async function confirmAction(): Promise<void> {
     :action="t('dashboard.admin.billing.channel.endNow')"
     :pending="endGrant.isPending.value"
     @confirm="confirmEnd"
+  />
+  <ConfirmDialog
+    v-model:open="removeFounderOpen"
+    :title="t('dashboard.admin.billing.channel.removeFounderTitle', { channel: channelId })"
+    :action="t('dashboard.admin.billing.channel.removeFounder')"
+    :pending="removeFounder.isPending.value"
+    @confirm="confirmRemoveFounder"
   />
   <FormDialog
     v-if="can('billing:write')"

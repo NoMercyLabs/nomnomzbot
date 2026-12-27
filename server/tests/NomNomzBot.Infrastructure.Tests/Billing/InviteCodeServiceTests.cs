@@ -509,6 +509,22 @@ public sealed class InviteCodeServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_removed_founders_badge_is_off_and_a_new_grant_puts_it_back()
+    {
+        using AppDbContext db = NewDbContext();
+        InviteCodeService sut = NewService(db);
+        await sut.GrantFoundersBadgeAsync(ChannelId);
+
+        (await sut.RemoveFoundersBadgeAsync(ChannelId)).IsSuccess.Should().BeTrue();
+        (await sut.GetFoundersBadgeAsync(ChannelId)).Value!.IsActive.Should().BeFalse();
+        (await sut.RemoveFoundersBadgeAsync(ChannelId)).ErrorCode.Should().Be("NOT_FOUND");
+
+        await sut.GrantFoundersBadgeAsync(ChannelId);
+        (await sut.GetFoundersBadgeAsync(ChannelId)).Value!.IsActive.Should().BeTrue();
+        (await db.FoundersBadges.CountAsync(b => b.BroadcasterId == ChannelId)).Should().Be(1);
+    }
+
+    [Fact]
     public async Task A_new_sign_up_gets_one_Base_trial_that_ends_after_the_configured_days()
     {
         await SignUpAsync(trialDays: 14);

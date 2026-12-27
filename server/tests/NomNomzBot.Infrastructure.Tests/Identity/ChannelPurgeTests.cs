@@ -24,6 +24,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Domain.Billing.Enums;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
@@ -455,7 +456,7 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedStore>, ID
         await ConnectAsync(db, platform, accountId);
         await DeleteChannelAsync();
         await PurgeAsync(db);
-        PlatformChannelProvisioner provisioner = new(db);
+        PlatformChannelProvisioner provisioner = new(db, new(DeploymentMode.Saas));
 
         Guid? beforeConnect = await provisioner.GetOrCreateAsync(
             IdOf("Users", Gone),

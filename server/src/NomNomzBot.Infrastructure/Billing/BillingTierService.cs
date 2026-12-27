@@ -15,7 +15,6 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Domain.Billing.Entities;
-using NomNomzBot.Domain.Billing.Enums;
 
 namespace NomNomzBot.Infrastructure.Billing;
 
@@ -164,13 +163,8 @@ public sealed class BillingTierService(
     private async Task<BillingTier?> ResolveTierAsync(Guid broadcasterId, CancellationToken ct)
     {
         Guid? tierId = await db
-            .Subscriptions.Where(s =>
-                s.BroadcasterId == broadcasterId
-                && s.DeletedAt == null
-                && (
-                    s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trialing
-                )
-            )
+            .Subscriptions.WhereLive(clock.GetUtcNow().UtcDateTime)
+            .Where(s => s.BroadcasterId == broadcasterId)
             .Select(s => (Guid?)s.TierId)
             .FirstOrDefaultAsync(ct);
 

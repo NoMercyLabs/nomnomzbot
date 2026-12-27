@@ -65,11 +65,15 @@ const tabStrip = useTemplateRef<HTMLElement>('tabStrip');
 useWheelSideways(tabStrip);
 
 const channelId = computed<string>(() => String(route.params.channelId));
-const activeTab = computed<(typeof TABS)[number]>(() =>
-  TABS.find((known) => known === route.params.tab) ?? 'summary');
-
 const detail = useAdminTenant(channelId);
 const tenant = computed(() => detail.data.value ?? null);
+// A self-hosted channel has no plan and no invoices.
+const selfHosted = computed<boolean>(() =>
+  tenant.value?.deploymentMode.startsWith('self_host') ?? false);
+const tabs = computed(() =>
+  TABS.filter((tab) => tab !== 'billing' || !selfHosted.value));
+const activeTab = computed<(typeof TABS)[number]>(() =>
+  tabs.value.find((known) => known === route.params.tab) ?? 'summary');
 const detailState = usePanelState(detail, (data) =>
   data === null);
 
@@ -103,7 +107,7 @@ function openTab(tab: string | number): void {
       <Tabs :key="channelId" :model-value="activeTab" class="min-w-0 gap-3" @update:model-value="openTab">
         <div ref="tabStrip" class="max-w-full overflow-x-auto scrollbar-none">
           <TabsList :aria-label="t('dashboard.admin.console.tabsLabel')">
-            <TabsTrigger v-for="tab in TABS" :key="tab" :value="tab">
+            <TabsTrigger v-for="tab in tabs" :key="tab" :value="tab">
               {{ t(`dashboard.admin.console.tabs.${tab}`) }}
             </TabsTrigger>
           </TabsList>

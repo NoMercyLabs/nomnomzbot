@@ -17,6 +17,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
@@ -66,7 +67,8 @@ public sealed class ChannelServiceOnboardingEventTests
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
             Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
-            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>()
+            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>(),
+            new(DeploymentMode.Saas)
         );
 
         Result<ChannelDto> result = await sut.OnboardAsync(
@@ -127,7 +129,8 @@ public sealed class ChannelServiceOnboardingEventTests
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
             Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
-            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>()
+            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>(),
+            new(DeploymentMode.Saas)
         );
 
         Result<ChannelDto> result = await sut.OnboardAsync(
@@ -177,7 +180,8 @@ public sealed class ChannelServiceOnboardingEventTests
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
             Substitute.For<Application.Platform.Services.ISupportContactService>(),
             Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>(),
-            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>()
+            Substitute.For<Application.Contracts.Billing.IDeletedChannelPlanService>(),
+            new(DeploymentMode.Saas)
         );
         CreateChannelRequest request = new() { BroadcasterId = ownerId.ToString() };
 

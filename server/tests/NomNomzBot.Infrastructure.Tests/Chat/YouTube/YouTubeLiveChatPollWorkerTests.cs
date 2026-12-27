@@ -22,6 +22,7 @@ using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -30,6 +31,7 @@ using NomNomzBot.Domain.Stream.Events;
 using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Chat.YouTube;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Tests.Common;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Platform.Deployment;
@@ -1351,6 +1353,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
         ServiceCollection services = new();
         services.AddSingleton<IApplicationDbContext>(db);
         services.AddSingleton<IYouTubeAccessTokenProvider>(new FixedTokenProvider(accessToken));
+        services.AddSingleton(new DeploymentContext(DeploymentMode.Saas));
         services.AddScoped<IPlatformChannelProvisioner, PlatformChannelProvisioner>();
         services.AddSingleton<IEventBus>(bus);
         // The publisher's blacklist gate (J.12) resolves the registry; an empty one = nobody blacklisted.

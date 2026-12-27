@@ -21,6 +21,7 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Application.Platform.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
@@ -30,6 +31,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.BackgroundServices;
+using NomNomzBot.Infrastructure.Platform.Deployment;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -46,6 +48,7 @@ public class ChannelService : IChannelService
     private readonly ISupportContactService _supportContact;
     private readonly IDeletedChannelAccessService _deletedAccess;
     private readonly IDeletedChannelPlanService _deletedPlans;
+    private readonly DeploymentMode _deploymentMode;
 
     public ChannelService(
         IApplicationDbContext db,
@@ -58,9 +61,11 @@ public class ChannelService : IChannelService
         IBotModeratorStatusService botModeratorStatus,
         ISupportContactService supportContact,
         IDeletedChannelAccessService deletedAccess,
-        IDeletedChannelPlanService deletedPlans
+        IDeletedChannelPlanService deletedPlans,
+        DeploymentContext deploymentContext
     )
     {
+        _deploymentMode = deploymentContext.Mode;
         _deletedAccess = deletedAccess;
         _deletedPlans = deletedPlans;
         _supportContact = supportContact;
@@ -835,6 +840,7 @@ public class ChannelService : IChannelService
             Name = user.Username,
             NameNormalized = user.Username.ToLowerInvariant(),
             Enabled = true,
+            DeploymentMode = await _db.ModeForNewChannelAsync(_deploymentMode, cancellationToken),
             User = user,
         };
 
@@ -904,6 +910,7 @@ public class ChannelService : IChannelService
             ExternalChannelId = twitchBroadcasterId,
             Name = login,
             NameNormalized = login.ToLowerInvariant(),
+            DeploymentMode = await _db.ModeForNewChannelAsync(_deploymentMode, cancellationToken),
             IsOnboarded = false,
         };
         _db.Channels.Add(channel);
