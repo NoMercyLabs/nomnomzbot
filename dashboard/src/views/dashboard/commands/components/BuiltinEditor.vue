@@ -119,12 +119,12 @@ const editable = computed<boolean>(() => customized.value && !locked.value);
 const floor = computed<number>(() => Math.max(0, rungNames.indexOf(defaults.value.level)));
 const levels = computed<readonly string[]>(() => rungNames.slice(floor.value));
 
-const settingsDirty = computed<boolean>(
-  () =>
-    draft.value.cooldown !== saved.value.cooldown ||
-    draft.value.userCooldown !== saved.value.userCooldown ||
-    draft.value.level !== saved.value.level,
+const settingKeys = ['cooldown', 'userCooldown', 'level'] as const;
+// Each changed setting counts on its own, though the three save in one request.
+const changedSettings = computed<number>(
+  () => settingKeys.filter((key): boolean => draft.value[key] !== saved.value[key]).length,
 );
+const settingsDirty = computed<boolean>(() => changedSettings.value > 0);
 const dirtySlots = computed<BuiltinReply[]>(() =>
   slots.value.filter(
     (slot) =>
@@ -135,7 +135,7 @@ const dirtySlots = computed<BuiltinReply[]>(() =>
 );
 const ttsDirty = computed<boolean>(() => draft.value.tts !== saved.value.tts);
 const dirtyCount = computed<number>(
-  () => Number(settingsDirty.value) + dirtySlots.value.length + Number(ttsDirty.value),
+  () => changedSettings.value + dirtySlots.value.length + Number(ttsDirty.value),
 );
 
 // A refetch that changes what is saved replaces the draft only while nothing is being edited.
@@ -422,7 +422,9 @@ const unsaved = computed<string>(() =>
           </SelectContent>
         </Select>
         <div class="flex min-h-9 items-center justify-between gap-2">
-          <span class="text-sm text-muted-foreground">{{ hint(draft.level, defaults.level) }}</span>
+          <span class="text-sm text-muted-foreground">{{
+            hint(draft.level, defaults.level, $t(`dashboard.commands.roles.${defaults.level}`))
+          }}</span>
           <Button
             type="button"
             variant="ghost"
