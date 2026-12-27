@@ -121,14 +121,14 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
         return ExtractData(doc);
     }
 
-    /// <summary>Closes the channel's session. Save the row as off first: a dial that waits then finds it off.</summary>
+    /// <summary>Closes the channel's session. Save the row first: a dial that waits then reads the new settings.</summary>
     public async Task CloseAsync(Guid broadcasterId, CancellationToken ct = default)
     {
         SemaphoreSlim gate = _connectGates.GetOrAdd(broadcasterId, _ => new(1, 1));
         await gate.WaitAsync(ct);
         try
         {
-            await DropSessionAsync(broadcasterId, "switched off");
+            await DropSessionAsync(broadcasterId, "settings changed or switched off");
         }
         finally
         {
@@ -275,16 +275,23 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
                 );
                 if (connected.IsFailure)
                 {
-                    config.Status = "error";
-                    await db.SaveChangesAsync(CancellationToken.None);
-                    await PublishStatusAsync(broadcasterId, config.Status);
+                    await VtsLinkStatus.SaveAsync(
+                        db,
+                        _eventBus,
+                        _clock,
+                        config,
+                        VtsLinkStatus.Error
+                    );
                     return connected;
                 }
                 _sessions[broadcasterId] = connected.Value;
-                config.Status = "connected";
-                config.LastConnectedAt = _clock.GetUtcNow().UtcDateTime;
-                await db.SaveChangesAsync(ct);
-                await PublishStatusAsync(broadcasterId, config.Status);
+                await VtsLinkStatus.SaveAsync(
+                    db,
+                    _eventBus,
+                    _clock,
+                    config,
+                    VtsLinkStatus.Connected
+                );
                 return connected;
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -295,13 +302,12 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
                     broadcasterId
                 );
                 bool refused = DirectLinkAddress.IsRefusal(ex);
-                config.Status = refused switch
+                string status = refused switch
                 {
                     true => DirectLinkAddress.RefusedStatus,
-                    false => "error",
+                    false => VtsLinkStatus.Error,
                 };
-                await db.SaveChangesAsync(CancellationToken.None);
-                await PublishStatusAsync(broadcasterId, config.Status);
+                await VtsLinkStatus.SaveAsync(db, _eventBus, _clock, config, status);
                 if (refused)
                     return Result.Failure<VtsSession>(
                         DirectLinkAddress.Reason("VTube Studio"),
@@ -318,16 +324,6 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
             gate.Release();
         }
     }
-
-    private Task PublishStatusAsync(Guid broadcasterId, string status) =>
-        _eventBus.PublishAsync(
-            new VtsStatusChangedEvent
-            {
-                BroadcasterId = broadcasterId,
-                OccurredAt = _clock.GetUtcNow(),
-                Status = status,
-            }
-        );
 
     private async Task<Result<VtsSession>> ConnectAuthenticateSubscribeAsync(
         Guid broadcasterId,

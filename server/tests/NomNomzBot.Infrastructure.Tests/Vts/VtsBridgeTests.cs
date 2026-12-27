@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Domain.Vts.Events;
 using NomNomzBot.Infrastructure.Obs.Bridge;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Vts.Transport;
@@ -101,7 +102,10 @@ public sealed class VtsBridgeTests
                 commands,
                 new FakeTimeProvider(),
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<ObsBridgeRoundTrip>.Instance
-            )
+            ),
+            ScopeFor(VtsTestDbContext.New()),
+            new RecordingEventBus(),
+            new FakeTimeProvider()
         );
         Result<string> result = await transport.RequestAsync(
             Channel,
@@ -114,6 +118,79 @@ public sealed class VtsBridgeTests
         JsonElement payload = JsonDocument.Parse(pushedPayload!).RootElement;
         payload.GetProperty("kind").GetString().Should().Be("vts_request");
         payload.GetProperty("requestType").GetString().Should().Be("ModelLoadRequest");
+    }
+
+    private static IServiceScopeFactory ScopeFor(VtsTestDbContext db)
+    {
+        ServiceCollection services = new();
+        services.AddSingleton<IApplicationDbContext>(db);
+        return services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
+    }
+
+    [Theory]
+    [InlineData(true, null, "unauthorized", "connected")]
+    [InlineData(false, """{"linkDown":true}""", "connected", "error")]
+    [InlineData(false, null, "connected", "connected")]
+    public async Task A_bridge_answer_sets_the_link_status_and_tells_the_dashboard_of_a_change(
+        bool ok,
+        string? data,
+        string before,
+        string after
+    )
+    {
+        VtsTestDbContext db = VtsTestDbContext.New();
+        db.VtsConnections.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                Mode = "bridge",
+                IsEnabled = true,
+                Status = before,
+            }
+        );
+        db.SaveChanges();
+        ObsBridgeRegistry registry = new(
+            new FakeCache(),
+            new RecordingEventBus(),
+            new FakeTimeProvider()
+        );
+        await registry.RegisterAsync(Channel, "leader-conn", T0);
+        ObsBridgeCommandBook commands = new();
+        IObsBridgePusher pusher = Substitute.For<IObsBridgePusher>();
+        pusher
+            .PushExecuteAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(ci =>
+            {
+                commands.Complete(Channel, ci.ArgAt<Guid>(1), new(ok, data, "refused"));
+                return Task.CompletedTask;
+            });
+        RecordingEventBus bus = new();
+        BridgeVtsTransport transport = new(
+            new ObsBridgeRoundTrip(
+                registry,
+                pusher,
+                commands,
+                new FakeTimeProvider(),
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<ObsBridgeRoundTrip>.Instance
+            ),
+            ScopeFor(db),
+            bus,
+            new FakeTimeProvider()
+        );
+
+        await transport.RequestAsync(Channel, "APIStateRequest", null);
+        await transport.RequestAsync(Channel, "APIStateRequest", null);
+
+        db.VtsConnections.Single().Status.Should().Be(after);
+        bus.Published.OfType<VtsStatusChangedEvent>()
+            .Select(changed => changed.Status)
+            .Should()
+            .Equal(before == after ? [] : [after]);
     }
 
     [Fact]
@@ -131,7 +208,10 @@ public sealed class VtsBridgeTests
                 new(),
                 new FakeTimeProvider(),
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<ObsBridgeRoundTrip>.Instance
-            )
+            ),
+            ScopeFor(VtsTestDbContext.New()),
+            new RecordingEventBus(),
+            new FakeTimeProvider()
         );
 
         Result<string> result = await transport.RequestAsync(Channel, "ModelLoadRequest", "{}");
@@ -152,11 +232,7 @@ public sealed class VtsBridgeTests
     public async Task The_router_selects_by_mode_and_fails_closed_when_disabled()
     {
         VtsTestDbContext db = VtsTestDbContext.New();
-        ServiceCollection services = new();
-        services.AddSingleton<IApplicationDbContext>(db);
-        IServiceScopeFactory scopeFactory = services
-            .BuildServiceProvider()
-            .GetRequiredService<IServiceScopeFactory>();
+        IServiceScopeFactory scopeFactory = ScopeFor(db);
 
         // Bridge mode with no leader: the router reaches the BRIDGE transport (its offline code).
         db.VtsConnections.Add(
@@ -180,7 +256,10 @@ public sealed class VtsBridgeTests
                 new(),
                 new FakeTimeProvider(),
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<ObsBridgeRoundTrip>.Instance
-            )
+            ),
+            scopeFactory,
+            new RecordingEventBus(),
+            new FakeTimeProvider()
         );
         DirectVtsTransport direct = new(
             Substitute.For<NomNomzBot.Infrastructure.Obs.Transport.IObsSocketFactory>(),

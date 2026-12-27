@@ -271,6 +271,8 @@ public sealed class ObsBridgeHostController : ControllerBase
                 var URL = "ws://localhost:8001";
                 var TOKEN_KEY = "nnz-vts-plugin-token";
                 var PLUGIN_NAME = "NomNomzBot", PLUGIN_DEVELOPER = "NoMercy Labs";
+                // Marks an answer VTube Studio never gave, so the bot knows the link is down.
+                var LINK_DOWN = JSON.stringify({ linkDown: true });
 
                 var sock = null, authed = false, connecting = false, requestedToken = false;
                 var pending = {}; // requestID -> callback(doc)
@@ -355,12 +357,12 @@ public sealed class ObsBridgeHostController : ControllerBase
                 }
                 function failAll(reason) {
                   var q = queue; queue = [];
-                  q.forEach(function (c) { relay.ack(c.commandId, false, null, reason); });
+                  q.forEach(function (c) { relay.ack(c.commandId, false, LINK_DOWN, reason); });
                 }
 
                 function run(commandId, requestType, dataObj) {
                   send(requestType, commandId, dataObj, function (doc, err) {
-                    if (!doc) { relay.ack(commandId, false, null, err || "VTS connection dropped"); return; }
+                    if (!doc) { relay.ack(commandId, false, LINK_DOWN, err || "VTS connection dropped"); return; }
                     if (doc.messageType === "APIError") {
                       var m = (doc.data && doc.data.message) || "VTS rejected the request.";
                       relay.ack(commandId, false, null, m);

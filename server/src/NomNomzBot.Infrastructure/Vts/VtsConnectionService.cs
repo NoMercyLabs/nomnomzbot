@@ -40,13 +40,15 @@ public class VtsConnectionService : IVtsConnectionService
     private readonly TimeProvider _clock;
     private readonly DeploymentContext _deployment;
     private readonly DirectVtsTransport? _transport;
+    private readonly IVtsTransport? _link;
 
     public VtsConnectionService(
         IApplicationDbContext db,
         ITokenProtector tokenProtector,
         TimeProvider clock,
         DeploymentContext deployment,
-        DirectVtsTransport? transport = null
+        DirectVtsTransport? transport = null,
+        IVtsTransport? link = null
     )
     {
         _db = db;
@@ -54,6 +56,7 @@ public class VtsConnectionService : IVtsConnectionService
         _clock = clock;
         _deployment = deployment;
         _transport = transport;
+        _link = link;
     }
 
     public async Task<Result<VtsConnectionDto>> GetAsync(
@@ -92,6 +95,13 @@ public class VtsConnectionService : IVtsConnectionService
             _db.VtsConnections.Add(connection);
         }
 
+        bool wasLive = connection.Status == VtsLinkStatus.Connected;
+        bool linkChanged =
+            connection.Mode != request.Mode
+            || connection.Endpoint != endpoint
+            || (request.EventSubscriptionsMask ?? connection.EventSubscriptionsMask)
+                != connection.EventSubscriptionsMask;
+
         connection.Mode = request.Mode;
         connection.Endpoint = endpoint;
         connection.IsEnabled = request.IsEnabled;
@@ -106,8 +116,11 @@ public class VtsConnectionService : IVtsConnectionService
             connection.EventSubscriptionsMask = mask;
 
         await _db.SaveChangesAsync(ct);
-        if (!connection.IsEnabled)
+        if (!connection.IsEnabled || linkChanged)
             await CloseSessionAsync(broadcasterId, ct);
+        // A live link takes the new settings at once, so its events do not stop until the next command.
+        if (connection.IsEnabled && linkChanged && wasLive && _link is not null)
+            await _link.RequestAsync(broadcasterId, "APIStateRequest", null, ct);
         return Result.Success(ToDto(connection));
     }
 

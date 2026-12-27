@@ -156,6 +156,26 @@ public sealed class ObsBridgeScriptBehaviorTests
     }
 
     [Fact]
+    public void A_vts_command_that_finds_no_vtube_studio_answers_that_the_link_is_down()
+    {
+        Engine engine = StartBridgeWithSettings(4455, 0xFFF);
+        engine.Execute(
+            """
+            var command = JSON.stringify({ kind: "vts_request", requestType: "APIStateRequest" });
+            __relayPush({ type: 1, target: "ExecuteObsRequest", arguments: ["c1", command] });
+            __sockets.filter(function (s) { return s.url === "ws://localhost:8001"; })[0].close();
+            var acks = __sockets[0].sent.filter(function (f) { return f.indexOf('"AckCommand"') >= 0; });
+            """
+        );
+
+        engine
+            .Evaluate("JSON.parse(JSON.parse(acks[0].slice(0, -1)).arguments[2]).linkDown")
+            .AsBoolean()
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
     public void The_new_address_keeps_the_token_out_of_every_url_and_sends_it_as_the_first_message()
     {
         Engine engine = LoadBridge(search: "", hash: "#token=secret-1");

@@ -23,6 +23,7 @@
         "link": "VTube Studio",
         "token": "Approval",
         "tokenStored": "Approved. The bot keeps the key.",
+        "tokenInBridge": "Approved. The OBS source keeps the key.",
         "tokenMissing": "Not approved yet",
         "enabled": "Link to VTube Studio",
         "mode": "Connection type",

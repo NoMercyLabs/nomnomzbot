@@ -298,6 +298,13 @@ describe('VtsView', () => {
     expect(calls.some((call) => call.path.endsWith('/vts/connection/authorize'))).toBe(true);
   });
 
+  it('reads a working bridge link as approved, with no key on the bot side', async () => {
+    connection = { ...connection, mode: 'bridge', status: 'connected', hasPluginToken: false };
+    const view = await show('connection');
+
+    expect(view.get('[data-vts-token-dot]').classes()).toContain('ok');
+  });
+
   it('does not read the inventory until VTube Studio is connected', async () => {
     connection = { ...connection, status: 'unauthorized' };
     await show('hotkeys');

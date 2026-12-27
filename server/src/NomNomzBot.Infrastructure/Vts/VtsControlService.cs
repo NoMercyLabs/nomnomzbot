@@ -121,7 +121,7 @@ public class VtsControlService : IVtsControlService
         object matcher = (tint.MatchArtMeshTag is null) switch
         {
             true => new { tintAll = true },
-            false => new { tintAll = false, nameContains = new[] { tint.MatchArtMeshTag } },
+            false => new { tintAll = false, tagExact = new[] { tint.MatchArtMeshTag } },
         };
         return StatusAsync(
             broadcasterId,
