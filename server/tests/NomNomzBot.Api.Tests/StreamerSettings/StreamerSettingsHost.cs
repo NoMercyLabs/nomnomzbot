@@ -20,6 +20,7 @@ using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
@@ -145,6 +146,17 @@ internal sealed class StreamerSettingsHost : IAsyncDisposable
             )
             .Returns(InboundModerationOutcome.Done());
         services.AddSingleton(linkedPlatforms);
+        // Nobody knows the viewer of the sample line yet.
+        IUserIdentityService identities = Substitute.For<IUserIdentityService>();
+        identities
+            .ResolveUserAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Errors.NotFound<Guid>("User", "viewer-1"));
+        services.AddSingleton(identities);
 
         services.AddSingleton(Substitute.For<IOperatorModeratedChannelResolver>());
         services.AddSingleton(Substitute.For<IActingModeratorResolverService>());

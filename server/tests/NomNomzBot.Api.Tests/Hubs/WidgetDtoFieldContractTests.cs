@@ -120,6 +120,7 @@ public sealed class WidgetDtoFieldContractTests
                 typeof(CheerAlertDto),
                 typeof(RaidAlertDto),
                 typeof(SupporterAlertPayload),
+                typeof(VoiceTriggerWidgetEventPayload),
             ]
         ),
         new(
