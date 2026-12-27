@@ -96,6 +96,12 @@ public interface ICodeScriptService
     );
 
     /// <summary>
+    /// Whether the channel's plan includes code scripts, for everyone who may write them. The billing limits
+    /// behind it are the broadcaster's alone, so an Editor cannot read them.
+    /// </summary>
+    Task<Result<ScriptPlanDto>> GetPlanAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Save a multi-file project (dev-platform.md §8): validate the file set + manifest (entry present, safe paths,
     /// allowlisted dependencies), compile the manifest entry (validate-on-save), and — only on a valid compile —
     /// append a new version, store the whole project, and hot-swap it live. A validation or compile failure returns

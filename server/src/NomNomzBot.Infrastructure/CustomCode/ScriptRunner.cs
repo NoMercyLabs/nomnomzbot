@@ -60,11 +60,14 @@ public sealed class ScriptRunner(
             return Result.Failure<ScriptRunResult>("A library never runs.", "SCRIPT_IS_LIBRARY");
 
         if (!script.IsEnabled)
+        {
+            await RecordRefusalAsync(script, "Script is disabled.", cancellationToken);
             return Faulted(
                 "Script is disabled.",
                 ScriptDenialReason.ScriptDisabled,
                 new(RunFailureKind.Permission)
             );
+        }
 
         // Meter-gate: refuse before execution when the tenant is over its sandbox-exec-ms budget, or when the
         // budget cannot be checked at all (fail-closed: an unmetered run is never allowed).
@@ -73,19 +76,25 @@ public sealed class ScriptRunner(
             cancellationToken
         );
         if (budget.IsFailure)
-            return DeniedByQuota(
+            return await DeniedByQuotaAsync(
+                script,
                 "Sandbox execution quota could not be verified, so the script was not run.",
-                new(RunFailureKind.Permission)
+                new(RunFailureKind.Permission),
+                cancellationToken
             );
         if (ScriptPlanGate.IsExcluded(budget.Value))
-            return DeniedByQuota(
+            return await DeniedByQuotaAsync(
+                script,
                 ScriptPlanGate.Refusal.ErrorMessage!,
-                new(RunFailureKind.Permission)
+                new(RunFailureKind.Permission),
+                cancellationToken
             );
         if (!budget.Value.Allowed)
-            return DeniedByQuota(
+            return await DeniedByQuotaAsync(
+                script,
                 "Sandbox execution quota exhausted for this period.",
-                new(RunFailureKind.Limit, "sandbox.exec_ms", budget.Value.LimitMs)
+                new(RunFailureKind.Limit, "sandbox.exec_ms", budget.Value.LimitMs),
+                cancellationToken
             );
 
         CodeScriptVersion? version = script.CurrentVersionId switch
@@ -97,11 +106,18 @@ public sealed class ScriptRunner(
             _ => null,
         };
         if (version is null || version.ValidationStatus != "valid" || version.CompiledJs is null)
+        {
+            await RecordRefusalAsync(
+                script,
+                "Script has no valid published version.",
+                cancellationToken
+            );
             return Faulted(
                 "Script has no valid published version.",
                 ScriptDenialReason.VersionInvalid,
                 new(RunFailureKind.ScriptError)
             );
+        }
 
         ScriptExecutionRequest request = new(
             invocation.ExecutionId,
@@ -127,9 +143,7 @@ public sealed class ScriptRunner(
         );
         if (grantResult.IsFailure)
         {
-            script.LastRanAt = clock.GetUtcNow().UtcDateTime;
-            script.LastRuntimeError = grantResult.ErrorMessage;
-            await db.SaveChangesAsync(cancellationToken);
+            await RecordRefusalAsync(script, grantResult.ErrorMessage, cancellationToken);
             return Result.Success(
                 new ScriptRunResult(
                     ScriptExecutionOutcome.Denied,
@@ -213,8 +227,23 @@ public sealed class ScriptRunner(
             )
         );
 
-    private static Result<ScriptRunResult> DeniedByQuota(string message, RunFailureShape shape) =>
-        Result.Success(
+    // A refused run still leaves its time and reason on the script, where the owner looks.
+    private async Task RecordRefusalAsync(CodeScript script, string? reason, CancellationToken ct)
+    {
+        script.LastRanAt = clock.GetUtcNow().UtcDateTime;
+        script.LastRuntimeError = reason;
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task<Result<ScriptRunResult>> DeniedByQuotaAsync(
+        CodeScript script,
+        string message,
+        RunFailureShape shape,
+        CancellationToken ct
+    )
+    {
+        await RecordRefusalAsync(script, message, ct);
+        return Result.Success(
             new ScriptRunResult(
                 ScriptExecutionOutcome.Denied,
                 new Dictionary<string, string>(),
@@ -225,4 +254,5 @@ public sealed class ScriptRunner(
                 FailureShape: shape
             )
         );
+    }
 }

@@ -39,6 +39,9 @@ public sealed record ScriptLibraryDto(
     IReadOnlyDictionary<string, string> Files
 );
 
+/// <summary>What the channel's plan allows: <c>IncludesScripts</c> is false when it has no code scripts.</summary>
+public sealed record ScriptPlanDto(bool IncludesScripts);
+
 /// <summary>Toggle a script's enabled state (custom-code.md §5).</summary>
 public sealed record SetCodeScriptEnabledRequest(bool IsEnabled);
 

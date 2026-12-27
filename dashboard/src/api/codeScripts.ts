@@ -111,6 +111,28 @@ export function useNewestScriptVersion(
   return channelQuery(id, newestVersionKey, readNewestVersion);
 }
 
+export type ScriptPlan = components['schemas']['ScriptPlan'];
+
+const scriptPlanKey = (channelId: string | null): KeyParts => ['code-scripts', 'plan', channelId];
+
+// What the plan allows. The bot reads the channel from the session; the id only keys the cache.
+async function readScriptPlan(): Promise<ScriptPlan> {
+  const { data, error, response } = await client.GET('/api/v{version}/code-scripts/plan', {
+    params: { path: { version } },
+  });
+
+  if (error !== undefined || !data?.data)
+    throw refusal('code scripts', error, response.status);
+
+  return data.data;
+}
+
+export function useScriptPlan(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<ScriptPlan, Error> {
+  return channelQuery(channelId, scriptPlanKey, readScriptPlan);
+}
+
 type EnabledChange = { id: string; isEnabled: boolean };
 
 // The switch moves at once; a refusal puts it back and reaches the error inbox.

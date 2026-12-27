@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
@@ -25,6 +26,7 @@ using NomNomzBot.Domain.CustomCode.Enums;
 using NomNomzBot.Domain.CustomCode.Events;
 using NomNomzBot.Domain.CustomCode.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Widgets;
 
 namespace NomNomzBot.Infrastructure.CustomCode;
@@ -431,6 +433,16 @@ public sealed class CodeScriptService(
         );
     }
 
+    public async Task<Result<ScriptPlanDto>> GetPlanAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (tenant.BroadcasterId is not { } bid)
+            return Result.Failure<ScriptPlanDto>("No tenant.", "NO_TENANT");
+        Result? refusal = await ScriptPlanGate.RefuseWriteAsync(meter, bid, cancellationToken);
+        return Result.Success(new ScriptPlanDto(IncludesScripts: refusal is null));
+    }
+
     public async Task<Result<CodeScriptVersionDto>> SaveProjectAsync(
         Guid codeScriptId,
         ProjectDto project,
@@ -661,20 +673,21 @@ public sealed class CodeScriptService(
                 "CODE_SCRIPT_IN_USE"
             );
 
-        // A command that runs this script directly would fail at run time with "Script not found", so the delete
-        // is refused and names the commands to move off it first.
-        List<string> usedBy = await db
-            .Commands.Where(c =>
-                c.BroadcasterId == script.BroadcasterId
-                && c.CodeScriptId == codeScriptId
-                && c.DeletedAt == null
-            )
-            .OrderBy(c => c.Name)
-            .Select(c => c.Name)
-            .ToListAsync(cancellationToken);
-        if (usedBy.Count > 0)
+        // Anything that runs this script would fail at run time with "Script not found", so the delete is
+        // refused and names every user to move off it first. A library never runs: its users are importers.
+        IReadOnlyList<BindingUsage> usages = CodeScriptKinds.IsLibrary(script.Kind) switch
+        {
+            true => [],
+            false => await ScriptUsageQuery.FindUsagesAsync(
+                db,
+                script.BroadcasterId,
+                codeScriptId,
+                cancellationToken
+            ),
+        };
+        if (usages.Count > 0)
             return Result.Failure(
-                $"This script is used by the command(s): {string.Join(", ", usedBy)}. Point them at another script or delete them first.",
+                $"This script is used by: {string.Join(", ", usages.Select(u => $"{SurfaceWord(u.Surface)} {u.Name}"))}. Remove it there first.",
                 "CODE_SCRIPT_IN_USE"
             );
 
@@ -682,6 +695,16 @@ public sealed class CodeScriptService(
         await db.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
+
+    // The word the refusal puts before a user's name.
+    private static string SurfaceWord(string surface) =>
+        surface switch
+        {
+            BindingSurfaces.Timer => "timer",
+            BindingSurfaces.EventResponse => "event response",
+            BindingSurfaces.ChatTrigger => "chat trigger",
+            _ => surface,
+        };
 
     private async Task<IReadOnlyList<ScriptLibraryDependent>> ImportersAsync(
         CodeScript script,
@@ -1005,8 +1028,8 @@ public sealed class CodeScriptService(
         string.IsNullOrEmpty(json) ? null : JsonConvert.DeserializeObject<T>(json);
 
     /// <summary>
-    /// Counts the saved revisions and the pipeline steps that run this script. Both dependents carry a real
-    /// <c>CodeScriptId</c> FK, so the total is exhaustive — a script nothing runs is a VERIFIED zero.
+    /// Lists what runs this script (pipeline steps, commands and the rows bound to them), the importers of a
+    /// library, and the saved revisions. The total is exhaustive — a script nothing runs is a VERIFIED zero.
     /// </summary>
     public async Task<Result<BlastRadiusDto>> GetDeleteBlastRadiusAsync(
         Guid codeScriptId,
@@ -1025,12 +1048,12 @@ public sealed class CodeScriptService(
             cancellationToken
         );
 
-        List<Guid> pipelineIds = await db
-            .PipelineSteps.Where(step =>
-                step.BroadcasterId == broadcasterId && step.CodeScriptId == codeScriptId
-            )
-            .Select(step => step.PipelineId)
-            .ToListAsync(cancellationToken);
+        List<Guid> pipelineIds = await ScriptUsageQuery.StepPipelineIdsAsync(
+            db,
+            broadcasterId,
+            codeScriptId,
+            cancellationToken
+        );
 
         List<string> pipelineNames = (pipelineIds.Count == 0) switch
         {
@@ -1054,6 +1077,23 @@ public sealed class CodeScriptService(
                     pipelineNames
                 )
             );
+        // The pipelines themselves are counted as steps above.
+        List<BindingUsage> usages = await ScriptUsageQuery.FindUsagesAsync(
+            db,
+            broadcasterId,
+            codeScriptId,
+            cancellationToken
+        );
+        categories.AddRange(
+            usages
+                .Where(usage => usage.Surface != BindingSurfaces.Pipeline)
+                .GroupBy(usage => BindingSurfaces.CategoryKeyOf(usage.Surface))
+                .Select(group => new BlastRadiusCategoryDto(
+                    group.Key,
+                    group.Count(),
+                    [.. group.Select(usage => usage.Name).Take(5)]
+                ))
+        );
         ILookup<bool, string> importers = (
             await ImportersAsync(script, cancellationToken)
         ).ToLookup(i => i.Kind == LibraryRebuildDto.WidgetKind, i => i.Name);

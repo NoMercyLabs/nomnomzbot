@@ -276,7 +276,7 @@ public sealed class ScriptRunnerTests
     }
 
     [Fact]
-    public async Task A_disabled_script_fails_closed()
+    public async Task A_disabled_script_fails_closed_and_the_refusal_is_kept_on_the_script()
     {
         (ScriptRunner sut, AuthDbContext db) = Build();
         Guid id = await SeedAsync(db, enabled: false, withValidVersion: true);
@@ -284,6 +284,11 @@ public sealed class ScriptRunnerTests
         ScriptRunResult r = (await sut.RunAsync(id, Invocation())).Value;
 
         r.Outcome.Should().Be(ScriptExecutionOutcome.Faulted);
+        NomNomzBot.Domain.CustomCode.Entities.CodeScript stored = db.CodeScripts.Single(s =>
+            s.Id == id
+        );
+        stored.LastRuntimeError.Should().Be("Script is disabled.");
+        stored.LastRanAt.Should().NotBeNull();
     }
 
     [Fact]

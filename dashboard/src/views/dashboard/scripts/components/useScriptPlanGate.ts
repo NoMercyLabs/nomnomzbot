@@ -12,23 +12,17 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useResourceLimits } from '@/api/resourceLimits';
+import { useScriptPlan } from '@/api/codeScripts';
 import { useChannelIdWhen } from '@/composables/useCan';
 
-const scriptTimeKey = 'sandbox_exec_ms';
-
-// Whether the plan of this channel lets it write and run code scripts. A plan sets script run time per
-// month; 0 means the plan has no code scripts. A limit that is missing, or a read that failed, does not
-// block: the bot refuses the write itself, and its text is shown instead. Every caller shares one read.
+// Whether the plan of this channel lets it write and run code scripts. Everyone who may write scripts reads
+// it, also without the right to see billing. A read that failed does not block: the bot refuses the write
+// itself, and its text is shown instead. Every caller shares one read.
 export function useScriptPlanGate() {
   const { t } = useI18n();
-  const limits = useResourceLimits(useChannelIdWhen('billing:read'));
+  const plan = useScriptPlan(useChannelIdWhen('code:script:author'));
 
-  const blocked = computed<boolean>(() => {
-    const row = limits.data.value?.find((item) => item.limitKey === scriptTimeKey);
-
-    return row !== undefined && Number(row.limit) === 0;
-  });
+  const blocked = computed<boolean>(() => plan.data.value?.includesScripts === false);
 
   const reason = computed<string | undefined>(() =>
     blocked.value

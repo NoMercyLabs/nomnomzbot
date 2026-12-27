@@ -19,7 +19,7 @@ namespace NomNomzBot.Infrastructure.Commands;
 /// <summary>The timers that run a command directly (surface key <c>timers</c>).</summary>
 public sealed class TimerBindingUsageSource(IApplicationDbContext db) : IBindingUsageSource
 {
-    public const string Surface = "timers";
+    public const string Surface = BindingSurfaces.Timer;
 
     public async Task<IReadOnlyList<BindingUsage>> FindUsagesAsync(
         Guid broadcasterId,
