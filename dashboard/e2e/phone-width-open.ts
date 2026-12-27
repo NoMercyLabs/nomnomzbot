@@ -13,13 +13,12 @@
 // page fails the test until its line is removed, and a new break fails it until the page is fixed. The two editors
 // (pipeline, visual editor) are desktop tools and stay open (phone-sweep findings, 2026-12-22).
 const bothPointers: readonly string[] = [
-  'a-wider dashboard-pipeline',
   'a-wider dashboard-visual-editor',
   'b-tall-header dashboard-pipeline',
 ];
 
-// A control cut off or overlapping another (rule e): only the two editors, desktop tools, still break it.
-const cutControls = ['e-cut-control dashboard-pipeline', 'e-cut-control dashboard-visual-editor'];
+// A control cut off or overlapping another (rule e): only the visual editor, a desktop tool, still breaks it.
+const cutControls = ['e-cut-control dashboard-visual-editor'];
 
 // The visual editor draws its scene beside its panels, so its text is covered and squeezed at 768 too.
 const editorText = ['f-covered-text dashboard-visual-editor', 'g-squeezed-text dashboard-visual-editor'];
