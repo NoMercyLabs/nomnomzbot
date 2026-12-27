@@ -396,7 +396,8 @@
         "blast_radius_category_custom_data_sources": "feeds",
         "blast_radius_category_discord_notification_rules": "Discord notifications",
         "blast_radius_category_discord_role_buttons": "Discord role buttons",
-        "blast_radius_category_discord_live_roles": "Discord live roles"
+        "blast_radius_category_discord_live_roles": "Discord live roles",
+        "blast_radius_category_supporter_connections": "supporter sources"
       }
     }
   },

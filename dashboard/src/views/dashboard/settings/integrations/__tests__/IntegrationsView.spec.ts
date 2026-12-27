@@ -144,7 +144,7 @@ beforeEach(() => {
         totalReferences: 3,
         categories: [
           {
-            categoryKey: 'unknown.key',
+            categoryKey: 'blast_radius_category_pipeline_steps',
             count: 3,
             sample: ['Song request', 'Now playing'],
           },
@@ -341,6 +341,7 @@ describe('Integrations page', () => {
   // Stoney 2026-12-07: "There is no uniformity in the actions a user can perform."
   it('gives every row the same actions in the same style', async () => {
     withObs = true;
+    held = [...held, 'obs:config:write'];
     await open();
 
     const words = en.dashboard.settings.integrations;
@@ -411,9 +412,17 @@ describe('Integrations page', () => {
 
   it('opens the OBS page from its Connect button', async () => {
     withObs = true;
+    held = [...held, 'obs:config:write'];
     await open();
 
     expect(action('obs', 'connect')?.getAttribute('href')).toBe('/app/obs');
+  });
+
+  it('offers no OBS Connect to someone who may not link OBS', async () => {
+    withObs = true;
+    await open();
+
+    expect(action('obs', 'connect')).toBeNull();
   });
 
   // JeroenLabs, self-host: "HTTP ERROR 401 in a popup" when connecting a custom bot account.
@@ -578,8 +587,9 @@ describe('Integrations page', () => {
     });
 
     expect(http.DELETE).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain('at least 3');
-    expect(document.body.textContent).toContain('Song request, Now playing');
+    expect(document.body.textContent)
+      .toContain('At least 3 pipeline steps: Song request, Now playing');
+    expect(document.body.textContent).not.toContain('blast_radius_category');
 
     const confirm = [...document.body.querySelectorAll('[role="alertdialog"] button')].find(
       (button) => button.textContent?.trim() === en.dashboard.settings.integrations.disconnect,

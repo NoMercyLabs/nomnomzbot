@@ -44,7 +44,6 @@
         "connect": "Koppelen",
         "reconnect": "Opnieuw koppelen",
         "disconnect": "Ontkoppelen",
-        "atLeast": "minstens {count}",
         "disconnected": "{name} is ontkoppeld.",
         "revokeAll": {
           "action": "Alle toegang terugnemen",
@@ -101,7 +100,8 @@
         "confirm": {
           "title": "{name} ontkoppelen?",
           "description": "Deze onderdelen van je kanaal werken niet meer tot je opnieuw koppelt.",
-          "twitch": "De bot verlaat je Twitch-chat. Twitch-alerts, kanaalpunten en moderatie stoppen tot je opnieuw koppelt. Je kunt nog steeds inloggen met Twitch."
+          "twitch": "De bot verlaat je Twitch-chat. Twitch-alerts, kanaalpunten en moderatie stoppen tot je opnieuw koppelt. Je kunt nog steeds inloggen met Twitch.",
+          "youtube": "YouTube-chat, clips uploaden, je ledenlijst en je YouTube-statistieken stoppen tot je opnieuw koppelt. Verzoeknummers blijven spelen."
         },
         "details": {
           "title": "{name} koppelen",

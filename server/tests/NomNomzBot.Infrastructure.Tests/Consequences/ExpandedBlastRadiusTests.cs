@@ -1013,6 +1013,49 @@ public class ExpandedBlastRadiusTests
     }
 
     [Fact]
+    public async Task Youtube_disconnect_preview_leaves_out_the_steps_that_play_without_the_login()
+    {
+        using BlastRadiusSqliteTestDatabase database = BlastRadiusSqliteTestDatabase.Open();
+
+        await using (BlastRadiusTestDbContext seed = database.NewContext())
+        {
+            SeedChannels(seed);
+            seed.IntegrationConnections.Add(
+                new()
+                {
+                    Id = Guid.CreateVersion7(),
+                    BroadcasterId = Channel,
+                    Provider = "youtube",
+                    Status = "active",
+                }
+            );
+
+            Pipeline playback = NewPipeline(Channel, "Playback");
+            Pipeline library = NewPipeline(Channel, "Library");
+            seed.Pipelines.AddRange(playback, library);
+            seed.PipelineSteps.AddRange(
+                NewStep(Channel, playback.Id, "song_skip", "{}"),
+                NewStep(Channel, playback.Id, "music_set_volume", "{}"),
+                NewStep(Channel, library.Id, "music_add_to_playlist", "{}")
+            );
+            await seed.SaveChangesAsync();
+        }
+
+        await using BlastRadiusTestDbContext db = database.NewContext();
+        Result<BlastRadiusDto> result = await new IntegrationBlastRadiusService(
+            db,
+            new PipelineStepReferenceScanner(db)
+        ).GetDisconnectBlastRadiusAsync(Channel, "youtube", CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        BlastRadiusCategoryDto steps = result.Value.Categories.Single(c =>
+            c.CategoryKey == BlastRadiusCategoryKeys.PipelineSteps
+        );
+        Assert.Equal(1, steps.Count);
+        Assert.Equal(["Library"], steps.Sample);
+    }
+
+    [Fact]
     public async Task Integration_disconnect_preview_is_a_minimum_when_the_channel_runs_code_scripts()
     {
         using BlastRadiusSqliteTestDatabase database = BlastRadiusSqliteTestDatabase.Open();

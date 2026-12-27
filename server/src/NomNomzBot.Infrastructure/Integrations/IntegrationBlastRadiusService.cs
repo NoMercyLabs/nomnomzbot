@@ -28,7 +28,23 @@ namespace NomNomzBot.Infrastructure.Integrations;
 /// </summary>
 public sealed class IntegrationBlastRadiusService : IIntegrationBlastRadiusService
 {
-    /// <summary>Playback and song-request actions — both music providers drive the same action set.</summary>
+    /// <summary>
+    /// The music actions that need the streamer's YouTube login: playlists, likes and follows. YouTube
+    /// playback, search and the song queue run without it, so they keep working after a disconnect.
+    /// </summary>
+    private static readonly string[] YouTubeLoginActionTypes =
+    [
+        "music_add_to_playlist",
+        "music_follow_artist",
+        "music_remove_from_playlist",
+        "music_save_track",
+        "music_toggle_saved",
+        "music_unfollow_artist",
+        "music_unsave_track",
+        "playlist_add",
+    ];
+
+    /// <summary>Playback and song-request actions: every one of them stops without Spotify.</summary>
     private static readonly string[] MusicActionTypes =
     [
         "music_add_to_playlist",
@@ -76,7 +92,7 @@ public sealed class IntegrationBlastRadiusService : IIntegrationBlastRadiusServi
     )
     {
         ["spotify"] = MusicActionTypes,
-        ["youtube"] = MusicActionTypes,
+        ["youtube"] = YouTubeLoginActionTypes,
         ["discord"] = DiscordPostingActionTypes.All,
         ["obs"] =
         [

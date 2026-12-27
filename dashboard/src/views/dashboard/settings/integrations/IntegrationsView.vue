@@ -27,7 +27,6 @@ import {
   useIntegrations,
   useRevokeAllIntegrations,
   useSpotifyCredentials,
-  type BlastRadius,
   type ChannelIntegration,
 } from '@/api/integrations';
 import { streamPlatforms } from '@/api/vocabulary';
@@ -49,6 +48,7 @@ import ListSort from '@/components/layout/ListSort.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
 
+import { blastLines } from '../../scripts/components/blastLines';
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 import AccessLeftNotice from './components/AccessLeftNotice.vue';
 import ConnectDetailsDialog from './components/ConnectDetailsDialog.vue';
@@ -194,7 +194,7 @@ function isLastPlatform(row: ChannelIntegration): boolean {
 // starts with a request that needs the session header, which a popup on the row's API address can not send
 // (it ended in "HTTP ERROR 401"). Someone who may not connect the bot gets no button.
 const ownPages = {
-  obs: { route: 'dashboard-obs', allowed: () => true },
+  obs: { route: 'dashboard-obs', allowed: () => can('obs:config:write') },
   custom_bot: {
     route: 'dashboard-settings-white-label-bot',
     allowed: () => can('channelbot:connect') && can('integration:write'),
@@ -285,28 +285,16 @@ async function open(row: ChannelIntegration, shopDomain?: string): Promise<void>
   }
 }
 
-function categoryLine(category: {
-  categoryKey: string;
-  count: number | string;
-  sample: string[];
-}, minimum: boolean): string {
-  const name = te(category.categoryKey)
-    ? t(category.categoryKey)
-    : category.categoryKey;
-
-  const count = minimum
-    ? t('dashboard.settings.integrations.atLeast', { count: category.count })
-    : String(category.count);
-
-  const names = category.sample.length === 0
-    ? ''
-    : ` (${category.sample.join(', ')})`;
-
-  return `${name}: ${count}${names}`;
-}
-
-function consequencesOf(radius: BlastRadius): string[] {
-  return radius.categories.map((category) => categoryLine(category, radius.isMinimum));
+// Some services also end things the counts do not cover; their question says which.
+function leaveDescription(): string {
+  switch (leaving.value?.id) {
+    case 'twitch':
+      return t('dashboard.settings.integrations.confirm.twitch');
+    case 'youtube':
+      return t('dashboard.settings.integrations.confirm.youtube');
+    default:
+      return t('dashboard.settings.integrations.confirm.description');
+  }
 }
 
 async function askToLeave(row: ChannelIntegration): Promise<void> {
@@ -315,7 +303,7 @@ async function askToLeave(row: ChannelIntegration): Promise<void> {
   try {
     const radius = await impact.mutateAsync(row.id);
 
-    consequences.value = consequencesOf(radius);
+    consequences.value = blastLines(radius, t, te);
     leaving.value = row;
   } catch (failure) {
     error.value = errorText(failure, t);
@@ -501,9 +489,7 @@ async function confirmRevokeAll(): Promise<void> {
     <ConfirmDialog
       :open="leaving !== null"
       :title="$t('dashboard.settings.integrations.confirm.title', { name: leaving?.name ?? '' })"
-      :description="leaving?.id === 'twitch'
-        ? $t('dashboard.settings.integrations.confirm.twitch')
-        : $t('dashboard.settings.integrations.confirm.description')"
+      :description="leaveDescription()"
       :consequences="consequences"
       :action="$t('dashboard.settings.integrations.disconnect')"
       :pending="disconnect.isPending.value"

@@ -396,7 +396,8 @@
         "blast_radius_category_custom_data_sources": "feeds",
         "blast_radius_category_discord_notification_rules": "Discord-meldingen",
         "blast_radius_category_discord_role_buttons": "Discord-rolknoppen",
-        "blast_radius_category_discord_live_roles": "Discord-liverollen"
+        "blast_radius_category_discord_live_roles": "Discord-liverollen",
+        "blast_radius_category_supporter_connections": "supporterbronnen"
       }
     }
   },
