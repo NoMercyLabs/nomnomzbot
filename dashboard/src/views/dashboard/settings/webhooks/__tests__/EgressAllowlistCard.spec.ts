@@ -196,6 +196,26 @@ describe('EgressAllowlistCard', () => {
     expect(page.find('[data-host="new.example.com"]').exists()).toBe(true);
   });
 
+  it('lets a channel with no approved host add its first one', async () => {
+    store.hosts = [];
+    const page = await open();
+
+    expect(page.text()).toContain(en.dashboard.settings.webhooks.allowlist.empty);
+
+    await page.get('[data-host-input]').setValue('hooks.example.com');
+    await page.get('[data-add-form]').trigger('submit');
+    await flushPromises();
+
+    expect(calls).toEqual([{
+      method: 'POST',
+      path: listPath,
+      body: { host: 'hooks.example.com' },
+    }]);
+
+    expect(page.find('[data-host="hooks.example.com"]').exists()).toBe(true);
+    expect(page.text()).not.toContain(en.dashboard.settings.webhooks.allowlist.empty);
+  });
+
   it('does not send an empty host', async () => {
     const page = await open();
 
