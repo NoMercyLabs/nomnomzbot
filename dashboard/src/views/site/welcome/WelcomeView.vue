@@ -277,7 +277,12 @@ const title = computed<string>(() =>
                pad
                class="w-full"
     >
-      <InlineNotice v-if="arrival.isError.value && !person" tone="error" @retry="arrival.refetch()">
+      <InlineNotice
+        v-if="arrival.isError.value && !person"
+        tone="error"
+        :error="arrival.error.value"
+        @retry="arrival.refetch()"
+      >
         {{ $t('site.welcome.unreachable') }}
       </InlineNotice>
       <PublicWait v-else-if="!person || !stays">
