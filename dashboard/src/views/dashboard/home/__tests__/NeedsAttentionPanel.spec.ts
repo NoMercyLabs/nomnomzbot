@@ -137,10 +137,12 @@ describe('NeedsAttentionPanel operator notice', () => {
     const lines = [...document.body.querySelectorAll<HTMLElement>('[data-typed-line]')];
 
     expect(document.body.textContent).toContain('A message from the NomNomzBot team');
+
     expect(lines.map((line) => line.textContent)).toEqual([
       'First line.',
       'Second line.',
     ]);
+
     expect(dismissButtons()).toHaveLength(1);
   });
 });
