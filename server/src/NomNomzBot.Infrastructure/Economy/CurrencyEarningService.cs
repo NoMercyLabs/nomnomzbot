@@ -294,6 +294,9 @@ public sealed class CurrencyEarningService(
             return new(0, Stop: true);
 
         CurrencyEntryType earnType = EarnEntryType(rule.Source);
+        if (await IsChatPausedAsync(rule, request, earnType, ct))
+            return new(0, Stop: false);
+
         Headroom window = await FitWindowCapAsync(rule, request, earnType, earned, ct);
         if (window.Amount <= 0)
             return new(0, Stop: false);
@@ -342,6 +345,31 @@ public sealed class CurrencyEarningService(
                 ct
             );
         return new(stream.Amount, Stop: false);
+    }
+
+    /// <summary>
+    /// A chat rule with seconds and no cap pays once per that many seconds. With a cap, the seconds are the
+    /// window of the cap.
+    /// </summary>
+    private async Task<bool> IsChatPausedAsync(
+        EarningRule rule,
+        EarnRequest request,
+        CurrencyEntryType earnType,
+        CancellationToken ct
+    )
+    {
+        if (
+            rule.Source != EarningSource.ChatMessage
+            || rule.PerWindowCap is not null
+            || rule.UnitWindowSeconds is not { } seconds
+            || seconds <= 0
+        )
+            return false;
+
+        DateTime until = request.EarnedAt ?? clock.GetUtcNow().UtcDateTime;
+        DateTime since = until.AddSeconds(-seconds);
+        return await EarnedBy(rule.BroadcasterId, request.ViewerUserId, earnType)
+            .AnyAsync(e => e.CreatedAt > since && e.CreatedAt <= until, ct);
     }
 
     private async Task<Headroom> FitWindowCapAsync(

@@ -247,6 +247,9 @@ public static partial class BuiltinResponseSlots
         /// <summary>The player lost; <c>{game.name}</c>, <c>{game.bet}</c>, <c>{game.balance}</c> are set.</summary>
         public const string Lost = "lost";
 
+        /// <summary>A win could not be paid and the bet went back; <c>{game.name}</c>, <c>{game.bet}</c>, <c>{game.balance}</c> are set.</summary>
+        public const string Returned = "returned";
+
         /// <summary>The bet is below the minimum or above the maximum; <c>{game.bet}</c>, <c>{game.min}</c>, <c>{game.max}</c>, <c>{game.balance}</c>, <c>{game.currency}</c> are set.</summary>
         public const string BetOutOfRange = "betoutofrange";
 

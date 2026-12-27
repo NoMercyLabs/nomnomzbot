@@ -328,6 +328,22 @@ public sealed class GameBuiltinsTests
     }
 
     [Fact]
+    public async Task A_returned_bet_tells_the_viewer_the_win_was_not_paid()
+    {
+        (CoinflipBuiltin sut, _) = Build(
+            playResult: Result.Success(
+                new GamePlayResultDto(11, "coinflip", "Push", 50, 0, 0, 1000, null)
+            )
+        );
+
+        Result<string> reply = await sut.ExecuteAsync(Context("50"));
+
+        reply
+            .Value.Should()
+            .Be("The win on coinflip could not be paid. Your bet of 50 is back. Balance: 1000");
+    }
+
+    [Fact]
     public async Task A_channel_override_of_the_won_slot_rewords_only_the_win()
     {
         FakeChannelBuiltinReplies replies = new FakeChannelBuiltinReplies().Set(

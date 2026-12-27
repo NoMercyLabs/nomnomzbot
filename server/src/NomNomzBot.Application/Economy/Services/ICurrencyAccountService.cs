@@ -49,7 +49,8 @@ public interface ICurrencyAccountService
     /// The atomic mutation primitive. In one transaction: guards (frozen → ACCOUNT_FROZEN, currency disabled →
     /// CURRENCY_DISABLED, credit over cap → MAX_BALANCE_EXCEEDED, debit below zero → INSUFFICIENT_FUNDS); draws
     /// a gap-free <c>TenantPosition</c>; appends one ledger entry with its <c>BalanceAfter</c>; updates the
-    /// wallet projection; commits; publishes Currency(Credited|Debited)Event + LedgerEntryRecordedEvent.
+    /// wallet projection; commits; publishes Currency(Credited|Debited)Event + LedgerEntryRecordedEvent. A
+    /// returned game bet (a positive refund_game) passes the frozen, disabled and cap guards.
     /// </summary>
     Task<Result<CurrencyLedgerEntryDto>> PostLedgerEntryAsync(
         Guid broadcasterId,

@@ -16,6 +16,7 @@ using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
@@ -191,18 +192,26 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
         }
 
         GamePlayResultDto outcome = played.Value;
-        bool won = outcome.PayoutAmount > 0;
+        (string playedSlot, string fallback) = outcome switch
+        {
+            { Outcome: nameof(GameOutcome.Push) } => (
+                BuiltinResponseSlots.Game.Returned,
+                $"The win on {GameType} could not be paid. Your bet of {outcome.BetAmount} is back. Balance: {outcome.BalanceAfter}"
+            ),
+            { PayoutAmount: > 0 } => (
+                BuiltinResponseSlots.Game.Won,
+                $"You won {outcome.PayoutAmount} on {GameType} (bet {outcome.BetAmount})! Balance: {outcome.BalanceAfter}"
+            ),
+            _ => (
+                BuiltinResponseSlots.Game.Lost,
+                $"You lost {outcome.BetAmount} on {GameType}. Balance: {outcome.BalanceAfter}"
+            ),
+        };
         return Result.Success(
             await ReplyAsync(
                 context,
-                won ? BuiltinResponseSlots.Game.Won : BuiltinResponseSlots.Game.Lost,
-                won switch
-                {
-                    true =>
-                        $"You won {outcome.PayoutAmount} on {GameType} (bet {outcome.BetAmount})! Balance: {outcome.BalanceAfter}",
-                    false =>
-                        $"You lost {outcome.BetAmount} on {GameType}. Balance: {outcome.BalanceAfter}",
-                },
+                playedSlot,
+                fallback,
                 ct,
                 new Dictionary<string, string>
                 {

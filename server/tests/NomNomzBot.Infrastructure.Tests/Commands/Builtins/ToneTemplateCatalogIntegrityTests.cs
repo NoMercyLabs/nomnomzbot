@@ -256,6 +256,7 @@ public sealed class ToneTemplateCatalogIntegrityTests
             BuiltinResponseSlots.Game.Unavailable,
             BuiltinResponseSlots.Game.Won,
             BuiltinResponseSlots.Game.Lost,
+            BuiltinResponseSlots.Game.Returned,
             BuiltinResponseSlots.Game.BetOutOfRange,
             BuiltinResponseSlots.Game.InsufficientFunds,
             BuiltinResponseSlots.Game.CannotPay,
@@ -276,7 +277,7 @@ public sealed class ToneTemplateCatalogIntegrityTests
         IReadOnlyList<(string BuiltinKey, string Slot)> translated =
             ToneTemplateCatalog.TranslatedSlots("nl");
 
-        expected.Should().HaveCount(28 + (3 * 15));
+        expected.Should().HaveCount(28 + (3 * 16));
         List<string> missing =
         [
             .. expected.Where(s => !translated.Contains(s)).Select(s => $"{s.BuiltinKey}/{s.Slot}"),

@@ -447,6 +447,7 @@ public sealed class GameService(
 
         long balanceAfter = debit.Value.BalanceAfter;
         long? payoutEntryId = null;
+        bool betLost = false;
         if (payout > 0)
         {
             Result<CurrencyLedgerEntryDto> credit = await accounts.PostLedgerEntryAsync(
@@ -469,9 +470,42 @@ public sealed class GameService(
                 payoutEntryId = credit.Value.Id;
                 balanceAfter = credit.Value.BalanceAfter;
             }
+            else
+            {
+                // The ledger refused the win, so the play is off and the bet goes back.
+                payout = 0;
+                Result<CurrencyLedgerEntryDto> refund = await accounts.PostLedgerEntryAsync(
+                    broadcasterId,
+                    new(
+                        request.PlayerUserId,
+                        request.BetAmount,
+                        nameof(CurrencyEntryType.RefundGame),
+                        nameof(CurrencyLedgerSourceType.GameConfig),
+                        game.Id,
+                        EventId: null,
+                        Reason: "Game payout failed",
+                        ActorUserId: null,
+                        IdempotencyKey: null,
+                        RelatedEntryId: debit.Value.TenantPosition
+                    ),
+                    ct
+                );
+                if (refund.IsSuccess)
+                {
+                    outcome = GameOutcome.Push;
+                    payoutEntryId = refund.Value.Id;
+                    balanceAfter = refund.Value.BalanceAfter;
+                }
+                else
+                    betLost = true;
+            }
         }
 
-        long net = payout - request.BetAmount;
+        long net = (outcome == GameOutcome.Push) switch
+        {
+            true => 0,
+            false => payout - request.BetAmount,
+        };
         GamePlay play = new()
         {
             BroadcasterId = broadcasterId,
@@ -504,6 +538,12 @@ public sealed class GameService(
             },
             ct
         );
+        // The play row keeps the unpaid win; no answer may call it a win or a returned bet.
+        if (betLost)
+            return Result.Failure<GamePlayResultDto>(
+                "The win could not be paid and the bet could not be returned.",
+                "PAYOUT_FAILED"
+            );
         return Result.Success(
             new GamePlayResultDto(
                 play.Id,
@@ -803,7 +843,7 @@ public sealed class GameService(
             )
         )
         {
-            // A failed refund (frozen account) is skipped, not fatal — the stake stays un-reversed in the
+            // A failed refund (write conflict) is skipped, not fatal — the stake stays un-reversed in the
             // ledger and a later idempotent re-run picks it up.
             await accounts.PostLedgerEntryAsync(
                 broadcasterId,

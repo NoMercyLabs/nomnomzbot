@@ -194,6 +194,10 @@
           "description": "Het spel mislukte om een andere reden.",
           "label": "Spelen mislukt"
         },
+        "returned": {
+          "description": "Een winst kon niet worden uitbetaald, dus de inzet ging terug.",
+          "label": "Inzet terug"
+        },
         "streamlimit": {
           "description": "De speler heeft alle beurten van deze stream gebruikt.",
           "label": "Streamlimiet bereikt"
@@ -269,6 +273,10 @@
         "playfailed": {
           "description": "Het spel mislukte om een andere reden.",
           "label": "Spelen mislukt"
+        },
+        "returned": {
+          "description": "Een winst kon niet worden uitbetaald, dus de inzet ging terug.",
+          "label": "Inzet terug"
         },
         "streamlimit": {
           "description": "De speler heeft alle beurten van deze stream gebruikt.",
@@ -989,6 +997,10 @@
         "playfailed": {
           "description": "Het spel mislukte om een andere reden.",
           "label": "Spelen mislukt"
+        },
+        "returned": {
+          "description": "Een winst kon niet worden uitbetaald, dus de inzet ging terug.",
+          "label": "Inzet terug"
         },
         "streamlimit": {
           "description": "De speler heeft alle beurten van deze stream gebruikt.",

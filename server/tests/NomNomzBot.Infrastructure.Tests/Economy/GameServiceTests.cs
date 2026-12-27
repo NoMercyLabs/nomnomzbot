@@ -42,15 +42,28 @@ public sealed class GameServiceTests
     private static readonly Guid Player = Guid.Parse("0192a000-0000-7000-8000-0000000000b2");
     private static readonly FakeTimeProvider Clock = new(new(2026, 6, 21, 12, 0, 0, TimeSpan.Zero));
 
-    private sealed class FixedRandomizer(double value) : IGameRandomizer
+    // The roll happens between the bet and the payout, so it is where a test changes the world in between.
+    private sealed class FixedRandomizer(double value, Action onRoll) : IGameRandomizer
     {
-        public double NextUnitInterval() => value;
+        public double NextUnitInterval()
+        {
+            onRoll();
+            return value;
+        }
+    }
+
+    private static void FreezePlayerWallet(EventStoreTestDbContext db)
+    {
+        CurrencyAccount wallet = db.CurrencyAccounts.Single(a => a.ViewerUserId == Player);
+        wallet.IsFrozen = true;
+        db.SaveChanges();
     }
 
     private static (GameService Sut, EventStoreTestDbContext Db, RecordingEventBus Bus) New(
         SqliteTestDatabase database,
         double roll,
-        bool ageGranted = true
+        bool ageGranted = true,
+        Action<EventStoreTestDbContext>? duringRoll = null
     )
     {
         EventStoreTestDbContext db = database.NewContext();
@@ -79,7 +92,7 @@ public sealed class GameServiceTests
             db,
             accounts,
             age,
-            new FixedRandomizer(roll),
+            new FixedRandomizer(roll, () => duringRoll?.Invoke(db)),
             bus,
             Clock,
             ShippedLiveGames.Catalog()
@@ -107,6 +120,29 @@ public sealed class GameServiceTests
         db.GameConfigs.Add(game);
         db.SaveChanges();
         return game.Id;
+    }
+
+    [Fact]
+    public async Task A_win_the_ledger_refuses_returns_the_bet_and_the_play_says_so()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (GameService sut, EventStoreTestDbContext db, _) = New(
+            database,
+            roll: 0.1,
+            duringRoll: FreezePlayerWallet
+        );
+        Guid game = SeedGameOf(db, "coinflip", winChance: 50, payout: 2);
+
+        Result<GamePlayResultDto> play = await sut.PlayAsync(Channel, new(game, Player, 20, 0));
+
+        play.Value.Outcome.Should().Be(nameof(GameOutcome.Push));
+        play.Value.BalanceAfter.Should().Be(100);
+        db.ChangeTracker.Clear();
+        db.CurrencyAccounts.Single(a => a.ViewerUserId == Player).Balance.Should().Be(100);
+        GamePlay row = db.GamePlays.Single();
+        row.Outcome.Should().Be(GameOutcome.Push);
+        row.PayoutAmount.Should().Be(0);
+        row.NetResult.Should().Be(0);
     }
 
     private static void ShouldHaveTakenNothing(EventStoreTestDbContext db)

@@ -194,6 +194,10 @@
           "description": "The game failed for another reason.",
           "label": "Play failed"
         },
+        "returned": {
+          "description": "A win could not be paid, so the bet went back.",
+          "label": "Bet returned"
+        },
         "streamlimit": {
           "description": "The player used all their plays for this stream.",
           "label": "Stream limit reached"
@@ -269,6 +273,10 @@
         "playfailed": {
           "description": "The game failed for another reason.",
           "label": "Play failed"
+        },
+        "returned": {
+          "description": "A win could not be paid, so the bet went back.",
+          "label": "Bet returned"
         },
         "streamlimit": {
           "description": "The player used all their plays for this stream.",
@@ -989,6 +997,10 @@
         "playfailed": {
           "description": "The game failed for another reason.",
           "label": "Play failed"
+        },
+        "returned": {
+          "description": "A win could not be paid, so the bet went back.",
+          "label": "Bet returned"
         },
         "streamlimit": {
           "description": "The player used all their plays for this stream.",

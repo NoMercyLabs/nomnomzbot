@@ -218,6 +218,8 @@
     <string name="builtin_reply_coinflip_maxbalance_description">A win would pass the maximum balance, so no bet was taken.</string>
     <string name="builtin_reply_coinflip_playfailed_label">Play failed</string>
     <string name="builtin_reply_coinflip_playfailed_description">The game failed for another reason.</string>
+    <string name="builtin_reply_coinflip_returned_label">Bet returned</string>
+    <string name="builtin_reply_coinflip_returned_description">A win could not be paid, so the bet went back.</string>
     <string name="builtin_reply_dice_usage_label">How to use</string>
     <string name="builtin_reply_dice_usage_description">The bet is missing or is not a number above zero.</string>
     <string name="builtin_reply_dice_notenabled_label">Game not on</string>
@@ -248,6 +250,8 @@
     <string name="builtin_reply_dice_maxbalance_description">A win would pass the maximum balance, so no bet was taken.</string>
     <string name="builtin_reply_dice_playfailed_label">Play failed</string>
     <string name="builtin_reply_dice_playfailed_description">The game failed for another reason.</string>
+    <string name="builtin_reply_dice_returned_label">Bet returned</string>
+    <string name="builtin_reply_dice_returned_description">A win could not be paid, so the bet went back.</string>
     <string name="builtin_reply_slots_usage_label">How to use</string>
     <string name="builtin_reply_slots_usage_description">The bet is missing or is not a number above zero.</string>
     <string name="builtin_reply_slots_notenabled_label">Game not on</string>
@@ -278,6 +282,8 @@
     <string name="builtin_reply_slots_maxbalance_description">A win would pass the maximum balance, so no bet was taken.</string>
     <string name="builtin_reply_slots_playfailed_label">Play failed</string>
     <string name="builtin_reply_slots_playfailed_description">The game failed for another reason.</string>
+    <string name="builtin_reply_slots_returned_label">Bet returned</string>
+    <string name="builtin_reply_slots_returned_description">A win could not be paid, so the bet went back.</string>
     <string name="builtin_reply_var_discord_invite">The Discord invite link</string>
     <string name="builtin_reply_var_leaderboard_metric">What the leaderboard ranks</string>
     <string name="builtin_reply_var_leaderboard_list">The top entries</string>
