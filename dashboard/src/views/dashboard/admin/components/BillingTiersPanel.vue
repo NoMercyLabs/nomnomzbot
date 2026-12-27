@@ -24,18 +24,35 @@ import {
 } from '@/api/adminBilling';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { centsAsMoney } from '@/lib/number';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { useSaveFailure } from '@/composables/useSaveFailure';
 
-const { t } = useI18n();
+import {
+  limitChanges,
+  limitRows,
+  limitsOf,
+  NO_LIMIT,
+  wholeNumber,
+  type LimitChange,
+  type LimitRow,
+} from './tierForm';
+import TierLimitRows from './TierLimitRows.vue';
+import { useLimitName } from './useLimitName';
+
+const { t, n, locale } = useI18n();
 const { can } = usePlatformCan();
+const { limitName } = useLimitName();
+const { failure, clear, attempt } = useSaveFailure();
 
 const tiers = useBillingTiers();
 const rows = computed<BillingTier[]>(() => tiers.data.value ?? []);
@@ -51,37 +68,33 @@ const confirmOpen = ref(false);
 const editing = ref<BillingTier | null>(null);
 const counted = ref<TierChangePreview | null>(null);
 
+// The tier as the list held it when the question opened: a save reloads the list before the question closes.
+const before = ref<BillingTier | null>(null);
+
 const key = ref('');
 const displayName = ref('');
-const priceCents = ref('0');
-const limitsText = ref('');
+const priceCents = ref<string | number>('0');
+const limits = ref<LimitRow[]>([]);
 const isPublic = ref(true);
 
-const limitLines = (tier: BillingTier): string =>
-  tier.limits.map((limit) => `${limit.limitKey}=${limit.limitValue}`).join('\n');
+// The typed numbers as the server takes them, or null while one of them is empty or wrong.
+const numbers = computed(() => {
+  const price = wholeNumber(priceCents.value, 0);
+  const sentLimits = limitsOf(limits.value);
 
-function parseLimits(): BillingTier['limits'] {
-  return limitsText.value
-    .split('\n')
-    .map((line) => line.split('='))
-    .filter((pair) => pair.length === 2 && pair[0]!.trim() !== '')
-    .map(([limitKey, limitValue]) => ({
-      limitKey: limitKey!.trim(),
-      limitValue: Number(limitValue),
-    }));
-}
+  return price === null || sentLimits === null
+    ? null
+    : { priceCents: price, limits: sentLimits };
+});
 
 function openForm(tier: BillingTier | null): void {
   editing.value = tier;
   key.value = tier?.key ?? '';
   displayName.value = tier?.displayName ?? '';
   priceCents.value = String(tier?.priceCents ?? 0);
-
-  limitsText.value = tier === null
-    ? ''
-    : limitLines(tier);
-
+  limits.value = limitRows(tier?.limits ?? []);
   isPublic.value = tier?.isPublic ?? true;
+  clear();
   formOpen.value = true;
 }
 
@@ -93,56 +106,117 @@ const nextSort = computed<number>(() => {
 const currency = computed<string>(() => rows.value[0]?.currency ?? 'USD');
 
 async function submit(): Promise<void> {
-  if (editing.value === null) {
-    await create.mutateAsync({
-      key: key.value,
-      displayName: displayName.value,
-      priceCents: Number(priceCents.value),
-      currency: currency.value,
-      allowsCustomBotName: false,
-      prioritySupport: false,
-      isPublic: isPublic.value,
-      sortOrder: nextSort.value,
-      limits: parseLimits(),
-    });
+  const sent = numbers.value;
+  const tier = editing.value;
 
-    formOpen.value = false;
+  if (sent === null) return;
+
+  if (tier === null) {
+    const made = await attempt(() =>
+      create.mutateAsync({
+        ...sent,
+        key: key.value,
+        displayName: displayName.value,
+        currency: currency.value,
+        allowsCustomBotName: false,
+        prioritySupport: false,
+        isPublic: isPublic.value,
+        sortOrder: nextSort.value,
+      }));
+
+    if (made) {
+      formOpen.value = false;
+    }
 
     return;
   }
 
-  counted.value = await preview.mutateAsync(editing.value.id);
+  const read = await attempt(async () => {
+    counted.value = await preview.mutateAsync(tier.id);
+  });
+
+  if (!read) return;
+
+  before.value = rows.value.find((row) => row.id === tier.id) ?? tier;
   confirmOpen.value = true;
 }
 
-async function confirmSave(): Promise<void> {
+// The question shows a refusal itself and stays open.
+function confirmSave(): void {
+  const sent = numbers.value;
   const tier = editing.value;
 
-  if (tier === null || counted.value === null) return;
+  if (sent === null || tier === null || counted.value === null) return;
 
-  await save.mutateAsync({
-    tierId: tier.id,
-    body: {
-      displayName: displayName.value,
-      priceCents: Number(priceCents.value),
-      currency: tier.currency,
-      allowsCustomBotName: tier.allowsCustomBotName,
-      prioritySupport: tier.prioritySupport,
-      isPublic: isPublic.value,
-      sortOrder: tier.sortOrder,
-      limits: parseLimits(),
-      confirmedAffectedTenantCount: counted.value.affectedTenantCount,
+  const body = {
+    ...sent,
+    displayName: displayName.value,
+    currency: tier.currency,
+    allowsCustomBotName: tier.allowsCustomBotName,
+    prioritySupport: tier.prioritySupport,
+    isPublic: isPublic.value,
+    sortOrder: tier.sortOrder,
+    confirmedAffectedTenantCount: counted.value.affectedTenantCount,
+  };
+
+  save.mutate({ tierId: tier.id, body }, {
+    onSuccess: () => {
+      confirmOpen.value = false;
+      formOpen.value = false;
     },
   });
-
-  confirmOpen.value = false;
-  formOpen.value = false;
 }
+
+const changes = computed<LimitChange[]>(() =>
+  before.value === null || numbers.value === null
+    ? []
+    : limitChanges(before.value.limits, numbers.value.limits));
+const removesLimit = computed<boolean>(() => changes.value.some((change) => change.kind === 'removed'));
+
+function limitValue(value: number): string {
+  return value === NO_LIMIT
+    ? t('dashboard.admin.billing.tiers.noLimit')
+    : n(value);
+}
+
+function changeLine(change: LimitChange): string {
+  const name = limitName(change.limitKey);
+
+  switch (change.kind) {
+    case 'added':
+      return t('dashboard.admin.billing.tiers.limitAdded', { name, to: limitValue(change.to) });
+    case 'changed': {
+      const from = limitValue(change.from);
+
+      return t('dashboard.admin.billing.tiers.limitChanged', { name, from, to: limitValue(change.to) });
+    }
+    case 'removed':
+      return t('dashboard.admin.billing.tiers.limitRemoved', { name, from: limitValue(change.from) });
+  }
+}
+
+const priceLines = computed<string[]>(() => {
+  const old = before.value;
+  const sent = numbers.value;
+
+  if (old === null || sent === null || Number(old.priceCents) === sent.priceCents)
+    return [];
+
+  const from = centsAsMoney(old.priceCents, old.currency, locale.value);
+  const to = centsAsMoney(sent.priceCents, old.currency, locale.value);
+
+  return [t('dashboard.admin.billing.priceChange', { from, to })];
+});
 
 const consequences = computed<string[]>(() => {
   const count = Number(counted.value?.affectedTenantCount ?? 0);
 
-  return [t('dashboard.admin.billing.tiers.affected', { count }), ...(counted.value?.sampleChannelNames ?? [])];
+  return [
+    ...priceLines.value,
+    ...changes.value.map(changeLine),
+    t('dashboard.admin.billing.tiers.affected', { count }),
+    ...(counted.value?.sampleChannelNames ?? []),
+  ];
 });
 </script>
 
@@ -166,7 +240,7 @@ const consequences = computed<string[]>(() => {
         :key="tier.id"
         data-tier-row
         :title="tier.displayName"
-        :detail="`${(Number(tier.priceCents) / 100).toFixed(2)} ${tier.currency}`"
+        :detail="centsAsMoney(tier.priceCents, tier.currency, locale)"
       >
         <template #title>
           {{ tier.displayName }}
@@ -187,26 +261,41 @@ const consequences = computed<string[]>(() => {
     </RowGroup>
   </PanelCard>
   <FormDialog
+    v-if="can('billing:write')"
     v-model:open="formOpen"
     data-tier-form
     :title="t(editing === null ? 'dashboard.admin.billing.tiers.new' : 'dashboard.admin.billing.tiers.edit')"
-    :action="t('dashboard.admin.billing.tiers.continue')"
+    :action="t(editing === null ? 'dashboard.admin.billing.tiers.create' : 'dashboard.admin.billing.tiers.continue')"
     :pending="preview.isPending.value || create.isPending.value"
+    :disabled="numbers === null"
+    :error="failure"
     @submit="submit"
   >
-    <div class="grid gap-3">
-      <Input v-if="editing === null" v-model="key" :placeholder="t('dashboard.admin.billing.tiers.key')" />
-      <Input v-model="displayName" :placeholder="t('dashboard.admin.billing.tiers.name')" />
-      <Input v-model="priceCents" type="number" :aria-label="t('dashboard.admin.billing.tiers.priceCents')" />
-      <Textarea v-model="limitsText" :placeholder="t('dashboard.admin.billing.tiers.limits')" />
-      <label class="flex items-center gap-2 text-sm">
-        <input v-model="isPublic" type="checkbox" />
-        {{ t("dashboard.admin.billing.tiers.public") }}
-      </label>
-    </div>
+    <Field v-if="editing === null">
+      <FieldLabel for="tier-key">{{ t('dashboard.admin.billing.tiers.key') }}</FieldLabel>
+      <Input id="tier-key" v-model="key" />
+    </Field>
+    <Field>
+      <FieldLabel for="tier-name">{{ t('dashboard.admin.billing.tiers.name') }}</FieldLabel>
+      <Input id="tier-name" v-model="displayName" data-tier-name />
+    </Field>
+    <Field>
+      <FieldLabel for="tier-price">{{ t('dashboard.admin.billing.tiers.priceCents') }}</FieldLabel>
+      <Input
+        id="tier-price"
+        v-model="priceCents"
+        data-tier-price
+        type="number"
+        class="w-28!"
+        min="0"
+      />
+    </Field>
+    <TierLimitRows v-model="limits" />
+    <LabeledSwitch v-model="isPublic" data-tier-public :label="t('dashboard.admin.billing.tiers.public')" />
   </FormDialog>
   <ConfirmDialog
     v-model:open="confirmOpen"
+    :tone="removesLimit ? 'destructive' : 'default'"
     :title="t('dashboard.admin.billing.tiers.confirmTitle')"
     :consequences="consequences"
     :action="t('dashboard.admin.billing.tiers.save')"

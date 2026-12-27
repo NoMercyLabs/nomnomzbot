@@ -83,7 +83,15 @@ const reads = {
   '/preview': { affectedTenantCount: 7, sampleChannelNames: ['Quiet_One'] },
 } as const satisfies Record<string, unknown>;
 
+let listing: 'loaded' | 'empty' | 'broken' = 'loaded';
+
 const answer = (path: string): unknown => {
+  if (listing === 'broken')
+    return { error: { message: 'down' }, response: { status: 500, ok: false } };
+
+  if (listing === 'empty')
+    return { data: { data: [] }, response: { status: 200, ok: true } };
+
   const suffix = keysOf(reads).find((key) => path.endsWith(key))!;
 
   return { data: { data: reads[suffix] }, response: { status: 200, ok: true } };
@@ -118,6 +126,7 @@ let pinia: Pinia;
 
 beforeEach(() => {
   calls.length = 0;
+  listing = 'loaded';
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -156,6 +165,19 @@ async function open(): Promise<void> {
 
 const hook = (selector: string): HTMLElement => document.body.querySelector<HTMLElement>(selector)!;
 const text = (): string => document.body.textContent ?? '';
+
+async function press(selector: string): Promise<void> {
+  hook(selector).click();
+  await settle();
+}
+
+async function type(selector: string, value: string): Promise<void> {
+  const input = document.body.querySelector<HTMLInputElement>(selector)!;
+
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await settle();
+}
 
 describe('AdminBillingView', () => {
   it('lists tiers, invites and priced units from the server', async () => {
@@ -224,6 +246,73 @@ describe('AdminBillingView', () => {
     expect(sent.confirmedAffectedTenantCount).toBe(7);
   });
 
+  it('names the old and new price and the removed limit, then saves the tier without that limit', async () => {
+    await open();
+    await press('[data-tier-edit]');
+    await type('[data-tier-price]', '1200');
+    await press('[data-tier-limit="commands"] [data-tier-limit-remove]');
+    await press('[data-tier-form] [data-form-action]');
+
+    expect(text()).toContain('The price changes from $9.00 to $12.00.');
+    expect(text()).toContain('The limit for commands is removed (it was: 50).');
+    expect(calls).toHaveLength(0);
+
+    await press('[data-confirm-action]');
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.body).toMatchObject({ priceCents: 1200, limits: [] });
+  });
+
+  it('never sends an emptied tier price as zero', async () => {
+    await open();
+    await press('[data-tier-edit]');
+    await type('[data-tier-price]', '');
+
+    expect(document.body.querySelector<HTMLButtonElement>('[data-tier-form] [data-form-action]')!.disabled).toBe(true);
+
+    await press('[data-tier-form] [data-form-action]');
+
+    expect(document.body.querySelector('[data-confirm-action]')).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('names the old and new price of a unit that is priced already, and saves only after the confirm', async () => {
+    await open();
+    await press('[data-unit-new]');
+    await type('[data-unit-key]', 'tts');
+    await type('[data-unit-price]', '55');
+    await type('[data-unit-batch]', '1000');
+    await press('[data-unit-form] [data-form-action]');
+
+    expect(text()).toContain('The price changes from $0.40 per 1,000 to $0.55 per 1,000.');
+    expect(calls).toHaveLength(0);
+
+    await press('[data-confirm-action]');
+
+    expect(calls.map((call) => call.body)).toEqual([{
+      unitKey: 'tts',
+      currency: 'USD',
+      priceMinorUnitsPerBatch: 55,
+      batchSize: 1000,
+    }]);
+  });
+
+  it('tells lists that failed to load apart from empty ones', async () => {
+    listing = 'broken';
+    await open();
+
+    expect(text()).toContain('The tiers could not load.');
+    expect(text()).toContain('The priced units could not load.');
+    expect(document.body.querySelector('[data-unit-new]')).toBeNull();
+
+    mounted?.unmount();
+    listing = 'empty';
+    await open();
+
+    expect(text()).toContain('No tiers exist yet.');
+    expect(text()).toContain('No units are priced yet.');
+  });
+
   it('shows the amount before it refunds an invoice', async () => {
     await open();
 
@@ -235,7 +324,7 @@ describe('AdminBillingView', () => {
     hook('[data-invoice-refund]').click();
     await settle();
 
-    expect(text()).toContain('Refund 9.00 USD?');
+    expect(text()).toContain('Refund $9.00?');
     expect(calls.filter((call) => call.path.includes('/refund'))).toHaveLength(0);
 
     hook('[data-confirm-action]').click();

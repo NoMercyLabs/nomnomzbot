@@ -207,6 +207,12 @@ describe('AdminWebhookDeliveriesView', () => {
     replayButton(rows()[1]!)!.click();
     await settle();
 
+    expect(text()).toContain('Send channel.follow to Discord relay again?');
+    expect(calls).toHaveLength(0);
+
+    document.body.querySelector<HTMLElement>('[data-confirm-action]')!.click();
+    await settle();
+
     const post = calls.find((call) => call.method === 'POST')!;
 
     expect(post.path).toBe('/api/v{version}/admin/webhooks/deliveries/{deliveryId}/replay');

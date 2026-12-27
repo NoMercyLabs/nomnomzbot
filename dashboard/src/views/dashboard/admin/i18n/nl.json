@@ -830,17 +830,29 @@
       "billing": {
         "title": "Facturatie",
         "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
+        "priceChange": "De prijs verandert van {from} naar {to}.",
         "tiers": {
           "title": "Niveaus",
           "empty": "Er bestaan nog geen niveaus.",
           "error": "De niveaus konden niet laden.",
           "new": "Nieuw niveau",
           "edit": "Bewerken",
+          "create": "Niveau maken",
           "continue": "Wijzigingen bekijken",
           "key": "Sleutel",
           "name": "Naam",
           "priceCents": "Prijs in centen",
-          "limits": "Limieten, een per regel: sleutel=waarde",
+          "noLimit": "geen limiet",
+          "inBytes": "{name} (bytes)",
+          "inMilliseconds": "{name} (milliseconden)",
+          "limitHelp": "Typ -1 voor geen limiet.",
+          "limitInvalid": "Vul een heel getal in, of -1 voor geen limiet.",
+          "limitAdd": "Limiet toevoegen",
+          "limitPick": "Kies een limiet",
+          "limitRemove": "Limiet {name} weghalen",
+          "limitAdded": "Nieuwe limiet voor {name}: {to}.",
+          "limitChanged": "{name} verandert van {from} naar {to}.",
+          "limitRemoved": "De limiet voor {name} gaat weg (die was: {from}). Dit niveau heeft er dan geen limiet meer voor.",
           "public": "Zichtbaar op de openbare prijspagina",
           "private": "Privé",
           "confirmTitle": "Dit niveau opslaan?",
@@ -919,7 +931,9 @@
           "currency": "Valuta",
           "priceInput": "Prijs per batch in kleinste eenheden",
           "batch": "Batchgrootte",
-          "price": "{price} {currency} per {batch}"
+          "price": "{price} per {batch}",
+          "firstPrice": "Dit is de eerste prijs van deze eenheid: {price}.",
+          "confirmTitle": "De prijs van {unit} opslaan?"
         }
       },
       "tenantUsage": {

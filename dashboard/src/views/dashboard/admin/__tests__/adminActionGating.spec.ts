@@ -114,7 +114,7 @@ describe('admin action buttons need the matching platform key', () => {
 
     await withKey.find('[data-delivery-row] button').trigger('click');
 
-    expect(withKey.emitted('replay')).toEqual([[7]]);
+    expect(withKey.emitted('replay')).toEqual([[delivery]]);
   });
 
   it('shows the provider Edit button only with iam:manage', () => {

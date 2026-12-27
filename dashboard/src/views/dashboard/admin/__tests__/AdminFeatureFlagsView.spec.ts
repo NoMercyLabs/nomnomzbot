@@ -76,7 +76,10 @@ const overrides = [
   },
 ];
 
-const blast = { tenantsAffected: 12, sampleChannelNames: ['kitte', 'geennoob'] };
+const loadedFlags: Answer = { data: { status: 'ok', data: flags }, response: { status: 200, ok: true } };
+let flagsRead: Answer = loadedFlags;
+
+const blast ={ tenantsAffected: 12, sampleChannelNames: ['kitte', 'geennoob'] };
 
 // The signed-in admin holds every platform key unless a case takes them away.
 const keys = vi.hoisted(() => ({ held: true }));
@@ -108,7 +111,7 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/overrides'))
         return { data: { status: 'ok', data: overrides }, response: { status: 200, ok: true } };
 
-      return { data: { status: 'ok', data: flags }, response: { status: 200, ok: true } };
+      return flagsRead;
     },
     PUT: async (path: string, options: Call): Promise<Answer> => {
       puts.push({
@@ -137,6 +140,7 @@ beforeEach(() => {
   reads.length = 0;
   previews.length = 0;
   refused = false;
+  flagsRead = loadedFlags;
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -351,6 +355,11 @@ describe('AdminFeatureFlagsView', () => {
     await click('[data-field="overrideEnabled"] [role="switch"]');
     await click('[data-override-save]');
 
+    expect(one('[role="alertdialog"]').textContent).toContain('Force dark-launch on for');
+    expect(puts).toHaveLength(0);
+
+    await click('[data-confirm-action]');
+
     expect(puts).toHaveLength(1);
 
     expect(puts[0]?.params).toMatchObject({
@@ -367,6 +376,11 @@ describe('AdminFeatureFlagsView', () => {
 
     await click('[data-override] ~ [data-slot="summary-row-trailing"] [data-row-delete]');
 
+    expect(one('[role="alertdialog"]').textContent).toContain('Remove the beta-widgets override for kitte?');
+    expect(deletes).toHaveLength(0);
+
+    await click('[data-confirm-action]');
+
     expect(deletes).toHaveLength(1);
 
     expect(deletes[0]?.params).toMatchObject({
@@ -374,6 +388,21 @@ describe('AdminFeatureFlagsView', () => {
     });
 
     expect(reads.filter((path) => path.endsWith('/overrides')).length).toBeGreaterThan(before);
+  });
+
+  it('tells a list that failed to load apart from a list with no flags', async () => {
+    flagsRead = { error: { message: 'down' }, response: { status: 500, ok: false } };
+    await open();
+
+    expect(document.body.textContent).toContain('The feature flags could not load.');
+    expect(document.body.textContent).not.toContain('No flag exists yet.');
+
+    mounted?.unmount();
+    flagsRead = { data: { status: 'ok', data: [] }, response: { status: 200, ok: true } };
+    await open();
+
+    expect(document.body.textContent).toContain('No flag exists yet.');
+    expect(document.body.textContent).not.toContain('The feature flags could not load.');
   });
 
   it('says so when the platform admin may not read the flags', async () => {
