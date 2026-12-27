@@ -157,10 +157,11 @@ function store(choice: BotPick): void {
 
 // Another voice signs the own Kick bot out, so that is asked first.
 function decide(choice: 'shared' | 'streamer'): void {
-  if (signingOut.value === undefined)
+  if (signingOut.value === undefined) {
     store(choice);
-  else
+  } else {
     waiting.value = choice;
+  }
 }
 
 function confirmSignOut(): void {

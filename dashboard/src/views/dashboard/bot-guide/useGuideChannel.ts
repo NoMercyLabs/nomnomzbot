@@ -22,7 +22,7 @@ export type GuideChannel = {
 };
 
 // The channel the guide picks a voice for: the Kick channel when it is open, or when the address asks for it.
-export function useGuideChannel(): GuideChannel {
+export function useGuideChannel() {
   const route = useRoute();
   const { current, channelId: openId } = useCurrentChannel();
   const kick = useKickChannel();
@@ -39,5 +39,5 @@ export function useGuideChannel(): GuideChannel {
         : 'twitch'),
     channel: computed(() => kickTarget.value ?? current.value),
     channelId: computed(() => kickTarget.value?.channelId ?? openId.value),
-  };
+  } as const satisfies GuideChannel;
 }

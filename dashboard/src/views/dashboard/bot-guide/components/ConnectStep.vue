@@ -55,8 +55,8 @@ const speaking = computed(() =>
     ? props.setup.speakingBot ?? null
     : null);
 const isStreamerItself = computed(() =>
-  speaking.value !== null
-  && speaking.value.twitchUserId === props.setup.ownAccount?.twitchUserId);
+  speaking.value !== null &&
+  speaking.value.twitchUserId === props.setup.ownAccount?.twitchUserId);
 const bot = computed(() =>
   isStreamerItself.value
     ? null
@@ -71,10 +71,11 @@ watch(() => bot.value?.twitchUserId, (account) => {
 });
 
 function signIn(): void {
-  if (onKick.value)
+  if (onKick.value) {
     void kick.start('kick_bot');
-  else
+  } else {
     signingIn.value = true;
+  }
 }
 
 function onConnected(): void {

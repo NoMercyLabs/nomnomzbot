@@ -82,7 +82,9 @@ const ok = (data: unknown): Answer => ({ data: { data }, response: { ok: true, s
 
 function read(path: string, channel?: string): Answer {
   if (path.endsWith('/bot/setup'))
-    return ok(channel === 'k1' ? server.kick : server.setup);
+    return ok(channel === 'k1'
+      ? server.kick
+      : server.setup);
 
   if (path.endsWith('/missing-scopes'))
     return ok({ connectionStatus: 'connected', scopes: server.scopes });
@@ -548,6 +550,7 @@ async function openKick(
 ): Promise<void> {
   server.openOn = openOn;
   server.kick = { ...kickSetup, ...setup };
+
   await open(
     {},
     openOn === 'twitch'
@@ -580,7 +583,9 @@ describe('Bot guide: who speaks on Kick', () => {
 
   it('stores the pick on the Kick channel from the Twitch channel, with no moderator', async () => {
     server.onSent = (path) => {
-      if (path.endsWith('/bot/choice')) server.kick = { ...kickSetup, choice: 'shared' };
+      if (path.endsWith('/bot/choice')) {
+        server.kick = { ...kickSetup, choice: 'shared' };
+      }
     };
 
     await openKick({}, 'twitch');

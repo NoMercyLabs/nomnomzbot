@@ -61,6 +61,7 @@ function described(voice: BotVoice): string {
     ? t(`${kickWords}.${voice}`)
     : t(`${words}.${voice}.description`);
 }
+
 const ownBot = computed(() =>
   props.stored === 'own'
     ? props.setup.speakingBot

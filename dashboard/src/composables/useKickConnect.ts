@@ -32,7 +32,7 @@ export type KickConnect = {
 
 // Signs a Kick account in, in its own window, on the channel that is open. When the window closes, the bot setup of
 // the Kick channel is read again.
-export function useKickConnect(): KickConnect {
+export function useKickConnect() {
   const { t } = useI18n();
   const queries = useQueryClient();
   const { channelId } = useCurrentChannel();
@@ -50,5 +50,5 @@ export function useKickConnect(): KickConnect {
     }
   }
 
-  return { start, pending: connect.isPending };
+  return { start, pending: connect.isPending } as const satisfies KickConnect;
 }
