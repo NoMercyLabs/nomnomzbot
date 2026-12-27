@@ -30,6 +30,7 @@ using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Integrations;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 
@@ -413,17 +414,7 @@ public sealed class AuthService : IAuthService
         // A channel is kept only for the same person: a cookie of someone else never lends its channel.
         Guid? channelId = arrivingUserId == user.Id ? arrivingChannelId : null;
         if (channelId is null && role == TwitchLoginRole.Person)
-            channelId = await _db
-                .Channels.IgnoreQueryFilters()
-                .Where(c =>
-                    c.OwnerUserId == user.Id
-                    && c.Provider == AuthEnums.Platform.Twitch
-                    && c.IsOnboarded
-                    && c.DeletedAt == null
-                )
-                .OrderBy(c => c.CreatedAt)
-                .Select(c => (Guid?)c.Id)
-                .FirstOrDefaultAsync(cancellationToken);
+            channelId = await _db.Channels.TwitchSignInChannelAsync(user.Id, cancellationToken);
 
         Result<SessionTokensDto> session = await _sessions.CreateSessionAsync(
             user.Id,
@@ -434,7 +425,7 @@ public sealed class AuthService : IAuthService
         if (session.IsFailure)
             return session.WithValue<AuthResultDto>(null!);
 
-        return Result.Success(BuildAuthResult(session.Value, user));
+        return Result.Success(AuthResults.Of(session.Value, user));
     }
 
     /// <summary>
@@ -700,7 +691,7 @@ public sealed class AuthService : IAuthService
             return session.WithValue<AuthResultDto>(null!);
 
         _logger.LogInformation("User {UserId} authenticated via Twitch OAuth", user.Id);
-        return Result.Success(BuildAuthResult(session.Value, user));
+        return Result.Success(AuthResults.Of(session.Value, user));
     }
 
     /// <summary>
@@ -1060,7 +1051,7 @@ public sealed class AuthService : IAuthService
         if (user is null)
             return Result.Failure<AuthResultDto>("User not found.", "NOT_FOUND");
 
-        return Result.Success(BuildAuthResult(rotated.Value, user));
+        return Result.Success(AuthResults.Of(rotated.Value, user));
     }
 
     public Task<Result> LogoutAsync(
@@ -1875,20 +1866,6 @@ public sealed class AuthService : IAuthService
         }
         await _db.SaveChangesAsync(cancellationToken);
         return bot;
-    }
-
-    private AuthResultDto BuildAuthResult(SessionTokensDto session, User user)
-    {
-        UserDto userDto = new(
-            user.Id.ToString(),
-            user.Username,
-            user.DisplayName,
-            user.ProfileImageUrl,
-            null,
-            user.CreatedAt,
-            user.UpdatedAt
-        );
-        return new(session.AccessToken, session.RawRefreshToken, session.AccessExpiresAt, userDto);
     }
 
     private async Task<TwitchUserInfo?> GetUserFromTokenAsync(

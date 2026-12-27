@@ -103,22 +103,6 @@ public sealed class ExternalLoginService : IExternalLoginService
         if (session.IsFailure)
             return session.WithValue<AuthResultDto>(null!);
 
-        UserDto userDto = new(
-            user.Id.ToString(),
-            user.Username,
-            user.DisplayName,
-            user.ProfileImageUrl,
-            null,
-            user.CreatedAt,
-            user.UpdatedAt
-        );
-        return Result.Success(
-            new AuthResultDto(
-                session.Value.AccessToken,
-                session.Value.RawRefreshToken,
-                session.Value.AccessExpiresAt,
-                userDto
-            )
-        );
+        return Result.Success(AuthResults.Of(session.Value, user));
     }
 }
