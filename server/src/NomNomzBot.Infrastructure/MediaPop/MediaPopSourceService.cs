@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Assets.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Platform;
+using NomNomzBot.Infrastructure.Platform.Http;
 
 namespace NomNomzBot.Infrastructure.MediaPop;
 
@@ -22,9 +23,6 @@ internal sealed class MediaPopSourceService : IMediaPopSourceService
 {
     internal const string HttpClientName = "media-pop-page";
 
-    // A chat app's link-preview crawler: a share page lets it in where it turns a plain script away.
-    private const string PreviewCrawlerAgent =
-        "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)";
     private const int MaxPageBytes = 1024 * 1024;
     private static readonly TimeSpan PageCacheTime = TimeSpan.FromHours(12);
 
@@ -120,7 +118,7 @@ internal sealed class MediaPopSourceService : IMediaPopSourceService
         {
             using HttpClient client = _http.CreateClient(HttpClientName);
             using HttpRequestMessage request = new(HttpMethod.Get, pageLink);
-            request.Headers.UserAgent.ParseAdd(PreviewCrawlerAgent);
+            request.Headers.UserAgent.ParseAdd(KlipyPages.Agent);
             using HttpResponseMessage response = await client.SendAsync(
                 request,
                 HttpCompletionOption.ResponseHeadersRead,
