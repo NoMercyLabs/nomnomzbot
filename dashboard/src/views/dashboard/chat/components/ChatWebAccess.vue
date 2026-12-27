@@ -105,7 +105,12 @@ function clearToken(): void {
         {{ $t('dashboard.chat.identity.web.save') }}
       </Button>
     </form>
-    <InlineNotice v-if="save.isError.value || remove.isError.value" tone="error" compact>
+    <InlineNotice
+      v-if="save.isError.value || remove.isError.value"
+      tone="error"
+      compact
+      :error="save.error.value ?? remove.error.value"
+    >
       {{ $t('dashboard.chat.identity.web.failed') }}
     </InlineNotice>
   </section>

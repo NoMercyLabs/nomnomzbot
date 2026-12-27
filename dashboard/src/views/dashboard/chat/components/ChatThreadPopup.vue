@@ -23,7 +23,7 @@ import ChatFragments from './ChatFragments.vue';
 defineProps<{
   lines: readonly ChatLine[];
   pending: boolean;
-  failed: boolean;
+  error: Error | null;
 }>();
 
 const emit = defineEmits<{ close: [] }>();
@@ -51,7 +51,9 @@ const display = useChatDisplay();
       </Button>
     </div>
     <p v-if="pending" class="p-2 text-sm text-muted-foreground">{{ $t('dashboard.chat.reply.threadLoading') }}</p>
-    <InlineNotice v-else-if="failed" tone="error" compact class="p-2">{{ $t('dashboard.chat.reply.threadError') }}</InlineNotice>
+    <InlineNotice v-else-if="error" tone="error" :error="error" compact class="p-2">
+      {{ $t('dashboard.chat.reply.threadError') }}
+    </InlineNotice>
     <p v-else-if="lines.length === 0" class="p-2 text-sm text-muted-foreground">{{ $t('dashboard.chat.reply.threadEmpty') }}</p>
     <ol v-else class="space-y-0.5">
       <li

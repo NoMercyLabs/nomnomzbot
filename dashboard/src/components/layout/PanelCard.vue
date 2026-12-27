@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDrawerClose } from '@/composables/useDrawerClose';
 import type { PanelState } from '@/composables/usePanelState';
+import { reasonText } from '@/lib/errors';
 
 const props = withDefaults(
   defineProps<{
@@ -50,6 +51,8 @@ const props = withDefaults(
     // Why nothing shows: a search found nothing (noMatch), a filter hides every row (filtered), the person may not see it (gated).
     emptyKind?: InstanceType<typeof EmptyState>['$props']['kind'];
     errorText?: string;
+    // The failed load behind state="error": the reason the server gave shows under the error text.
+    error?: Error | null;
   }>(),
   {
     description: undefined,
@@ -66,6 +69,7 @@ const props = withDefaults(
     emptyText: undefined,
     emptyKind: 'none',
     errorText: undefined,
+    error: undefined,
   },
 );
 
@@ -228,7 +232,14 @@ watch(
         class="flex gap-3 text-sm"
         :class="bare ? 'items-center' : 'h-full flex-col items-center justify-center p-4 text-center'"
       >
-        <span class="text-destructive">{{ errorText ?? $t('common.panel.error') }}</span>
+        <div class="grid gap-1">
+          <span class="text-destructive">{{ errorText ?? $t('common.panel.error') }}</span>
+          <span
+            v-if="error"
+            data-slot="panel-error-reason"
+            class="text-balance text-muted-foreground empty:hidden"
+          >{{ reasonText(error, $t) }}</span>
+        </div>
         <Button variant="outline" size="sm" @click="$emit('retry')">{{
           $t('common.panel.retry')
         }}</Button>

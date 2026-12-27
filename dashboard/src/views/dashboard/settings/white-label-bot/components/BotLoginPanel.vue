@@ -27,6 +27,7 @@ import {
 } from '@/api/whiteLabelBot';
 import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import { Button } from '@/components/ui/button';
+import { errorToast } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { lookup, oneOf } from '@/lib/array';
 import { openOAuthPopup, type OAuthOutcome } from '@/lib/oauthPopup';
@@ -170,11 +171,7 @@ function openBrowserLogin(): void {
       toast.error(t('dashboard.settings.whiteLabelBot.browserBlocked'));
     },
     onError: (error: Error) =>
-      toast.error(
-        error instanceof ApiError
-          ? t(error.messageKey)
-          : t('dashboard.settings.whiteLabelBot.browserFailed'),
-      ),
+      errorToast({ what: t('dashboard.settings.whiteLabelBot.browserFailed'), error }),
   });
 }
 

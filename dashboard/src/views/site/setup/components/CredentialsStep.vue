@@ -72,7 +72,12 @@ const canSave = () =>
           {{ $t('site.setup.useShared') }}
         </Button>
       </div>
-      <InlineNotice v-if="save.isError.value || useShared.isError.value" tone="error" compact>
+      <InlineNotice
+        v-if="save.isError.value || useShared.isError.value"
+        tone="error"
+        :error="save.error.value ?? useShared.error.value"
+        compact
+      >
         {{ $t('site.setup.saveFailed') }}
       </InlineNotice>
     </form>

@@ -51,6 +51,8 @@ const props = defineProps<{
   actionError?: string;
   // Why the list could not load, when the page knows more than the error of its words.
   loadError?: string;
+  // The failed load, for the reason the server gave (see PanelCard).
+  error?: Error | null;
   // The person may make a row, so the empty list offers the first one.
   canCreate?: boolean;
 }>();
@@ -117,6 +119,7 @@ const listState = computed<PanelState>(() =>
         :state="listState"
         :empty-text="$t(`${words}.empty`)"
         :error-text="loadError ?? $t(`${words}.error`)"
+        :error="error"
         :can-create="canCreate"
         @retry="$emit('retry')"
         @create="$emit('create')"

@@ -81,7 +81,7 @@ function undoAllow(): void {
 
 <template>
   <RuleSection :title="$t('dashboard.music.rules.blocked')">
-    <InlineNotice v-if="blockedQuery.isError.value" tone="error" compact>
+    <InlineNotice v-if="blockedQuery.isError.value" tone="error" :error="blockedQuery.error.value" compact>
       {{ $t("dashboard.music.rules.blockedError") }}
     </InlineNotice>
     <p

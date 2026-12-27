@@ -31,6 +31,8 @@ withDefaults(
     emptyText?: string;
     emptyKind?: InstanceType<typeof PanelCard>['$props']['emptyKind'];
     errorText?: string;
+    // The failed load, for the reason the server gave (see PanelCard).
+    error?: Error | null;
     // An empty list offers the first one to a person who may make it, as on Commands.
     canCreate?: boolean;
     // A phone list with no head: the page then puts its own search above the card.
@@ -44,6 +46,7 @@ withDefaults(
     emptyText: undefined,
     emptyKind: 'none',
     errorText: undefined,
+    error: undefined,
     canCreate: false,
     headless: false,
   },
@@ -67,6 +70,7 @@ const search = defineModel<string>({ default: '' });
     :empty-text="emptyText"
     :empty-kind="emptyKind"
     :error-text="errorText"
+    :error="error"
     :headless="headless"
     @retry="$emit('retry')"
   >

@@ -31,7 +31,13 @@ const accept = useAcceptJarInvite(channelId);
 </script>
 
 <template>
-  <InlineNotice v-if="invites.isError.value" class="mb-3" tone="error" compact>
+  <InlineNotice
+    v-if="invites.isError.value"
+    class="mb-3"
+    tone="error"
+    compact
+    :error="invites.error.value"
+  >
     {{ $t('dashboard.economy.jars.invites.error') }}
   </InlineNotice>
   <PanelCard
@@ -40,7 +46,13 @@ const accept = useAcceptJarInvite(channelId);
     class="mb-3 flex-none"
     :title="$t('dashboard.economy.jars.invites.title')"
   >
-    <InlineNotice v-if="accept.isError.value" class="mb-2" tone="error" compact>
+    <InlineNotice
+      v-if="accept.isError.value"
+      class="mb-2"
+      tone="error"
+      compact
+      :error="accept.error.value"
+    >
       {{ $t('dashboard.economy.jars.invites.failed') }}
     </InlineNotice>
     <SummaryRow

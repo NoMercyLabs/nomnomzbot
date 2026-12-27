@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import OptionSelect, { type Option } from '@/views/dashboard/settings/permissions/components/OptionSelect.vue';
@@ -71,7 +72,8 @@ function setSourceRung(actionKey: string, rung: string, source: string): void {
     { actionKey, rung: rung as RungName },
     {
       onSuccess: () => toast.success(t('dashboard.music.rules.sourceRoleSaved', { source })),
-      onError: () => toast.error(t('dashboard.music.rules.sourceRoleFailed', { source })),
+      onError: (error: Error) =>
+        errorToast({ what: t('dashboard.music.rules.sourceRoleFailed', { source }), error }),
     },
   );
 }

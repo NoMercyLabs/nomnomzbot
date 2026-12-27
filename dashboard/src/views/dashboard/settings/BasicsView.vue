@@ -16,7 +16,6 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
-import { ApiError } from '@/api/errors';
 import { useBasics, useUpdateBasics, type ChannelBasics } from '@/api/settings';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
@@ -33,6 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
@@ -133,7 +133,7 @@ const {
   writable: () => can('setup:write'),
   canSend,
   send,
-  refused: (error) => toast.error(failureText(error)),
+  refused: (error) => errorToast({ what: t('dashboard.settings.basics.saveFailed'), error }),
 });
 
 const prefixValid = computed(() => prefixPattern.test(draft.value.prefix));
@@ -195,12 +195,6 @@ const languages = computed(() => {
 
   return sortedByText(options, languageName);
 });
-
-function failureText(error: Error): string {
-  return error instanceof ApiError
-    ? t(error.messageKey)
-    : t('dashboard.settings.basics.saveFailed');
-}
 
 async function send(form: Draft): Promise<void> {
   await save.mutateAsync({

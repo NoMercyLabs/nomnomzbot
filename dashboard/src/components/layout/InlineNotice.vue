@@ -20,6 +20,7 @@ import AlertCircle from '~icons/nnz/alert-circle';
 import AlertTriangle from '~icons/nnz/alert-triangle';
 
 import { Button } from '@/components/ui/button';
+import { reasonText } from '@/lib/errors';
 
 type NoticeTone = 'info' | 'warning' | 'error' | 'success' | 'gated';
 
@@ -52,12 +53,15 @@ const props = withDefaults(
     title?: string;
     compact?: boolean;
     role?: 'alert' | 'status';
+    // The failed call the words are about: the reason the server gave shows on a line under them.
+    error?: Error | null;
     onRetry?: () => void;
   }>(),
   {
     title: undefined,
     compact: false,
     role: undefined,
+    error: undefined,
     onRetry: undefined,
   },
 );
@@ -91,6 +95,7 @@ const rootClass = computed(() =>
           {{ title }}
         </p>
         <slot />
+        <span v-if="error" data-notice-reason class="block">{{ reasonText(error, $t) }}</span>
       </div>
     </div>
     <span

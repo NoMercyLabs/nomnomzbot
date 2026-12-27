@@ -37,6 +37,7 @@ const name = computed<string>(() => {
   <InlineNotice
     v-if="standing.isError.value"
     tone="error"
+    :error="standing.error.value"
     compact
     data-viewer-standing-error
     @retry="standing.refetch()"

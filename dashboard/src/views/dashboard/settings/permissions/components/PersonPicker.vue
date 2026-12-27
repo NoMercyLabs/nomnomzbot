@@ -79,6 +79,7 @@ function choose(person: ViewerOption): void {
           v-else-if="state === 'error'"
           data-person-failed
           tone="error"
+          :error="found.error.value"
           compact
           class="px-2 py-1.5"
           :on-retry="() => void found.refetch()"

@@ -13,6 +13,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, nextTick, ref } from 'vue';
 
+import { failed } from '@/api/errors';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import { i18n } from '@/i18n';
@@ -36,6 +37,20 @@ function panel(state: PanelState, extra: Record<string, unknown> = {}): VueWrapp
     global: { plugins: [i18n] },
   });
 }
+
+// WP-UI-105: a panel said only "could not load" while the server had answered why.
+describe('the reason of a failed panel', () => {
+  it('shows what the server answered, and keeps the text of a bot fault away', () => {
+    const refusal = failed('quotes', 403, { detail: 'Quotes need the editor role.' });
+    const fault = failed('quotes', 500, { detail: 'NullReferenceException' });
+    const refusedPanel = panel('error', { errorText: 'No quotes.', error: refusal });
+    const brokenPanel = panel('error', { errorText: 'No quotes.', error: fault });
+
+    expect(refusedPanel.find('[role="alert"]').text()).toContain('Quotes need the editor role.');
+    expect(brokenPanel.find('[role="alert"]').text()).toContain('No quotes.');
+    expect(brokenPanel.find('[role="alert"]').text()).not.toContain('NullReferenceException');
+  });
+});
 
 // Review 2026-11-14 (D18): a panel whose body is only results drew a divider over an empty body until one came.
 describe('the panel card body', () => {

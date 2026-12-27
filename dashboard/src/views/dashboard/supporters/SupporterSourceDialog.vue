@@ -39,6 +39,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { errorText } from '@/lib/errors';
 
 // The select cannot hold an empty value, so "no account" is this key and goes out as no grant.
 const NO_GRANT = '__none';
@@ -54,6 +55,11 @@ const save = useSaveSupporterConnection(channelId);
 const secret = ref('');
 const grantId = ref(NO_GRANT);
 const enabled = ref(true);
+
+const saveFailure = computed<string | undefined>(() =>
+  save.error.value
+    ? `${t('dashboard.supporters.connections.saveFailed')} ${errorText(save.error.value, t)}`
+    : undefined);
 
 const definition = computed(() =>
   sourceKey.value === null
@@ -183,7 +189,7 @@ function submit(): void {
     :action="t('dashboard.supporters.connections.save')"
     :pending="save.isPending.value"
     :disabled="!changed"
-    :error="save.isError.value ? t('dashboard.supporters.connections.saveFailed') : undefined"
+    :error="saveFailure"
     data-view="supporter-source-dialog"
     @update:open="close"
     @submit="submit"

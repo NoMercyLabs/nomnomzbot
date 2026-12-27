@@ -117,7 +117,7 @@ useBackLayer(computed(() => replyTo.value !== null), () => {
     class="flex min-h-0 flex-1 flex-col gap-3 p-6 max-md:py-0"
   >
     <InlineNotice v-if="sendFailed" tone="error" compact class="max-md:px-4 max-md:pt-3">
-      {{ $t('dashboard.chat.external.sendFailed') }}
+      {{ $t('dashboard.chat.external.sendFailed') }} {{ chat.failure.value }}
     </InlineNotice>
     <PanelCard
       class="min-h-96 flex-1"

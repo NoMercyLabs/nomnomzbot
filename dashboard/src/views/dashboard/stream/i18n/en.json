@@ -159,7 +159,7 @@
         "started": "The raid to {name} is counting down.",
         "startError": "The raid to {name} could not start.",
         "canceled": "The raid is canceled.",
-        "cancelError": "There is no raid to cancel."
+        "cancelError": "The raid could not be canceled."
       },
       "raids": {
         "title": "Raid rules",

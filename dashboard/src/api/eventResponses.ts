@@ -66,7 +66,7 @@ export function useEventResponses(
       );
 
       if (error !== undefined)
-        throw failed('event responses', response.status);
+        throw failed('event responses', response.status, error);
 
       return [...(data?.data ?? [])];
     },
@@ -93,7 +93,7 @@ export function useEventResponse(
       const found = data?.data;
 
       if (error !== undefined || found === undefined || found === null)
-        throw failed('event response', response.status);
+        throw failed('event response', response.status, error);
 
       return found;
     },
@@ -114,7 +114,7 @@ export function useEventPresets(
       );
 
       if (error !== undefined)
-        throw failed('event responses', response.status);
+        throw failed('event responses', response.status, error);
 
       return [...(data?.data ?? [])];
     },

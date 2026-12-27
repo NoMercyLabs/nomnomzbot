@@ -128,6 +128,16 @@ export function explainedRefusal(error: unknown): ApiError | undefined {
     : undefined;
 }
 
+// The line a screen puts under its own "this could not load" words: why, as the server said it. Undefined when the
+// server gave no reason, so the general words then stand alone.
+export function reasonText(error: Error | null | undefined, t: Translate): string | undefined {
+  const refusal = explainedRefusal(error);
+
+  return refusal === undefined
+    ? undefined
+    : errorText(refusal, t);
+}
+
 // The per-field messages of a validation failure, one line per message, for a form to show.
 // eslint-disable-next-line no-restricted-syntax -- takes whatever a query or a catch clause threw
 export function fieldErrorLines(error: unknown): string[] {

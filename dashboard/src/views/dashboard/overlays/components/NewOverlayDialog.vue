@@ -168,6 +168,7 @@ async function submitBlank(): Promise<void> {
         <InlineNotice
           v-if="gallery.isError.value"
           tone="error"
+          :error="gallery.error.value"
           compact
           :on-retry="() => gallery.refetch()"
         >

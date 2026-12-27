@@ -68,7 +68,7 @@ watch(connected, (now) => {
       {{ $t('site.setup.botConnected', { name: status.data.value?.displayName ?? status.data.value?.login ?? '' }) }}
     </InlineNotice>
     <PublicWait v-else-if="waiting">{{ $t('site.setup.botWaiting') }}</PublicWait>
-    <InlineNotice v-if="authorize.isError.value" tone="error" compact>
+    <InlineNotice v-if="authorize.isError.value" tone="error" :error="authorize.error.value" compact>
       {{ $t('site.setup.botFailed') }}
     </InlineNotice>
 

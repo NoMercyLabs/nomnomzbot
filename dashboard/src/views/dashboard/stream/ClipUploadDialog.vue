@@ -28,6 +28,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { errorText } from '@/lib/errors';
 
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 5000;
@@ -86,8 +87,8 @@ function submit(): void {
 
         refusal.value = t(`${page}.refused.${answer?.outcome ?? 'failed'}`);
       },
-      onError: () => {
-        refusal.value = t(`${page}.refused.failed`);
+      onError: (error: Error) => {
+        refusal.value = `${t(`${page}.refused.failed`)} ${errorText(error, t)}`;
       },
     },
   );

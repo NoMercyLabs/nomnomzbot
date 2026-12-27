@@ -44,7 +44,7 @@ import StatTile from '@/components/layout/StatTile.vue';
 import { Button } from '@/components/ui/button';
 import { useTime } from '@/composables/useTime';
 import { emoteFrames, smallestUrl, type EmoteImages } from '@/lib/assetCards';
-import { claimError } from '@/lib/errors';
+import { errorText } from '@/lib/errors';
 import { isSamePerson, personOn, type PersonRef } from '@/lib/person';
 import { useProfileDialogStore } from '@/stores/profileDialog';
 
@@ -101,7 +101,7 @@ const me = computed<string | null>(() => currentUser.data.value?.username ?? nul
 
 const step = ref<Step>('idle');
 const done = ref<Done | null>(null);
-const failed = ref(false);
+const failure = ref('');
 
 // The length choice and the ban question replace the actions in place, so Back cancels them like Cancel does.
 useBackLayer(computed(() =>
@@ -184,10 +184,9 @@ async function markRelay(on: boolean): Promise<void> {
       isRelay: on,
     });
 
-    failed.value = false;
+    failure.value = '';
   } catch (error: unknown) {
-    claimError(error);
-    failed.value = true;
+    failure.value = errorText(error, t);
   }
 }
 
@@ -214,7 +213,7 @@ function emoteUrl(emote: EmoteImages): string | undefined {
 
 function go(next: Step): void {
   step.value = next;
-  failed.value = false;
+  failure.value = '';
 }
 
 function openProfile(event: MouseEvent): void {
@@ -247,9 +246,8 @@ async function timeout(seconds: string): Promise<void> {
 
     go('done');
   } catch (error: unknown) {
-    claimError(error);
     go('idle');
-    failed.value = true;
+    failure.value = errorText(error, t);
   }
 }
 
@@ -261,9 +259,8 @@ async function ban(): Promise<void> {
     done.value = { text: t('dashboard.chat.viewer.banned', { name: name.value }), undo: 'ban' };
     go('done');
   } catch (error: unknown) {
-    claimError(error);
     go('idle');
-    failed.value = true;
+    failure.value = errorText(error, t);
   }
 }
 
@@ -274,8 +271,7 @@ async function undo(): Promise<void> {
     await unbanner.mutateAsync({ targetUserId: props.chatter.id, scope: 'this_channel' });
     go('idle');
   } catch (error: unknown) {
-    claimError(error);
-    failed.value = true;
+    failure.value = errorText(error, t);
   }
 }
 </script>
@@ -357,7 +353,13 @@ async function undo(): Promise<void> {
           </li>
         </ul>
       </section>
-      <InlineNotice v-if="relays.isError.value" tone="error" compact @retry="relays.refetch()">
+      <InlineNotice
+        v-if="relays.isError.value"
+        tone="error"
+        :error="relays.error.value"
+        compact
+        @retry="relays.refetch()"
+      >
         {{ $t('dashboard.chat.viewer.relayFailed') }}
       </InlineNotice>
       <RowGroup v-else-if="canMarkRelay && !isBot && lastLine?.provider && relays.data.value">
@@ -379,8 +381,8 @@ async function undo(): Promise<void> {
     </div>
     <template v-if="chatter !== null" #footer>
       <div class="flex min-h-9 items-center gap-2">
-        <InlineNotice v-if="failed" tone="error" compact class="min-w-0 flex-1">
-          {{ $t('dashboard.chat.viewer.failed') }}
+        <InlineNotice v-if="failure" tone="error" compact class="min-w-0 flex-1">
+          {{ $t('dashboard.chat.viewer.failed') }} {{ failure }}
         </InlineNotice>
         <template v-else-if="step === 'done' && done">
           <span class="flex min-w-0 flex-1 items-center gap-2 text-sm" role="status">

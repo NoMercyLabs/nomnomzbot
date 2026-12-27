@@ -106,6 +106,7 @@ function pickFound(category: Category): void {
       <InlineNotice
         v-else-if="failed"
         tone="error"
+        :error="results.error.value"
         compact
         data-category-error
         class="px-3 py-2"

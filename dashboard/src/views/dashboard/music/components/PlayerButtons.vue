@@ -18,7 +18,6 @@ import { useQueryClient } from '@tanstack/vue-query';
 import { useSortable } from '@vueuse/integrations/useSortable';
 import type { SortableEvent } from 'sortablejs';
 import { computed, ref, useTemplateRef } from 'vue';
-import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 
 import { useChannelAccess } from '@/api/access';
@@ -30,6 +29,7 @@ import {
   type PlayerButton,
 } from '@/api/playerButtons';
 import { Button } from '@/components/ui/button';
+import { errorToast } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { moveItem } from '@/lib/array';
 import { deckActionFor } from '@/lib/streamDeckActions';
@@ -135,7 +135,8 @@ function press(button: PlayerButton): void {
       // The queue read carries the live states, so the button shows the new one.
       onSuccess: () =>
         queries.invalidateQueries({ queryKey: musicQueueKey(channelId.value) }),
-      onError: () => toast.error(t('dashboard.music.now.buttons.failed', { label: nameOf(button) })),
+      onError: (error: Error) =>
+        errorToast({ what: t('dashboard.music.now.buttons.failed', { label: nameOf(button) }), error }),
     },
   );
 }

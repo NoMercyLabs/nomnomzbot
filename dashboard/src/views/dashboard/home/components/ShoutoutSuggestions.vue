@@ -28,7 +28,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePanelState } from '@/composables/usePanelState';
-import { claimError } from '@/lib/errors';
+import { errorText } from '@/lib/errors';
 import { compareText, highestFirst } from '@/lib/order';
 
 const props = defineProps<{ channelId: string | null }>();
@@ -41,7 +41,8 @@ const dismiss = useDismissShoutoutSuggestion(() => props.channelId);
 
 // Chatter id to the message key of what the bot did with the shoutout.
 const sent = ref<Map<string, string>>(new Map());
-const refused = ref<Set<string>>(new Set());
+// Chatter id to why the shoutout was refused.
+const refused = ref<Map<string, string>>(new Map());
 
 // Ranked by how often they streamed lately; equal counts fall back to the name A to Z.
 const suggestions = computed<ShoutoutSuggestion[]>(() =>
@@ -63,8 +64,10 @@ function detailOf(entry: ShoutoutSuggestion): string {
   if (outcome !== undefined)
     return t(outcome, { name: entry.displayName });
 
-  if (refused.value.has(entry.twitchUserId))
-    return t('dashboard.home.shoutouts.failed');
+  const reason = refused.value.get(entry.twitchUserId);
+
+  if (reason !== undefined)
+    return `${t('dashboard.home.shoutouts.failed')} ${reason}`;
 
   const streams = t('dashboard.home.shoutouts.streams', { count: Number(entry.streamsLast30Days) });
 
@@ -81,8 +84,7 @@ async function send(entry: ShoutoutSuggestion): Promise<void> {
 
     sent.value.set(entry.twitchUserId, shoutoutOutcomeKey(path));
   } catch (error: unknown) {
-    claimError(error);
-    refused.value.add(entry.twitchUserId);
+    refused.value.set(entry.twitchUserId, errorText(error, t));
   }
 }
 </script>
@@ -93,6 +95,7 @@ async function send(entry: ShoutoutSuggestion): Promise<void> {
     v-else-if="state === 'error'"
     data-shoutout-suggestions-error
     tone="error"
+    :error="suggestionsQuery.error.value"
     compact
     class="border-t border-border px-3 py-2"
     @retry="suggestionsQuery.refetch()"

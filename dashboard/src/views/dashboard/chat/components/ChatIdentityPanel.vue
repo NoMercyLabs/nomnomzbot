@@ -255,6 +255,7 @@ function applyHex(): void {
         <InlineNotice
           v-else-if="canPickBadge && badgeState === 'error'"
           tone="error"
+          :error="badgeChoiceQuery.error.value"
           compact
           @retry="badgeChoiceQuery.refetch()"
         >

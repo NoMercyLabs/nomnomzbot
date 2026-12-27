@@ -167,7 +167,7 @@ function submitKey(provider: ByokProvider): void {
       },
       onError: (error: Error) => {
         refuse(error);
-        toast.error(t('dashboard.tts.keys.saveFailed'));
+        errorToast({ what: t('dashboard.tts.keys.saveFailed'), error });
       },
     },
   );
@@ -317,6 +317,7 @@ async function submitSpelling(): Promise<void> {
           v-if="pronunciation.isError.value"
           data-spelling-error
           tone="error"
+          :error="pronunciation.error.value"
           compact
           @retry="pronunciation.refetch()"
         >

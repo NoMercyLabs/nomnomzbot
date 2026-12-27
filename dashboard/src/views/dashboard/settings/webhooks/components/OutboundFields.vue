@@ -139,6 +139,7 @@ function tick(eventType: string, on: boolean): void {
       v-else-if="catalogState === 'error'"
       data-events-failed
       tone="error"
+      :error="catalog.error.value"
       compact
       :on-retry="() => void catalog.refetch()"
     >

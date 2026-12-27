@@ -66,7 +66,13 @@ async function run(call: () => Promise<void>): Promise<void> {
     <p v-if="state === 'loading'" class="text-sm text-muted-foreground">
       {{ $t('dashboard.chat.modTools.lockdown.loading') }}
     </p>
-    <InlineNotice v-else-if="state === 'error'" tone="error" compact @retry="windows.refetch()">
+    <InlineNotice
+      v-else-if="state === 'error'"
+      tone="error"
+      :error="windows.error.value"
+      compact
+      @retry="windows.refetch()"
+    >
       {{ $t('dashboard.chat.modTools.lockdown.loadFailed') }}
     </InlineNotice>
     <p

@@ -159,7 +159,7 @@
         "started": "De raid naar {name} telt af.",
         "startError": "De raid naar {name} kon niet starten.",
         "canceled": "De raid is geannuleerd.",
-        "cancelError": "Er is geen raid om te annuleren."
+        "cancelError": "De raid kon niet worden geannuleerd."
       },
       "raids": {
         "title": "Raidregels",

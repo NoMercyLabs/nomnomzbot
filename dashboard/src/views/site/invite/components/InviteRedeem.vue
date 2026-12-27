@@ -66,6 +66,7 @@ async function redeemNow(): Promise<void> {
   <InlineNotice
     v-if="channelsFailed"
     tone="error"
+    :error="mine.error.value ?? moderated.error.value"
     compact
     data-channel-error
     @retry="retryChannels"
