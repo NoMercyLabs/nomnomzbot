@@ -106,8 +106,10 @@ function accountOf(provider: string): string {
 }
 
 function platformLine(provider: string): string {
+  const reason = connectionReasonKey(connectionOf(provider));
+
   if (!isConnected(provider))
-    return t(connectionReasonKey(connectionOf(provider)) ?? 'common.connection.disconnected');
+    return t(reason ?? 'common.connection.disconnected');
 
   const account = accountOf(provider);
 

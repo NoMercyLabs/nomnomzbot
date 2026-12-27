@@ -301,15 +301,18 @@ function thresholdInvalidTextOf(field: string): string | undefined {
   const local = thresholdInvalid(field)
     ? [copy('spam.policy.error.belowZero')]
     : [];
+  const refused = linesFor(field);
 
-  return joinedLines(merge(local, linesFor(field)));
+  return joinedLines(merge(local, refused));
 }
 
 function inactiveReasonOf(setting: SpamSetting): string | undefined {
   if (!setting.pendingSlice)
     return undefined;
 
-  return `${copy(`settings.${camel(setting.key)}.inactive`)} ${copy('inactiveSaved')}`;
+  const name = camel(setting.key);
+
+  return `${copy(`settings.${name}.inactive`)} ${copy('inactiveSaved')}`;
 }
 
 function body(): SpamSettings {

@@ -13,7 +13,6 @@ using FluentAssertions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Domain.Discord.Entities;
-using NomNomzBot.Infrastructure.Notifications;
 
 namespace NomNomzBot.Infrastructure.Tests.Notifications;
 

@@ -38,9 +38,11 @@ function split(entries: NavEntry[], slots: number, keeps: (entry: NavEntry) => b
 }
 
 export function splitBottomBar(entries: NavEntry[]): NavSplit {
-  return split(entries, bottomSlots, (entry) => entry.bottom === true);
+  return split(entries, bottomSlots, (entry) =>
+    entry.bottom === true);
 }
 
 export function splitRail(entries: NavEntry[]): NavSplit {
-  return split(entries, railSlots, (entry) => entry.bottom === true || entry.rail === true);
+  return split(entries, railSlots, (entry) =>
+    entry.bottom === true || entry.rail === true);
 }

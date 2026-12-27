@@ -2349,7 +2349,7 @@ interface NnzTemplateHelperMap {
   'channel.name': 'The channel display name (Discord seed alias)';
   'channel.personality': 'The personality the bot uses in this channel';
   'channel.platform': 'The platform the stream runs on, for example Twitch (Discord seed alias)';
-  'channel.prefix':'The command prefix of the channel';
+  'channel.prefix': 'The command prefix of the channel';
   'channel.raids.inCount': 'How many times a given channel raided this channel';
   'channel.raids.lastIn.at': 'The date another channel raided this channel last';
   'channel.raids.lastOut': 'The channel this channel raided last';

@@ -197,5 +197,7 @@ export function readableNameColor(hex: string, theme: Theme, min: number = 4.5):
   const foreground = rgb(scheme.foreground);
   const onRow = readableOn(raw, rgb(scheme.muted), foreground, min);
 
-  return css(readableOn(onRow, rgb(scheme.sidebar), foreground, min));
+  const onSidebar = readableOn(onRow, rgb(scheme.sidebar), foreground, min);
+
+  return css(onSidebar);
 }

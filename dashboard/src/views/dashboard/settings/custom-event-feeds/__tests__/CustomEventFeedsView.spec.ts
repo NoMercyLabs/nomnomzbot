@@ -430,7 +430,12 @@ describe('Custom event feeds', () => {
 
 describe('A feed made from a service', () => {
   it('gets the address and the fields of that service, and keeps the names already typed', () => {
-    const typed = { ...feedForm(null), name: 'pulse', displayName: 'Heart rate', kind: 'socket' } as const;
+    const typed = {
+      ...feedForm(null),
+      name: 'pulse',
+      displayName: 'Heart rate',
+      kind: 'socket',
+    } as const;
 
     const form = withPreset(typed, 'pulsoid', [{
       key: 'pulsoid',

@@ -64,18 +64,18 @@ export function withPreset(
   form: EventFeedForm,
   key: string,
   presets: readonly EventFeedPreset[],
-): EventFeedForm {
+) {
   const preset = presets.find((candidate) => candidate.key === key);
 
   if (preset === undefined)
-    return { ...form, presetKey: noPreset };
+    return { ...form, presetKey: noPreset } as const satisfies EventFeedForm;
 
   return {
     ...form,
     presetKey: preset.key,
     endpointUrl: preset.endpointUrl ?? '',
     fields: fieldRows(preset.fieldMap),
-  };
+  } as const satisfies EventFeedForm;
 }
 
 // A row with an empty name or path is not a field yet, so it is not sent.

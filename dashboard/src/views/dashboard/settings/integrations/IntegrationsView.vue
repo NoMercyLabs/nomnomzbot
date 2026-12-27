@@ -259,7 +259,7 @@ async function open(row: ChannelIntegration, shopDomain?: string): Promise<void>
       ? await connect.mutateAsync({
           provider: row.id,
           scopeSetKey: isInUse(row)
-            ?reconnectScopeSet(row.id)
+            ? reconnectScopeSet(row.id)
             : undefined,
           shopDomain,
         })

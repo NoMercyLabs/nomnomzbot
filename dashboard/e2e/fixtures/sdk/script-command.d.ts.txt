@@ -1104,6 +1104,8 @@ interface NnzSavingsJarMembershipChanged {
 
 /** A viewer's first-ever message in this channel while live (engagement.md D1). Trigger kind engagement.first_time_chatter. */
 interface NnzFirstTimeChatterDetected {
+  /** The platform the viewer chatted on. */
+  provider: string;
   /** The id of the viewer in this system. */
   viewerUserId: string;
   /** The viewer's user id on the platform, a number as text. */
@@ -1128,6 +1130,8 @@ interface NnzModiversaryReached {
 
 /** A viewer's first message this stream, having chatted here before (engagement.md D1). Trigger kind engagement.returning_chatter. */
 interface NnzReturningChatterDetected {
+  /** The platform the viewer chatted on. */
+  provider: string;
   /** The id of the viewer in this system. */
   viewerUserId: string;
   /** The viewer's user id on the platform, a number as text. */
@@ -2806,8 +2810,8 @@ interface NnzResubscription {
   tier: string;
   /** The total number of months the viewer has been subscribed. */
   cumulativeMonths: number;
-  /** How many months in a row the viewer has been subscribed. */
-  streakMonths: number;
+  /** How many months in a row the viewer has been subscribed; null when the viewer or platform hides it. */
+  streakMonths?: number | null;
   /** The message the viewer shared with the resub. Empty when they wrote none. */
   message?: string | null;
 }
@@ -5154,7 +5158,7 @@ interface NnzTemplateHelperMap {
   'channel.name': 'The channel display name (Discord seed alias)';
   'channel.personality': 'The personality the bot uses in this channel';
   'channel.platform': 'The platform the stream runs on, for example Twitch (Discord seed alias)';
-  'channel.prefix':'The command prefix of the channel';
+  'channel.prefix': 'The command prefix of the channel';
   'channel.raids.inCount': 'How many times a given channel raided this channel';
   'channel.raids.lastIn.at': 'The date another channel raided this channel last';
   'channel.raids.lastOut': 'The channel this channel raided last';

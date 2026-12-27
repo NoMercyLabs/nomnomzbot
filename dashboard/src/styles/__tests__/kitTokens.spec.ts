@@ -27,15 +27,15 @@ import {
   tokenColor,
 } from './tokenColors';
 
-const themes: readonly Theme[] = ['dark', 'light'];
-const surfaces: readonly string[] = [
+const themes = ['dark', 'light'] as const satisfies readonly Theme[];
+const surfaces = [
   '--background',
   '--card',
   '--muted',
-];
+] as const satisfies readonly string[];
 
 // Words and the fill they stand on: 4.5:1.
-const words: readonly (readonly [text: string, fill: string])[] = [
+const words = [
   ['--kit-ink', '--kit-pill-from'],
   ['--kit-ink', '--kit-pill-to'],
   ['--kit-ink', '--kit-pill-pressed'],
@@ -52,32 +52,36 @@ const words: readonly (readonly [text: string, fill: string])[] = [
   ['--kit-outline-ink', '--background'],
   ['--kit-outline-ink', '--card'],
   ['--kit-outline-ink', '--muted'],
-];
+] as const satisfies readonly (readonly [text: string, fill: string])[];
 
 // The parts that show where a control is and what state it is in: 3:1 on every surface. A see-through edge has no
 // contrast of its own; its carrier shows the control then.
-const parts: readonly { part: string; carrier?: string }[] = [
-  { part: '--input' },
-  { part: '--ring' },
-  { part: '--kit-outline' },
-  { part: '--kit-checked-edge' },
-  { part: '--kit-quiet-edge', carrier: '--kit-quiet-text' },
-  { part: '--kit-switch-off-edge' },
-  { part: '--kit-switch-on-edge', carrier: '--kit-pill-to' },
-  { part: '--kit-thumb-off-from' },
-  { part: '--kit-thumb-off-to' },
-  { part: '--kit-range-track' },
-  { part: '--kit-range-fill' },
-];
+const carriers = new Map([
+  ['--kit-quiet-edge', '--kit-quiet-text'],
+  ['--kit-switch-on-edge', '--kit-pill-to'],
+]);
+const parts = [
+  '--input',
+  '--ring',
+  '--kit-outline',
+  '--kit-checked-edge',
+  '--kit-quiet-edge',
+  '--kit-switch-off-edge',
+  '--kit-switch-on-edge',
+  '--kit-thumb-off-from',
+  '--kit-thumb-off-to',
+  '--kit-range-track',
+  '--kit-range-fill',
+] as const satisfies readonly string[];
 
 // Two parts of one slider that touch: 3:1.
-const neighbors: readonly (readonly [part: string, other: string])[] = [
+const neighbors = [
   ['--kit-range-fill', '--kit-range-track'],
   ['--kit-range-thumb', '--kit-range-fill'],
-];
+] as const satisfies readonly (readonly [part: string, other: string])[];
 
 // The tooltip is known by its fill and words; its edge is only decoration.
-const decoration: readonly string[] = ['--kit-tooltip-border'];
+const decoration = ['--kit-tooltip-border'] as const satisfies readonly string[];
 
 describe.each(themes)('the %s kit tokens', (theme) => {
   it.each(words)('%s reads on %s at 4.5:1', (text, fill) => {
@@ -87,9 +91,9 @@ describe.each(themes)('the %s kit tokens', (theme) => {
     expect(contrast(ink, under)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(parts)('$part shows on the page, a card and a raised row at 3:1', ({ part, carrier }) => {
+  it.each(parts)('%s shows on the page, a card and a raised row at 3:1', (part) => {
     const shown = resolvedToken(theme, part) === 'transparent'
-      ? carrier ?? part
+      ? carriers.get(part) ?? part
       : part;
 
     const faint = surfaces.filter((surface) => {
@@ -144,8 +148,8 @@ describe('the kit tokens as a set', () => {
       covered.add(name);
     }
 
-    for (const { part } of parts) {
-      covered.add(part);
+    for (const name of parts) {
+      covered.add(name);
     }
 
     const names = kitColorNames();

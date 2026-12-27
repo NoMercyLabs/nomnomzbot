@@ -297,9 +297,7 @@ public sealed class DiscordNotificationDispatcherTests
         gateway.Posts.Select(post => post.ChannelId).Should().Equal("chan-1", "dm-member-1");
         gateway
             .Edits.Should()
-            .Equal(
-                ("chan-1", "posted-msg-id", "live now\nKick: https://kick.com/teststreamer")
-            );
+            .Equal(("chan-1", "posted-msg-id", "live now\nKick: https://kick.com/teststreamer"));
     }
 
     [Fact]

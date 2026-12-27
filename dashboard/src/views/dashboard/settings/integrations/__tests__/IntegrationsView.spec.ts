@@ -363,8 +363,10 @@ describe('Integrations page', () => {
     const buttonsOf = (id: string): (string | undefined)[] =>
       [...row(id).querySelectorAll('[data-action]')].map((item) => item.textContent?.trim());
 
+    const { reconnect } = common.common.connection;
+
     for (const id of ['twitch', 'spotify', 'youtube']) {
-      expect([id, ...buttonsOf(id)]).toEqual([id, common.common.connection.reconnect, words.disconnect]);
+      expect([id, ...buttonsOf(id)]).toEqual([id, reconnect, words.disconnect]);
     }
 
     for (const id of ['patreon', 'shopify', 'obs']) {

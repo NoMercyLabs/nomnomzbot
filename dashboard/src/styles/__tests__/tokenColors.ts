@@ -62,7 +62,7 @@ function gamma(linear: number): number {
     : 1.055 * channel ** (1 / 2.4) - 0.055;
 }
 
-function fromOklch(lightness: number, chroma: number, hue: number): Rgb {
+function fromOklch(lightness: number, chroma: number, hue: number) {
   const angle = (hue * Math.PI) / 180;
   const greenRed = chroma * Math.cos(angle);
   const blueYellow = chroma * Math.sin(angle);
@@ -70,11 +70,13 @@ function fromOklch(lightness: number, chroma: number, hue: number): Rgb {
   const medium = (lightness - 0.1055613458 * greenRed - 0.0638541728 * blueYellow) ** 3;
   const short = (lightness - 0.0894841775 * greenRed - 1.291485548 * blueYellow) ** 3;
 
-  return [
+  const color: Rgb = [
     gamma(4.0767416621 * long - 3.3077115913 * medium + 0.2309699292 * short),
     gamma(-1.2684380046 * long + 2.6097574011 * medium - 0.3413193965 * short),
     gamma(-0.0041960863 * long - 0.7034186147 * medium + 1.707614701 * short),
   ];
+
+  return color;
 }
 
 interface Paint {
@@ -107,14 +109,16 @@ function readPaint(value: string): Paint {
 }
 
 // A written color as it shows on `under`.
-export function readColor(value: string, under: Rgb = [0, 0, 0]): Rgb {
+export function readColor(value: string, under: Rgb = [0, 0, 0]) {
   const { color, alpha } = readPaint(value);
 
-  return [
+  const shown: Rgb = [
     under[0] + (color[0] - under[0]) * alpha,
     under[1] + (color[1] - under[1]) * alpha,
     under[2] + (color[2] - under[2]) * alpha,
   ];
+
+  return shown;
 }
 
 // The token with every var() followed to the value it ends at.
