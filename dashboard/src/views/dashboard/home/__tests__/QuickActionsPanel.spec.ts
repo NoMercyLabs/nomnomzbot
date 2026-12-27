@@ -208,7 +208,7 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/moderation/shoutout')) {
         return shoutoutFails
           ? refused()
-          : { data: { data: { path: 'helix' } }, response: { status: 200, ok: true } };
+          : { data: { data: { path: 'queued' } }, response: { status: 200, ok: true } };
       }
 
       if (path.endsWith('/live-ops/polls')) {
@@ -895,7 +895,7 @@ describe('QuickActionsPanel', () => {
         },
       ]);
 
-      expect(suggestionRow('101').textContent).toContain('Shoutout sent');
+      expect(suggestionRow('101').textContent).toContain('JDDoesDev is in the queue.');
       expect(buttonIn(suggestionRow('101'), 'Shoutout')).toBeUndefined();
 
       expect(group().querySelector('[data-suggestions-header]')?.textContent).toContain(

@@ -286,6 +286,7 @@ public sealed class YouTubeAutoShoutoutScheduler : IYouTubeAutoShoutoutScheduler
             Result sent = await sender.SendAsync(
                 broadcasterId,
                 new(item.UserId, item.DisplayName),
+                templateOverride: string.Empty,
                 cancellationToken
             );
             if (sent.IsFailure)

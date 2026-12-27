@@ -3140,7 +3140,11 @@
     <string name="pipelines_field_cooldown_minutes">Afkoeltijd (minuten)</string>
     <string name="pipelines_field_query">Zoekopdracht</string>
     <string name="pipelines_field_volume">Volume</string>
-    <string name="pipelines_field_clip">Geluidsfragment</string>
+    <string name="pipelines_field_clip">Clip</string>
+    <string name="pipelines_field_tts">Voorlezen</string>
+    <string name="pipelines_field_global_cooldown_minutes">Afkoeltijd hele kanaal (minuten)</string>
+    <string name="pipelines_field_priority">Voorrang</string>
+    <string name="pipelines_field_template">Berichtsjabloon</string>
     <string name="pipelines_field_text">Voor te lezen tekst (bijv. {args})</string>
     <string name="pipelines_field_voice">Stem (optioneel)</string>
     <string name="pipelines_field_wait_for_finish">Wachten tot klaar (true/false)</string>
@@ -5849,8 +5853,8 @@
     <string name="pipeline_set_viewer_data_target_help">Van welke kijker de gegevens worden ingesteld. Leeg richt zich op de gebruiker die deze pipeline activeerde.</string>
     <string name="pipeline_set_viewer_data_value_help">De waarde die voor deze kijker wordt opgeslagen. Ondersteunt sjabloonvariabelen (bijv. {user.name}).</string>
     <string name="pipeline_shoutout_clip_help">Speelt ook een willekeurige clip van het kanaal dat je een shoutout geeft af op de clip-overlay, met de naam van de kijker die hem maakte. Doet niets zolang de clip-overlay niet open staat in OBS.</string>
-    <string name="pipeline_shoutout_cooldown_minutes_help">Minuten voordat dezelfde kijker opnieuw kan worden uitgelicht. Leeg laten voor geen afkoelperiode per kijker.</string>
-    <string name="pipeline_shoutout_global_cooldown_minutes_help">Minuten voordat er weer een shoutout kan plaatsvinden, ongeacht de kijker. Leeg laten voor geen kanaalbrede afkoelperiode.</string>
+    <string name="pipeline_shoutout_cooldown_minutes_help">Minuten voordat dezelfde kijker opnieuw kan worden uitgelicht. Leeg laten voor 60 minuten.</string>
+    <string name="pipeline_shoutout_global_cooldown_minutes_help">Minuten voordat er weer een shoutout kan plaatsvinden, ongeacht de kijker. Leeg laten voor 2 minuten.</string>
     <string name="pipeline_shoutout_priority_help">Wacht in de wachtrij met raid-voorrang, vóór handmatige shoutouts, in plaats van overgeslagen te worden tijdens de globale cooldown. Gebruik dit voor een mijlpaal zoals een modiversary.</string>
     <string name="pipeline_shoutout_template_help">Het chatbericht dat de shoutout plaatst. Ondersteunt sjabloonvariabelen (bijv. {user.name}). Leeg laten voor het standaard shoutout-bericht.</string>
     <string name="pipeline_shoutout_tts_help">Leest de shoutout ook hardop voor via tekst-naar-spraak. Het staat uit tot je het aanzet, ook bij een raid.</string>

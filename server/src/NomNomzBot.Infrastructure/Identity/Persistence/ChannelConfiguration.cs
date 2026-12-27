@@ -68,7 +68,7 @@ public class ChannelConfiguration : IEntityTypeConfiguration<Channel>
 
         builder.Property(e => e.Enabled).HasDefaultValue(true);
 
-        builder.Property(e => e.ShoutoutTemplate).HasMaxLength(450);
+        builder.Property(e => e.ShoutoutTemplate).HasMaxLength(Channel.ShoutoutTemplateMaxLength);
 
         builder.Property(e => e.ShoutoutInterval).HasDefaultValue(10);
 

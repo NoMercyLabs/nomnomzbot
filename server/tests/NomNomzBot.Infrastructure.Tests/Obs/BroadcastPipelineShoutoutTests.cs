@@ -96,6 +96,23 @@ public sealed class BroadcastPipelineShoutoutTests : IDisposable
     }
 
     [Fact]
+    public async Task A_message_over_450_characters_is_a_validation_error_and_is_not_saved()
+    {
+        Result tooLong = await _rig.RunAsync(services =>
+            SaveAsync(services, new string('a', 451), target: null)
+        );
+
+        tooLong.ErrorCode.Should().Be("VALIDATION_FAILED");
+        Stored("ShoutoutTemplate").Should().BeEmpty();
+
+        Result longest = await _rig.RunAsync(services =>
+            SaveAsync(services, new string('a', 450), target: null)
+        );
+
+        longest.IsSuccess.Should().BeTrue(longest.ErrorMessage);
+    }
+
+    [Fact]
     public async Task A_message_with_an_unknown_placeholder_or_channel_is_not_saved()
     {
         Result placeholder = await _rig.RunAsync(services =>

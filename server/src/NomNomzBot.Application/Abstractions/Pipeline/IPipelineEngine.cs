@@ -160,6 +160,9 @@ public class PipelineExecutionResult
     /// needs no generic failure notice on top of that reply.</summary>
     public bool RepliedToChat { get; set; }
 
+    /// <summary>The answer for the person who ran it, when an action named why it failed.</summary>
+    public string? FailureReply { get; set; }
+
     public IReadOnlyList<StepExecutionLog> StepLogs { get; init; } = [];
 
     /// <summary>One row per executed step; filled only when <see cref="PipelineRequest.CollectTrace"/> was set.</summary>

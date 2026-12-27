@@ -32,10 +32,14 @@ public interface IYouTubeShoutoutSender
         CancellationToken cancellationToken
     );
 
-    /// <summary>Sends the shoutout line to the channel's YouTube chat and records it.</summary>
+    /// <summary>
+    /// Sends the shoutout line to the channel's YouTube chat and records it. The text is
+    /// <paramref name="templateOverride"/> when it is not blank, else the sending channel's own shoutout text.
+    /// </summary>
     Task<Result> SendAsync(
         Guid broadcasterId,
         YouTubeShoutoutTarget target,
+        string templateOverride,
         CancellationToken cancellationToken
     );
 }

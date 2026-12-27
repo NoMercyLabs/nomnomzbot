@@ -734,11 +734,53 @@ public sealed class ShoutoutActionTests
     {
         (ShoutoutAction sut, ITwitchChatApi chat, ITwitchUsersApi _) = Build();
 
-        ActionResult result = await sut.ExecuteAsync(Ctx(), Shoutout(userId));
+        PipelineExecutionContext ctx = Ctx();
+
+        ActionResult result = await sut.ExecuteAsync(ctx, Shoutout(userId));
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Be("You need to specify a user to shoutout!");
+        ctx.FailureReply.Should().Be("You need to specify a user to shoutout!");
         await chat.DidNotReceiveWithAnyArgs().SendShoutoutAsync(default, default!);
+    }
+
+    [Fact]
+    public async Task A_shoutout_twitch_refuses_while_offline_says_the_stream_must_be_live()
+    {
+        ITwitchChatApi chat = Substitute.For<ITwitchChatApi>();
+        chat.SendShoutoutAsync(Channel, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure("Bad Request", TwitchErrorCodes.TwitchError));
+        ITwitchUsersApi users = Substitute.For<ITwitchUsersApi>();
+        users
+            .GetUsersByIdsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<TwitchUser>>([User("123456", "numerictarget")]));
+        IChannelRegistry registry = Substitute.For<IChannelRegistry>();
+        registry
+            .Get(Channel)
+            .Returns(
+                new ChannelContext
+                {
+                    BroadcasterId = Channel,
+                    TwitchChannelId = "tw-channel",
+                    ChannelName = "stoney",
+                    IsLive = false,
+                }
+            );
+        ShoutoutAction sut = ShoutoutTestFactory.Create(
+            chat,
+            users,
+            registry,
+            AuthTestBuilder.NewContext(),
+            TestTemplateResolver.Create(),
+            Substitute.For<ITtsDispatchService>(),
+            TimeProvider.System
+        );
+        PipelineExecutionContext ctx = Ctx();
+
+        ActionResult result = await sut.ExecuteAsync(ctx, Shoutout("123456"));
+
+        result.Succeeded.Should().BeFalse();
+        ctx.FailureReply.Should().Be("Shoutouts only work while the stream is live.");
     }
 
     [Fact]

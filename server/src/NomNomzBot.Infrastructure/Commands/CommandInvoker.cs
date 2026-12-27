@@ -527,7 +527,8 @@ public sealed class CommandInvoker(
             new InvocationOutcome(
                 succeeded,
                 result.Outcome.ToString(),
-                succeeded ? null : result.ErrorMessage ?? result.Outcome.ToString()
+                succeeded ? null : result.ErrorMessage ?? result.Outcome.ToString(),
+                FailureReply: result.FailureReply
             )
         );
     }

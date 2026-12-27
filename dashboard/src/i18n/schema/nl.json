@@ -2593,11 +2593,11 @@
         "help": "Speelt ook een willekeurige clip van het kanaal dat je een shoutout geeft af op de clip-overlay, met de naam van de kijker die hem maakte. Doet niets zolang de clip-overlay niet open staat in OBS."
       },
       "cooldown_minutes": {
-        "help": "Minuten voordat dezelfde kijker opnieuw kan worden uitgelicht. Leeg laten voor geen afkoelperiode per kijker."
+        "help": "Minuten voordat dezelfde kijker opnieuw kan worden uitgelicht. Leeg laten voor 60 minuten."
       },
       "description": "Geef een shoutout aan een ander kanaal",
       "global_cooldown_minutes": {
-        "help": "Minuten voordat er weer een shoutout kan plaatsvinden, ongeacht de kijker. Leeg laten voor geen kanaalbrede afkoelperiode."
+        "help": "Minuten voordat er weer een shoutout kan plaatsvinden, ongeacht de kijker. Leeg laten voor 2 minuten."
       },
       "priority": {
         "help": "Wacht in de wachtrij met raid-voorrang, vóór handmatige shoutouts, in plaats van overgeslagen te worden tijdens de globale cooldown. Gebruik dit voor een mijlpaal zoals een modiversary."
@@ -4156,7 +4156,7 @@
     "asset": "Geüpload bestand",
     "bet_amount": "Inzetbedrag",
     "category": "Categorie",
-    "clip": "Geluidsfragment",
+    "clip": "Clip",
     "code_script_id": "Script-ID",
     "color_a": "Alfa",
     "color_b": "Blauw",
@@ -4183,6 +4183,7 @@
     "fit": "Passing",
     "game_type": "Speltype",
     "giveaway_id": "Weggeefactie-ID",
+    "global_cooldown_minutes": "Afkoeltijd hele kanaal (minuten)",
     "halt_on_failure": "Stoppen bij fout",
     "handle": "Handle",
     "height": "Hoogte",
@@ -4210,6 +4211,7 @@
     "pipeline": "Pijplijn",
     "playlist_id": "Afspeellijst-ID",
     "positionSeconds": "Positie (seconden)",
+    "priority": "Voorrang",
     "query": "Zoekopdracht",
     "quote_number": "Citaatnummer",
     "reason": "Reden",
@@ -4228,6 +4230,7 @@
     "tags": "Tags",
     "target": "Doel",
     "target_variable": "Doelvariabele",
+    "template": "Berichtsjabloon",
     "text": "Voor te lezen tekst (bijv. {'{'}args{'}'})",
     "time_seconds": "Tijd (seconden)",
     "title": "Titel",
@@ -4235,6 +4238,7 @@
     "track_uri": "Track-URI (optioneel)",
     "transition": "Overgang",
     "trigger_type": "Triggertype",
+    "tts": "Voorlezen",
     "urls": "Links",
     "user_id": "Gebruikers-ID",
     "value": "Waarde",

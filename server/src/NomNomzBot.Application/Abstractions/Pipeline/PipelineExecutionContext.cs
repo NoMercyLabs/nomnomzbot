@@ -59,6 +59,10 @@ public sealed class PipelineExecutionContext
     /// <see cref="PipelineExecutionResult.RepliedToChat"/> so a failed run is not answered twice.</summary>
     public bool RepliedToChat { get; set; }
 
+    /// <summary>Set by an action that fails for a reason the person can act on. A failed chat run that sent
+    /// nothing answers with this instead of the generic failure notice.</summary>
+    public string? FailureReply { get; set; }
+
     /// <summary>Null keeps standalone pipeline behavior; false skips explicit speech; true speaks chat replies.</summary>
     public bool? SpeakWithTts { get; init; }
 

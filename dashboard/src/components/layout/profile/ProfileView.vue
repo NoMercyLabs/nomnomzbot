@@ -27,7 +27,13 @@ import {
   useVipChange,
   type CommunityMember,
 } from '@/api/community';
-import { useShoutout, useTimeout, useUnban, useViewerProfile } from '@/api/people';
+import {
+  shoutoutOutcomeKey,
+  useShoutout,
+  useTimeout,
+  useUnban,
+  useViewerProfile,
+} from '@/api/people';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
@@ -304,8 +310,8 @@ async function liftBan(): Promise<void> {
 
 async function shoutOut(): Promise<void> {
   try {
-    await shoutout.mutateAsync({ targetTwitchUserId: props.who.id });
-    toast.success(t('profile.shoutout.done', { name: title.value }));
+    const path = await shoutout.mutateAsync({ targetTwitchUserId: props.who.id });
+    toast.success(t(shoutoutOutcomeKey(path), { name: title.value }));
   } catch {
     // The default failure toast gives the reason.
   }

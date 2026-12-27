@@ -14,6 +14,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Identity.Entities;
@@ -23,9 +24,9 @@ using NomNomzBot.Domain.Platform.Interfaces;
 namespace NomNomzBot.Infrastructure.Stream;
 
 /// <summary>
-/// Sends a shoutout for a YouTube channel as a YouTube chat line with the channel link. The text is the target's
-/// own <c>ShoutoutTemplate</c> when it is a known streamer here, else a default line. A sent shoutout sets the
-/// channel's cooldown records and writes a <c>bot.shoutout.sent</c> event, so a later auto shoutout skips it.
+/// Sends a shoutout for a YouTube channel as a YouTube chat line with the channel link. The text is the step's
+/// template, else the sending channel's own <c>ShoutoutTemplate</c>, else a default line. A sent shoutout sets
+/// the channel's cooldown records and writes a <c>bot.shoutout.sent</c> event, so a later auto shoutout skips it.
 /// </summary>
 public sealed partial class YouTubeShoutoutSender : IYouTubeShoutoutSender
 {
@@ -38,22 +39,31 @@ public sealed partial class YouTubeShoutoutSender : IYouTubeShoutoutSender
     private readonly IInboundOriginChatSender _chat;
     private readonly IChannelRegistry _registry;
     private readonly TimeProvider _timeProvider;
+    private readonly ITemplateResolver _templates;
 
     public YouTubeShoutoutSender(
         IApplicationDbContext db,
         IInboundOriginChatSender chat,
         IChannelRegistry registry,
-        TimeProvider timeProvider
+        TimeProvider timeProvider,
+        ITemplateResolver templates
     )
     {
         _db = db;
         _chat = chat;
         _registry = registry;
         _timeProvider = timeProvider;
+        _templates = templates;
     }
 
     [GeneratedRegex("^UC[A-Za-z0-9_-]{22}$")]
     private static partial Regex ChannelIdPattern();
+
+    [GeneratedRegex(@"\{[^{}]*\}", RegexOptions.None, matchTimeoutMilliseconds: 250)]
+    private static partial Regex PlaceholderPattern();
+
+    [GeneratedRegex(" {2,}", RegexOptions.None, matchTimeoutMilliseconds: 250)]
+    private static partial Regex SpaceRunPattern();
 
     public async Task<YouTubeShoutoutTarget?> ResolveAsync(
         string nameOrId,
@@ -88,21 +98,21 @@ public sealed partial class YouTubeShoutoutSender : IYouTubeShoutoutSender
     public async Task<Result> SendAsync(
         Guid broadcasterId,
         YouTubeShoutoutTarget target,
+        string templateOverride,
         CancellationToken cancellationToken
     )
     {
-        string? template = await _db
-            .Channels.AsNoTracking()
-            .Where(c =>
-                c.Provider == AuthEnums.Platform.YouTube && c.ExternalChannelId == target.ChannelId
-            )
-            .Select(c => c.ShoutoutTemplate)
-            .FirstOrDefaultAsync(cancellationToken);
+        string text = await ComposeAsync(
+            broadcasterId,
+            target,
+            templateOverride,
+            cancellationToken
+        );
 
         Result sent = await _chat.SendMessageAsync(
             broadcasterId,
             AuthEnums.Platform.YouTube,
-            Compose(template, target),
+            text,
             cancellationToken
         );
         if (sent.IsFailure)
@@ -132,13 +142,60 @@ public sealed partial class YouTubeShoutoutSender : IYouTubeShoutoutSender
         return Result.Success();
     }
 
-    internal static string Compose(string? template, YouTubeShoutoutTarget target) =>
-        (string.IsNullOrWhiteSpace(template) ? DefaultTemplate : template)
-            .Replace("{target.displayname}", target.DisplayName, StringComparison.Ordinal)
-            .Replace("{target.name}", target.DisplayName, StringComparison.Ordinal)
-            .Replace(
-                "{target.link}",
-                ChannelLinkPrefix + target.ChannelId,
-                StringComparison.Ordinal
-            );
+    // YouTube gives no game, title or live state for the target, so those fill in as blank. A token nothing
+    // fills is removed: no brace placeholder reaches chat.
+    private async Task<string> ComposeAsync(
+        Guid broadcasterId,
+        YouTubeShoutoutTarget target,
+        string templateOverride,
+        CancellationToken cancellationToken
+    )
+    {
+        string template = string.IsNullOrWhiteSpace(templateOverride) switch
+        {
+            true => await OwnTemplateAsync(broadcasterId, cancellationToken),
+            false => templateOverride,
+        };
+        Dictionary<string, string> seed = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["target"] = target.DisplayName,
+            ["target.id"] = target.ChannelId,
+            ["target.name"] = target.DisplayName,
+            ["target.displayname"] = target.DisplayName,
+            ["target.link"] = ChannelLinkPrefix + target.ChannelId,
+            ["target.game"] = string.Empty,
+            ["target.title"] = string.Empty,
+            ["target.status"] = string.Empty,
+            ["target.isLive"] = string.Empty,
+            ["game"] = string.Empty,
+            ["title"] = string.Empty,
+            ["status"] = string.Empty,
+        };
+        string resolved = await _templates.ResolveAsync(
+            template,
+            seed,
+            broadcasterId,
+            cancellationToken
+        );
+        string filled = PlaceholderPattern().Replace(resolved, string.Empty);
+        return SpaceRunPattern().Replace(filled, " ").Trim();
+    }
+
+    private async Task<string> OwnTemplateAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken
+    )
+    {
+        Guid configId = _registry.Get(broadcasterId)?.ConfigBroadcasterId ?? broadcasterId;
+        string? own = await _db
+            .Channels.AsNoTracking()
+            .Where(c => c.Id == configId)
+            .Select(c => c.ShoutoutTemplate)
+            .FirstOrDefaultAsync(cancellationToken);
+        return string.IsNullOrWhiteSpace(own) switch
+        {
+            true => DefaultTemplate,
+            false => own,
+        };
+    }
 }

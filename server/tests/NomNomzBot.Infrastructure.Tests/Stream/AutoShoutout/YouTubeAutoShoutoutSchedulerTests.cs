@@ -74,6 +74,7 @@ public sealed class YouTubeAutoShoutoutSchedulerTests
                 Provider = AuthEnums.Platform.YouTube,
                 ExternalChannelId = "UCfakeHost000000000000",
                 AutoShoutoutEnabled = true,
+                ShoutoutTemplate = template,
             }
         );
         db.Channels.Add(
@@ -86,7 +87,6 @@ public sealed class YouTubeAutoShoutoutSchedulerTests
                 Provider = AuthEnums.Platform.YouTube,
                 ExternalChannelId = StreamerId,
                 Enabled = true,
-                ShoutoutTemplate = template,
             }
         );
         await db.SaveChangesAsync();
@@ -127,7 +127,13 @@ public sealed class YouTubeAutoShoutoutSchedulerTests
             .AddSingleton<IApplicationDbContext>(db)
             .AddSingleton(sender)
             .AddSingleton<IYouTubeShoutoutSender>(
-                new YouTubeShoutoutSender(db, sender, registry, clock)
+                new YouTubeShoutoutSender(
+                    db,
+                    sender,
+                    registry,
+                    clock,
+                    TestTemplateResolver.Create(clock)
+                )
             )
             .BuildServiceProvider();
 
@@ -175,7 +181,7 @@ public sealed class YouTubeAutoShoutoutSchedulerTests
     [Fact]
     public async Task Streamers_own_template_is_used_with_name_and_link()
     {
-        Rig rig = await BuildAsync("Say hi to {target.name} at {target.link}");
+        Rig rig = await BuildAsync("Say hi to {target.name} at {target.link} {nobody.knows}");
         await rig.ChatAsync(StreamerId, "Fake Streamer");
         await rig.TickAtAsync(11);
 
