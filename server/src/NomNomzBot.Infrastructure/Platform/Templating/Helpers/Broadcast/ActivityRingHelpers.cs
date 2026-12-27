@@ -55,7 +55,7 @@ internal sealed class ActivityRingHelpers()
                 {
                     true => Number(
                         call.Data.Recent(TimeSpan.FromMinutes(minutes))
-                            .Select(e => e.UserId)
+                            .Select(e => (e.Provider, e.UserId))
                             .Distinct()
                             .Count(),
                         call

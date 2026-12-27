@@ -115,8 +115,7 @@ public sealed class CheerResponseFlowSeeder(IApplicationDbContext db) : ISeeder
     private static List<PipelineStep> BuildSteps(Guid pipelineId, Guid channelId, string? tone)
     {
         string line =
-            EventResponseToneCatalog.Pick(tone, EventType)
-            ?? "{user} cheered {bits} bits! Thank you!";
+            EventResponseToneCatalog.Pick(tone, EventType) ?? "{user} cheered {amount}! Thank you!";
         if (!line.Contains(QuoteVariable, StringComparison.Ordinal))
             line += QuoteVariable;
 

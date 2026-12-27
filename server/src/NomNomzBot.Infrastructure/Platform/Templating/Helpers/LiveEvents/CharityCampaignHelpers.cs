@@ -29,7 +29,9 @@ internal sealed class CharityCampaignHelpers()
         LiveCharityRows.Campaign(
             "charity.target",
             "€1,000.00",
-            (c, call) => LiveText.Money(c.TargetAmount, call.Culture)
+            // A campaign with no target stays as typed, like its percent and bar.
+            (c, call) =>
+                c.TargetAmount.Value > 0 ? LiveText.Money(c.TargetAmount, call.Culture) : null
         ),
         LiveCharityRows.Campaign(
             "charity.percent",

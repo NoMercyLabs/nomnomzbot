@@ -94,6 +94,7 @@ internal sealed class LiveEventsHelperFixture : IAsyncDisposable
 
         ServiceCollection services = new();
         Privacy.AddTo(services);
+        CharitySurfaceFixture.AddJournalReader(services);
         _services = services
             .AddSingleton(HypeTrain)
             .AddSingleton(Goals)
@@ -109,6 +110,14 @@ internal sealed class LiveEventsHelperFixture : IAsyncDisposable
             Registry
         );
     }
+
+    /// <summary>Journals a donate event of the fixture's campaign, as the event store does.</summary>
+    public void SaveDonation(string name, int cents, long position) =>
+        Privacy.Save(db =>
+            db.EventJournals.Add(
+                CharitySurfaceFixture.DonationRow(ChannelA, "camp1", name, cents, position)
+            )
+        );
 
     public ITwitchHypeTrainApi HypeTrain { get; }
 

@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Domain.Community.Events;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.LiveEvents;
 
@@ -35,7 +36,7 @@ internal static class LiveCharityRows
                     : null
         );
 
-    /// <summary>A row over the newest page of donations; it prints nothing when the channel runs no campaign.</summary>
+    /// <summary>A row over every donation; it prints nothing when the channel runs no campaign.</summary>
     public static LiveEventRow Donations(
         string key,
         string sample,
@@ -50,6 +51,27 @@ internal static class LiveCharityRows
                 call.Args.Count == 0 && await Data(call.Data).DonationsAsync() is { } page
                     ? print(page, call)
                     : null
+        );
+
+    /// <summary>A row over the newest donate event; it prints nothing while no donation was seen.</summary>
+    public static LiveEventRow Latest(
+        string key,
+        string sample,
+        Func<CharityDonationEvent, LiveEventCall, string?> print
+    ) =>
+        new(
+            key,
+            sample,
+            Ns,
+            data => Data(data).LatestDonationAsync(),
+            async call =>
+            {
+                if (call.Args.Count != 0)
+                    return null;
+
+                CharityDonationEvent? donation = await Data(call.Data).LatestDonationAsync();
+                return donation is null ? null : print(donation, call);
+            }
         );
 
     private static LiveCharityData Data(ILiveEventData data) => (LiveCharityData)data;

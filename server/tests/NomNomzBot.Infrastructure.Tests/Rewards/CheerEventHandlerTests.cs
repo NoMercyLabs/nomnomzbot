@@ -130,6 +130,10 @@ public sealed class CheerEventHandlerTests
 
         variables["amount"].Should().Be("€5.00");
         variables["currency"].Should().Be("EUR");
+        EventResponseToneCatalog
+            .FirstInformative("channel.cheer")
+            .Should()
+            .Contain("{amount}", "the default line must thank for the money, not for zero bits");
     }
 
     [Fact]

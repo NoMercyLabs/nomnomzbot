@@ -5584,6 +5584,8 @@
     <string name="template_helper_gifter_id">Het platform-gebruikers-id van de gever; leeg als de gever anoniem bleef</string>
     <string name="template_helper_anonymous">Of de gever anoniem wilde blijven ("true"/"false")</string>
     <string name="template_helper_bits">Hoeveel bits er zijn gecheerd</string>
+    <string name="template_helper_amount">Wat de cheer waard was, klaar om te lezen: de bits, of het geld van de Super Chat</string>
+    <string name="template_helper_currency">De valutacode van een Super Chat; leeg bij een bits-cheer</string>
     <string name="template_helper_viewers">Het kijkersaantal dat een raid meebrengt</string>
     <string name="template_helper_reward">De titel van de kanaalpunten-beloning</string>
     <string name="template_helper_reward_id">Het Twitch-ID van de kanaalpunten-beloning</string>

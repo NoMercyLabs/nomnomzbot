@@ -15,9 +15,14 @@ using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.Broadcast;
 
-/// <summary>Feeds every chat message, on every platform, into the ring the <c>activity</c> helpers read.</summary>
-internal sealed class ChatActivityRecorder(IEnumerable<ITemplateHelperProvider> providers)
-    : IEventHandler<ChatMessageReceivedEvent>
+/// <summary>
+/// Feeds every chat message, on every platform, into the ring the <c>activity</c> helpers read. All platforms of
+/// one streamer share one ring, the one of the channel whose config they run.
+/// </summary>
+internal sealed class ChatActivityRecorder(
+    IEnumerable<ITemplateHelperProvider> providers,
+    IChannelRegistry registry
+) : IEventHandler<ChatMessageReceivedEvent>
 {
     public Task HandleAsync(
         ChatMessageReceivedEvent @event,
@@ -28,7 +33,7 @@ internal sealed class ChatActivityRecorder(IEnumerable<ITemplateHelperProvider> 
             .OfType<ChatActivityTemplateHelpers>()
             .FirstOrDefault()
             ?.Ring.Record(
-                @event.BroadcasterId,
+                registry.Get(@event.BroadcasterId)?.ConfigBroadcasterId ?? @event.BroadcasterId,
                 @event.Provider,
                 @event.UserId,
                 @event.UserDisplayName
