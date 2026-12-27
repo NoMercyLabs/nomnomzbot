@@ -93,6 +93,7 @@
     "resetField": "Standaardwaarde herstellen",
     "copied": "Gekopieerd",
     "copyBlocked": "Kopiëren werkt hier niet. Selecteer de tekst en druk op Ctrl+C, of open het dashboard via https.",
+    "copyBlockedHidden": "Kopiëren werkt hier niet. Open het dashboard via https en kopieer daarna opnieuw.",
     "copyLink": "Link kopiëren",
     "showMore": "Meer tonen ({count} over)",
     "makeFirst": "Maak de eerste",

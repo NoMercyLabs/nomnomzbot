@@ -2625,7 +2625,7 @@
         "placeholder": "5000"
       },
       "fit": {
-        "help": "Hoe het plaatje het vak vult: contain houdt het hele plaatje, cover vult en snijdt bij, fill rekt het uit. Laat leeg voor de standaard van de widget."
+        "help": "Hoe het plaatje het vak vult: Heel plaatje toont alles, Vullen en bijsnijden vult het vak en snijdt de randen af, Uitrekken verandert de vorm. Laat leeg voor de standaard van de widget."
       },
       "height": {
         "help": "Hoogte in pixels. Laat leeg voor de standaardhoogte van de Media Pop-widget."
@@ -3593,9 +3593,9 @@
         "help": "Hoe het plaatje het vak vult als de stap niets kiest.",
         "label": "Passing",
         "option": {
-          "contain": "Passend (heel plaatje, niets afgesneden)",
-          "cover": "Vullend (vak vullen, randen afsnijden)",
-          "fill": "Uitrekken (vak vullen, vorm verandert)"
+          "contain": "Heel plaatje",
+          "cover": "Vullen en bijsnijden",
+          "fill": "Uitrekken"
         }
       },
       "defaultHeight": {

@@ -20,9 +20,10 @@ using NomNomzBot.Application.Widgets.Dtos;
 namespace NomNomzBot.Infrastructure.Widgets;
 
 /// <summary>
-/// The size a widget is drawn for, from <c>NomNomz.defineCanvas({ width: 800, height: 300 })</c> in its own code.
+/// The size a widget is drawn for, from <c>NomNomz.defineCanvas({ width: 800, height: 300 })</c> in its own code,
+/// and with <c>audio: true</c> the fact that it plays sound, so OBS controls its audio.
 /// The overlay list reads it for every widget, so the call is found in the text, without a compiler: comments and
-/// strings are skipped, and the two numbers must stand in the call itself.
+/// strings are skipped, and the values must stand in the call itself.
 /// </summary>
 internal static partial class WidgetCanvasDeclaration
 {
@@ -44,7 +45,7 @@ internal static partial class WidgetCanvasDeclaration
     private static partial Regex Comment();
 
     [GeneratedRegex(
-        """^\s*\{\s*(?:(?:width\s*:\s*(?<width>\d{1,5})|height\s*:\s*(?<height>\d{1,5}))\s*(?:,\s*|(?=\}))){2}\}\s*,?\s*$"""
+        """^\s*\{\s*(?:(?:width\s*:\s*(?<width>\d{1,5})|height\s*:\s*(?<height>\d{1,5})|audio\s*:\s*(?<audio>true|false))\s*(?:,\s*|(?=\}))){2,3}\}\s*,?\s*$"""
     )]
     private static partial Regex Size();
 
@@ -96,9 +97,10 @@ internal static partial class WidgetCanvasDeclaration
 
         int width = int.Parse(size.Groups["width"].Value, CultureInfo.InvariantCulture);
         int height = int.Parse(size.Groups["height"].Value, CultureInfo.InvariantCulture);
-        return width is >= 1 and <= MaxSide && height is >= 1 and <= MaxSide
-            ? new(width, height, false, false)
-            : null;
+        if (width is < 1 or > MaxSide || height is < 1 or > MaxSide)
+            return null;
+
+        return new(width, height, size.Groups["audio"].Value == "true", false);
     }
 
     private static Result<ObsBrowserSource?> Fail(string path, string script, int index)

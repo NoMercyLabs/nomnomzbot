@@ -902,7 +902,7 @@ describe('OverlaysView', () => {
     const confirm = (): string => document.body.querySelector('[role="alertdialog"]')?.textContent ?? '';
 
     expect(confirm()).toContain('Make a new overlay key?');
-    expect(confirm()).toContain('Every overlay address stops working');
+    expect(confirm()).toContain('Every overlay address and the voice listener link stop working');
     expect(calls.some((call) => call.path.endsWith('/overlay-token/rotate'))).toBe(false);
 
     button('Make new key').click();
@@ -913,7 +913,9 @@ describe('OverlaysView', () => {
     expect(rotations).toHaveLength(1);
     expect(rotations[0]?.path).toBe('/api/v{version}/channels/{channelId}/overlay-token/rotate');
     expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
-    expect(text()).toContain('New overlay key made. Copy each overlay address into OBS again.');
+    expect(text()).toContain(
+      'New overlay key made. Copy each overlay address into OBS again, and copy the voice listener link again.',
+    );
     expect(text()).not.toContain('NEWKEY');
 
     button('Copy browser source address').click();

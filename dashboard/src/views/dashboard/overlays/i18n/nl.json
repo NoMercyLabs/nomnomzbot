@@ -14,10 +14,10 @@
       "overlayKey": {
         "button": "Nieuwe overlay-sleutel",
         "title": "Een nieuwe overlay-sleutel maken?",
-        "stops": "Elk overlay-adres werkt meteen niet meer, op elke stream-pc.",
-        "recopy": "Kopieer daarna elk overlay-adres opnieuw naar OBS.",
+        "stops": "Elk overlay-adres en de luisterlink werken meteen niet meer, op elke stream-pc.",
+        "recopy": "Kopieer daarna elk overlay-adres opnieuw naar OBS, en kopieer de luisterlink opnieuw op de pagina Spraaktriggers.",
         "action": "Nieuwe sleutel maken",
-        "done": "Nieuwe overlay-sleutel gemaakt. Kopieer elk overlay-adres opnieuw naar OBS."
+        "done": "Nieuwe overlay-sleutel gemaakt. Kopieer elk overlay-adres opnieuw naar OBS, en kopieer de luisterlink opnieuw."
       },
       "newAddress": {
         "button": "Nieuw adres",
@@ -68,7 +68,7 @@
         "defaultHint": "Standaard {value}",
         "master": {
           "title": "Hoofdvolume",
-          "description": "Hoe luid alles klinkt wat je overlays afspelen."
+          "description": "Hoe luid de geluidsclips en de stem klinken."
         },
         "tts": {
           "title": "Stemvolume",
@@ -125,7 +125,7 @@
         "loaded": "Geladen in OBS",
         "notLoaded": "Niet geladen in OBS",
         "stranded": "Niet verbonden met de bot",
-        "strandedHint": "Deze overlay staat open in OBS maar bereikt de bot niet, dus er verschijnt niets in de stream. Ververs de browserbron in OBS, of zet de OBS-verbinding aan, dan ververst de bot hem voor je.",
+        "strandedHint": "Geen browserbron van deze overlay is verbonden met de bot, dus er verschijnt niets in de stream. Voeg de overlay in OBS toe als browserbron, of ververs die bron als je hem al had toegevoegd.",
         "place": {
           "scene": "Scène",
           "scenePlaceholder": "Kies een scène",
@@ -140,8 +140,7 @@
         },
         "audio": {
           "label": "Control audio via OBS",
-          "on": "Vink het aan",
-          "off": "Laat het uit"
+          "on": "Vink het aan"
         },
         "shutdown": {
           "label": "Shutdown source when not visible",
@@ -152,7 +151,7 @@
         "steps": {
           "copy": "Kopieer hieronder het adres.",
           "add": "Voeg in OBS een bron van het type Browser toe en plak het adres.",
-          "set": "Vul de breedte en hoogte in en zet de twee vakjes zoals hierboven staat."
+          "set": "Vul de breedte en hoogte in en zet elk vakje van hierboven zoals het er staat."
         },
         "copy": "Adres kopiëren",
         "copied": "Gekopieerd"

@@ -14,10 +14,10 @@
       "overlayKey": {
         "button": "New overlay key",
         "title": "Make a new overlay key?",
-        "stops": "Every overlay address stops working at once, on every streaming PC.",
-        "recopy": "Copy each overlay address into OBS again after this.",
+        "stops": "Every overlay address and the voice listener link stop working at once, on every streaming PC.",
+        "recopy": "After this, copy each overlay address into OBS again, and copy the voice listener link again on the Voice triggers page.",
         "action": "Make new key",
-        "done": "New overlay key made. Copy each overlay address into OBS again."
+        "done": "New overlay key made. Copy each overlay address into OBS again, and copy the voice listener link again."
       },
       "newAddress": {
         "button": "New address",
@@ -68,7 +68,7 @@
         "defaultHint": "Default {value}",
         "master": {
           "title": "Master volume",
-          "description": "The loudness of everything your overlays play."
+          "description": "The loudness of the sound clips and the voice."
         },
         "tts": {
           "title": "Voice volume",
@@ -125,7 +125,7 @@
         "loaded": "Loaded in OBS",
         "notLoaded": "Not loaded in OBS",
         "stranded": "Not connected to the bot",
-        "strandedHint": "This overlay is open in OBS but cannot reach the bot, so nothing shows on stream. Refresh the browser source in OBS, or switch on the OBS connection and the bot refreshes it for you.",
+        "strandedHint": "No browser source for this overlay is connected to the bot, so nothing shows on stream. Add it in OBS as a browser source, or refresh that source if you already added it.",
         "place": {
           "scene": "Scene",
           "scenePlaceholder": "Pick a scene",
@@ -140,8 +140,7 @@
         },
         "audio": {
           "label": "Control audio via OBS",
-          "on": "Tick it",
-          "off": "Leave it off"
+          "on": "Tick it"
         },
         "shutdown": {
           "label": "Shutdown source when not visible",
@@ -152,7 +151,7 @@
         "steps": {
           "copy": "Copy the address below.",
           "add": "In OBS, add a source of the type Browser and paste the address.",
-          "set": "Enter the width and height and set the two boxes as shown above."
+          "set": "Enter the width and height, then set each box listed above as shown."
         },
         "copy": "Copy address",
         "copied": "Copied"

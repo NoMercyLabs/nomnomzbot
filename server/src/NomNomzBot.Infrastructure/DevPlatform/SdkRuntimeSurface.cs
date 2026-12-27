@@ -355,9 +355,12 @@ internal static class SdkRuntimeSurface
             "  /** The size of this widget in pixels: defineCanvas({ width: 800, height: 300 }). The browser source in OBS and the"
         );
         sb.AppendLine(
-            "   *  preview get this size when you save. Write numbers, not variables. */"
+            "   *  preview get this size when you save. Add audio: true when the widget plays sound, and the OBS setup"
         );
-        sb.AppendLine("  defineCanvas(size: { width: number; height: number }): void;");
+        sb.AppendLine("   *  says to control its audio via OBS. Write values, not variables. */");
+        sb.AppendLine(
+            "  defineCanvas(size: { width: number; height: number; audio?: boolean }): void;"
+        );
         sb.AppendLine(
             "  /** Logs the message and reports it to the server as a widget runtime error. */"
         );
