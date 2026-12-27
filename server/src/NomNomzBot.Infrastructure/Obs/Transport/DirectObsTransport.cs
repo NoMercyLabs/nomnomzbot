@@ -40,6 +40,7 @@ namespace NomNomzBot.Infrastructure.Obs.Transport;
 /// </summary>
 public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDisposable
 {
+    internal static readonly TimeSpan DialTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
     private static readonly JsonSerializerOptions WireJson = new(JsonSerializerDefaults.Web);
 
@@ -334,13 +335,19 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
                 .ServiceProvider.GetRequiredService<IObsConnectionService>()
                 .GetPasswordForTransportAsync(broadcasterId, ct);
 
+            // The dial has its own limit, so a silent host is told apart from a caller that gave up.
+            using CancellationTokenSource limit = new(DialTimeout, _clock);
+            using CancellationTokenSource dial = CancellationTokenSource.CreateLinkedTokenSource(
+                ct,
+                limit.Token
+            );
             try
             {
                 ObsSession session = await ConnectAndIdentifyAsync(
                     broadcasterId,
                     config,
                     password,
-                    ct
+                    dial.Token
                 );
                 _sessions[broadcasterId] = session;
                 config.LastConnectedAt = _clock.GetUtcNow().UtcDateTime;
@@ -382,12 +389,18 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
                     broadcasterId
                 );
                 bool refused = DirectLinkAddress.IsRefusal(ex);
-                config.LastError = refused switch
+                // Only the first failure is announced: an open page reads again, that read dials, and a
+                // second announcement would repeat this for as long as the page stays open.
+                bool firstFailure = config.LastError is null;
+                config.LastError = ex switch
                 {
-                    true => DirectLinkAddress.Reason("OBS"),
-                    false => Truncate(ex.Message, 300),
+                    _ when refused => DirectLinkAddress.Reason("OBS"),
+                    OperationCanceledException => "OBS did not answer in time.",
+                    _ => Truncate(ex.Message, 300),
                 };
                 await db.SaveChangesAsync(CancellationToken.None);
+                if (firstFailure)
+                    AnnounceLost(broadcasterId);
                 if (refused)
                     return Result.Failure<ObsSession>(
                         config.LastError,
@@ -465,7 +478,31 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
     {
         Uri uri = new(Endpoint(config.Host, config.Port));
         IObsSocket socket = await _socketFactory.ConnectAsync(uri, ct);
+        try
+        {
+            await IdentifyAsync(socket, config.EventSubscriptionsMask, password, ct);
+        }
+        catch (Exception)
+        {
+            await socket.DisposeAsync();
+            throw;
+        }
 
+        ObsSession session = new() { Socket = socket, ReceiveLoop = Task.CompletedTask };
+        session.ReceiveLoop = Task.Run(
+            () => ReceiveLoopAsync(broadcasterId, session),
+            CancellationToken.None
+        );
+        return session;
+    }
+
+    private static async Task IdentifyAsync(
+        IObsSocket socket,
+        int eventSubscriptionsMask,
+        string? password,
+        CancellationToken ct
+    )
+    {
         string? helloFrame = await socket.ReceiveTextAsync(ct);
         if (helloFrame is null)
             throw new InvalidOperationException("OBS closed the socket before Hello.");
@@ -492,7 +529,7 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
                 {
                     rpcVersion = 1,
                     authentication,
-                    eventSubscriptions = config.EventSubscriptionsMask,
+                    eventSubscriptions = eventSubscriptionsMask,
                 },
             },
             WireJson
@@ -507,13 +544,6 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
         using JsonDocument identified = JsonDocument.Parse(identifiedFrame);
         if (identified.RootElement.GetProperty("op").GetInt32() != 2)
             throw new InvalidOperationException("OBS rejected the Identify handshake.");
-
-        ObsSession session = new() { Socket = socket, ReceiveLoop = Task.CompletedTask };
-        session.ReceiveLoop = Task.Run(
-            () => ReceiveLoopAsync(broadcasterId, session),
-            CancellationToken.None
-        );
-        return session;
     }
 
     /// <summary>The v5 handshake: base64(sha256(base64(sha256(password + salt)) + challenge)) — binary SHA-256 (D7).</summary>

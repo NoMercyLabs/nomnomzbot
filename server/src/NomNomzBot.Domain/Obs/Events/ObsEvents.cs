@@ -59,8 +59,8 @@ public sealed class ObsConnectionEstablishedEvent : DomainEventBase
 }
 
 /// <summary>
-/// The channel's direct OBS WebSocket connection closed: OBS was closed, or the line dropped. What OBS does now
-/// is unknown, so the dashboard reads the state again.
+/// The channel's direct OBS WebSocket connection closed or could not be opened: OBS was closed, the line dropped,
+/// or the dial failed. What OBS does now is unknown, so the dashboard reads the state again.
 /// </summary>
 public sealed class ObsConnectionLostEvent : DomainEventBase;
 

@@ -96,7 +96,8 @@ public sealed class DirectObsTransportTests
         bool enabled = true,
         string mode = "direct",
         bool withPassword = false,
-        IEventBus? events = null
+        IEventBus? events = null,
+        FakeTimeProvider? clock = null
     )
     {
         ObsTestDbContext db = ObsTestDbContext.New();
@@ -142,7 +143,7 @@ public sealed class DirectObsTransportTests
             factory,
             scopeFactory,
             events ?? bus,
-            new FakeTimeProvider(),
+            clock ?? new FakeTimeProvider(),
             NullLogger<DirectObsTransport>.Instance
         );
         return new()
@@ -254,6 +255,59 @@ public sealed class DirectObsTransportTests
 
         await WaitUntilAsync(() => LostConnections(h).Count > 0);
         LostConnections(h).Should().ContainSingle().Which.BroadcasterId.Should().Be(Channel);
+    }
+
+    [Fact]
+    public async Task A_silent_host_stores_the_error_and_is_announced()
+    {
+        FakeTimeProvider clock = new();
+        Harness h = Build(clock: clock);
+
+        // No Hello is queued, so the dial waits until its own limit passes.
+        Task<Result> dial = h.Transport.ConnectAsync(Channel);
+        await WaitUntilAsync(() => h.Factory.ReceivedCalls().Any());
+        clock.Advance(DirectObsTransport.DialTimeout);
+
+        (await dial.WaitAsync(TimeSpan.FromSeconds(20))).IsSuccess.Should().BeFalse();
+        h.Db.ObsConnections.Single().LastError.Should().Be("OBS did not answer in time.");
+        await WaitUntilAsync(() => LostConnections(h).Count > 0);
+        LostConnections(h).Should().ContainSingle().Which.BroadcasterId.Should().Be(Channel);
+    }
+
+    [Fact]
+    public async Task A_saved_new_port_ends_the_session_and_is_dialed_next()
+    {
+        Harness h = Build();
+        QueueHandshake(h.Socket);
+        (await h.Transport.ConnectAsync(Channel)).IsSuccess.Should().BeTrue();
+        ObsConnectionService service = new(
+            h.Db,
+            Substitute.For<ITokenProtector>(),
+            TimeProvider.System,
+            new(DeploymentMode.SelfHostFull),
+            h.Transport
+        );
+
+        await service.UpsertAsync(
+            Channel,
+            new()
+            {
+                Mode = "direct",
+                Port = 4460,
+                IsEnabled = true,
+            }
+        );
+
+        h.Transport.IsConnected(Channel).Should().BeFalse();
+        FakeObsSocket second = new();
+        QueueHandshake(second);
+        h.Factory.ConnectAsync(Arg.Any<Uri>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IObsSocket>(second));
+        (await h.Transport.ConnectAsync(Channel)).IsSuccess.Should().BeTrue();
+        await h
+            .Factory.Received()
+            .Factory.Received()
+            .ConnectAsync(Arg.Is<Uri>(uri => uri.Port == 4460), Arg.Any<CancellationToken>());
     }
 
     private static List<ObsConnectionLostEvent> LostConnections(Harness h) =>

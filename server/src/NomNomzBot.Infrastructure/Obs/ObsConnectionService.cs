@@ -94,12 +94,25 @@ public class ObsConnectionService : IObsConnectionService
             _db.ObsConnections.Add(connection);
         }
 
+        int port = request.Port ?? ObsConnectionDefaults.Port;
+        // A live session was opened with the old values, so a change of any of them ends it.
+        bool linkChanged =
+            request.Password is not null
+            || connection.Mode != request.Mode
+            || connection.Host != host
+            || connection.Port != port
+            || (
+                request.EventSubscriptionsMask is { } wanted
+                && wanted != connection.EventSubscriptionsMask
+            );
+
         connection.Mode = request.Mode;
         connection.Host = host;
-        connection.Port = request.Port ?? ObsConnectionDefaults.Port;
+        connection.Port = port;
         connection.IsEnabled = request.IsEnabled;
-        if (DirectLinkAddress.IsReason(connection.LastError))
-            connection.LastError = null; // This save fits, so the old refusal is over.
+        // The error belongs to the old values, or to a refusal this save has passed.
+        if (linkChanged || DirectLinkAddress.IsReason(connection.LastError))
+            connection.LastError = null;
         if (request.EventSubscriptionsMask is { } mask)
             connection.EventSubscriptionsMask = mask;
 
@@ -118,7 +131,7 @@ public class ObsConnectionService : IObsConnectionService
         }
 
         await _db.SaveChangesAsync(ct);
-        if (!connection.IsEnabled)
+        if (!connection.IsEnabled || linkChanged)
             await CloseSessionAsync(broadcasterId, ct);
         return Result.Success(ToDto(connection));
     }
