@@ -34,6 +34,7 @@ import { settingsPermissionsRoute } from './permissions/route';
 import { settingsResourceLimitsRoute } from './resource-limits/route';
 import { settingsEscalationRoute } from './escalation/route';
 import { settingsShoutoutsRoute } from './shoutouts/route';
+import { settingsSpamCatchesRoute } from './spam-catches/route';
 import { settingsSpamDefenseRoute } from './spam-defense/route';
 import { settingsTrustPolicyRoute } from './trust-policy/route';
 import { settingsWebhooksRoute } from './webhooks/route';
@@ -126,6 +127,7 @@ export const dashboardSettingsRoutes: RouteRecordRaw[] = [
   settingsTrustPolicyRoute,
   settingsEscalationRoute,
   settingsSpamDefenseRoute,
+  settingsSpamCatchesRoute,
   settingsShoutoutsRoute,
   settingsAdSchedulerRoute,
   settingsAutomodRoute,

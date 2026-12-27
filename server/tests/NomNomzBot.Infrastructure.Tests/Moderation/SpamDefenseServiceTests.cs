@@ -1468,6 +1468,78 @@ public partial class SpamDefenseServiceTests : IDisposable
 
     private static readonly Guid OtherChannel = Guid.Parse("0199c000-0000-7000-8000-0000000000d9");
 
+    private static readonly Guid Restorer = Guid.Parse("0199c000-0000-7000-8000-0000000000da");
+
+    private static IModerationService UnbanningModeration()
+    {
+        IModerationService moderation = Substitute.For<IModerationService>();
+        moderation
+            .UnbanAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(new ModerationActionResult(true, "unbanned")));
+        return moderation;
+    }
+
+    [Fact]
+    public async Task RestoringABatch_WhenTheBanStays_ReportsTheReason_AndKeepsTheRowOpen()
+    {
+        // The sweep blocks and bans. A restore that only unblocks leaves the viewer banned.
+        Guid batch = Guid.NewGuid();
+        SeedBlocks(batch, 2, Channel);
+        string stillBanned = $"bot{batch:N}-1";
+        IModerationService moderation = UnbanningModeration();
+        moderation
+            .UnbanAsync(
+                Channel.ToString(),
+                Restorer,
+                stillBanned,
+                Restorer.ToString(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure<ModerationActionResult>("missing moderator permission"));
+
+        await using AppDbContext db = NewDbContext();
+        Result<FollowBotRestoreDto> result = await NewService(
+                db,
+                moderation,
+                twitchUsers: UnblockingTwitch()
+            )
+            .RestoreFollowBotBatchAsync(Channel, batch, Restorer);
+
+        result.Value.Should().Be(new FollowBotRestoreDto(1, 1, "missing moderator permission"));
+        await using AppDbContext read = NewDbContext();
+        FollowBotBlock open = await read.FollowBotBlocks.SingleAsync(b => b.RestoredAt == null);
+        open.SubjectPlatformUserId.Should().Be(stillBanned);
+    }
+
+    [Fact]
+    public async Task Overturn_OfAWatchOnlyCatch_NeverLiftsABanTheBotDidNotPlace()
+    {
+        await using AppDbContext seed = NewDbContext();
+        SpamDetection detection = AutomaticDetection(Channel, "bot-12", "Bot12", Now.UtcDateTime);
+        detection.WasDryRun = true;
+        detection.Outcome = SpamOutcome.None;
+        seed.SpamDetections.Add(detection);
+        seed.SaveChanges();
+        IModerationService moderation = UnbanningModeration();
+
+        await using AppDbContext db = NewDbContext();
+        Result overturn = await NewService(db, moderation)
+            .OverturnDetectionAsync(Channel, detection.Id, Restorer);
+
+        overturn.IsSuccess.Should().BeTrue();
+        moderation.ReceivedCalls().Should().BeEmpty();
+        await using AppDbContext read = NewDbContext();
+        (await read.SpamDetections.SingleAsync(d => d.Id == detection.Id))
+            .OverturnedAt.Should()
+            .NotBeNull();
+    }
+
     /// <summary>A Twitch users API whose unblock succeeds unless the test says otherwise.</summary>
     private static ITwitchUsersApi UnblockingTwitch()
     {
@@ -1515,10 +1587,14 @@ public partial class SpamDefenseServiceTests : IDisposable
         ITwitchUsersApi twitch = UnblockingTwitch();
 
         await using AppDbContext db = NewDbContext();
-        Result<int> result = await NewService(db, twitchUsers: twitch)
-            .RestoreFollowBotBatchAsync(Channel, batch);
+        Result<FollowBotRestoreDto> result = await NewService(
+                db,
+                UnbanningModeration(),
+                twitchUsers: twitch
+            )
+            .RestoreFollowBotBatchAsync(Channel, batch, Restorer);
 
-        result.Value.Should().Be(3);
+        result.Value.Restored.Should().Be(3);
         foreach (int i in new[] { 0, 1, 2 })
             await twitch
                 .Received(1)
@@ -1537,10 +1613,14 @@ public partial class SpamDefenseServiceTests : IDisposable
             .Returns(Result.Failure("twitch said no"));
 
         await using AppDbContext db = NewDbContext();
-        Result<int> result = await NewService(db, twitchUsers: twitch)
-            .RestoreFollowBotBatchAsync(Channel, batch);
+        Result<FollowBotRestoreDto> result = await NewService(
+                db,
+                UnbanningModeration(),
+                twitchUsers: twitch
+            )
+            .RestoreFollowBotBatchAsync(Channel, batch, Restorer);
 
-        result.Value.Should().Be(2);
+        result.Value.Restored.Should().Be(2);
         await using AppDbContext read = NewDbContext();
         List<FollowBotBlock> blocks = await read
             .FollowBotBlocks.Where(b => b.BatchId == batch)
@@ -1565,8 +1645,12 @@ public partial class SpamDefenseServiceTests : IDisposable
             .Returns(Result.Failure("twitch is down"));
 
         await using AppDbContext db = NewDbContext();
-        Result<int> result = await NewService(db, twitchUsers: twitch)
-            .RestoreFollowBotBatchAsync(Channel, batch);
+        Result<FollowBotRestoreDto> result = await NewService(
+                db,
+                UnbanningModeration(),
+                twitchUsers: twitch
+            )
+            .RestoreFollowBotBatchAsync(Channel, batch, Restorer);
 
         result.IsFailure.Should().BeTrue("claiming a restore that restored nothing is a quiet lie");
         await using AppDbContext read = NewDbContext();
@@ -1582,10 +1666,14 @@ public partial class SpamDefenseServiceTests : IDisposable
         ITwitchUsersApi twitch = UnblockingTwitch();
 
         await using AppDbContext db = NewDbContext();
-        Result<int> result = await NewService(db, twitchUsers: twitch)
-            .RestoreFollowBotBatchAsync(Channel, batch);
+        Result<FollowBotRestoreDto> result = await NewService(
+                db,
+                UnbanningModeration(),
+                twitchUsers: twitch
+            )
+            .RestoreFollowBotBatchAsync(Channel, batch, Restorer);
 
-        result.Value.Should().Be(2);
+        result.Value.Restored.Should().Be(2);
         twitch.ReceivedCalls().Should().BeEmpty();
         await using AppDbContext read = NewDbContext();
         (await read.FollowBotBlocks.ToListAsync()).Should().OnlyContain(b => b.RestoredAt != null);
@@ -1602,11 +1690,15 @@ public partial class SpamDefenseServiceTests : IDisposable
         SeedBlocks(genuine, 3, Channel);
 
         await using AppDbContext db = NewDbContext();
-        Result<int> result = await NewService(db, twitchUsers: UnblockingTwitch())
-            .RestoreFollowBotBatchAsync(Channel, misread);
+        Result<FollowBotRestoreDto> result = await NewService(
+                db,
+                UnbanningModeration(),
+                twitchUsers: UnblockingTwitch()
+            )
+            .RestoreFollowBotBatchAsync(Channel, misread, Restorer);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().Be(5);
+        result.Value.Restored.Should().Be(5);
 
         await using AppDbContext read = NewDbContext();
         (await read.FollowBotBlocks.Where(b => b.BatchId == misread).ToListAsync())
@@ -1627,7 +1719,8 @@ public partial class SpamDefenseServiceTests : IDisposable
         SeedBlocks(batch, 4, OtherChannel);
 
         await using AppDbContext db = NewDbContext();
-        Result<int> result = await NewService(db).RestoreFollowBotBatchAsync(Channel, batch);
+        Result<FollowBotRestoreDto> result = await NewService(db)
+            .RestoreFollowBotBatchAsync(Channel, batch, Restorer);
 
         result.IsFailure.Should().BeTrue();
         await using AppDbContext read = NewDbContext();
@@ -1643,7 +1736,7 @@ public partial class SpamDefenseServiceTests : IDisposable
         SeedBlocks(batch, 3, Channel, restored: true);
 
         await using AppDbContext db = NewDbContext();
-        (await NewService(db).RestoreFollowBotBatchAsync(Channel, batch))
+        (await NewService(db).RestoreFollowBotBatchAsync(Channel, batch, Restorer))
             .IsFailure.Should()
             .BeTrue();
     }

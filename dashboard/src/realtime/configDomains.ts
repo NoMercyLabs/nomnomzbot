@@ -34,6 +34,7 @@ import { personalityKey } from '@/api/personalitySettings';
 import { pipelinesKey } from '@/api/pipelines';
 import { quotesKey } from '@/api/quotes';
 import { basicsKey } from '@/api/settings';
+import { followBotBlocksKey, spamDetectionsKey } from '@/api/spamCatches';
 import { spamDefensePolicyKey } from '@/api/spamDefensePolicy';
 import { supporterEventsKey } from '@/api/supporters';
 import { ttsConfigKey } from '@/api/tts';
@@ -87,6 +88,7 @@ export const configDomainKeys: Record<string, readonly QueryKeyBuilder[]> = {
   'network-blocks': [networkBlockOptInKey],
   escalation: [escalationPolicyKey],
   'spam-defense': [spamDefensePolicyKey],
+  'spam-catches': [spamDetectionsKey, followBotBlocksKey, actionRequiredKey],
   discord: [
     discordConnectionsKey,
     discordRulesPrefix,

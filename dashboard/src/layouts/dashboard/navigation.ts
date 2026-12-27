@@ -27,6 +27,7 @@ import Layers from '~icons/nnz/layers';
 import Locked from '~icons/nnz/locked';
 import LiveStream from '~icons/nnz/live-stream';
 import Mic from '~icons/nnz/mic';
+import MessageAlert from '~icons/nnz/message-bubble-alert';
 import MovieClap from '~icons/nnz/movie-clap';
 import NoteEighthPair from '~icons/nnz/note-eighth-pair';
 import PictureInPicture from '~icons/nnz/picture-in-picture';
@@ -171,6 +172,7 @@ export const dashboardNav: readonly NavGroup[] = [
     key: 'moderation',
     entries: [
       navEntry('dashboard-settings-spam-defense', 'settingsPages.spamDefense', ShieldAlert),
+      navEntry('dashboard-settings-spam-catches', 'settingsPages.spamCatches', MessageAlert),
       navEntry('dashboard-settings-automod', 'settingsPages.automod', MessageCheck),
       navEntry('dashboard-settings-chat-filters', 'settingsPages.chatFilters', MessageRemove),
       navEntry('dashboard-settings-blocked-terms', 'settingsPages.blockedTerms', ChatDisabled),

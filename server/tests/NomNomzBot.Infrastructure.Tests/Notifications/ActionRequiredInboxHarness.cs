@@ -58,6 +58,7 @@ internal static class ActionRequiredInboxHarness
             new MassBanFailureSource(db),
             new BotSendRefusedSource(db, clock),
             new SpamNotRemovedSource(db, clock),
+            new SpamRestoreRefusedSource(db, clock),
             new MediaRefundFailedSource(db, clock),
             new RaidDefenceFailedSource(db, clock),
         ];

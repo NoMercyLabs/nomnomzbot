@@ -12,7 +12,7 @@
 import type { FakeReply } from '../fakeApi';
 import escalation from '../fixtures/moderation-escalation.json';
 import spamPolicy from '../fixtures/spam-policy.json';
-import { channelPath, fixture, get, one } from './shape';
+import { channelPath, fixture, get, list, one } from './shape';
 
 // The spam-defense policy of a fresh install, as the server sends it: every setting at its default, the catalog of
 // settings with their groups and bounds, and the invariants. Nothing here is edited for the sample.
@@ -21,6 +21,8 @@ import { channelPath, fixture, get, one } from './shape';
 export const moderationReplies: FakeReply[] = [
   get(`${channelPath}/spam-defense/policy`, fixture(spamPolicy)),
   get(`${channelPath}/spam-defense/defaults`, fixture(spamPolicy)),
+  get(`${channelPath}/spam-defense/detections`, list([])),
+  get(`${channelPath}/spam-defense/follow-bot-blocks`, list([])),
   get(`${channelPath}/moderation/escalation`, fixture(escalation)),
   // A timeout leaves the viewer's content on the stream until the owner turns the purge on.
   get(`${channelPath}/moderation/content-purge`, one({ purgeOnTimeout: false })),

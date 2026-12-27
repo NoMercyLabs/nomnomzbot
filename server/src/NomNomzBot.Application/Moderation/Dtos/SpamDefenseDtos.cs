@@ -108,5 +108,12 @@ public sealed record FollowBotBlockDto(
     string Indicators,
     int BatchExamined,
     DateTime? RestoredAt,
-    DateTime BlockedAt
+    DateTime BlockedAt,
+    bool WasDryRun
 );
+
+/// <summary>
+/// What restoring a follow-bot batch really did. <paramref name="Failed"/> accounts are still blocked or
+/// banned; <paramref name="RefusalReason"/> is the first answer the platform gave for one of them.
+/// </summary>
+public sealed record FollowBotRestoreDto(int Restored, int Failed, string? RefusalReason);

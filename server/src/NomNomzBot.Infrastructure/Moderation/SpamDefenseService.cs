@@ -254,6 +254,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
                 && d.WouldHaveBeen != SpamOutcome.None
             )
             .OrderByDescending(d => d.DetectedAt)
+            .ThenByDescending(d => d.Id)
             .Skip(skip)
             .Take(Math.Clamp(pageSize, 1, 200))
             .Select(d => new SpamDetectionDto(
@@ -292,7 +293,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
 
         if (detection is null)
             return Result.Failure(
-                "spam_detection_not_found",
+                "This spam catch is no longer in the list.",
                 errorCode: "spam.detection.not_found"
             );
 
@@ -304,18 +305,25 @@ public sealed class SpamDefenseService : ISpamDefenseService
         // failed unban must leave the detection exactly as it was, never claiming a reversal that did
         // not actually happen. Signed with the acting moderator's OWN token so Twitch attributes it to
         // them and it works on any channel they moderate.
-        Result<ModerationActionResult> reversal = await _moderation.UnbanAsync(
-            broadcasterId.ToString(),
-            operatorUserId,
-            detection.SubjectPlatformUserId,
-            operatorUserId.ToString(),
-            ct
-        );
-        if (reversal.IsFailure)
-            return Result.Failure(
-                $"Could not reverse the automatic action: {reversal.ErrorMessage}",
-                "REVERSAL_FAILED"
+        // A catch that never touched the account (watch-only, a flag, a deleted message) has nothing to
+        // lift: an unban there could only undo a ban a moderator placed for another reason.
+        bool punishedAccount =
+            detection is { WasDryRun: false, Outcome: SpamOutcome.DeleteAndEscalate };
+        if (punishedAccount)
+        {
+            Result<ModerationActionResult> reversal = await _moderation.UnbanAsync(
+                broadcasterId.ToString(),
+                operatorUserId,
+                detection.SubjectPlatformUserId,
+                operatorUserId.ToString(),
+                ct
             );
+            if (reversal.IsFailure)
+                return Result.Failure(
+                    $"Could not reverse the automatic action: {reversal.ErrorMessage}",
+                    "REVERSAL_FAILED"
+                );
+        }
 
         detection.OverturnedAt = _time.GetUtcNow().UtcDateTime;
         detection.OverturnedByUserId = operatorUserId;
@@ -372,7 +380,10 @@ public sealed class SpamDefenseService : ISpamDefenseService
             .FollowBotBlocks.IgnoreQueryFilters()
             .AsNoTracking()
             .Where(b => b.BroadcasterId == broadcasterId && b.DeletedAt == null)
+            // Every row of a batch has the same time, so the batch and the id keep a page from repeating a row.
             .OrderByDescending(b => b.BlockedAt)
+            .ThenBy(b => b.BatchId)
+            .ThenBy(b => b.Id)
             .Skip((Math.Max(page, 1) - 1) * size)
             .Take(size)
             .Select(b => new FollowBotBlockDto(
@@ -383,14 +394,16 @@ public sealed class SpamDefenseService : ISpamDefenseService
                 b.Indicators,
                 b.BatchExamined,
                 b.RestoredAt,
-                b.BlockedAt
+                b.BlockedAt,
+                b.WasDryRun
             ))
             .ToListAsync(ct);
     }
 
-    public async Task<Result<int>> RestoreFollowBotBatchAsync(
+    public async Task<Result<FollowBotRestoreDto>> RestoreFollowBotBatchAsync(
         Guid broadcasterId,
         Guid batchId,
+        Guid operatorUserId,
         CancellationToken ct = default
     )
     {
@@ -405,24 +418,32 @@ public sealed class SpamDefenseService : ISpamDefenseService
             .ToListAsync(ct);
 
         if (blocks.Count == 0)
-            return Result.Failure<int>("spam_follow_bot_batch_not_found", errorCode: "NOT_FOUND");
+            return Result.Failure<FollowBotRestoreDto>(
+                "This group has no account left to restore.",
+                errorCode: "NOT_FOUND"
+            );
 
-        // A row is stamped restored only once the Twitch block is really lifted. A dry-run row never
-        // made a block, so there is nothing to lift; a failed unblock stays open so the operator can
+        // A row is stamped restored only once the Twitch block and ban are really lifted. A dry-run row
+        // never made either, so there is nothing to lift; a refused lift stays open so the operator can
         // retry the batch, and the count reports only what was actually undone.
         DateTime now = _time.GetUtcNow().UtcDateTime;
         int restored = 0;
+        string? refusal = null;
         foreach (FollowBotBlock block in blocks)
         {
             if (!block.WasDryRun)
             {
-                Result unblocked = await _twitchUsers.UnblockUserAsync(
+                Result lifted = await LiftFollowBotBlockAsync(
                     broadcasterId,
                     block.SubjectPlatformUserId,
+                    operatorUserId,
                     ct
                 );
-                if (unblocked.IsFailure)
+                if (lifted.IsFailure)
+                {
+                    refusal ??= lifted.ErrorMessage;
                     continue;
+                }
             }
 
             block.RestoredAt = now;
@@ -432,12 +453,36 @@ public sealed class SpamDefenseService : ISpamDefenseService
         await _db.SaveChangesAsync(ct);
         return (restored == 0) switch
         {
-            true => Result.Failure<int>(
-                "spam_follow_bot_restore_failed",
+            true => Result.Failure<FollowBotRestoreDto>(
+                refusal ?? "The platform gave no reason.",
                 errorCode: "UPSTREAM_ERROR"
             ),
-            false => Result.Success(restored),
+            false => Result.Success(
+                new FollowBotRestoreDto(restored, blocks.Count - restored, refusal)
+            ),
         };
+    }
+
+    // The sweep blocks the account and bans it, so both are lifted. Lifting one that is already gone
+    // succeeds, so a retry after a half-done restore finishes it.
+    private async Task<Result> LiftFollowBotBlockAsync(
+        Guid broadcasterId,
+        string accountId,
+        Guid operatorUserId,
+        CancellationToken ct
+    )
+    {
+        Result<ModerationActionResult> unbanned = await _moderation.UnbanAsync(
+            broadcasterId.ToString(),
+            operatorUserId,
+            accountId,
+            operatorUserId.ToString(),
+            ct
+        );
+        if (unbanned.IsFailure)
+            return unbanned;
+
+        return await _twitchUsers.UnblockUserAsync(broadcasterId, accountId, ct);
     }
 
     public async Task<SpamEvaluationResult?> EvaluateAsync(

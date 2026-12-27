@@ -95,6 +95,7 @@ export function channelPages<T>(
   key: (channelId: string | null) => KeyParts,
   search: MaybeRefOrGetter<string>,
   fetch: (channelId: string, search: string, page: number) => Promise<ChannelPage<T>>,
+  refetchInterval?: number,
 ): ChannelPages<T> {
   const queryKey = computed(() => {
     const channelKey = key(toValue(channelId));
@@ -119,5 +120,6 @@ export function channelPages<T>(
         ? all.length + 1
         : undefined,
     enabled: computed(() => toValue(channelId) !== null),
+    refetchInterval,
   });
 }
