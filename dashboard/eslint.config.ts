@@ -29,6 +29,7 @@ import { noRedundantTypeAnnotation } from './eslint-rules/no-redundant-type-anno
 import { trailingArrowArgument } from './eslint-rules/trailing-arrow-argument';
 import { membersPerLine } from './eslint-rules/members-per-line';
 import { genericOverAnnotation } from './eslint-rules/generic-over-annotation';
+import { namedPollers } from './eslint-rules/named-pollers';
 
 // The Tailwind plugin answers through a sync worker that gives up after 30 s. On a busy machine a whole-tree run
 // crashed on that ("Atomics.wait() failed: timed-out") before it judged one rule, 2026-12-04 and -05.
@@ -43,8 +44,36 @@ const pluginApp = {
     'trailing-arrow-argument': trailingArrowArgument,
     'members-per-line': membersPerLine,
     'generic-over-annotation': genericOverAnnotation,
+    'named-pollers': namedPollers,
   },
 };
+
+// The queries that may ask again on a timer, each with the reason. Anything else waits for a server push.
+const allowedPollers = [
+  // They pass the interval of their caller on.
+  'channelQuery',
+  'useBotSetup',
+  // The person finishes a sign-in in another window or on another device.
+  'deviceApprovalQuery',
+  'status',
+  'arrival',
+  // Outside services that send no event: viewer count, emotes, the chatter list, OBS stats, GitHub.
+  'useHomeStats',
+  'emotesFresh',
+  'useChatParticipants',
+  'useObsStats',
+  'useUpdateCheck',
+  // Numbers the server counts without an event, read only while their page is open.
+  'useActionRequired',
+  'useAdScheduler',
+  'useAutomationTokens',
+  'useResourceLimits',
+  'useUsageMetrics',
+  'useRewardTimers',
+  'useAdminStats',
+  'useAdminSystemStatus',
+  'usePublishJob',
+];
 
 // To allow more languages other than `ts` in `.vue` files, uncomment the following lines:
 // import { configureVueProject } from '@vue/eslint-config-typescript'
@@ -180,6 +209,14 @@ export default defineConfigWithVueTs(
         },
       ],
     },
+  },
+
+  {
+    name: 'app/named-pollers',
+    files: ['src/**/*.{vue,ts}'],
+    ignores: ['src/**/__tests__/**'],
+    plugins: { app: pluginApp },
+    rules: { 'app/named-pollers': ['error', { allow: allowedPollers }] },
   },
 
   {
