@@ -60,13 +60,13 @@ function layoutName(held: string): string {
     : `${held}_LAYOUT`;
 }
 
-function toForm(held: GuestStarSettings | undefined): SettingsForm {
+function toForm(held: GuestStarSettings | undefined) {
   return {
     isModeratorSendLiveEnabled: held?.isModeratorSendLiveEnabled ?? false,
     slotCount: Number(held?.slotCount ?? 1),
     isBrowserSourceAudioEnabled: held?.isBrowserSourceAudioEnabled ?? false,
     groupLayout: layoutName(held?.groupLayout ?? ''),
-  };
+  } as const satisfies SettingsForm;
 }
 
 const { draft, dirty, submit } = useSettingsDraft<SettingsForm>({

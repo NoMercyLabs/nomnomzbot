@@ -11,7 +11,7 @@
 
 // Allow and Deny on a held review-queue item, wherever it shows (the Home review queue, the chat feed).
 import { useEventListener } from '@vueuse/core';
-import { onBeforeUnmount,type MaybeRefOrGetter } from 'vue';
+import { onBeforeUnmount, type MaybeRefOrGetter } from 'vue';
 
 import { useResolveQueueItem } from '@/api/home';
 

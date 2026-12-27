@@ -51,7 +51,8 @@ const suggestions = computed<ShoutoutSuggestion[]>(() =>
       compareText(left.displayName, right.displayName),
   ),
 );
-const state = usePanelState(suggestionsQuery, (entries) => entries.length === 0);
+const state = usePanelState(suggestionsQuery, (entries) =>
+  entries.length === 0);
 const waiting = computed(
   () => suggestions.value.filter((entry) => !sent.value.has(entry.twitchUserId)).length,
 );

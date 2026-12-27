@@ -69,7 +69,8 @@ describe('useSettingsDraft', () => {
 
   it('keeps the typed work when the save is refused, and says it was not saved', async () => {
     const row = ref<Form>({ name: 'a', seconds: 30 });
-    const form = setup(row, () => Promise.reject(new Error('no')));
+    const form = setup(row, () =>
+      Promise.reject(new Error('no')));
 
     form.draft.value.name = 'typed';
 

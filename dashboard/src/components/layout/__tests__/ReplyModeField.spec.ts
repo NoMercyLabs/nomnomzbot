@@ -206,6 +206,7 @@ describe('the shared reaction switch', () => {
     const wrapper = mountField({ target: { kind: 'pipeline', id: 'p-1' } });
 
     await press('Random reply');
+
     await wrapper.setProps({
       target: {
         kind: 'action',
@@ -214,6 +215,7 @@ describe('the shared reaction switch', () => {
         params: {},
       },
     });
+
     await press('Actions');
 
     expect(lastBound(wrapper)).toBeNull();

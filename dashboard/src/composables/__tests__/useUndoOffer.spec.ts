@@ -41,7 +41,12 @@ describe('the undo of an action on a person', () => {
   it('takes the Undo of a timeout away once the person is banned', () => {
     const { offer, withdraw } = useUndoOffer(ref('c1'));
 
-    offer({ about: 'timeout:twitch:u1', message: 'Timed out', undo: vi.fn<() => void>() });
+    offer({
+      about: 'timeout:twitch:u1',
+      message: 'Timed out',
+      undo: vi.fn<() => void>(),
+    });
+
     withdraw('timeout:twitch:u1');
 
     expect(shown.dismiss).toHaveBeenCalledWith(7);
@@ -52,7 +57,12 @@ describe('the undo of an action on a person', () => {
     const undo = vi.fn<() => void>();
     const { offer } = useUndoOffer(channel);
 
-    offer({ about: 'timeout:twitch:u1', message: 'Timed out', undo });
+    offer({
+      about: 'timeout:twitch:u1',
+      message: 'Timed out',
+      undo,
+    });
+
     channel.value = 'c2';
     pressUndo();
     expect(undo).not.toHaveBeenCalled();
