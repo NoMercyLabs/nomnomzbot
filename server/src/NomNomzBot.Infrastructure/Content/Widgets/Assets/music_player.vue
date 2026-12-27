@@ -59,8 +59,9 @@ const PROBLEMS: Record<string, string> = {
 watch(spotifyStatus, (status) => {
   const problem = PROBLEMS[status];
 
-  if (problem && settings.enableAudio)
+  if (problem && settings.enableAudio) {
     NomNomz.reportError(problem);
+  }
 });
 
 // ── YouTube player (IFrame Player API) ────────────────────────────────────────

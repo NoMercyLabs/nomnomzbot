@@ -103,7 +103,8 @@ beforeEach(() => {
           provider: 'spotify',
           connected: true,
           accountName: 'stoney',
-          grantedScopeSets: ['spotify.playback'],
+          // Holds the streaming permission, so the row has nothing extra to offer.
+          grantedScopeSets: ['spotify.playback', 'spotify.streaming'],
           capabilities: {
             playback: true,
             library: false,
