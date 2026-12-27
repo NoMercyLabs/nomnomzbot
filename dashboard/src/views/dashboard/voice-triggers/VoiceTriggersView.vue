@@ -101,6 +101,13 @@ const row = computed<VoiceTrigger | undefined>(() =>
 // Why the last switch or delete was refused; the next one clears it.
 const refused = computed<Error | null>(() => update.error.value ?? remove.error.value);
 
+// A reader has no editor, so a tap keeps the list where it is.
+function openRow(id: string): void {
+  if (canWrite.value) {
+    pane.open(id);
+  }
+}
+
 function flip(item: VoiceTrigger): void {
   remove.reset();
   update.mutate({ triggerId: item.id, change: { isEnabled: !item.isEnabled } });
@@ -140,7 +147,7 @@ function removeTrigger(item: VoiceTrigger): void {
       <ListSort v-bind="sort.control.value" />
     </template>
   </PageHeader>
-  <ListDetail :show-detail="row !== undefined">
+  <ListDetail :show-detail="canWrite && row !== undefined">
     <template #list>
       <InlineNotice v-if="refused"
                     class="mb-3"
@@ -181,13 +188,13 @@ function removeTrigger(item: VoiceTrigger): void {
           v-for="item in rows"
           v-else
           :key="item.id"
-          pick
-          :selected="item.id === selected"
+          :pick="canWrite"
+          :selected="canWrite && item.id === selected"
           :title="item.word"
           :detail="$t('dashboard.voiceTriggers.list.heard', { count: Number(item.currentCount) })"
           data-voice-row
           :data-voice-word="item.word"
-          @click="pane.open(item.id)"
+          @click="openRow(item.id)"
         >
           <template v-if="!item.isEnabled && canWrite" #end>
             <StatusBadge tone="off" :label="$t('common.state.off')" />

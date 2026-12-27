@@ -1836,6 +1836,7 @@
       "draftDiscard": "Discard",
       "saveAndCompile": "Save & Compile",
       "compiling": "Compiling…",
+      "compiled": "Saved and compiled. The script now runs this version.",
       "unknownValue": "Your channel has no \"{value}\" for this setting.",
       "views": "Views",
       "explorer": "Explorer",

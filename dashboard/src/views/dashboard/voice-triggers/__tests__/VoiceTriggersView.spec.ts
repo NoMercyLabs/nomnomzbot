@@ -105,7 +105,19 @@ vi.mock('@/api/client', () => ({
       data: { data: read(path) },
       response: { status: 200, ok: true },
     }),
-    POST: async (_path: string, options?: Options) => write('POST', options),
+    POST: async (path: string, options?: Options) => {
+      if (path.endsWith('/assets')) {
+        const asset = {
+          id: 'asset-new',
+          displayName: 'nom',
+          kind: 'image',
+        };
+
+        return { data: { data: asset }, response: { status: 200, ok: true } };
+      }
+
+      return write('POST', options);
+    },
     PATCH: async (_path: string, options?: Options) => write('PATCH', options),
     DELETE: async (_path: string, options?: Options) => write('DELETE', options),
   },
@@ -463,5 +475,109 @@ describe('VoiceTriggersView header listener', () => {
 
     expect(document.body.querySelector('header')?.textContent).toContain('New voice trigger');
     expect(document.body.querySelector('header')?.textContent).toContain('Popout listener');
+  });
+});
+
+describe('Voice triggers typed work', () => {
+  const ask = (): Element | null => document.body.querySelector('[data-unsaved-ask]');
+
+  it('asks before another row replaces a dirty draft, and keeps it on Keep editing', async () => {
+    await open();
+    await click(rowOf('word a'));
+    await type(field('Word to listen for'), 'changed');
+    await click(rowOf('word b'));
+
+    expect(ask()).not.toBeNull();
+
+    await click(document.body.querySelector('[data-unsaved-stay]') as HTMLElement);
+
+    expect(field('Word to listen for').value).toBe('changed');
+  });
+
+  it('deletes a row with a dirty draft without asking about the draft', async () => {
+    await open();
+    await click(rowOf('word a'));
+    await type(field('Word to listen for'), 'changed');
+    await click(buttonByText('Delete'));
+    await click(buttonByText('Delete voice trigger'));
+
+    expect(ask()).toBeNull();
+    expect(words()).toEqual(['word b']);
+  });
+
+  it('leaves the list on screen when a reader on a phone taps a word', async () => {
+    held = ['voicetriggers:read'];
+    setWidth(phoneWidth);
+    await open();
+    await click(rowOf('word a'));
+
+    const list = document.body.querySelector('[data-slot="list-detail-list"]') as HTMLElement;
+
+    expect(list.classList.contains('max-md:hidden')).toBe(false);
+  });
+
+  it('moves the last match label on as time passes', async () => {
+    vi.useFakeTimers({
+      toFake: [
+        'Date',
+        'setInterval',
+        'clearInterval',
+      ],
+    });
+
+    try {
+      rows = [voice('a', { lastFiredAt: new Date().toISOString() })];
+      await open();
+
+      const status = document.body.querySelector('[data-voice-listener-status]') as HTMLElement;
+
+      expect(status.textContent?.trim()).toBe('Last match: just now');
+
+      vi.advanceTimersByTime(3 * 60_000);
+      await settle();
+
+      expect(status.textContent?.trim()).toContain('3 minutes ago');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('offers no upload to a person who may not add files', async () => {
+    await open();
+    await click(rowOf('word a'));
+
+    expect(document.body.querySelector('[data-voice-editor] input[type="file"]')).toBeNull();
+  });
+
+  it('selects a sticker that is uploaded from the field', async () => {
+    held = ['voicetriggers:read', 'voicetriggers:write', 'sounds:write'];
+    await open();
+    await click(rowOf('word a'));
+
+    const input = document.body.querySelector<HTMLInputElement>(
+      '[data-voice-editor] input[type="file"]',
+    )!;
+
+    expect(input.accept).toBe('image/*');
+
+    expect(document.body.querySelector('[data-asset-upload]')?.textContent?.trim()).toBe(
+      'Upload a picture',
+    );
+
+    Object.defineProperty(input, 'files', {
+      value: [new File(['x'], 'nom.png', { type: 'image/png' })],
+    });
+
+    input.dispatchEvent(new Event('change'));
+    await settle();
+    await click(buttonByText('Save changes'));
+
+    expect(patches()).toEqual([
+      {
+        method: 'PATCH',
+        id: 'a',
+        body: { stickerAssetId: 'asset-new' },
+      },
+    ]);
   });
 });

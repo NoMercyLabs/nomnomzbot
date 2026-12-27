@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
+import { toast } from 'vue-sonner';
 import { createMemoryHistory, createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router';
 
 import { position, pressBack } from '@/__tests__/backHistory';
@@ -104,6 +105,8 @@ let blast: Record<string, unknown> = {
 let detailExtra: Record<string, unknown> = {};
 let scriptTime: number = 1_800_000;
 let createRefusal: Record<string, unknown> | null = null;
+let projectRefused: boolean = false;
+let versions: Record<string, unknown>[] = [];
 
 const PLAN_NOTICE: string = 'Code scripts need the Base plan.';
 
@@ -215,6 +218,9 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/blast-radius'))
         return { data: { data: blast }, response: { status: 200, ok: true } };
 
+      if (path.endsWith('/versions'))
+        return { data: { data: versions, hasMore: false }, response: { status: 200, ok: true } };
+
       if (path.endsWith('/code-scripts/{id}')) {
         const row = scripts.find((one) => one.id === id);
 
@@ -258,6 +264,24 @@ vi.mock('@/api/client', () => ({
         return { error: createRefusal, response: { status: 403, ok: false } };
 
       return { data: { data: { id: 'new1' } }, response: { status: 200, ok: true } };
+    },
+    PUT: async (path: string, options?: Options): Promise<Answer> => {
+      const id = String(options?.params?.path?.id);
+
+      calls.push({
+        method: 'PUT',
+        path,
+        body: options?.body,
+        id,
+      });
+
+      if (projectRefused && path.endsWith('/project'))
+        return {
+          error: { message: 'Cannot find module ./util.' },
+          response: { status: 400, ok: false },
+        };
+
+      return { data: { data: { rebuilt: [] } }, response: { status: 200, ok: true } };
     },
     DELETE: async (path: string, options?: Options): Promise<Answer> => {
       const id = String(options?.params?.path?.id);
@@ -344,6 +368,8 @@ beforeEach(() => {
   refused = false;
   scriptTime = 1_800_000;
   createRefusal = null;
+  projectRefused = false;
+  versions = [];
   testResult = WORKED;
   testLimited = false;
 
@@ -730,15 +756,16 @@ describe('ScriptsView', () => {
     expect(tabCount('Off')).toBe('0');
   });
 
-  it('duplicates a script with the code it runs now and opens the copy', async () => {
+  it('duplicates the whole project and its values, but no secret value', async () => {
+    const warned = vi.spyOn(toast, 'success');
+
     detailExtra = {
       ...detailExtra,
-      currentVersion: {
-        version: 2,
-        declaredCapabilities: [],
-        sourceCode: 'NomNomz.chat.send("hi")',
-        validationStatus: 'Valid',
-        validationErrors: [],
+      currentVersion: { version: 2, declaredCapabilities: [] },
+      settingsValues: {
+        greeting: 'Hi',
+        apiToken: 'abc',
+        feeds: [{ name: 'a', secretKey: 'x' }],
       },
     };
 
@@ -746,16 +773,41 @@ describe('ScriptsView', () => {
     byText('button', 'Duplicate')!.click();
     await settle();
 
-    const posts = calls.filter((call) => call.method === 'POST');
+    const writes = calls.filter((call) => call.method === 'POST' || call.method === 'PUT');
 
-    expect(posts).toHaveLength(1);
+    expect(writes.map((call) => [call.method, call.id])).toEqual([
+      ['POST', ''],
+      ['PUT', 'new1'],
+      ['PUT', 'new1'],
+    ]);
 
-    expect(posts[0]!.body).toMatchObject({
-      name: expect.stringMatching(/ copy$/),
-      sourceCode: 'NomNomz.chat.send("hi")',
+    expect(writes[0]!.body).toMatchObject({ name: expect.stringMatching(/ copy$/) });
+
+    expect(writes[1]!.body).toMatchObject({
+      files: { 'index.ts': 'NomNomz.chat.send("hi")' },
+      manifest: { entry: 'index.ts' },
     });
 
+    expect(writes[2]!.body).toEqual({ values: { greeting: 'Hi', feeds: [{ name: 'a' }] } });
+
+    expect(warned).toHaveBeenCalledWith(
+      'The copy leaves these secret settings empty: apiToken, secretKey. Type them in on the copy.',
+    );
+
     expect(router.currentRoute.value.query.script).toBe('new1');
+  });
+
+  it('removes a half made copy and says why when its code is refused', async () => {
+    projectRefused = true;
+    detailExtra = { ...detailExtra, currentVersion: { version: 2, declaredCapabilities: [] } };
+
+    await open('/app/scripts?script=s1');
+    byText('button', 'Duplicate')!.click();
+    await settle();
+
+    expect(calls.filter((call) => call.method === 'DELETE').map((call) => call.id)).toEqual(['new1']);
+    expect(document.body.textContent).toContain('Cannot find module ./util.');
+    expect(router.currentRoute.value.query.script).toBe('s1');
   });
 
   it('names each power in plain words and keeps a power it has no words for readable', async () => {
@@ -872,21 +924,18 @@ describe('ScriptsView', () => {
   });
 
   it('shows the line of a validation error in the detail, without a code block', async () => {
-    detailExtra = {
-      ...detailExtra,
-      currentVersion: {
-        version: 3,
-        declaredCapabilities: [],
-        sourceCode: 'NomNomz.chat.send("hi")\nbroken(',
-        validationStatus: 'Invalid',
-        validationErrors: [{
-          code: 'syntax',
-          message: 'Unexpected end',
-          line: 2,
-          column: 8,
-        }],
-      },
-    };
+    // The bot never makes a refused version the live one, so its errors sit on the newest version.
+    versions = [{
+      id: 'v4',
+      version: 4,
+      validationStatus: 'rejected',
+      validationErrors: [{
+        code: 'syntax',
+        message: 'Unexpected end',
+        line: 2,
+        column: 8,
+      }],
+    }];
 
     await open('/app/scripts?script=s1');
 

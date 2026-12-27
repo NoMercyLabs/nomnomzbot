@@ -37,6 +37,7 @@ type Call = {
   id: string;
   versionId: string;
   page: unknown;
+  pageSize?: unknown;
 };
 
 const SAVED = [
@@ -80,6 +81,7 @@ vi.mock('@/api/client', () => ({
         id: String(params?.path?.id ?? ''),
         versionId: '',
         page: params?.query?.Page,
+        pageSize: params?.query?.PageSize,
       });
 
       if (path.endsWith('/versions')) {
@@ -291,6 +293,10 @@ async function openEditor(): Promise<VueWrapper> {
 
 const ids = (list: readonly VersionSummary[]): string[] => list.map((entry) => entry.id);
 
+// The history's own reads. The detail card also looks at the newest version alone, one row.
+const historyReads = (): Call[] =>
+  state.calls.filter((call) => call.path.endsWith('/versions') && call.pageSize !== 1);
+
 // The page a history call returned; a refused call fails the test with its own message.
 function pageOf(outcome: Awaited<ReturnType<EditorHistoryRunner['loadMore']>>): VersionsPage {
   if (!outcome.ok) {
@@ -324,7 +330,7 @@ describe('the script editor shows the saved versions', () => {
       false,
     ]);
 
-    const asked = state.calls.filter((call) => call.path.endsWith('/versions'));
+    const asked = historyReads();
 
     expect(asked.map((call) => call.id)).toEqual(['s1']);
     expect(asked.map((call) => call.page)).toEqual([1]);
@@ -338,7 +344,7 @@ describe('the script editor shows the saved versions', () => {
     expect(ids(page.versions)).toEqual(['v3', 'v2', 'v1']);
     expect(page.hasMore).toBe(false);
 
-    const pages = state.calls.filter((call) => call.path.endsWith('/versions')).map((c) => c.page);
+    const pages = historyReads().map((call) => call.page);
 
     expect(pages).toEqual([1, 2]);
   });

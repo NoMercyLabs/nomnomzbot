@@ -1837,6 +1837,7 @@
       "draftDiscard": "Weggooien",
       "saveAndCompile": "Opslaan & compileren",
       "compiling": "Compileren…",
+      "compiled": "Opgeslagen en gecompileerd. Het script draait nu deze versie.",
       "unknownValue": "Je kanaal heeft geen \"{value}\" voor deze instelling.",
       "views": "Weergaven",
       "explorer": "Verkenner",

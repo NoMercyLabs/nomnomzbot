@@ -20,12 +20,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import AssetUpload from '@/views/dashboard/pipelines/components/AssetUpload.vue';
 
 import { noSticker } from './voiceTriggerDraft';
 
 const model = defineModel<string>({ required: true });
 
+const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const stickers = useStickerAssets(channelId);
 </script>
@@ -47,6 +50,11 @@ const stickers = useStickerAssets(channelId);
         </SelectItem>
       </SelectContent>
     </Select>
+    <AssetUpload
+      v-if="can('sounds:write')"
+      accept="image/*"
+      @uploaded="(id) => (model = id)"
+    />
     <InlineNotice v-if="stickers.isError.value" tone="error" compact>
       {{ $t('dashboard.voiceTriggers.editor.stickersError') }}
     </InlineNotice>
