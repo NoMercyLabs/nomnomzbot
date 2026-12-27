@@ -30,6 +30,7 @@ public sealed class CustomDataSocketFeedReasonTests
     private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan SecondRetry = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ThirdRetry = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan OpenDeadline = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
 
     private static async Task<SocketFeedRig> BuildWithFeedAsync()
@@ -59,6 +60,58 @@ public sealed class CustomDataSocketFeedReasonTests
         stored.Should().NotContain("tok").And.NotContain("wss:");
         writes.Should().Be(1);
         UpdatesPublished(rig).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task TwoInstancesOfTheRig_EachConnectTheirOwnFeed()
+    {
+        await using SocketFeedRig first = await BuildWithFeedAsync();
+        await using SocketFeedRig second = await BuildWithFeedAsync();
+
+        await first.Service.ReconcileOnceAsync(CancellationToken.None);
+        await second.Service.ReconcileOnceAsync(CancellationToken.None);
+
+        (await first.Sockets.ConnectedAsync(TimeSpan.FromSeconds(30))).Should().BeTrue();
+        (await second.Sockets.ConnectedAsync(TimeSpan.FromSeconds(30))).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AServerThatNeverAnswers_IsGivenUp_AndTheFeedConnectsAtTheNextTry()
+    {
+        await using SocketFeedRig rig = await BuildWithFeedAsync();
+        rig.Sockets.LeaveUnanswered(1);
+        await rig.Service.ReconcileOnceAsync(CancellationToken.None);
+
+        await rig.Clock.ElapseAsync(OpenDeadline);
+        await rig.Clock.PendingAsync(FirstRetry);
+        KindOf(await StoredAsync(rig)).Should().Be("refused");
+        await rig.Clock.ElapseAsync(FirstRetry);
+
+        (await rig.Sockets.ConnectedAsync()).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AReasonThatCannotBeStored_DoesNotEndTheFeed_AndIsStoredAtTheNextRefusal()
+    {
+        await using SocketFeedRig rig = await BuildWithFeedAsync();
+        rig.Sockets.Refuse(2);
+        int failures = 1;
+        rig.Db.SavingChanges += (_, _) =>
+        {
+            if (rig.Db.ChangeTracker.HasChanges() && failures-- > 0)
+                throw new InvalidOperationException("The database stopped.");
+        };
+        await rig.Service.ReconcileOnceAsync(CancellationToken.None);
+
+        await rig.Clock.PendingAsync(FirstRetry);
+        (await StoredAsync(rig)).Should().BeNull();
+        rig.Db.ChangeTracker.Clear();
+        await rig.Clock.ElapseAsync(FirstRetry);
+        await rig.Clock.PendingAsync(SecondRetry);
+        KindOf(await StoredAsync(rig)).Should().Be("refused");
+        await rig.Clock.ElapseAsync(SecondRetry);
+
+        (await rig.Sockets.ConnectedAsync()).Should().BeTrue();
     }
 
     [Fact]

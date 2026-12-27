@@ -53,6 +53,8 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
     private static readonly TimeSpan BackoffFloor = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan BackoffCeiling = TimeSpan.FromSeconds(60);
 
+    private static readonly TimeSpan OpenDeadline = TimeSpan.FromSeconds(30);
+
     /// <summary>How long a connection without messages must stay open before it counts as working.</summary>
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
 
@@ -472,7 +474,16 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
     {
         try
         {
-            ICustomDataSocketConnection connection = await _frames.OpenAsync(endpoint, ct);
+            // A server can take the connection and never answer; without a deadline the feed waits forever.
+            using CancellationTokenSource deadline = new(OpenDeadline, _clock);
+            using CancellationTokenSource opening = CancellationTokenSource.CreateLinkedTokenSource(
+                ct,
+                deadline.Token
+            );
+            ICustomDataSocketConnection connection = await _frames.OpenAsync(
+                endpoint,
+                opening.Token
+            );
             health.Opened();
             return connection;
         }

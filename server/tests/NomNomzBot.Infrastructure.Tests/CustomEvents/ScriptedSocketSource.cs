@@ -27,6 +27,7 @@ internal sealed class ScriptedSocketSource : ICustomDataSocketFrameSource
     private Channel<string?> _line = Channel.CreateUnbounded<string?>();
     private int _openConnections;
     private int _refusals;
+    private int _unanswered;
 
     public List<Uri> ConnectedEndpoints { get; } = [];
     public int OpenConnections => Volatile.Read(ref _openConnections);
@@ -34,6 +35,9 @@ internal sealed class ScriptedSocketSource : ICustomDataSocketFrameSource
     public void Send(string? message) => _line.Writer.TryWrite(message);
 
     public void Refuse(int attempts) => Volatile.Write(ref _refusals, attempts);
+
+    /// <summary>The next attempts reach a server that takes the connection and then stays silent.</summary>
+    public void LeaveUnanswered(int attempts) => Volatile.Write(ref _unanswered, attempts);
 
     public void Break() => End(new IOException("The remote party closed the line."));
 
@@ -59,8 +63,11 @@ internal sealed class ScriptedSocketSource : ICustomDataSocketFrameSource
         );
     }
 
-    public Task<ICustomDataSocketConnection> OpenAsync(Uri endpoint, CancellationToken ct)
+    public async Task<ICustomDataSocketConnection> OpenAsync(Uri endpoint, CancellationToken ct)
     {
+        if (Interlocked.Decrement(ref _unanswered) >= 0)
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+
         // The message of a real refusal can hold the full address, token and all.
         if (Interlocked.Decrement(ref _refusals) >= 0)
             throw new IOException($"Unable to connect to {endpoint}.");
@@ -69,7 +76,7 @@ internal sealed class ScriptedSocketSource : ICustomDataSocketFrameSource
         Interlocked.Increment(ref _openConnections);
         Connection connection = new(this, _line.Reader);
         _connected.Release();
-        return Task.FromResult<ICustomDataSocketConnection>(connection);
+        return connection;
     }
 
     private void End(Exception? fault)
