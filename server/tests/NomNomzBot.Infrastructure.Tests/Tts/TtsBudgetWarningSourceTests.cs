@@ -11,7 +11,10 @@
 
 using FluentAssertions;
 using Microsoft.Extensions.Time.Testing;
+using Newtonsoft.Json;
+using NomNomzBot.Domain.EventStore.Entities;
 using NomNomzBot.Domain.Tts.Entities;
+using NomNomzBot.Domain.Tts.Events;
 using NomNomzBot.Infrastructure.Notifications.Sources;
 
 namespace NomNomzBot.Infrastructure.Tests.Tts;
@@ -78,4 +81,58 @@ public sealed class TtsBudgetWarningSourceTests
         full.Should().ContainSingle();
         full[0].Parameters["threshold"].Should().Be("100");
     }
+
+    [Fact]
+    public async Task A_refusal_on_the_monthly_allowance_is_raised_for_this_month_only()
+    {
+        Guid channel = Guid.Parse("019f2a00-0000-7000-8000-000000000001");
+        DateTimeOffset now = new(2026, 11, 12, 0, 0, 0, TimeSpan.Zero);
+        FakeTimeProvider clock = new(now);
+        await using TtsTestDbContext db = TtsTestDbContext.New();
+        TtsBudgetWarningSource source = new(db, clock);
+
+        db.EventJournals.Add(Refusal(channel, 1, "monthly_limit", now.UtcDateTime.AddMonths(-1)));
+        db.EventJournals.Add(Refusal(channel, 2, "too_long", now.UtcDateTime));
+        await db.SaveChangesAsync();
+        (await source.GetItemsAsync(channel, new HashSet<string>())).Value.Should().BeEmpty();
+
+        db.EventJournals.Add(Refusal(channel, 3, "monthly_limit", now.UtcDateTime));
+        await db.SaveChangesAsync();
+
+        Application.Notifications.Dtos.ActionRequiredItemDto item = (
+            await source.GetItemsAsync(channel, new HashSet<string>())
+        )
+            .Value.Should()
+            .ContainSingle()
+            .Subject;
+        item.MessageKey.Should().Be("attention_tts_monthly_message");
+        item.Severity.Should().Be("critical");
+    }
+
+    private static EventJournal Refusal(
+        Guid channel,
+        long position,
+        string reason,
+        DateTime occurredAt
+    ) =>
+        new()
+        {
+            EventId = Guid.NewGuid(),
+            BroadcasterId = channel,
+            StreamPosition = position,
+            EventType = nameof(TtsUtteranceRejectedEvent),
+            EventVersion = 1,
+            Source = "domain",
+            Payload = JsonConvert.SerializeObject(
+                new TtsUtteranceRejectedEvent
+                {
+                    BroadcasterId = channel,
+                    Reason = reason,
+                    RequestedByTwitchUserId = "100",
+                }
+            ),
+            Metadata = "{}",
+            OccurredAt = occurredAt,
+            RecordedAt = occurredAt,
+        };
 }

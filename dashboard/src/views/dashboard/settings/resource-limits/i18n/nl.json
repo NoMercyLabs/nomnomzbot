@@ -57,6 +57,19 @@
           "change": "Abonnement wijzigen",
           "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis."
         },
+        "files": {
+          "title": "Je bestanden",
+          "description": "Afbeeldingen, geluiden en video's die je overlays en pipelines gebruiken.",
+          "empty": "Nog geen bestanden geüpload.",
+          "error": "De bestanden konden niet worden geladen.",
+          "delete": {
+            "open": "{name} verwijderen",
+            "title": "{name} verwijderen?",
+            "description": "Dit verwijdert het bestand voorgoed. De link werkt dan niet meer.",
+            "nothing": "Geen pipeline of widget gebruikt dit bestand.",
+            "action": "Bestand verwijderen"
+          }
+        },
         "usage": {
           "title": "Gebruik in deze periode",
           "description": "Gemeten gebruik in de huidige periode.",

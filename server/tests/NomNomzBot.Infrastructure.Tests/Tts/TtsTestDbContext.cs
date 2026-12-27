@@ -103,6 +103,7 @@ internal sealed class TtsTestDbContext : DbContext, IApplicationDbContext
     public DbSet<TtsVoice> TtsVoices => Set<TtsVoice>();
     public DbSet<TtsApprovalQueueEntry> TtsApprovalQueueEntries => Set<TtsApprovalQueueEntry>();
     public DbSet<TtsLexiconEntry> TtsLexiconEntries => Set<TtsLexiconEntry>();
+    public DbSet<EventJournal> EventJournals => Set<EventJournal>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -137,6 +138,8 @@ internal sealed class TtsTestDbContext : DbContext, IApplicationDbContext
             e.Ignore(c => c.SubjectKey);
         });
 
+        b.Entity<EventJournal>(e => e.HasKey(j => j.Id));
+
         foreach (Type entity in UnmappedEntities)
             b.Ignore(entity);
 
@@ -154,6 +157,7 @@ internal sealed class TtsTestDbContext : DbContext, IApplicationDbContext
         typeof(UserIdentity),
         typeof(User),
         typeof(Pronoun),
+        typeof(EventJournal),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -350,7 +354,6 @@ internal sealed class TtsTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest> MediaShareRequests =>
         throw new NotSupportedException();
     public DbSet<CommandUsage> CommandUsages => throw new NotSupportedException();
-    public DbSet<EventJournal> EventJournals => throw new NotSupportedException();
     public DbSet<TenantSequence> TenantSequences => throw new NotSupportedException();
     public DbSet<ProjectionCheckpoint> ProjectionCheckpoints => throw new NotSupportedException();
     public DbSet<ChannelMembership> ChannelMemberships => throw new NotSupportedException();

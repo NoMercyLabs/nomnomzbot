@@ -14,8 +14,9 @@ using NomNomzBot.Domain.Platform;
 namespace NomNomzBot.Domain.Rewards.Events;
 
 /// <summary>
-/// A channel point redemption the bot could not run: the reward has nothing to run, or its run failed. The
-/// redemption was refunded (or the refund failed) and the streamer gets a notice.
+/// A channel point redemption the bot could not run: the reward has nothing to run, its run failed, or the text
+/// it only reads aloud was refused. The redemption was refunded (or the refund failed) and the streamer gets a
+/// notice.
 /// </summary>
 [Event(visibility: EventVisibility.Internal)]
 public sealed class RedemptionNotRunEvent : DomainEventBase
@@ -26,6 +27,12 @@ public sealed class RedemptionNotRunEvent : DomainEventBase
     /// <summary>The reason names a run that failed.</summary>
     public const string RunFailed = "run_failed";
 
+    /// <summary>The reward only reads text aloud, and the channel's text-to-speech characters are used up.</summary>
+    public const string SpeechAllowanceSpent = "speech_allowance_spent";
+
+    /// <summary>The reward only reads text aloud, and the text-to-speech service refused the line.</summary>
+    public const string SpeechRefused = "speech_refused";
+
     /// <summary>The title of the reward.</summary>
     public required string RewardTitle { get; init; }
 
@@ -35,7 +42,7 @@ public sealed class RedemptionNotRunEvent : DomainEventBase
     /// <summary>The name of the viewer who redeemed it.</summary>
     public required string ViewerDisplayName { get; init; }
 
-    /// <summary>Why it did not run: <see cref="NothingToRun"/> or <see cref="RunFailed"/>.</summary>
+    /// <summary>Why it did not run: one of the reason constants on this event.</summary>
     public required string Reason { get; init; }
 
     /// <summary>Whether Twitch accepted the refund, so the viewer has the points back.</summary>

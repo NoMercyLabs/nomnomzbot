@@ -27,6 +27,7 @@ import { useSaasInstance } from '@/composables/useSaasInstance';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
+import ChannelFiles from './components/ChannelFiles.vue';
 import LimitMeter from './components/LimitMeter.vue';
 import LimitSection from './components/LimitSection.vue';
 import { groupLimits, isMetered, metricRowOf, type MetricRow } from './limitRows';
@@ -192,6 +193,8 @@ function yesNo(value: boolean | undefined): string {
           />
         </div>
       </PanelCard>
+
+      <ChannelFiles v-if="can('sounds:read')" />
 
       <PanelCard
         tier="quiet"
