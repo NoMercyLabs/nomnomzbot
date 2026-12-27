@@ -15,16 +15,26 @@
 // reaches the bot or any channel: the preview SDK has no hub behind it.
 // node scripts/capture-widgets.mjs [dev server address] [output folder] [picture name ...]
 // A picture name is a key such as chat_box, or a variant such as alerts-print.
-import { mkdirSync, readFileSync } from 'node:fs';
+//
+// node scripts/capture-widgets.mjs [dev server address] --contrast [picture name ...]
+// Writes no picture. Plays the same samples in every theme and exits 1 when a viewer cannot read a widget's text
+// over a light or a busy stream picture.
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 
+import { BACKDROPS, MOST_UNREADABLE, unreadableShare } from './lib/backdropContrast.mjs';
+
 const dashboard = fileURLToPath(new URL('..', import.meta.url));
 const assets = join(dashboard, '..', 'server', 'src', 'NomNomzBot.Infrastructure', 'Content', 'Widgets', 'Assets');
-const [address = 'http://localhost:5173', output = join(dashboard, 'public', 'brand', 'widgets'), ...wanted] = process.argv.slice(2);
+const contrast = process.argv.includes('--contrast');
+const given = process.argv.slice(2).filter((word) => word !== '--contrast');
+const [address = 'http://localhost:5173', ...rest] = given;
+const output = rest[0] ?? join(dashboard, 'public', 'brand', 'widgets');
+const wanted = contrast ? rest : rest.slice(1);
 const VIEW = { width: 1920, height: 1080 };
 const PAD = 24;
 
@@ -217,11 +227,57 @@ const basePictures = {
 // `overlayTheme` from its settings; raid_recap and the others in this list are taken once in sticker.
 const THEMES = ['ink', 'print', 'classic'];
 const themed = ['now_playing', 'sr_queue', 'tts_caption', 'chat_box', 'lucky_feather', 'redemption_alert', 'top_cheerers', 'recent_followers', 'socials', 'event_ticker', 'alerts', 'goal_bar', 'countdown_timer', 'poll_prediction'];
-const pictures = { ...basePictures };
+// Widgets with text that the home page shows no picture of; only the contrast check plays them.
+const checkOnly = {
+  labels: {
+    file: 'labels.vue',
+    events: [['follow', { displayName: 'pixel_moth' }, 0]],
+    stillAfter: 1200,
+  },
+  custom_data: {
+    file: 'custom_data.vue',
+    settings: { label: 'Heart rate' },
+    events: [['custom.heartrate', { fields: { bpm: 128 } }, 0]],
+    stillAfter: 1200,
+  },
+  raffle: {
+    file: 'raffle.vue',
+    events: [
+      ['game.lobby', { kind: 'round_open', lobbySeconds: 30 }, 100],
+      [
+        'game.lobby',
+        {
+          kind: 'join',
+          pot: 900,
+          entrants: [
+            { player: 'daisy_plays', stake: 500 },
+            { player: 'pixel_fox', stake: 400 },
+          ],
+        },
+        0,
+      ],
+    ],
+    stillAfter: 1200,
+  },
+  sub_train: {
+    file: 'sub_train.vue',
+    events: [['gift', { displayName: 'daisy_plays', count: 5 }, 0]],
+    stillAfter: 1200,
+  },
+};
 
-for (const key of themed) {
+// No text to read: sound only, or pictures only.
+const noText = ['audio.vue', 'music_player.vue', 'emote_wall.vue', 'media_pop.vue'];
+// Text this check cannot play yet: a game round, an outside video player, a free-form effect.
+const notPlayed = ['drop_game.vue', 'media_share.vue', 'shoutout_clip.vue', 'stage.vue'];
+
+const samples = contrast ? { ...basePictures, ...checkOnly } : basePictures;
+const inThemes = contrast ? themed.concat('raid_recap', Object.keys(checkOnly)) : themed;
+const pictures = { ...samples };
+
+for (const key of inThemes) {
   for (const theme of THEMES) {
-    pictures[`${key}-${theme}`] = { ...basePictures[key], settings: { ...basePictures[key].settings, overlayTheme: theme } };
+    pictures[`${key}-${theme}`] = { ...samples[key], settings: { ...samples[key].settings, overlayTheme: theme } };
   }
 }
 
@@ -378,7 +434,127 @@ async function takeStill(page, name, picture) {
   return clip;
 }
 
-mkdirSync(output, { recursive: true });
+// Holds the frame still, so the shots below differ only in the text fill.
+function freeze() {
+  document.getAnimations().forEach((animation) => animation.pause());
+  window.requestAnimationFrame = () => 0;
+  const last = window.setTimeout(() => {}, 0);
+
+  for (let id = 0; id <= last; id++) window.clearTimeout(id);
+}
+
+function paintText(color) {
+  const style = document.getElementById('nnz-text-probe') ?? document.head.appendChild(document.createElement('style'));
+
+  style.id = 'nnz-text-probe';
+  style.textContent = `*, *::before, *::after {
+    -webkit-text-fill-color: ${color} !important;
+    transition: none !important;
+  }`;
+}
+
+// Where each line of text is drawn, in CSS pixels, with its words.
+function textRects() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const found = [];
+
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const words = node.textContent.trim();
+
+    if (!words || node.parentElement.closest('style, script')) continue;
+
+    const range = document.createRange();
+
+    range.selectNodeContents(node);
+
+    for (const rect of range.getClientRects()) {
+      // A DOMRect does not cross the frame boundary whole, so its edges are copied.
+      found.push({
+        words,
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+      });
+    }
+  }
+
+  return found;
+}
+
+async function rawShot(page) {
+  const png = await page.screenshot({ omitBackground: true });
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+
+  return { data, info };
+}
+
+// The lines of text nobody can read, one message for each line and backdrop.
+async function unreadableLines(page, name, picture) {
+  await open(page, name, picture);
+  await playEvents(page, picture.events);
+  await wait(picture.stillAfter);
+
+  if (picture.wholeCardsIn) await keepWholeCards(page, picture.wholeCardsIn);
+
+  const frame = page.frames().find((one) => one !== page.mainFrame());
+
+  await frame.evaluate(freeze);
+  const rects = await frame.evaluate(textRects);
+  const { data: shown, info } = await rawShot(page);
+  const shots = { shown };
+
+  const fills = [
+    ['hidden', 'transparent'],
+    ['black', '#000000'],
+    ['white', '#ffffff'],
+  ];
+
+  for (const [shot, color] of fills) {
+    await frame.evaluate(paintText, color);
+    shots[shot] = (await rawShot(page)).data;
+  }
+
+  const scale = info.width / VIEW.width;
+  const found = [];
+  let measured = 0;
+
+  for (const rect of rects) {
+    const box = {
+      left: Math.max(0, Math.floor(rect.left * scale)),
+      top: Math.max(0, Math.floor(rect.top * scale)),
+      right: Math.min(info.width, Math.ceil(rect.right * scale)),
+      bottom: Math.min(info.height, Math.ceil(rect.bottom * scale)),
+    };
+
+    for (const [backdrop, colorAt] of Object.entries(BACKDROPS)) {
+      const share = unreadableShare(shots, info.width, box, colorAt);
+
+      if (share === null) continue;
+      measured++;
+
+      if (share <= MOST_UNREADABLE) continue;
+      const percent = Math.round(share * 100);
+
+      found.push(`${name}: "${rect.words}" on a ${backdrop} backdrop (${percent}% unreadable)`);
+    }
+  }
+
+  if (measured === 0) found.push(`${name}: no text was drawn`);
+
+  return found;
+}
+
+// A widget added without a sample would pass unseen.
+function unsampledWidgets() {
+  const known = new Set(Object.values(samples).map((picture) => picture.file).concat(noText, notPlayed));
+
+  return readdirSync(assets).filter((file) => file.endsWith('.vue') && !known.has(file));
+}
+
+if (!contrast) mkdirSync(output, { recursive: true });
+
+const problems = contrast ? unsampledWidgets().map((file) => `${file}: has no sample, so it is not checked`) : [];
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 2 });
@@ -415,10 +591,20 @@ for (const [name, picture] of Object.entries(pictures)) {
   if (wanted.length > 0 && !wanted.includes(name)) continue;
 
   try {
-    await takeStill(page, name, picture);
+    if (contrast) problems.push(...(await unreadableLines(page, name, picture)));
+    else await takeStill(page, name, picture);
   } catch (error) {
     console.log(`FAILED ${name}: ${error.message.slice(0, 400)}`);
+
+    if (contrast) problems.push(`${name}: did not render`);
   }
 }
 
 await browser.close();
+
+if (contrast) {
+  for (const problem of problems) console.log(problem);
+
+  console.log(`backdrop contrast: ${problems.length} problem(s); not played: ${notPlayed.join(', ')}`);
+  process.exitCode = problems.length > 0 ? 1 : 0;
+}
