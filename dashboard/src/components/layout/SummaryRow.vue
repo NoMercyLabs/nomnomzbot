@@ -18,6 +18,8 @@
 import { computed, useSlots } from 'vue';
 import ChevronRight from '~icons/nnz/chevron-right';
 
+import TypedLines from './TypedLines.vue';
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
@@ -140,7 +142,7 @@ const bodyClass = computed<string>(() => {
         ><slot name="title">{{ title }}</slot></span>
         <span v-if="detail" class="flex w-0 min-w-full items-center gap-2 text-sm text-muted-foreground">
           <slot name="detail-lead" />
-          <span :class="detailClass">{{ detail }}</span>
+          <span :class="detailClass"><TypedLines :text="detail" /></span>
         </span>
         <span
           v-if="meta || $slots.meta"
