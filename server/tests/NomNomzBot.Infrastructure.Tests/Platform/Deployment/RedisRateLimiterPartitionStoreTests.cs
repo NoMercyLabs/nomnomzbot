@@ -81,7 +81,7 @@ public sealed class RedisRateLimiterPartitionStoreTests
 
         answers.Should().Equal(true, true, false);
         leftAfterFirst.Should().NotBeNull();
-        leftAfterLast.Should().BeLessThan(leftAfterFirst!.Value, "only the first hit sets the end");
+        leftAfterLast.Should().BeLessThan(leftAfterFirst.Value, "only the first hit sets the end");
         await db.KeyDeleteAsync(key);
     }
 }
