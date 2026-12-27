@@ -59,8 +59,28 @@
       "failed": "De uitnodiging kon niet worden ingewisseld"
     }
   },
+  "ownPermission": {
+    "title": "Twitch heeft je toestemming nodig",
+    "open": "Ga naar Twitch",
+    "notNow": "Niet nu",
+    "give": "Toestemming geven",
+    "why": {
+      "send": "Je typt in de chat onder je eigen naam, dus Twitch vraagt één keer je toestemming.",
+      "read": "De bot leest deze chat voor jou, dus Twitch vraagt één keer je toestemming.",
+      "emotes": "De bot toont de emotes van je eigen account, dus Twitch vraagt één keer je toestemming.",
+      "ban": "Bans en time-outs gaan uit onder je eigen naam, dus Twitch vraagt één keer je toestemming.",
+      "delete": "Je verwijdert berichten onder je eigen naam, dus Twitch vraagt één keer je toestemming.",
+      "warn": "Waarschuwingen gaan uit onder je eigen naam, dus Twitch vraagt één keer je toestemming.",
+      "suspicious": "Je markeert mensen als verdacht onder je eigen naam, dus Twitch vraagt één keer je toestemming.",
+      "blockedTerms": "Je beheert geblokkeerde woorden onder je eigen naam, dus Twitch vraagt één keer je toestemming.",
+      "shield": "Je gebruikt de Schildmodus onder je eigen naam, dus Twitch vraagt één keer je toestemming.",
+      "unbanRequests": "Je beantwoordt unbanverzoeken onder je eigen naam, dus Twitch vraagt één keer je toestemming.",
+      "other": "Dit gebeurt onder je eigen naam, dus Twitch vraagt één keer je toestemming."
+    }
+  },
   "errors": {
     "failed": "Er ging iets mis. Probeer het opnieuw.",
+    "ownPermission": "Twitch heeft hiervoor je eigen toestemming nodig.",
     "refused": "De bot weigerde dit.",
     "noticeAlreadyClosed": "Iemand op het kanaal heeft dit bericht al gesloten, dus het kan niet meer worden teruggenomen.",
     "lastPlatform": "Dit is je enige platform. Koppel eerst een ander platform voordat je dit ontkoppelt.",

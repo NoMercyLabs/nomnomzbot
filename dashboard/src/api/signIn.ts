@@ -83,8 +83,8 @@ export const providersQuery = queryOptions({
   retry: (failures: number, error: Error) => !(error instanceof RateLimitedError) && failures < 3,
 });
 
-// person: who you are, with the smallest set of permissions.
-export type LoginRole = 'person' | 'moderator' | 'broadcaster';
+// person: who you are, with the smallest set of permissions. viewer: read chat, type in it, use your own emotes.
+export type LoginRole = 'person' | 'viewer' | 'moderator' | 'broadcaster';
 
 export type SignInExtras = {
   // The bot redeems it on the channel that a streamer sign-in sets up.
