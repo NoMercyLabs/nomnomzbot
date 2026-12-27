@@ -3290,7 +3290,7 @@
     <string name="pipelines_block_var_compare">Waarden vergelijken</string>
     <string name="pipelines_field_endpoint">Uitgaand eindpunt</string>
     <string name="pipelines_field_event_type">Gebeurtenistype</string>
-    <string name="pipelines_field_list">Keuzelijst</string>
+    <string name="pipelines_field_list">Willekeurige reactie</string>
     <string name="pipelines_field_pick_variable">Keuze opslaan in variabele (optioneel)</string>
     <string name="pipelines_field_compare_left">Linkerwaarde (bijv. {user})</string>
     <string name="pipelines_field_compare_operator">Hoe vergelijken</string>
@@ -5377,7 +5377,7 @@
     <string name="widget_raid_recap_holdSeconds_label">Toontijd (seconden)</string>
     <string name="widget_raid_recap_showSubs_label">Abonnementen tonen</string>
     <string name="widget_raid_recap_showRaids_label">Raids tonen</string>
-    <string name="widget_raid_recap_showChatters_label">Beste chatters tonen</string>
+    <string name="widget_raid_recap_showChatters_label">Actiefste kijkers tonen</string>
     <string name="widget_raid_recap_showSongs_label">Nummeraanvragers tonen</string>
     <string name="widget_raid_recap_showBits_label">Bits tonen</string>
     <string name="widget_raid_recap_showFollowers_label">Nieuwe volgers tonen</string>
@@ -5396,7 +5396,7 @@
     <string name="widget_raid_recap_metrics_option_redemptions">Inwisselingen</string>
     <string name="widget_raid_recap_metrics_option_songRequesters">Verzoekers van nummers</string>
     <string name="widget_raid_recap_metrics_option_chat">Chatactiviteit</string>
-    <string name="widget_raid_recap_metrics_option_topChatters">Meeste chatters</string>
+    <string name="widget_raid_recap_metrics_option_topChatters">Actiefste kijkers</string>
     <string name="widget_raid_recap_metrics_option_commandsRun">Uitgevoerde commando's</string>
     <string name="widget_raid_recap_labels_label">Teksten</string>
     <string name="widget_raid_recap_labels_help">De woorden op het scherm, als JSON. Sleutels zoals title, kpi.duration en block.subs.</string>
@@ -5836,7 +5836,7 @@
     <string name="template_helper_gendered_term">Een term die past bij de voornaamwoorden van de persoon (bijv. kerel/dame)</string>
     <string name="template_helper_name">De getoonde naam - het @vermelde doel indien aanwezig, anders de gebruiker die het activeerde</string>
     <string name="template_helper_link">Een profiellink - het @vermelde doel indien aanwezig, anders de gebruiker die het activeerde</string>
-    <string name="template_helper_list_pick">Een willekeurig item uit een benoemde keuzelijst (bijv. {list.pick.jokes})</string>
+    <string name="template_helper_list_pick">Een willekeurig item uit een benoemde willekeurige reactie (bijv. {list.pick.jokes})</string>
     <string name="template_helper_object">Het voornaamwoord in objectvorm (bijv. hen)</string>
     <string name="template_helper_possessive">Het bezittelijk voornaamwoord (bijv. hun)</string>
     <string name="template_helper_present_tense">De tegenwoordige tijd van zijn (bijv. is/zijn)</string>
@@ -5847,7 +5847,7 @@
     <string name="template_helper_roll_read">De waarde van een benoemde worp opnieuw, zodat een worp op meerdere plekken kan staan (bijv. {roll.pct})</string>
     <string name="template_helper_roll_complement">100 min een benoemde worp, voor twee percentages die samen 100 zijn (bijv. {roll.pct.complement})</string>
     <string name="template_helper_random_pick">Een willekeurige keuze uit een met punten gescheiden lijst (bijv. {random.pick.a.b.c})</string>
-    <string name="template_helper_random_user">Een willekeurige chatter die momenteel in het kanaal is</string>
+    <string name="template_helper_random_user">Een willekeurige kijker die momenteel in het kanaal is</string>
     <string name="template_helper_status">De livestatus van de stream (live of offline)</string>
     <string name="template_helper_stream_game">De huidige game/categorie van de stream</string>
     <string name="template_helper_stream_is_live">Of de stream momenteel live is</string>
@@ -5996,7 +5996,7 @@
     <string name="pipeline_permit_duration_minutes_help">Hoe lang de toestemming geldig is, in minuten. Leeg laten voor een toestemming die nooit vanzelf verloopt.</string>
     <string name="pipeline_permit_role_or_capability_help">De rol of bevoegdheid die aan het doel wordt toegekend.</string>
     <string name="pipeline_permit_target_variable_help">De variabele met de kijker aan wie de toestemming wordt verleend. Leeg richt zich op de kijker die in het bericht wordt genoemd.</string>
-    <string name="pipeline_pick_from_list_list_help">De keuzelijst waaruit een willekeurig item wordt getrokken.</string>
+    <string name="pipeline_pick_from_list_list_help">De willekeurige reactie waaruit een item wordt getrokken.</string>
     <string name="pipeline_pick_from_list_variable_help">De variabele waarin het gekozen item wordt opgeslagen. Latere stappen lezen die met accolades: laat dit leeg en gebruik {pick}, of zet het op prijs en gebruik {prijs}. Het item wordt hier eenmaal getrokken, dus elke stap die het leest ziet hetzelfde item.</string>
     <string name="pipeline_play_game_bet_help">Hoeveel valuta de kijker inzet bij dit spel.</string>
     <string name="pipeline_play_game_game_type_help">Welk geconfigureerd spel wordt gespeeld.</string>
@@ -6134,7 +6134,7 @@
     <string name="pipeline_category_moderation">Moderatie</string>
     <string name="pipeline_category_music">Muziek</string>
     <string name="pipeline_category_obs">OBS</string>
-    <string name="pipeline_category_pick_lists">Keuzelijsten</string>
+    <string name="pipeline_category_pick_lists">Willekeurige reacties</string>
     <string name="pipeline_category_quotes">Citaten</string>
     <string name="pipeline_category_rewards">Beloningen</string>
     <string name="pipeline_category_sound">Geluid</string>
@@ -6777,7 +6777,7 @@
     <string name="widget_gallery_labels_name">Labels</string>
     <string name="widget_gallery_labels_description">Eén live getal of naam, zoals je laatste volger of je aantal subs.</string>
     <string name="widget_gallery_drop_game_name">Dropspel</string>
-    <string name="widget_gallery_drop_game_description">Chatters typen !drop en proberen op het doel te landen.</string>
+    <string name="widget_gallery_drop_game_description">Kijkers typen !drop en proberen op het doel te landen.</string>
     <string name="widget_gallery_raffle_name">Verloting</string>
     <string name="widget_gallery_raffle_description">Toont wie meedoet aan de verloting, de pot en de winnaar.</string>
     <string name="widget_gallery_event_ticker_name">Eventticker</string>

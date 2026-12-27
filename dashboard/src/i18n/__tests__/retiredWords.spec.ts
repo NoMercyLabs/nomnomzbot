@@ -9,99 +9,100 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-// A retired word is a name the product no longer uses in front of people.
-// Each entry holds the pattern that finds it and the plain words that replace it.
-export const retiredWords = [
-  {
-    term: 'Pick list',
-    pattern: /\bpick[ -]?lists?\b/i,
-    replacement: 'Random Responses',
-  },
-  {
-    term: 'Permit',
-    pattern: /\bpermits?\b/i,
-    replacement: 'Individual permissions',
-  },
-] as const satisfies readonly {
-  term: string;
-  pattern: RegExp;
-  replacement: string;
-}[];
+import { merge } from '@/lib/array';
 
-// A value may keep a retired word only when it is listed here as "file::key.path".
-export const allowedRetiredValues = [
-  // The chat command a moderator types is "!permit": the user never reads it as a word of ours.
-  '/src/i18n/schema/en.json::builtin.reply.permit.grantedsongrequest.description',
-  '/src/views/site/features/i18n/en.json::site.features.groups.mods.features.permits.text',
-] as const satisfies readonly string[];
+import { findRetiredWords, retiredWords, typedCommandWords } from './retiredWords';
+import { codeSentences, jsonTexts, serverCodeTexts, serverStringTexts } from './visibleTexts';
 
-// English words files only: the shared one, the schema one and each page's own.
-const files: Record<string, unknown> = import.meta.glob(
-  ['/src/i18n/locales/en.json', '/src/i18n/schema/en.json', '/src/views/**/i18n/en.json'],
-  {
-    eager: true,
-    import: 'default',
-  },
+const allWords = merge(retiredWords, typedCommandWords);
+const serverSource = join(__dirname, '..', '..', '..', '..', 'server', 'src');
+
+// Every word file in both languages: the shared one, the schema one and each page's own.
+const wordFiles: Record<string, unknown> = import.meta.glob(
+  [
+    '/src/i18n/locales/{en,nl}.json',
+    '/src/i18n/schema/{en,nl}.json',
+    '/src/views/**/i18n/{en,nl}.json',
+  ],
+  { eager: true, import: 'default' },
 );
 
-function collectValues(node: unknown, path: string, out: [string, string][]): [string, string][] {
-  if (typeof node === 'string') {
-    out.push([path, node]);
-  } else if (node && typeof node === 'object') {
-    for (const [key, value] of Object.entries(node)) {
-      collectValues(value, path
-        ? `${path}.${key}`
-        : key, out);
-    }
-  }
-
-  return out;
-}
-
-// Only the value is checked: a key name may still carry the old word.
-export function findRetiredWords(source: Record<string, unknown>): string[] {
-  const problems: string[] = [];
-  const allowed = new Set<string>(allowedRetiredValues);
-
-  for (const [file, content] of Object.entries(source)) {
-    for (const [key, value] of collectValues(content, '', [])) {
-      if (allowed.has(`${file}::${key}`)) {
-        continue;
-      }
-
-      for (const word of retiredWords) {
-        if (word.pattern.test(value)) {
-          problems.push(`${file} key "${key}" says "${word.term}": write "${word.replacement}" instead. Value: ${value}`);
-        }
-      }
-    }
-  }
-
-  return problems;
+function textsNamed(value: string) {
+  return [{
+    file: 'en.json',
+    key: 'page.title',
+    value,
+  }];
 }
 
 describe('retired words', () => {
-  it('finds the shared and the page words files', () => {
-    expect(Object.keys(files)).toContain('/src/i18n/locales/en.json');
-    expect(Object.keys(files).length).toBeGreaterThan(5);
+  it('stay out of the dashboard words, in English and Dutch', () => {
+    const texts = Object.entries(wordFiles).flatMap(([file, content]) =>
+      jsonTexts(file, content));
+
+    expect(Object.keys(wordFiles)).toEqual(expect.arrayContaining([
+      '/src/i18n/locales/en.json',
+      '/src/i18n/locales/nl.json',
+    ]));
+    expect(findRetiredWords(texts, allWords)).toEqual([]);
   });
 
-  it('keeps every retired word out of the English strings', () => {
-    expect(findRetiredWords(files)).toEqual([]);
+  it('stay out of the server word files, in English and Dutch', () => {
+    const texts = serverStringTexts();
+    const folders = new Set(texts.map((text) => text.file));
+
+    expect([...folders]).toEqual([
+      'server/i18n/strings/values',
+      'server/i18n/strings/values-nl',
+    ]);
+    expect(findRetiredWords(texts, allWords)).toEqual([]);
   });
 
-  it('names the file, the key and the replacement when a value says a retired word', () => {
-    const problems = findRetiredWords({ '/x/en.json': { page: { title: 'Open the Pick list' } } });
+  it('stay out of the sentences in the server code', () => {
+    const texts = serverCodeTexts(serverSource);
 
-    expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain('/x/en.json');
-    expect(problems[0]).toContain('page.title');
-    expect(problems[0]).toContain('Random Responses');
+    expect(texts.length).toBeGreaterThan(1000);
+    expect(findRetiredWords(texts, retiredWords)).toEqual([]);
   });
 
-  it('lets a key name carry a retired word and a value follow the allowlist', () => {
-    expect(findRetiredWords({ '/x/en.json': { pick_list: 'Random Responses', permits: 'Individual permissions' } })).toEqual([]);
+  it.each([
+    ['Open the pick-list', 'Random response'],
+    ['Kies een keuzelijst', 'Random response'],
+    ['The top chatters of today', 'Viewer'],
+    ['De top-chatter van vandaag', 'Viewer'],
+    ['Geef een permit', 'Individual permission'],
+    ['Add a new command', 'Create'],
+    ['Add, change and delete timers', 'Create, change'],
+    ['Een quote toevoegen', 'Maken'],
+    ['Toevoegen, wijzigen en verwijderen', 'Maken, wijzigen'],
+  ])('"%s" is reported with the words that replace it', (value, replacement) => {
+    const problems = findRetiredWords(textsNamed(value), allWords);
+
+    expect(problems).toEqual([expect.stringContaining(`write "${replacement}" instead`)]);
+  });
+
+  it.each([
+    'A moderator replied !permit to the request',
+    'A random viewer: {random.chatter}',
+    'Add a source to OBS',
+    'Add giveaway codes',
+  ])('"%s" is allowed', (value) => {
+    expect(findRetiredWords(textsNamed(value), allWords)).toEqual([]);
+  });
+
+  it('reads the sentences in C# code, not its comments, log lines or keys', () => {
+    const source = [
+      '// a "pick list" in a comment',
+      '_logger.LogError(ex, "Chatter presence: tick failed.");',
+      'Row("random.chatter", "ViewerOne");',
+      'return Result.Failure("Pick list not found.");',
+    ].join('\n');
+    const values = codeSentences('Example.cs', source).map((text) => text.value);
+
+    expect(values).toEqual(['"Pick list not found."']);
   });
 });

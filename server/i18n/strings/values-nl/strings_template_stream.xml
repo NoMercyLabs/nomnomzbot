@@ -45,8 +45,8 @@
     <string name="template_helper_stream_messages">Hoeveel chatberichten deze stream heeft</string>
     <string name="template_helper_stream_chatters_unique">Hoeveel verschillende mensen er in deze stream chatten</string>
     <string name="template_helper_stream_commandsRun">Hoeveel commando's er in deze stream liepen</string>
-    <string name="template_helper_stream_topChatter">De chatter met de meeste berichten in deze stream</string>
-    <string name="template_helper_stream_topChatters">De beste chatters van deze stream, zoveel als je vraagt</string>
+    <string name="template_helper_stream_topChatter">De kijker met de meeste berichten in deze stream</string>
+    <string name="template_helper_stream_topChatters">De actiefste kijkers van deze stream, zoveel als je vraagt</string>
     <string name="template_helper_stream_topCommand">Het commando dat het vaakst liep in deze stream, met het aantal</string>
     <string name="template_helper_stream_last_endedAt">De datum waarop de laatste afgeronde stream eindigde</string>
     <string name="template_helper_stream_last_since">Hoe lang geleden de laatste afgeronde stream eindigde, in woorden</string>

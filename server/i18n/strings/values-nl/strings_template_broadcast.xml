@@ -46,9 +46,9 @@
     <string name="template_helper_activity_chatters_active">Verschillende mensen die in de laatste minuten gechat hebben, bijvoorbeeld activity.chatters.active:10 (1 tot 60): 12</string>
     <string name="template_helper_activity_chatters_lurkers">Mensen die met de chat verbonden zijn maar niet gechat hebben: 18</string>
     <string name="template_helper_activity_top_today">De persoon die vandaag het meest gechat heeft</string>
-    <string name="template_helper_activity_top_today_count">Hoeveel berichten de top-chatter van vandaag stuurde: 140</string>
+    <string name="template_helper_activity_top_today_count">Hoeveel berichten de actiefste kijker van vandaag stuurde: 140</string>
     <string name="template_helper_activity_top_stream">De persoon die in deze stream het meest gechat heeft, met het aantal: ViewerOne (140)</string>
-    <string name="template_helper_activity_top_list">De top-chatters van deze stream met hun aantal, bijvoorbeeld activity.top.list:3 (1 tot 25): ViewerOne 140, ViewerTwo 96</string>
+    <string name="template_helper_activity_top_list">De actiefste kijkers van deze stream met hun aantal, bijvoorbeeld activity.top.list:3 (1 tot 25): ViewerOne 140, ViewerTwo 96</string>
     <string name="template_helper_activity_top_hour">De persoon die in het laatste uur het meest gechat heeft</string>
     <string name="template_helper_activity_random_recent">Een willekeurig persoon die in de laatste minuten gechat heeft, bijvoorbeeld activity.random.recent:5 (1 tot 60)</string>
     <string name="template_helper_activity_last_chatter">De laatste persoon die gechat heeft, niet degene die dit startte</string>
