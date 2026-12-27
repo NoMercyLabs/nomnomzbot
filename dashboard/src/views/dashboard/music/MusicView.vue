@@ -157,12 +157,12 @@ const queueState = usePanelState(
 const spotify = computed<{ tone: StatusTone; key: string }>(() => {
   const status = connections.data.value?.find((item) => item.provider === 'spotify');
 
-  if (!status?.connected)
-    return { tone: 'off', key: 'off' };
+  if (status?.needsReauth)
+    return { tone: 'bad', key: 'reauth' };
 
-  return status.needsReauth
-    ? { tone: 'bad', key: 'reauth' }
-    : { tone: 'ok', key: 'connected' };
+  return status?.connected
+    ? { tone: 'ok', key: 'connected' }
+    : { tone: 'off', key: 'off' };
 });
 
 const removing = ref<QueueItem | null>(null);

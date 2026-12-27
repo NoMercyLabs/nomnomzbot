@@ -24,6 +24,7 @@ import {
   useConnectProvider,
   useDisconnectBlastRadius,
   useDisconnectIntegration,
+  useDisconnectPlatform,
   useIntegrations,
   useRevokeAllIntegrations,
   useSpotifyCredentials,
@@ -31,7 +32,8 @@ import {
 } from '@/api/integrations';
 import { streamPlatforms } from '@/api/vocabulary';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
-import ConnectionRow, { type ConnectionState } from '@/components/layout/ConnectionRow.vue';
+import ConnectionRow from '@/components/layout/ConnectionRow.vue';
+import { connectionReasonKey, connectionState, isInUse } from '@/components/layout/connectionState';
 import ProviderMark from '@/components/layout/ProviderMark.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -63,6 +65,7 @@ const connect = useConnectProvider(channelId);
 const connectWindow = useConnectWindow(channelId);
 const impact = useDisconnectBlastRadius(channelId);
 const disconnect = useDisconnectIntegration(channelId);
+const disconnectPlatform = useDisconnectPlatform(channelId);
 const revokeAll = useRevokeAllIntegrations(channelId);
 
 const spotifyApp = useSpotifyCredentials(channelId);
@@ -78,7 +81,7 @@ const askingOpen = ref(false);
 const twitchOpen = ref(false);
 
 const rows = computed(() => integrations.data.value ?? []);
-const twitchConnected = computed(() => rows.value.some((row) => row.id === 'twitch' && row.connected));
+const twitchInUse = computed(() => rows.value.some((row) => row.id === 'twitch' && isInUse(row)));
 
 // In use first, then the ones to add; inside a group the chosen sort applies.
 type IntegrationSort = 'name' | 'category';
@@ -99,8 +102,8 @@ const sortedRows = computed<ChannelIntegration[]>(() =>
   }));
 
 const groups = computed(() => ([
-  { id: 'inUse', rows: sortedRows.value.filter((row) => row.connected) },
-  { id: 'available', rows: sortedRows.value.filter((row) => !row.connected) },
+  { id: 'inUse', rows: sortedRows.value.filter((row) => isInUse(row)) },
+  { id: 'available', rows: sortedRows.value.filter((row) => !isInUse(row)) },
 ] as const).filter((group) => group.rows.length > 0));
 
 const state = computed<PanelState>(() => {
@@ -119,34 +122,14 @@ function statusOf(row: ChannelIntegration): IntegrationStatus | undefined {
   return (statuses.data.value ?? []).find((item) => item.provider === row.id);
 }
 
-// A service that needs a fresh sign-in draws as attention: the streamer can fix it, so it shows here.
-function stateOf(row: ChannelIntegration): ConnectionState {
-  if (!row.connected)
-    return 'disconnected';
-
-  const status = statusOf(row);
-
-  return status?.needsReauth || status?.decryptFailed
-    ? 'attention'
-    : 'connected';
-}
-
-// The exact reason a connected service is not plain "Connected"; the row words the plain states itself.
+// The exact reason a service is not plain Connected or Not connected; the row words the plain states itself.
 function reasonOf(row: ChannelIntegration): string | undefined {
-  const status = statusOf(row);
-
-  if (!row.connected)
-    return undefined;
-
-  if (status?.decryptFailed)
+  if (row.decryptFailed)
     return t('dashboard.settings.integrations.decryptFailed');
 
-  if (status?.needsReauth)
-    return t('dashboard.settings.integrations.needsReauth');
+  const reasonKey = connectionReasonKey(row);
 
-  return status?.loginOnly
-    ? t('dashboard.settings.integrations.loginOnly')
-    : undefined;
+  return reasonKey && t(reasonKey);
 }
 
 function accountOf(row: ChannelIntegration): string | undefined {
@@ -166,7 +149,7 @@ function plainName(key: string): string {
 function offersOf(row: ChannelIntegration): string {
   const status = statusOf(row);
 
-  if (!row.connected || !status)
+  if (!isInUse(row) || !status)
     return '';
 
   return (extraScopeSets[row.id] ?? [])
@@ -175,17 +158,12 @@ function offersOf(row: ChannelIntegration): string {
     .join(', ');
 }
 
-// Kick connects on the Stream page, so only its status tells whether it is in use.
-const livePlatforms = computed(() => streamPlatforms.filter((id) => {
-  const row = rows.value.find((item) => item.id === id);
+const livePlatforms = computed(() =>
+  streamPlatforms.filter((id) => rows.value.some((row) => row.id === id && row.connected)));
 
-  return row
-    ? stateOf(row) === 'connected'
-    : statuses.data.value?.some((item) => item.provider === id && item.connected);
-}));
-
+// The server keeps a platform until another one works, also when its own sign-in is dead.
 function isLastPlatform(row: ChannelIntegration): boolean {
-  return row.connected &&
+  return isInUse(row) &&
     streamPlatforms.some((id) => id === row.id) &&
     livePlatforms.value.every((id) => id === row.id);
 }
@@ -231,15 +209,23 @@ function hasActions(row: ChannelIntegration): boolean {
 
 // A service in use says whose account it is; one you can add says what it does.
 function lineOf(row: ChannelIntegration): string {
-  return (row.connected
+  return (isInUse(row)
     ? accountOf(row)
     : undefined) ?? row.description;
 }
 
 function connectLabel(row: ChannelIntegration): string {
-  return row.connected
-    ? t('dashboard.settings.integrations.reconnect')
-    : t('dashboard.settings.integrations.connect');
+  if (!isInUse(row))
+    return t('dashboard.settings.integrations.connect');
+
+  return hasOwnPage(row.id)
+    ? t('dashboard.settings.integrations.manage')
+    : t('common.connection.reconnect');
+}
+
+// OBS is unlinked on its own page; the disconnect request does not know it.
+function canDisconnect(row: ChannelIntegration): boolean {
+  return isInUse(row) && row.id !== 'obs' && can('integration:write');
 }
 
 // A self-hosted bot can have a Spotify app for every channel; then there is nothing to fill in.
@@ -272,8 +258,8 @@ async function open(row: ChannelIntegration, shopDomain?: string): Promise<void>
     const url = row.id in connectScopeSets
       ? await connect.mutateAsync({
           provider: row.id,
-          scopeSetKey: row.connected
-            ? reconnectScopeSet(row.id)
+          scopeSetKey: isInUse(row)
+            ?reconnectScopeSet(row.id)
             : undefined,
           shopDomain,
         })
@@ -315,8 +301,13 @@ async function confirmLeave(): Promise<void> {
 
   if (row === null) return;
 
+  // Only the platform route also takes the bot's webhooks off Kick.
+  const request = ['kick', 'kick_bot'].includes(row.id)
+    ? disconnectPlatform
+    : disconnect;
+
   try {
-    await disconnect.mutateAsync(row.id);
+    await request.mutateAsync(row.id);
     toast.success(t('dashboard.settings.integrations.disconnected', { name: row.name }));
     leaving.value = null;
   } catch (failure) {
@@ -399,7 +390,7 @@ async function confirmRevokeAll(): Promise<void> {
               :data-integration="row.id"
               :provider="row.id"
               :name="row.name"
-              :state="stateOf(row)"
+              :state="connectionState(row)"
               :label="reasonOf(row)"
               :detail="lineOf(row)"
             >
@@ -436,7 +427,7 @@ async function confirmRevokeAll(): Promise<void> {
                 </Button>
                 <!-- Disconnect shows its danger only on hover and keyboard focus. -->
                 <Button
-                  v-if="row.connected && can('integration:write')"
+                  v-if="canDisconnect(row)"
                   variant="outline"
                   size="sm"
                   class="hover:text-destructive focus-visible:text-destructive"
@@ -475,7 +466,7 @@ async function confirmRevokeAll(): Promise<void> {
 
     <TwitchRegrantDialog
       v-model:open="twitchOpen"
-      :connect="twitchConnected ? 'again' : 'first'"
+      :connect="twitchInUse ? 'again' : 'first'"
       @approved="refresh"
     />
     <ConnectDetailsDialog
@@ -483,7 +474,7 @@ async function confirmRevokeAll(): Promise<void> {
       v-model:open="askingOpen"
       :provider="asking.id"
       :name="asking.name"
-      :reconnect="asking.connected"
+      :reconnect="isInUse(asking)"
       @ready="open(asking, $event)"
     />
     <ConfirmDialog
@@ -492,7 +483,7 @@ async function confirmRevokeAll(): Promise<void> {
       :description="leaveDescription()"
       :consequences="consequences"
       :action="$t('dashboard.settings.integrations.disconnect')"
-      :pending="disconnect.isPending.value"
+      :pending="disconnect.isPending.value || disconnectPlatform.isPending.value"
       @update:open="setLeavingOpen"
       @confirm="confirmLeave"
     />

@@ -735,6 +735,28 @@ describe('where it goes', () => {
     expect(text()).toContain('Not available yet');
   });
 
+  it('says Sign in again for a dead Twitch or Kick sign-in, never Connected', async () => {
+    answers['/integrations/status'] = () =>
+      ok(['twitch', 'kick'].map((provider) => ({
+        provider,
+        connected: false,
+        accountName: 'stoney',
+        needsReauth: true,
+        grantedScopeSets: [],
+        capabilities: {},
+        loginOnly: false,
+      })));
+
+    await open();
+
+    const badgeOf = (provider: string): string | undefined =>
+      document.body.querySelector(`[data-platform="${provider}"] [data-slot="status-badge"]`)
+        ?.textContent?.trim();
+
+    expect(badgeOf('twitch')).toBe('Sign in again');
+    expect(badgeOf('kick')).toBe('Sign in again');
+  });
+
   it('asks the server for the Kick authorize link and goes there after one confirm', async () => {
     await open();
 

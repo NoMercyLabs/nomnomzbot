@@ -21,6 +21,7 @@ const props = defineProps<{ provider: string }>();
 // Only providers PlatformLogo has no logo for; every other one keeps its brand mark.
 const icons: Readonly<Record<string, Component>> = {
   custom_bot: ChatBot,
+  kick_bot: ChatBot,
 };
 const icon = computed(() => icons[props.provider]);
 </script>

@@ -9,7 +9,7 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Where the stream info goes: Twitch is always there, Kick and YouTube connect from here, X Live is not built yet.
+// Where the stream info goes: Twitch shows its state, Kick and YouTube connect from here, X Live is not built yet.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -18,6 +18,8 @@ import { useDisconnectPlatform } from '@/api/integrations';
 import { useConnectIntegration } from '@/api/stream';
 import { platformScopeSets } from '@/api/vocabulary';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import ConnectionRow from '@/components/layout/ConnectionRow.vue';
+import { connectionReasonKey, connectionState } from '@/components/layout/connectionState';
 import InlineFlow from '@/components/layout/InlineFlow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ProviderMark from '@/components/layout/ProviderMark.vue';
@@ -53,6 +55,16 @@ function platformName(provider: string): string {
 }
 
 const twitchAccount = computed(() => current.value?.displayName);
+
+function isDead(provider: string): boolean {
+  return connectionState(connectionOf(provider)) === 'attention';
+}
+
+function reasonOf(provider: string): string | undefined {
+  const reasonKey = connectionReasonKey(connectionOf(provider));
+
+  return reasonKey && t(reasonKey);
+}
 
 async function open(provider: string, scopeSetKey: string): Promise<void> {
   const url: string = await connect.mutateAsync({ provider, scopeSetKey });
@@ -102,14 +114,14 @@ function disconnectKick(): void {
     @retry="connectionsQuery.refetch()"
   >
     <RowGroup>
-      <SummaryRow :title="platformName('twitch')" :detail="twitchAccount" data-platform="twitch">
-        <template #leading>
-          <ProviderMark provider="twitch" />
-        </template>
-        <template #trailing>
-          <StatusBadge tone="ok" :label="t('dashboard.stream.platforms.connected')" />
-        </template>
-      </SummaryRow>
+      <ConnectionRow
+        data-platform="twitch"
+        provider="twitch"
+        :name="platformName('twitch')"
+        :state="connectionState(connectionOf('twitch'))"
+        :label="reasonOf('twitch')"
+        :detail="twitchAccount"
+      />
       <div v-for="target in CONNECTABLE" :key="target.provider" :data-platform="target.provider">
         <SummaryRow
           :title="platformName(target.provider)"
@@ -146,7 +158,10 @@ function disconnectKick(): void {
               </Button>
             </div>
             <div v-else class="flex items-center gap-3">
-              <StatusBadge tone="off" :label="t('dashboard.stream.platforms.notConnected')" />
+              <StatusBadge
+                :tone="isDead(target.provider) ? 'attention' : 'off'"
+                :label="reasonOf(target.provider) ?? t('dashboard.stream.platforms.notConnected')"
+              />
               <InlineFlow
                 v-if="can('integration:write')"
                 kind="confirm"
@@ -165,7 +180,9 @@ function disconnectKick(): void {
                 :action="() => open(target.provider, target.scopeSetKey)"
               >
                 <Button variant="outline" size="sm">{{
-                  t('dashboard.stream.platforms.connect')
+                  isDead(target.provider)
+                    ? t('common.connection.reconnect')
+                    : t('dashboard.stream.platforms.connect')
                 }}</Button>
               </InlineFlow>
             </div>

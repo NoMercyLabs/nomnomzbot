@@ -265,6 +265,11 @@ function makeRouter(): Router {
         component: blank,
       },
       {
+        path: '/app/settings/integrations',
+        name: 'dashboard-settings-integrations',
+        component: blank,
+      },
+      {
         path: '/app/stream',
         name: 'dashboard-stream',
         component: blank,
