@@ -138,7 +138,10 @@ internal static class PipelineActionSourceLocator
             int depth = 0;
             for (int i = bodyStart; i < text.Length; i++)
             {
-                if (text[i] == '{')
+                // A brace as a character ('{') opens nothing.
+                if (text[i] == '\'' && i + 2 < text.Length && text[i + 2] == '\'')
+                    i += 2;
+                else if (text[i] == '{')
                     depth++;
                 else if (text[i] == '}')
                 {
@@ -191,6 +194,10 @@ internal static class PipelineActionParameterSurfaceScanner
             @"\bResolveStringParam\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
             @"\bReadDataObject\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
             @"\bResolveIntAsync\s*\(\s*ctx\s*,\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
+            @"\bModerationStep\.ReadChoice\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
+            @"\bLiveOpsStep\.Options\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
+            // SwitchActionBase reads the field its step names here.
+            @"\bstring\s+TargetField\s*=>\s*""(?<key>[A-Za-z0-9_]+)""",
             @"\.Parameters\??\.TryGetValue\s*\(\s*""(?<key>[A-Za-z0-9_]+)"""
         ),
         RegexOptions.IgnoreCase
@@ -218,6 +225,11 @@ internal static class PipelineActionParameterSurfaceScanner
         (new Regex(@"\.SendTemplateAsync\s*\("), "sender"),
         (new Regex(@"\.SendTemplateAsync\s*\("), "reply_target"),
         (new Regex(@"\.SendTemplateAsync\s*\("), "reply_html"),
+        (new Regex(@"\bModerationStep\.ReadState\s*\("), "state"),
+        (new Regex(@"\bPersonStep\.(?:RunAsync|RunRoleAsync)\s*\("), "user_id"),
+        (new Regex(@"\bPersonStep\.RunRoleAsync\s*\("), "state"),
+        // SwitchActionBase reads the state for every step that names a target field.
+        (new Regex(@"\bstring\s+TargetField\s*=>"), "state"),
     ];
 
     /// <summary>
@@ -451,7 +463,8 @@ public sealed class PipelineActionFieldSchemaGuardTests
             ),
         ];
 
-        violations.Should().BeEmpty();
+        // Joined, so a red run names every step and not only the first.
+        string.Join('\n', violations).Should().BeEmpty();
     }
 
     /// <summary>

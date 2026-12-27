@@ -726,6 +726,7 @@ This page is generated from the helper registry by `TemplateSurfaceAvailability.
 | `poll.option.votes` | Y | Y | Y | Y | Y | Y | V |
 | `poll.options` | Y | Y | Y | Y | Y | Y | V |
 | `poll.options.numbered` | Y | Y | Y | Y | Y | Y | V |
+| `poll.outcome` | N | Y | N | Y | N | N | V |
 | `poll.question` | Y | Y | Y | Y | Y | Y | V |
 | `poll.results` | N | Y | N | Y | Y | N | V |
 | `poll.results.bars` | Y | Y | Y | Y | Y | Y | V |

@@ -135,6 +135,35 @@ type Pressed = {
   faults: string[];
 };
 
+// Resolves when the part stands still for 100 ms, and after 2 s anyway.
+function atRest(part: Element): Promise<void> {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    let since = start;
+    let last = Number.NaN;
+
+    const look = (): void => {
+      const now = performance.now();
+      const { top } = part.getBoundingClientRect();
+
+      if (top !== last) {
+        last = top;
+        since = now;
+      }
+
+      if (now - since > 100 || now - start > 2000) {
+        resolve();
+
+        return;
+      }
+
+      requestAnimationFrame(look);
+    };
+
+    look();
+  });
+}
+
 // Presses one button and measures what it opened, or the page itself when it opened nothing; null when the button
 // is gone.
 async function press(page: Page, path: string, index: number): Promise<Pressed | null> {
@@ -158,6 +187,11 @@ async function press(page: Page, path: string, index: number): Promise<Pressed |
 
   const dialog = page.locator(DIALOG).last();
   const opened = await dialog.waitFor({ timeout: 1000 }).then(() => true, () => false);
+
+  // On a phone a panel slides in from under the window: measured halfway, it looks too tall.
+  if (opened) {
+    await dialog.evaluate(atRest);
+  }
 
   await picture(page, shot);
 
