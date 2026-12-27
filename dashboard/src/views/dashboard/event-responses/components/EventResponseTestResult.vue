@@ -16,10 +16,10 @@ import { useI18n } from 'vue-i18n';
 
 import type { EventResponseTestResult } from '@/api/eventResponses';
 import { usePipelineCatalog } from '@/api/pipelines';
-import StatusBadge from '@/components/layout/StatusBadge.vue';
+import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
-// preview: the server ran nothing, so only the sample event shows, not empty chat, speech and alert sections.
+// preview: nothing was sent or run, so only what would go out shows, never an empty section, then the sample event.
 const props = defineProps<{ result: EventResponseTestResult; preview: boolean }>();
 
 const sampleLines = computed(() =>
@@ -59,13 +59,33 @@ const chatLines = computed<string[]>(() => {
     .map((step): string => step.output ?? '');
 });
 
-function stepText(step: EventResponseTestResult['pipelineSteps'][number]): string {
-  const outcome = step.succeeded
+type Step = EventResponseTestResult['pipelineSteps'][number];
+
+// A preview runs no step, so it says what would run and claims no result.
+function stepTone(step: Step): StatusTone {
+  if (props.preview)
+    return 'off';
+
+  return step.succeeded ? 'ok' : 'bad';
+}
+
+function stepOutcome(step: Step): string {
+  if (props.preview)
+    return t('dashboard.eventResponses.test.stepWouldRun');
+
+  return step.succeeded
     ? t('dashboard.eventResponses.test.stepRan')
     : t('dashboard.eventResponses.test.stepFailed');
-
-  return `${step.actionType} - ${outcome}`;
 }
+
+function stepText(step: Step): string {
+  return `${step.actionType} - ${stepOutcome(step)}`;
+}
+
+const economyKey = computed<string>(() =>
+  props.preview
+    ? 'dashboard.eventResponses.test.economyPreview'
+    : 'dashboard.eventResponses.test.economy');
 </script>
 
 <template>
@@ -85,23 +105,14 @@ function stepText(step: EventResponseTestResult['pipelineSteps'][number]): strin
       role="alert"
       class="rounded-lg border border-destructive px-3 py-2 text-sm font-medium text-destructive"
     >
-      {{ $t('dashboard.eventResponses.test.economy', { steps: economySteps.join(', ') }) }}
+      {{ $t(economyKey, { steps: economySteps.join(', ') }) }}
     </p>
 
-    <template v-if="preview">
-      <p data-test-preview role="status" class="text-sm text-muted-foreground">
-        {{ $t('dashboard.eventResponses.test.previewNotice') }}
-      </p>
-      <section class="grid gap-2">
-        <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.sample') }}</h3>
-        <ul class="grid gap-1 text-sm">
-          <li v-for="line in sampleLines" :key="line" data-test-variable class="wrap-break-word">{{ line }}</li>
-        </ul>
-      </section>
-    </template>
+    <p v-if="preview" data-test-preview role="status" class="text-sm text-muted-foreground">
+      {{ $t('dashboard.eventResponses.test.previewNotice') }}
+    </p>
 
-    <template v-else>
-      <section class="grid gap-2">
+      <section v-if="!preview || chatLines.length > 0" class="grid gap-2">
         <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.chat') }}</h3>
         <template v-if="chatLines.length > 0">
           <p
@@ -116,7 +127,7 @@ function stepText(step: EventResponseTestResult['pipelineSteps'][number]): strin
         <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.chatNone') }}</p>
       </section>
 
-      <section class="grid gap-2">
+      <section v-if="!preview" class="grid gap-2">
         <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.tts') }}</h3>
         <ul v-if="result.speechLines.length > 0" class="grid gap-1 text-sm">
           <li v-for="(line, index) in result.speechLines" :key="index" class="wrap-break-word">
@@ -129,7 +140,7 @@ function stepText(step: EventResponseTestResult['pipelineSteps'][number]): strin
         <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.ttsNone') }}</p>
       </section>
 
-      <section class="grid gap-2">
+      <section v-if="!preview || result.alerts.length > 0" class="grid gap-2">
         <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.alerts') }}</h3>
         <ul v-if="result.alerts.length > 0" class="grid gap-1 text-sm">
           <li v-for="(alert, index) in result.alerts" :key="index" data-test-alert class="wrap-break-word">{{ alert }}</li>
@@ -137,11 +148,11 @@ function stepText(step: EventResponseTestResult['pipelineSteps'][number]): strin
         <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.alertsNone') }}</p>
       </section>
 
-      <section class="grid gap-2">
+      <section v-if="!preview || result.pipelineSteps.length > 0" class="grid gap-2">
         <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.steps') }}</h3>
         <ul v-if="result.pipelineSteps.length > 0" class="grid gap-1">
           <li v-for="step in result.pipelineSteps" :key="step.index" data-test-step>
-            <StatusBadge :tone="step.succeeded ? 'ok' : 'bad'" :label="stepText(step)" />
+            <StatusBadge :tone="stepTone(step)" :label="stepText(step)" />
             <span v-if="!step.succeeded && step.errorMessage" data-test-step-reason class="block pl-4 text-sm text-muted-foreground wrap-break-word">
               {{ step.errorMessage }}
             </span>
@@ -149,6 +160,12 @@ function stepText(step: EventResponseTestResult['pipelineSteps'][number]): strin
         </ul>
         <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.stepsNone') }}</p>
       </section>
-    </template>
+
+    <section v-if="preview" class="grid gap-2">
+      <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.sample') }}</h3>
+      <ul class="grid gap-1 text-sm">
+        <li v-for="line in sampleLines" :key="line" data-test-variable class="wrap-break-word">{{ line }}</li>
+      </ul>
+    </section>
   </div>
 </template>

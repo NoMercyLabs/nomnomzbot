@@ -14,12 +14,15 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
@@ -34,8 +37,9 @@ namespace NomNomzBot.Infrastructure.Commands;
 /// <see cref="IEventResponseTestService"/>: builds the sample event, then runs it through the REAL
 /// <see cref="EventResponseExecutor"/> by its replay entry point (<see cref="IEventResponseExecutor.ReplayAsync"/>),
 /// the same presentation-only path an activity replay uses. The executor's chat, overlay and pipeline seams are
-/// wrapped by recorders so the result can say what was presented. This type reaches no currency, loyalty,
-/// reward, counter, stats, hype-train, event-bus or journal service, so a test fire cannot move any of them.
+/// wrapped by recorders so the result can say what was presented. A preview runs the same way with outlets
+/// that send nothing and start nothing. This type reaches no currency, loyalty, reward, counter, stats,
+/// hype-train, event-bus or journal service, so a test fire cannot move any of them.
 /// </summary>
 public sealed class EventResponseTestService : IEventResponseTestService
 {
@@ -49,6 +53,9 @@ public sealed class EventResponseTestService : IEventResponseTestService
     private readonly ICommandInvoker _invoker;
     private readonly IOverlayPresenceRegistry _presence;
     private readonly ILogger<EventResponseExecutor> _logger;
+    private readonly IHeldTextService? _heldText;
+    private readonly ITtsConfigService? _ttsConfig;
+    private readonly ITwitchBotIdentity? _botIdentity;
 
     public EventResponseTestService(
         IApplicationDbContext db,
@@ -60,9 +67,15 @@ public sealed class EventResponseTestService : IEventResponseTestService
         ITtsDispatchService tts,
         ICommandInvoker invoker,
         IOverlayPresenceRegistry presence,
-        ILogger<EventResponseExecutor> logger
+        ILogger<EventResponseExecutor> logger,
+        IHeldTextService? heldText = null,
+        ITtsConfigService? ttsConfig = null,
+        ITwitchBotIdentity? botIdentity = null
     )
     {
+        _heldText = heldText;
+        _ttsConfig = ttsConfig;
+        _botIdentity = botIdentity;
         _db = db;
         _pipeline = pipeline;
         _templates = templates;
@@ -139,11 +152,8 @@ public sealed class EventResponseTestService : IEventResponseTestService
             return Result.Success(NothingPresented(eventType, sample, warnings));
         }
 
-        if (!live)
-            return Result.Success(NothingPresented(eventType, sample, warnings));
-
         return Result.Success(
-            await RunAsync(broadcasterId, eventType, actor, sample, warnings, ct)
+            await RunAsync(broadcasterId, eventType, actor, sample, warnings, live, ct)
         );
     }
 
@@ -153,12 +163,16 @@ public sealed class EventResponseTestService : IEventResponseTestService
         EventResponseTestActor actor,
         Dictionary<string, string> sample,
         List<string> warnings,
+        bool live,
         CancellationToken ct
     )
     {
-        RecordingPipelineEngine engine = new(_pipeline);
-        RecordingReplyDispatcher replies = new(_replies);
-        RecordingOverlayNotifier overlay = new(_overlayNotifier);
+        // A preview resolves the response like a real run, with every outlet swapped for one that sends nothing.
+        RecordingPipelineEngine engine = new(live ? _pipeline : new PreviewPipelineEngine());
+        RecordingReplyDispatcher replies = new(live ? _replies : new PreviewReplyDispatcher());
+        RecordingOverlayNotifier overlay = new(
+            live ? _overlayNotifier : new PreviewOverlayNotifier()
+        );
         RecordingTtsDispatch tts = new(_tts);
         EventResponseExecutor executor = new(
             _db,
@@ -168,8 +182,11 @@ public sealed class EventResponseTestService : IEventResponseTestService
             _sanctions,
             overlay,
             tts,
-            _invoker,
-            _logger
+            live ? _invoker : new PreviewCommandInvoker(),
+            _logger,
+            _heldText,
+            _ttsConfig,
+            _botIdentity
         );
 
         EventResponseOutcome outcome = await executor.ReplayAsync(
@@ -181,17 +198,44 @@ public sealed class EventResponseTestService : IEventResponseTestService
             ct
         );
 
-        return Presented(
+        List<StepExecutionLog> steps = [.. engine.Steps];
+        if (outcome.BoundRun is EventResponseBoundRun bound)
+            steps.Add(BoundStep(steps.Count, bound));
+
+        EventResponseTestResult result = Presented(
             eventType,
             sample,
             replies.DeliveredLines.FirstOrDefault(),
             overlay.Alerts,
-            engine.Steps,
+            steps,
             outcome,
             warnings,
             [.. tts.Lines, .. PlayTtsStepLines(engine.Steps)]
         );
+        // A preview shows what would go out and counts nothing as gone out.
+        return live switch
+        {
+            true => result,
+            false => result with
+            {
+                TtsText = null,
+                ChatMessagesSent = 0,
+                TtsQueued = 0,
+                OverlaysShown = 0,
+                SpeechLines = [],
+            },
+        };
     }
+
+    private static StepExecutionLog BoundStep(int index, EventResponseBoundRun bound) =>
+        new()
+        {
+            StepIndex = index,
+            ActionType = bound.Ran,
+            Succeeded = bound.Succeeded,
+            ErrorMessage = bound.Error,
+            Duration = TimeSpan.Zero,
+        };
 
     /// <summary>
     /// A play_tts step calls the speech service itself, out of reach of the recorder, so its step log is the record:
