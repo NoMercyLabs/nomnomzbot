@@ -117,6 +117,15 @@ beforeEach(() => {
   i18n.global.mergeLocaleMessage('en', en);
 });
 
+// Replay asks first: nothing goes out before the answer.
+async function replayAndConfirm(): Promise<void> {
+  document.body.querySelector<HTMLButtonElement>('[data-activity-replay]')?.click();
+  await flushPromises();
+  expect(post).not.toHaveBeenCalled();
+  document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
+  await flushPromises();
+}
+
 describe('activity row actions', () => {
   const event = {
     type: 'channel.follow',
@@ -161,8 +170,7 @@ describe('activity row actions', () => {
   it('posts the event with no body and reports the actual counts', async () => {
     allowed = true;
     await rowsFor([event]);
-    document.body.querySelector<HTMLButtonElement>('[data-activity-replay]')?.click();
-    await flushPromises();
+    await replayAndConfirm();
 
     expect(post).toHaveBeenCalledWith(
       '/api/v{version}/dashboard/{channelId}/activity/{eventId}/replay',
@@ -182,8 +190,7 @@ describe('activity row actions', () => {
     allowed = true;
     replayResult = { ...replayResult, chatMessagesSent: 1 };
     await rowsFor([event]);
-    document.body.querySelector<HTMLButtonElement>('[data-activity-replay]')?.click();
-    await flushPromises();
+    await replayAndConfirm();
 
     expect(toastSuccess).toHaveBeenCalledWith(
       'Replayed 1 event: 1 chat message, 1 voice, 0 overlays, 3 widgets.',
@@ -201,8 +208,7 @@ describe('activity row actions', () => {
     allowed = true;
     replayStatus = 404;
     await rowsFor([event]);
-    document.body.querySelector<HTMLButtonElement>('[data-activity-replay]')?.click();
-    await flushPromises();
+    await replayAndConfirm();
     expect(toastError).toHaveBeenCalledWith('Nothing to replay for this event.');
     expect(toastSuccess).not.toHaveBeenCalled();
   });
@@ -212,8 +218,7 @@ describe('activity row actions', () => {
     replayStatus = 409;
 
     await rowsFor([event]);
-    document.body.querySelector<HTMLButtonElement>('[data-activity-replay]')?.click();
-    await flushPromises();
+    await replayAndConfirm();
 
     expect(toastWarning).toHaveBeenCalledWith(
       'Found the event, but there was nothing to show again: no response is set up for it and no alert was saved.',

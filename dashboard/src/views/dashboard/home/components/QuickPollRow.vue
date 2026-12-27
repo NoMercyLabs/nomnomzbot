@@ -13,21 +13,23 @@
 import { useI18n } from 'vue-i18n';
 
 import Countdown from '@/components/layout/Countdown.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCan } from '@/composables/useCan';
+import type { PanelState } from '@/composables/usePanelState';
 import BarChart from '~icons/nnz/bar-chart';
 
 import type { Running } from './quickPollRow';
 
 defineProps<{
   running: Running[];
-  pending: boolean;
-  failed: boolean;
+  state: PanelState;
 }>();
 
 const emit = defineEmits<{
+  retry: [];
   openPoll: [];
   openPrediction: [];
 }>();
@@ -38,8 +40,7 @@ const { can } = useCan();
 
 <template>
   <div data-quick-row="poll">
-    <Skeleton v-if="pending" class="h-11 rounded-lg" />
-    <div v-else-if="running.length > 0" class="[&>*+*]:border-t [&>*+*]:border-foreground/10">
+    <div v-if="running.length > 0" class="[&>*+*]:border-t [&>*+*]:border-foreground/10">
       <SummaryRow
         v-for="row in running"
         :key="row.kind"
@@ -63,13 +64,24 @@ const { can } = useCan();
         </template>
       </SummaryRow>
     </div>
+    <!-- One of the two can still load or fail while the other one runs, so this stands under the running rows. -->
+    <Skeleton v-if="state === 'loading'" class="h-11 rounded-lg" />
+    <InlineNotice
+      v-else-if="state === 'error'"
+      tone="error"
+      compact
+      class="px-3 py-2"
+      @retry="emit('retry')"
+    >
+      {{ t('dashboard.home.quick.pollError') }}
+    </InlineNotice>
     <SummaryRow
-      v-else
+      v-else-if="state === 'empty'"
       :title="t('dashboard.home.quick.pollTitle')"
-      :detail="failed ? t('dashboard.home.quick.pollError') : t('dashboard.home.quick.pollNone')"
+      :detail="t('dashboard.home.quick.pollNone')"
     >
       <template #leading><BarChart class="size-5 text-muted-foreground" /></template>
-      <template v-if="!failed" #trailing>
+      <template #trailing>
         <Button
           v-if="can('live-ops:polls:write')"
           data-start-poll

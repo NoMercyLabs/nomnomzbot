@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // Without a running poll this is the form to start one on Twitch; with one it shows each choice with
 // its votes and share, refreshed every few seconds, and the End control. Start is the only primary
-// action; End is the destructive one. Nothing is sent until the form is valid.
+// action; End is the destructive one and asks first. Nothing is sent until the form is valid.
 import { useQueryClient } from '@tanstack/vue-query';
 import { useIntervalFn } from '@vueuse/core';
 import { computed, ref, watchEffect } from 'vue';
@@ -20,7 +20,6 @@ import { useI18n } from 'vue-i18n';
 import {
   isPollRunning,
   pollsKey,
-  useEndPoll,
   useStartPoll,
   type NewPoll,
   type Poll,
@@ -42,6 +41,8 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import Plus from '~icons/nnz/add';
 import Cross from '~icons/nnz/cross';
+
+import EndPollConfirm from './EndPollConfirm.vue';
 
 const props = defineProps<{ poll: Poll | null }>();
 
@@ -65,7 +66,7 @@ const broadcasterOnly = computed(
 );
 const canWrite = computed(() => can('live-ops:polls:write'));
 const start = useStartPoll(channelId);
-const end = useEndPoll(channelId);
+const endOpen = ref(false);
 
 const title = ref('');
 const choices = ref<string[]>(['', '']);
@@ -297,12 +298,13 @@ watchEffect(() => {
         <Button
           v-else-if="poll !== null && can('live-ops:polls:write')"
           variant="destructive"
-          :disabled="end.isPending.value"
-          @click="end.mutate(poll.id)"
+          @click="endOpen = true"
         >
           {{ t("dashboard.home.quick.pollEnd") }}
         </Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
+
+  <EndPollConfirm v-model:open="endOpen" :poll="poll" />
 </template>

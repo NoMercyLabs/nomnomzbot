@@ -43,6 +43,7 @@
       "points": "{shown} punt | {shown} punten",
       "winner": "Winnaar",
       "empty": "Nog geen polls of voorspellingen.",
+      "noneShown": "Hiervan is nog niets afgelopen.",
       "error": "De polls en voorspellingen konden niet worden geladen."
     }
   }

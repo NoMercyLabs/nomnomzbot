@@ -10,12 +10,13 @@
 -->
 <script setup lang="ts">
 // The rows of an activity feed, each with its replay button. The Home panel and the Events page both draw them.
-import { computed, type Component } from 'vue';
+import { computed, ref, shallowRef, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
 import { useChannelAccess } from '@/api/access';
 import { ActivityReplayError, useActivityReplay, type ActivityEvent } from '@/api/home';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import UserName from '@/components/layout/UserName.vue';
@@ -41,6 +42,25 @@ const replay = useActivityReplay(channelId);
 // Each number gets its own singular or plural words: "1 chat message", "2 chat messages".
 function counted(key: string, value: number | string | undefined): string {
   return t(`dashboard.home.activity.${key}`, { count: Number(value) });
+}
+
+const replayOpen = ref(false);
+// The row the question is about; it stays set while the dialog fades out.
+const replayRow = shallowRef<Row | null>(null);
+const replaySubject = computed(() =>
+  [replayRow.value?.title, replayRow.value?.detail].filter(Boolean).join(' · '));
+
+function askReplay(row: Row): void {
+  replayRow.value = row;
+  replayOpen.value = true;
+}
+
+function confirmReplay(): void {
+  replayOpen.value = false;
+
+  if (replayRow.value !== null) {
+    void replayEvent(replayRow.value.id);
+  }
 }
 
 async function replayEvent(eventId: string): Promise<void> {
@@ -185,7 +205,7 @@ const rows = computed<Row[]>(() =>
                 size="icon"
                 :aria-label="t('dashboard.home.activity.replay')"
                 :disabled="replay.isPending.value"
-                @click="replayEvent(row.id)"
+                @click="askReplay(row)"
               >
                 <Repeat class="size-5" aria-hidden="true" />
               </Button>
@@ -196,4 +216,16 @@ const rows = computed<Row[]>(() =>
       </SummaryRow>
     </div>
   </RowGroup>
+  <ConfirmDialog
+    v-model:open="replayOpen"
+    tone="default"
+    :title="t('dashboard.home.activity.replayAsk')"
+    :description="replaySubject"
+    :consequences="[
+      t('dashboard.home.activity.replayAskShows'),
+      t('dashboard.home.activity.replayAskSkips'),
+    ]"
+    :action="t('dashboard.home.activity.replay')"
+    @confirm="confirmReplay"
+  />
 </template>

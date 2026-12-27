@@ -741,6 +741,20 @@ describe('HomeView', () => {
     expect(rowOf('DukaSoft')).toBeUndefined();
   });
 
+  it('sends a waiting deny when the page is refreshed, so the message stays denied', async () => {
+    await open();
+    buttonIn(rowOf('DukaSoft'), 'Deny').click();
+    await flushPromises();
+    expect(resolves()).toHaveLength(0);
+
+    window.dispatchEvent(new Event('pagehide'));
+    await settle();
+
+    expect(resolves()).toHaveLength(1);
+    expect(resolves()[0]!.body).toEqual({ action: 'deny' });
+    expect(rowOf('DukaSoft')).toBeUndefined();
+  });
+
   it('puts a message back and reports it when the server refuses the resolve', async () => {
     resolveFails = true;
     await open();
