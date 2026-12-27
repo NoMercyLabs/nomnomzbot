@@ -29,8 +29,9 @@ export function formatClock(totalSeconds: number): string {
   return `${Math.floor(seconds / 60)}:${rest}`;
 }
 
-// What a person types for a length: m:ss ("4:30") or bare digits, which are minutes ("4"). Anything else is NaN.
-export function parseClock(text: string): number {
+// What a person types for a length: m:ss ("4:30") or bare digits, which are minutes ("4") unless the field
+// says they are seconds. Anything else is NaN.
+export function parseClock(text: string, secondsPerBare = 60): number {
   const trimmed = text.trim();
   const clock = /^(\d+):([0-5]\d)$/.exec(trimmed);
 
@@ -38,6 +39,6 @@ export function parseClock(text: string): number {
     return Number(clock[1]) * 60 + Number(clock[2]);
 
   return /^\d+$/.test(trimmed)
-    ? Number(trimmed) * 60
+    ? Number(trimmed) * secondsPerBare
     : Number.NaN;
 }

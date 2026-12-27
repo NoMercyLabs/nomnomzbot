@@ -16,7 +16,7 @@
 // settings the Stream Deck plugin key asks for. The settings use the pipeline editor's step fields, read from
 // the bot's own action catalog.
 import ChevronDown from '~icons/nnz/chevron-down';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useMusicDevices } from '@/api/music';
@@ -35,10 +35,11 @@ import {
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useLocalizedText } from '@/composables/useLocalizedText';
+import { ensureWords } from '@/i18n';
 import type { JsonValue } from '@/lib/json';
 import { sortedByText } from '@/lib/order';
 import StepField from '@/views/dashboard/pipelines/components/StepField.vue';
-import { newAction } from '@/views/dashboard/pipelines/components/newSteps';
+import { pipelineWords } from '@/views/dashboard/pipelines/components/stepWords';
 import {
   actionRows,
   choiceContext,
@@ -46,7 +47,7 @@ import {
   type FieldRow,
 } from '@/views/dashboard/pipelines/components/stepFields';
 
-import type { DraftButton } from './playerButtonDraft';
+import { settingProblems, stepOf, type DraftButton } from './playerButtonDraft';
 import { PLAYER_ICON_KEYS, playerIcon } from './playerIcons';
 
 const props = defineProps<{
@@ -70,13 +71,19 @@ const problems = computed(() =>
     ? buttonProblems(props.button)
     : {});
 
+// The fields speak with the pipeline editor's words, which the music page does not load itself. The
+// lookup does not notify a render, so their arrival flips this flag and the fields redraw.
+const wordsReady = ref(false);
+
+void ensureWords(pipelineWords).then(() => {
+  wordsReady.value = true;
+});
+
 const rows = computed(() => {
-  const [step] = newAction(props.button.actionType, () => props.button.key);
+  const step = stepOf(props.button);
 
-  if (step === undefined)
+  if (step === undefined || !wordsReady.value)
     return [];
-
-  step.action = { ...props.button.parameters, type: props.button.actionType };
 
   return actionRows(step, props.descriptor, {
     t,
@@ -84,6 +91,15 @@ const rows = computed(() => {
     text,
   });
 });
+
+const fieldProblems = computed(() =>
+  new Map(
+    (props.checked && wordsReady.value
+      ? settingProblems(props.button, props.descriptor, { t, te })
+      : []
+    ).map((problem) =>
+      [problem.field, problem.message]),
+  ));
 
 // The plugin picks the playback device from the music account's own devices; so does the dashboard. With no
 // device known yet the bot's text field stays, so a device id can still be set.
@@ -194,6 +210,9 @@ function setting(row: FieldRow, value: JsonValue | undefined): void {
           </SelectItem>
         </SelectContent>
       </Select>
+      <FieldError v-if="fieldProblems.has('deviceId')" data-field-problem>
+        {{ fieldProblems.get('deviceId') }}
+      </FieldError>
     </Field>
     <!-- list-order: the settings of one action keep the order of the bot's action catalog, as in the pipeline editor -->
     <StepField
@@ -201,6 +220,7 @@ function setting(row: FieldRow, value: JsonValue | undefined): void {
       :key="`${button.key}:${button.actionType}:${row.name}`"
       :row="row"
       :context="context"
+      :problem="fieldProblems.get(row.name)"
       @change="setting(row, $event)"
     />
   </FieldGroup>

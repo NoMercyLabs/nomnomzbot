@@ -10,8 +10,9 @@
 -->
 <script setup lang="ts">
 // A length of time typed as minutes and seconds ("4:30"). The model stays in seconds, the unit the API takes,
-// so nobody does the math. Bare digits are minutes. Text that is not a length sends NaN, which fails any range
-// check in the parent; the field also flags itself when the value is NaN or outside min and max (seconds).
+// so nobody does the math. Bare digits are minutes, or seconds with bare="seconds" for short waits. Text that
+// is not a length sends NaN, which fails any range check in the parent; the field also flags itself when the
+// value is NaN or outside min and max (seconds).
 // Stoney 2026-10-18: Longest song, in seconds, needs to be minutes: don't make the user do math.
 import { computed, ref, watch } from 'vue';
 
@@ -22,24 +23,32 @@ import { formatClock, parseClock } from './formatCountdown';
 const props = withDefaults(defineProps<{
   min?: number;
   max?: number;
+  bare?: 'minutes' | 'seconds';
 }>(), {
   min: 0,
   max: Number.POSITIVE_INFINITY,
+  bare: 'minutes',
 });
 
 const seconds = defineModel<number>({ required: true });
 const text = ref(formatClock(seconds.value));
 
+function parsed(value: string): number {
+  return parseClock(value, props.bare === 'seconds'
+    ? 1
+    : 60);
+}
+
 // The field keeps what the person is typing; a value that arrives from outside rewrites it.
 watch(seconds, (next: number) => {
-  if (parseClock(text.value) !== next) {
+  if (parsed(text.value) !== next) {
     text.value = formatClock(next);
   }
 });
 
 function typed(value: string | number): void {
   text.value = String(value);
-  seconds.value = parseClock(text.value);
+  seconds.value = parsed(text.value);
 }
 
 const invalid = computed<boolean>(() =>

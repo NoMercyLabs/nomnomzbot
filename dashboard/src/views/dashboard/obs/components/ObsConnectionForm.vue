@@ -21,6 +21,7 @@ import EventKindMask from '@/components/layout/EventKindMask.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
 import { FieldInfo } from '@/components/ui/field';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -40,6 +41,7 @@ const save = useObsSaveConnection(channelId);
 
 // The form shows only once the API has sent the connection (a channel with none stored reads back the
 // server defaults), so these start empty and are filled from it, never from a default written here.
+const mode = ref<string>('');
 const host = ref<string>('');
 const port = ref<string>('');
 const mask = ref<number>(0);
@@ -56,6 +58,7 @@ watch(
   ([connection, shown]) => {
     if (!connection || !shown) return;
 
+    mode.value = connection.mode;
     host.value = connection.host ?? '';
     port.value = String(connection.port ?? '');
     mask.value = Number(connection.eventSubscriptionsMask);
@@ -87,9 +90,9 @@ function showRefusal(error: Error): void {
   toastObsError(error);
 }
 
-function saveAs(mode: string): void {
+function saveAs(route: string): void {
   save.mutate({
-    mode,
+    mode: route,
     host: host.value,
     port: Number.parseInt(port.value, 10),
     password: passwordToSend(),
@@ -105,7 +108,7 @@ function saveAs(mode: string): void {
 
 function submit(): void {
   if (props.connection) {
-    saveAs(props.connection.mode);
+    saveAs(mode.value);
   }
 }
 </script>
@@ -128,7 +131,21 @@ function submit(): void {
         :label="$t('dashboard.obs.connectionForm.enabled')"
       />
     </template>
-    <div class="grid grid-cols-[1fr_6rem] gap-2">
+    <div class="flex flex-col items-start gap-2">
+      <span class="text-sm font-medium" aria-hidden="true">
+        {{ $t('dashboard.obs.connectionForm.route') }}
+      </span>
+      <SegmentedControl
+        v-model="mode"
+        data-obs-route
+        :label="$t('dashboard.obs.connectionForm.route')"
+        :options="[
+          { value: 'direct', label: $t('dashboard.obs.connectionForm.routeDirect') },
+          { value: 'bridge', label: $t('dashboard.obs.connectionForm.routeBridge') },
+        ]"
+      />
+    </div>
+    <div v-if="mode !== 'bridge'" class="grid grid-cols-[1fr_6rem] gap-2">
       <Field>
         <FieldLabel for="obs-host">{{ $t('dashboard.obs.connectionForm.host') }}</FieldLabel>
         <Input id="obs-host" v-model="host" data-obs-host />

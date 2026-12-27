@@ -135,7 +135,8 @@ export function useRunAction(channelId: MaybeRefOrGetter<string | null>) {
         },
       );
 
-      if (error !== undefined || !data?.data)
+      // A 200 with success false is an action that ran and failed.
+      if (error !== undefined || !data?.data || data.data.success === false)
         throw failed('run action', response.status, error);
 
       return data.data;

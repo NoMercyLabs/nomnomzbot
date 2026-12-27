@@ -12,11 +12,13 @@
 <script setup lang="ts">
 // A new sound clip: the audio file, the name it keeps, the name a person sees and how loud it plays. The chat word,
 // the cooldown and who may play it are set afterwards with Edit.
-import { ref, watch } from 'vue';
+import Upload from '~icons/nnz/upload';
+import { ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useUploadSoundClip } from '@/api/soundClips';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -32,6 +34,7 @@ const upload = useUploadSoundClip(channelId);
 
 const form = ref<AddForm>(blankAddForm());
 const error = ref<string | undefined>(undefined);
+const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 
 watch(open, (isOpen: boolean): void => {
   if (!isOpen) return;
@@ -85,12 +88,32 @@ async function submit(): Promise<void> {
         <FieldLabel for="sound-file">{{ $t("dashboard.sounds.dialog.file") }}</FieldLabel>
         <FieldInfo>{{ $t("dashboard.sounds.dialog.fileHelp") }}</FieldInfo>
       </div>
-      <Input id="sound-file"
-             type="file"
-             accept="audio/*"
-             data-sound-file
-             @change="pickFile"
-      />
+      <!-- The browser's own file control speaks the browser's language, so a button of ours opens it. -->
+      <div class="flex flex-wrap items-center gap-2">
+        <Button
+          id="sound-file"
+          type="button"
+          variant="outline"
+          data-sound-pick
+          @click="fileInput?.click()"
+        >
+          <Upload aria-hidden="true" />
+          {{ $t("dashboard.sounds.dialog.chooseFile") }}
+        </Button>
+        <span class="min-w-0 text-sm break-all text-muted-foreground">
+          {{ form.file?.name ?? $t("dashboard.sounds.dialog.noFile") }}
+        </span>
+        <input
+          ref="fileInput"
+          type="file"
+          class="hidden"
+          tabindex="-1"
+          accept="audio/*"
+          data-sound-file
+          :aria-label="$t('dashboard.sounds.dialog.file')"
+          @change="pickFile"
+        >
+      </div>
     </Field>
     <div class="grid grid-cols-2 gap-3">
       <Field>
@@ -110,7 +133,7 @@ async function submit(): Promise<void> {
       </Field>
     </div>
     <Field>
-      <FieldLabel for="sound-volume">{{ $t("dashboard.sounds.dialog.volume") }}</FieldLabel>
+      <FieldLabel for="sound-volume">{{ $t("dashboard.sounds.dialog.volume", { max: maxVolume }) }}</FieldLabel>
       <Input id="sound-volume"
              v-model.number="form.defaultVolume"
              data-sound-volume

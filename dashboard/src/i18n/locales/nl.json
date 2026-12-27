@@ -14,7 +14,7 @@
   },
   "resourceEditor": {
     "unsaved": "{count} niet-opgeslagen wijziging | {count} niet-opgeslagen wijzigingen",
-    "save": "Wijzigingen opslaan",
+    "save": "Opslaan",
     "discard": "Weggooien",
     "delete": "Verwijderen",
     "enabled": "Ingeschakeld",

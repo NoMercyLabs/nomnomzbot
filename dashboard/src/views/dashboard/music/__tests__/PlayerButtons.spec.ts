@@ -109,6 +109,9 @@ afterEach(() => {
 
 let queryClient = new QueryClient();
 
+// A press runs the action, which needs pipelines:write (ChannelActionRunController).
+const runner = ['music:queue:read', 'pipelines:write'];
+
 async function open(keys: string[], playing: NowPlaying | null = track): Promise<VueWrapper> {
   held.keys = keys;
 
@@ -126,14 +129,14 @@ async function open(keys: string[], playing: NowPlaying | null = track): Promise
 
 describe('the player buttons under the now playing card', () => {
   it('shows the channel\'s saved buttons in their saved order', async () => {
-    const view = await open(['music:queue:read']);
+    const view = await open(runner);
     const labels = view.findAll('[data-player-button]').map((b) => b.text());
 
     expect(labels).toEqual(['Thank them', 'Save song']);
   });
 
   it('runs the button action with the track and the requester as variables', async () => {
-    const view = await open(['music:queue:read']);
+    const view = await open(runner);
 
     await view.findAll('[data-player-button]')[0]?.trigger('click');
     await flushPromises();
@@ -175,7 +178,7 @@ describe('the player buttons under the now playing card', () => {
       response: { status: 200 },
     });
 
-    const view = await open(['music:queue:read']);
+    const view = await open(runner);
     const button = view.find('[data-player-button]');
 
     expect(button.text()).toBe('');
@@ -185,7 +188,7 @@ describe('the player buttons under the now playing card', () => {
   });
 
   it('keeps the label as the visible text and adds no aria-label when a label is set', async () => {
-    const view = await open(['music:queue:read']);
+    const view = await open(runner);
     const button = view.find('[data-player-button]');
 
     expect(button.text()).toBe('Thank them');
@@ -211,7 +214,7 @@ describe('the player buttons under the now playing card', () => {
 
     held.post.mockRejectedValue(new Error('down'));
 
-    const view = await open(['music:queue:read']);
+    const view = await open(runner);
 
     await view.find('[data-player-button]').trigger('click');
     await flushPromises();
@@ -243,7 +246,7 @@ describe('the player buttons under the now playing card', () => {
     ): Promise<{ pressed: string | undefined; icon: string | undefined }> {
       oneButton(actionType, icon);
 
-      const view = await open(['music:queue:read'], { ...track, ...state });
+      const view = await open(runner, { ...track, ...state });
       const button = view.find('[data-player-button]');
 
       return {
@@ -279,7 +282,7 @@ describe('the player buttons under the now playing card', () => {
     });
 
     it('keeps an ordinary button with no live state unpressed and on its own icon', async () => {
-      const view = await open(['music:queue:read']);
+      const view = await open(runner);
       const button = view.find('[data-player-button]');
 
       expect(button.attributes('aria-pressed')).toBeUndefined();
@@ -289,7 +292,7 @@ describe('the player buttons under the now playing card', () => {
     it('reads the queue again after a press, so the button shows the new state', async () => {
       oneButton('music_toggle_saved', 'heart-filled');
 
-      const view = await open(['music:queue:read'], { ...track, isSaved: false });
+      const view = await open(runner, { ...track, isSaved: false });
       const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
 
       await view.find('[data-player-button]').trigger('click');
@@ -297,6 +300,29 @@ describe('the player buttons under the now playing card', () => {
 
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['channels', 'c1', 'music-queue'] });
     });
+  });
+
+  it('says the button did not run when the bot answers 200 with success false', async () => {
+    held.post.mockResolvedValue({
+      data: { data: { success: false, variables: {} } },
+      error: undefined,
+      response: { status: 200 },
+    });
+
+    const view = await open(runner);
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await view.find('[data-player-button]').trigger('click');
+    await flushPromises();
+
+    expect(held.toast).toHaveBeenCalledWith('Thank them did not run.');
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it('shows no run button to a Moderator, who may change settings but not run actions', async () => {
+    const view = await open(['music:queue:read', 'music:config:write']);
+
+    expect(view.findAll('[data-player-button]')).toHaveLength(0);
   });
 
   it('is hidden without the queue read permission and never asks the API', async () => {

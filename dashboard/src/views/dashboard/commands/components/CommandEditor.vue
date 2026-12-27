@@ -363,6 +363,7 @@ function remove(): void {
         v-model:simple-kind="replyType"
         :simple-options="replyTypes"
         :new-pipeline-name="`!${row.name}`"
+        pipeline-only
       >
         <!-- Text and Random reply share one grid cell; the hidden one still holds its height, so the
              switch between them never moves what sits below. -->

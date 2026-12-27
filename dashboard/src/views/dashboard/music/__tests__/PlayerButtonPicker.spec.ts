@@ -19,6 +19,8 @@ import type { NowPlaying } from '@/api/music';
 import { i18n } from '@/i18n';
 import { STREAM_DECK_MUSIC_ACTIONS } from '@/lib/streamDeckActions';
 
+import pipelinesEn from '../../pipelines/i18n/en.json';
+
 import PlayerButtonPicker from '../components/PlayerButtonPicker.vue';
 import PlayerButtons from '../components/PlayerButtons.vue';
 import en from '../i18n/en.json';
@@ -173,6 +175,7 @@ beforeEach(() => {
     }));
 
   i18n.global.mergeLocaleMessage('en', en);
+  i18n.global.mergeLocaleMessage('en', pipelinesEn);
 });
 
 afterEach(() => {
@@ -217,7 +220,7 @@ async function openAdd(): Promise<void> {
   await flushPromises();
 }
 
-const editor = ['music:queue:read', 'music:config:write'];
+const editor = ['music:queue:read', 'music:config:write', 'pipelines:write'];
 
 async function press(selector: string): Promise<void> {
   document.querySelector<HTMLElement>(selector)?.click();
@@ -369,6 +372,27 @@ describe('the player button picker', () => {
     const problem = document.querySelector('[data-problem="label"]');
 
     expect(problem?.textContent?.trim()).toBe('Use at most 24 characters.');
+    expect(held.put).not.toHaveBeenCalled();
+  });
+
+  it('blocks a save while a required setting is empty and names that setting', async () => {
+    await openAdd();
+    await press('[data-deck-action="music-set-volume"]');
+
+    const volume = document.querySelector<HTMLInputElement>('[data-step-field="volume"] input');
+
+    if (!volume)
+      throw new Error('no volume field');
+
+    volume.value = '';
+    volume.dispatchEvent(new Event('input', { bubbles: true }));
+    volume.dispatchEvent(new Event('change', { bubbles: true }));
+    await flushPromises();
+    await submit('Add button');
+
+    const problem = document.querySelector('[data-step-field="volume"] [data-field-problem]');
+
+    expect(problem?.textContent?.trim()).toBe('Enter a value for Volume.');
     expect(held.put).not.toHaveBeenCalled();
   });
 

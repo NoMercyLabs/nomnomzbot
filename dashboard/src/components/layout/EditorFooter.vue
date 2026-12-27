@@ -81,12 +81,12 @@ defineEmits<{
       type="button"
       variant="ghost"
       size="sm"
-      class="text-destructive hover:text-destructive"
+      class="text-destructive hover:text-destructive max-sm:mr-auto"
       @click="$emit('askDelete')"
     >
-      <!-- A phone has no room for the icon beside Discard and Save; the word and the color say it. -->
-      <Trash2 class="max-sm:hidden" aria-hidden="true" />
-      {{ deleteLabel }}
+      <Trash2 aria-hidden="true" />
+      <!-- A phone shows the bin alone, so Save stays on the same row; the name is still read out. -->
+      <span class="max-sm:sr-only">{{ deleteLabel }}</span>
     </Button>
     <Button
       v-else-if="resetLabel"

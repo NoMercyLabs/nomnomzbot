@@ -243,6 +243,7 @@ async function submit(): Promise<void> {
       v-model:simple-kind="replyType"
       :simple-options="replyTypes"
       :new-pipeline-name="`!${cleaned(name)}`"
+      pipeline-only
     >
       <CodeScriptPicker v-if="kind === 'code'" v-model="codeScriptId" />
       <RandomReplyList v-else-if="kind === 'random'" v-model="replies" />
