@@ -382,6 +382,9 @@
       "open": "Open in de pipeline-editor",
       "newName": "Nieuwe pipeline",
       "missing": "Dit doel staat niet in dit kanaal.",
+      "loading": "Laden…",
+      "unknown": "Naam niet gevonden",
+      "loadFailed": "De naam van deze keuze kon niet worden geladen. De keuze zelf blijft bewaard.",
       "search": "Zoek commando's, pipelines en acties",
       "noMatch": "Niets past bij deze zoekopdracht."
     },

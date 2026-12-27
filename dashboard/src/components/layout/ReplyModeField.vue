@@ -29,7 +29,6 @@ import { useChannelAccess } from '@/api/access';
 import {
   useCreatePipeline,
   usePipelineCatalog,
-  useSavePipeline,
   type PipelineStep,
 } from '@/api/pipelines';
 import type { ReplyMode } from '@/components/layout/replyMode';
@@ -91,7 +90,6 @@ const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const catalog = usePipelineCatalog(channelId);
 const create = useCreatePipeline(channelId);
-const save = useSavePipeline(channelId);
 const access = useChannelAccess(channelId);
 const locked = computed<boolean>(() => props.disabled || !access.can('pipelines:write'));
 
@@ -142,22 +140,45 @@ const options = computed<Option[]>(() => [
   { value: FULL, label: t('common.replyMode.full') },
 ]);
 
-// Picking Random reply or Code binds an action target; picking the one already shown keeps its settings.
+// Random reply, Code and Actions share the one target. What a type held stays here when the person picks another
+// type, so going back shows the same lines, script or pipeline.
+const kept = new Map<string, PickedTarget | null>();
+let own = JSON.stringify(target.value);
+
+function bind(next: PickedTarget | null): void {
+  own = JSON.stringify(next);
+  target.value = next;
+}
+
+// A target set from outside (Discard, another row) makes what was kept stale, and so does another channel.
+watch(() => JSON.stringify(target.value), (current) => {
+  if (current === own) return;
+
+  own = current;
+  kept.clear();
+});
+
+watch(channelId, () => {
+  kept.clear();
+});
+
+function emptyTarget(value: string): PickedTarget | null {
+  if (value === 'random')
+    return randomReplyTarget([]);
+
+  return value === 'code'
+    ? codeScriptTarget('')
+    : null;
+}
+
+// Text keeps its words in the slot, so it leaves the target alone; the type already shown keeps its settings.
 function pickFlavor(value: string): void {
   const held = flavorOf('full', target.value);
 
-  if (value === 'random' && held !== 'random') {
-    target.value = randomReplyTarget([]);
-  }
+  if (value === 'simple' || value === held) return;
 
-  if (value === 'code' && held !== 'code') {
-    target.value = codeScriptTarget('');
-  }
-
-  // Leaving Random reply or Code for Actions starts the palette; a pipeline pick is kept.
-  if (value === FULL && (held === 'random' || held === 'code')) {
-    target.value = null;
-  }
+  kept.set(held, target.value);
+  bind(kept.get(value) ?? emptyTarget(value));
 }
 
 const choice = computed<string>({
@@ -203,20 +224,20 @@ const replies = computed<string[]>({
       : [''];
   },
   set: (lines: string[]): void => {
-    target.value = randomReplyTarget(lines.filter((line): boolean => line.trim() !== ''));
+    bind(randomReplyTarget(lines.filter((line): boolean => line.trim() !== '')));
   },
 });
 const replyCount = computed<number>(() => repliesOf(target.value).length);
 const scriptId = computed<string>({
   get: () => scriptIdOf(target.value),
   set: (id: string): void => {
-    target.value = codeScriptTarget(id);
+    bind(codeScriptTarget(id));
   },
 });
 
 // The pipeline selector leads Actions (owner 2026-12-06: "we definitely need the pipeline selector. It has been
 // there since the beginning"). The step palette is the quiet second way: the first action (or block) a person
-// picks there makes the pipeline: it is created, given that step and bound.
+// picks there makes the pipeline: it is created with that step in one call, so a refusal leaves none, and bound.
 const starting = ref(false);
 const building = ref(false);
 const showPalette = computed<boolean>(() => target.value === null && building.value);
@@ -225,10 +246,12 @@ async function start(make: (mint: () => string) => PipelineStep[]): Promise<void
   starting.value = true;
 
   try {
-    const made = await create.mutateAsync({ name: props.newPipelineName || t('common.replyMode.newName') });
+    const made = await create.mutateAsync({
+      name: props.newPipelineName || t('common.replyMode.newName'),
+      steps: make(newId),
+    });
 
-    await save.mutateAsync({ id: made.id, graph: { steps: make(newId) } });
-    target.value = { kind: 'pipeline', id: made.id };
+    bind({ kind: 'pipeline', id: made.id });
   } catch (error: unknown) {
     toast.error(error instanceof Error
       ? errorText(error, t)
@@ -328,12 +351,13 @@ function startWithBlock(kind: AddableBlock): Promise<void> {
       />
       <TargetPicker
         v-else-if="!showPalette"
-        v-model:target="target"
+        :target="target"
         clearable
         :kinds="kinds"
         :create-name="newPipelineName"
         :disabled="disabled"
         :label="$t('common.replyMode.pipeline')"
+        @update:target="bind"
       />
       <!-- The selector is the main path; building the steps here is the quiet way around it. -->
       <Button

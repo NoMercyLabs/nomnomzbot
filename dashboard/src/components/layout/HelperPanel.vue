@@ -21,9 +21,11 @@ import { useTemplateHelpers, type TemplateContext, type TemplateHelper } from '@
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
+import { merge } from '@/lib/array';
 import { splitMatches } from '@/lib/text';
 
 import { useHelperText } from './useHelperText';
+import { usePickListHelpers } from './usePickListHelpers';
 import { braced, groupHelpers, groupRowLimit, searchHelpers } from './templatePlaceholders';
 
 const props = withDefaults(
@@ -46,8 +48,11 @@ const needle = computed(() => query.value.trim());
 const searching = computed(() => needle.value !== '');
 const opened = ref<string[]>([]);
 const unlimited = ref<string[]>([]);
+const known = computed<TemplateHelper[]>(() => helpers.data.value ?? []);
+const listHelpers = usePickListHelpers(known);
+const all = computed(() => merge(known.value, listHelpers.value));
 const shown = computed<readonly TemplateHelper[]>(() =>
-  searchHelpers(helpers.data.value ?? [], needle.value, describe),
+  searchHelpers(all.value, needle.value, describe),
 );
 const groups = computed(() => groupHelpers(shown.value));
 

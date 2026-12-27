@@ -44,6 +44,9 @@ export type PickListPage = {
 };
 
 const version = '1';
+// The server answers at most 100 rows a page.
+const pageSize = 100;
+const maxPages = 100;
 
 export const pickListsKey = (channelId: string | null): KeyParts => [
   'channels',
@@ -58,12 +61,13 @@ async function readPickLists(
   search: string,
   limit: number,
   sort: ListSortState<PickListSort>,
+  page: number,
 ): Promise<PickListPage> {
   const { data, error, response } = await client.GET('/api/v{version}/picklists', {
     params: {
       path: { version },
       query: {
-        Page: 1,
+        Page: page,
         PageSize: limit,
         Sort: sort.key,
         Order: sort.direction,
@@ -102,8 +106,39 @@ export function usePickLists(
       toValue(sort).key,
       toValue(sort).direction,
     ],
-    () => readPickLists(toValue(search), toValue(limit), toValue(sort)),
+    () => readPickLists(
+      toValue(search),
+      toValue(limit),
+      toValue(sort),
+      1,
+    ),
   );
+}
+
+async function readAllPickLists(): Promise<PickList[]> {
+  const lists: PickList[] = [];
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    const found = await readPickLists(
+      '',
+      pageSize,
+      { key: 'name', direction: 'asc' },
+      page,
+    );
+
+    lists.push(...found.lists);
+
+    if (!found.hasMore) break;
+  }
+
+  return lists;
+}
+
+// Every pick list of the channel by name, for a place that offers them all.
+export function useAllPickLists(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<PickList[], Error> {
+  return channelQuery(channelId, (id) => [...pickListsKey(id), 'all'], readAllPickLists);
 }
 
 async function writePickList({ existing, draft }: SavePickList): Promise<void> {

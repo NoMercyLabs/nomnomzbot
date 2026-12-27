@@ -25,10 +25,18 @@ let text: Ref<string>;
 
 // The fetch stand-in answers like the bot: the helper list for a context, wrapped in { data }.
 // It is set before the shared client is created, because the client keeps the fetch it finds then.
-const bot: { seen: string[]; channelHeaders: (string | null)[] } = vi.hoisted(() => {
-  const state: { seen: string[]; channelHeaders: (string | null)[] } = {
+type Bot = {
+  seen: string[];
+  channelHeaders: (string | null)[];
+  // The names of the pick lists after the first one, which the bot sends on a second page.
+  secondPage: string[];
+};
+
+const bot: Bot = vi.hoisted(() => {
+  const state: Bot = {
     seen: [],
     channelHeaders: [],
+    secondPage: [],
   };
   const data = [
     {
@@ -87,7 +95,20 @@ const bot: { seen: string[]; channelHeaders: (string | null)[] } = vi.hoisted(()
       state.channelHeaders.push(request.headers.get('X-Channel-Id'));
     }
 
-    const body = JSON.stringify({ data: lookup(answers, url.pathname) ?? [] });
+    if (url.pathname === '/api/v1/picklists' && url.searchParams.get('Page') === '2') {
+      const later = state.secondPage.map((name) => ({
+        id: name,
+        name,
+        items: ['Hello'],
+      }));
+
+      return new Response(JSON.stringify({ data: later, hasMore: false }), { status: 200 });
+    }
+
+    const body = JSON.stringify({
+      data: lookup(answers, url.pathname) ?? [],
+      hasMore: url.pathname === '/api/v1/picklists' && state.secondPage.length > 0,
+    });
 
     return new Response(body, { status: 200 });
   }) as typeof fetch;
@@ -98,6 +119,7 @@ const bot: { seen: string[]; channelHeaders: (string | null)[] } = vi.hoisted(()
 beforeEach(() => {
   bot.seen.length = 0;
   bot.channelHeaders.length = 0;
+  bot.secondPage.length = 0;
 });
 
 afterEach(() => {
@@ -210,6 +232,15 @@ describe('the template field', () => {
     await type(area, 'Hi {list.pick.l');
 
     expect(options()).toEqual(['list.pick.live-message']);
+  });
+
+  it('finds a pick list that comes after the first page of the bot', async () => {
+    bot.secondPage.push('zebra-facts');
+    const area = await host();
+
+    await type(area, 'Hi {list.pick.z');
+
+    await vi.waitFor(() => expect(options()).toEqual(['list.pick.zebra-facts']));
   });
 
   it('narrows the suggestions as the person keeps typing', async () => {
@@ -386,7 +417,14 @@ describe('the helper panel', () => {
     const rows: string[] = [...document.body.querySelectorAll('[data-template-panel] [data-helper-row]')]
       .map((row) => row.getAttribute('data-helper-row') ?? '');
 
-    expect(rows).toEqual(['user', 'user.name', 'channel', 'args.<n>', 'list.pick.<name>']);
+    expect(rows).toEqual([
+      'user',
+      'user.name',
+      'channel',
+      'args.<n>',
+      'list.pick.<name>',
+      'list.pick.live-message',
+    ]);
 
     (document.body.querySelector('[data-helper-row="user.name"]') as HTMLElement).click();
     await flushPromises();

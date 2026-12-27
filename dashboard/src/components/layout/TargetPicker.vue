@@ -45,6 +45,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 import { ensureWords, schemaWords } from '@/i18n';
 import type { ActionParams, PickedTarget, TargetKind } from '@/lib/bindingTarget';
+import { errorText } from '@/lib/errors';
 import ActionParamsForm from '@/views/dashboard/pipelines/components/ActionParamsForm.vue';
 import PipelineStepsInline from '@/views/dashboard/pipelines/components/PipelineStepsInline.vue';
 import { actionGroups } from '@/views/dashboard/pipelines/components/stepGroups';
@@ -136,45 +137,66 @@ function valueOf(picked: PickedTarget | null): string {
     : `${picked.kind}:${picked.id}`;
 }
 
-const known = computed<boolean>(() => {
-  const picked = target.value;
+// Whether the name of what is picked can be looked up yet: an action waits for its words, a command or a
+// pipeline for its list.
+const naming = computed<'ready' | 'loading' | 'failed'>(() => {
+  const kind = target.value?.kind;
 
-  if (picked === null || picked.kind === 'action')
-    return true;
+  if (kind === undefined)
+    return 'ready';
 
-  // Rows still loading are not proof the id is foreign.
-  if (picked.kind === 'command' && commands.data.value === undefined)
-    return true;
+  if (kind === 'action') {
+    return wordsReady.value
+      ? 'ready'
+      : 'loading';
+  }
 
-  if (picked.kind === 'pipeline' && pipelines.data.value === undefined)
-    return true;
+  const rows = kind === 'command'
+    ? commands
+    : pipelines;
 
-  return picked.kind === 'command'
-    ? commandRows.value.some((row) => row.id === picked.id)
-    : pipelineRows.value.some((row) => row.id === picked.id);
+  if (rows.data.value !== undefined)
+    return 'ready';
+
+  return rows.isError.value
+    ? 'failed'
+    : 'loading';
 });
 
-const shown = computed<string>(() => {
+// The name of what is picked, or nothing when no row of this channel has its id.
+const pickedName = computed<string | undefined>(() => {
   const picked = target.value;
 
   if (picked === null)
-    return '';
+    return undefined;
 
-  if (picked.kind === 'action') {
-    return wordsReady.value
-      ? actionTitle(picked.actionType ?? '', { t, te })
-      : '';
-  }
+  if (picked.kind === 'action')
+    return actionTitle(picked.actionType ?? '', { t, te });
 
   if (picked.kind === 'command') {
     const row = commandRows.value.find((candidate) => candidate.id === picked.id);
 
     return row
       ? `!${row.name}`
-      : picked.id;
+      : undefined;
   }
 
-  return pipelineRows.value.find((candidate) => candidate.id === picked.id)?.name ?? picked.id;
+  return pipelineRows.value.find((candidate) => candidate.id === picked.id)?.name;
+});
+
+// Rows still loading are not proof the id is foreign.
+const known = computed<boolean>(() =>
+  target.value === null || naming.value !== 'ready' || pickedName.value !== undefined);
+
+// Never the id: it says nothing to a person.
+const shown = computed<string>(() => {
+  if (target.value === null)
+    return '';
+
+  if (naming.value === 'loading')
+    return t('common.targetPicker.loading');
+
+  return pickedName.value ?? t('common.targetPicker.unknown');
 });
 
 // The icon follows the kind of what is picked: a command, a pipeline, or the category of an action.
@@ -193,9 +215,18 @@ const shownIcon = computed<Component | undefined>(() => {
   return actionIcon(descriptor.value?.category.key);
 });
 
+// Why a new pipeline could not be made, until the next pick.
+const createFailure = ref('');
+
 const message = computed<string>(() => {
   if (props.error !== '')
     return props.error;
+
+  if (createFailure.value !== '')
+    return createFailure.value;
+
+  if (naming.value === 'failed')
+    return t('common.targetPicker.loadFailed');
 
   return known.value
     ? ''
@@ -206,6 +237,7 @@ const selected = computed<string>({
   get: () => valueOf(target.value),
   set: (value: string): void => {
     open.value = false;
+    createFailure.value = '';
 
     if (value === CREATE) {
       void createPipeline();
@@ -251,9 +283,14 @@ function openEditor(): void {
 
 async function createPipeline(): Promise<void> {
   const name: string = props.createName || t('common.targetPicker.newName');
-  const made: Pipeline = await create.mutateAsync({ name });
 
-  target.value = { kind: 'pipeline', id: made.id };
+  try {
+    const made: Pipeline = await create.mutateAsync({ name });
+
+    target.value = { kind: 'pipeline', id: made.id };
+  } catch (error) {
+    createFailure.value = errorText(error, t);
+  }
 }
 </script>
 
@@ -270,12 +307,17 @@ async function createPipeline(): Promise<void> {
             :aria-expanded="open"
             :aria-label="label || $t('common.targetPicker.label')"
             :aria-invalid="message !== ''"
+            :aria-busy="naming === 'loading'"
             :disabled="disabled || create.isPending.value"
             class="group min-w-0 flex-1 justify-between font-normal"
           >
             <span class="flex min-w-0 items-center gap-2">
               <component :is="shownIcon" v-if="shownIcon" class="size-5" aria-hidden="true" />
-              <span v-if="shown !== ''" class="truncate">{{ shown }}</span>
+              <span
+                v-if="shown !== ''"
+                class="truncate"
+                :class="naming !== 'ready' && 'text-muted-foreground'"
+              >{{ shown }}</span>
               <span v-else class="truncate text-muted-foreground">
                 {{ $t('common.targetPicker.placeholder') }}
               </span>

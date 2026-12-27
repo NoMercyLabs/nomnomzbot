@@ -220,13 +220,15 @@ export function usePipeline(
 }
 
 // The steps are optional: a ready-made pipeline starts with its recipe's steps, otherwise it starts empty.
+// They travel with the create, so a refusal of a step leaves no pipeline behind.
 export type NewPipeline = { name: string; steps?: PipelineStep[] };
 
-// A new pipeline starts empty and on; the list reloads so the new row shows.
+// A new pipeline starts on; the list reloads so the new row shows.
 export function useCreatePipeline(
   channelId: MaybeRefOrGetter<string | null>,
 ) {
   const queries = useQueryClient();
+  const missing = useMissingSources();
 
   return useMutation({
     mutationFn: async ({ name, steps = [] }: NewPipeline): Promise<Pipeline> => {
@@ -241,7 +243,12 @@ export function useCreatePipeline(
       if (error !== undefined || !data?.data)
         throw refusal('create pipeline', error, response.status);
 
-      return parsePipeline(data.data);
+      const made = parsePipeline(data.data);
+
+      // The same dialog as after a save tells which browser sources the first steps still need.
+      missing.announce(made.missingSources ?? []);
+
+      return made;
     },
     onSuccess: () =>
       queries.invalidateQueries({ queryKey: pipelinesKey(toValue(channelId)) }),

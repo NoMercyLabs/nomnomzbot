@@ -382,6 +382,9 @@
       "open": "Open in the pipeline editor",
       "newName": "New pipeline",
       "missing": "This target is not in this channel.",
+      "loading": "Loading…",
+      "unknown": "Name not found",
+      "loadFailed": "The name of this choice could not be loaded. The choice itself is kept.",
       "search": "Search commands, pipelines and actions",
       "noMatch": "Nothing matches that search."
     },
