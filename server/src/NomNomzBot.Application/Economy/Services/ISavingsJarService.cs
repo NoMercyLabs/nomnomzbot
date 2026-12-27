@@ -72,6 +72,12 @@ public interface ISavingsJarService
         CancellationToken ct = default
     );
 
+    /// <summary>The invites this channel has not accepted yet, by jar name.</summary>
+    Task<Result<IReadOnlyList<PendingJarInviteDto>>> ListPendingInvitesAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    );
+
     /// <summary>The invited channel accepts its own pending membership (mutual-consent federation).</summary>
     Task<Result<SavingsJarMembershipDto>> AcceptMembershipAsync(
         Guid broadcasterId,

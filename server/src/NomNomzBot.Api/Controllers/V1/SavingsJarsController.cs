@@ -132,6 +132,19 @@ public class SavingsJarsController(ISavingsJarService jars, ICurrentUserService 
         return ResultResponse(await jars.InviteChannelAsync(broadcasterId, bound, ct));
     }
 
+    /// <summary>The jar invites this channel has not accepted yet.</summary>
+    [HttpGet("invites")]
+    [RequireAction("economy:jars:membership:accept")]
+    [ProducesResponseType<StatusResponseDto<IReadOnlyList<PendingJarInviteDto>>>(
+        StatusCodes.Status200OK
+    )]
+    public async Task<IActionResult> ListPendingInvites(string channelId, CancellationToken ct)
+    {
+        if (!Guid.TryParse(channelId, out Guid broadcasterId))
+            return BadRequestResponse("Invalid channel id.");
+        return ResultResponse(await jars.ListPendingInvitesAsync(broadcasterId, ct));
+    }
+
     /// <summary>Accept a pending jar membership invitation for this channel.</summary>
     [HttpPost("memberships/{membershipId:guid}/accept")]
     [RequireAction("economy:jars:membership:accept")]

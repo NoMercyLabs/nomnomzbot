@@ -139,6 +139,15 @@ export function jarChange(form: JarForm) {
   } as const satisfies SavingsJarChange;
 }
 
+// A saved jar keeps a limit that is sent as null, so an emptied limit is cleared by name.
+export function jarEdit(form: JarForm) {
+  return {
+    ...jarChange(form),
+    clearGoalAmount: numberOrNull(form.goal) === null,
+    clearMaxWithdrawalPerChannel: numberOrNull(form.maxWithdrawal) === null,
+  } as const satisfies SavingsJarChange;
+}
+
 export function leaderboardForm(config: LeaderboardConfig | null) {
   return {
     metric: config?.metric ?? 'balance',

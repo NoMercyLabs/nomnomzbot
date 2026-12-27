@@ -29,6 +29,7 @@ import { usePanelState } from '@/composables/usePanelState';
 
 import JarDialog from './JarDialog.vue';
 import JarEditor from './JarEditor.vue';
+import JarInvites from './JarInvites.vue';
 
 type JarSort = 'name' | 'created' | 'balance';
 
@@ -81,6 +82,9 @@ function removeJar(row: SavingsJar, close: () => void): void {
     @create="adding = true"
     @retry="jars.refetch()"
   >
+    <template #above>
+      <JarInvites />
+    </template>
     <template #end="{ row }">
       <StatusBadge
         v-if="!row.isOpen && can('economy:jars:update')"

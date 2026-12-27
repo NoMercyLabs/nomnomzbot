@@ -136,6 +136,10 @@ public sealed class SavingsJarService(
             jar.IsOpen = request.IsOpen.Value;
         if (request.MaxWithdrawalPerChannel.HasValue)
             jar.MaxWithdrawalPerChannel = request.MaxWithdrawalPerChannel;
+        if (request.ClearGoalAmount)
+            jar.GoalAmount = null;
+        if (request.ClearMaxWithdrawalPerChannel)
+            jar.MaxWithdrawalPerChannel = null;
 
         await db.SaveChangesAsync(ct);
         return Result.Success(ToDto(jar));
@@ -275,6 +279,26 @@ public sealed class SavingsJarService(
             ct
         );
         return Result.Success(ToDto(membership));
+    }
+
+    public async Task<Result<IReadOnlyList<PendingJarInviteDto>>> ListPendingInvitesAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    )
+    {
+        List<PendingJarInviteDto> invites = await (
+            from membership in db.SavingsJarMemberships
+            join jar in db.SavingsJars on membership.JarId equals jar.Id
+            join owner in db.Channels on jar.OwnerBroadcasterId equals owner.Id
+            where
+                membership.MemberBroadcasterId == broadcasterId
+                && membership.Status == JarMembershipStatus.Pending
+                && membership.DeletedAt == null
+                && jar.DeletedAt == null
+            orderby jar.Name
+            select new PendingJarInviteDto(membership.Id, jar.Name, owner.Name)
+        ).ToListAsync(ct);
+        return Result.Success<IReadOnlyList<PendingJarInviteDto>>(invites);
     }
 
     public async Task<Result<SavingsJarMembershipDto>> AcceptMembershipAsync(

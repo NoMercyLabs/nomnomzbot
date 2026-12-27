@@ -109,9 +109,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'economy/jars/blast-radius': ['GET /channels/{channelId}/economy/jars/{jarId}/blast-radius'],
   'economy/jars/contribute': ['POST /channels/{channelId}/economy/jars/{jarId}/contribute'],
   'economy/jars/history': ['GET /channels/{channelId}/economy/jars/{jarId}/history'],
-  'economy/jars/memberships/accept': [
-    'POST /channels/{channelId}/economy/jars/memberships/{membershipId}/accept',
-  ],
   'economy/jars/withdraw': ['POST /channels/{channelId}/economy/jars/{jarId}/withdraw'],
   'economy/leaderboards': ['GET /channels/{channelId}/economy/leaderboards/{configId}'],
   'economy/leaderboards/configs/blast-radius': [
