@@ -54,10 +54,13 @@ public sealed class TwitchLockdownAdapter : IPlatformLockdownAdapter
 
     public string Platform => "twitch";
 
-    public IReadOnlySet<LockdownControl> Drives { get; } =
+    /// <summary>The room settings a lockdown on Twitch really tightens.</summary>
+    internal static readonly IReadOnlySet<LockdownControl> DrivenControls =
         PlatformLockdownCapabilities
-            .Twitch.Supported.Where(c => c != LockdownControl.BlockedTerms)
+            .Twitch.Supported.Where(control => control != LockdownControl.BlockedTerms)
             .ToHashSet();
+
+    public IReadOnlySet<LockdownControl> Drives => DrivenControls;
 
     public async Task<IReadOnlyDictionary<LockdownControl, Result<ControlReading>>> ReadAsync(
         Guid broadcasterId,

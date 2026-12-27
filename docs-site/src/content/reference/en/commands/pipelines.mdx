@@ -102,6 +102,16 @@ Pick one from the list, or type `{args.1}` to use the name typed after the comma
 When no name is typed, or nobody has that name, the step fails and changes nothing.
 The two role steps never change your own role or the bot's role.
 Anyone who may use the command can start these steps, so set who may use it first.
+### Steps that change the chat room
+
+These steps work on Twitch only.
+They act in your name, so choose with care who may use the command that starts them.
+
+- **Clear chat** removes every message from the chat.
+- **Set chat mode** turns slow mode, followers only, subscribers only or emotes only on or off. The other modes stay as they are.
+- **Set Shield Mode** turns Twitch's Shield Mode on or off.
+- **Start lockdown** tightens the room settings you choose and keeps alerts quiet. It needs a reason and at least one setting. **End lockdown** puts everything back early; otherwise a [lockdown](/reference/moderation/spam-defense#raid-lockdown) ends by itself. A later step can use `{lockdown.minutes}` for the minutes that are left.
+- **Set blocked term** adds a word to Twitch's blocked terms, or removes it.
 
 ## Check it with a dry run
 
