@@ -945,6 +945,8 @@
     "pipeline.clear_viewer_data.description",
     "pipeline.clear_viewer_data.key.help",
     "pipeline.continue.description",
+    "pipeline.create_marker.description",
+    "pipeline.create_marker.note.help",
     "pipeline.deduct_currency.amount.help",
     "pipeline.deduct_currency.description",
     "pipeline.deduct_currency.reason.help",

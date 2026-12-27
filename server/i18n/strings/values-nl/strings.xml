@@ -3110,6 +3110,8 @@
     <string name="pipelines_option_resolve">Winnaar uitbetalen</string>
     <string name="pipelines_option_cancel">Annuleren en punten teruggeven</string>
     <string name="pipelines_option_lock">Vergrendelen: geen nieuwe punten</string>
+    <string name="pipelines_block_create_marker">Streammarkering zetten</string>
+    <string name="pipelines_field_note">Notitie</string>
     <string name="pipelines_block_start_raid">Raid starten</string>
     <string name="pipelines_block_wait_until_raid_fires">Wachten tot de raid vertrekt</string>
     <string name="pipelines_block_widget_event">Widgetgebeurtenis sturen</string>
@@ -5946,6 +5948,8 @@
     <string name="pipeline_end_prediction_description">Betaal de open voorspelling uit, annuleer of vergrendel die</string>
     <string name="pipeline_end_prediction_result_help">Uitbetalen kan niet ongedaan worden gemaakt. Annuleren geeft elke kijker de punten terug. Vergrendelen stopt nieuwe punten en houdt de voorspelling open.</string>
     <string name="pipeline_end_prediction_winner_help">De naam of het nummer van de uitkomst die won. Nodig om uit te betalen. Past die bij geen uitkomst, dan mislukt de stap en krijgt niemand punten.</string>
+    <string name="pipeline_create_marker_description">Markeer dit moment in de stream, om het terug te vinden in de opgeslagen video</string>
+    <string name="pipeline_create_marker_note_help">Een korte notitie bij de markering, hooguit 140 tekens. Leeg laten voor een markering zonder notitie.</string>
     <string name="pipeline_start_raid_delay_seconds_help">Hoeveel seconden wordt gewacht voordat de raid start. Leeg laten om direct te raiden.</string>
     <string name="pipeline_start_raid_raid_window_seconds_help">Hoeveel seconden Twitch nodig heeft om de raid automatisch te starten na deze stap. Twitch publiceert dit getal niet. Als een aftelling die hierop is afgestemd te vroeg of te laat uitkomt, pas het hier aan, zonder codewijziging. Leeg laten voor de standaardwaarde.</string>
     <string name="pipeline_start_raid_target_help">Het kanaal dat wordt geraid.</string>

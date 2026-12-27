@@ -3115,6 +3115,8 @@
     <string name="pipelines_option_resolve">Pay out the winner</string>
     <string name="pipelines_option_cancel">Cancel and give the points back</string>
     <string name="pipelines_option_lock">Lock: no new points</string>
+    <string name="pipelines_block_create_marker">Set stream marker</string>
+    <string name="pipelines_field_note">Note</string>
     <string name="pipelines_block_start_raid">Start raid</string>
     <string name="pipelines_block_wait_until_raid_fires">Wait until raid fires</string>
     <string name="pipelines_block_widget_event">Send widget event</string>
@@ -5962,6 +5964,8 @@
     <string name="pipeline_end_prediction_description">Pay out, cancel or lock the open prediction</string>
     <string name="pipeline_end_prediction_result_help">A payout cannot be undone. Cancel gives every viewer their points back. Lock stops new points and keeps the prediction open.</string>
     <string name="pipeline_end_prediction_winner_help">The name or the number of the outcome that won. Needed to pay out. When it matches no outcome, the step fails and nobody is paid.</string>
+    <string name="pipeline_create_marker_description">Mark this moment in the stream, to find it back in the saved video</string>
+    <string name="pipeline_create_marker_note_help">A short note for the marker, at most 140 characters. Leave blank for a marker without a note.</string>
     <string name="pipeline_start_raid_delay_seconds_help">How many seconds to wait before starting the raid. Leave blank to raid immediately.</string>
     <string name="pipeline_start_raid_raid_window_seconds_help">How many seconds Twitch takes to auto-fire the raid after this step runs. Twitch doesn't publish this number, so if a countdown timed against it lands early or late, adjust it here. No code change is needed. Leave blank for the default.</string>
     <string name="pipeline_start_raid_target_help">The channel to raid.</string>

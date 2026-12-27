@@ -527,6 +527,7 @@
             "end_poll": "poll, stop vote, result, winner",
             "start_prediction": "prediction, predict, bet, channel points",
             "end_prediction": "prediction, pay out, winner, cancel, refund, lock",
+            "create_marker": "marker, bookmark, highlight, remember this moment",
             "start_raid": "raid, send viewers",
             "play_sound": "sound effect, sound alert, play audio",
             "play_track_once": "play song, play a song, play music, play track",
