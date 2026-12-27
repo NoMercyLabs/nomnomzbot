@@ -15,6 +15,7 @@
 import { useDebounceFn } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { toastObsError } from '../obsToast';
+import AudioDelayEditor from './AudioDelayEditor.vue';
 
 import {
   useObsInputs,
@@ -146,6 +147,7 @@ function decibels(value: number): string {
           <Button
             variant="ghost"
             size="icon"
+            class="[--button-icon:20px]! max-md:[--button-height:44px]!"
             :data-obs-mute="input.name"
             :aria-pressed="input.muted === true"
             :aria-label="$t(input.muted === true
@@ -162,6 +164,7 @@ function decibels(value: number): string {
           <span class="shrink-0 text-right text-sm tabular-nums text-muted-foreground">
             {{ $t('dashboard.obs.audio.decibels', { value: decibels(level(input)) }) }}
           </span>
+          <AudioDelayEditor :input="input" />
         </div>
         <Slider
           class="w-full"

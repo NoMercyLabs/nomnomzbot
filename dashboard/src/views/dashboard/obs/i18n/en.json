@@ -345,7 +345,19 @@
         "mute": "Mute {name}",
         "unmute": "Unmute {name}",
         "level": "Level of {name}",
-        "decibels": "{value} dB"
+        "decibels": "{value} dB",
+        "delay": {
+          "title": "Sound delay of {name}",
+          "help": "Early means you hear it before you see it.",
+          "value": "{value} ms",
+          "early": "Sound is early",
+          "late": "Sound is late",
+          "later": "Play it {step} ms later",
+          "sooner": "Play it {step} ms sooner",
+          "field": "Delay in milliseconds",
+          "reset": "Back to 0",
+          "changed": "The sound delay of {name} is now {value} ms."
+        }
       },
       "stats": {
         "title": "OBS status",

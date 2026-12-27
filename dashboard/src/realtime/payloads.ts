@@ -380,6 +380,7 @@ export type ObsStateChangedPayload = {
     'studioMode' |
     'inputMute' |
     'inputVolume' |
+    'inputSyncOffset' |
     'sceneList' |
     'sceneItemVisibility' |
     'sceneItemLock' |
@@ -391,6 +392,7 @@ export type ObsStateChangedPayload = {
   inputName?: string | null;
   muted?: boolean | null;
   volumeDb?: number | null;
+  syncOffsetMs?: number | null;
   sceneItemId?: number | null;
   enabled?: boolean | null;
   locked?: boolean | null;

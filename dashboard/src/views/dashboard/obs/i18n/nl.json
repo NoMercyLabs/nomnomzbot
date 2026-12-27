@@ -345,7 +345,19 @@
         "mute": "{name} dempen",
         "unmute": "{name} aanzetten",
         "level": "Niveau van {name}",
-        "decibels": "{value} dB"
+        "decibels": "{value} dB",
+        "delay": {
+          "title": "Geluidsvertraging van {name}",
+          "help": "Te vroeg betekent dat je het hoort voordat je het ziet.",
+          "value": "{value} ms",
+          "early": "Geluid is te vroeg",
+          "late": "Geluid is te laat",
+          "later": "Speel {step} ms later",
+          "sooner": "Speel {step} ms eerder",
+          "field": "Vertraging in milliseconden",
+          "reset": "Terug naar 0",
+          "changed": "De geluidsvertraging van {name} is nu {value} ms."
+        }
       },
       "stats": {
         "title": "OBS-status",
