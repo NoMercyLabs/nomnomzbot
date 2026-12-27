@@ -297,6 +297,7 @@ describe('ChatStatusStrip', () => {
     await flushPromises();
 
     expect(stripOf(wrapper).exists()).toBe(false);
+
     expect(switchableKinds).toEqual([
       'raidOut',
       'adRunning',
@@ -314,13 +315,13 @@ describe('ChatStatusStrip', () => {
     await flushPromises();
 
     expect(stripOf(wrapper).attributes('data-kind')).toBe('raidOut');
-    expect(wrapper.find('[data-status-text]').text()).toBe('Raid to FriendlyFox with 18 viewers leaves in');
+    expect(wrapper.find('[data-status-text]').text()).toBe('18 viewers raid FriendlyFox in');
     expect(wrapper.find('[data-status-clock]').text()).toBe('1:00');
 
     await tick(61_000);
 
     expect(wrapper.find('[data-status-clock]').exists()).toBe(false);
-    expect(wrapper.find('[data-status-text]').text()).toBe('Raid to FriendlyFox with 18 viewers, leaving any moment');
+    expect(wrapper.find('[data-status-text]').text()).toBe('Leaving any moment: raid to FriendlyFox');
   });
 
   it('cancels the raid, says so for a moment, and goes away', async () => {
@@ -328,6 +329,7 @@ describe('ChatStatusStrip', () => {
     const wrapper = setup();
 
     await flushPromises();
+
     outgoingRaid = {
       ...outgoingRaid,
       status: 'cancelled',

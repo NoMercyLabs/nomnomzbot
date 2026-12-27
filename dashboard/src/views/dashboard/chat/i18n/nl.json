@@ -15,9 +15,8 @@
         "kind": {
           "connectionLost": "Verbinding met de bot verbroken, opnieuw proberen",
           "raidLeaving": "Raid naar {title} vertrekt over",
-          "raidLeavingWith": "Raid naar {title} met {amount} kijker vertrekt over | Raid naar {title} met {amount} kijkers vertrekt over",
-          "raidDue": "Raid naar {title} vertrekt elk moment",
-          "raidDueWith": "Raid naar {title} met {amount} kijker vertrekt elk moment | Raid naar {title} met {amount} kijkers vertrekt elk moment",
+          "raidLeavingWith": "{amount} kijker raidt {title} over | {amount} kijkers raiden {title} over",
+          "raidDue": "Vertrekt elk moment: raid naar {title}",
           "raidGone": "Raid is vertrokken naar {title}",
           "raidCanceled": "Raid naar {title} geannuleerd",
           "adRunning": "Reclame loopt",

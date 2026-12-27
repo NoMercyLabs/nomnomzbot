@@ -31,8 +31,7 @@ export type StatusColor = 'warning' | 'destructive';
 export type StatusAction = 'snooze' | 'cancelRaid';
 
 // The moments of one raid, each with its own words under dashboard.chat.strip.kind.
-type RaidPhrase =
-  'raidLeaving' | 'raidLeavingWith' | 'raidDue' | 'raidDueWith' | 'raidGone' | 'raidCanceled';
+type RaidPhrase = 'raidLeaving' | 'raidLeavingWith' | 'raidDue' | 'raidGone' | 'raidCanceled';
 
 // What the page knows now; every source reads only this.
 export type StatusFacts = {
@@ -93,11 +92,10 @@ const raidEndings = new Map<string, RaidPhrase>([
   ['cancelled', 'raidCanceled'],
 ]);
 
+// Once it is due the line leads with that and leaves the count out: on a phone the end of a long line is cut.
 function leavingPhrase(due: boolean, viewers: number): RaidPhrase {
   if (due)
-    return viewers > 0
-      ? 'raidDueWith'
-      : 'raidDue';
+    return 'raidDue';
 
   return viewers > 0
     ? 'raidLeavingWith'

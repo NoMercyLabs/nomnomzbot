@@ -128,8 +128,8 @@ function spoken(item: StatusItem): string {
         :disabled="status.running.value"
         @click="status.run(top.action)"
       >
-        <span class="@sm:hidden">{{ $t(actionWords[top.action].short) }}</span>
-        <span class="hidden @sm:inline">{{ $t(actionWords[top.action].long, { minutes: snoozeMinutes }) }}</span>
+        <span class="@md:hidden">{{ $t(actionWords[top.action].short) }}</span>
+        <span class="hidden @md:inline">{{ $t(actionWords[top.action].long, { minutes: snoozeMinutes }) }}</span>
       </Button>
       <Popover v-if="rest.length > 0">
         <PopoverTrigger as-child>

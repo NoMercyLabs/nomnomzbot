@@ -15,9 +15,8 @@
         "kind": {
           "connectionLost": "Connection to the bot lost, trying again",
           "raidLeaving": "Raid to {title} leaves in",
-          "raidLeavingWith": "Raid to {title} with {amount} viewer leaves in | Raid to {title} with {amount} viewers leaves in",
-          "raidDue": "Raid to {title}, leaving any moment",
-          "raidDueWith": "Raid to {title} with {amount} viewer, leaving any moment | Raid to {title} with {amount} viewers, leaving any moment",
+          "raidLeavingWith": "{amount} viewer raids {title} in | {amount} viewers raid {title} in",
+          "raidDue": "Leaving any moment: raid to {title}",
           "raidGone": "Raid gone to {title}",
           "raidCanceled": "Raid to {title} canceled",
           "adRunning": "Ad break running",
