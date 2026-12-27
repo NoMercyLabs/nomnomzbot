@@ -45,7 +45,7 @@ internal sealed class BotChannelHelpers()
 
         return await call.Data.OriginAsync() switch
         {
-            { } origin => BotText.DashboardLink(origin, channel.ChannelName),
+            { } origin => BotText.DashboardLink(origin, channel.Main.Login),
             _ => BotText.Nothing,
         };
     }

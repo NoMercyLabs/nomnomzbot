@@ -42,7 +42,7 @@ internal sealed class LiveHypeTrainData : ILiveEventData
     /// <summary>The render's one data object; null when the render has no channel.</summary>
     public static LiveHypeTrainData? For(TemplateRenderScope scope, IServiceScopeFactory scopes)
     {
-        if (scope.BroadcasterId is not { } broadcasterId)
+        if (scope.MainBroadcasterId is not { } broadcasterId)
             return null;
 
         if (scope.Items.TryGetValue(ItemKey, out object? kept) && kept is LiveHypeTrainData data)

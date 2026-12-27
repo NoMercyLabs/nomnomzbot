@@ -10,12 +10,15 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity.Jobs;
 using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -66,6 +69,24 @@ public sealed class ChannelRegistryConfigOwnerTests
     }
 
     [Fact]
+    public async Task A_youtube_presence_speaks_the_main_channels_names_and_follows_a_rename()
+    {
+        (ChannelRegistry registry, AuthDbContext db) = await BuildAsync();
+        ChannelContext ctx = await registry.GetOrCreateAsync(YouTube, "UCstreamer", "Streamer YT");
+        ctx.DisplayName.Should().Be("Streamer");
+        ctx.Main.Should().Be(new MainChannelIdentity("streamer", "tw123"));
+
+        User owner = await db.Users.SingleAsync();
+        owner.Username = "new_name";
+        owner.DisplayName = "New_Name";
+        await db.SaveChangesAsync();
+        await ChannelRenameFollower.FollowAsync(db, registry, new RecordingEventBus(), default);
+
+        ctx.DisplayName.Should().Be("New_Name");
+        ctx.Main.Should().Be(new MainChannelIdentity("new_name", "tw123"));
+    }
+
+    [Fact]
     public async Task A_main_channel_keeps_its_own_config()
     {
         (ChannelRegistry registry, _) = await BuildAsync();
@@ -83,9 +104,10 @@ public sealed class ChannelRegistryConfigOwnerTests
             new()
             {
                 Id = Owner,
+                TwitchUserId = "tw123",
                 Username = "streamer",
                 UsernameNormalized = "streamer",
-                DisplayName = "streamer",
+                DisplayName = "Streamer",
             }
         );
         db.Channels.Add(

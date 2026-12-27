@@ -112,10 +112,12 @@ public sealed partial class TemplateResolver : ITemplateResolver
             return TemplateTreeRenderer.Render(nodes, _ => null);
 
         Dictionary<string, string> seeds = new(seedVariables, StringComparer.OrdinalIgnoreCase);
+        ChannelContext? channel = broadcasterId is null ? null : _channels.Get(broadcasterId.Value);
         TemplateRenderScope scope = new()
         {
             BroadcasterId = broadcasterId,
-            Channel = broadcasterId is null ? null : _channels.Get(broadcasterId.Value),
+            Channel = channel,
+            StreamChannel = StreamChannelOf(channel),
             Variables = seeds,
             Now = _timeProvider.GetUtcNow(),
             TextCountLimit = viewer?.MaxTextCount,
@@ -185,6 +187,16 @@ public sealed partial class TemplateResolver : ITemplateResolver
             foreach (KeyValuePair<string, string> pair in late)
                 vars.TryAdd(pair.Key, pair.Value);
         }
+    }
+
+    /// <summary>The main channel, unless only the channel the line runs in is live.</summary>
+    private ChannelContext? StreamChannelOf(ChannelContext? channel)
+    {
+        if (channel is null)
+            return null;
+
+        ChannelContext? main = _channels.Get(channel.ConfigBroadcasterId);
+        return main is null || (channel.IsLive && !main.IsLive) ? channel : main;
     }
 
     private static string? FindVariable(IDictionary<string, string> variables, string key)

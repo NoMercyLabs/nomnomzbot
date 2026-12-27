@@ -25,11 +25,13 @@ namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.Stream;
 /// One render's reads of the channel's stream data. Each source is fetched at most once per render and kept
 /// (a second ask gets the same task), so a template with ten stream tokens costs one call per source. The
 /// providers are singletons and the services are scoped, so every fetch opens its own scope. A failed or empty
-/// fetch is null, which prints the token as written.
+/// fetch is null, which prints the token as written. The channel's own numbers come from the main channel, the
+/// numbers of a stream from the channel that streams (<c>streamBroadcasterId</c>).
 /// </summary>
 internal sealed class StreamHelperData(
     IServiceScopeFactory scopes,
     Guid? broadcasterId,
+    Guid? streamBroadcasterId,
     string? twitchChannelId
 )
 {
@@ -49,7 +51,16 @@ internal sealed class StreamHelperData(
         if (scope.Items.TryGetValue(ItemsKey, out object? kept))
             return (StreamHelperData)kept;
 
-        StreamHelperData data = new(scopes, scope.BroadcasterId, scope.Channel?.TwitchChannelId);
+        StreamHelperData data = new(
+            scopes,
+            scope.MainBroadcasterId,
+            scope.StreamChannel switch
+            {
+                { IsLive: true } live => live.BroadcasterId,
+                _ => scope.MainBroadcasterId,
+            },
+            scope.Channel?.Main.TwitchChannelId
+        );
         scope.Items[ItemsKey] = data;
         return data;
     }
@@ -71,7 +82,8 @@ internal sealed class StreamHelperData(
             _statsMetrics = [.. _statsMetrics, .. metrics];
             string[] wanted = [.. _statsMetrics];
             return _stats = Fetch<IStreamStatsService, StreamStatsDto>(
-                (service, token) => service.GetAsync(broadcasterId!.Value, null, wanted, token),
+                (service, token) =>
+                    service.GetAsync(streamBroadcasterId!.Value, null, wanted, token),
                 ct
             );
         }
@@ -94,7 +106,11 @@ internal sealed class StreamHelperData(
                 && recent.FirstOrDefault(s => s.EndedAt is not null) is { } last
                     ? await Fetch<IChannelAnalyticsService, StreamAnalyticsDto>(
                         (service, token) =>
-                            service.GetStreamAsync(broadcasterId!.Value, last.StreamId, token),
+                            service.GetStreamAsync(
+                                streamBroadcasterId!.Value,
+                                last.StreamId,
+                                token
+                            ),
                         ct
                     )
                     : null
@@ -250,7 +266,7 @@ internal sealed class StreamHelperData(
             ),
         };
 
-    /// <summary>The Twitch account of the channel itself (its creation date).</summary>
+    /// <summary>The Twitch account of the main channel (its creation date).</summary>
     public Task<TwitchUser?> OwnerAsync(CancellationToken ct) =>
         twitchChannelId switch
         {
@@ -294,7 +310,7 @@ internal sealed class StreamHelperData(
         Fetch<IChannelAnalyticsService, PagedList<StreamListItemDto>>(
             (service, token) =>
                 service.ListStreamsAsync(
-                    broadcasterId!.Value,
+                    streamBroadcasterId!.Value,
                     new PaginationParams(PageSize: pageSize),
                     token
                 ),

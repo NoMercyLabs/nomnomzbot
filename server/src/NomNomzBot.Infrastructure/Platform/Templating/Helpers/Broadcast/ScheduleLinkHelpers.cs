@@ -11,18 +11,29 @@
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.Broadcast;
 
-/// <summary>The two links to the schedule: the Twitch page and the iCalendar feed. Both are pure URLs of the channel.</summary>
+/// <summary>The two links to the schedule: the Twitch page and the iCalendar feed. Both are pure URLs of the main channel.</summary>
 internal sealed class ScheduleLinkHelpers()
     : BroadcastHelperGroup<ScheduleData>(
         ScheduleRows.OfChannel(
             "schedule.link",
             "https://twitch.tv/samplechannel/schedule",
-            channel => $"https://twitch.tv/{channel.ChannelName}/schedule"
+            channel =>
+                channel.Main switch
+                {
+                    { TwitchChannelId: not null, Login: { } login } =>
+                        $"https://twitch.tv/{login}/schedule",
+                    _ => null,
+                }
         ),
         ScheduleRows.OfChannel(
             "schedule.ical",
             "https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id=123456",
             channel =>
-                $"https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id={channel.TwitchChannelId}"
+                channel.Main.TwitchChannelId switch
+                {
+                    { } twitchId =>
+                        $"https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id={twitchId}",
+                    _ => null,
+                }
         )
     );

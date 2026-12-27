@@ -54,7 +54,7 @@ internal sealed class LookupData
         if (scope.Items.TryGetValue(ItemKey, out object? existing))
             return (LookupData)existing;
 
-        LookupData data = new(scopes, cache, scope.BroadcasterId);
+        LookupData data = new(scopes, cache, scope.MainBroadcasterId);
         scope.Items[ItemKey] = data;
         return data;
     }

@@ -31,7 +31,7 @@ internal sealed class LivePollData(IServiceScopeFactory scopes, Guid? broadcaste
         if (scope.Items.TryGetValue(ItemsKey, out object? kept))
             return (LivePollData)kept;
 
-        LivePollData data = new(scopes, scope.BroadcasterId);
+        LivePollData data = new(scopes, scope.MainBroadcasterId);
         scope.Items[ItemsKey] = data;
         return data;
     }

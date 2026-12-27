@@ -105,7 +105,10 @@ public sealed class AdBreakBitsUserTranslatorsTests
                 {
                     "duration_seconds": "60",
                     "is_automatic": "true",
-                    "started_at": "2026-06-20T11:29:00Z"
+                    "started_at": "2026-06-20T11:29:00Z",
+                    "requester_user_id": "broadcaster-99",
+                    "requester_user_login": "streamer",
+                    "requester_user_name": "Streamer"
                 }
                 """
             )
@@ -121,7 +124,8 @@ public sealed class AdBreakBitsUserTranslatorsTests
         published
             .IsAutomatic.Should()
             .BeTrue("the legacy string \"true\" parses to the automatic flag");
-        published.RequesterUserId.Should().BeNull("an automatic break carries no requester");
+        published.RequesterUserId.Should().BeNull("nobody asked for an automatic break");
+        published.RequesterDisplayName.Should().BeNull();
     }
 
     [Fact]

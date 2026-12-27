@@ -757,6 +757,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
             settings?.ViewerVeteranFrom ?? ViewerActivitySteps.DefaultVeteranFrom;
         ctx.Timezone = settings?.Timezone;
         ctx.Language = settings?.Language;
+        await MainChannelNames.ApplyAsync(db, [ctx], ct);
         ctx.HasLeft = await ChannelOpenness.HasLeftAsync(db, ctx.BroadcasterId, ct);
     }
 

@@ -469,28 +469,37 @@ public sealed partial class LegacyTemplateHelpers
         {
             if (channelCtx is not null)
             {
-                vars.TryAdd("channel", channelCtx.ChannelName);
-                vars.TryAdd("channel.display", channelCtx.DisplayName ?? channelCtx.ChannelName);
+                // The main channel's names, also for a line in Kick or YouTube chat.
+                string streamerName = channelCtx.DisplayName ?? channelCtx.Main.Login;
+                vars.TryAdd("channel", channelCtx.Main.Login);
+                vars.TryAdd("channel.display", streamerName);
                 // {{channel.id}} is the Twitch channel string id (transport boundary), never the tenant Guid.
-                vars.TryAdd("channel.id", channelCtx.TwitchChannelId);
-                vars.TryAdd("streamer", channelCtx.DisplayName ?? channelCtx.ChannelName);
-                vars.TryAdd("stream.title", channelCtx.CurrentTitle ?? string.Empty);
-                vars.TryAdd("stream.game", channelCtx.CurrentGame ?? string.Empty);
+                vars.TryAdd(
+                    "channel.id",
+                    channelCtx.Main.TwitchChannelId ?? channelCtx.TwitchChannelId
+                );
+                vars.TryAdd("streamer", streamerName);
+
+                ChannelContext streamCtx = render.StreamChannel ?? channelCtx;
+                vars.TryAdd("stream.title", streamCtx.CurrentTitle ?? string.Empty);
+                vars.TryAdd("stream.game", streamCtx.CurrentGame ?? string.Empty);
                 vars.TryAdd(
                     "stream.viewers",
-                    channelCtx.IsLive
-                        ? channelCtx.ViewerCount.ToString(CultureInfo.InvariantCulture)
-                        : "0"
+                    streamCtx.IsLive switch
+                    {
+                        true => streamCtx.ViewerCount.ToString(CultureInfo.InvariantCulture),
+                        false => "0",
+                    }
                 );
-                vars.TryAdd("stream.isLive", channelCtx.IsLive ? "true" : "false");
+                vars.TryAdd("stream.isLive", streamCtx.IsLive ? "true" : "false");
                 vars.TryAdd(
                     "stream.startedAt",
-                    channelCtx.WentLiveAt?.ToString("O") ?? string.Empty
+                    streamCtx.WentLiveAt?.ToString("O") ?? string.Empty
                 );
 
-                if (channelCtx is { IsLive: true, WentLiveAt: not null })
+                if (streamCtx is { IsLive: true, WentLiveAt: not null })
                 {
-                    TimeSpan uptime = now - channelCtx.WentLiveAt.Value;
+                    TimeSpan uptime = now - streamCtx.WentLiveAt.Value;
                     vars.TryAdd("stream.uptime", FormatUptime(uptime));
                 }
                 else
@@ -656,7 +665,7 @@ public sealed partial class LegacyTemplateHelpers
         // A shoutout seeds target.isLive: the line is about the TARGET's stream, not the broadcaster's.
         bool isLive = vars.TryGetValue("target.isLive", out string? targetLive)
             ? string.Equals(targetLive, "true", StringComparison.OrdinalIgnoreCase)
-            : channelCtx?.IsLive == true;
+            : render.StreamChannel?.IsLive == true;
         if (needed.Contains("status"))
             vars.TryAdd("status", isLive ? "live" : "offline");
         foreach (string side in GrammarSides)

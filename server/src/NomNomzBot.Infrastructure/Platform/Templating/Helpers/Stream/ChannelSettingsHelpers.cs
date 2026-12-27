@@ -26,7 +26,7 @@ internal sealed class ChannelSettingsHelpers()
                 + (
                     string.IsNullOrWhiteSpace(channel.DisplayName) switch
                     {
-                        true => channel.ChannelName,
+                        true => channel.Main.Login,
                         false => channel.DisplayName,
                     }
                 )

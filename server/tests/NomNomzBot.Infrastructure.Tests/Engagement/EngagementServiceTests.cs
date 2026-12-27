@@ -157,6 +157,25 @@ public sealed class EngagementServiceTests
     }
 
     [Fact]
+    public async Task A_first_message_on_kick_names_kick_as_the_platform()
+    {
+        Harness h = Build();
+        SeedConfig(h.Db, firstTime: true);
+        EngagementSignal signal = Signal(h.Clock.GetUtcNow().UtcDateTime, "s1") with
+        {
+            Provider = "kick",
+        };
+
+        await h.Sut.OnChatActivityAsync(Channel, signal);
+
+        h.Bus.Published.OfType<FirstTimeChatterDetectedEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.Provider.Should()
+            .Be("kick");
+    }
+
+    [Fact]
     public async Task NewStreamAfterAPriorStream_FiresReturning_WithDaysSinceLastSeen_AndBumpsStreak()
     {
         Harness h = Build();
