@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 import { chatDisplayDefaults, type ChatDisplay } from '../chatDisplay';
+import { chatEventDisplayDefaults, useChatEventDisplay } from '../eventDisplay';
 import ChatEventsSettings from './ChatEventsSettings.vue';
 import ChatStatusSettings from './ChatStatusSettings.vue';
 
@@ -41,6 +42,7 @@ const display = defineModel<ChatDisplay>({ required: true });
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const features = useChannelFeatures(channelId);
+const events = useChatEventDisplay();
 
 // The label key of each value, under dashboard.chat.display.
 const segmentKeys = {
@@ -189,6 +191,7 @@ function set(name: SwitchName | SegmentName, value: boolean | string): void {
 
 function reset(): void {
   display.value = { ...chatDisplayDefaults };
+  events.value = { ...chatEventDisplayDefaults };
 }
 </script>
 

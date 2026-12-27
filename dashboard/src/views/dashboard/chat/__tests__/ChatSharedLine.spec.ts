@@ -70,7 +70,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function show(line: ChatLineData, shared = false): void {
+function show(line: ChatLineData, shared = false, platformIcons = false): void {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   const host = defineComponent({
@@ -78,10 +78,11 @@ function show(line: ChatLineData, shared = false): void {
       h(ChatLine, {
         line,
         channelId: 'c1',
-        display: chatDisplayDefaults,
+        display: { ...chatDisplayDefaults, platform: platformIcons },
         index: 0,
         me: 'kitte',
         channelLogin: 'kitte',
+        channelPlatform: 'twitch',
         shared,
       })),
   });
@@ -137,6 +138,25 @@ describe('Shared chat line', () => {
     show(chatter, false);
 
     expect(document.body.querySelector('[data-line-id="m1"]')?.hasAttribute('data-own-channel')).toBe(false);
+  });
+
+  // Two people with one name, one on Twitch and one on Kick, must not look the same while the setting is off.
+  it('shows the platform icon by itself on a chatter who is not on the platform of the channel', () => {
+    show({ ...chatter, provider: 'kick' } as ChatLineData);
+
+    expect(document.body.querySelector('[data-platform]')).not.toBeNull();
+  });
+
+  it('keeps the icon off a chatter of the own platform while the setting is off', () => {
+    show(chatter);
+
+    expect(document.body.querySelector('[data-platform]')).toBeNull();
+  });
+
+  it('shows the icon on everybody when the setting is on', () => {
+    show(chatter, false, true);
+
+    expect(document.body.querySelector('[data-platform]')).not.toBeNull();
   });
 
   it('does not tint a line that came from another channel', () => {

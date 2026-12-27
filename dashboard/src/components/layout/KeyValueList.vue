@@ -29,7 +29,7 @@ const missing: string = '-';
   >
     <template v-for="item in items" :key="item.label">
       <dt class="text-muted-foreground">{{ item.label }}</dt>
-      <dd class="m-0 min-w-0 wrap-anywhere">
+      <dd class="m-0 min-w-0 wrap-anywhere text-balance">
         <slot name="value" :item="item">
           <template v-if="item.value === undefined || item.value === null || item.value === ''">
             {{ missing }}

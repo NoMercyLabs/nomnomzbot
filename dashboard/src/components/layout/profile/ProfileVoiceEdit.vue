@@ -116,6 +116,7 @@ function save(): void {
         :key="voice.id"
         :data-profile-voice-option="voice.id"
         pick
+        small-end
         role="radio"
         :aria-checked="chosenId === voice.id"
         :selected="chosenId === voice.id"
