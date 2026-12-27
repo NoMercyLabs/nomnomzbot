@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform;
 
 namespace NomNomzBot.Domain.Engagement.Events;
@@ -18,8 +19,11 @@ namespace NomNomzBot.Domain.Engagement.Events;
 
 /// <summary>A viewer's first-ever message in this channel while live (engagement.md D1). Trigger kind
 /// <c>engagement.first_time_chatter</c>.</summary>
-public sealed class FirstTimeChatterDetectedEvent : DomainEventBase
+public sealed class FirstTimeChatterDetectedEvent : DomainEventBase, IProviderScopedEvent
 {
+    /// <summary>The platform the viewer chatted on.</summary>
+    public string Provider { get; init; } = AuthEnums.Platform.Twitch;
+
     /// <summary>The id of the viewer in this system.</summary>
     public required Guid ViewerUserId { get; init; }
 
@@ -35,8 +39,11 @@ public sealed class FirstTimeChatterDetectedEvent : DomainEventBase
 
 /// <summary>A viewer's first message this stream, having chatted here before (engagement.md D1). Trigger
 /// kind <c>engagement.returning_chatter</c>.</summary>
-public sealed class ReturningChatterDetectedEvent : DomainEventBase
+public sealed class ReturningChatterDetectedEvent : DomainEventBase, IProviderScopedEvent
 {
+    /// <summary>The platform the viewer chatted on.</summary>
+    public string Provider { get; init; } = AuthEnums.Platform.Twitch;
+
     /// <summary>The id of the viewer in this system.</summary>
     public required Guid ViewerUserId { get; init; }
 

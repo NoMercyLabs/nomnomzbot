@@ -119,6 +119,19 @@ public sealed class CheerEventHandlerTests
         variables["currency"].Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("I love my PS5 Cheer100", "I love my PS5")]
+    [InlineData("PS5 streamer100 hi", "PS5 hi")]
+    public async Task A_cheer_keeps_its_normal_words_and_drops_only_what_paid(
+        string message,
+        string expected
+    )
+    {
+        Dictionary<string, string> variables = await VariablesForAsync(message);
+
+        variables["message"].Should().Be(expected);
+    }
+
     [Fact]
     public async Task A_super_chat_names_the_money_it_carries()
     {

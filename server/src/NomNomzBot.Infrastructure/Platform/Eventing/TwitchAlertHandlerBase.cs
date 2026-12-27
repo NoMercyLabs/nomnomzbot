@@ -148,7 +148,7 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
     private Dictionary<string, string> ComposeVariables(TEvent @event)
     {
         Dictionary<string, string> variables = BuildVariables(@event);
-        variables.TryAdd("provider", "twitch");
+        variables.TryAdd("provider", PlatformOf(@event));
         TemplateSubject.SeedUser(
             variables,
             GetUserId(@event),

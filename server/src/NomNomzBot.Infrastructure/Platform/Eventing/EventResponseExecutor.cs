@@ -101,6 +101,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         using IDisposable sanction = _sanctions.Begin(
             OutboundSanction.ChannelConfiguration($"event_response:{eventTypeKey}")
         );
+        await SeedPlatformAsync(broadcasterId, variables, cancellationToken);
         await ResumeWaitingRunsAsync(broadcasterId, eventTypeKey, variables, cancellationToken);
         await RespondAsync(
             broadcasterId,
@@ -115,7 +116,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
 
     // By hand is the same response, minus waking parked runs. Only a replay also skips every step that pays,
     // takes or bans: that event happened once already.
-    public Task<EventResponseOutcome> RunByHandAsync(
+    public async Task<EventResponseOutcome> RunByHandAsync(
         Guid broadcasterId,
         string eventTypeKey,
         string? userId,
@@ -123,8 +124,10 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         Dictionary<string, string> variables,
         EventResponseRun run,
         CancellationToken cancellationToken = default
-    ) =>
-        RespondAsync(
+    )
+    {
+        await SeedPlatformAsync(broadcasterId, variables, cancellationToken);
+        return await RespondAsync(
             broadcasterId,
             eventTypeKey,
             userId,
@@ -133,6 +136,27 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
             replay: run == EventResponseRun.Replay,
             cancellationToken
         );
+    }
+
+    /// <summary>
+    /// Fills <c>{provider}</c> for an event that does not name its platform (going live, a reward, a tip, OBS):
+    /// the platform of the channel it happened in. An event that names its own platform keeps it.
+    /// </summary>
+    private async Task SeedPlatformAsync(
+        Guid broadcasterId,
+        Dictionary<string, string> variables,
+        CancellationToken cancellationToken
+    )
+    {
+        if (variables.ContainsKey("provider"))
+            return;
+
+        string? platform = await _db
+            .Channels.Where(channel => channel.Id == broadcasterId)
+            .Select(channel => channel.Provider)
+            .FirstOrDefaultAsync(cancellationToken);
+        variables["provider"] = platform ?? AuthEnums.Platform.Twitch;
+    }
 
     // S-PIPE-TREE-d3c: this is THE single choke point every trigger source (74 EventSub
     // translators, timers, rewards, supporters, …) already dispatches through with a real,

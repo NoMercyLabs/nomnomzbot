@@ -65,6 +65,6 @@ public sealed class EventResponseLifecyclePresetTests
             p.EventType == eventType
         );
 
-        preset.Variables.Should().Equal(placeholders);
+        preset.Variables.Should().Equal(placeholders.Append("provider"));
     }
 }

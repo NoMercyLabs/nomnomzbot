@@ -90,7 +90,7 @@ public sealed class ChannelSubscriptionMessageTranslator(
             UserLogin = payload.GetString("user_login"),
             Tier = payload.GetRequiredString("tier"),
             CumulativeMonths = payload.GetInt("cumulative_months"),
-            StreakMonths = payload.GetInt("streak_months"),
+            StreakMonths = payload.GetOptionalInt("streak_months"),
             Message = message?.GetString("text"),
         };
 

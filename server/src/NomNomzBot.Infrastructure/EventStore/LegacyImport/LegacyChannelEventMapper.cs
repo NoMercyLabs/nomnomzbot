@@ -367,7 +367,7 @@ public sealed class LegacyChannelEventMapper
                 UserDisplayName = Str(data, "UserName") ?? userId,
                 Tier = Str(data, "Tier") ?? "1000",
                 CumulativeMonths = Int(data, "CumulativeMonths") ?? 0,
-                StreakMonths = Int(data, "StreakMonths") ?? 0,
+                StreakMonths = Int(data, "StreakMonths"),
                 Message = (data["Message"] as JObject)?["Text"]?.Value<string>(),
             },
         };

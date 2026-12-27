@@ -12,6 +12,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Infrastructure.Platform.Eventing;
@@ -43,7 +44,12 @@ public sealed class CheerEventHandler
 
     protected override Dictionary<string, string> BuildVariables(CheerEvent e)
     {
-        string message = CheermoteText.Strip(e.Message);
+        // Only Twitch has cheermotes: a Super Chat or a Kicks message is the viewer's own words.
+        string message = (e.Provider == AuthEnums.Platform.Twitch) switch
+        {
+            true => CheermoteText.Strip(e.Message, e.Bits),
+            false => e.Message,
+        };
         return new(StringComparer.OrdinalIgnoreCase)
         {
             ["user.id"] = e.IsAnonymous ? string.Empty : e.UserId,

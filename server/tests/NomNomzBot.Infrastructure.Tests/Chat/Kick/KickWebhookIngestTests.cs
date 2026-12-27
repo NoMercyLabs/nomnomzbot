@@ -816,7 +816,7 @@ public sealed class KickWebhookIngestTests
         resubscribed.BroadcasterId.Should().Be(Tenant);
         resubscribed.UserId.Should().Be("888");
         resubscribed.CumulativeMonths.Should().Be(7, "Kick's duration is months subscribed");
-        resubscribed.StreakMonths.Should().Be(0, "Kick reports no streak — never invent one");
+        resubscribed.StreakMonths.Should().BeNull("Kick reports no streak — never invent one");
         resubscribed.Message.Should().BeNull("Kick renewals carry no resub message");
         resubscribed.Provider.Should().Be(AuthEnums.Platform.Kick);
     }

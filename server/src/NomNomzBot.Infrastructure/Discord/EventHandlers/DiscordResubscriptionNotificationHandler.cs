@@ -53,7 +53,7 @@ public sealed class DiscordResubscriptionNotificationHandler
         );
         data["tier"] = DiscordTierLabel.Of(@event.Tier);
         data["months"] = @event.CumulativeMonths.ToString();
-        data["streak"] = @event.StreakMonths.ToString();
+        data["streak"] = @event.StreakMonths?.ToString() ?? string.Empty;
         data["message"] = @event.Message ?? string.Empty;
         return data;
     }

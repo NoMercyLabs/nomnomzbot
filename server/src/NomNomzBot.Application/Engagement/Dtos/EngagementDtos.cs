@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.Identity.Enums;
+
 namespace NomNomzBot.Application.Engagement.Dtos;
 
 /// <summary>
@@ -22,7 +24,8 @@ public sealed record EngagementSignal(
     string DisplayName,
     string CurrentStreamSessionId,
     DateTime At,
-    string? Login = null
+    string? Login = null,
+    string Provider = AuthEnums.Platform.Twitch
 );
 
 /// <summary>The per-channel engagement configuration (engagement.md §5).</summary>

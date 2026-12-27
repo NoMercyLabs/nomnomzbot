@@ -222,8 +222,9 @@ public static class EventResponsePresetCatalog
     public static string TemplateKey(string eventType) =>
         $"eventresponse.preset.{eventType.Replace('.', '_')}.template";
 
+    /// <summary>Every event fills <c>{provider}</c>: from the event itself, or else from its channel.</summary>
     private static EventResponsePresetDto Preset(
         string eventType,
         IReadOnlyList<string> variables
-    ) => new(eventType, new LocalizedText(TemplateKey(eventType)), variables);
+    ) => new(eventType, new LocalizedText(TemplateKey(eventType)), [.. variables, "provider"]);
 }

@@ -128,7 +128,10 @@ public sealed class TriggerSampleTests
                 .Where(sample => advertised.ContainsKey(sample.ResponseKey))
                 .SelectMany(sample =>
                     advertised[sample.ResponseKey]
-                        .Where(variable => !sample.Variables.ContainsKey(variable))
+                        // The executor fills {provider} from the channel when the trigger names no platform.
+                        .Where(variable =>
+                            variable != "provider" && !sample.Variables.ContainsKey(variable)
+                        )
                         .Select(variable => $"{sample.Id}: {{{variable}}}")
                 ),
         ];
