@@ -560,6 +560,7 @@ export const apiOperations = {
   'obs inputs': 'obs',
   'obs input mute': 'obs',
   'obs input volume': 'obs',
+  'obs input sync offset': 'obs',
   'obs install overlays': 'obs',
   'obs overlay stream state': 'obs',
   'obs send to stream': 'obs',

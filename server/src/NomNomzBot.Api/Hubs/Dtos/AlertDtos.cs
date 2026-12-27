@@ -295,7 +295,7 @@ public record AdBreakBeganAlertDto(
 // ─── Outgoing raid DTOs ───────────────────────────────────────────────────────
 
 /// <summary>The raid that is going out of the channel, or how it just ended.</summary>
-/// <param name="Status">"started", "cancelled" or "gone".</param>
+/// <param name="Status">"started", "canceled" or "gone".</param>
 /// <param name="ToUserId">The Twitch user id of the channel that gets the raid.</param>
 /// <param name="ToDisplayName">The name of that channel, as shown in chat.</param>
 /// <param name="ToAvatarUrl">Its picture. Null when none is known.</param>

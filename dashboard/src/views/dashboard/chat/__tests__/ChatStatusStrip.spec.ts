@@ -332,7 +332,7 @@ describe('ChatStatusStrip', () => {
 
     outgoingRaid = {
       ...outgoingRaid,
-      status: 'cancelled',
+      status: 'canceled',
       showUntil: new Date(start + 10_000).toISOString(),
     };
 

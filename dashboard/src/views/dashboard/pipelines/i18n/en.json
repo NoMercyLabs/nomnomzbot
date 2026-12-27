@@ -553,7 +553,7 @@
             "set_moderator": "mod, add moderator, remove moderator",
             "set_vip": "vip, add vip, remove vip",
             "clear_chat": "delete all messages, wipe chat, purge",
-            "set_chat_mode": "slow mode, followers only, sub only, emote only",
+            "set_chat_mode": "slow mode, followers only, Twitch sub only, emote only",
             "set_shield_mode": "shield, protect chat",
             "start_lockdown": "hate raid, lock chat, protect chat",
             "end_lockdown": "unlock chat, stop lockdown",

@@ -105237,7 +105237,7 @@ export interface components {
         };
         /** @description The raid that is going out of the channel, or how it just ended. */
         OutgoingRaid: {
-            /** @description "started", "cancelled" or "gone". */
+            /** @description "started", "canceled" or "gone". */
             status: string;
             /** @description The Twitch user id of the channel that gets the raid. */
             toUserId: string;

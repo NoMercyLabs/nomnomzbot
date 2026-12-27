@@ -89,7 +89,7 @@ function inLastMinute(endsAt: number, now: number): boolean {
 
 const raidEndings = new Map<string, RaidPhrase>([
   ['gone', 'raidGone'],
-  ['cancelled', 'raidCanceled'],
+  ['canceled', 'raidCanceled'],
 ]);
 
 // Once it is due the line leads with that and leaves the count out: on a phone the end of a long line is cut.

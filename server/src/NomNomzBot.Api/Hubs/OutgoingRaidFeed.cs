@@ -95,7 +95,7 @@ public sealed class OutgoingRaidFeed(
         status switch
         {
             OutgoingRaidStatus.Started => "started",
-            OutgoingRaidStatus.Cancelled => "cancelled",
+            OutgoingRaidStatus.Cancelled => "canceled",
             OutgoingRaidStatus.Gone => "gone",
             _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
         };

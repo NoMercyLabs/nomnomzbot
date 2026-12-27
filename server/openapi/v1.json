@@ -139145,7 +139145,7 @@
         "properties": {
           "status": {
             "type": "string",
-            "description": "\"started\", \"cancelled\" or \"gone\"."
+            "description": "\"started\", \"canceled\" or \"gone\"."
           },
           "toUserId": {
             "type": "string",

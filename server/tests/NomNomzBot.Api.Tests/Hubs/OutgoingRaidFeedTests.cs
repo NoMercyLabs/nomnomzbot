@@ -101,7 +101,7 @@ public sealed class OutgoingRaidFeedTests
         _clock.Advance(TimeSpan.FromSeconds(10));
         OutgoingRaidDto? later = await _feed.ReadAsync(Channel);
 
-        justAfter?.Status.Should().Be("cancelled");
+        justAfter?.Status.Should().Be("canceled");
         later.Should().BeNull();
     }
 
