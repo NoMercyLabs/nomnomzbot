@@ -84,7 +84,8 @@ defineEmits<{
       class="text-destructive hover:text-destructive"
       @click="$emit('askDelete')"
     >
-      <Trash2 aria-hidden="true" />
+      <!-- A phone has no room for the icon beside Discard and Save; the word and the color say it. -->
+      <Trash2 class="max-sm:hidden" aria-hidden="true" />
       {{ deleteLabel }}
     </Button>
     <Button
@@ -100,8 +101,13 @@ defineEmits<{
       {{ resetLabel }}
     </Button>
     <slot name="extra" />
-    <span data-unsaved class="mr-auto text-sm text-muted-foreground">{{ unsaved }}</span>
-    <template v-if="saveLabel">
+    <!-- On a phone the unsaved text takes its own line, above the buttons. -->
+    <span
+      data-unsaved
+      class="text-sm text-muted-foreground max-sm:order-first max-sm:w-full max-sm:empty:hidden"
+    >{{ unsaved }}</span>
+    <!-- One group at the right end: where the row is too narrow, both buttons move together. -->
+    <div v-if="saveLabel" data-editor-actions class="ml-auto flex flex-wrap justify-end gap-2">
       <Button
         v-if="discardLabel"
         data-editor-discard
@@ -123,7 +129,7 @@ defineEmits<{
       >
         {{ saveLabel }}
       </Button>
-    </template>
+    </div>
   </div>
   <ConfirmDialog
     v-if="deleteLabel"

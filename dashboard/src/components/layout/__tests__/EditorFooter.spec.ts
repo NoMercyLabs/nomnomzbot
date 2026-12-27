@@ -67,9 +67,17 @@ describe('the editor footer', () => {
       'Delete command',
       'Duplicate',
       '2 unsaved changes',
-      'Discard',
-      'Save',
+      'DiscardSave',
     ]);
+  });
+
+  it('keeps Discard and Save together at the right end when a narrow footer wraps', () => {
+    const wrapper = footer(full);
+    const actions = wrapper.get('[data-editor-actions]');
+
+    expect(actions.classes()).toContain('ml-auto');
+    expect(actions.find('[data-editor-discard]').exists()).toBe(true);
+    expect(actions.element.lastElementChild?.hasAttribute('data-editor-save')).toBe(true);
   });
 
   it('makes Save the one primary action and Delete quiet', () => {

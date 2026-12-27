@@ -427,6 +427,16 @@ describe('QuotesView', () => {
       expect(bodies[0]).toMatchObject({ contextGame: null });
     });
 
+    it('puts the search field first, so it lines up with the field beside it', async () => {
+      await openQuote();
+
+      const current = document.querySelector(
+        '[data-quote-editor] [data-category-clear]',
+      )?.parentElement;
+
+      expect(current?.classList.contains('order-last')).toBe(true);
+    });
+
     it('counts typed game text as unsaved and sends it on save', async () => {
       await openQuote();
       await fill(editorSearch, 'Hollow Knight');
@@ -549,6 +559,15 @@ describe('QuotesView', () => {
     expect(title?.textContent).toBe('Never again');
     expect(detail?.textContent).toContain('Kitte');
     expect(detail?.textContent).toContain('Elden Ring');
+  });
+
+  it('lets a row fill its width before a line wraps', async () => {
+    quotes = [quote(2, 'Never again', 'Kitte')];
+    await open();
+
+    const body = document.querySelector('[data-quote-row]');
+
+    expect(body?.classList.contains('**:text-pretty')).toBe(true);
   });
 
   it('keeps the rows free of edit and delete buttons: the open quote carries them', async () => {
