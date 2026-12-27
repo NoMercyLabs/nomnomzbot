@@ -60,7 +60,8 @@ public sealed class TwitterLoginProvider : IAuthCodeLoginProvider
         string state,
         string redirectUri,
         string codeChallenge,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        bool forStreamer = false
     )
     {
         string? clientId = await _credentials.GetClientIdAsync(

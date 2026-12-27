@@ -295,6 +295,8 @@ public abstract class BaseController : ControllerBase
             "ALREADY_EXISTS"
             or "ALREADY_CURRENT"
             or "CHANNEL_DELETED"
+            or "STREAMER_PERMISSIONS_NEEDED"
+            or "TWO_ACCOUNTS"
             or "CHANNEL_RESTORE_WINDOW_EXPIRED"
             // A platform audio file a non-retired template still names; sound clip install conflicts.
             or "ASSET_IN_USE"

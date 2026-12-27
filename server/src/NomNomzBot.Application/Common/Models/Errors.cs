@@ -119,6 +119,13 @@ public static class Errors
             "CHANNEL_DELETED"
         );
 
+    /// <summary>The person signed in without the permissions a channel needs: start the streamer sign-in.</summary>
+    public static Result<T> StreamerPermissionsNeeded<T>() =>
+        Result.Failure<T>(
+            "The bot needs your streamer permissions first.",
+            "STREAMER_PERMISSIONS_NEEDED"
+        );
+
     public static Result ChannelNotOnboarded(string channelId) =>
         Result.Failure("This channel has not completed setup.", "CHANNEL_NOT_ONBOARDED");
 }

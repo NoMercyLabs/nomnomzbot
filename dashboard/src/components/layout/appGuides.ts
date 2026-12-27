@@ -51,7 +51,7 @@ const appGuides: Record<string, AppGuideStep[]> = {
   youtube: [
     { key: 'enable', open: 'https://console.cloud.google.com/apis/library/browse?q=youtube' },
     { key: 'create', open: 'https://console.cloud.google.com/auth/clients' },
-    { key: 'redirect', paste: [connectPath('youtube')] },
+    { key: 'redirect', paste: [signInPath('youtube'), connectPath('youtube')] },
     { key: 'copy' },
     { key: 'publish', open: 'https://console.cloud.google.com/auth/audience' },
     {

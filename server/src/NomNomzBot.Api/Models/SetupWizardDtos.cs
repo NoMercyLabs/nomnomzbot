@@ -216,7 +216,8 @@ public static class SetupWizard
                 Instructions:
                 [
                     "Create OAuth credentials at https://console.cloud.google.com/apis/credentials.",
-                    $"Add the Authorized redirect URI: {root}/api/v1/integrations/youtube/callback",
+                    $"Add the Authorized redirect URI for signing in: {root}/api/v1/auth/youtube/callback",
+                    $"Add the Authorized redirect URI for connecting: {root}/api/v1/integrations/youtube/callback",
                     "Copy the Client ID and Client Secret.",
                 ],
                 Action: new(

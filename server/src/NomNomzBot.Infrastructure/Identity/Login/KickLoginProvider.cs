@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Identity.Login;
@@ -23,8 +24,8 @@ namespace NomNomzBot.Infrastructure.Identity.Login;
 /// <summary>
 /// The Kick auth-code + PKCE login provider (platform-identity §10.3): builds Kick's authorize URL with an
 /// S256 challenge, exchanges the returned code (proving possession via the verifier), then proves the Kick
-/// identity from <c>GET /public/v1/users</c> and drops the token: a sign-in reads nothing later. Dispatched by
-/// the generic <c>auth/kick/authorize</c> + <c>auth/kick/callback</c> routes like every non-device provider.
+/// identity from <c>GET /public/v1/users</c>. A plain sign-in drops the token: it reads nothing later. Only a
+/// token with every streamer permission goes along with the proof. Dispatched by the generic <c>auth/kick/authorize</c> + <c>auth/kick/callback</c> routes like every non-device provider.
 /// </summary>
 public sealed class KickLoginProvider : IAuthCodeLoginProvider
 {
@@ -36,14 +37,20 @@ public sealed class KickLoginProvider : IAuthCodeLoginProvider
 
     private readonly HttpClient _http;
     private readonly ISystemCredentialsProvider _credentials;
+    private readonly TimeProvider _clock;
+    private readonly IReadOnlyList<string> _streamerScopes;
 
     public KickLoginProvider(
         IHttpClientFactory httpClientFactory,
-        ISystemCredentialsProvider credentials
+        ISystemCredentialsProvider credentials,
+        IOAuthProviderRegistry providers,
+        TimeProvider clock
     )
     {
         _http = httpClientFactory.CreateClient("integration-oauth");
         _credentials = credentials;
+        _clock = clock;
+        _streamerScopes = StreamerScopes.For(providers, AuthEnums.LoginProvider.Kick);
     }
 
     public string Key => AuthEnums.LoginProvider.Kick;
@@ -52,7 +59,8 @@ public sealed class KickLoginProvider : IAuthCodeLoginProvider
         string state,
         string redirectUri,
         string codeChallenge,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        bool forStreamer = false
     )
     {
         string? clientId = await _credentials.GetClientIdAsync(
@@ -67,7 +75,7 @@ public sealed class KickLoginProvider : IAuthCodeLoginProvider
                 AuthorizeEndpoint,
                 clientId,
                 redirectUri,
-                LoginScopes,
+                forStreamer ? [.. LoginScopes.Union(_streamerScopes)] : LoginScopes,
                 state,
                 codeChallenge
             )
@@ -113,7 +121,7 @@ public sealed class KickLoginProvider : IAuthCodeLoginProvider
                 "SERVICE_UNAVAILABLE"
             );
 
-        TokenResponse? token = await response.Content.ReadFromJsonAsync<TokenResponse>(
+        LoginTokenResponse? token = await response.Content.ReadFromJsonAsync<LoginTokenResponse>(
             cancellationToken
         );
         if (token is null || string.IsNullOrEmpty(token.AccessToken))
@@ -139,7 +147,13 @@ public sealed class KickLoginProvider : IAuthCodeLoginProvider
                 username,
                 identity.Name,
                 identity.ProfilePicture,
-                ConnectionId: null
+                ConnectionId: null,
+                StreamerScopes.GrantIn(
+                    token,
+                    _streamerScopes,
+                    app.ClientId,
+                    _clock.GetUtcNow().UtcDateTime
+                )
             )
         );
     }
@@ -159,12 +173,6 @@ public sealed class KickLoginProvider : IAuthCodeLoginProvider
             cancellationToken
         );
         return body?.Data?.FirstOrDefault();
-    }
-
-    private sealed class TokenResponse
-    {
-        [JsonPropertyName("access_token")]
-        public string? AccessToken { get; set; }
     }
 
     private sealed class UsersResponse

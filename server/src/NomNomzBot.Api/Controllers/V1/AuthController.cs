@@ -41,6 +41,9 @@ namespace NomNomzBot.Api.Controllers.V1;
 [Tags("Auth")]
 public class AuthController : BaseController
 {
+    // The stored flow of a Kick or YouTube sign-in that keeps the streamer permissions.
+    private const string StreamerLoginFlow = "streamer_login";
+
     private readonly IUserService _userService;
     private readonly IAuthService _authService;
     private readonly IConfiguration _config;
@@ -140,6 +143,18 @@ public class AuthController : BaseController
         {
             true => LoginFailure(provider, SignInFailure.Expired),
             false => BadRequest("Invalid or expired OAuth state."),
+        };
+
+    /// <summary>The answer to a sign-in that comes back on the callback of another platform than it started at.</summary>
+    private IActionResult WrongCallback(TwitchOAuthFlowState flowState, string provider) =>
+        IsWebClient(flowState.Client) switch
+        {
+            true => LoginFailure(
+                flowState.Provider ?? provider,
+                SignInFailure.Failed,
+                flowState.ReturnOrigin
+            ),
+            false => BadRequest("OAuth state provider mismatch."),
         };
 
     /// <summary>The answer to a Twitch callback without a code: the person said no, or Twitch had a fault.</summary>
@@ -559,6 +574,8 @@ public class AuthController : BaseController
         TwitchOAuthFlowState? flowState = await _oauthState.ConsumeAsync(state, ct);
         if (flowState is null)
             return ExpiredSignIn(AuthEnums.Platform.Twitch, state);
+        if (flowState.Provider is not null)
+            return WrongCallback(flowState, AuthEnums.Platform.Twitch);
         if (string.IsNullOrEmpty(code))
             return TwitchSentNoCode(flowState, error);
 
@@ -1197,7 +1214,8 @@ public class AuthController : BaseController
     /// Begin an auth-code + PKCE login for a provider (kick / twitter, platform-identity §10.3): generate the
     /// PKCE pair, stash the verifier + provider key server-side under a single-use state nonce, and 302 the
     /// whole page to the provider's authorize URL. 404 <c>UNKNOWN_PROVIDER</c> / 403 <c>PROVIDER_DISABLED</c> gate it;
-    /// a web client goes back to the login page instead.
+    /// a web client goes back to the login page instead. <c>role=broadcaster</c> also asks the streamer
+    /// permissions and keeps them for the channel; any other role, or none, asks who the person is.
     /// </summary>
     [HttpGet("{provider}")]
     [HttpGet("{provider}/authorize")]
@@ -1208,9 +1226,11 @@ public class AuthController : BaseController
         [FromQuery] string? redirect_uri,
         [FromQuery] string? client,
         [FromQuery] string? return_to,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string? role = null
     )
     {
+        bool forStreamer = string.Equals(role, "broadcaster", StringComparison.OrdinalIgnoreCase);
         if (!ClientRedirectPolicy.IsAllowed(redirect_uri))
             return BadRequest("Disallowed redirect_uri.");
 
@@ -1232,7 +1252,7 @@ public class AuthController : BaseController
         string callbackUri = $"{GetPublicBaseUrl()}/api/v1/auth/{provider}/callback";
         string state = await _oauthState.IssueAsync(
             new(
-                "login",
+                forStreamer ? StreamerLoginFlow : "login",
                 redirect_uri,
                 Client: client,
                 Provider: provider.ToLowerInvariant(),
@@ -1243,7 +1263,13 @@ public class AuthController : BaseController
             ct
         );
 
-        Result<Uri> url = await impl.BuildAuthorizeUrlAsync(state, callbackUri, pkce.Challenge, ct);
+        Result<Uri> url = await impl.BuildAuthorizeUrlAsync(
+            state,
+            callbackUri,
+            pkce.Challenge,
+            ct,
+            forStreamer
+        );
         if (url.IsSuccess)
             return Redirect(url.Value.ToString());
 
@@ -1279,10 +1305,13 @@ public class AuthController : BaseController
             );
 
         TwitchOAuthFlowState? flowState = await _oauthState.ConsumeAsync(state, ct);
-        if (flowState?.CodeVerifier is null)
+        if (flowState is null)
             return ExpiredSignIn(provider, state);
-        if (!string.Equals(flowState.Provider, provider, StringComparison.OrdinalIgnoreCase))
-            return BadRequest("OAuth state provider mismatch.");
+        if (
+            flowState.CodeVerifier is null
+            || !string.Equals(flowState.Provider, provider, StringComparison.OrdinalIgnoreCase)
+        )
+            return WrongCallback(flowState, provider);
 
         bool isWeb = IsWebClient(flowState.Client);
         if (string.IsNullOrEmpty(code))
@@ -1337,8 +1366,9 @@ public class AuthController : BaseController
             );
         }
 
+        // A plain sign-in stores no token, whatever the platform put in it.
         Result<AuthResultDto> login = await _externalLogin.LoginAsync(
-            proof.Value,
+            flowState.Flow == StreamerLoginFlow ? proof.Value : proof.Value with { Grant = null },
             BuildAuthContext(),
             ct
         );

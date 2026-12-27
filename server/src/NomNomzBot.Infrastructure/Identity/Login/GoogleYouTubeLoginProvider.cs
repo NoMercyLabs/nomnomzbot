@@ -15,13 +15,15 @@ using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Identity.Login;
 
 /// <summary>
 /// The Google/YouTube login provider (platform-identity §3.2), by redirect (auth code + PKCE) and by device
-/// code. Both prove the OpenID identity (sub/name/picture) and drop the token: a sign-in reads nothing later.
+/// code. Both prove the OpenID identity (sub/name/picture). A plain sign-in drops the token: it reads nothing
+/// later. Only a redirect token with every streamer permission goes along with the proof.
 /// Mirrors the descriptor entry (<c>LoginProviderRegistry</c>, feature-flag <c>use_youtube_login</c>) and
 /// funnels a proven identity through the generic <see cref="IExternalLoginService"/>.
 /// </summary>
@@ -37,14 +39,20 @@ public sealed class GoogleYouTubeLoginProvider : ILoginIdentityProvider, IAuthCo
 
     private readonly HttpClient _http;
     private readonly ISystemCredentialsProvider _credentials;
+    private readonly TimeProvider _clock;
+    private readonly IReadOnlyList<string> _streamerScopes;
 
     public GoogleYouTubeLoginProvider(
         IHttpClientFactory httpClientFactory,
-        ISystemCredentialsProvider credentials
+        ISystemCredentialsProvider credentials,
+        IOAuthProviderRegistry providers,
+        TimeProvider clock
     )
     {
         _http = httpClientFactory.CreateClient("integration-oauth");
         _credentials = credentials;
+        _clock = clock;
+        _streamerScopes = StreamerScopes.For(providers, AuthEnums.LoginProvider.YouTube);
     }
 
     public string Key => AuthEnums.LoginProvider.YouTube;
@@ -53,7 +61,8 @@ public sealed class GoogleYouTubeLoginProvider : ILoginIdentityProvider, IAuthCo
         string state,
         string redirectUri,
         string codeChallenge,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        bool forStreamer = false
     )
     {
         string? clientId = await _credentials.GetClientIdAsync(
@@ -63,16 +72,19 @@ public sealed class GoogleYouTubeLoginProvider : ILoginIdentityProvider, IAuthCo
         if (clientId is null)
             return Result.Failure<Uri>("YouTube login is not configured.", "SERVICE_UNAVAILABLE");
 
-        return Result.Success(
-            PkceAuthorizeUrl.Build(
-                AuthorizeEndpoint,
-                clientId,
-                redirectUri,
-                LoginScopes,
-                state,
-                codeChallenge
-            )
+        Uri authorizeUrl = PkceAuthorizeUrl.Build(
+            AuthorizeEndpoint,
+            clientId,
+            redirectUri,
+            forStreamer ? [.. LoginScopes.Union(_streamerScopes)] : LoginScopes,
+            state,
+            codeChallenge
         );
+        if (!forStreamer)
+            return Result.Success(authorizeUrl);
+
+        // Google gives a refresh token only for offline access, and again only after a new permission screen.
+        return Result.Success(new Uri($"{authorizeUrl}&access_type=offline&prompt=consent"));
     }
 
     public async Task<Result<ExternalIdentityProof>> ExchangeCodeAsync(
@@ -114,7 +126,7 @@ public sealed class GoogleYouTubeLoginProvider : ILoginIdentityProvider, IAuthCo
                 "SERVICE_UNAVAILABLE"
             );
 
-        TokenResponse? token = await response.Content.ReadFromJsonAsync<TokenResponse>(
+        LoginTokenResponse? token = await response.Content.ReadFromJsonAsync<LoginTokenResponse>(
             cancellationToken
         );
         if (token is null || string.IsNullOrEmpty(token.AccessToken))
@@ -123,7 +135,20 @@ public sealed class GoogleYouTubeLoginProvider : ILoginIdentityProvider, IAuthCo
                 "SERVICE_UNAVAILABLE"
             );
 
-        return await ProveIdentityAsync(token.AccessToken, cancellationToken);
+        Result<ExternalIdentityProof> proof = await ProveIdentityAsync(
+            token.AccessToken,
+            cancellationToken
+        );
+        if (proof.IsFailure)
+            return proof;
+
+        StreamerGrant? grant = StreamerScopes.GrantIn(
+            token,
+            _streamerScopes,
+            app.ClientId,
+            _clock.GetUtcNow().UtcDateTime
+        );
+        return Result.Success(proof.Value with { Grant = grant });
     }
 
     public async Task<Result<DeviceCodeStartDto>> StartDeviceAsync(
@@ -210,7 +235,7 @@ public sealed class GoogleYouTubeLoginProvider : ILoginIdentityProvider, IAuthCo
 
         // Google carries the continuation/terminal signal in the JSON body (with a 4xx status), so the body is
         // read regardless of status code: either an "error" to map, or the issued "access_token".
-        TokenResponse? token = await response.Content.ReadFromJsonAsync<TokenResponse>(
+        LoginTokenResponse? token = await response.Content.ReadFromJsonAsync<LoginTokenResponse>(
             cancellationToken
         );
         if (token is null)
@@ -310,15 +335,6 @@ public sealed class GoogleYouTubeLoginProvider : ILoginIdentityProvider, IAuthCo
 
         [JsonPropertyName("interval")]
         public int Interval { get; set; }
-    }
-
-    private sealed class TokenResponse
-    {
-        [JsonPropertyName("error")]
-        public string? Error { get; set; }
-
-        [JsonPropertyName("access_token")]
-        public string? AccessToken { get; set; }
     }
 
     private sealed class UserInfoResponse

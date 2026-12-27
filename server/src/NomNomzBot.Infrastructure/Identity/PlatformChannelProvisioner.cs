@@ -107,9 +107,16 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
                         connection.Provider == provider
                         && connection.DeletedAt == null
                         && connection.ConnectedAt > purgedAt
-                        && db.Channels.Any(channel =>
-                            channel.Id == connection.BroadcasterId
-                            && channel.OwnerUserId == ownerUserId
+                        && (
+                            // The owner's own streamer sign-in, before there is a channel to hold it.
+                            (
+                                connection.BroadcasterId == null
+                                && connection.ConnectedByUserId == ownerUserId
+                            )
+                            || db.Channels.Any(channel =>
+                                channel.Id == connection.BroadcasterId
+                                && channel.OwnerUserId == ownerUserId
+                            )
                         ),
                     cancellationToken
                 );

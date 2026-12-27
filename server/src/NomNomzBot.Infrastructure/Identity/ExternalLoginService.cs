@@ -30,14 +30,17 @@ public sealed class ExternalLoginService : IExternalLoginService
     private readonly IUserIdentityService _identities;
     private readonly ISessionService _sessions;
     private readonly TimeProvider _clock;
+    private readonly IStreamerGrantService _grants;
 
     public ExternalLoginService(
         IApplicationDbContext db,
         IUserIdentityService identities,
         ISessionService sessions,
-        TimeProvider clock
+        TimeProvider clock,
+        IStreamerGrantService grants
     )
     {
+        _grants = grants;
         _db = db;
         _identities = identities;
         _sessions = sessions;
@@ -92,6 +95,10 @@ public sealed class ExternalLoginService : IExternalLoginService
         user.LastSeenAt = _clock.GetUtcNow().UtcDateTime;
         identity.LastLoginAt = user.LastSeenAt;
         await _db.SaveChangesAsync(cancellationToken);
+
+        Result kept = await _grants.KeepAsync(userId, proof, cancellationToken);
+        if (kept.IsFailure)
+            return kept.WithValue<AuthResultDto>(null!);
 
         // 3. Tenant-less session: a brand-new non-Twitch user has no channel — they land on the picker.
         Result<SessionTokensDto> session = await _sessions.CreateSessionAsync(
