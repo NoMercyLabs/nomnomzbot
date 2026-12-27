@@ -617,7 +617,6 @@ In build order. One lane is built from top to bottom.
 #### Step 3, lane "live pages"
 
 - **WP-UI-21** People tabs filter and sort all viewers, not only the loaded page. Size M, contract. Needs: WP-UI-08. Done when: With the only VIP on server page 3, the VIP tab shows them at once; at 390 wide the page holds 50 rows before Show more. Rows: UI-09c. Files: server/src/NomNomzBot.Api/Controllers/V1/CommunityController.cs (community list read),dashboard/src/views/dashboard/people/PeopleView.vue, dashboard/src/api/people.ts.
-- **WP-UI-26** Viewer, invite and setup pages never show "nothing" for data that is still loading or failed. Size M. Needs: WP-UI-01. Done when: With slow and failed reads, InvitePage, MeView, AccountView, PronounsPanel and EventFeedHealth each show loading, then an error with Try again; Me and Account show the same status; a refused unlink says why. Rows: UI-01j, UI-05n, UI-10e. Files: dashboard/src/views/viewer, dashboard/src/views/site/invite, dashboard/src/views/site/setup/components/EventFeedHealth.vue.
 
 #### Step 3, lane "pipeline editor and commands"
 
