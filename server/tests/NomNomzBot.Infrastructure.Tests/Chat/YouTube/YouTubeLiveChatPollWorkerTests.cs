@@ -792,6 +792,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
             client,
             bans,
             NSubstitute.Substitute.For<IYouTubeOfflineSendNotifier>(),
+            NSubstitute.Substitute.For<IYouTubeModerationPauseNotifier>(),
             NullLogger<YouTubeChatPlatform>.Instance
         );
         ChatPlatformRouter router = new(

@@ -24,14 +24,15 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
 import {
-  EXEMPT_RUNGS,
+  exemptRungs,
   problems,
   type ChatFilterDraft,
   type ChatFilterProblem,
 } from '../chatFilterDraft';
 
 // marked: a field that stops the save says why. A new filter starts unmarked, so it does not open in red.
-const props = defineProps<{ marked: boolean }>();
+// saved: the bot holds this filter already. It keeps its type, so the type can only be picked for a new one.
+const props = defineProps<{ marked: boolean; saved?: boolean }>();
 
 const draft = defineModel<ChatFilterDraft>('draft', { required: true });
 
@@ -48,7 +49,7 @@ const choose = (group: string, values: readonly string[]): Choice[] =>
 
 const typeChoices = computed<Choice[]>(() => choose('types', CHAT_FILTER_TYPES));
 const actionChoices = computed<Choice[]>(() => choose('actions', CHAT_FILTER_ACTIONS));
-const roleChoices = computed<Choice[]>(() => choose('roles', EXEMPT_RUNGS));
+const roleChoices = computed<Choice[]>(() => choose('roles', exemptRungs(draft.value.exemptRung)));
 </script>
 
 <template>
@@ -61,11 +62,15 @@ const roleChoices = computed<Choice[]>(() => choose('roles', EXEMPT_RUNGS));
   </Field>
 
   <Field>
-    <FieldLabel>{{ $t('dashboard.settings.chatFilters.fields.type') }}</FieldLabel>
+    <div class="flex items-center gap-1.5">
+      <FieldLabel>{{ $t('dashboard.settings.chatFilters.fields.type') }}</FieldLabel>
+      <FieldInfo v-if="saved">{{ $t('dashboard.settings.chatFilters.fields.typeLocked') }}</FieldInfo>
+    </div>
     <OptionSelect
       v-model="draft.filterType"
       data-field="filterType"
       :options="typeChoices"
+      :disabled="saved"
       :aria-label="$t('dashboard.settings.chatFilters.fields.type')"
     />
   </Field>

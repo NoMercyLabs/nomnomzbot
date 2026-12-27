@@ -13,8 +13,11 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.YouTube;
+using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat.YouTube;
+using NomNomzBot.Infrastructure.Moderation;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat.YouTube;
@@ -36,7 +39,11 @@ public sealed class YouTubeChatPlatformTests
         YouTubeLiveChatSessionRegistry Sessions,
         IYouTubeLiveChatBanLedger Bans,
         IYouTubeLiveChatClient Client
-    ) Build(string? token = "bearer-1", IYouTubeOfflineSendNotifier? offlineSends = null)
+    ) Build(
+        string? token = "bearer-1",
+        IYouTubeOfflineSendNotifier? offlineSends = null,
+        IYouTubeModerationPauseNotifier? moderationPauses = null
+    )
     {
         YouTubeLiveChatSessionRegistry sessions = new();
         IYouTubeAccessTokenProvider tokens = Substitute.For<IYouTubeAccessTokenProvider>();
@@ -58,9 +65,54 @@ public sealed class YouTubeChatPlatformTests
             client,
             bans,
             offlineSends ?? Substitute.For<IYouTubeOfflineSendNotifier>(),
+            moderationPauses ?? Substitute.For<IYouTubeModerationPauseNotifier>(),
             NullLogger<YouTubeChatPlatform>.Instance
         );
         return (platform, sessions, bans, client);
+    }
+
+    [Fact]
+    public async Task A_ban_over_the_daily_limit_raises_a_notice_and_returns_the_reason()
+    {
+        IEventBus eventBus = Substitute.For<IEventBus>();
+        ModerationRefusalNote note = new();
+        (
+            YouTubeChatPlatform platform,
+            YouTubeLiveChatSessionRegistry sessions,
+            _,
+            IYouTubeLiveChatClient client
+        ) = Build(
+            moderationPauses: new YouTubeModerationPauseNotifier(
+                eventBus,
+                note,
+                TimeProvider.System
+            )
+        );
+        sessions.SetLive(Tenant, Primary, "chat-42");
+        client
+            .BanUserAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<int?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure<string>("Paused until midnight.", "QUOTA_EXCEEDED"));
+
+        Result banned = await new ChannelPlatformModerator(platform, [], note).BanAsync(
+            Tenant,
+            "youtube",
+            "UCviewer",
+            reason: null
+        );
+
+        banned.ErrorMessage.Should().Be("Paused until midnight.");
+        await eventBus
+            .Received(1)
+            .PublishAsync(
+                Arg.Is<YouTubeModerationPausedEvent>(e => e.BroadcasterId == Primary),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]

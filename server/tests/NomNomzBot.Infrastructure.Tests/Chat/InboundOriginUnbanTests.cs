@@ -62,6 +62,7 @@ public sealed class InboundOriginUnbanTests
             client,
             ledger,
             Substitute.For<IYouTubeOfflineSendNotifier>(),
+            Substitute.For<IYouTubeModerationPauseNotifier>(),
             NullLogger<YouTubeChatPlatform>.Instance
         );
 

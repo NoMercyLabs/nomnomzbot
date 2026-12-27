@@ -583,6 +583,7 @@ public static class DependencyInjection
         // Dashboard moderation on a non-Twitch channel (YouTube, Kick): routes through the channel's own
         // chat platform and its moderator roster. Not an I<X>Service, so it is registered explicitly.
         services.AddScoped<IChannelPlatformModerator, ChannelPlatformModerator>();
+        services.AddScoped<ModerationRefusalNote>();
         // Who authorizes the system's EventSub topics on a channel with no broadcaster token: the highest-ranked
         // connected team member. Not an I<X>Service, so it is registered explicitly.
         services.AddScoped<IEventSubActingModeratorSelector, EventSubActingModeratorSelector>();
@@ -1887,6 +1888,7 @@ public static class DependencyInjection
         services.AddScoped<IYouTubeLiveChatBanLedger, YouTubeLiveChatBanLedger>();
         // Tells the streamer once per offline period that a bot line to YouTube was not sent. Scoped: DbContext.
         services.AddScoped<IYouTubeOfflineSendNotifier, YouTubeOfflineSendNotifier>();
+        services.AddScoped<IYouTubeModerationPauseNotifier, YouTubeModerationPauseNotifier>();
 
         // Super Sticker id → image URL (S-YT-STICKER-IMAGE): the liveChatMessages API never returns an
         // image URL, so this fetches Google's static reference CSV once and answers from memory — same

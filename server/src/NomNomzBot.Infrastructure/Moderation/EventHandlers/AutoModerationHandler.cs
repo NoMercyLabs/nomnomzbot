@@ -22,6 +22,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.ChatFilters;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -192,10 +193,11 @@ public sealed class AutoModerationHandler
             return false;
 
         // "whitelist" is the key the AutoMod page saves; "allowed_domains" is the key a hand-written rule uses.
+        // A list saved before addresses were stored as hosts still holds whole URLs.
         HashSet<string> allowed =
         [
-            .. ReadStringSet(rule, "allowed_domains"),
-            .. ReadStringSet(rule, "whitelist"),
+            .. ReadStringSet(rule, "allowed_domains").Select(LinkPolicy.HostOf),
+            .. ReadStringSet(rule, "whitelist").Select(LinkPolicy.HostOf),
         ];
         if (allowed.Count == 0)
             return true;

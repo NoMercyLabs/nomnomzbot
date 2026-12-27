@@ -35,6 +35,7 @@ public sealed class YouTubeChatPlatform : IChatPlatform
     private readonly IYouTubeLiveChatClient _client;
     private readonly IYouTubeLiveChatBanLedger _bans;
     private readonly IYouTubeOfflineSendNotifier _offlineSends;
+    private readonly IYouTubeModerationPauseNotifier _moderationPauses;
     private readonly ILogger<YouTubeChatPlatform> _logger;
 
     public YouTubeChatPlatform(
@@ -43,9 +44,11 @@ public sealed class YouTubeChatPlatform : IChatPlatform
         IYouTubeLiveChatClient client,
         IYouTubeLiveChatBanLedger bans,
         IYouTubeOfflineSendNotifier offlineSends,
+        IYouTubeModerationPauseNotifier moderationPauses,
         ILogger<YouTubeChatPlatform> logger
     )
     {
+        _moderationPauses = moderationPauses;
         _sessions = sessions;
         _tokens = tokens;
         _client = client;
@@ -191,6 +194,7 @@ public sealed class YouTubeChatPlatform : IChatPlatform
             unbanned.ErrorCode
         );
         await _bans.RestoreAsync(broadcasterId, ban.BanId, cancellationToken);
+        await _moderationPauses.ReportAsync(ban.PrimaryBroadcasterId, unbanned, cancellationToken);
         return ChatUnbanOutcome.Failed;
     }
 
@@ -214,12 +218,19 @@ public sealed class YouTubeChatPlatform : IChatPlatform
             cancellationToken
         );
         if (deleted.IsFailure)
+        {
             _logger.LogWarning(
                 "YouTube message delete failed for {BroadcasterId}: {Error} ({Code})",
                 broadcasterId,
                 deleted.ErrorMessage,
                 deleted.ErrorCode
             );
+            await _moderationPauses.ReportAsync(
+                auth.Value.Session.PrimaryBroadcasterId,
+                deleted,
+                cancellationToken
+            );
+        }
         return deleted.IsSuccess;
     }
 
@@ -255,6 +266,11 @@ public sealed class YouTubeChatPlatform : IChatPlatform
                 broadcasterId,
                 banned.ErrorMessage,
                 banned.ErrorCode
+            );
+            await _moderationPauses.ReportAsync(
+                auth.Value.Session.PrimaryBroadcasterId,
+                banned,
+                ct
             );
             return false;
         }

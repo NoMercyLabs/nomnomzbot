@@ -241,6 +241,12 @@ describe('AutomodView', () => {
     expect(http.GET.mock.calls.map(([path]) => path)).not.toContain(twitchPath);
   });
 
+  it('says beside the emote limit that YouTube emotes are not counted', async () => {
+    const page = await open();
+
+    expect(page.get('[data-group="emotes"]').text()).toContain('YouTube emotes are not counted.');
+  });
+
   it('is read-only without the write action', async () => {
     access.write = false;
     const page = await open();

@@ -59,7 +59,7 @@
           "description": "Verwijdert een bericht met te veel emotes.",
           "enabled": "Emote-spam verwijderen",
           "max": "Meeste emotes in een bericht",
-          "maxHelp": "Een bericht met meer emotes dan dit wordt verwijderd."
+          "maxHelp": "Een bericht met meer emotes dan dit wordt verwijderd. YouTube-emotes tellen niet mee."
         }
       }
     }

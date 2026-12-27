@@ -13,6 +13,7 @@
         "pickTitle": "No filter open",
         "pick": "Pick a filter to edit it.",
         "sortMatches": "Matches",
+        "sortRun": "Run order",
         "toggle": "Turn {name} on or off",
         "new": "New filter",
         "create": "Create filter",
@@ -46,6 +47,7 @@
         "fields": {
           "name": "Name",
           "type": "What it checks",
+          "typeLocked": "A saved filter keeps what it checks. Make a new filter to check something else.",
           "pattern": "Pattern",
           "terms": "Blocked terms, one per line",
           "allowedDomains": "Allowed domains, one per line",
