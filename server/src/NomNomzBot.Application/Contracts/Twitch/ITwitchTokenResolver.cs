@@ -70,7 +70,8 @@ public interface ITwitchTokenResolver
     /// Twitch account IS this user, independent of which tenant it is filed under (chat-client.md §3.1). Used to
     /// send/act AS the operator (a moderator in a channel they moderate), not the tenant broadcaster. A user can
     /// have two connections; the one that holds <paramref name="scope"/> is used. Fails with <c>no_token</c> when
-    /// the user has no Twitch identity or connection, and with <c>missing_scope</c> when none holds the scope.
+    /// the user has no Twitch identity, and with <c>missing_scope</c> plus <see cref="OwnPermissionNeeded"/> when no
+    /// connection holds the scope, or there is none.
     /// </summary>
     Task<Result<TwitchAccessContext>> GetUserTokenAsync(
         Guid userId,

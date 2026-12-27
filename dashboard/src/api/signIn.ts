@@ -13,6 +13,7 @@ import { queryOptions, skipToken } from '@tanstack/vue-query';
 
 import type { components } from './schema';
 import { activeBot } from './activeBot';
+import { arrivalClient } from './arrival';
 import { acceptAccessToken } from './auth';
 import { client } from './client';
 
@@ -82,30 +83,38 @@ export const providersQuery = queryOptions({
   retry: (failures: number, error: Error) => !(error instanceof RateLimitedError) && failures < 3,
 });
 
-export type LoginRole = 'viewer' | 'moderator' | 'broadcaster';
+// person: who you are, with the smallest set of permissions. viewer: read chat, type in it, use your own emotes.
+export type LoginRole = 'person' | 'viewer' | 'moderator' | 'broadcaster';
+
+export type SignInExtras = {
+  // The bot redeems it on the channel that a streamer sign-in sets up.
+  invite?: string;
+  // The new sign-in joins the person who is signed in now.
+  link?: boolean;
+};
 
 // Twitch has its own route; every other provider goes through the shared PKCE authorize route.
-// A role asks the platform for only the scopes that role uses (Twitch is the one platform with roles so far).
-// An invite code rides along for a streamer sign-in: the bot redeems it on the channel the sign-in sets up.
+// A role asks the platform for only the scopes that role uses.
 export function signInUrl(
   provider: string,
   returnTo: string,
-  role?: LoginRole,
-  invite?: string,
+  role: LoginRole,
+  { invite, link = false }: SignInExtras = {},
 ): string {
   // return_origin: some browsers (Brave) send no Referer, so the bot cannot tell which page to come back to.
   const query = new URLSearchParams({
     client: 'web',
     return_to: returnTo,
     return_origin: window.location.origin,
+    role,
   });
-
-  if (role) {
-    query.set('role', role);
-  }
 
   if (invite) {
     query.set('invite', invite);
+  }
+
+  if (link) {
+    query.set('link', 'true');
   }
 
   const path =
@@ -116,9 +125,12 @@ export function signInUrl(
   return `${activeBot.value}/api/v1/${path}?${query}`;
 }
 
-export async function startDeviceSignIn(provider: string): Promise<DeviceCode | null> {
-  const { data } = await client.POST('/api/v{version}/auth/{provider}/device', {
-    params: { path: { ...version, provider } },
+export async function startDeviceSignIn(
+  provider: string,
+  role: LoginRole,
+): Promise<DeviceCode | null> {
+  const { data } = await arrivalClient.POST('/api/v{version}/auth/{provider}/device', {
+    params: { path: { ...version, provider }, query: { role } },
   });
 
   return data?.data ?? null;

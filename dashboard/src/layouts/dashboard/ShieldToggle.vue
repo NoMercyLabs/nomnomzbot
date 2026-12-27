@@ -11,24 +11,29 @@
 <script setup lang="ts">
 // Shield mode is a one-tap write to the live channel. A phone-sized thumb hits it by mistake, so below md
 // a tap asks first and names the effect; a wide screen keeps the one tap.
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Shield from '~icons/nnz/shield';
 import ShieldCheck from '~icons/nnz/shield-check';
 
 import { useSetShieldMode, useShieldMode } from '@/api/shield';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import { Button } from '@/components/ui/button';
 import { Toggle } from '@/components/ui/toggle';
 import { useCan, useChannelIdWhen } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useNarrowScreen } from '@/composables/useLayout';
+import { askForPermission } from '@/composables/ownPermission';
 import { useShortcut } from '@/composables/useShortcut';
+import { ownPermissionOf } from '@/lib/errors';
 
 const { t } = useI18n();
 const { channelId, current } = useCurrentChannel();
 const { can } = useCan();
 const shield = useShieldMode(useChannelIdWhen('moderation:shieldmode:read'));
 const setShield = useSetShieldMode(channelId);
+const missing = computed(() =>
+  ownPermissionOf(shield.error.value));
 const narrow = useNarrowScreen();
 const asking = ref(false);
 const wanted = ref(false);
@@ -82,6 +87,19 @@ function confirm(): void {
       shield.data.value ? t('frame.shield.on') : t('frame.shield.off')
     }}</span>
   </Toggle>
+  <!-- Without the person's own permission the state cannot be read, and the button asks for it. -->
+  <Button
+    v-else-if="missing && can('moderation:shieldmode:write')"
+    type="button"
+    variant="outline"
+    class="@max-md:button-icon-only"
+    data-give-permission
+    :title="t('frame.shield.for', { channel: current?.displayName ?? '' })"
+    @click="askForPermission(missing)"
+  >
+    <Shield class="size-5" aria-hidden="true" />
+    <span>{{ t('frame.shield.allow') }}</span>
+  </Button>
   <ConfirmDialog
     v-model:open="asking"
     :title="t(wanted ? 'frame.shield.confirmOn' : 'frame.shield.confirmOff', { channel: current?.displayName ?? '' })"

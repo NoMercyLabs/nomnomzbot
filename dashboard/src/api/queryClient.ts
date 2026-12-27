@@ -18,6 +18,7 @@ import type {
   QueryKey,
 } from '@tanstack/vue-query';
 
+import { askWhenPermissionMissing } from '@/composables/ownPermission';
 import { toastError } from '@/composables/useActionToast';
 import { i18n } from '@/i18n';
 import { claimError, errorText, wasShown } from '@/lib/errors';
@@ -75,9 +76,12 @@ export const queryClient = new QueryClient({
 queryClient.getMutationCache().subscribe((event) => {
   if (event.type !== 'updated' || event.action.type !== 'error') return;
 
-  if (handlesOwnError(event.mutation)) return;
-
   const { error } = event.action;
+
+  // The person can solve this one: the permission dialog says so, and no toast joins it.
+  if (askWhenPermissionMissing(error)) return;
+
+  if (handlesOwnError(event.mutation)) return;
 
   setTimeout(() => {
     if (!wasShown(error)) {

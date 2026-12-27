@@ -137,7 +137,12 @@ const count = computed(() => parts.value.reduce((sum, group) => sum + group.feat
           <p class="max-w-2xl text-balance text-lg text-(--brand-card-muted)" data-free-note>
             {{ t('site.features.freeNote') }}
           </p>
-          <HomeSignIn size="lg" show-note self-host-when-closed class="brand-button" />
+          <HomeSignIn streamer
+                      size="lg"
+                      show-note
+                      self-host-when-closed
+                      class="brand-button"
+          />
         </div>
       </section>
       <SiteFooter />

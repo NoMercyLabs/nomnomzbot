@@ -182,18 +182,12 @@ public sealed class TwitchTokenResolver(
         }
 
         List<IntegrationConnection> own = await OwnConnectionsAsync(twitchUserId, ct);
-        if (own.Count == 0)
-        {
-            return Result.Failure<TwitchAccessContext>(
-                "No Twitch connection for this user.",
-                TwitchErrorCodes.NoToken
-            );
-        }
 
+        // A plain sign-in stores no connection at all: that person gave no permission yet.
         return PickForScope(own, scope) switch
         {
             { } connection => await BuildContextAsync(connection, ct),
-            null => ITwitchScopeGateService.MissingScope<TwitchAccessContext>(scope),
+            null => OwnPermissionNeeded.Refuse<TwitchAccessContext>(scope),
         };
     }
 

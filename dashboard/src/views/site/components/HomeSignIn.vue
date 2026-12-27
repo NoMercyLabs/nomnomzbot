@@ -35,6 +35,8 @@ defineProps<{
   // A main call to action: while sign-in is closed it offers what a streamer can do today, self-hosting, instead of
   // a disabled button.
   selfHostWhenClosed?: boolean;
+  // For a streamer who wants the bot: the sign-in asks the channel permissions at once.
+  streamer?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -69,7 +71,10 @@ onMounted(() => {
           :variant="variant"
           :size="size"
   >
-    <RouterLink :to="{ name: 'login' }">{{ t('site.home.signIn') }}</RouterLink>
+    <RouterLink v-if="streamer" :to="{ name: 'login', query: { role: 'broadcaster' } }">{{
+      t('site.home.addToChannel')
+    }}</RouterLink>
+    <RouterLink v-else :to="{ name: 'login' }">{{ t('site.home.signIn') }}</RouterLink>
   </Button>
   <div v-else-if="selfHostWhenClosed" class="flex flex-col items-center gap-2">
     <a v-bind="$attrs" :href="t('site.home.docsUrl')" target="_blank" rel="noopener">{{ t('site.home.selfHost') }}</a>

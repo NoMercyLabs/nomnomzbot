@@ -99,7 +99,12 @@ const { t } = useI18n();
               {{ t('site.home.cta.title') }}
             </h2>
             <p class="text-lg font-semibold">{{ t('site.home.cta.body') }}</p>
-            <HomeSignIn size="lg" show-note self-host-when-closed class="brand-button" />
+            <HomeSignIn streamer
+                        size="lg"
+                        show-note
+                        self-host-when-closed
+                        class="brand-button"
+            />
           </div>
         </div>
       </section>

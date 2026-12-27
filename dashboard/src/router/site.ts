@@ -17,6 +17,7 @@ import { inviteRoute } from '@/views/site/invite/route';
 import { privacyRoute, termsRoute } from '@/views/site/legal/route';
 import { loginRoute } from '@/views/site/login/route';
 import { setupRoute } from '@/views/site/setup/route';
+import { welcomeRoute } from '@/views/site/welcome/route';
 
 export const siteRoutes: RouteRecordRaw = {
   path: '/',
@@ -25,6 +26,7 @@ export const siteRoutes: RouteRecordRaw = {
     homeRoute,
     featuresRoute,
     loginRoute,
+    welcomeRoute,
     inviteRoute,
     setupRoute,
     privacyRoute,

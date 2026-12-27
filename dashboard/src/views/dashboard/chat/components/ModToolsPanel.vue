@@ -34,12 +34,13 @@ import ProtectionStatusSection from './ProtectionStatusSection.vue';
 import SpamEverywhereSwitch from '@/components/spam/SpamEverywhereSwitch.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import OwnPermissionNotice from '@/components/layout/OwnPermissionNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { claimError, errorText } from '@/lib/errors';
+import { claimError, errorText, ownPermissionOf } from '@/lib/errors';
 
 const props = defineProps<{ channelId: string | null; channelName: string }>();
 
@@ -73,6 +74,8 @@ const everywhere = useOwnNameSpamEverywhere();
 const everywhereOn = computed(() => everywhere.data.value?.enabled === true);
 const shield = useShieldMode(channelIdWhen(access, () =>
   props.channelId, 'moderation:shieldmode:read'));
+const shieldPermission = computed(() =>
+  ownPermissionOf(shield.error.value));
 
 // The plain switches first, then the ones that carry a number.
 const modeKeys = [
@@ -310,6 +313,7 @@ async function confirm(): Promise<void> {
         <InlineNotice v-if="shield.data.value === true" data-mod-tools-shield tone="error" compact>
           {{ $t('dashboard.chat.alarm.title.shield') }}
         </InlineNotice>
+        <OwnPermissionNotice v-else-if="shieldPermission" :permission="shieldPermission" />
         <p class="text-xs text-muted-foreground">{{ $t('dashboard.chat.modTools.shieldNote') }}</p>
       </section>
       <ProtectionStatusSection v-if="canProtection" :channel-id="channelId" />

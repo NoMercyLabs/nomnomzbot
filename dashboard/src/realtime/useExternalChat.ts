@@ -18,8 +18,8 @@ import { joinTwitchChat, leaveTwitchChat, sendTwitchChat, startDashboardHub } fr
 import { onExternalChat, toChatLine, type ExternalChatPayload } from './externalChat';
 import { queryClient } from '@/api/queryClient';
 
-export const writeScope = 'user:write:chat';
-export const readScope = 'user:read:chat';
+const writeScope = 'user:write:chat';
+const readScope = 'user:read:chat';
 
 export type ExternalChat = {
   lines: Ref<ChatLine[]>;

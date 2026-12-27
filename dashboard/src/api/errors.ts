@@ -59,6 +59,9 @@ export const apiOperations = {
   'channel access': 'access',
   'client flags': 'access',
   'current user': 'access',
+  arrival: 'access',
+  'arrival intent': 'access',
+  'arrival channel': 'access',
   'action required': 'actionRequired',
   'action-required-dismiss': 'actionRequired',
   'admin tenants': 'admin',
@@ -743,6 +746,8 @@ export type ApiProblem = {
   buildErrors?: BuildError[];
   // The bot's own error code (for example DISCORD_BOT_TOKEN_NOT_CONFIGURED), when it sent one.
   serverCode?: string;
+  // The Twitch permission the signed-in person has not given yet. A gap in the channel's permission has none.
+  ownPermission?: string;
 };
 
 function isRecord(value: unknown): value is JsonObject {
@@ -791,6 +796,14 @@ function violationOf(body: JsonObject): ApiViolation | undefined {
 
   return key !== undefined && field !== undefined
     ? { key, field }
+    : undefined;
+}
+
+function ownPermissionIn(body: JsonObject): string | undefined {
+  const data = body.data;
+
+  return isRecord(data)
+    ? textOf(data, 'ownPermission')
     : undefined;
 }
 
@@ -921,6 +934,7 @@ export function parseProblem(body: unknown) {
     problems: problemsOf(body),
     buildErrors: buildErrorsOf(body),
     serverCode: textOf(body, 'code'),
+    ownPermission: ownPermissionIn(body),
   };
 
   return Object.fromEntries(Object.entries(problem).filter(([, value]) => value !== undefined));
@@ -968,6 +982,7 @@ export class ApiError extends Error {
   readonly problems?: ApiFieldProblem[];
   readonly buildErrors?: BuildError[];
   readonly serverCode?: string;
+  readonly ownPermission?: string;
 
   constructor(operation: ApiOperation, status?: number, problem: ApiProblem = {}) {
     const origin = apiOperations[operation];
@@ -992,6 +1007,7 @@ export class ApiError extends Error {
     this.problems = problem.problems;
     this.buildErrors = problem.buildErrors;
     this.serverCode = problem.serverCode;
+    this.ownPermission = problem.ownPermission;
   }
 }
 

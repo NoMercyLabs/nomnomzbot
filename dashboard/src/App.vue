@@ -12,6 +12,7 @@
 import { useBackCloses } from '@/composables/useBackCloses';
 import { useRouter } from 'vue-router';
 
+import OwnPermissionDialog from '@/components/layout/OwnPermissionDialog.vue';
 import { usePwaUpdate } from '@/composables/usePwaUpdate';
 import { useWindowScroll } from '@/router/scrollRestoration';
 
@@ -22,4 +23,5 @@ useWindowScroll();
 
 <template>
   <RouterView />
+  <OwnPermissionDialog />
 </template>

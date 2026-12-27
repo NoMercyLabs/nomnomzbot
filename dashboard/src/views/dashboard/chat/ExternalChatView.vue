@@ -18,21 +18,22 @@ import { useRoute } from 'vue-router';
 
 import { useCurrentUser } from '@/api/auth';
 import { chatMessageMaxLength, type ChatLine as ChatLineData } from '@/api/chat';
-import { signInUrl } from '@/api/signIn';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import OwnPermissionNotice from '@/components/layout/OwnPermissionNotice.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import TwitchRegrantDialog from '@/components/layout/TwitchRegrantDialog.vue';
 import VirtualList from '@/components/layout/VirtualList.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { askForPermission } from '@/composables/ownPermission';
 import { useBackLayer } from '@/composables/useBackCloses';
-import { readScope, useExternalChat } from '@/realtime/useExternalChat';
+import { useExternalChat } from '@/realtime/useExternalChat';
 
 import { useChatDisplay } from './chatDisplay';
 import ChatLine from './components/ChatLine.vue';
 import ReplyBanner from './components/ReplyBanner.vue';
 import { useLineActions } from './lineActions';
+import { useKeptText } from './useKeptText';
 
 const route = useRoute();
 const login = computed(() =>
@@ -47,7 +48,8 @@ const lineMenuOpen = ref(false);
 const currentUser = useCurrentUser();
 const me = computed<string | null>(() => currentUser.data.value?.username ?? null);
 
-const text = ref('');
+const keptText = useKeptText(() => twitchId, () => text.value);
+const text = ref(keptText.take());
 const sending = ref(false);
 const canSend = computed(() =>
   text.value.trim() !== '' && !sending.value);
@@ -64,6 +66,8 @@ async function submit(): Promise<void> {
   if (sent) {
     text.value = '';
     replyTo.value = null;
+  } else if (chat.missingScope.value) {
+    askForPermission(chat.missingScope.value);
   }
 }
 
@@ -81,25 +85,6 @@ useBackLayer(computed(() => replyTo.value !== null), () => {
   replyTo.value = null;
 });
 
-// Reading needs user:read:chat, which a sign-in grants: one click re-consents as a moderator and returns here.
-// Nothing is signed out. Sending (user:write:chat) uses the device re-grant below.
-const needsReadScope = computed(() =>
-  chat.missingScope.value === readScope);
-
-function allowReading(): void {
-  window.location.assign(signInUrl('twitch', route.fullPath, 'moderator'));
-}
-
-// The same additive re-consent the chat identity panel uses: nothing is signed out.
-const guiding = ref(false);
-const sendScopes = computed(() =>
-  chat.missingScope.value
-    ? [{
-        scope: chat.missingScope.value,
-        features: ['chat_send'],
-        detectedAtRuntime: false,
-      }]
-    : []);
 </script>
 
 <template>
@@ -143,22 +128,10 @@ const sendScopes = computed(() =>
         </VirtualList>
       </div>
       <template #footer>
-        <div v-if="chat.missingScope.value" class="flex flex-col gap-2 rounded-md border p-3" data-test="scope">
-          <p class="text-sm">
-            {{ $t(needsReadScope ? 'dashboard.chat.external.needsReadScope' : 'dashboard.chat.external.needsScope', { scope: chat.missingScope.value }) }}
-          </p>
-          <Button v-if="needsReadScope" class="self-start" data-test="allow-read" @click="allowReading">
-            {{ $t('dashboard.chat.external.allowReading') }}
-          </Button>
-          <Button v-if="!needsReadScope" class="self-start" data-test="regrant" @click="guiding = true">
-            {{ $t('dashboard.chat.identity.regrant') }}
-          </Button>
-        </div>
-        <!-- Outside the scope block: on approval the block goes, and the dialog stays to say so. -->
-        <TwitchRegrantDialog
-          v-model:open="guiding"
-          :scopes="sendScopes"
-          @approved="chat.missingScope.value = null"
+        <OwnPermissionNotice
+          v-if="chat.missingScope.value"
+          class="mb-2"
+          :permission="chat.missingScope.value"
         />
         <ReplyBanner v-if="replyTo" class="mb-2" :line="replyTo" @cancel="replyTo = null" />
         <form ref="box" class="flex items-center gap-2" @submit.prevent="submit">

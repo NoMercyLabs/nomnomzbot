@@ -62,6 +62,15 @@ export function releaseError(error: unknown): void {
   }
 }
 
+// The Twitch permission the person can give to solve this failure. Undefined for every other failure, also when the
+// channel lacks a permission: that one is not theirs to give.
+// eslint-disable-next-line no-restricted-syntax -- takes whatever a failed call carries
+export function ownPermissionOf(error: unknown): string | undefined {
+  return error instanceof ApiError
+    ? error.ownPermission
+    : undefined;
+}
+
 // The text a screen shows for a failure, and the claim that it is shown (see describeError).
 // eslint-disable-next-line no-restricted-syntax -- takes whatever a query or a catch clause threw
 export function errorText(error: unknown, t: Translate): string {
@@ -74,6 +83,9 @@ export function errorText(error: unknown, t: Translate): string {
 // the reason the server gave when there is one. Any other error shows its own message.
 // eslint-disable-next-line no-restricted-syntax -- takes whatever a query or a catch clause threw
 export function describeError(error: unknown, t: Translate): string {
+  if (ownPermissionOf(error) !== undefined)
+    return t('errors.ownPermission');
+
   if (error instanceof ApiError) {
     const ownWords = translatedCodes.get(error.serverCode ?? '');
 

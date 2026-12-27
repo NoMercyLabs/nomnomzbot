@@ -20,10 +20,20 @@
       "loading": "De aanmeldopties laden…",
       "with": "Ga verder met {provider}",
       "useCode": "Gebruik in plaats daarvan een code",
-      "role": {
-        "broadcaster": "Verder als streamer",
-        "moderator": "Verder als moderator",
-        "viewer": "Verder als kijker"
+      "streamerTitle": "Zet NomNomz op je kanaal",
+      "streamerSubtitle": "Meld je aan met het platform waarop je streamt. Het vraagt je één keer om de rechten die de bot nodig heeft.",
+      "returnTitle": "Meld je aan om verder te gaan",
+      "returnSubtitle": "Daarna ga je terug naar {page}.",
+      "lastUsed": "Laatst gebruikt",
+      "googleIsYouTube": "Je YouTube-account is een Google-account.",
+      "thePlatform": "het platform",
+      "refusal": {
+        "refused": "Je hebt NomNomz geen toegang gegeven op {provider}. Er is niets veranderd. Je kunt het opnieuw proberen.",
+        "blocked": "Dit {provider}-account is geblokkeerd op deze bot. Vraag het aan degene die de bot beheert.",
+        "expired": "De aanmelding met {provider} duurde te lang. Probeer het opnieuw.",
+        "not_set_up": "Aanmelden met {provider} is niet ingesteld op deze bot. Vraag het aan degene die de bot beheert.",
+        "failed": "De aanmelding met {provider} is niet gelukt. Probeer het opnieuw.",
+        "two_accounts": "Dit account hoort al bij een ander NomNomz-account."
       },
       "codeWith": "Vraag een {provider}-code aan",
       "codeChoose": "Voor welk account wil je een code?",

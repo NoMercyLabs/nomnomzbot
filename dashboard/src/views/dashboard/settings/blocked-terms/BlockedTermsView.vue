@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
 import { useAddBlockedTerm, useBlockedTerms, useRemoveBlockedTerm } from '@/api/blockedTerms';
+import OwnPermissionNotice from '@/components/layout/OwnPermissionNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -25,6 +26,7 @@ import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { describeError, ownPermissionOf } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
@@ -39,6 +41,8 @@ const remove = useRemoveBlockedTerm(channelId);
 const draft = ref('');
 const state = usePanelState(terms, (list: string[]) =>
   list.length === 0);
+const missing = computed(() =>
+  ownPermissionOf(terms.error.value));
 const canEdit = computed<boolean>(() => can('moderation:blocklist:write'));
 const trimmed = computed<string>(() => draft.value.trim());
 
@@ -50,14 +54,18 @@ function submit(): void {
       draft.value = '';
     },
     onError: (error: Error) =>
-      toast.error(t('dashboard.settings.blockedTerms.addError', { reason: error.message })),
+      toast.error(t('dashboard.settings.blockedTerms.addError', {
+        reason: describeError(error, t),
+      })),
   });
 }
 
 function drop(term: string): void {
   remove.mutate(term, {
     onError: (error: Error) =>
-      toast.error(t('dashboard.settings.blockedTerms.removeError', { reason: error.message })),
+      toast.error(t('dashboard.settings.blockedTerms.removeError', {
+        reason: describeError(error, t),
+      })),
   });
 }
 </script>
@@ -85,12 +93,13 @@ function drop(term: string): void {
     </PanelCard>
     <PanelCard
       :title="$t('dashboard.settings.blockedTerms.listTitle')"
-      :state="state"
+      :state="missing ? 'ready' : state"
       :empty-text="$t('dashboard.settings.blockedTerms.empty')"
       :error-text="$t('dashboard.settings.blockedTerms.loadError')"
       @retry="terms.refetch()"
     >
-      <RowGroup>
+      <OwnPermissionNotice v-if="missing" :permission="missing" />
+      <RowGroup v-else>
         <SummaryRow v-for="term in terms.data.value" :key="term" :data-term="term" :title="term">
           <template v-if="canEdit" #trailing>
             <Button

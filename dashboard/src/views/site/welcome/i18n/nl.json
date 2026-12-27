@@ -1,0 +1,30 @@
+{
+  "site": {
+    "welcome": {
+      "title": "Welkom",
+      "titleNamed": "Welkom, {name}",
+      "question": "Wat wil je doen? De andere dingen kunnen later ook nog.",
+      "loading": "Je kanalen opzoeken…",
+      "makingChannel": "Je kanaal instellen…",
+      "setUp": "Mijn kanaal instellen",
+      "moderate": "Helpen modereren",
+      "watch": "Alleen kijken",
+      "alreadyWith": "Ik gebruik NomNomz al met {platform}",
+      "alreadyOther": "Ik gebruik NomNomz al met een ander platform",
+      "platformsQuestion": "Met welk platform gebruik je NomNomz al?",
+      "goOn": "Verder",
+      "back": "Terug",
+      "failed": "Dat is niet gelukt. Er is niets veranderd. Probeer het opnieuw.",
+      "noPermissions": "{platform} heeft de rechten die een kanaal nodig heeft niet gegeven. Kies “Mijn kanaal instellen” om het opnieuw te proberen.",
+      "unreachable": "De bot reageert niet, dus deze pagina kan niet zien waar je bij hoort.",
+      "helper": {
+        "explain": "Een streamer voegt je toe op de pagina Mensen van het eigen dashboard. Kopieer deze zin en stuur hem naar de streamer.",
+        "sentence": "Hoi! Kun je mij als moderator toevoegen op de pagina Mensen van NomNomz? Mijn naam op {platform} is {login}.",
+        "copy": "Zin kopiëren",
+        "waiting": "Deze pagina zoekt vanzelf naar je kanaal.",
+        "found": "Hier kun je helpen:",
+        "open": "{channel} openen"
+      }
+    }
+  }
+}

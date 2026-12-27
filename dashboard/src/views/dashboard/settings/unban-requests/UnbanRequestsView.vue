@@ -11,11 +11,12 @@
 <script setup lang="ts">
 // The pending unban requests, read live from Twitch. Deny is quiet and instant. Approve lifts the ban, which the
 // dashboard cannot take back, so it asks once more in the row before it acts.
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
 import { useResolveUnbanRequest, useUnbanRequests, type UnbanRequest } from '@/api/unbanRequests';
+import OwnPermissionNotice from '@/components/layout/OwnPermissionNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -25,6 +26,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
+import { ownPermissionOf } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
@@ -37,6 +39,8 @@ const requests = useUnbanRequests(channelId);
 const resolve = useResolveUnbanRequest(channelId);
 const state = usePanelState(requests, (list: UnbanRequest[]) =>
   list.length === 0);
+const missing = computed(() =>
+  ownPermissionOf(requests.error.value));
 
 // The one row that waits for the second press of Approve.
 const confirming = ref<string | null>(null);
@@ -71,12 +75,13 @@ function settle(request: UnbanRequest, approve: boolean): void {
     <PanelCard
       tier="lead"
       :title="$t('dashboard.settings.unbanRequests.listTitle')"
-      :state="state"
+      :state="missing ? 'ready' : state"
       :empty-text="$t('dashboard.settings.unbanRequests.empty')"
       :error-text="$t('dashboard.settings.unbanRequests.loadError')"
       @retry="requests.refetch()"
     >
-      <RowGroup>
+      <OwnPermissionNotice v-if="missing" :permission="missing" />
+      <RowGroup v-else>
         <SummaryRow
           v-for="request in requests.data.value"
           :key="request.id"

@@ -59,8 +59,28 @@
       "failed": "The invite could not be redeemed"
     }
   },
+  "ownPermission": {
+    "title": "Twitch needs your permission",
+    "open": "Continue to Twitch",
+    "notNow": "Not now",
+    "give": "Give permission",
+    "why": {
+      "send": "You type in chat under your own name, so Twitch asks for your permission once.",
+      "read": "The bot reads this chat for you, so Twitch asks for your permission once.",
+      "emotes": "The bot shows the emotes of your own account, so Twitch asks for your permission once.",
+      "ban": "Bans and timeouts go out under your own name, so Twitch asks for your permission once.",
+      "delete": "You delete messages under your own name, so Twitch asks for your permission once.",
+      "warn": "Warnings go out under your own name, so Twitch asks for your permission once.",
+      "suspicious": "You mark people as suspicious under your own name, so Twitch asks for your permission once.",
+      "blockedTerms": "You manage blocked words under your own name, so Twitch asks for your permission once.",
+      "shield": "You use Shield mode under your own name, so Twitch asks for your permission once.",
+      "unbanRequests": "You answer unban requests under your own name, so Twitch asks for your permission once.",
+      "other": "This happens under your own name, so Twitch asks for your permission once."
+    }
+  },
   "errors": {
     "failed": "Something went wrong. Try again.",
+    "ownPermission": "Twitch needs your own permission for this.",
     "refused": "The bot refused this.",
     "noticeAlreadyClosed": "Somebody on the channel already closed this notice, so it cannot be taken back.",
     "lastPlatform": "This is your only platform. Connect another platform before you disconnect this one.",
@@ -1301,6 +1321,7 @@
     },
     "shield": {
       "for": "Shield mode for {channel}",
+      "allow": "Allow Shield mode",
       "on": "Shield on",
       "off": "Shield off",
       "confirmOn": "Turn Shield mode on for {channel}?",

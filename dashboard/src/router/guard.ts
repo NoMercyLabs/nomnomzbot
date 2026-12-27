@@ -23,6 +23,7 @@ import { probeBot } from '@/api/system';
 import type { NavMode } from '@/layouts/dashboard/navigation';
 import { homeRoute } from '@/views/site/home/route';
 import { loginRoute } from '@/views/site/login/route';
+import { isPlainReturn, welcomePath } from '@/views/site/login/returnAddress';
 import { setupRoute } from '@/views/site/setup/route';
 
 declare module 'vue-router' {
@@ -127,12 +128,25 @@ export async function signInGuard(to: RouteLocationNormalized) {
   } as const satisfies RouteLocationRaw;
 }
 
-// A visitor with a valid session skips the login page and goes where the login was asked for.
+// A visitor with a valid session skips the login page and goes where the login was asked for. With no such page,
+// or with a sign-in that failed, the welcome page takes over: it finds their place, or says what went wrong.
 async function guestGuard(to: RouteLocationNormalized): Promise<true | RouteLocationRaw> {
   if (!(await restoreSession()))
     return true;
 
-  return { path: returnPath(to.query.return_to), replace: true };
+  const { error, provider } = to.query;
+
+  if (error !== undefined)
+    return { path: welcomePath, query: { error, provider }, replace: true };
+
+  const asked = returnPath(to.query.return_to);
+
+  return {
+    path: isPlainReturn(asked)
+      ? welcomePath
+      : asked,
+    replace: true,
+  };
 }
 
 // The router writes the address it navigates to, so an OAuth fragment that is kept here would

@@ -655,11 +655,11 @@ public class ChatController : BaseController
             ct
         );
 
-        // Edge case ONLY: the operator has no linked Twitch identity to act as (no usable operator token). Rather than
-        // fail the moderation outright, fall back to the tenant delete (broadcaster's token, broadcaster as moderator_id).
-        // This is the single path that mis-attributes to the broadcaster, and only when acting AS the operator is
-        // impossible — every other failure is surfaced honestly below, never a silent broadcaster-attributed retry.
-        if (result is { IsFailure: true, ErrorCode: TwitchErrorCodes.NoToken })
+        // The person has no Twitch account here, or never gave their own permission: the channel deletes the line, so
+        // nobody is asked for a permission the action can do without. Every other failure is shown below.
+        bool cannotActAsPerson =
+            result.ErrorCode == TwitchErrorCodes.NoToken || result.ErrorData is OwnPermissionNeeded;
+        if (result.IsFailure && cannotActAsPerson)
         {
             bool deleted = await _chat.DeleteMessageAsync(broadcasterId, messageId, ct);
             if (!deleted)

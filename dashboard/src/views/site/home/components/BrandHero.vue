@@ -187,7 +187,7 @@ function placeOf(floater: Floater, index: number): Record<string, string> {
       <!-- What sets the bot apart, each one a claim a visitor can check. Left-aligned so the check marks line up. -->
       <PointList messages="site.home.hero.points" class="w-fit max-w-xl text-left font-bold" />
       <div class="flex flex-wrap items-center justify-center gap-4">
-        <HomeSignIn size="lg" self-host-when-closed class="brand-button" />
+        <HomeSignIn streamer size="lg" self-host-when-closed class="brand-button" />
         <a class="brand-button is-quiet" :href="t('site.home.githubUrl')" target="_blank" rel="noopener">{{
           t('site.home.viewSource')
         }}</a>
