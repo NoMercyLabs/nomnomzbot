@@ -19,12 +19,14 @@ namespace NomNomzBot.Application.Contracts.Billing;
 /// tenant, self-host included — never tier-scaled. COST_DRIVING resources ignore this; their limit
 /// comes from the tier's <c>TierLimit</c> row via <see cref="IBillingTierService"/> (self-host resolves
 /// to unlimited there).
+/// <paramref name="CountedPerMonth"/>: its use adds up in the usage meter and starts again each calendar month.
 /// </summary>
 public sealed record LimitedResourceDescriptor(
     string LimitKey,
     ResourceClass Class,
     string DisplayName,
-    long SafetyBaseline
+    long SafetyBaseline,
+    bool CountedPerMonth = false
 );
 
 /// <summary>
@@ -63,13 +65,15 @@ public static class LimitedResourceRegistry
             "tts_monthly_characters",
             ResourceClass.CostDriving,
             "TTS characters per month",
-            SafetyBaseline: 0
+            SafetyBaseline: 0,
+            CountedPerMonth: true
         ),
         new(
             "sandbox_exec_ms",
             ResourceClass.CostDriving,
             "Script CPU time per month",
-            SafetyBaseline: 0
+            SafetyBaseline: 0,
+            CountedPerMonth: true
         ),
         // Stored bytes are a real bill (disk + egress + backup) — a live gauge (SUM of currently-live rows'
         // SizeBytes), never an event-accumulated counter: deleting a clip/asset must lower usage immediately,

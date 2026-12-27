@@ -94,6 +94,7 @@ public sealed class ResourceQuotaService(
                     .Select(a => a.SizeBytes),
                 ct
             ),
+            "response_variations_per_trigger" => MostVariationsAsync(broadcasterId, ct),
             _ => Task.FromResult(
                 Result.Failure<long>(
                     $"'{limitKey}' has no single broadcaster-wide current-count source.",
@@ -112,24 +113,39 @@ public sealed class ResourceQuotaService(
         CancellationToken ct
     ) => Result.Success(await sizeBytes.SumAsync(ct));
 
+    // The cap is per trigger, so the trigger nearest to it is the one to show. The lists are JSON columns, so
+    // they are counted here and not in the database.
+    private async Task<Result<long>> MostVariationsAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        List<List<string>?> commandLists = await db
+            .Commands.Where(c => c.BroadcasterId == broadcasterId)
+            .Select(c => c.TemplateResponses)
+            .ToListAsync(ct);
+        List<List<string>> timerLists = await db
+            .Timers.Where(t => t.BroadcasterId == broadcasterId)
+            .Select(t => t.Messages)
+            .ToListAsync(ct);
+
+        return Result.Success(
+            commandLists
+                .Concat(timerLists)
+                .Select(variations => (long)(variations?.Count ?? 0))
+                .DefaultIfEmpty(0)
+                .Max()
+        );
+    }
+
     public async Task<Result<IReadOnlyList<ResourceUsageDto>>> GetUsageReportAsync(
         Guid broadcasterId,
         CancellationToken ct = default
     )
     {
-        Result<IReadOnlyList<UsageMetricDto>> usageResult = await metering.GetCurrentUsageAsync(
-            broadcasterId,
-            ct
-        );
-        if (usageResult.IsFailure)
+        Result<EntitlementDto> entitlement = await tiers.GetEntitlementAsync(broadcasterId, ct);
+        if (entitlement.IsFailure)
             return Result.Failure<IReadOnlyList<ResourceUsageDto>>(
-                usageResult.ErrorMessage,
-                usageResult.ErrorCode
+                entitlement.ErrorMessage,
+                entitlement.ErrorCode
             );
-        Dictionary<string, UsageMetricDto> costDrivingByKey = usageResult.Value.ToDictionary(
-            u => u.MetricKey,
-            StringComparer.Ordinal
-        );
 
         // A NEAR_FREE key never reaches the tier service, so its override is applied here, exactly as CheckAsync
         // enforces it; a COST_DRIVING key's override already arrives through the tier service's limits.
@@ -192,10 +208,12 @@ public sealed class ResourceQuotaService(
                         )
                     );
                 }
-                else if (
-                    costDrivingByKey.TryGetValue(descriptor.LimitKey, out UsageMetricDto? usage)
-                )
+                else if (descriptor.CountedPerMonth)
                 {
+                    // The check that refuses the next use, so the instance owner reads "no limit" here too.
+                    QuotaCheckDto usage = (
+                        await metering.CheckAsync(broadcasterId, descriptor.LimitKey, 0, ct)
+                    ).Value;
                     report.Add(
                         new ResourceUsageDto(
                             descriptor.LimitKey,
@@ -209,8 +227,8 @@ public sealed class ResourceQuotaService(
                 }
                 else
                 {
-                    // Not yet metered this period (no UsageRecord row) — current usage is truthfully zero; the
-                    // limit still comes from the tier so self-host reports unlimited (-1), never a paid ceiling.
+                    // A cap on one message (tts_max_characters): nothing adds up, so there is no use to count.
+                    // The dashboard shows only its limit.
                     report.Add(
                         new ResourceUsageDto(
                             descriptor.LimitKey,

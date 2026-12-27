@@ -16,13 +16,13 @@ namespace NomNomzBot.Application.Contracts.Billing;
 
 /// <summary>
 /// Cost-driver counters + quota enforcement (monetization-billing.md §3.3). Per-tenant, accumulating into the
-/// current-period <c>UsageRecord</c>. Self-host is a no-op (unlimited).
+/// current-period <c>UsageRecord</c>. An unlimited channel (self-host) is counted, never refused.
 /// </summary>
 public interface IUsageMeteringService
 {
     /// <summary>
     /// Accumulates <paramref name="quantity"/> (&gt; 0) into the current-period counter for the metric and
-    /// publishes <c>UsageQuotaExceededEvent</c> the first time it crosses the limit. Self-host is a no-op success.
+    /// publishes <c>UsageQuotaExceededEvent</c> the first time it crosses the limit (never, when unlimited).
     /// </summary>
     Task<Result> RecordAsync(
         Guid broadcasterId,

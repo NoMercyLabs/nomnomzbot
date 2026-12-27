@@ -26,7 +26,7 @@ namespace NomNomzBot.Infrastructure.Tests.Billing;
 /// <summary>
 /// Proves cost-driver metering + quota enforcement (monetization-billing.md §3.3): a record accumulates into the
 /// current-period counter and fires <c>UsageQuotaExceededEvent</c> once on crossing; a check reports remaining
-/// without incrementing; self-host never meters; and a non-positive quantity is rejected. Runs on a real
+/// without incrementing; an unlimited channel is counted but never refused; and a non-positive quantity is rejected. Runs on a real
 /// relational SQLite <c>EventStoreTestDbContext</c> (not EF InMemory, which does not support
 /// <c>ExecuteUpdateAsync</c> — the S004/S004b atomic-write mechanism <c>RecordAsync</c> now uses, S004c). Tier
 /// resolution is stubbed via <see cref="TestTiers"/> rather than the real <c>BillingTierService</c>, so this
@@ -114,14 +114,20 @@ public sealed class UsageMeteringServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Record_is_a_noop_on_self_host()
+    public async Task Record_counts_an_unlimited_channel_and_never_reports_a_crossed_quota()
     {
         EventStoreTestDbContext db = await NewContextAsync();
-        UsageMeteringService sut = NewService(db, TestTiers.Unlimited(), new());
+        RecordingEventBus bus = new();
+        UsageMeteringService sut = NewService(db, TestTiers.Unlimited(), bus);
 
-        (await sut.RecordAsync(Channel, Metric, 999)).IsSuccess.Should().BeTrue();
+        await sut.RecordAsync(Channel, Metric, 999);
+        await sut.RecordAsync(Channel, Metric, 1);
 
-        (await db.UsageRecords.AnyAsync()).Should().BeFalse(); // self-host is never metered
+        QuotaCheckDto check = (await sut.CheckAsync(Channel, Metric, 10)).Value;
+        check.Used.Should().Be(1_000);
+        check.Limit.Should().Be(-1);
+        check.Allowed.Should().BeTrue();
+        bus.Published.OfType<UsageQuotaExceededEvent>().Should().BeEmpty();
     }
 
     [Fact]

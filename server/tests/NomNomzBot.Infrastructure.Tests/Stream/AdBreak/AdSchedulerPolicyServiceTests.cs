@@ -219,6 +219,20 @@ public sealed class AdSchedulerPolicyServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task The_status_names_a_next_ad_only_until_its_time_has_passed()
+    {
+        await using AppDbContext db = NewDb();
+        DateTimeOffset nextAd = _clock.GetUtcNow().AddMinutes(5);
+        _signal.RecordNextAd(Channel, nextAd);
+
+        (await Service(db).GetAsync(Channel, CancellationToken.None)).NextAdAt.Should().Be(nextAd);
+
+        _clock.Advance(TimeSpan.FromMinutes(6));
+
+        (await Service(db).GetAsync(Channel, CancellationToken.None)).NextAdAt.Should().BeNull();
+    }
+
+    [Fact]
     public void The_signal_remembers_the_latest_event_of_each_kind()
     {
         DateTimeOffset now = _clock.GetUtcNow();
