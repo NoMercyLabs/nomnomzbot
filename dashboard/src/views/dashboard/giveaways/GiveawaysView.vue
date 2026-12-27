@@ -53,7 +53,7 @@ const specs = (): readonly TabSpec<GiveawaysTab>[] => [
   {
     value: 'pools',
     label: t('dashboard.giveaways.pools.title'),
-    read: 'giveaways:codes:write',
+    read: 'giveaways:codes:read',
     action: {
       label: t('dashboard.giveaways.pools.new'),
       write: 'giveaways:codes:write',
@@ -113,7 +113,7 @@ const poolSort = useListSortControl<CodePoolSort>('code-pools', () => [
     :sort-in-head="!tablet"
   />
   <CodePoolList
-    v-else-if="view === 'pools' && can('giveaways:codes:write')"
+    v-else-if="view === 'pools' && can('giveaways:codes:read')"
     v-model:adding="addingPool"
     :sort="poolSort"
     :sort-in-head="!tablet"

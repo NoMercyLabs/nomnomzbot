@@ -1149,7 +1149,7 @@ public class ModerationController : BaseController
     }
 
     /// <summary>The suspicious-user flag Twitch last reported for a chatter; <c>none</c> when there is none.</summary>
-    [RequireAction("moderation:suspicioususer:write")]
+    [RequireAction("moderation:suspicioususer:read")]
     [HttpGet("suspicious/{userId}")]
     [ProducesResponseType<StatusResponseDto<SuspiciousFlagDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSuspiciousFlag(

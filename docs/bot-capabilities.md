@@ -79,7 +79,7 @@ hiding something for security.
 Some actions are **Critical tier**: they can never be unlocked for a whole role, only granted to one
 named person by the broadcaster (via `!permit` in chat or the Roles & Permits page). The set:
 
-`giveaways:codes:write` (secret giveaway codes) · `roles:manage` · `moderation:nuke` (mass ban) ·
+`giveaways:codes:read` and `giveaways:codes:write` (secret giveaway codes) · `roles:manage` · `moderation:nuke` (mass ban) ·
 `moderation:sharedban:write` · `moderation:moderator:write` · `music:token:rotate` ·
 `obs:config:write` · `obs:control:broadcast` · `supporters:config:write` · `automation:tokens:write` ·
 `code:script:author` (write sandboxed code — the one Critical capability that IS grantable).

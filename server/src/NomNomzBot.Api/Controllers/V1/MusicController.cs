@@ -650,7 +650,7 @@ public class MusicController : BaseController
     }
 
     /// <summary>List the connected music account's playlists, paginated by offset and limit.</summary>
-    [RequireAction("music:library:write")]
+    [RequireAction("music:library:read")]
     [HttpGet("playlists")]
     [ProducesResponseType<StatusResponseDto<IReadOnlyList<MusicPlaylistDto>>>(
         StatusCodes.Status200OK

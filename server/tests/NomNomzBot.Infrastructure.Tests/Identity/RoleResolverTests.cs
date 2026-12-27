@@ -553,7 +553,8 @@ public sealed class RoleResolverTests
     ) => ModeratorViewActions.Allows(plane, actionKey).Should().Be(allowed);
 
     // Owner, 2026-11-06: a moderator holds everything their own Twitch access allows, before onboarding.
-    // Twitch gives every moderator these five powers, while the seed holds them at LeadModerator.
+    // Twitch gives every moderator these five powers, while the seed holds them at LeadModerator. The
+    // suspicious mark has a read key and a write key.
     private const int LeadModeratorLevel = 20;
 
     private static readonly string[] TwitchModeratorPowers =
@@ -561,6 +562,7 @@ public sealed class RoleResolverTests
         "moderation:automod:twitch:manage",
         "moderation:blocklist:write",
         "moderation:shieldmode:write",
+        "moderation:suspicioususer:read",
         "moderation:suspicioususer:write",
         "moderation:unbanrequest:resolve",
     ];

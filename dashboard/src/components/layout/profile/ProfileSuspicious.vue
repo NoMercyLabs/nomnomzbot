@@ -34,9 +34,10 @@ const { channelId } = useCurrentChannel();
 const access = useChannelAccess(channelId);
 const change = useSuspiciousChange(channelId);
 
+const canRead = computed<boolean>(() => access.can('moderation:suspicioususer:read'));
 const canWrite = computed<boolean>(() => access.can('moderation:suspicioususer:write'));
 const flag = useSuspiciousFlag(channelId, () =>
-  canWrite.value
+  canRead.value
     ? props.userId
     : null);
 const state = usePanelState(flag);
@@ -55,7 +56,7 @@ function apply(status: SuspiciousStatusKind | null): void {
 </script>
 
 <template>
-  <section v-if="canWrite" data-profile-suspicious class="grid gap-3">
+  <section v-if="canRead"data-profile-suspicious class="grid gap-3">
     <h3 class="text-sm font-semibold">{{ $t("profile.suspicious.title") }}</h3>
     <p class="text-sm text-muted-foreground">{{ $t("profile.suspicious.explain") }}</p>
     <Skeleton v-if="state === 'loading'" class="h-15 rounded-lg" />
@@ -66,7 +67,7 @@ function apply(status: SuspiciousStatusKind | null): void {
       </Button>
     </div>
     <p v-else data-suspicious-status class="text-sm font-medium">{{ statusText }}</p>
-    <div v-if="state === 'ready'" class="flex flex-wrap gap-2">
+    <div v-if="canWrite && state === 'ready'"class="flex flex-wrap gap-2">
       <Button
         v-for="status in choices"
         :key="status"

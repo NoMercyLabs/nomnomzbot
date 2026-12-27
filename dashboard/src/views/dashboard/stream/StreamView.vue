@@ -70,7 +70,7 @@ const specs = (): readonly TabSpec<StreamTab>[] => [
   {
     value: 'clips',
     label: tabLabel('clips'),
-    read: 'live-ops:clips:write',
+    read: 'live-ops:clips:read',
   },
 ];
 // A typed ?view= the person may not open falls back to the first tab they can.

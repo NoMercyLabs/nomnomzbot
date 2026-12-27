@@ -106,7 +106,13 @@ public sealed class ActionDefinitionSeeder : ISeeder
                     seed.Key == SpotifyRequestKey
                     && existing.TryGetValue(LegacyRequestKey, out ActionDefinition? legacy)
                 )
-                    await CopyLegacyOverridesAsync(legacy, added, ct);
+                    await CopyOverridesAsync(legacy, added, ct);
+
+                if (
+                    WriteKeyBeforeReadKey.TryGetValue(seed.Key, out string? writeKey)
+                    && existing.TryGetValue(writeKey, out ActionDefinition? write)
+                )
+                    await CopyReadersAsync(write, added, ct);
             }
         }
     }
@@ -114,20 +120,69 @@ public sealed class ActionDefinitionSeeder : ISeeder
     private const string LegacyRequestKey = "music:request:submit";
     private const string SpotifyRequestKey = "music:request:spotify";
 
+    // Each read key that was split off, with the write key that guarded its routes until then.
+    private static readonly IReadOnlyDictionary<string, string> WriteKeyBeforeReadKey =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["giveaways:codes:read"] = "giveaways:codes:write",
+            ["live-ops:clips:read"] = "live-ops:clips:write",
+            ["moderation:suspicioususer:read"] = "moderation:suspicioususer:write",
+            ["music:library:read"] = "music:library:write",
+        };
+
     /// <summary>
-    /// One-time upgrade copy: a channel that customized the single request level keeps that level for Spotify.
-    /// It runs only when the Spotify row is first created, so a channel that later resets its Spotify level is
-    /// not given the old level back. YouTube starts at its safe default (opt-in).
+    /// One-time upgrade copy: whoever could read through the write key can still read. The platform default, the
+    /// levels channels chose and the permits of single persons go along, each permit with its own end.
+    /// It runs only when the read row is first created, so a later change to it is never undone.
     /// </summary>
-    private async Task CopyLegacyOverridesAsync(
-        ActionDefinition legacy,
-        ActionDefinition spotify,
+    private async Task CopyReadersAsync(
+        ActionDefinition write,
+        ActionDefinition read,
+        CancellationToken ct
+    )
+    {
+        read.PlatformDefaultLevel = write.PlatformDefaultLevel;
+        read.PlatformDefaultSetByUserId = write.PlatformDefaultSetByUserId;
+        read.PlatformDefaultSetAt = write.PlatformDefaultSetAt;
+
+        await CopyOverridesAsync(write, read, ct);
+
+        List<PermitGrant> permits = await _db
+            .PermitGrants.IgnoreQueryFilters()
+            .Where(p =>
+                p.ActionDefinitionId == write.Id && p.RevokedAt == null && p.DeletedAt == null
+            )
+            .ToListAsync(ct);
+
+        foreach (PermitGrant source in permits)
+            _db.PermitGrants.Add(
+                new()
+                {
+                    BroadcasterId = source.BroadcasterId,
+                    UserId = source.UserId,
+                    GrantType = source.GrantType,
+                    ActionDefinitionId = read.Id,
+                    GrantedByUserId = source.GrantedByUserId,
+                    ExpiresAt = source.ExpiresAt,
+                    Reason = source.Reason,
+                }
+            );
+    }
+
+    /// <summary>
+    /// One-time upgrade copy: a channel that customized the level of <paramref name="from"/> keeps that level
+    /// for <paramref name="to"/>. It runs only when the new row is first created, so a channel that later resets
+    /// its level is not given the old one back. YouTube requests get no copy: they start at their safe default.
+    /// </summary>
+    private async Task CopyOverridesAsync(
+        ActionDefinition from,
+        ActionDefinition to,
         CancellationToken ct
     )
     {
         List<ChannelActionOverride> customized = await _db
             .ChannelActionOverrides.IgnoreQueryFilters()
-            .Where(o => o.ActionDefinitionId == legacy.Id && o.DeletedAt == null)
+            .Where(o => o.ActionDefinitionId == from.Id && o.DeletedAt == null)
             .ToListAsync(ct);
 
         foreach (ChannelActionOverride source in customized)
@@ -135,7 +190,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
                 new()
                 {
                     BroadcasterId = source.BroadcasterId,
-                    ActionDefinitionId = spotify.Id,
+                    ActionDefinitionId = to.Id,
                     OverrideLevel = source.OverrideLevel,
                     SetByUserId = source.SetByUserId,
                 }
@@ -516,6 +571,11 @@ public sealed class ActionDefinitionSeeder : ISeeder
             LeadModerator
         );
         M(
+            "moderation:suspicioususer:read",
+            "See whether a viewer is marked as suspicious on Twitch.",
+            LeadModerator
+        );
+        M(
             "moderation:suspicioususer:write",
             "Mark a viewer as suspicious or change their moderation standing.",
             LeadModerator
@@ -638,7 +698,8 @@ public sealed class ActionDefinitionSeeder : ISeeder
             "Set volume, seek, shuffle, repeat and pick the playback device.",
             Mod
         );
-        M("music:library:write", "See the playlists of the connected music account.", Mod);
+        M("music:library:read", "See the playlists of the connected music account.", Mod);
+        M("music:library:write", "Change the playlists of the connected music account.", Mod);
         // music-automation-controls.md D5 — gates which AllowedPipelineIds an automation token mint may
         // grant invoke rights over: every music_* pipeline action operates the broadcaster's own connected
         // Spotify/YouTube account, so it is Critical, not permit-delegable below Moderator.
@@ -703,7 +764,8 @@ public sealed class ActionDefinitionSeeder : ISeeder
             Mod
         );
         M("live-ops:marker:create", "Put a marker in the stream to find a moment later.", Mod);
-        M("live-ops:clips:write", "Make clips, see them and upload one to YouTube.", Mod);
+        M("live-ops:clips:read", "See the Twitch clips of the channel.", Mod);
+        M("live-ops:clips:write", "Make clips and upload one to YouTube.", Mod);
 
         // Automation API tokens (automation-api.md §5) — external credentials, so the write bundle
         // (create/rotate/revoke) is broadcaster-only Critical and never grantable.
@@ -991,13 +1053,14 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("picklists:delete", "Delete a list of random replies.", Mod);
 
         // Giveaways (giveaways.md §6) — running a giveaway (open/close/draw/redraw) is live-ops work, so
-        // read + write sit at Moderator. The code pools hold VALUABLE SECRETS (game keys), so
-        // giveaways:codes:write is Broadcaster with a Broadcaster floor — never delegable below the owner.
+        // read + write sit at Moderator. The code pools hold VALUABLE SECRETS (game keys), so both
+        // giveaways:codes keys are Broadcaster with a Broadcaster floor: no role below the owner gets them.
         M("giveaways:read", "See giveaways, who entered and who won.", Mod);
         M("giveaways:write", "Set up, open, close and draw giveaways.", Mod);
+        M("giveaways:codes:read", "See the prize codes, such as game keys.", Broadcaster);
         M(
             "giveaways:codes:write",
-            "See and manage the prize codes, such as game keys.",
+            "Add and delete the prize codes, such as game keys.",
             Broadcaster
         );
 

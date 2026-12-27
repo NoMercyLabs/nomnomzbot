@@ -42,6 +42,7 @@ public static class ModeratorViewActions
         "moderation:automod:twitch:manage",
         "moderation:shieldmode:write",
         "moderation:unbanrequest:resolve",
+        "moderation:suspicioususer:read",
         "moderation:suspicioususer:write",
     ];
 

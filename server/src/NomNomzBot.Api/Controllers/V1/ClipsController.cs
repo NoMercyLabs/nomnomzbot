@@ -23,8 +23,8 @@ using NomNomzBot.Application.Contracts.YouTube;
 namespace NomNomzBot.Api.Controllers.V1;
 
 /// <summary>
-/// The channel's Twitch clips and their way to the streamer's YouTube channel. Both actions sit behind the
-/// clip write key: the list exists to choose a clip to upload.
+/// The channel's Twitch clips and their way to the streamer's YouTube channel. The list needs the clip read
+/// key, the upload the clip write key.
 /// </summary>
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/channels/{channelId:guid}/clips")]
@@ -37,7 +37,7 @@ public class ClipsController(ITwitchClipsApi clips, IYouTubeClipUploadService up
 
     /// <summary>One page of the channel's clips, newest first, and the YouTube uploads left today.</summary>
     [HttpGet]
-    [RequireAction("live-ops:clips:write")]
+    [RequireAction("live-ops:clips:read")]
     [ProducesResponseType<StatusResponseDto<ChannelClipsDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetClips(
         Guid channelId,

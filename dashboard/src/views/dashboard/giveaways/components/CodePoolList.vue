@@ -30,7 +30,7 @@ const adding = defineModel<boolean>('adding', { required: true });
 
 const { t, n } = useI18n();
 const { channelId } = useCurrentChannel();
-const pools = useCodePools(useChannelIdWhen('giveaways:codes:write'));
+const pools = useCodePools(useChannelIdWhen('giveaways:codes:read'));
 const remove = useDeleteCodePool(channelId);
 const state = usePanelState(pools, (rows) =>
   rows.length === 0);

@@ -280,4 +280,53 @@ public sealed class EndpointAuthorizationInvariantTests
                     + "so the list always reflects reality"
             );
     }
+
+    private const string DeletePreview =
+        "the count that the delete confirm shows: only who may delete needs it, and a read key would take it "
+        + "from a person who holds the write key alone";
+
+    /// <summary>The only GET routes that a write key may guard, each with the reason.</summary>
+    private static readonly IReadOnlyDictionary<string, string> GetRoutesUnderAWriteKey =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["AssetsController.GetDeleteBlastRadius"] = DeletePreview,
+            ["ChannelsController.PreviewDeleteChannel"] = DeletePreview,
+            ["ChannelsController.PreviewResetChannel"] = DeletePreview,
+            ["CommandsController.GetCommandDeleteBlastRadius"] = DeletePreview,
+            ["CustomDataSourcesController.GetDeleteBlastRadius"] = DeletePreview,
+            ["PipelinesController.GetPipelineBlastRadius"] = DeletePreview,
+            ["SoundClipsController.GetDeleteBlastRadius"] = DeletePreview,
+            ["WidgetsController.GetWidgetDeleteBlastRadius"] = DeletePreview,
+            ["ObsController.GetBridgeSetup"] =
+                "not a plain read: the first ask makes the bridge secret and shows it in full",
+        };
+
+    [Fact]
+    public void A_read_never_needs_a_write_permission()
+    {
+        List<string> underAWriteKey = [];
+
+        foreach (Type controller in ControllerTypes())
+        {
+            foreach (MethodInfo action in ActionMethods(controller))
+            {
+                bool isGet = action
+                    .GetCustomAttributes<HttpMethodAttribute>()
+                    .Any(route => route.HttpMethods.Contains("GET"));
+                bool needsWrite = action
+                    .GetCustomAttributes<RequireActionAttribute>()
+                    .Concat(controller.GetCustomAttributes<RequireActionAttribute>())
+                    .Any(gate => gate.ActionKey.EndsWith(":write", StringComparison.Ordinal));
+                if (isGet && needsWrite)
+                    underAWriteKey.Add($"{controller.Name}.{action.Name}");
+            }
+        }
+
+        underAWriteKey
+            .Should()
+            .BeEquivalentTo(
+                GetRoutesUnderAWriteKey.Keys,
+                "a GET route needs a read key; a route that is listed here but no longer matches goes off the list"
+            );
+    }
 }

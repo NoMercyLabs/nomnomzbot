@@ -26,7 +26,7 @@ namespace NomNomzBot.Api.Controllers.V1;
 /// Giveaway campaigns (giveaways.md §6): CRUD + the open/close/draw/redraw lifecycle + winner history.
 /// Gate 1 is <c>[Authorize]</c> + tenant resolution; Gate 2 floors read/write at Moderator
 /// (<c>giveaways:read</c> / <c>giveaways:write</c>) — the broadcaster-only code reveal lives on the
-/// code-pools controller (<c>giveaways:codes:write</c>).
+/// code-pools controller (<c>giveaways:codes:read</c>).
 /// </summary>
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/giveaways")]

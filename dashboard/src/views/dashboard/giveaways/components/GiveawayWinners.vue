@@ -64,7 +64,7 @@ function detailOf(winner: GiveawayWinner): string | undefined {
 }
 
 function canReveal(winner: GiveawayWinner): boolean {
-  return Boolean(winner.assignedCodeId) && can('giveaways:codes:write');
+  return Boolean(winner.assignedCodeId) && can('giveaways:codes:read');
 }
 
 async function showCode(winnerId: string): Promise<void> {

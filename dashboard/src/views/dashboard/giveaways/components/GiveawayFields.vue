@@ -44,9 +44,9 @@ const eligibilityFields = [
 const ticketFields = ['subT1', 'subT2', 'subT3', 'vip'] as const satisfies readonly NumberKey[];
 
 const { can } = useCan();
-const pools = useCodePools(useChannelIdWhen('giveaways:codes:write'));
+const pools = useCodePools(useChannelIdWhen('giveaways:codes:read'));
 const shownPrizeModes = computed(() =>
-  prizeModes.filter((mode) => mode !== 'code_pool' || can('giveaways:codes:write')));
+  prizeModes.filter((mode) => mode !== 'code_pool' || can('giveaways:codes:read')));
 
 const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
 </script>

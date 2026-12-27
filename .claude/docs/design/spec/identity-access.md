@@ -153,7 +153,7 @@ Owner words are in `dashboard-owner-words.md`.
 | Commands, event responses, triggers, timers, sounds | Moderator | Moderator | Bot manager or named grant |
 | Quotes | Vip | Vip | Bot manager or named grant |
 | Bundles export/import | Moderator | Editor | Bot manager or named grant; publish Broadcaster only |
-| TTS config / music config | Moderator | Moderator / Editor (`music:library:write` Moderator) | Bot manager or named grant |
+| TTS config / music config | Moderator (playlists: `music:library:read`) | Moderator / Editor (`music:library:write` Moderator) | Bot manager or named grant |
 | Moderation | Moderator | Moderator and up | Bot manager does not apply |
 | Roles, permits, settings, integrations | per seed | Broadcaster or Editor per key | Bot manager does not apply |
 

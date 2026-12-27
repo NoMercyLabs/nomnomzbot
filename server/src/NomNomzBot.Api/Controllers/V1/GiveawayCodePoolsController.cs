@@ -24,8 +24,8 @@ namespace NomNomzBot.Api.Controllers.V1;
 
 /// <summary>
 /// Secret-safe giveaway code pools (giveaways.md §6, D6). Every route floors at BROADCASTER
-/// (<c>giveaways:codes:write</c>) — pools hold valuable secrets, so even reads are held to the top:
-/// list/detail responses are MASKED, and the single plaintext path is the failed-whisper reveal.
+/// (<c>giveaways:codes:read</c> / <c>giveaways:codes:write</c>) — pools hold valuable secrets, so even
+/// reads are held to the top: list/detail responses are MASKED, and the single plaintext path is the failed-whisper reveal.
 /// </summary>
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/giveaways/code-pools")]
@@ -43,7 +43,7 @@ public class GiveawayCodePoolsController : BaseController
     }
 
     /// <summary>List the channel's code pools (counts only — never code contents).</summary>
-    [RequireAction("giveaways:codes:write")]
+    [RequireAction("giveaways:codes:read")]
     [HttpGet]
     [ProducesResponseType<PaginatedResponse<CodePoolDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List([FromQuery] PageRequestDto request, CancellationToken ct)
@@ -76,7 +76,7 @@ public class GiveawayCodePoolsController : BaseController
     }
 
     /// <summary>Pool detail — the codes come back MASKED (label + status), never plaintext.</summary>
-    [RequireAction("giveaways:codes:write")]
+    [RequireAction("giveaways:codes:read")]
     [HttpGet("{poolId:guid}")]
     [ProducesResponseType<StatusResponseDto<CodePoolDetailDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(Guid poolId, CancellationToken ct)
@@ -105,7 +105,7 @@ public class GiveawayCodePoolsController : BaseController
     /// Real, counted blast radius for deleting this code pool (S-CONSEQ). The dashboard MUST call this and
     /// render the result before the delete confirm can proceed.
     /// </summary>
-    [RequireAction("giveaways:codes:write")]
+    [RequireAction("giveaways:codes:read")]
     [DestructiveAction(HasCountedBlastRadius = true)]
     [HttpGet("{poolId:guid}/blast-radius")]
     [ProducesResponseType<StatusResponseDto<BlastRadiusDto>>(StatusCodes.Status200OK)]
@@ -131,7 +131,7 @@ public class GiveawayCodePoolsController : BaseController
 
     /// <summary>Reveal a winner's assigned code — the failed-whisper fallback, broadcaster-gated (D6).
     /// Routed under /giveaways to match the spec's `GET /giveaways/{id}/winners/{winnerId}/code`.</summary>
-    [RequireAction("giveaways:codes:write")]
+    [RequireAction("giveaways:codes:read")]
     [HttpGet("/api/v{version:apiVersion}/giveaways/{id:guid}/winners/{winnerId:guid}/code")]
     [ProducesResponseType<StatusResponseDto<string>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RevealWinnerCode(Guid id, Guid winnerId, CancellationToken ct)
