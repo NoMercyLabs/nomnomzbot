@@ -166,6 +166,8 @@ export async function startDashboardHub(queries: QueryClient): Promise<void> {
 
   await joinWatched();
   await joinViewerMusic();
+  // A page that asked while the link was still starting got no answer, so it joins now.
+  await rejoinExternalChats();
 }
 
 // Makes the watched set equal to `channels`: new ids are joined with their classes, removed ids are left.

@@ -11,18 +11,20 @@
 <script setup lang="ts">
 import { useProtectionStatus } from '@/api/protectionStatus';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import { usePanelState } from '@/composables/usePanelState';
 
 const props = defineProps<{ channelId: string | null }>();
 const status = useProtectionStatus(() => props.channelId);
+const state = usePanelState(status);
 </script>
 
 <template>
   <section class="grid gap-2" data-protection-status>
     <h3 class="text-sm font-semibold">{{ $t('dashboard.chat.modTools.protection.title') }}</h3>
-    <p v-if="status.isPending.value" class="text-sm text-muted-foreground">
+    <p v-if="state === 'loading'" class="text-sm text-muted-foreground">
       {{ $t('dashboard.chat.modTools.protection.loading') }}
     </p>
-    <InlineNotice v-else-if="status.isError.value" tone="error" compact>
+    <InlineNotice v-else-if="state === 'error'" tone="error" compact @retry="status.refetch()">
       {{ $t('dashboard.chat.modTools.protection.loadFailed') }}
     </InlineNotice>
     <ul v-else class="grid gap-1">

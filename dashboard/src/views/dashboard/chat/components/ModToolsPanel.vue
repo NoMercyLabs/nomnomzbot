@@ -261,7 +261,12 @@ async function confirm(): Promise<void> {
         <p v-if="settings.isPending.value" class="text-sm text-muted-foreground">
           {{ $t('dashboard.chat.modTools.loading') }}
         </p>
-        <InlineNotice v-else-if="settings.isError.value" tone="error" compact>
+        <InlineNotice
+          v-else-if="settings.isError.value"
+          tone="error"
+          compact
+          @retry="settings.refetch()"
+        >
           {{ $t('dashboard.chat.modTools.loadFailed') }}
         </InlineNotice>
         <template v-else-if="settings.data.value">
@@ -314,6 +319,9 @@ async function confirm(): Promise<void> {
           {{ $t('dashboard.chat.alarm.title.shield') }}
         </InlineNotice>
         <OwnPermissionNotice v-else-if="shieldPermission" :permission="shieldPermission" />
+        <InlineNotice v-else-if="shield.isError.value" tone="error" compact @retry="shield.refetch()">
+          {{ $t('dashboard.chat.modTools.shieldFailed') }}
+        </InlineNotice>
         <p class="text-xs text-muted-foreground">{{ $t('dashboard.chat.modTools.shieldNote') }}</p>
       </section>
       <ProtectionStatusSection v-if="canProtection" :channel-id="channelId" />
@@ -344,13 +352,21 @@ async function confirm(): Promise<void> {
             @update:model-value="setOwnRemoval"
           />
         </div>
+        <InlineNotice
+          v-else-if="ownRemoval.isError.value"
+          tone="error"
+          compact
+          @retry="ownRemoval.refetch()"
+        >
+          {{ $t('dashboard.chat.modTools.ownNameRemovalFailed') }}
+        </InlineNotice>
       </section>
       <section v-if="canReadRaids" class="grid gap-2">
         <h3 class="text-sm font-semibold">{{ $t('dashboard.chat.modTools.raids') }}</h3>
         <p v-if="raids.isPending.value" class="text-sm text-muted-foreground">
           {{ $t('dashboard.chat.modTools.loadingRaids') }}
         </p>
-        <InlineNotice v-else-if="raids.isError.value" tone="error" compact>
+        <InlineNotice v-else-if="raids.isError.value" tone="error" compact @retry="raids.refetch()">
           {{ $t('dashboard.chat.modTools.raidsFailed') }}
         </InlineNotice>
         <p v-else class="text-sm text-muted-foreground">

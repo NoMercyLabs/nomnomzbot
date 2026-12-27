@@ -61,6 +61,7 @@ const calls: Call[] = [];
 let history: ChatLine[] = [];
 let threadHistory: ChatLine[] | null = null;
 let sendOk: boolean = true;
+let banOk: boolean = true;
 // Who is signed in; the channel belongs to stoney_eagle.
 let signedInAs: string = 'stoney_eagle';
 // The actions the bot says the signed-in person holds in this channel.
@@ -339,7 +340,7 @@ vi.mock('@/api/client', () => ({
         messageId: '',
       });
 
-      const ok = !path.endsWith('/chat/messages') || sendOk;
+      const ok = (!path.endsWith('/chat/messages') || sendOk) && (!path.endsWith('/actions/ban') || banOk);
 
       return { data: { data: null }, response: { status: ok
         ? 200
@@ -460,6 +461,7 @@ beforeEach(() => {
   calls.length = 0;
   localStorage.clear();
   sendOk = true;
+  banOk = true;
   signedInAs = 'stoney_eagle';
   htmlFeatureOn = false;
   canSendAsBot = false;
@@ -1054,6 +1056,30 @@ describe('ChatView', () => {
 
     expect(looks?.contains('text-destructive')).toBe(true);
     expect(looks?.contains('text-muted-foreground')).toBe(false);
+  });
+
+  it('keeps a typed ban in the box when the bot refuses it, and clears it once the ban works', async () => {
+    const line = `/ban ${history.find((item) => item.id === 'm2')!.username} spam`;
+
+    async function askAndConfirm(): Promise<void> {
+      await send();
+      document.body.querySelector<HTMLElement>('[data-confirm-action]')!.click();
+      await settle();
+    }
+
+    banOk = false;
+    await open();
+    await type(line);
+    await askAndConfirm();
+
+    expect(writes()).toHaveLength(1);
+    expect(typed()).toBe(line);
+
+    banOk = true;
+    await askAndConfirm();
+
+    expect(writes()).toHaveLength(2);
+    expect(typed()).toBe('');
   });
 
   it('bans only after the confirm, in this channel', async () => {

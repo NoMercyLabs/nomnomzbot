@@ -315,6 +315,27 @@ describe('ExternalChatView', () => {
     expect(assign).toHaveBeenCalledExactlyOnceWith(signInUrl('twitch', returnTo, 'viewer'));
   });
 
+  it('says once that the chat did not open, and Try again joins it', async () => {
+    hub.joinTwitchChat.mockResolvedValueOnce({
+      success: false,
+      error: 'The chat link is not up yet.',
+      errorCode: null,
+      missingScope: null,
+    });
+
+    const wrapper = await open();
+
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1);
+    expect(wrapper.text()).not.toContain(en.dashboard.chat.external.empty);
+
+    await wrapper.find('[data-slot="panel-error"] button').trigger('click');
+    await flushPromises();
+
+    expect(hub.joinTwitchChat).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain(en.dashboard.chat.external.empty);
+  });
+
   it('shows no moderation controls', async () => {
     const wrapper = await open();
 

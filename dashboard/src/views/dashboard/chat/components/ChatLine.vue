@@ -727,6 +727,7 @@ const headRoom = computed(() =>
               </Tooltip>
             </template>
           </ChatLineMenu>
+          <!-- The first of Timeout, Delete and Ban keeps a gap to Reply, so a press beside Reply hits none of them. -->
           <DropdownMenu v-if="canTimeout && !short">
             <Tooltip>
               <TooltipTrigger as-child>
@@ -735,6 +736,7 @@ const headRoom = computed(() =>
                     data-line-action="timeout"
                     variant="ghost"
                     size="icon-xs"
+                    :class="{ 'ms-1.5': canReply }"
                     :aria-label="$t('dashboard.chat.timeout.label', { name: line.displayName })"
                   >
                     <Clock class="size-5" aria-hidden="true" />
@@ -761,6 +763,7 @@ const headRoom = computed(() =>
                 data-line-action="delete"
                 variant="ghost"
                 size="icon-xs"
+                :class="{ 'ms-1.5': canReply && !canTimeout }"
                 :aria-label="$t('dashboard.chat.delete.label')"
                 @click="remove"
               >

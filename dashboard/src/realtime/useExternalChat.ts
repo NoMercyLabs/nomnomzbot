@@ -21,8 +21,13 @@ import { queryClient } from '@/api/queryClient';
 const writeScope = 'user:write:chat';
 const readScope = 'user:read:chat';
 
+// refused: Twitch wants a permission first. failed: the chat did not open, so another try can help.
+export type ExternalChatLink = 'joining' | 'joined' | 'refused' | 'failed';
+
 export type ExternalChat = {
   lines: Ref<ChatLine[]>;
+  link: Ref<ExternalChatLink>;
+  join: () => Promise<void>;
   // The Twitch permission the viewer's token lacks, or null.
   missingScope: Ref<string | null>;
   failure: Ref<string | null>;
@@ -33,11 +38,15 @@ export type ExternalChat = {
 // page opens and leaves when the page closes (chat-client.md 9a "Any Twitch channel"). No history exists.
 export function useExternalChat(twitchBroadcasterId: string) {
   const lines = ref<ChatLine[]>([]);
+  const link = ref<ExternalChatLink>('joining');
   const missingScope = ref<string | null>(null);
   const failure = ref<string | null>(null);
 
   function apply(payload: ExternalChatPayload): void {
     if (payload.broadcasterTwitchId !== twitchBroadcasterId) return;
+
+    // A pushed event proves the chat is open, also when the link joined it by itself after a drop.
+    link.value = 'joined';
 
     if (payload.kind === 'ChatCleared') {
       lines.value = [];
@@ -57,20 +66,33 @@ export function useExternalChat(twitchBroadcasterId: string) {
 
   const stopListening = onExternalChat(apply);
 
-  void open();
+  void join();
 
-  async function open(): Promise<void> {
+  async function join(): Promise<void> {
+    link.value = 'joining';
+    failure.value = null;
+
     await startDashboardHub(queryClient);
 
     const answer = await joinTwitchChat(twitchBroadcasterId);
 
-    if (!answer.success) {
-      failure.value = answer.error;
+    if (answer.success) {
+      link.value = 'joined';
 
-      missingScope.value = answer.errorCode === 'missing_scope'
-        ? answer.missingScope ?? readScope
-        : null;
+      return;
     }
+
+    const refused = answer.errorCode === 'missing_scope';
+
+    link.value = refused
+      ? 'refused'
+      : 'failed';
+
+    failure.value = answer.error;
+
+    missingScope.value = refused
+      ? answer.missingScope ?? readScope
+      : null;
   }
 
   async function send(message: string, replyToMessageId: string | null = null): Promise<boolean> {
@@ -78,6 +100,7 @@ export function useExternalChat(twitchBroadcasterId: string) {
 
     if (answer.success) {
       missingScope.value = null;
+      failure.value = null;
 
       return true;
     }
@@ -99,6 +122,8 @@ export function useExternalChat(twitchBroadcasterId: string) {
 
   return {
     lines,
+    link,
+    join,
     missingScope,
     failure,
     send,
