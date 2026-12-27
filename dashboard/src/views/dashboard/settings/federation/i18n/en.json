@@ -7,7 +7,8 @@
         "loadFailed": "The sharing choices could not be loaded.",
         "choice": {
           "accept": "Accept",
-          "share": "Share"
+          "share": "Share",
+          "both": "Accept and share"
         },
         "type": {
           "shared_chat_bans": {
@@ -34,10 +35,10 @@
         },
         "massBan": {
           "title": "Moderator mass bans",
-          "description": "A moderator can ban a list of accounts in every channel they moderate. This decides whether that also reaches your channel.",
+          "description": "A moderator can ban a list of accounts in their own channel and restrict them in the channels they moderate. This decides whether that also reaches your channel.",
           "loadFailed": "The mass ban choice could not be loaded.",
           "label": "Accept moderator mass bans",
-          "hint": "When on, a mass ban from one of your moderators also bans its accounts in this channel. Only you can change this.",
+          "hint": "When on, a mass ban from one of your moderators also restricts its accounts in this channel. Only you can change this.",
           "switch": "Accept"
         },
         "networkBlock": {

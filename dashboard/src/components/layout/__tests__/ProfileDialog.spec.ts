@@ -1995,6 +1995,17 @@ describe('the profile header', () => {
     );
   });
 
+  // The choice is one per account, so no channel "set" it.
+  it('says pronouns were chosen by hand, never that the channel set them', async () => {
+    await openPage();
+    await openUser('u1');
+
+    const text = header().textContent ?? '';
+
+    expect(text).toContain('she/her (chosen by hand)');
+    expect(text).not.toContain('set by the channel');
+  });
+
   it('does not flag an old account as new', async () => {
     await openPage();
     await openUser('u1');

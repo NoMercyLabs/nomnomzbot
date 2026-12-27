@@ -820,7 +820,7 @@
       "bits": "Bits cheered",
       "raidedUs": "Raided this channel",
       "weRaided": "This channel raided them",
-      "setByChannel": "{value} (set by the channel)",
+      "setByChannel": "{value} (chosen by hand)",
       "linkedOn": "{provider}: {name}, linked {date}"
     },
     "twitchStatus": {
@@ -1445,8 +1445,8 @@
         "attention_shared_ban_title": "A shared ban was not applied",
         "attention_shared_ban_origin_not_trusted_message": "{targetName} was banned in a channel you do not trust, so your channel did not copy the ban. Add that channel to your trusted peers if you want its bans. Bans skipped in the last day: {count}.",
         "attention_shared_ban_no_shared_session_message": "{targetName} was banned in a channel that is not in your shared chat, so your channel did not copy the ban. Shared bans only work while both channels are in the same shared chat. Bans skipped in the last day: {count}.",
-        "attention_shared_ban_twitch_ban_failed_message": "Twitch refused the ban for {targetName}: {detail}. They are not banned in your channel, so ban them by hand if needed. Make sure the bot is a moderator. Failed bans in the last day: {count}.",
-        "attention_shared_ban_twitch_ban_failed_no_detail_message": "Twitch refused the ban for {targetName}. They are not banned in your channel, so ban them by hand if needed. Make sure the bot is a moderator. Failed bans in the last day: {count}.",
+        "attention_shared_ban_twitch_ban_failed_message": "Twitch refused the ban for {targetName}: {detail}. They are not banned in your channel, so ban them by hand if needed. If this keeps happening, the channel owner can sign in with Twitch again and allow moderation. Failed bans in the last day: {count}.",
+        "attention_shared_ban_twitch_ban_failed_no_detail_message": "Twitch refused the ban for {targetName}. They are not banned in your channel, so ban them by hand if needed. If this keeps happening, the channel owner can sign in with Twitch again and allow moderation. Failed bans in the last day: {count}.",
         "attention_mass_ban_failed_title": "The mass ban in {channelLogin} did not finish",
         "attention_mass_ban_failed_message": "{failedCount} of {totalCount} accounts could not be banned in {channelLogin}. The others were banned. Twitch may have been busy or refused them, so retry them from Moderation. Make sure the bot is a moderator in your channel.",
         "attention_filter_action_failed_title": "The {filter} filter could not act on {username}",

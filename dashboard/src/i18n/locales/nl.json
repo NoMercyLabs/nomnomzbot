@@ -820,7 +820,7 @@
       "bits": "Bits gegeven",
       "raidedUs": "Heeft dit kanaal geraid",
       "weRaided": "Dit kanaal heeft hen geraid",
-      "setByChannel": "{value} (ingesteld door het kanaal)",
+      "setByChannel": "{value} (met de hand gekozen)",
       "linkedOn": "{provider}: {name}, gekoppeld op {date}"
     },
     "twitchStatus": {
@@ -1446,8 +1446,8 @@
         "attention_shared_ban_title": "Een gedeelde ban is niet toegepast",
         "attention_shared_ban_origin_not_trusted_message": "{targetName} is verbannen in een kanaal dat je niet vertrouwt, dus jouw kanaal nam de ban niet over. Zet dat kanaal bij je vertrouwde peers als je zijn bans wilt. Overgeslagen bans in het afgelopen etmaal: {count}.",
         "attention_shared_ban_no_shared_session_message": "{targetName} is verbannen in een kanaal dat niet in jouw gedeelde chat zit, dus jouw kanaal nam de ban niet over. Gedeelde bans werken alleen als beide kanalen in dezelfde gedeelde chat zitten. Overgeslagen bans in het afgelopen etmaal: {count}.",
-        "attention_shared_ban_twitch_ban_failed_message": "Twitch weigerde de ban voor {targetName}: {detail}. Diegene is niet verbannen in jouw kanaal, dus verban zo nodig zelf. Controleer of de bot moderator is. Mislukte bans in het afgelopen etmaal: {count}.",
-        "attention_shared_ban_twitch_ban_failed_no_detail_message": "Twitch weigerde de ban voor {targetName}. Diegene is niet verbannen in jouw kanaal, dus verban zo nodig zelf. Controleer of de bot moderator is. Mislukte bans in het afgelopen etmaal: {count}.",
+        "attention_shared_ban_twitch_ban_failed_message": "Twitch weigerde de ban voor {targetName}: {detail}. Diegene is niet verbannen in jouw kanaal, dus verban zo nodig zelf. Blijft dit gebeuren, dan kan de eigenaar van het kanaal opnieuw met Twitch inloggen en moderatie toestaan. Mislukte bans in het afgelopen etmaal: {count}.",
+        "attention_shared_ban_twitch_ban_failed_no_detail_message": "Twitch weigerde de ban voor {targetName}. Diegene is niet verbannen in jouw kanaal, dus verban zo nodig zelf. Blijft dit gebeuren, dan kan de eigenaar van het kanaal opnieuw met Twitch inloggen en moderatie toestaan. Mislukte bans in het afgelopen etmaal: {count}.",
         "attention_mass_ban_failed_title": "De massale ban in {channelLogin} is niet afgerond",
         "attention_mass_ban_failed_message": "{failedCount} van de {totalCount} accounts konden niet worden verbannen in {channelLogin}. De rest is wel verbannen. Twitch was misschien druk of weigerde ze, dus probeer ze opnieuw via Moderatie. Controleer of de bot moderator is in je kanaal.",
         "attention_filter_action_failed_title": "Het filter {filter} kon niets doen met {username}",

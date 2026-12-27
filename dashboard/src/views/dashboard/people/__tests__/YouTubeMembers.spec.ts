@@ -187,6 +187,9 @@ describe('YouTubeMembers', () => {
     await open();
 
     expect(text()).toContain('allow "See your channel members"');
+    // The connected services row offers Reconnect; it has no Details control.
+    expect(text()).toContain('Choose Reconnect on the YouTube row');
+    expect(text()).not.toContain('Details');
     expect(link()?.getAttribute('href')).toBe('/settings/integrations');
     expect(rows()).toHaveLength(0);
   });

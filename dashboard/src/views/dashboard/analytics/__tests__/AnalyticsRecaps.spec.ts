@@ -94,6 +94,7 @@ const recapWidget = (settings: Record<string, unknown>) => ({
 }) as const satisfies Record<string, unknown>;
 
 let widgets: Record<string, unknown>[] = [];
+let nothingKept = false;
 
 vi.mock('@/api/client', () => ({
   client: {
@@ -118,8 +119,12 @@ vi.mock('@/api/client', () => ({
 
       return {
         data: {
-          data: onTheWire(merge(recaps, extra)),
-          total: 3 + extra.length,
+          data: nothingKept
+            ? []
+            : onTheWire(merge(recaps, extra)),
+          total: nothingKept
+            ? 0
+            : 3 + extra.length,
           hasMore: false,
         },
         response: { ok: true, status: 200 },
@@ -158,6 +163,7 @@ const saved: string[] = [];
 beforeEach(() => {
   queries.length = 0;
   extra.length = 0;
+  nothingKept = false;
   saved.length = 0;
   widgets = [recapWidget({})];
   pinia = createPinia();
@@ -267,6 +273,14 @@ describe('the Recaps tab', () => {
     expect(rows()[2]).toContain('Longest');
     expect(rows().join(' ')).not.toMatch(/\d+ x \d+/);
     expect(document.body.querySelector('[data-sort="size"]')).toBeNull();
+  });
+
+  it('says a recap is kept at a raid and when the stream ends, when none is kept yet', async () => {
+    nothingKept = true;
+    await open();
+
+    expect(document.body.textContent)
+      .toContain('One is kept each time a raid starts and when a stream ends.');
   });
 
   it('counts in its header exactly the recaps it lists', async () => {

@@ -247,6 +247,26 @@ describe('Federation', () => {
     });
   });
 
+  it('names a choice that goes both ways in words', async () => {
+    optIns = [optIn('o4', 'shared_savings', { peerId: 'p4', direction: 'both' })];
+
+    await open();
+
+    expect(q('[data-peer-opt-in="o4"]').textContent).toContain('Accept and share');
+  });
+
+  it('says a mass ban restricts the accounts here, never that it bans them everywhere', async () => {
+    held = [...held, 'moderation:massban:optout'];
+
+    await open();
+
+    const text = document.body.textContent ?? '';
+
+    expect(text).toContain('restricts its accounts in this channel');
+    expect(text).not.toContain('bans its accounts in this channel');
+    expect(text).not.toContain('ban a list of accounts in every channel');
+  });
+
   it('lists a choice that names one peer apart and turns it off with a DELETE of that row', async () => {
     await open();
 

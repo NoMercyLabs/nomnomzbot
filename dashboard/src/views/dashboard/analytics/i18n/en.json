@@ -78,15 +78,15 @@
           "revenue": "Estimated revenue"
         },
         "blocked": {
-          "not_connected": "This channel is not connected to YouTube. Connect it to see its numbers here.",
-          "not_allowed": "The bot may not read your YouTube analytics yet. Open Details on the YouTube row and allow \"See your YouTube analytics\".",
+          "not_connected": "This channel is not connected to YouTube. Connect YouTube, then choose Reconnect on its row and allow \"See your YouTube analytics\".",
+          "not_allowed": "The bot may not read your YouTube analytics yet. Choose Reconnect on the YouTube row and allow \"See your YouTube analytics\".",
           "open": "Open connected services"
         }
       },
       "recaps": {
         "title": "Stream recaps",
         "count": "No recaps kept. | {count} recap kept, newest first. | {count} recaps kept, newest first.",
-        "empty": "No recap was kept yet. One is kept each time a raid starts.",
+        "empty": "No recap was kept yet. One is kept each time a raid starts and when a stream ends.",
         "columns": {
           "started": "Stream",
           "title": "Title",
@@ -165,7 +165,7 @@
         },
         "busy": {
           "title": "Busy days and hours",
-          "description": "Chat only happens while you are live, so it follows your stream days.",
+          "description": "All stored chat in this range, also from when you were offline.",
           "takeaway": "{day} has the most chat: {count} lines.",
           "quiet": "1 day has no chat at all. | {count} days have no chat at all.",
           "byDay": "By day of the week",

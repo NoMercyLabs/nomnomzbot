@@ -78,15 +78,15 @@
           "revenue": "Geschatte inkomsten"
         },
         "blocked": {
-          "not_connected": "Dit kanaal is niet met YouTube verbonden. Verbind het om de cijfers hier te zien.",
-          "not_allowed": "De bot mag je YouTube-statistieken nog niet lezen. Open Details bij YouTube en sta \"Je YouTube-statistieken zien\" toe.",
+          "not_connected": "Dit kanaal is niet met YouTube verbonden. Verbind YouTube, kies daarna Opnieuw koppelen op die rij en sta \"Je YouTube-statistieken zien\" toe.",
+          "not_allowed": "De bot mag je YouTube-statistieken nog niet lezen. Kies Opnieuw koppelen op de YouTube-rij en sta \"Je YouTube-statistieken zien\" toe.",
           "open": "Verbonden diensten openen"
         }
       },
       "recaps": {
         "title": "Terugblikken op streams",
         "count": "Geen terugblik bewaard. | {count} terugblik bewaard, nieuwste eerst. | {count} terugblikken bewaard, nieuwste eerst.",
-        "empty": "Er is nog geen terugblik bewaard. Er wordt er een bewaard zodra een raid start.",
+        "empty": "Er is nog geen terugblik bewaard. Er wordt er een bewaard zodra een raid start en wanneer een stream eindigt.",
         "columns": {
           "started": "Stream",
           "title": "Titel",
@@ -165,7 +165,7 @@
         },
         "busy": {
           "title": "Drukke dagen en uren",
-          "description": "Chat is er alleen als je live bent, dus het volgt je streamdagen.",
+          "description": "Alle bewaarde chat in deze periode, ook van toen je offline was.",
           "takeaway": "Op {day} is de meeste chat: {count} regels.",
           "quiet": "1 dag heeft helemaal geen chat. | {count} dagen hebben helemaal geen chat.",
           "byDay": "Per dag van de week",

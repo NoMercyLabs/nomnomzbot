@@ -228,6 +228,12 @@ describe('Mod tools', () => {
     http.POST.mockClear();
     await wrapper.findAll('button').find((button) => button.text().includes('Mass ban'))?.trigger('click');
     expect(http.POST).not.toHaveBeenCalled();
+
+    // The batch bans in the moderator's own channel and only restricts in the others.
+    expect(document.body.textContent).toContain(
+      'banned in your own channel and restricted in the other participating channels',
+    );
+
     await document.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
     await flushPromises();
 
@@ -248,7 +254,7 @@ describe('Mod tools', () => {
     await wrapper.findAll('button').find((button) => button.text().includes('Mass ban'))?.trigger('click');
     await flushPromises();
 
-    expect(document.body.textContent).toContain('Ban 1 different accounts');
+    expect(document.body.textContent).toContain('Mass ban 1 different accounts');
 
     const second = {
       ...raid,
