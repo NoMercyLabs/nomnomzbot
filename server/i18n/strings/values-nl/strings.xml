@@ -5602,6 +5602,7 @@
     <string name="template_helper_poll_winner">De winnende keuze</string>
     <string name="template_helper_poll_winner_votes">Het aantal stemmen van de winnende keuze</string>
     <string name="template_helper_poll_winner_percentage">Het winnende aandeel als tekst, zoals (68%), of niets als niemand stemde</string>
+    <string name="template_helper_poll_outcome">Hoe de stemming afliep: winner, tie (gelijk) of no_votes (geen stemmen)</string>
     <string name="template_helper_poll_results">Elke keuze met stemmen en aandeel, gescheiden door |</string>
     <string name="template_helper_poll_id">Het poll-ID</string>
     <string name="template_helper_poll_duration">Hoe lang de poll loopt, als tekst (bijv. "5 minuten")</string>

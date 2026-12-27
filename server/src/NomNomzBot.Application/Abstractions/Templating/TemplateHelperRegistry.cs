@@ -301,6 +301,12 @@ public static class TemplateHelperRegistry
                 eventScoped: true
             ),
             Literal(
+                "poll.outcome",
+                EventSourceOnlyContexts,
+                "template.helper.poll_outcome",
+                eventScoped: true
+            ),
+            Literal(
                 "poll.results",
                 EventSourceAndDiscordContexts,
                 "template.helper.poll_results",

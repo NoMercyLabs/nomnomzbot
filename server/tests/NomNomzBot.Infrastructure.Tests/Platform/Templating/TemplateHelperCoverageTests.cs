@@ -123,6 +123,7 @@ public sealed partial class TemplateHelperCoverageTests
         "poll.winner",
         "poll.winner.votes",
         "poll.winner.percentage",
+        "poll.outcome",
         "poll.results",
         "poll.id",
         "poll.duration",

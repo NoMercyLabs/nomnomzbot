@@ -5618,6 +5618,7 @@
     <string name="template_helper_poll_winner">The winning choice</string>
     <string name="template_helper_poll_winner_votes">The number of votes the winning choice got</string>
     <string name="template_helper_poll_winner_percentage">The winning share as text, like (68%), or nothing when no one voted</string>
+    <string name="template_helper_poll_outcome">How the vote went: winner, tie or no_votes</string>
     <string name="template_helper_poll_results">Every choice with its votes and share, separated by |</string>
     <string name="template_helper_poll_id">The poll ID</string>
     <string name="template_helper_poll_duration">How long the poll runs, as text (e.g. "5 minutes")</string>

@@ -36,6 +36,17 @@ public interface IEventResponseExecutor
     );
 
     /// <summary>
+    /// Only wakes the pipeline runs parked on this event, for an event that happened but gets no response of its
+    /// own (a poll the streamer ended early). <see cref="ExecuteAsync"/> already does this itself.
+    /// </summary>
+    Task WakeWaitsAsync(
+        Guid broadcasterId,
+        string eventTypeKey,
+        Dictionary<string, string> variables,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Runs the SAME configured response as <see cref="ExecuteAsync"/> when a person asks for it: a test or a
     /// replay of a past event. It never resumes a pipeline run parked on a <c>wait_for_event</c> step, because the
     /// event is not happening. <paramref name="run"/> says whether a step that changes something runs. The other

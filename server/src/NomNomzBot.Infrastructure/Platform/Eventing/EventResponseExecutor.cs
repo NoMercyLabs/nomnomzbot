@@ -96,13 +96,8 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         CancellationToken cancellationToken = default
     )
     {
-        // The response to a live event is the channel's own setup, whoever caused the event. A test or a replay
-        // is a person's act, so RunByHandAsync leaves that person in force.
-        using IDisposable sanction = _sanctions.Begin(
-            OutboundSanction.ChannelConfiguration($"event_response:{eventTypeKey}")
-        );
-        await SeedPlatformAsync(broadcasterId, variables, cancellationToken);
-        await ResumeWaitingRunsAsync(broadcasterId, eventTypeKey, variables, cancellationToken);
+        await WakeWaitsAsync(broadcasterId, eventTypeKey, variables, cancellationToken);
+        using IDisposable sanction = BeginChannelSanction(eventTypeKey);
         await RespondAsync(
             broadcasterId,
             eventTypeKey,
@@ -113,6 +108,23 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
             cancellationToken
         );
     }
+
+    public async Task WakeWaitsAsync(
+        Guid broadcasterId,
+        string eventTypeKey,
+        Dictionary<string, string> variables,
+        CancellationToken cancellationToken = default
+    )
+    {
+        using IDisposable sanction = BeginChannelSanction(eventTypeKey);
+        await SeedPlatformAsync(broadcasterId, variables, cancellationToken);
+        await ResumeWaitingRunsAsync(broadcasterId, eventTypeKey, variables, cancellationToken);
+    }
+
+    // The response to a live event is the channel's own setup, whoever caused the event. A test or a replay
+    // is a person's act, so RunByHandAsync leaves that person in force.
+    private IDisposable BeginChannelSanction(string eventTypeKey) =>
+        _sanctions.Begin(OutboundSanction.ChannelConfiguration($"event_response:{eventTypeKey}"));
 
     // By hand is the same response, minus waking parked runs. Only a replay also skips every step that pays,
     // takes or bans: that event happened once already.

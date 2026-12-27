@@ -15,7 +15,6 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Domain.Community.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Eventing;
-using NomNomzBot.Infrastructure.Platform.Templating.Helpers.LiveEvents;
 
 namespace NomNomzBot.Infrastructure.Community.EventHandlers;
 
@@ -73,36 +72,11 @@ public sealed class PollEndedHandler
 
     protected override string? GetUserDisplayName(PollEndedEvent e) => null;
 
-    protected override Dictionary<string, string> BuildVariables(PollEndedEvent e)
-    {
-        PollChoice? winner = ChatPollLeaders.WinnerOf(e.Choices);
-        int total = e.Choices.Sum(c => c.Votes);
-        string winnerPercentage = string.Empty;
-        if (winner is not null)
-            winnerPercentage = $" ({PollText.Percent(winner.Votes, total)})";
-        // The lines say "Nobody voted" for an empty winner; a tie names nobody.
-        string noWinner = total == 0 ? string.Empty : ChatPollLeaders.NoWinner;
+    protected override Dictionary<string, string> BuildVariables(PollEndedEvent e) =>
+        PollVariables.Ended(e.PollId, e.Title, e.Status, e.Choices);
 
-        return new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["poll.id"] = e.PollId,
-            ["poll.title"] = e.Title,
-            ["poll.status"] = e.Status,
-            ["poll.winner"] = winner?.Title ?? noWinner,
-            ["poll.winner.votes"] = winner?.Votes.ToString() ?? "0",
-            ["poll.winner.percentage"] = winnerPercentage,
-            ["poll.results"] = string.Join(
-                " | ",
-                e.Choices.Select(c =>
-                    (total == 0) switch
-                    {
-                        true => $"{c.Title}: {c.Votes}",
-                        false => $"{c.Title}: {c.Votes} ({PollText.Percent(c.Votes, total)})",
-                    }
-                )
-            ),
-        };
-    }
+    /// <summary>A run that waits for the end of the poll goes on when the streamer ends it early.</summary>
+    protected override bool WakesWaits(PollEndedEvent e) => true;
 
     /// <summary>Only a poll that ran to its end announces a winner; a terminated or archived one stays silent.</summary>
     protected override bool Responds(PollEndedEvent e) =>

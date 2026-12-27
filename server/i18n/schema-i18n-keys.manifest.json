@@ -1377,6 +1377,7 @@
     "template.helper.poll_choices",
     "template.helper.poll_duration",
     "template.helper.poll_id",
+    "template.helper.poll_outcome",
     "template.helper.poll_results",
     "template.helper.poll_status",
     "template.helper.poll_title",

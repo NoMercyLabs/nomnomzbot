@@ -144,6 +144,7 @@ Test for a winner before you name one, as the first reply under [Two replies sid
 | `{poll.winner}` | The choice with the most votes; `nobody` on a tie or without votes | Poll ends | `Pizza` |
 | `{poll.winner.votes}` | The votes of the winning choice; `0` on a tie or without votes | Poll ends | `28` |
 | `{poll.winner.percentage}` | The winning share in brackets, with a space in front; empty on a tie or without votes | Poll ends | `{poll.winner}{poll.winner.percentage}` gives `Pizza (56%)` |
+| `{poll.outcome}` | How the vote went: `winner`, `tie` or `no_votes` | Poll ends | `winner` |
 | `{poll.results}` | Every choice with its votes and share, separated by a bar | Poll ends | `Pizza: 28 (56%) \| Pasta: 22 (44%)` |
 | `{prediction.id}` | The Twitch ID of the prediction | Prediction starts, Prediction locks, Prediction ends | `4de1a8b0-c3a0-4ed0-8b6f-7d1f0d1c2a11` |
 | `{prediction.title}` | The prediction question | Prediction starts, Prediction locks, Prediction ends | `Will we win?` |
