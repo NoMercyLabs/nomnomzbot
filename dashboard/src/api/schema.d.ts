@@ -103008,6 +103008,7 @@ export interface components {
             resolvedAt?: null | string;
             resolvedByName?: null | string;
             resolutionAction?: null | string;
+            removedFromChat?: null | boolean;
         };
         ModerationRuleDetail: {
             /** Format: int32 */

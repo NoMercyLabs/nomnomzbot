@@ -23,7 +23,8 @@ public sealed record ModerationQueueItemDto(
     DateTime CreatedAt,
     DateTime? ResolvedAt,
     string? ResolvedByName,
-    string? ResolutionAction
+    string? ResolutionAction,
+    bool? RemovedFromChat
 );
 
 /// <summary>

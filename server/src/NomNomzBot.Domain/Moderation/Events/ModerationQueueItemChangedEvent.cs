@@ -40,6 +40,9 @@ public sealed class ModerationQueueItemChangedEvent : DomainEventBase
     /// <summary>Why it was held: the AutoMod category, or the name of the bot's own rule.</summary>
     public string? Category { get; init; }
 
+    /// <summary>For a chat filter: true when the line was deleted, false when it is still in chat. Empty when unknown.</summary>
+    public bool? RemovedFromChat { get; init; }
+
     /// <summary>When the item was opened, in UTC.</summary>
     public required DateTime HeldAt { get; init; }
 

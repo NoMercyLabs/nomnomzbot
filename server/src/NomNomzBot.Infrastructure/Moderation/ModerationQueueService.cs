@@ -82,7 +82,8 @@ public sealed class ModerationQueueService : IModerationQueueService
         string category,
         CancellationToken cancellationToken = default,
         ModerationQueueSource source = ModerationQueueSource.AutoMod,
-        string provider = AuthEnums.Platform.Twitch
+        string provider = AuthEnums.Platform.Twitch,
+        bool? removedFromChat = null
     )
     {
         // One held message is one row per channel, whichever source reports it (a chat message can trip an
@@ -122,6 +123,7 @@ public sealed class ModerationQueueService : IModerationQueueService
             AutoModMessageId = autoModMessageId,
             MessageContentSnapshot = Truncate(messageContent, 500),
             AutoModCategory = category,
+            RemovedFromChat = removedFromChat,
         };
         _db.ModerationQueueItems.Add(item);
         try
@@ -241,6 +243,7 @@ public sealed class ModerationQueueService : IModerationQueueService
                 ResolvedAt = item.ResolvedAt,
                 ResolvedByName = resolvedByName,
                 ResolutionAction = item.ResolutionAction,
+                RemovedFromChat = item.RemovedFromChat,
             },
             cancellationToken
         );
@@ -583,6 +586,7 @@ public sealed class ModerationQueueService : IModerationQueueService
             item.CreatedAt,
             item.ResolvedAt,
             item.ResolvedByUserId is { } resolver ? names.GetValueOrDefault(resolver) : null,
-            item.ResolutionAction
+            item.ResolutionAction,
+            item.RemovedFromChat
         );
 }

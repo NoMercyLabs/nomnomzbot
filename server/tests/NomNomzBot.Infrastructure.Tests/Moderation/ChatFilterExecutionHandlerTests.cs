@@ -538,6 +538,7 @@ public sealed class ChatFilterExecutionHandlerTests
         row.TargetUsernameSnapshot.Should().Be("viewer");
         row.TargetUserId.Should().Be(SubjectUserId);
         row.AutoModMessageId.Should().Be("msg-1");
+        row.RemovedFromChat.Should().BeTrue();
         row.AutoModCategory.Should().Be("test-filter");
         (await h.Db.ChatFilters.SingleAsync()).MatchCount.Should().Be(1);
     }
@@ -559,6 +560,7 @@ public sealed class ChatFilterExecutionHandlerTests
         ModerationQueueItem row = await h.Verify().ModerationQueueItems.SingleAsync();
         row.Source.Should().Be(ModerationQueueSource.ChatFilter);
         row.Status.Should().Be(ModerationQueueStatus.Pending);
+        row.RemovedFromChat.Should().BeFalse("the line is still in chat");
     }
 
     [Fact]

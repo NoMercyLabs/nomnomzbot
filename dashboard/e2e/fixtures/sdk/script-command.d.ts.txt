@@ -1988,6 +1988,8 @@ interface NnzModerationQueueItemChanged {
   message?: string | null;
   /** Why it was held: the AutoMod category, or the name of the bot's own rule. */
   category?: string | null;
+  /** For a chat filter: true when the line was deleted, false when it is still in chat. Empty when unknown. */
+  removedFromChat?: boolean | null;
   /** When the item was opened, in UTC. */
   heldAt: string;
   /** When it was resolved, in UTC. Empty while it is open. */
