@@ -11,7 +11,8 @@
 <script setup lang="ts">
 // The channel's currency: its name, the balance a new viewer starts with, and the cap. A channel with no
 // currency yet gets the same form, and saving it sets the currency up.
-import { computed, ref, watch } from 'vue';
+// A change made elsewhere never overwrites what is being typed here.
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useCurrencyConfig, useSaveCurrencyConfig, type CurrencyConfig } from '@/api/economy';
@@ -24,6 +25,7 @@ import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 
 const { t } = useI18n();
@@ -32,34 +34,71 @@ const { can } = useCan();
 const currency = useCurrencyConfig(channelId);
 const save = useSaveCurrencyConfig(channelId);
 
-const enabled = ref(false);
-const name = ref('');
-const plural = ref('');
-const starting = ref(0);
-const max = ref<number | ''>('');
-const decimals = ref(0);
-const iconUrl = ref('');
 const error = ref<string | undefined>(undefined);
+
+type CurrencyForm = {
+  enabled: boolean;
+  name: string;
+  plural: string;
+  starting: number;
+  max: number | '';
+  decimals: number;
+  iconUrl: string;
+};
+
+const unloaded = {
+  enabled: false,
+  name: '',
+  plural: '',
+  starting: 0,
+  max: '',
+  decimals: 0,
+  iconUrl: '',
+} as const satisfies CurrencyForm;
 
 // The form shows what the server sent. A channel with no saved row gets the server's defaults, so the
 // view keeps no default of its own.
-function fill(row: CurrencyConfig | null | undefined): void {
-  if (!row) return;
+function formOf(row: CurrencyConfig | null | undefined): CurrencyForm {
+  if (!row)
+    return unloaded;
 
-  enabled.value = row.isEnabled;
-  name.value = row.currencyName;
-  plural.value = row.currencyNamePlural ?? '';
-  starting.value = Number(row.startingBalance);
-
-  max.value = row.maxBalance === null || row.maxBalance === undefined
-    ? ''
-    : Number(row.maxBalance);
-
-  decimals.value = Number(row.decimalPlaces);
-  iconUrl.value = row.iconUrl ?? '';
+  return {
+    enabled: row.isEnabled,
+    name: row.currencyName,
+    plural: row.currencyNamePlural ?? '',
+    starting: Number(row.startingBalance),
+    max: row.maxBalance === null || row.maxBalance === undefined
+      ? ''
+      : Number(row.maxBalance),
+    decimals: Number(row.decimalPlaces),
+    iconUrl: row.iconUrl ?? '',
+  };
 }
 
-watch(() => currency.data.value, fill, { immediate: true });
+function blankToNull(value: string): string | null {
+  return value.trim() === ''
+    ? null
+    : value.trim();
+}
+
+const { draft, submit: saveDraft } = useSettingsDraft<CurrencyForm>({
+  saved: () => formOf(currency.data.value),
+  writable: () => can('economy:config:write'),
+  send: (form) => save.mutateAsync({
+    currencyName: form.name.trim(),
+    currencyNamePlural: blankToNull(form.plural),
+    isEnabled: form.enabled,
+    startingBalance: form.starting,
+    maxBalance: form.max === ''
+      ? null
+      : form.max,
+    decimalPlaces: form.decimals,
+    iconUrl: blankToNull(form.iconUrl),
+  }),
+  refused: (failure) => {
+    error.value = [errorText(failure, t), ...fieldErrorLines(failure)].join(' ');
+  },
+});
 
 const state = computed<PanelState>(() => {
   if (currency.isError.value)
@@ -71,33 +110,14 @@ const state = computed<PanelState>(() => {
 });
 
 async function submit(): Promise<void> {
-  if (name.value.trim() === '') {
+  if (draft.value.name.trim() === '') {
     error.value = t('dashboard.economy.currency.nameRequired');
 
     return;
   }
 
   error.value = undefined;
-
-  try {
-    await save.mutateAsync({
-      currencyName: name.value.trim(),
-      currencyNamePlural: plural.value.trim() === ''
-        ? null
-        : plural.value.trim(),
-      isEnabled: enabled.value,
-      startingBalance: starting.value,
-      maxBalance: max.value === ''
-        ? null
-        : max.value,
-      decimalPlaces: decimals.value,
-      iconUrl: iconUrl.value.trim() === ''
-        ? null
-        : iconUrl.value.trim(),
-    });
-  } catch (failure) {
-    error.value = [errorText(failure, t), ...fieldErrorLines(failure)].join(' ');
-  }
+  await saveDraft();
 }
 </script>
 
@@ -114,7 +134,7 @@ async function submit(): Promise<void> {
     <form class="flex flex-col gap-4" data-currency-form @submit.prevent="submit">
       <SettingRow
         :readonly="!can('economy:config:write')"
-        v-model="enabled"
+        v-model="draft.enabled"
         :title="$t('dashboard.economy.currency.enabled')"
         :description="$t('dashboard.economy.currency.enabledHelp')"
       />
@@ -123,7 +143,7 @@ async function submit(): Promise<void> {
           <FieldLabel for="currency-name">{{ $t("dashboard.economy.currency.name") }}</FieldLabel>
           <Input
             id="currency-name"
-            v-model="name"
+            v-model="draft.name"
             autocomplete="off"
             :aria-label="$t('dashboard.economy.currency.name')"
           />
@@ -134,7 +154,7 @@ async function submit(): Promise<void> {
           }}</FieldLabel>
           <Input
             id="currency-plural"
-            v-model="plural"
+            v-model="draft.plural"
             autocomplete="off"
             :aria-label="$t('dashboard.economy.currency.plural')"
           />
@@ -145,7 +165,7 @@ async function submit(): Promise<void> {
           }}</FieldLabel>
           <Input
             id="currency-starting"
-            v-model.number="starting"
+            v-model.number="draft.starting"
             type="number"
             step="1"
             :aria-label="$t('dashboard.economy.currency.starting')"
@@ -158,7 +178,7 @@ async function submit(): Promise<void> {
           </div>
           <Input
             id="currency-max"
-            v-model.number="max"
+            v-model.number="draft.max"
             type="number"
             step="1"
             :aria-label="$t('dashboard.economy.currency.max')"
@@ -170,7 +190,7 @@ async function submit(): Promise<void> {
           }}</FieldLabel>
           <Input
             id="currency-decimals"
-            v-model.number="decimals"
+            v-model.number="draft.decimals"
             type="number"
             step="1"
             :aria-label="$t('dashboard.economy.currency.decimals')"
@@ -180,7 +200,7 @@ async function submit(): Promise<void> {
           <FieldLabel for="currency-icon">{{ $t("dashboard.economy.currency.icon") }}</FieldLabel>
           <Input
             id="currency-icon"
-            v-model="iconUrl"
+            v-model="draft.iconUrl"
             type="url"
             autocomplete="off"
             :aria-label="$t('dashboard.economy.currency.icon')"

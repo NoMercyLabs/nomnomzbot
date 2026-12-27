@@ -10,6 +10,7 @@
 -->
 <script setup lang="ts">
 // The winners of the open giveaway: whether their code arrived, showing that code, and a redraw.
+// A redraw asks first, because it takes the win away.
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -23,6 +24,7 @@ import {
   useRevealWinnerCode,
   type GiveawayWinner,
 } from '@/api/giveaways';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
@@ -69,6 +71,24 @@ function canReveal(winner: GiveawayWinner): boolean {
 
 async function showCode(winnerId: string): Promise<void> {
   codes.value[winnerId] = await reveal.mutateAsync(winnerId);
+}
+
+const replacing = ref<GiveawayWinner | null>(null);
+
+function replaceOpen(open: boolean): void {
+  if (!open) {
+    replacing.value = null;
+  }
+}
+
+function confirmRedraw(): void {
+  const winner = replacing.value;
+
+  replacing.value = null;
+
+  if (winner !== null) {
+    redraw.mutate(winner.id);
+  }
 }
 </script>
 
@@ -119,7 +139,7 @@ async function showCode(winnerId: string): Promise<void> {
             :aria-label="$t('dashboard.giveaways.redraw')"
             :title="$t('dashboard.giveaways.redraw')"
             :disabled="redraw.isPending.value"
-            @click="redraw.mutate(winner.id)"
+            @click="replacing = winner"
           >
             <Rotate class="size-5" />
           </Button>
@@ -127,4 +147,14 @@ async function showCode(winnerId: string): Promise<void> {
       </SummaryRow>
     </RowGroup>
   </PanelCard>
+  <ConfirmDialog
+    :open="replacing !== null"
+    :title="$t('dashboard.giveaways.confirm.redrawTitle', {
+      name: replacing?.viewerDisplayName ?? '',
+    })"
+    :description="$t('dashboard.giveaways.confirm.redrawDescription')"
+    :action="$t('dashboard.giveaways.redraw')"
+    @update:open="replaceOpen"
+    @confirm="confirmRedraw"
+  />
 </template>

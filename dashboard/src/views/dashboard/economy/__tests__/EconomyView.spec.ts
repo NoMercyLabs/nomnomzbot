@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
-import { earningRulesKey } from '@/api/economy';
+import { currencyConfigKey, earningRulesKey } from '@/api/economy';
 import { i18n } from '@/i18n';
 
 import { chooseTarget, openTargetPicker } from '@/components/layout/__tests__/targetPickerDom';
@@ -646,6 +646,23 @@ describe('Economy page', () => {
     await click(buttonByText('Save currency'));
 
     expect(writes('PUT')[0]!.body).toMatchObject({ iconUrl: 'https://cdn.example/nomz.png' });
+  });
+
+  it('keeps the typed currency name when the settings change elsewhere', async () => {
+    await open('currency');
+    await type(field('Currency name'), 'Nomz');
+
+    config = {
+      ...defaultCurrency,
+      currencyName: 'crumbs',
+      iconUrl: 'https://cdn.example/crumbs.png',
+    };
+
+    await queries.invalidateQueries({ queryKey: currencyConfigKey('c1') });
+    await settle();
+
+    expect(field('Currency name').value).toBe('Nomz');
+    expect(field('Currency icon URL').value).toBe('https://cdn.example/crumbs.png');
   });
 
   it('sends a jar icon and take-out cap with the new jar', async () => {

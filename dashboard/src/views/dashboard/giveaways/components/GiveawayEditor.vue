@@ -11,7 +11,8 @@
 <script setup lang="ts">
 // The open giveaway beside the list: the steps that fit its status (open, close, draw) in the head, its winners
 // first, then its settings, then its entries. Unsaved settings hold the steps back, so a draw never runs on old rules.
-import { computed, type Component } from 'vue';
+// Each step asks first and names how many entries it acts on.
+import { computed, ref, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import Dices from '~icons/nnz/dices';
@@ -25,6 +26,7 @@ import {
   type Giveaway,
   type GiveawayAction,
 } from '@/api/giveaways';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import ResourceEditor from '@/components/layout/ResourceEditor.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
@@ -42,7 +44,7 @@ const props = defineProps<{ giveaway: Giveaway }>();
 
 defineEmits<{ remove: [] }>();
 
-const { t } = useI18n();
+const { t, n } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const save = useSaveGiveaway(channelId);
@@ -80,10 +82,57 @@ const { form, failure, dirtyCount, attempt, submit, discard } = useEditorForm<Gi
   send: (draft) => save.mutateAsync({ existing: props.giveaway, draft: draftFromForm(draft) }),
 });
 
+const asking = ref<GiveawayAction | null>(null);
+
+// How many entries the step acts on; a draw also says how many winners it takes.
+const askedCounts = computed<string[]>(() => {
+  const entries = Number(props.giveaway.entryCount);
+  const winners = Number(props.giveaway.winnerCount);
+  const lines = [
+    t('dashboard.giveaways.confirm.entries', { count: entries, shown: n(entries) }),
+  ];
+
+  if (asking.value === 'draw') {
+    lines.push(t('dashboard.giveaways.winnerCount', { count: winners, shown: n(winners) }));
+  }
+
+  return lines;
+});
+
+// The words of the confirm for the step that was pressed.
+const question = computed(() => {
+  const step = asking.value;
+
+  if (step === null)
+    return null;
+
+  return {
+    title: t(`dashboard.giveaways.confirm.${step}Title`, { title: props.giveaway.title }),
+    description: t(`dashboard.giveaways.confirm.${step}Description`),
+    action: t(`dashboard.giveaways.action.${step}`),
+  };
+});
+
+function askOpen(open: boolean): void {
+  if (!open) {
+    asking.value = null;
+  }
+}
+
 async function run(action: GiveawayAction): Promise<void> {
   await attempt(async () => {
     await change.mutateAsync({ id: props.giveaway.id, action });
   });
+}
+
+function confirmStep(): void {
+  const action = asking.value;
+
+  asking.value = null;
+
+  if (action !== null) {
+    void run(action);
+  }
 }
 
 async function countConsequences(): Promise<string[]> {
@@ -117,7 +166,7 @@ async function countConsequences(): Promise<string[]> {
         :variant="variantOf(action)"
         :data-giveaway-action="action"
         :disabled="change.isPending.value || dirtyCount > 0"
-        @click="run(action)"
+        @click="asking = action"
       >
         <component :is="icons[action]" aria-hidden="true" />
         {{ $t(`dashboard.giveaways.action.${action}`) }}
@@ -134,4 +183,14 @@ async function countConsequences(): Promise<string[]> {
       <GiveawayEntries :giveaway-id="giveaway.id" />
     </template>
   </ResourceEditor>
+  <ConfirmDialog
+    :open="question !== null"
+    tone="default"
+    :title="question?.title ?? ''"
+    :description="question?.description"
+    :consequences="askedCounts"
+    :action="question?.action ?? ''"
+    @update:open="askOpen"
+    @confirm="confirmStep"
+  />
 </template>
