@@ -270,7 +270,7 @@ describe('QuotesView', () => {
     quotes = [quote(7, 'Old line', 'Kitte')];
     await open();
 
-    expect(document.body.textContent).toContain('No quote open');
+    expect(document.body.querySelector('[data-slot="list-detail-detail"]')).toBeNull();
 
     document.querySelector<HTMLElement>('[data-quote-row]')?.click();
     await settle();

@@ -92,7 +92,7 @@ describe('the list and detail layout', () => {
     const wrapper: VueWrapper = mount(ListDetail, { slots });
 
     expect(wrapper.find('[data-slot="list-detail-list"]').classes()).not.toContain('max-md:hidden');
-    expect(wrapper.find('[data-slot="list-detail-detail"]').classes()).toContain('max-md:hidden');
+    expect(wrapper.find('[data-slot="list-detail-detail"]').exists()).toBe(false);
   });
 
   it('shows the detail over the list on a phone once it is open', () => {
@@ -100,9 +100,7 @@ describe('the list and detail layout', () => {
 
     expect(wrapper.find('[data-slot="list-detail-list"]').classes()).toContain('max-md:hidden');
 
-    expect(wrapper.find('[data-slot="list-detail-detail"]').classes()).not.toContain(
-      'max-md:hidden',
-    );
+    expect(wrapper.find('[data-slot="list-detail-detail"]').text()).toBe('detail');
   });
 
   describe('the aside', () => {

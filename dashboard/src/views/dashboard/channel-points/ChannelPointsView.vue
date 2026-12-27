@@ -106,6 +106,7 @@ const sort = useListSortControl<RewardSort>('rewards', () => [
     :sort="sort"
     :sort-in-head="!tablet"
     :unavailable="unavailable"
+    @create="creating = true"
   />
   <BoardGrid v-else :panels="panels" :rows="1">
     <BoardCell panel="redemptions" :span="12">

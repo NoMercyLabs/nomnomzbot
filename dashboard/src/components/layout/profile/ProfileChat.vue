@@ -16,7 +16,7 @@ import { computed } from 'vue';
 import { useUserChat, type ChatLine } from '@/api/chat';
 import EmoteText from '@/components/layout/EmoteText.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import { Button } from '@/components/ui/button';
+import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { lineText } from '@/components/layout/profile/profileChat';
@@ -99,16 +99,12 @@ const groups = computed(() => {
     </div>
 
     <template v-if="chat.hasNextPage.value" #footer>
-      <Button
+      <ShowMoreFooter
         data-profile-chat-more
-        type="button"
-        variant="ghost"
-        size="sm"
-        :disabled="chat.isFetchingNextPage.value"
-        @click="chat.fetchNextPage()"
-      >
-        {{ $t('profile.chat.more') }}
-      </Button>
+        :label="$t('profile.chat.more')"
+        :loading="chat.isFetchingNextPage.value"
+        @more="chat.fetchNextPage()"
+      />
     </template>
   </PanelCard>
 </template>

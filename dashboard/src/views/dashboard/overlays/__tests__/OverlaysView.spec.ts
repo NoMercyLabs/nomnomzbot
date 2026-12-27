@@ -448,7 +448,7 @@ describe('OverlaysView', () => {
     await open();
 
     expect(pressedRows()).toBe(0);
-    expect(document.body.textContent).toContain('Pick an overlay');
+    expect(document.body.querySelector('[data-slot="list-detail-detail"]')).toBeNull();
   });
 
   it('counts each tab from the list and filters the list by it', async () => {

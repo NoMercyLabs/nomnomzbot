@@ -750,16 +750,12 @@ describe('CommandsView editor', () => {
     await open();
     expect(editor()).toBeNull();
 
-    const detail = (): string =>
-      document.body.querySelector('[data-slot="list-detail-detail"]')!.className;
-
-    // Nothing open: the hint keeps its own height. A command open: the editor fills the column again.
-    expect(detail()).toContain('md:*:last:flex-1');
+    // Nothing open: the list has the full width.
+    expect(document.body.querySelector('[data-slot="list-detail-detail"]')).toBeNull();
 
     await pick('socials');
 
-    expect(detail()).toContain('md:*:last:flex-1');
-
+    expect(document.body.querySelector('[data-slot="list-detail-detail"]')).not.toBeNull();
     expect(router.currentRoute.value.query.command).toBe('socials');
     expect(reply().value).toBe('Find me on the web');
   });
@@ -1151,14 +1147,6 @@ describe('CommandsView editor', () => {
     expect(
       document.body.querySelector('[data-slot="page-bar"]')!.classList.contains('max-md:hidden'),
     ).toBe(false);
-  });
-
-  it('lets the empty detail pane fill the column like the list', async () => {
-    await open('/app/commands');
-
-    const detail = document.body.querySelector('[data-slot="list-detail-detail"]')!;
-
-    expect(detail.className).not.toContain('md:*:last:flex-none');
   });
 
   it('resets to the preset only after the confirm, naming what changes, then reads the list again', async () => {

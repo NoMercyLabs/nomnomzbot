@@ -41,6 +41,8 @@ const props = defineProps<{
   unavailable: boolean;
 }>();
 
+defineEmits<{ create: [] }>();
+
 const { t, te, n } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
@@ -128,6 +130,8 @@ function removeReward(reward: Reward, close: () => void): void {
     :action-error="actionError"
     :is-off="(reward) => reward.isOnTwitch && !reward.isEnabled && can('reward:manage')"
     :error="rewards.error.value"
+    :can-create="can('reward:manage') && !unavailable"
+    @create="$emit('create')"
     @retry="rewards.refetch()"
   >
     <template #leading="{ row }">

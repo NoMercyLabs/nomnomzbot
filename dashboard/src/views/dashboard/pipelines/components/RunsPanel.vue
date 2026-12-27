@@ -17,10 +17,10 @@ import ChevronDown from '~icons/nnz/chevron-down';
 
 import { usePipelineRuns, type PipelineRun } from '@/api/pipelineRuns';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { lookup } from '@/lib/array';
 import { statusKey } from '@/lib/text';
@@ -142,15 +142,12 @@ function toggle(id: string, isOpen: boolean): void {
       </li>
     </ul>
     <template v-if="runs.hasNextPage.value" #footer>
-      <Button
+      <ShowMoreFooter
         data-runs-older
-        variant="outline"
-        size="sm"
-        :disabled="runs.isFetchingNextPage.value"
-        @click="runs.fetchNextPage()"
-      >
-        {{ $t(`${page}.runs.older`) }}
-      </Button>
+        :label="$t(`${page}.runs.older`)"
+        :loading="runs.isFetchingNextPage.value"
+        @more="runs.fetchNextPage()"
+      />
     </template>
   </PanelCard>
 </template>

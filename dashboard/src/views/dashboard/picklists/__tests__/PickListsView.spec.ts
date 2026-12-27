@@ -250,7 +250,7 @@ describe('PickListsView', () => {
     lists = [list('a', 'jokes', ['one'])];
     await open();
 
-    expect(document.body.textContent).toContain('No random response open');
+    expect(document.body.querySelector('[data-slot="list-detail-detail"]')).toBeNull();
 
     await openFirst();
 

@@ -315,7 +315,7 @@ describe('TtsView overview', () => {
     expect(rows[1]!.textContent).toContain('Spoken before the bot kept the text.');
     expect(rows[1]!.textContent).not.toContain('Unknown viewer');
     expect(rows[1]!.querySelector('[data-slot="user-name"], button, a')).toBeNull();
-    expect(panel('Spoken history').querySelector('[data-slot="history-older"]')).toBeNull();
+    expect(panel('Spoken history').querySelector('[data-slot="show-more"]')).toBeNull();
   });
 
   it('looks a spoken voice up by its id when it is not in the first catalog page', async () => {
@@ -387,7 +387,7 @@ describe('TtsView overview', () => {
 
     await open();
 
-    const older = panel('Spoken history').querySelector<HTMLElement>('[data-slot="history-older"]');
+    const older = panel('Spoken history').querySelector<HTMLElement>('[data-slot="show-more"]');
 
     expect(older).not.toBeNull();
 
@@ -404,7 +404,7 @@ describe('TtsView overview', () => {
     expect(historyQueries).toEqual([{ limit: 50 }, { limit: 50, before: 2 }]);
     expect(panel('Spoken history').textContent).toContain('line 2');
     expect(panel('Spoken history').textContent).toContain('line 1');
-    expect(panel('Spoken history').querySelector('[data-slot="history-older"]')).toBeNull();
+    expect(panel('Spoken history').querySelector('[data-slot="show-more"]')).toBeNull();
   });
 
   it('shows the error state, not an empty list, when the spoken history read is refused', async () => {
@@ -535,7 +535,7 @@ describe('TtsView on a phone', () => {
 
     const history = panel('Spoken history');
     const rows = history.querySelectorAll('[data-history-row]');
-    const older = history.querySelector<HTMLElement>('[data-slot="history-older"]');
+    const older = history.querySelector<HTMLElement>('[data-slot="show-more"]');
 
     expect(rows).toHaveLength(2);
     expect(history.closest('[data-slot="tts-stack"]')).not.toBeNull();

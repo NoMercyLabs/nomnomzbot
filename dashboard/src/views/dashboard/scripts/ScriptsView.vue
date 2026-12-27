@@ -186,6 +186,8 @@ function opened(id: string | null): void {
         :empty-text="emptyText"
         :empty-kind="empty.kind"
         :error-text="listError"
+        :can-create="can('code:script:author') && !planGate.blocked.value"
+        @create="newOpen = true"
         @retry="scripts.refetch()"
       >
         <template v-if="!tablet" #actions>

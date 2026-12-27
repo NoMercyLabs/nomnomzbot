@@ -21,6 +21,7 @@ import { useClips, type ChannelClip, type ChannelClips, type ClipUpload } from '
 import IconAction from '@/components/layout/IconAction.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
+import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
@@ -130,16 +131,12 @@ const detail = (clip: ChannelClip): string =>
       </SummaryRow>
     </RowGroup>
     <template v-if="clips.hasNextPage.value" #footer>
-      <Button
+      <ShowMoreFooter
         data-clips-more
-        variant="ghost"
-        size="sm"
-        class="w-full"
-        :disabled="clips.isFetchingNextPage.value"
-        @click="clips.fetchNextPage()"
-      >
-        {{ t(`${page}.more`) }}
-      </Button>
+        :label="t(`${page}.more`)"
+        :loading="clips.isFetchingNextPage.value"
+        @more="clips.fetchNextPage()"
+      />
     </template>
     <ClipUploadDialog v-model:open="dialogOpen" :clip="picked" @uploaded="uploaded = $event" />
   </PanelCard>

@@ -222,6 +222,8 @@ function open(id: string | null): void {
           :empty-kind="empty.kind"
           :error-text="$t('dashboard.overlays.list.error')"
           :error="widgets.error.value"
+          :can-create="can('widget:write')"
+          @create="creating = true"
           @retry="widgets.refetch()"
         >
           <template v-if="!tablet" #actions>

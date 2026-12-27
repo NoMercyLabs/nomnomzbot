@@ -14,8 +14,10 @@ import { Button } from '@/components/ui/button';
 
 import ChevronDown from '~icons/nnz/chevron-down';
 
-// remaining is absent on a list whose server sends no total.
-defineProps<{ remaining?: number }>();
+// remaining is absent on a list whose server sends no total. label replaces the words where a list names its rows
+// ("Show older messages"). loading: the next rows are on their way, so a second press does nothing.
+// PanelCard finds this button by its data-slot and lets the footer stand after the last row.
+defineProps<{ remaining?: number; label?: string; loading?: boolean }>();
 defineEmits<{ more: [] }>();
 </script>
 
@@ -26,11 +28,12 @@ defineEmits<{ more: [] }>();
     variant="ghost"
     size="sm"
     class="w-full"
+    :disabled="loading"
     @click="$emit('more')"
   >
-    {{ remaining === undefined
+    {{ label ?? (remaining === undefined
       ? $t("common.showMoreUncounted")
-      : $t("common.showMore", { count: remaining }) }}
+      : $t("common.showMore", { count: remaining })) }}
     <ChevronDown aria-hidden="true" />
   </Button>
 </template>
