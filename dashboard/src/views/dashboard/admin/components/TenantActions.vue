@@ -34,6 +34,7 @@ import {
   useTenantErasePreview,
 } from '@/api/adminTenants';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
@@ -41,6 +42,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { errorText } from '@/lib/errors';
 
 type Action = 'suspend' | 'reinstate' | 'access' | 'remigrate' | 'erase';
 
@@ -78,8 +80,18 @@ const statusOptions = computed(() =>
   })),
 );
 
+// The erase waits for the count of what it takes away, fetched anew each time the dialog opens.
+const counting = computed<boolean>(() => action.value === 'erase' && preview.isFetching.value);
+const uncounted = computed<boolean>(
+  () => action.value === 'erase' && (counting.value || !preview.data.value || preview.isError.value),
+);
+
+// Every dialog opens clean: emergency access and an end date never carry over to the next session.
 function begin(next: Action): void {
   text.value = '';
+  newStatus.value = 'suspended';
+  breakGlass.value = false;
+  expires.value = '';
   error.value = '';
   result.value = '';
   action.value = next;
@@ -92,7 +104,7 @@ function close(value: boolean): void {
 }
 
 function fail(cause: Error): void {
-  error.value = cause.message;
+  error.value = errorText(cause, t);
 }
 
 function done(message = ''): void {
@@ -229,6 +241,8 @@ const pending = computed(
     :description="action ? t(`dashboard.admin.tenants.${action}.description`) : undefined"
     :action="action ? t(`dashboard.admin.tenants.actions.${action}`) : ''"
     :pending="pending"
+    :disabled="uncounted"
+    :destructive="action === 'erase'"
     :error="error"
     @update:open="close"
     @submit="submit"
@@ -241,7 +255,23 @@ const pending = computed(
         :options="statusOptions"
       />
     </Field>
-    <div v-if="action === 'erase' && preview.data.value" data-erase-preview class="grid gap-1 text-sm">
+    <p v-if="counting" data-erase-counting role="status" class="text-sm text-muted-foreground">
+      {{ t('dashboard.admin.tenants.erase.loading') }}
+    </p>
+    <InlineNotice
+      v-else-if="action === 'erase' && uncounted"
+      data-erase-uncounted
+      tone="error"
+      :error="preview.error.value"
+      :on-retry="() => preview.refetch()"
+    >
+      {{ t('dashboard.admin.tenants.erase.error') }}
+    </InlineNotice>
+    <div
+      v-else-if="action === 'erase' && preview.data.value"
+      data-erase-preview
+      class="grid gap-1 text-sm"
+    >
       <p>
         {{
           t('dashboard.admin.tenants.erase.window', {

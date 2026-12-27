@@ -222,19 +222,26 @@ async function type(selector: string, value: string): Promise<void> {
   await settle();
 }
 
+async function openDesk(reason: string): Promise<void> {
+  await type('[data-justification]', reason);
+  document.body.querySelector<HTMLElement>('[data-reason-open]')!.click();
+  await settle();
+}
+
 describe('AdminSupportView', () => {
   it('reads nothing until a justification is given, and says why', async () => {
     await open();
     await type('input[type="search"]', 'stoney');
+    await type('[data-justification]', 'Ticket 41');
 
     expect(calls).toHaveLength(0);
-    expect(text()).toContain('Give a reason first. Every lookup is kept in the audit log.');
+    expect(text()).toContain('Give a reason first and press Open. Every lookup is kept in the audit log.');
     expect(text()).toContain('earn money with NomNomzBot');
   });
 
   it('searches people with the justification and lists the match', async () => {
     await open();
-    await type('[data-justification]', 'Ticket 41');
+    await openDesk('Ticket 41');
     await type('input[type="search"]', 'stoney');
 
     const call = sent('/support/people')!;
@@ -272,7 +279,7 @@ describe('AdminSupportView', () => {
     ];
 
     await open();
-    await type('[data-justification]', 'Ticket 41');
+    await openDesk('Ticket 41');
     await type('input[type="search"]', 'a');
 
     const names = (): string[] =>
@@ -301,7 +308,7 @@ describe('AdminSupportView', () => {
 
   it('lists each person as a pickable SummaryRow straight in the list panel, the name as its title', async () => {
     await open();
-    await type('[data-justification]', 'Ticket 41');
+    await openDesk('Ticket 41');
     await type('input[type="search"]', 'stoney');
 
     const row = document.body.querySelector<HTMLElement>('[data-person-row]')!;
@@ -315,7 +322,7 @@ describe('AdminSupportView', () => {
 
   it('shows standings and history of the picked person, each read with the justification', async () => {
     await open();
-    await type('[data-justification]', 'Ticket 41');
+    await openDesk('Ticket 41');
     await type('input[type="search"]', 'stoney');
     document.body.querySelector<HTMLElement>('[data-person-row]')!.click();
     await settle();
@@ -331,7 +338,7 @@ describe('AdminSupportView', () => {
 
   it('lists the commands then the pipelines of the picked channel', async () => {
     await open('u1');
-    await type('[data-justification]', 'Ticket 41');
+    await openDesk('Ticket 41');
 
     expect(sent('/commands')!.query.justification).toBe('Ticket 41');
     expect(document.body.querySelector('[data-command-row]')!.textContent).toContain('hug');
@@ -346,7 +353,7 @@ describe('AdminSupportView', () => {
 
   it('closes the open person with the Back link and leaves the rest of the query', async () => {
     await open('u1&tab=x');
-    await type('[data-justification]', 'Ticket 41');
+    await openDesk('Ticket 41');
     expect(router.currentRoute.value.query).toEqual({ person: 'u1', tab: 'x' });
 
     document.body.querySelector<HTMLElement>('[data-detail-back]')!.click();
@@ -358,7 +365,7 @@ describe('AdminSupportView', () => {
 
   it('renders the person column through the shared detail pane and keeps the name header', async () => {
     await open('u1');
-    await type('[data-justification]', 'Ticket 41');
+    await openDesk('Ticket 41');
     await type('input[type="search"]', 'stoney');
 
     const pane = mounted!.findComponent(DetailEditorPane);
@@ -374,15 +381,17 @@ describe('AdminSupportView', () => {
     const pane = mounted!.findComponent(DetailEditorPane);
 
     expect(pane.props('open')).toBe(false);
-    expect(pane.props('idleText')).toBe('Give a reason first. Every lookup is kept in the audit log.');
-    expect(pane.text()).toContain('Give a reason first.');
+    expect(pane.props('idleText')).toBe(
+      'Give a reason first and press Open. Every lookup is kept in the audit log.',
+    );
+    expect(pane.text()).toContain('Give a reason first and press Open.');
     expect(pane.find('[data-detail-back]').exists()).toBe(false);
   });
 
   it('shows the forbidden message when the bot refuses', async () => {
     refused = true;
     await open();
-    await type('[data-justification]', 'Ticket 41');
+    await openDesk('Ticket 41');
     await type('input[type="search"]', 'stoney');
 
     expect(text()).toContain('You may not use the support desk.');

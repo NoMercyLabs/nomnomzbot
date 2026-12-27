@@ -9,8 +9,9 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Picks one person on the platform by name. The desk reads are audited, so the search waits for the reason.
-// The operator never types an id: the pick carries the id.
+// Picks one person on the platform by name. The owner shows it only once the desk is open with a reason. Each search
+// is an audited read, so it waits for a pause in the typing. The operator never types an id: the pick carries it.
+import { refDebounced } from '@vueuse/core';
 import Cross from '~icons/nnz/cross';
 import { computed, ref } from 'vue';
 
@@ -23,16 +24,15 @@ const props = defineProps<{
   person: SupportPerson | null;
   inputId: string;
   reason: string;
-  waitHint: string;
 }>();
 
 const emit = defineEmits<{ pick: [person: SupportPerson | null] }>();
 
 const search = ref('');
-const found = useSupportPeople(search, () => props.reason);
-const waiting = computed(() => props.reason.trim() === '');
+const typed = refDebounced(search, 300);
+const found = useSupportPeople(typed, () => props.reason);
 const options = computed<SupportPerson[]>(() => found.data.value?.data ?? []);
-const asking = computed(() => search.value.trim() !== '' && !waiting.value);
+const asking = computed(() => search.value.trim() !== '' && typed.value.trim() !== '');
 
 function choose(person: SupportPerson): void {
   search.value = '';
@@ -64,11 +64,9 @@ function choose(person: SupportPerson): void {
         v-model="search"
         data-person-search
         autocomplete="off"
-        :disabled="waiting"
         :placeholder="$t('dashboard.admin.person.placeholder')"
       />
-      <p v-if="waiting" class="mt-1.5 text-sm text-muted-foreground">{{ waitHint }}</p>
-      <InlineNotice v-else-if="found.isError.value" tone="error" compact class="mt-1.5">
+      <InlineNotice v-if="found.isError.value" tone="error" compact class="mt-1.5">
         {{ $t('dashboard.admin.person.failed') }}
       </InlineNotice>
       <ul

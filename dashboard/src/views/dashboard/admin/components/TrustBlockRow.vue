@@ -42,7 +42,7 @@ defineEmits<{ lift: [] }>();
           }}</span>
           <DateTime :value="block.appliedAt" />
         </span>
-        <span v-if="block.reason" class="block truncate">{{ block.reason }}</span>
+        <span class="block truncate">{{ block.reason || block.justification }}</span>
       </template>
       <template v-if="canLift" #trailing>
         <Button variant="outline" size="sm" @click="$emit('lift')">{{

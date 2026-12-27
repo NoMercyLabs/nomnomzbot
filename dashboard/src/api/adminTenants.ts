@@ -184,6 +184,7 @@ export function useTenantErasePreview(
       return data?.data ?? null;
     },
     enabled: computed(() => toValue(id) !== null && toValue(enabled)),
+    staleTime: 0,
   });
 }
 

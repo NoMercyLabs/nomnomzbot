@@ -571,6 +571,9 @@ async function submit(): Promise<void> {
       @submit="submit"
     >
       <div class="grid gap-3">
+        <p v-if="target && ordinals.get(target.id)" data-target-ordinal class="text-sm font-medium">
+          {{ target.name }}: {{ $t("dashboard.admin.access.principals.ordinal", ordinals.get(target.id)!) }}
+        </p>
         <InlineNotice v-if="ownAccount" data-self-warning tone="error" compact>
           {{ $t("dashboard.admin.access.selfWarning") }}
         </InlineNotice>

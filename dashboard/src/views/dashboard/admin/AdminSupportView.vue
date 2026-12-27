@@ -11,12 +11,12 @@
 <script setup lang="ts">
 // The support desk: find a person on any tenant, then read their real state, history and the channel's own
 // commands and pipelines. Every read carries a reason, which the bot keeps in the audit log, so nothing loads
-// until the reason is given. Hosting tenants for third parties is the restricted saas mode, so the page says so.
+// until the desk is opened with one. Hosting tenants for third parties is the restricted saas mode, so the page says so.
 import { refDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useSupportPeople, type SupportPerson } from '@/api/adminSupport';
+import { useSupportPeople, useSupportPerson, type SupportPerson } from '@/api/adminSupport';
 import { ApiError } from '@/api/errors';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import DetailPane from '@/components/layout/DetailPane.vue';
@@ -26,20 +26,20 @@ import ListSort from '@/components/layout/ListSort.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import type { PanelState } from '@/composables/usePanelState';
-import { Input } from '@/components/ui/input';
 import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
 
+import ReasonGate from './components/ReasonGate.vue';
 import SupportActivityPanels from './components/SupportActivityPanels.vue';
 import SupportPersonPanels from './components/SupportPersonPanels.vue';
 
 const { t } = useI18n();
 
-const reason = ref('');
+// The reason the desk is open with; empty while it is closed.
+const justification = ref('');
 const search = ref('');
-const justification = refDebounced(reason, 300);
 const typed = refDebounced(search, 300);
 
 const people = useSupportPeople(typed, justification);
@@ -85,11 +85,14 @@ const listState = computed<PanelState>(() =>
     : queryState.value,
 );
 
-const emptyText = computed<string>(() =>
-  ready.value
-    ? t('dashboard.admin.support.list.empty')
-    : t('dashboard.admin.support.needReason'),
-);
+const emptyText = computed<string>(() => {
+  if (!ready.value)
+    return t('dashboard.admin.support.needReason');
+
+  return typed.value.trim() === ''
+    ? t('dashboard.admin.support.list.typeName')
+    : t('dashboard.admin.support.list.empty');
+});
 const idleText = computed<string>(() =>
   ready.value
     ? t('dashboard.admin.support.pick')
@@ -103,7 +106,11 @@ const listError = computed<string>(() =>
 
 const pane = useQueryPane('person');
 const selectedId = pane.id;
-const selected = computed(() => rows.value.find((row) => row.userId === selectedId.value));
+// The same read the panels of the person use, so the name also shows when the search does not list them.
+const person = useSupportPerson(selectedId, justification);
+const selectedName = computed<string | undefined>(() =>
+  rows.value.find((row) => row.userId === selectedId.value)?.displayName ??
+  person.data.value?.displayName);
 
 function pick(row: SupportPerson): void {
   pane.open(row.userId);
@@ -126,11 +133,10 @@ function metaOf(row: SupportPerson): string {
   <ListDetail :show-detail="selectedId !== null">
     <template #list>
       <div class="flex min-h-0 flex-1 flex-col gap-3">
-        <Input
-          v-model="reason"
-          data-justification
-          :aria-label="t('dashboard.admin.support.reason')"
-          :placeholder="t('dashboard.admin.support.reason')"
+        <ReasonGate
+          v-model="justification"
+          input-id="support-reason"
+          :label="t('dashboard.admin.support.reason')"
         />
         <ListPanel
           v-model="search"
@@ -170,7 +176,7 @@ function metaOf(row: SupportPerson): string {
       >
         <DetailPane v-if="selectedId !== null">
           <template #header>
-            <h2 class="text-lg font-semibold">{{ selected?.displayName }}</h2>
+            <h2 class="text-lg font-semibold">{{ selectedName }}</h2>
           </template>
           <SupportPersonPanels :person-id="selectedId" :justification="justification" />
           <SupportActivityPanels :person-id="selectedId" :justification="justification" />

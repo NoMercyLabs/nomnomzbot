@@ -94,6 +94,7 @@ export function useErasurePreview(
   return useQuery({
     queryKey: computed(() => merge(dataRequestsPrefix, ['preview', toValue(request)?.id])),
     enabled: computed(() => toValue(request) !== null),
+    staleTime: 0,
     queryFn: async (): Promise<ErasurePreview | null> => {
       const target = toValue(request)!;
       const { data, error, response } = await client.GET(

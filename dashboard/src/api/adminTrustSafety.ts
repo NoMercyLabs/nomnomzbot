@@ -39,9 +39,10 @@ export type LiftTarget = {
   justification: string;
 };
 
+// No `reason` is sent: the bot puts that one in the ban on Twitch, where the moderators of each channel read it.
+// The justification stays in the audit log.
 export type ApplyBlockTarget = {
   targetTwitchUserId: string;
-  reason: string;
   justification: string;
   confirmedTenantCount: number;
 };

@@ -3,6 +3,7 @@
     "admin": {
       "title": "Tenants",
       "crumb": "Admin",
+      "reasonOpen": "Open",
       "person": {
         "placeholder": "Search by login or display name",
         "clear": "Choose someone else",
@@ -298,6 +299,8 @@
         "action": "Act as",
         "channel": "Channel",
         "channelSearch": "Search channels by name",
+        "channelsLoading": "Loading the channels...",
+        "channelsNone": "No channel matches that name.",
         "reason": "Reason",
         "reasonHint": "What you are checking, for the audit log",
         "length": "How long",
@@ -309,6 +312,8 @@
         },
         "person": "Person",
         "personSearch": "Search people in this channel",
+        "peopleLoading": "Loading the people of this channel...",
+        "peopleNone": "Nobody in this channel matches that name.",
         "pickPerson": "Pick a person",
         "relation": {
           "owner": "Owner",
@@ -411,7 +416,9 @@
         "erase": {
           "title": "Erase {name}",
           "description": "Removes the channel and its data. This cannot be undone after the restore window.",
-          "window": "Restorable for {days} days, then permanent."
+          "window": "Restorable for {days} days, then permanent.",
+          "loading": "Counting what this erases...",
+          "error": "The count could not load, so the erase is blocked."
         },
         "members": {
           "title": "Members",
@@ -435,6 +442,8 @@
           "error": "The limits could not load.",
           "add": "Add limit",
           "clear": "Clear the {key} override",
+          "clearAction": "Clear override",
+          "clearConsequence": "This channel goes back to the limit of its tier at once.",
           "noExpiry": "no expiry",
           "invalid": "Pick a limit and enter a whole number.",
           "choose": "Pick a limit",
@@ -452,9 +461,9 @@
         "justification": {
           "label": "Reason for access",
           "placeholder": "Why are you opening the desk?",
-          "hint": "Every read and action is audited with this reason. Nothing loads until you state it."
+          "hint": "Every read and action is audited with this reason. If you change it, the desk closes until you press Open again."
         },
-        "idle": "State a reason to load the desk.",
+        "idle": "Write a reason and press Open. Nothing loads before that.",
         "error": "The desk could not load.",
         "review": {
           "title": "Review queue",
@@ -504,10 +513,7 @@
         "apply": {
           "title": "Block an account",
           "target": "Account to block",
-          "targetWait": "Write the reason above first, then search by name.",
           "noTwitchId": "This account has no Twitch link, so a network block cannot target it.",
-          "reasonLabel": "Reason",
-          "reason": "Shown in the audit log",
           "previewFailed": "The preview did not load. Check the account and try again.",
           "preview": "Preview block",
           "previewResult": "{name} would be banned in {count} channels.",
@@ -938,7 +944,7 @@
         "title": "Support",
         "search": "Search people",
         "reason": "Reason for looking (kept in the audit log)",
-        "needReason": "Give a reason first. Every lookup is kept in the audit log.",
+        "needReason": "Give a reason first and press Open. Every lookup is kept in the audit log.",
         "pick": "Pick a person to read their state.",
         "forbidden": "You may not use the support desk.",
         "error": "This person could not load.",
@@ -946,6 +952,7 @@
         "list": {
           "title": "People",
           "empty": "Nobody matches this search.",
+          "typeName": "Type a login or a display name to find someone.",
           "error": "The search could not run.",
           "meta": "{username} - {count} channels",
           "mostChannels": "Most channels",

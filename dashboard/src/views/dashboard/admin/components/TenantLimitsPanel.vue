@@ -20,6 +20,7 @@ import {
   useSetTenantLimit,
   useTenantLimits,
 } from '@/api/adminTenants';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -29,6 +30,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useTime } from '@/composables/useTime';
 import { ensureWords } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { sortedByText } from '@/lib/order';
 import {
   limitedResources,
@@ -103,7 +105,27 @@ function submit(): void {
         open.value = false;
       },
       onError: (cause: Error) => {
-        error.value = cause.message;
+        error.value = errorText(cause, t);
+      },
+    },
+  );
+}
+
+// The limit the question is about. It keeps its key while the dialog closes, so the title never goes blank.
+const clearing = ref('');
+const askingClear = ref(false);
+
+function askClear(limitKey: string): void {
+  clearing.value = limitKey;
+  askingClear.value = true;
+}
+
+function confirmClear(): void {
+  clear.mutate(
+    { broadcasterId: props.tenantId, limitKey: clearing.value },
+    {
+      onSuccess: () => {
+        askingClear.value = false;
       },
     },
   );
@@ -145,7 +167,7 @@ function expiry(at: string | null | undefined): string {
             :data-clear-limit="row.limitKey"
             :aria-label="t('dashboard.admin.tenants.limits.clear', { key: row.limitKey })"
             :disabled="clear.isPending.value"
-            @click="clear.mutate({ broadcasterId: tenantId, limitKey: row.limitKey })"
+            @click="askClear(row.limitKey)"
           >
             <Cross class="size-5" aria-hidden="true" />
           </Button>
@@ -153,6 +175,14 @@ function expiry(at: string | null | undefined): string {
       </SummaryRow>
     </RowGroup>
   </PanelCard>
+  <ConfirmDialog
+    v-model:open="askingClear"
+    :title="t('dashboard.admin.tenants.limits.clear', { key: clearing })"
+    :consequences="[t('dashboard.admin.tenants.limits.clearConsequence')]"
+    :action="t('dashboard.admin.tenants.limits.clearAction')"
+    :pending="clear.isPending.value"
+    @confirm="confirmClear"
+  />
   <FormDialog
     v-model:open="open"
     :title="t('dashboard.admin.tenants.limits.dialogTitle')"
