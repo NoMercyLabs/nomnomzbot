@@ -123,6 +123,10 @@
         "banBody": "Requested by {name}. It leaves the queue and nobody can request it again.",
         "banBodyNoName": "It leaves the queue and nobody can request it again.",
         "banAction": "Ban song",
+        "removed": "{title} left the queue.",
+        "banned": "{title} is banned.",
+        "promoted": "{title} plays next.",
+        "moved": "{title} has a new place in the queue.",
         "pickRequester": "Pick a requester",
         "requesterOption": "{name} ({count})",
         "removeAll": "Remove all",
@@ -168,7 +172,6 @@
             "youTubeMusicCategoryOnly": "YouTube Music category only",
             "allowYouTube": "YouTube requests",
             "allowSpotify": "Spotify requests",
-            "minTrustLevel": "Who may request",
             "maxRequestsPerRole": "Songs per role"
           }
         },

@@ -80,6 +80,19 @@ public interface IFairQueue<T>
     bool MoveTo(int from, int to, Func<T, bool>? isPinnedHead = null);
 
     /// <summary>
+    /// Puts an item back exactly at <paramref name="index"/>, or last when the queue became shorter — the
+    /// undo of a removal. Returns false and inserts nothing when <paramref name="isDuplicate"/> matches a
+    /// queued item. When <paramref name="isPinnedHead"/> matches the head, index 0 lands at index 1.
+    /// </summary>
+    bool TryInsertUnique(
+        string ownerKey,
+        T item,
+        int index,
+        Func<T, bool> isDuplicate,
+        Func<T, bool>? isPinnedHead = null
+    );
+
+    /// <summary>
     /// Names the owner whose song is playing right now (null when none). That song already left the
     /// queue, but it still counts in its owner's share: while it plays, the owner's next request ranks
     /// one deeper, so nobody gets a back-to-back play. Setting a different owner, or null, takes the

@@ -71458,7 +71458,7 @@
         "tags": [
           "Music"
         ],
-        "summary": "Remove a queued song at the given position, for moderators clearing bad requests.",
+        "summary": "Remove a queued song, for moderators clearing bad requests. With code the song is\nfound wherever it is now; without it the position decides. It can be put back for two minutes.",
         "parameters": [
           {
             "name": "channelId",
@@ -71479,6 +71479,13 @@
             }
           },
           {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -71487,6 +71494,120 @@
             }
           }
         ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          }
+        }
+      }
+    },
+    "/api/v{version}/channels/{channelId}/music/queue/restore": {
+      "post": {
+        "tags": [
+          "Music"
+        ],
+        "summary": "Put a song back at its old place, up to two minutes after it was removed or banned. The ban made\nwith it is lifted too.",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreQueueItem"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreQueueItem"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreQueueItem"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -71680,7 +71801,7 @@
         "tags": [
           "Music"
         ],
-        "summary": "Move a queued song to the front of the queue — play this one next.",
+        "summary": "Move a queued song to the front of the queue — play this one next. With code the\nsong is found wherever it is now; without it the position decides.",
         "parameters": [
           {
             "name": "channelId",
@@ -71698,6 +71819,13 @@
               "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -71784,7 +71912,7 @@
         "tags": [
           "Music"
         ],
-        "summary": "Drop a queued song at a chosen position — the drag-and-drop reorder. The item lands exactly\nwhere it was dropped; fair-queue rules for later requests are unchanged.",
+        "summary": "Drop a queued song at a chosen position — the drag-and-drop reorder. The item lands exactly\nwhere it was dropped; fair-queue rules for later requests are unchanged. With\ncode the song is found wherever it is now; without it the position decides.",
         "parameters": [
           {
             "name": "channelId",
@@ -71802,6 +71930,13 @@
               "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -71908,7 +72043,7 @@
         "tags": [
           "Music"
         ],
-        "summary": "Ban the queued song at the given position from future song requests — the dashboard\ncounterpart to `!bansong` (which only bans whatever is currently playing). Removes it\nfrom the live queue too.",
+        "summary": "Ban the queued song at the given position from future song requests — the dashboard\ncounterpart to `!bansong` (which only bans whatever is currently playing). Removes it\nfrom the live queue too. With code the song is found wherever it is now; without\nit the position decides. It can be put back for two minutes, which lifts the ban.",
         "parameters": [
           {
             "name": "channelId",
@@ -71926,6 +72061,13 @@
               "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -143900,9 +144042,13 @@
               "null",
               "string"
             ]
+          },
+          "code": {
+            "type": "string",
+            "default": ""
           }
         },
-        "description": "A queue item with its zero-based position and the number viewers see\n            (QueueNumbering — the one `!queue` prints and `!wrongsong N` reads back).\n            Cost is 0 for a free request."
+        "description": "A queue item with its zero-based position and the number viewers see\n            (QueueNumbering — the one `!queue` prints and `!wrongsong N` reads back).\n            Cost is 0 for a free request. Code names the song itself, wherever it\n            moves; it is empty for a request queued before codes existed."
       },
       "Quote": {
         "required": [
@@ -145023,6 +145169,19 @@
           }
         },
         "description": "One `LimitedResourceRegistry` entry's truthful current state (S-BUDGETS-b1) — the read-side mirror of\nwhat `IResourceQuotaService.CheckAsync` would evaluate for the NEXT write. long ResourceUsageDto.CurrentCount\ncomes from the exact same counting source enforcement uses, never a second query, so this can never disagree\nwith what a save would allow. ResourceClass ResourceUsageDto.Class is carried explicitly so a UI can never mistake a NEAR_FREE\nabuse floor for a paid ceiling. long ResourceUsageDto.Limit is `-1` when unlimited (every self-host\nCOST_DRIVING resource); NEAR_FREE resources are NEVER tier-scaled, so long ResourceUsageDto.Limit always equals\nlong ResourceUsageDto.SafetyBaseline for them, on every tenant including self-host — long ResourceUsageDto.SafetyBaseline is\nunused (0) for COST_DRIVING."
+      },
+      "RestoreQueueItem": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "maxLength": 10,
+            "type": "string"
+          }
+        },
+        "description": "Request to put a just removed or banned song back in the queue, by its code."
       },
       "ReviewGalleryItemRequest": {
         "required": [

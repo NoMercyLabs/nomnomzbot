@@ -71,6 +71,7 @@ const song: QueueItem = {
   requestedBy: 'Bamo16',
   cost: 0,
   waitsForMusicPlayer: false,
+  code: 'S1',
 };
 
 let mounted: VueWrapper | null = null;
@@ -116,6 +117,7 @@ const secondSong: QueueItem = {
   position: 2,
   number: 2,
   trackName: 'Ghosts n Stuff',
+  code: 'S2',
 };
 
 async function openBulkRemove(

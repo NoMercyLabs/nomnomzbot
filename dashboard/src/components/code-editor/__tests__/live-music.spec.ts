@@ -58,6 +58,7 @@ const PLAYING: MusicQueue = {
       requestedBy: 'viewer2',
       cost: 0,
       waitsForMusicPlayer: false,
+      code: 'S1',
     },
   ],
   requestsOpen: true,

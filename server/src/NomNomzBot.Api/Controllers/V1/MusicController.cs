@@ -174,7 +174,8 @@ public class MusicController : BaseController
                         who?.UserId,
                         who?.Color,
                         item.WaitsForMusicPlayer,
-                        who?.Platform
+                        who?.Platform,
+                        item.Code
                     );
                 }
             ),
@@ -267,7 +268,10 @@ public class MusicController : BaseController
         return Ok(new StatusResponseDto<object> { Message = message });
     }
 
-    /// <summary>Remove a queued song at the given position, for moderators clearing bad requests.</summary>
+    /// <summary>
+    /// Remove a queued song, for moderators clearing bad requests. With <paramref name="code"/> the song is
+    /// found wherever it is now; without it the position decides. It can be put back for two minutes.
+    /// </summary>
     [RequireAction("music:queue:moderate")]
     [NotDestructive("Removes one queued track; no entity carries a queue-item FK.")]
     [HttpDelete("queue/{position:int}")]
@@ -275,14 +279,31 @@ public class MusicController : BaseController
     public async Task<IActionResult> RemoveFromQueue(
         string channelId,
         int position,
+        [FromQuery] string? code,
+        [FromServices] ISongRequestQueueEditor queueEditor,
         CancellationToken ct
     )
     {
-        bool removed = await _musicService.RemoveFromQueueAsync(channelId, position, ct);
-        if (!removed)
-            return NotFoundResponse($"No queue item at position {position}.");
+        Result result = await queueEditor.RemoveAsync(channelId, new(position, code), ct);
+        return result.IsSuccess ? NoContent() : ResultResponse(result);
+    }
 
-        return NoContent();
+    /// <summary>
+    /// Put a song back at its old place, up to two minutes after it was removed or banned. The ban made
+    /// with it is lifted too.
+    /// </summary>
+    [RequireAction("music:queue:moderate")]
+    [HttpPost("queue/restore")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RestoreToQueue(
+        string channelId,
+        [FromBody] RestoreQueueItemDto request,
+        [FromServices] ISongRequestQueueEditor queueEditor,
+        CancellationToken ct
+    )
+    {
+        Result result = await queueEditor.RestoreAsync(channelId, request.Code, ct);
+        return result.IsSuccess ? NoContent() : ResultResponse(result);
     }
 
     /// <summary>
@@ -310,26 +331,29 @@ public class MusicController : BaseController
         return Ok(new StatusResponseDto<RemovedSongsDto> { Data = new RemovedSongsDto(removed) });
     }
 
-    /// <summary>Move a queued song to the front of the queue — play this one next.</summary>
+    /// <summary>
+    /// Move a queued song to the front of the queue — play this one next. With <paramref name="code"/> the
+    /// song is found wherever it is now; without it the position decides.
+    /// </summary>
     [RequireAction("music:queue:moderate")]
     [HttpPost("queue/{position:int}/promote")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> PromoteToTop(
         string channelId,
         int position,
+        [FromQuery] string? code,
+        [FromServices] ISongRequestQueueEditor queueEditor,
         CancellationToken ct
     )
     {
-        bool moved = await _musicService.PromoteToTopAsync(channelId, position, ct);
-        if (!moved)
-            return NotFoundResponse($"No queue item at position {position}.");
-
-        return NoContent();
+        Result result = await queueEditor.PromoteAsync(channelId, new(position, code), ct);
+        return result.IsSuccess ? NoContent() : ResultResponse(result);
     }
 
     /// <summary>
     /// Drop a queued song at a chosen position — the drag-and-drop reorder. The item lands exactly
-    /// where it was dropped; fair-queue rules for later requests are unchanged.
+    /// where it was dropped; fair-queue rules for later requests are unchanged. With
+    /// <paramref name="code"/> the song is found wherever it is now; without it the position decides.
     /// </summary>
     [RequireAction("music:queue:moderate")]
     [HttpPost("queue/{position:int}/move")]
@@ -337,18 +361,26 @@ public class MusicController : BaseController
     public async Task<IActionResult> MoveInQueue(
         string channelId,
         int position,
+        [FromQuery] string? code,
         [FromBody] MoveQueueItemDto request,
+        [FromServices] ISongRequestQueueEditor queueEditor,
         CancellationToken ct
     )
     {
-        Result result = await _musicService.MoveAsync(channelId, position, request.ToPosition, ct);
+        Result result = await queueEditor.MoveAsync(
+            channelId,
+            new(position, code),
+            request.ToPosition,
+            ct
+        );
         return result.IsSuccess ? NoContent() : ResultResponse(result);
     }
 
     /// <summary>
     /// Ban the queued song at the given position from future song requests — the dashboard
     /// counterpart to <c>!bansong</c> (which only bans whatever is currently playing). Removes it
-    /// from the live queue too.
+    /// from the live queue too. With <paramref name="code"/> the song is found wherever it is now; without
+    /// it the position decides. It can be put back for two minutes, which lifts the ban.
     /// </summary>
     [RequireAction("music:queue:moderate")]
     [HttpPost("queue/{position:int}/ban")]
@@ -356,13 +388,15 @@ public class MusicController : BaseController
     public async Task<IActionResult> BanQueuedTrack(
         string channelId,
         int position,
+        [FromQuery] string? code,
+        [FromServices] ISongRequestQueueEditor queueEditor,
         CancellationToken ct
     )
     {
         string? moderatorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        Result<BlockedTrackDto> result = await _musicService.BanQueuedTrackAsync(
+        Result<BlockedTrackDto> result = await queueEditor.BanAsync(
             channelId,
-            position,
+            new(position, code),
             moderatorId,
             ct
         );

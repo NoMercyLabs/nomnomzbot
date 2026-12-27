@@ -2385,7 +2385,10 @@ public sealed class MusicService : IMusicService
             position >= 0 && position < snapshotBeforeRemove.Count
                 ? snapshotBeforeRemove[position].Item
                 : null;
-        bool removed = queue is not null && queue.RemoveAt(position);
+        // Removed as the entry that was read, never as a position: the queue can shift in between.
+        bool removed =
+            removedEntry is not null
+            && queue?.RemoveFirst(entry => ReferenceEquals(entry, removedEntry)) == true;
         bool willSkip = false;
         bool skipNow = false;
 

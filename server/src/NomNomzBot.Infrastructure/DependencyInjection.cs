@@ -482,6 +482,8 @@ public static class DependencyInjection
         >();
         // Song requests a limit refused, kept 15 minutes so a moderator's !permit can admit them.
         services.AddSingleton<RefusedSongRequestStore>();
+        // Songs a moderator just removed or banned, kept 2 minutes so Undo can put them back.
+        services.AddSingleton<RemovedSongRequestStore>();
         // The running volume ease of each channel, shared by every request-scoped MusicService.
         services.AddSingleton<VolumeEaseHolder>();
 
@@ -515,6 +517,10 @@ public static class DependencyInjection
         services.AddScoped<
             Application.Music.Services.ISongRequestIntakeService,
             SongRequestIntakeService
+        >();
+        services.AddScoped<
+            Application.Music.Services.ISongRequestQueueEditor,
+            SongRequestQueueEditor
         >();
         // A manual or raid shoutout inside Twitch's global cooldown waits here (in memory, per stream
         // session) and the worker releases it once the cooldown has passed.

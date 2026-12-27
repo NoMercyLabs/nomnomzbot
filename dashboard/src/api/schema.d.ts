@@ -59365,10 +59365,15 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a queued song at the given position, for moderators clearing bad requests. */
+        /**
+         * Remove a queued song, for moderators clearing bad requests. With code the song is
+         *     found wherever it is now; without it the position decides. It can be put back for two minutes.
+         */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    code?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -59444,6 +59449,108 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/channels/{channelId}/music/queue/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a song back at its old place, up to two minutes after it was removed or banned. The ban made
+         *     with it is lifted too.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RestoreQueueItem"];
+                    "text/json": components["schemas"]["RestoreQueueItem"];
+                    "application/*+json": components["schemas"]["RestoreQueueItem"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -59560,10 +59667,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Move a queued song to the front of the queue — play this one next. */
+        /**
+         * Move a queued song to the front of the queue — play this one next. With code the
+         *     song is found wherever it is now; without it the position decides.
+         */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    code?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -59656,11 +59768,14 @@ export interface paths {
         put?: never;
         /**
          * Drop a queued song at a chosen position — the drag-and-drop reorder. The item lands exactly
-         *     where it was dropped; fair-queue rules for later requests are unchanged.
+         *     where it was dropped; fair-queue rules for later requests are unchanged. With
+         *     code the song is found wherever it is now; without it the position decides.
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    code?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -59760,11 +59875,14 @@ export interface paths {
         /**
          * Ban the queued song at the given position from future song requests — the dashboard
          *     counterpart to `!bansong` (which only bans whatever is currently playing). Removes it
-         *     from the live queue too.
+         *     from the live queue too. With code the song is found wherever it is now; without
+         *     it the position decides. It can be put back for two minutes, which lifts the ban.
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    code?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -106029,7 +106147,8 @@ export interface components {
         /**
          * @description A queue item with its zero-based position and the number viewers see
          *                 (QueueNumbering — the one `!queue` prints and `!wrongsong N` reads back).
-         *                 Cost is 0 for a free request.
+         *                 Cost is 0 for a free request. Code names the song itself, wherever it
+         *                 moves; it is empty for a request queued before codes existed.
          */
         QueueItem: {
             /** Format: int32 */
@@ -106052,6 +106171,8 @@ export interface components {
             /** @default false */
             waitsForMusicPlayer: boolean;
             requesterPlatform?: null | string;
+            /** @default  */
+            code: string;
         };
         /** @description The transport/read shape of a quote (quotes.md §3). */
         Quote: {
@@ -106506,6 +106627,10 @@ export interface components {
             limit: number | string;
             /** Format: int64 */
             safetyBaseline: number | string;
+        };
+        /** @description Request to put a just removed or banned song back in the queue, by its code. */
+        RestoreQueueItem: {
+            code: string;
         };
         /** @description A review decision: `in_review` | `verified` | `rejected`. */
         ReviewGalleryItemRequest: {

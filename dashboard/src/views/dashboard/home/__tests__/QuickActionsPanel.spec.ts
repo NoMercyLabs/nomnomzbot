@@ -133,6 +133,7 @@ const queueItem = (position: number, requestedBy: string | null) => ({
   durationMs: 1000,
   requestedBy,
   cost: 0,
+  code: `S${position}`,
 }) as const satisfies Record<string, unknown>;
 
 function freshAnswers() {

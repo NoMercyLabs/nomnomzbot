@@ -24,11 +24,15 @@ import MusicView from '../MusicView.vue';
 import en from '../i18n/en.json';
 import overlaysEn from '../../overlays/i18n/en.json';
 
-type Options = { params?: { path?: Record<string, unknown> }; body?: unknown };
+type Options = {
+  params?: { path?: Record<string, unknown>; query?: { code?: string } };
+  body?: unknown;
+};
 type Call = {
   method: string;
   path: string;
   position: unknown;
+  code: unknown;
   body: unknown;
 };
 type Answer = {
@@ -62,6 +66,7 @@ const track = (position: number, trackName: string, artist: string, requestedBy:
     requestedBy,
     cost: 0,
     waitsForMusicPlayer: false,
+    code: `S${position}`,
   }) as const satisfies Record<string, unknown>;
 
 const playing = (overrides: Record<string, unknown> = {}) =>
@@ -155,17 +160,45 @@ function read(path: string): Answer {
     : ok(null);
 }
 
-// The bot's move: the song at `position` lands at `toPosition`, and the positions stay in queue order.
+// The bot finds a song by its code, and by its position only when no code is sent.
+function isNamed(item: Record<string, unknown>, options?: Options): boolean {
+  const code = options?.params?.query?.code;
+
+  return code === undefined
+    ? item.position === options?.params?.path?.position
+    : item.code === code;
+}
+
+const inOrder = (rows: Record<string, unknown>[]): Record<string, unknown>[] =>
+  rows.map((item, index) => ({ ...item, position: index + 1 }));
+
+// The bot's move: the named song lands at `toPosition`, and the positions stay in queue order.
 function moved(rows: Record<string, unknown>[], options?: Options): Record<string, unknown>[] {
-  const from = rows.findIndex((item) => item.position === options?.params?.path?.position);
+  const from = rows.findIndex((item) => isNamed(item, options));
   const target = (options?.body as { toPosition?: number } | undefined)?.toPosition;
   const to = rows.findIndex((item) => item.position === target);
   const rest = rows.filter((_, index) => index !== from);
 
   rest.splice(to, 0, rows[from]!);
 
-  return rest.map((item, index) => ({ ...item, position: index + 1 }));
+  return inOrder(rest);
 }
+
+// The bot keeps the queue as it was before the last removal, so an undo can put the song back.
+let beforeRemoval: Record<string, unknown>[] = [];
+
+function takeOut(options?: Options): void {
+  beforeRemoval = queue;
+  queue = inOrder(queue.filter((item) => !isNamed(item, options)));
+}
+
+type ToastAction = { action: { label: string; onClick: () => void } };
+
+const toastSuccess = vi.hoisted(() => vi.fn<(message: string, options?: ToastAction) => void>());
+
+vi.mock('vue-sonner', () => ({
+  toast: { success: toastSuccess, error: vi.fn<() => void>() },
+}));
 
 // The page hands its drop handler to Sortable; the test drops a row by calling it.
 // The player buttons hand Sortable a handler too; only the queue's, which drags by its handle, is kept.
@@ -197,15 +230,16 @@ function write(method: string, path: string, options?: Options): Answer {
     method,
     path,
     position: options?.params?.path?.position,
+    code: options?.params?.query?.code,
     body: options?.body,
   });
 
-  if (method === 'DELETE') {
-    queue = queue.filter((item) => item.position !== options?.params?.path?.position);
+  if (method === 'DELETE' || path.endsWith('/ban')) {
+    takeOut(options);
   }
 
-  if (path.endsWith('/ban')) {
-    queue = queue.filter((item) => item.position !== options?.params?.path?.position);
+  if (path.endsWith('/queue/restore')) {
+    queue = beforeRemoval;
   }
 
   if (path.endsWith('/move')) {
@@ -238,6 +272,7 @@ let pinia: Pinia;
 
 beforeEach(() => {
   calls.length = 0;
+  toastSuccess.mockClear();
 
   queue = [
     track(1, 'Strobe', 'deadmau5', 'sample_viewer'),
@@ -505,6 +540,46 @@ describe('MusicView', () => {
     expect(writes()[0]!.position).toBe(2);
     expect(panel('Request queue').textContent).not.toContain('Opus');
     expect(panel('Request queue').textContent).toContain('Strobe');
+  });
+
+  // The first song started playing while the confirm was open: by position, the song behind Opus would go.
+  it('removes the clicked song when the queue moved up while the confirm was open', async () => {
+    queue.push(track(3, 'Lose Yourself', 'Eminem', 'Stoney_Eagle'));
+    await open();
+
+    buttonIn(panel('Request queue'), 'Remove Opus').click();
+    await settle();
+    queue = inOrder(queue.slice(1));
+
+    document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')!.click();
+    await settle();
+
+    expect(writes()[0]!.code).toBe('S2');
+    expect(queue.map((item) => item.trackName)).toEqual(['Lose Yourself']);
+    expect(panel('Request queue').textContent).not.toContain('Opus');
+    expect(panel('Request queue').textContent).toContain('Lose Yourself');
+  });
+
+  it('puts a removed song back in its place when Undo is clicked', async () => {
+    await open();
+
+    buttonIn(panel('Request queue'), 'Remove Strobe').click();
+    await settle();
+    document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')!.click();
+    await settle();
+    expect(panel('Request queue').textContent).not.toContain('Strobe');
+
+    toastSuccess.mock.lastCall![1]!.action.onClick();
+    await settle();
+
+    expect(writes()[1]!.path.endsWith('/music/queue/restore')).toBe(true);
+    expect(writes()[1]!.body).toEqual({ code: 'S1' });
+
+    const titles = [...panel('Request queue').querySelectorAll('[data-queue-item]')].map(
+      (row) => row.querySelector('.font-medium')?.textContent,
+    );
+
+    expect(titles).toEqual(['Strobe', 'Opus']);
   });
 
   // Stoney 2026-10-16: "i need my ban song button."

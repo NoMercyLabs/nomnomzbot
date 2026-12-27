@@ -221,6 +221,27 @@ public sealed class FairQueue<T> : IFairQueue<T>
         }
     }
 
+    public bool TryInsertUnique(
+        string ownerKey,
+        T item,
+        int index,
+        Func<T, bool> isDuplicate,
+        Func<T, bool>? isPinnedHead = null
+    )
+    {
+        lock (_lock)
+        {
+            if (_queue.Any(entry => isDuplicate(entry.Item)))
+                return false;
+
+            int insertAt = Math.Clamp(index, FirstMovableIndex(isPinnedHead), _queue.Count);
+            QueueEntry inserted = new(ownerKey, item, rank: 0);
+            _queue.Insert(insertAt, inserted);
+            RankOwner(inserted.Key);
+            return true;
+        }
+    }
+
     /// <summary>
     /// Appends in the given order, ranked by position, without fair re-ranking. Restore uses it so the
     /// persisted order, operator moves included, comes back exactly as it was saved.

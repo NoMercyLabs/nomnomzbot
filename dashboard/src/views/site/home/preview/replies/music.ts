@@ -75,6 +75,7 @@ const queue = tracks.map((track, index) => ({
   requesterId: `sample-viewer-${index}`,
   requesterColor: sampleColor(track.by),
   waitsForMusicPlayer: false,
+  code: `S${index + 1}`,
 }));
 
 export const nowPlaying = {

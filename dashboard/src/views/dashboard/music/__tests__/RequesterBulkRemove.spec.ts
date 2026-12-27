@@ -25,6 +25,7 @@ const song = (position: number, requestedBy: string | null): QueueItem => ({
   requestedBy,
   cost: 0,
   waitsForMusicPlayer: false,
+  code: `S${position}`,
 });
 
 describe('requestersIn', () => {

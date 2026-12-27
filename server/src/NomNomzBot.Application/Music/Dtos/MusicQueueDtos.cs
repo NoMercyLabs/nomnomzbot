@@ -29,6 +29,22 @@ public sealed record MoveQueueItemDto
     public required int ToPosition { get; init; }
 }
 
+/// <summary>
+/// Names one queued song. The code follows the song when the queue moves; the zero-based position is used
+/// only without a code (older clients, and requests queued before codes existed).
+/// </summary>
+public sealed record QueuedSongRef(int Position, string? Code)
+{
+    public bool HasCode => !string.IsNullOrWhiteSpace(Code);
+}
+
+/// <summary>Request to put a just removed or banned song back in the queue, by its code.</summary>
+public sealed record RestoreQueueItemDto
+{
+    [Required, MaxLength(10)]
+    public required string Code { get; init; }
+}
+
 /// <summary>Request to remove every queued song of one requester (display name, case-insensitive).</summary>
 public sealed record RemoveRequesterSongsDto
 {
@@ -40,7 +56,8 @@ public sealed record RemovedSongsDto(int RemovedCount);
 
 /// <summary>A queue item with its zero-based position and the number viewers see
 /// (<see cref="Services.QueueNumbering"/> — the one <c>!queue</c> prints and <c>!wrongsong N</c> reads back).
-/// <paramref name="Cost"/> is 0 for a free request.</summary>
+/// <paramref name="Cost"/> is 0 for a free request. <paramref name="Code"/> names the song itself, wherever it
+/// moves; it is empty for a request queued before codes existed.</summary>
 public sealed record QueueItemDto(
     int Position,
     int Number,
@@ -54,7 +71,8 @@ public sealed record QueueItemDto(
     string? RequesterColor = null,
     bool WaitsForMusicPlayer = false,
     // The platform RequesterId belongs to; null when the requester's account is not stored.
-    string? RequesterPlatform = null
+    string? RequesterPlatform = null,
+    string Code = ""
 );
 
 /// <summary>Current now-playing state. <paramref name="ShuffleState"/> and <paramref name="RepeatState"/>

@@ -116,6 +116,41 @@ public sealed class PublicSongRequestControllerTests
         result.Should().BeOfType<ConflictObjectResult>();
     }
 
+    [Theory]
+    [InlineData("SOURCE_ROLE_REQUIRED", 403)]
+    [InlineData("TRACK_TOO_LONG", 409)]
+    [InlineData("PER_USER_LIMIT", 409)]
+    public async Task Submit_as_a_visitor_without_a_role_answers_a_refusal_never_a_server_error(
+        string refusalCode,
+        int expectedStatus
+    )
+    {
+        (
+            PublicSongRequestController controller,
+            ISongRequestPageTokenService tokens,
+            IMusicService music
+        ) = Build();
+        tokens
+            .ResolveAsync("tok", Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Page(accepting: true)));
+        // Only a request sent with level 0 (Everyone) is answered, so a raised level fails this test.
+        music
+            .RequestTrackAsync(
+                Channel.ToString(),
+                "a song",
+                Arg.Any<string?>(),
+                0,
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>(),
+                Arg.Any<string>()
+            )
+            .Returns(Result.Failure<MusicTrack>("Refused.", refusalCode));
+
+        IActionResult result = await controller.Submit("tok", new() { Query = "a song" }, default);
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(expectedStatus);
+    }
+
     [Fact]
     public async Task Submit_queues_the_track_against_the_resolved_broadcaster()
     {
