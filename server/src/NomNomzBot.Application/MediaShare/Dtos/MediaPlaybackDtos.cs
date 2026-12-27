@@ -34,6 +34,18 @@ public static class MediaPlaybackCommands
         Replay,
         PlayNow,
     ];
+
+    /// <summary>What the dashboard's player route accepts. Skip has its own route, by item.</summary>
+    public static readonly IReadOnlyList<string> PlayerRoute =
+    [
+        PlayNow,
+        Replay,
+        Play,
+        Pause,
+        Stop,
+        Seek,
+        Volume,
+    ];
 }
 
 /// <summary>The states a media player reports, as the wire text.</summary>

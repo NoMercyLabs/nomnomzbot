@@ -61,8 +61,8 @@ const { locale, t, te } = useI18n();
 const pending = computed<boolean>(() => props.row.status === 'pending');
 const approved = computed<boolean>(() => props.row.status === 'approved');
 const replayable = computed<boolean>(() => props.row.status === 'played' || props.row.status === 'skipped');
-// Play now and Replay run as a pipeline action, and the id is for a pipeline step: both take pipelines:write.
-const canPlay = computed<boolean>(() => can('pipelines:write'));
+// The id is only for a pipeline step, so it shows to who may edit pipelines.
+const canCopyId = computed<boolean>(() => can('pipelines:write'));
 const movable = computed<boolean>(() => props.canMoveUp || props.canMoveDown);
 
 const meta = computed<string>(() => {
@@ -102,7 +102,7 @@ const meta = computed<string>(() => {
     </template>
     <template v-if="can('media:moderate') && (pending || approved || replayable)" #trailing>
       <Button
-        v-if="replayable && canPlay"
+        v-if="replayable"
         variant="outline"
         data-action="replay"
         @click="$emit('replay')"
@@ -124,7 +124,7 @@ const meta = computed<string>(() => {
         {{ $t("dashboard.mediaShare.queue.reject") }}
       </Button>
       <Button
-        v-if="(approved || replayable) && canPlay"
+        v-if="approved || replayable"
         variant="outline"
         data-action="play-now"
         @click="$emit('playNow')"
@@ -149,7 +149,7 @@ const meta = computed<string>(() => {
         <Trash class="size-5" aria-hidden="true" />
       </IconAction>
       <CopyLinkButton
-        v-if="(approved || replayable) && canPlay"
+        v-if="(approved || replayable) && canCopyId"
         code
         icon-only
         :url="row.id"

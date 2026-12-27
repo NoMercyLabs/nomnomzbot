@@ -263,8 +263,8 @@ describe('Media share page', () => {
     expect(calls).toEqual([
       {
         method: 'POST',
-        path: '/api/v{version}/channels/{channelId}/actions/run',
-        body: { actionType: 'media_playback', parameters: { command: 'play_now', value: 'c' } },
+        path: '/api/v{version}/media-share/player/command',
+        body: { command: 'play_now', requestId: 'c' },
       },
     ]);
   });
@@ -277,8 +277,8 @@ describe('Media share page', () => {
     expect(calls).toEqual([
       {
         method: 'POST',
-        path: '/api/v{version}/channels/{channelId}/actions/run',
-        body: { actionType: 'media_playback', parameters: { command: 'replay', value: 'h' } },
+        path: '/api/v{version}/media-share/player/command',
+        body: { command: 'replay', requestId: 'h' },
       },
     ]);
   });
@@ -309,9 +309,9 @@ describe('Media share page', () => {
     await press(row, '[data-action="remove"]');
     await press(document, '[data-confirm-action]');
 
-    expect(calls.map((call) => call.body?.parameters ?? call.path)).toEqual([
-      { command: 'play_now', value: 'h' },
-      { command: 'replay', value: 'h' },
+    expect(calls.map((call) => call.body ?? call.path)).toEqual([
+      { command: 'play_now', requestId: 'h' },
+      { command: 'replay', requestId: 'h' },
       '/api/v{version}/media-share/{id}/reject',
     ]);
   });
@@ -328,36 +328,46 @@ describe('Media share page', () => {
     await press(player, '[data-action="player-skip"]');
     await press(player, '[data-action="player-stop"]');
 
-    expect(calls.map((call) => call.body?.parameters ?? call.path)).toEqual([
-      { command: 'pause', value: '' },
+    expect(calls.map((call) => call.body ?? call.path)).toEqual([
+      { command: 'pause' },
       '/api/v{version}/media-share/{id}/skip',
-      { command: 'stop', value: '' },
+      { command: 'stop' },
     ]);
   });
 
-  // The player commands run under pipelines:write, which a Moderator does not hold; skip has its own route.
-  it('gives a Moderator the skip of the playing item and none of the controls the bot refuses', async () => {
+  // A Moderator holds media:moderate and not pipelines:write; the item id is only for a pipeline step.
+  it('gives a Moderator every player control, Play now and Replay, and no item id to copy', async () => {
     missing.keys = ['pipelines:write'];
     await open();
 
     const player = document.body.querySelector<HTMLElement>('[data-media-share-player]')!;
 
-    expect(player.querySelector('[data-action="toggle-play"]')).toBeNull();
-    expect(player.querySelector('[data-action="player-stop"]')).toBeNull();
-    expect(player.querySelector('[data-player-volume]')).toBeNull();
-    expect(document.body.querySelector('[data-action="play-now"]')).toBeNull();
-    expect(document.body.querySelector('[data-action="replay"]')).toBeNull();
+    expect(player.querySelector('[data-action="player-skip"]')).not.toBeNull();
+    expect(player.querySelector('[data-player-volume]')).not.toBeNull();
+    expect(rowOf('h').querySelector('[data-action="replay"]')).not.toBeNull();
     expect(document.body.querySelector('[data-copy-link]')).toBeNull();
 
-    await press(player, '[data-action="player-skip"]');
+    await press(player, '[data-action="toggle-play"]');
+    await press(player, '[data-action="player-stop"]');
+    await press(rowOf('c'), '[data-action="play-now"]');
 
-    expect(calls).toEqual([
-      {
-        method: 'POST',
-        path: '/api/v{version}/media-share/{id}/skip',
-        body: undefined,
-      },
+    expect(calls.map((call) => call.body)).toEqual([
+      { command: 'pause' },
+      { command: 'stop' },
+      { command: 'play_now', requestId: 'c' },
     ]);
+  });
+
+  it('shows what plays without any control to a person who may only look', async () => {
+    missing.keys = ['media:moderate'];
+    await open();
+
+    const player = document.body.querySelector<HTMLElement>('[data-media-share-player]')!;
+
+    expect(player.querySelector('[data-player-title]')?.textContent).toContain('Clip p');
+    expect(player.querySelector('[data-player-controls]')).toBeNull();
+    expect(document.body.querySelector('[data-action="play-now"]')).toBeNull();
+    expect(document.body.querySelector('[data-action="replay"]')).toBeNull();
   });
 
   it('loads the older history on Show more, and counts all of it', async () => {
@@ -451,7 +461,7 @@ describe('Media share page', () => {
     thumb.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     await settle();
 
-    expect(calls.map((call) => call.body?.parameters)).toEqual([{ command: 'seek', value: '200' }]);
+    expect(calls.map((call) => call.body)).toEqual([{ command: 'seek', positionSeconds: 200 }]);
   });
 
   it('starts an idle player with Play when items are approved', async () => {
@@ -468,8 +478,8 @@ describe('Media share page', () => {
     expect(calls).toEqual([
       {
         method: 'POST',
-        path: '/api/v{version}/channels/{channelId}/actions/run',
-        body: { actionType: 'media_playback', parameters: { command: 'play', value: '' } },
+        path: '/api/v{version}/media-share/player/command',
+        body: { command: 'play' },
       },
     ]);
   });

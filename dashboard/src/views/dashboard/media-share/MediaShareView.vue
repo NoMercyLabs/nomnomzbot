@@ -22,7 +22,6 @@ import {
   useMediaSharePlayer,
   useMediaShareQueue,
   useReorderMediaShare,
-  type MediaPlaybackCommand,
   type MediaShareQueue,
   type MediaShareRequest,
 } from '@/api/mediaShare';
@@ -115,11 +114,7 @@ function move(row: MediaShareRequest, step: number): void {
   reorder.mutate({ id: row.id, position: position(row) + step });
 }
 
-function command(name: MediaPlaybackCommand, value?: number | string): void {
-  playback.mutate({ command: name, value });
-}
-
-// The queue's own skip route: it also ends what plays, and a Moderator may use it.
+// The queue's own skip route: it also ends what plays.
 function skipCurrent(): void {
   if (current.value === null) return;
 
@@ -128,12 +123,12 @@ function skipCurrent(): void {
 
 // The bot puts the item first, ends what plays and loads it.
 function playNow(row: MediaShareRequest): void {
-  command('play_now', row.id);
+  playback.mutate({ command: 'play_now', requestId: row.id });
 }
 
 // A played or skipped item goes back to the front of the queue, and plays when nothing else does.
 function replay(row: MediaShareRequest): void {
-  command('replay', row.id);
+  playback.mutate({ command: 'replay', requestId: row.id });
 }
 
 function askRemove(row: MediaShareRequest): void {
@@ -170,11 +165,10 @@ function confirmRemove(): void {
         :current="current"
         :player="playerQuery.data.value ?? null"
         :has-next="approved.length > 0"
-        :can-control="can('pipelines:write')"
-        :can-skip="can('media:moderate')"
+        :can-control="can('media:moderate')"
         :busy="playback.isPending.value"
         :overlay-loaded="overlayLoaded"
-        @command="command"
+        @command="playback.mutate($event)"
         @skip="skipCurrent"
       />
       <PanelCard
