@@ -89,6 +89,13 @@
         "label": "Afspelen",
         "help": "Zet dit uit om nieuwe verzoeknummers te weigeren. De muziek en de wachtrij spelen door."
       },
+      "playerProblem": {
+        "title": "De Music Player in OBS kan niet spelen",
+        "blocked": "Koppel Spotify opnieuw op de pagina Integraties, controleer of het account Premium is en ververs daarna de bron in OBS.",
+        "muted": "OBS blokkeert het geluid. Zet \"Control audio via OBS\" aan op de bron en ververs daarna de bron.",
+        "error": "Spotify kon niet starten. Controleer Spotify Premium en ververs daarna de bron in OBS.",
+        "other": "De speler meldt een probleem. Ververs de bron in OBS."
+      },
       "queue": {
         "title": "Aanvraagwachtrij",
         "waiting": "{count} wachtend",

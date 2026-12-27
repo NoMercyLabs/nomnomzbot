@@ -61,6 +61,7 @@ import { musicMinimums } from './components/boardPanels';
 import HistoryPanel from './components/HistoryPanel.vue';
 import MusicDevicePicker from './components/MusicDevicePicker.vue';
 import MusicPlayerConnect from './components/MusicPlayerConnect.vue';
+import MusicPlayerProblem from './components/MusicPlayerProblem.vue';
 import NowPlayingCard from './components/NowPlayingCard.vue';
 import PlayerButtonPicker from './components/PlayerButtonPicker.vue';
 import PlayerButtons from './components/PlayerButtons.vue';
@@ -380,6 +381,7 @@ const span = layout.span;
               }}
             </Button>
           </template>
+          <MusicPlayerProblem />
           <p
             v-if="queueQuery.data.value?.blockedReason === 'noSpotifyDevice'"
             data-queue-blocked

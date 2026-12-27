@@ -830,6 +830,32 @@ describe('MusicView waiting requests', () => {
     expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Music Player');
   });
 
+  it('says why the Music Player in OBS cannot play when it reported that', async () => {
+    const lastRuntimeError =
+      'OBS blocks the sound of the Music Player. Turn on "Control audio via OBS", then refresh this source.';
+    const blocked = { ...musicPlayer, widget: { ...musicPlayer.widget, lastRuntimeError } };
+
+    answers['/overlays/required'] = () => ok([blocked]);
+
+    await open();
+    await settle();
+
+    const notice = panel('Request queue').querySelector('[data-music-player-problem]');
+
+    expect(notice?.textContent).toContain('The Music Player in OBS cannot play');
+
+    expect(notice?.textContent).toContain(
+      'OBS blocks its sound. Turn on "Control audio via OBS" on the source, then refresh the source.',
+    );
+  });
+
+  it('shows no Music Player warning while it reported no fault', async () => {
+    await open();
+    await settle();
+
+    expect(panel('Request queue').querySelector('[data-music-player-problem]')).toBeNull();
+  });
+
   it('says Spotify has no active device when the server names that reason', async () => {
     blockedReason = 'noSpotifyDevice';
     await open();
