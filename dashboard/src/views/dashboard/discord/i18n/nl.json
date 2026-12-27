@@ -160,6 +160,7 @@
         "placeholders": "Dit bericht kan gebruiken: {list}",
         "role": "Ping-rol",
         "noRole": "Geen ping",
+        "noNotifyRoles": "Wil je een rol pingen, voeg hem dan eerst toe bij de rollen die kijkers zelf kiezen.",
         "message": "Bericht",
         "embed": "Embed",
         "embedTitle": "Titel",

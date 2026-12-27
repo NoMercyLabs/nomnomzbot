@@ -160,6 +160,7 @@
         "placeholders": "This message can use: {list}",
         "role": "Ping role",
         "noRole": "No ping",
+        "noNotifyRoles": "To ping a role, first add it under Self-assign roles.",
         "message": "Message",
         "embed": "Embed",
         "embedTitle": "Title",

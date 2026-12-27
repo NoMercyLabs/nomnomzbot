@@ -85,6 +85,13 @@ public sealed class GiveawayServiceTests
             .Returns(call => Result.Success(LedgerEntry(42)));
 
         IGiveawayFulfillment fulfillment = Substitute.For<IGiveawayFulfillment>();
+        fulfillment
+            .ReserveAsync(
+                Arg.Any<Giveaway>(),
+                Arg.Any<GiveawayWinner>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success());
         IEventBus bus = Substitute.For<IEventBus>();
         IUnitOfWork unitOfWork = new PassThroughUnitOfWork();
         IAgeConsentService ageConsent = Substitute.For<IAgeConsentService>();
@@ -952,7 +959,7 @@ public sealed class GiveawayServiceTests
         harness.Db.Giveaways.Single().Status.Should().Be(GiveawayStatus.Drawn);
         await harness
             .Fulfillment.Received(2)
-            .FulfillAsync(
+            .DeliverAsync(
                 Arg.Any<Giveaway>(),
                 Arg.Any<GiveawayWinner>(),
                 Arg.Any<CancellationToken>()
@@ -1102,7 +1109,7 @@ public sealed class GiveawayServiceTests
             .Be(GiveawayWinnerStatus.Redrawn);
         await harness
             .Fulfillment.Received(2)
-            .FulfillAsync(
+            .DeliverAsync(
                 Arg.Any<Giveaway>(),
                 Arg.Any<GiveawayWinner>(),
                 Arg.Any<CancellationToken>()

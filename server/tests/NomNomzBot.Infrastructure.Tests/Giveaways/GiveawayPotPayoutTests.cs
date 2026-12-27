@@ -16,6 +16,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
+using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.Giveaways;
@@ -80,6 +81,25 @@ public sealed class GiveawayPotPayoutTests
         return new(fulfillment, accounts, db);
     }
 
+    // What one entrant was charged. The accounts service numbers its own rows from 1, so these sit high.
+    private static void SeedEntryCharge(AuthDbContext db, Guid giveawayId, long id, long amount) =>
+        db.CurrencyLedgerEntries.Add(
+            new()
+            {
+                Id = 1000 + id,
+                BroadcasterId = Tenant,
+                TenantPosition = 1000 + id,
+                AccountId = Guid.CreateVersion7(),
+                ViewerUserId = Guid.CreateVersion7(),
+                ViewerTwitchUserId = $"entrant-{id}",
+                Amount = -amount,
+                EntryType = CurrencyEntryType.SpendGiveaway,
+                SourceType = CurrencyLedgerSourceType.Giveaway,
+                SourceId = giveawayId,
+                CreatedAt = Clock.GetUtcNow().UtcDateTime,
+            }
+        );
+
     // The draw's own order: winner rows are saved first, then each one is fulfilled in turn.
     private static async Task<List<GiveawayWinner>> DrawAndFulfillAsync(
         Harness harness,
@@ -113,6 +133,8 @@ public sealed class GiveawayPotPayoutTests
                     EnteredAt = DateTime.UtcNow,
                 }
             );
+        for (int i = 0; i < paidEntries; i++)
+            SeedEntryCharge(harness.Db, giveaway.Id, i + 1, entryCost);
 
         List<GiveawayWinner> winners = [];
         for (int i = 0; i < drawnWinners; i++)
@@ -217,6 +239,8 @@ public sealed class GiveawayPotPayoutTests
                     EnteredAt = DateTime.UtcNow,
                 }
             );
+        SeedEntryCharge(harness.Db, giveaway.Id, id: 1, amount: 100);
+        SeedEntryCharge(harness.Db, giveaway.Id, id: 2, amount: 50);
         GiveawayWinner winner = new()
         {
             BroadcasterId = Tenant,

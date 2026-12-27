@@ -155,7 +155,7 @@ function rule(entry: Rule, index: number): object {
     enabled: entry.enabled,
     targetChannelId: entry.channel,
     pingRoleId: entry.trigger === 'go_live'
-      ? 'sample-discord-role-live'
+      ? 'sample-discord-notify-0'
       : null,
     messageTemplate: entry.message,
     embedConfig: entry.embed,

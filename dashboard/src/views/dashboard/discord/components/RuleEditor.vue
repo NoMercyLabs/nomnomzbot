@@ -26,8 +26,8 @@ import {
   type DiscordEmbed,
   type DiscordEmbedField,
   type DiscordPreview,
-  type DiscordRole,
   type DiscordRule,
+  type NotifyRole,
 } from '@/api/discord';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -35,7 +35,7 @@ import SettingRow from '@/components/layout/SettingRow.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -79,7 +79,7 @@ const props = defineProps<{
   rule: DiscordRule | null;
   connectionId: string;
   channels: DiscordChannel[];
-  roles: DiscordRole[];
+  roles: NotifyRole[];
   pickerError: Error | null;
 }>();
 
@@ -232,7 +232,7 @@ const livePing = computed<string | null>(() => {
 
   return role === undefined
     ? null
-    : t('dashboard.discord.editor.roleOption', { name: role.name });
+    : t('dashboard.discord.editor.roleOption', { name: role.roleName ?? role.discordRoleId });
 });
 const liveEmpty = computed<boolean>(() => draft.value.message.trim() === '' && liveEmbed.value === null);
 
@@ -309,11 +309,17 @@ function removeField(index: number): void {
                 {{ t('dashboard.discord.editor.noRole') }}
               </SelectItem>
               <SelectItem v-for="role in roles" :key="role.id" :value="role.id">
-                {{ t('dashboard.discord.editor.roleOption', { name: role.name }) }}
+                {{
+                  t('dashboard.discord.editor.roleOption', {
+                    name: role.roleName ?? role.discordRoleId,
+                  })
+                }}
               </SelectItem>
             </SelectContent>
           </Select>
-          <PickerError :error="pickerError" />
+          <FieldDescription v-if="roles.length === 0">
+            {{ t('dashboard.discord.editor.noNotifyRoles') }}
+          </FieldDescription>
         </Field>
 
         <TemplateField

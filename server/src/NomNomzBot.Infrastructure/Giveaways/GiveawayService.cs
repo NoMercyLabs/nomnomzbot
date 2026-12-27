@@ -515,12 +515,30 @@ public sealed class GiveawayService : IGiveawayService
         int winnerTarget = Math.Min(giveaway.WinnerCount, pool.Count);
 
         // Retriable unit (Npgsql's retrying strategy rejects a bare Begin/Commit). A retry re-draws from
-        // the pool — different winners, but only after a rolled-back attempt that nobody observed: the
-        // GiveawayDrawnEvent is published after this returns, never inside. The chat announcement is
-        // not sent here; it is owned by S065-remaining.
-        List<GiveawayWinner> winners = await _unitOfWork.ExecuteInTransactionAsync(
+        // the pool — different winners, but only after a rolled-back attempt that nobody observed: prizes
+        // are sent and the GiveawayDrawnEvent is published only after this commits.
+        Result<List<GiveawayWinner>> draw = await _unitOfWork.ExecuteInTransactionAsync(
             async token =>
             {
+                // The status written here is the lock: of two draws at once only one finds the giveaway
+                // still undrawn.
+                int taken = await _db
+                    .Giveaways.Where(g =>
+                        g.Id == giveawayId
+                        && (
+                            g.Status == GiveawayStatus.Open || g.Status == GiveawayStatus.Closed
+                        )
+                    )
+                    .ExecuteUpdateAsync(
+                        s => s.SetProperty(g => g.Status, GiveawayStatus.Drawn),
+                        token
+                    );
+                if (taken == 0)
+                    return Result.Failure<List<GiveawayWinner>>(
+                        "The giveaway has already been drawn.",
+                        "VALIDATION_FAILED"
+                    );
+
                 List<GiveawayWinner> drawn = [];
                 List<WeightedCandidate> remaining = [.. pool];
                 for (int i = 0; i < winnerTarget; i++)
@@ -549,15 +567,30 @@ public sealed class GiveawayService : IGiveawayService
                 await _db.SaveChangesAsync(token);
 
                 foreach (GiveawayWinner winner in drawn)
-                    await _fulfillment.FulfillAsync(giveaway, winner, token);
+                {
+                    Result reserved = await _fulfillment.ReserveAsync(giveaway, winner, token);
+                    if (reserved.IsFailure)
+                        return Result.Failure<List<GiveawayWinner>>(
+                            reserved.ErrorMessage,
+                            reserved.ErrorCode
+                        );
+                }
 
                 giveaway.Status = GiveawayStatus.Drawn;
                 giveaway.DrawnAt = _clock.GetUtcNow().UtcDateTime;
                 await _db.SaveChangesAsync(token);
-                return drawn;
+                return Result.Success(drawn);
             },
-            ct
+            ct,
+            result => result.IsSuccess
         );
+        if (draw.IsFailure)
+            return Result.Failure<IReadOnlyList<GiveawayWinnerDto>>(
+                draw.ErrorMessage,
+                draw.ErrorCode
+            );
+        List<GiveawayWinner> winners = draw.Value;
+        await DeliverPrizesAsync(giveaway, winners);
 
         int entryCount = await CountEntriesAsync(giveawayId, ct);
         await _bus.PublishAsync(
@@ -623,9 +656,23 @@ public sealed class GiveawayService : IGiveawayService
                 "NO_ENTRIES"
             );
 
-        GiveawayWinner replacement = await _unitOfWork.ExecuteInTransactionAsync(
+        Result<GiveawayWinner> redraw = await _unitOfWork.ExecuteInTransactionAsync(
             async token =>
             {
+                // As in the draw: of two redraws of one winner at once only one gets to replace them.
+                int taken = await _db
+                    .GiveawayWinners.Where(w =>
+                        w.Id == winnerId && w.Status != GiveawayWinnerStatus.Redrawn
+                    )
+                    .ExecuteUpdateAsync(
+                        s => s.SetProperty(w => w.Status, GiveawayWinnerStatus.Redrawn),
+                        token
+                    );
+                if (taken == 0)
+                    return Result.Failure<GiveawayWinner>(
+                        "This winner has already been replaced.",
+                        "VALIDATION_FAILED"
+                    );
                 target.Status = GiveawayWinnerStatus.Redrawn;
 
                 WeightedCandidate picked = PickWeighted(pool);
@@ -648,15 +695,51 @@ public sealed class GiveawayService : IGiveawayService
                 await _db.GiveawayWinners.AddAsync(drawn, token);
                 await _db.SaveChangesAsync(token);
 
-                await _fulfillment.FulfillAsync(giveaway, drawn, token);
+                Result reserved = await _fulfillment.ReserveAsync(giveaway, drawn, token);
+                if (reserved.IsFailure)
+                    return Result.Failure<GiveawayWinner>(
+                        reserved.ErrorMessage,
+                        reserved.ErrorCode
+                    );
                 await _db.SaveChangesAsync(token);
-                return drawn;
+                return Result.Success(drawn);
             },
-            ct
+            ct,
+            result => result.IsSuccess
         );
+        if (redraw.IsFailure)
+            return Result.Failure<GiveawayWinnerDto>(redraw.ErrorMessage, redraw.ErrorCode);
+        GiveawayWinner replacement = redraw.Value;
+        await DeliverPrizesAsync(giveaway, [replacement]);
 
         await PublishChangedAsync(broadcasterId, giveawayId, "redrawn", ct);
         return Result.Success((await ToWinnerDtosAsync([replacement], ct))[0]);
+    }
+
+    // The winners are committed: a caller who hangs up now must not stop their prizes, and one failed
+    // send must not stop the next winner's. Saved per winner, so a restart keeps what was delivered.
+    private async Task DeliverPrizesAsync(
+        Giveaway giveaway,
+        IReadOnlyList<GiveawayWinner> winners
+    )
+    {
+        foreach (GiveawayWinner winner in winners)
+        {
+            try
+            {
+                await _fulfillment.DeliverAsync(giveaway, winner, CancellationToken.None);
+                await _db.SaveChangesAsync(CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Giveaway {GiveawayId} prize delivery failed for winner {WinnerId}",
+                    giveaway.Id,
+                    winner.Id
+                );
+            }
+        }
     }
 
     public async Task<Result<PagedList<GiveawayWinnerDto>>> GetWinnersAsync(

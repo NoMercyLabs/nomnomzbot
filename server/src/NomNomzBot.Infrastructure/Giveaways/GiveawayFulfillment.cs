@@ -36,10 +36,23 @@ namespace NomNomzBot.Infrastructure.Giveaways;
 /// atomically claims an available code and whispers the decrypted plaintext — a failed whisper leaves
 /// the code <c>assigned</c> with <c>WhisperDelivered=false</c> for the broadcaster reveal (D6). Extracted
 /// from the draw so the redraw re-runs fulfillment identically.
+///
+/// <para>
+/// Two steps, so a restart can never send a prize twice: <see cref="ReserveAsync"/> writes what belongs to
+/// the draw's own transaction (ledger credit, code claim); <see cref="DeliverAsync"/> sends what cannot be
+/// taken back and runs only after that transaction committed.
+/// </para>
 /// </summary>
 public interface IGiveawayFulfillment
 {
-    Task FulfillAsync(Giveaway giveaway, GiveawayWinner winner, CancellationToken ct = default);
+    /// <summary>A failure means the prize could not be set aside; the caller rolls the draw back.</summary>
+    Task<Result> ReserveAsync(
+        Giveaway giveaway,
+        GiveawayWinner winner,
+        CancellationToken ct = default
+    );
+
+    Task DeliverAsync(Giveaway giveaway, GiveawayWinner winner, CancellationToken ct = default);
 }
 
 public sealed class GiveawayFulfillment : IGiveawayFulfillment
@@ -80,7 +93,7 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
         _logger = logger;
     }
 
-    public async Task FulfillAsync(
+    public async Task<Result> ReserveAsync(
         Giveaway giveaway,
         GiveawayWinner winner,
         CancellationToken ct = default
@@ -89,13 +102,27 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
         switch (giveaway.PrizeMode)
         {
             case GiveawayPrizeMode.Currency:
-                await FulfillCurrencyAsync(giveaway, winner, ct);
+                return await CreditCurrencyAsync(giveaway, winner, ct);
+            case GiveawayPrizeMode.CodePool:
+                await ClaimCodeAsync(giveaway, winner, ct);
                 break;
+        }
+        return Result.Success();
+    }
+
+    public async Task DeliverAsync(
+        Giveaway giveaway,
+        GiveawayWinner winner,
+        CancellationToken ct = default
+    )
+    {
+        switch (giveaway.PrizeMode)
+        {
             case GiveawayPrizeMode.Pipeline:
                 await FulfillPipelineAsync(giveaway, winner, ct);
                 break;
             case GiveawayPrizeMode.CodePool:
-                await FulfillCodeAsync(giveaway, winner, ct);
+                await SendCodeAsync(giveaway, winner, ct);
                 break;
             case GiveawayPrizeMode.Announce:
                 await FulfillAnnouncementAsync(giveaway, winner, ct);
@@ -148,7 +175,7 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
         }
     }
 
-    private async Task FulfillCurrencyAsync(
+    private async Task<Result> CreditCurrencyAsync(
         Giveaway giveaway,
         GiveawayWinner winner,
         CancellationToken ct
@@ -157,18 +184,20 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
         long amount;
         if (giveaway.PrizeFromPot)
         {
-            // The pot = the summed PAID entry costs; it splits evenly across the winners DRAWN (not the
-            // configured count), remainder to the earliest-drawn winner (integer currency — nothing vanishes).
-            int paidEntries = await _db
-                .GiveawayEntries.Where(e =>
-                    e.GiveawayId == giveaway.Id && e.EntryCostLedgerEntryId != null
+            // The pot = what the entrants actually paid, read from the ledger: the entry cost may have been
+            // changed since. It splits evenly across the winners DRAWN (not the configured count), remainder
+            // to the earliest-drawn winner (integer currency — nothing vanishes).
+            long pot = -await _db
+                .CurrencyLedgerEntries.Where(l =>
+                    l.BroadcasterId == giveaway.BroadcasterId
+                    && l.SourceId == giveaway.Id
+                    && l.EntryType == CurrencyEntryType.SpendGiveaway
                 )
-                .SumAsync(e => e.EntryCount, ct);
+                .SumAsync(l => l.Amount, ct);
             int drawnWinners = await _db.GiveawayWinners.CountAsync(
                 w => w.GiveawayId == giveaway.Id && w.Status != GiveawayWinnerStatus.Redrawn,
                 ct
             );
-            long pot = paidEntries * (giveaway.EntryCost ?? 0);
             long share = pot / Math.Max(drawnWinners, 1);
             // Winners paid earlier in this same draw are not saved yet, so the tracked rows count too.
             bool isFirstWinner =
@@ -187,7 +216,7 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
         }
 
         if (amount <= 0)
-            return;
+            return Result.Success();
 
         Result<CurrencyLedgerEntryDto> credit = await _accounts.PostLedgerEntryAsync(
             giveaway.BroadcasterId,
@@ -204,14 +233,10 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
             ),
             ct
         );
-        if (credit.IsSuccess)
-            winner.FulfillmentLedgerEntryId = credit.Value.Id;
-        else
-            _logger.LogWarning(
-                "Giveaway currency payout failed for winner {WinnerId}: {Error}",
-                winner.Id,
-                credit.ErrorMessage
-            );
+        if (credit.IsFailure)
+            return Result.Failure(credit.ErrorMessage, credit.ErrorCode);
+        winner.FulfillmentLedgerEntryId = credit.Value.Id;
+        return Result.Success();
     }
 
     private async Task FulfillPipelineAsync(
@@ -316,7 +341,7 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
         }
     }
 
-    private async Task FulfillCodeAsync(
+    private async Task ClaimCodeAsync(
         Giveaway giveaway,
         GiveawayWinner winner,
         CancellationToken ct
@@ -325,29 +350,67 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
         if (giveaway.PrizeCodePoolId is not { } poolId)
             return;
 
-        // Atomic claim: the oldest available code flips to assigned in the surrounding draw transaction.
-        GiveawayCode? code = await _db
-            .GiveawayCodes.Where(c =>
-                c.CodePoolId == poolId && c.Status == GiveawayCodeStatus.Available
-            )
-            .OrderBy(c => c.Id)
-            .FirstOrDefaultAsync(ct);
-        if (code is null)
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
+        while (true)
         {
-            // Exhaustion is flagged on the winner (AssignedCodeId stays null) — the draw surfaces
-            // CODE_POOL_EXHAUSTED; never silently dropped.
-            _logger.LogWarning(
-                "Giveaway code pool {PoolId} exhausted — winner {WinnerId} has no code",
-                poolId,
-                winner.Id
-            );
+            // The oldest available code. The claim only counts when the row is still available as it is
+            // written, so two draws at once can never take the same code.
+            Guid? codeId = await _db
+                .GiveawayCodes.Where(c =>
+                    c.CodePoolId == poolId && c.Status == GiveawayCodeStatus.Available
+                )
+                .OrderBy(c => c.Id)
+                .Select(c => (Guid?)c.Id)
+                .FirstOrDefaultAsync(ct);
+            if (codeId is null)
+            {
+                // Exhaustion is flagged on the winner (AssignedCodeId stays null) — the draw surfaces
+                // CODE_POOL_EXHAUSTED; never silently dropped.
+                _logger.LogWarning(
+                    "Giveaway code pool {PoolId} exhausted — winner {WinnerId} has no code",
+                    poolId,
+                    winner.Id
+                );
+                return;
+            }
+
+            int claimed = await _db
+                .GiveawayCodes.Where(c =>
+                    c.Id == codeId && c.Status == GiveawayCodeStatus.Available
+                )
+                .ExecuteUpdateAsync(
+                    s =>
+                        s.SetProperty(c => c.Status, GiveawayCodeStatus.Assigned)
+                            .SetProperty(c => c.AssignedWinnerId, winner.Id)
+                            .SetProperty(c => c.AssignedAt, now),
+                    ct
+                );
+            if (claimed == 0)
+                continue;
+
+            GiveawayCode code = await _db.GiveawayCodes.FirstAsync(c => c.Id == codeId, ct);
+            code.Status = GiveawayCodeStatus.Assigned;
+            code.AssignedWinnerId = winner.Id;
+            code.AssignedAt = now;
+            winner.AssignedCodeId = code.Id;
+            // "Not delivered" until the send says otherwise, so a restart in between stays visible.
+            winner.WhisperDelivered = false;
             return;
         }
+    }
 
-        code.Status = GiveawayCodeStatus.Assigned;
-        code.AssignedWinnerId = winner.Id;
-        code.AssignedAt = _clock.GetUtcNow().UtcDateTime;
-        winner.AssignedCodeId = code.Id;
+    private async Task SendCodeAsync(
+        Giveaway giveaway,
+        GiveawayWinner winner,
+        CancellationToken ct
+    )
+    {
+        if (winner.AssignedCodeId is not { } assignedId)
+            return;
+
+        GiveawayCode code = await _db.GiveawayCodes.FirstAsync(c => c.Id == assignedId, ct);
+        if (code.Status != GiveawayCodeStatus.Assigned)
+            return;
 
         string? plaintext = await _protector.TryUnprotectAsync(
             code.CodeCipher,

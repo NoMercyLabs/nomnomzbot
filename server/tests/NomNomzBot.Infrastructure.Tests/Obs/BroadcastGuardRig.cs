@@ -31,6 +31,7 @@ using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Giveaways;
@@ -92,7 +93,15 @@ internal sealed class BroadcastGuardRig : IDisposable
         services.AddSingleton(Substitute.For<ICurrentUserService>());
         services.AddSingleton(Substitute.For<IHeldTextService>());
         services.AddSingleton(Substitute.For<ICommandInvoker>());
-        services.AddSingleton(Substitute.For<IGiveawayFulfillment>());
+        IGiveawayFulfillment fulfillment = Substitute.For<IGiveawayFulfillment>();
+        fulfillment
+            .ReserveAsync(
+                Arg.Any<Giveaway>(),
+                Arg.Any<GiveawayWinner>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success());
+        services.AddSingleton(fulfillment);
         services.AddSingleton(Substitute.For<IAgeConsentService>());
         services.AddSingleton(Substitute.For<IScheduledPipelineDispatcher>());
         _provider = services.BuildServiceProvider();
