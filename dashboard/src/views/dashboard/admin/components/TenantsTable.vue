@@ -160,7 +160,7 @@ function startActAs({ channel }: AdminTenant): void {
           :class="row.channel ? channelsCell : undefined"
         >
           <TenantChannels v-if="row.channel" :channels="row.channels" :tiers="tiers.data.value" />
-          <span v-else class="text-muted-foreground">-</span>
+          <span v-else class="text-muted-foreground">{{ t('dashboard.admin.console.connections.none') }}</span>
         </TableCell>
         <TableCell class="text-muted-foreground" :label="t('dashboard.admin.tenants.columns.lastActive')">
           <DateTime v-if="row.lastActive" :value="row.lastActive" variant="date" />

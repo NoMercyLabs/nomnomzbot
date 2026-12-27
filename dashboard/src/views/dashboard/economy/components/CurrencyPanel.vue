@@ -58,7 +58,7 @@ const unloaded = {
 
 // The form shows what the server sent. A channel with no saved row gets the server's defaults, so the
 // view keeps no default of its own.
-function formOf(row: CurrencyConfig | null | undefined): CurrencyForm {
+function formOf(row: CurrencyConfig | null | undefined) {
   if (!row)
     return unloaded;
 
@@ -72,7 +72,7 @@ function formOf(row: CurrencyConfig | null | undefined): CurrencyForm {
       : Number(row.maxBalance),
     decimals: Number(row.decimalPlaces),
     iconUrl: row.iconUrl ?? '',
-  };
+  } as const satisfies CurrencyForm;
 }
 
 function blankToNull(value: string): string | null {

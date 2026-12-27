@@ -448,6 +448,7 @@ describe('VoiceTriggersView header listener', () => {
 
     expect(header.querySelector('[data-voice-listener-last]')?.textContent?.trim())
       .toBe('Last match: just now');
+
     // A past match is history, not proof a listener tab is open now.
     expect(status.textContent?.trim()).toBe('Listener closed');
     expect(status.dataset.tone).toBe('off');

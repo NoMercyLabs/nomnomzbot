@@ -23,5 +23,9 @@ export function usePagedRows<T>(query: ChannelPages<T>) {
   const state = usePanelState(query, (data: InfiniteData<ChannelPage<T>, number>) =>
     data.pages[0]?.rows.length === 0);
 
-  return { rows, total, state };
+  return {
+    rows,
+    total,
+    state,
+  };
 }

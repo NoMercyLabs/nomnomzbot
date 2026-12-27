@@ -77,9 +77,9 @@ function patchRow(row: AdminTenant, broadcasterId: string, patch: ChannelPatch) 
   if (!row.channel || !holdsChannel(row, broadcasterId))
     return row;
 
-  const patched = (channel: TenantChannel): TenantChannel =>
+  const patched = (channel: TenantChannel) =>
     channel.broadcasterId === broadcasterId
-      ? { ...channel, ...patch }
+      ? { ...channel, ...patch } as const satisfies TenantChannel
       : channel;
 
   return {

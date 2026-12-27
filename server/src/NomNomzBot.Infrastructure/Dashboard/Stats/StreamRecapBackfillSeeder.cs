@@ -42,7 +42,7 @@ public sealed class StreamRecapBackfillSeeder(
         2026,
         12,
         27,
-        11,
+        18,
         0,
         0,
         DateTimeKind.Utc

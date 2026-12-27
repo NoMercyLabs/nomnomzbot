@@ -184,8 +184,10 @@ export function useRebuildProjections(
   });
 }
 
-function journalQuery(filters: JournalFilters): Record<string, string | number | readonly string[]> {
-  const query: Record<string, string | number | readonly string[]> = {
+type JournalQuery = Record<string, string | number | readonly string[]>;
+
+function journalQuery(filters: JournalFilters): JournalQuery {
+  const query: JournalQuery = {
     Page: filters.page,
     Take: filters.take,
   };

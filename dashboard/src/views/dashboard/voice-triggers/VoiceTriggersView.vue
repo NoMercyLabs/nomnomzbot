@@ -66,6 +66,7 @@ function retryListener(): void {
   void listener.refetch();
   void listenerState.refetch();
 }
+
 const update = useUpdateVoiceTrigger(channelId);
 const remove = useDeleteVoiceTrigger(channelId);
 

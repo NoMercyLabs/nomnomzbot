@@ -382,6 +382,7 @@ export const apiOperations = {
   'delete chat trigger': 'liveOps',
   'voice triggers': 'liveOps',
   'voice listener link': 'liveOps',
+  'voice listener state': 'liveOps',
   stickers: 'liveOps',
   'create voice trigger': 'liveOps',
   'save voice trigger': 'liveOps',

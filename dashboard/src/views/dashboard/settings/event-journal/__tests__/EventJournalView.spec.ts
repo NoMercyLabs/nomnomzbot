@@ -509,6 +509,7 @@ describe('Event journal list', () => {
       Take: 25,
       eventType: EVENT_KINDS,
     });
+
     expect(window.localStorage.getItem('nnz.event-journal.eventType')).toBe('');
   });
 

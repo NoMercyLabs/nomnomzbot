@@ -50,7 +50,11 @@ vi.mock('@/api/client', () => ({
     use: (): undefined => undefined,
     GET: async (
       _path: string,
-      init: { params: { query: { search?: string; page: number; pageSize: number } } },
+      init: { params: { query: {
+        search?: string;
+        page: number;
+        pageSize: number;
+      }; }; },
     ): Promise<Answer> => {
       const { search, page, pageSize } = init.params.query;
       const hits = store.bans.filter((row) => String(row.username).includes(search ?? ''));
@@ -205,7 +209,9 @@ describe('BannedView', () => {
   });
 
   it('counts every ban, loads the next rows on request and lets the bot search all of them', async () => {
-    store.bans = Array.from({ length: 120 }, (_, index) => ban(`u${index}`, `name${index}`, null));
+    store.bans = Array.from({ length: 120 }, (_, index) =>
+      ban(`u${index}`, `name${index}`, null));
+
     const page = await open();
 
     expect(page.text()).toContain('120 people');
@@ -218,6 +224,7 @@ describe('BannedView', () => {
 
     // A person past the loaded rows: only the bot can find them.
     await page.get('[data-slot="search-field"] input').setValue('name119');
+
     await vi.waitFor(() =>
       expect(page.findAll('[data-ban]').map((row) => row.attributes('data-ban'))).toEqual([
         'twitch:u119',

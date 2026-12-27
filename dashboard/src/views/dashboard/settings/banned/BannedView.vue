@@ -18,7 +18,6 @@ import { toast } from 'vue-sonner';
 
 import { useBans, useLiftBanned, type BannedUser } from '@/api/bans';
 import ListPanel from '@/components/layout/ListPanel.vue';
-import RowGroup from '@/components/layout/RowGroup.vue';
 import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
@@ -82,27 +81,25 @@ function unban(ban: BannedUser): void {
       :error-text="$t('dashboard.settings.banned.loadError')"
       @retry="bans.refetch()"
     >
-      <RowGroup>
-        <SummaryRow
-          v-for="ban in rows"
-          :key="keyOf(ban)"
-          :data-ban="keyOf(ban)"
-          :title="ban.username"
-          :detail="detailOf(ban)"
-        >
-          <template v-if="can('moderation:unban')" #trailing>
-            <Button
-              variant="outline"
-              size="sm"
-              :data-ban-lift="keyOf(ban)"
-              :disabled="lift.isPending.value"
-              @click="unban(ban)"
-            >
-              {{ $t("dashboard.settings.banned.unban") }}
-            </Button>
-          </template>
-        </SummaryRow>
-      </RowGroup>
+      <SummaryRow
+        v-for="ban in rows"
+        :key="keyOf(ban)"
+        :data-ban="keyOf(ban)"
+        :title="ban.username"
+        :detail="detailOf(ban)"
+      >
+        <template v-if="can('moderation:unban')" #trailing>
+          <Button
+            variant="outline"
+            size="sm"
+            :data-ban-lift="keyOf(ban)"
+            :disabled="lift.isPending.value"
+            @click="unban(ban)"
+          >
+            {{ $t("dashboard.settings.banned.unban") }}
+          </Button>
+        </template>
+      </SummaryRow>
       <template v-if="bans.hasNextPage.value" #footer>
         <ShowMoreFooter :remaining="total - rows.length" @more="bans.fetchNextPage()" />
       </template>

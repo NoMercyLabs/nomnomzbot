@@ -59,7 +59,8 @@ const keys = reactive<Record<ByokProvider, string>>({ azure: '', elevenlabs: '' 
 const removing = ref<ByokProvider | null>(null);
 const voiceId = computed(() => config.data.value?.defaultVoiceId ?? null);
 // Until the settings are read, "No key" would be a guess: the panel shows loading or the error instead.
-const state = usePanelState(config, (data) => data === null);
+const state = usePanelState(config, (data) =>
+  data === null);
 
 const { refuse, clear, linesFor } = useRefusalLines('dashboard');
 
@@ -141,8 +142,7 @@ const regionDefault = computed<string | null>(() => {
 const regionProblems = computed(() => merge(linesFor('azureRegion'), linesFor('region')));
 
 async function commitRegion(): Promise<void> {
-  if (region.value.trim() === (config.data.value?.azureRegion ?? ''))
-    return;
+  if (region.value.trim() === (config.data.value?.azureRegion ?? '')) return;
 
   clear();
   await regionForm.submit();
@@ -182,8 +182,7 @@ function setRemoving(open: boolean): void {
 function dropKey(): void {
   const provider = removing.value;
 
-  if (provider === null)
-    return;
+  if (provider === null) return;
 
   removeKey.mutate(provider, { onSuccess: () => setRemoving(false) });
 }

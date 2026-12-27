@@ -21,7 +21,6 @@ import { useAddBlockedTerm, useBlockedTerms, useRemoveBlockedTerm } from '@/api/
 import ListPanel from '@/components/layout/ListPanel.vue';
 import OwnPermissionNotice from '@/components/layout/OwnPermissionNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import RowGroup from '@/components/layout/RowGroup.vue';
 import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
@@ -117,7 +116,7 @@ function drop(term: string): void {
       @retry="terms.refetch()"
     >
       <OwnPermissionNotice v-if="missing" :permission="missing" />
-      <RowGroup v-else>
+      <template v-else>
         <SummaryRow v-for="term in rows" :key="term" :data-term="term" :title="term">
           <template v-if="canEdit" #trailing>
             <Button
@@ -131,7 +130,7 @@ function drop(term: string): void {
             </Button>
           </template>
         </SummaryRow>
-      </RowGroup>
+      </template>
       <template v-if="!missing && terms.hasNextPage.value" #footer>
         <ShowMoreFooter :remaining="total - rows.length" @more="terms.fetchNextPage()" />
       </template>

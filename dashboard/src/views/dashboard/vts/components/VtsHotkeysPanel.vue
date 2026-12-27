@@ -76,10 +76,9 @@ function send(press: Press): void {
 function trigger(): void {
   const found = props.inventory?.hotkeys.find((hotkey) => hotkey.id === hotkeyId.value);
 
-  if (!found)
-    return;
+  if (!found) return;
 
-  const press: Press = { id: found.id, name: found.name };
+  const press = { id: found.id, name: found.name } as const satisfies Press;
 
   if (namesStopStream(press.name)) {
     stopping.value = press;

@@ -40,7 +40,8 @@ const options = useTtsOptions(channelId);
 const save = useSaveTtsBudgets(channelId);
 const { can } = useCan();
 const writable = computed(() => can('tts:config:write'));
-const state = usePanelState(config, (data) => data === null);
+const state = usePanelState(config, (data) =>
+  data === null);
 
 const storedBudgets = computed<BudgetDraft | null>(() => {
   const stored = config.data.value;
@@ -65,9 +66,9 @@ function isValid(form: BudgetDraft): boolean {
     Number.isInteger(budget.monthlyCharacters) && budget.monthlyCharacters > 0 &&
     budget.shares.every((share) => share.name.trim() !== '' && share.name !== 'default' &&
       Number.isInteger(share.monthlyCharacters) && share.monthlyCharacters > 0) &&
-    new Set(budget.shares.map((share) => share.name)).size === budget.shares.length &&
-    budget.shares.reduce((sum, share) => sum + share.monthlyCharacters, 0) <=
-      budget.monthlyCharacters);
+      new Set(budget.shares.map((share) => share.name)).size === budget.shares.length &&
+        budget.shares.reduce((sum, share) => sum + share.monthlyCharacters, 0) <=
+        budget.monthlyCharacters);
 }
 
 const budgetDraft = useSettingsDraft<BudgetDraft | null>({

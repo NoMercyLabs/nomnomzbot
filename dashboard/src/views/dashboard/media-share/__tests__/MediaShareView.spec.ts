@@ -670,7 +670,11 @@ describe('Media share page', () => {
     await press(document, '[data-action="save"]');
 
     expect(calls.map((call) => call.body)).toEqual([
-      { ...config, maxQueueLength: 25, entryCost: 50 },
+      {
+        ...config,
+        maxQueueLength: 25,
+        entryCost: 50,
+      },
     ]);
   });
 

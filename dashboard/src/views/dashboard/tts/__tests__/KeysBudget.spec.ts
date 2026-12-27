@@ -149,7 +149,11 @@ describe('TTS keys and budgets', () => {
     await settle();
 
     expect(sent[0]?.body).toEqual({
-      providerBudgets: [{ provider: 'azure', monthlyCharacters: 5000, shares: [] }],
+      providerBudgets: [{
+        provider: 'azure',
+        monthlyCharacters: 5000,
+        shares: [],
+      }],
       fallbackProviders: [],
     });
   });

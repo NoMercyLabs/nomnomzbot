@@ -116,12 +116,12 @@ watch([kindChoice, sourceChoice, from, to, showHousekeeping], () => {
 });
 
 // The bot filters, counts and pages: asking for the channel's own kinds only is what hides its activity.
-const askedKinds = computed<readonly string[]>(() => {
+const askedKinds = computed(() => {
   if (kindChoice.value !== ALL)
-    return [kindChoice.value];
+    return [kindChoice.value] as const satisfies readonly string[];
 
   return showHousekeeping.value
-    ? []
+    ? [] as const satisfies readonly string[]
     : EVENT_KINDS;
 });
 
@@ -137,7 +137,8 @@ const filters = computed(() => ({
 }) as const satisfies JournalFilters);
 
 const journal = useJournalPage(channelId, filters);
-const panelState = usePanelState(journal, (data) => data.items.length === 0);
+const panelState = usePanelState(journal, (data) =>
+  data.items.length === 0);
 
 const rows = computed(() => journal.data.value?.items ?? []);
 const total = computed(() => Number(journal.data.value?.totalCount ?? 0));

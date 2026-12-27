@@ -52,7 +52,7 @@ export const voiceListenerStateKey = (channelId: string | null): KeyParts => [
   'listener-state',
 ];
 
-export const stickerAssetsKey =(channelId: string | null): KeyParts => [
+export const stickerAssetsKey = (channelId: string | null): KeyParts => [
   'channels',
   channelId,
   'assets',

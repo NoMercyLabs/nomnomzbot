@@ -63,6 +63,9 @@ const allowedPollers = [
   'useChatParticipants',
   'useObsStats',
   'useUpdateCheck',
+  // A program or a tab on the streamer's side that can close without a word: OBS and the voice listener.
+  'useObsProbe',
+  'useVoiceListenerState',
   // Numbers the server counts without an event, read only while their page is open.
   'useActionRequired',
   'useAdScheduler',

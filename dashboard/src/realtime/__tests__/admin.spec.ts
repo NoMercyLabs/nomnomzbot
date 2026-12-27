@@ -34,7 +34,11 @@ const row = (id: string, status: string, isLive: boolean) => {
     displayName: id,
     kind: 'streamer',
     channel: main,
-    channels: [main, { ...main, broadcasterId: `${id}-youtube`, provider: 'youtube' }],
+    channels: [main, {
+      ...main,
+      broadcasterId: `${id}-youtube`,
+      provider: 'youtube',
+    }],
   };
 };
 

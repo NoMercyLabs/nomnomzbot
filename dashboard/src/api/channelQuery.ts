@@ -75,18 +75,18 @@ export const listPageSize = 50;
 
 type PagedAnswer<T> = {
   data?: readonly T[] | null;
-  total?: number | string;
+  total?: number | string | null;
   hasMore?: boolean;
 };
 
-export function channelPage<T>(answer: PagedAnswer<T> | undefined): ChannelPage<T> {
+export function channelPage<T>(answer: PagedAnswer<T> | undefined) {
   const rows = [...(answer?.data ?? [])];
 
   return {
     rows,
     total: Number(answer?.total ?? rows.length),
     hasMore: answer?.hasMore === true,
-  };
+  } as const satisfies ChannelPage<T>;
 }
 
 // The channel's list that matches the search text, one cache entry per search; pages are appended on request.
@@ -102,7 +102,14 @@ export function channelPages<T>(
     return merge(channelKey, [toValue(search)]);
   });
 
-  return useInfiniteQuery({
+  // The type of a row is open here, so the types of the query are named instead of inferred.
+  return useInfiniteQuery<
+    ChannelPage<T>,
+    Error,
+    InfiniteData<ChannelPage<T>, number>,
+    Readonly<KeyParts>,
+    number
+  >({
     queryKey,
     queryFn: ({ pageParam }: { pageParam: number }): Promise<ChannelPage<T>> =>
       fetch(toValue(channelId) as string, toValue(search), pageParam),

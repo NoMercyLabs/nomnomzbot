@@ -16,7 +16,11 @@ import { useObsBridge, useObsConnection, useObsConnectionStatus, useObsProbe } f
 
 import { bridgeHealth, connectionHealth, type Health, type ObsConnectionSummary } from './obsHealth';
 
-type Read = { isError: Ref<boolean>; data: Ref<unknown>; dataUpdatedAt: Ref<number> };
+type Read = {
+  isError: Ref<boolean>;
+  // 0 until the first answer.
+  dataUpdatedAt: Ref<number>;
+};
 
 // The OBS link as every page tells it: what is saved, whether OBS answers, and the bridge.
 // The configuration and the bridge need obs:config:read; status and probe need obs:scene:read.
@@ -64,7 +68,7 @@ export function useObsLink(channelId: MaybeRefOrGetter<string | null>) {
   const staleSince = computed<number | null>(() => {
     const reads: readonly Read[] = [connection, status, bridge, probe];
     const readAt = reads
-      .filter((read) => read.isError.value && read.data.value !== undefined)
+      .filter((read) => read.isError.value && read.dataUpdatedAt.value > 0)
       .map((read) => read.dataUpdatedAt.value);
 
     return readAt.length > 0
