@@ -15,7 +15,7 @@
 // An operator assigns or revokes a role, deactivates or reactivates a principal, or acts as a person of a
 // channel through the one Act as dialog. Other operators' changes arrive over the admin hub.
 import { useLocalStorage } from '@vueuse/core';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import ChevronDown from '~icons/nnz/chevron-down';
@@ -59,6 +59,7 @@ import {
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { useSaasInstance } from '@/composables/useSaasInstance';
 import { sortedByText } from '@/lib/order';
 import { actionNameSlug } from '@/views/dashboard/settings/permissions/actionArea';
 
@@ -69,7 +70,11 @@ type Step = 'assign' | 'revoke' | 'deactivate';
 
 const { t, te } = useI18n();
 const { can } = usePlatformCan();
+const { isSaas } = useSaasInstance();
 const me = useCurrentUser();
+
+// Roles limit nobody on a self-hosted bot, so the page shows no role there.
+const selfHosted = computed<boolean>(() => isSaas.value === false);
 
 // The same role held twice with the same scope and end date reads as one chip with a count.
 type HeldGroup = { held: IamAssignment; count: number };
@@ -166,6 +171,24 @@ const sort = useListSortControl<PrincipalSort>('admin-access', () => [
   },
 ]);
 
+const sortControl = computed(() => {
+  const control = sort.control.value;
+
+  return selfHosted.value
+    ? { ...control, options: control.options.filter((option) => option.value !== 'roles') }
+    : control;
+});
+
+// A saved sort on roles would leave the self-hosted list sorted by a key it does not offer.
+watch(
+  selfHosted,
+  (hidesRoles) => {
+    if (hidesRoles && sort.key.value === 'roles')
+      sort.key.value = 'name';
+  },
+  { immediate: true },
+);
+
 // A principal that never expires counts as the earliest.
 const visible = computed<IamPrincipal[]>(() => {
   const rows = principals.data.value ?? [];
@@ -224,16 +247,39 @@ const consequence = computed<string | undefined>(() => {
   if (step.value !== 'deactivate')
     return undefined;
 
+  if (selfHosted.value)
+    return t('dashboard.admin.access.deactivate.consequenceSelfHost', { name: name.value });
+
   const count = target.value?.activeAssignments.length ?? 0;
 
   return t('dashboard.admin.access.deactivate.consequence', { name: name.value, count });
 });
 
+function isOwn(principal: IamPrincipal): boolean {
+  return !!principal.userId && principal.userId === me.data.value?.id;
+}
+
+// The bot refuses to deactivate the account that asks, so the own row does not offer it.
+function canDeactivate(principal: IamPrincipal): boolean {
+  return principal.isActive && !isOwn(principal);
+}
+
+// The own row on a self-hosted bot has nothing to press: no role to assign and no Deactivate.
+function hasActions(principal: IamPrincipal): boolean {
+  if (!can('iam:manage'))
+    return false;
+
+  return !selfHosted.value || !principal.isActive || canDeactivate(principal);
+}
+
+function shownRoles(principal: IamPrincipal): HeldGroup[] {
+  return selfHosted.value
+    ? []
+    : grouped(principal.activeAssignments);
+}
+
 const ownAccount = computed<boolean>(
-  () =>
-    (step.value === 'revoke' || step.value === 'deactivate') &&
-    !!target.value?.userId &&
-    target.value.userId === me.data.value?.id,
+  () => step.value === 'revoke' && target.value !== null && isOwn(target.value),
 );
 
 const error = computed<string | undefined>(() => failure.value ?? undefined);
@@ -317,14 +363,18 @@ async function submit(): Promise<void> {
       pad
       tier="lead"
       :title="$t('dashboard.admin.access.principals.title')"
-      :description="$t('dashboard.admin.access.principals.description')"
+      :description="
+        selfHosted
+          ? $t('dashboard.admin.access.principals.descriptionSelfHost')
+          : $t('dashboard.admin.access.principals.description')
+      "
       :state="principalState"
       :empty-text="$t('dashboard.admin.access.principals.empty')"
       :error-text="$t('dashboard.admin.access.principals.error')"
       @retry="principals.refetch()"
     >
       <template #actions>
-        <ListSort v-bind="sort.control.value" />
+        <ListSort v-bind="sortControl" />
       </template>
       <RowGroup>
         <SummaryRow
@@ -354,7 +404,11 @@ async function submit(): Promise<void> {
               {{ $t("dashboard.admin.access.principals.expires") }}
               <DateTime :value="row.expiresAt" />
             </span>
-            <span data-principal-chips class="flex flex-wrap items-center gap-2 pt-2 text-foreground">
+            <span
+              v-if="!selfHosted || !row.isActive"
+              data-principal-chips
+              class="flex flex-wrap items-center gap-2 pt-2 text-foreground"
+            >
               <StatusBadge
                 v-if="!row.isActive"
                 tone="off"
@@ -365,7 +419,7 @@ async function submit(): Promise<void> {
                 class="text-xs text-muted-foreground"
               >{{ $t("dashboard.admin.access.principals.noRoles") }}</span>
               <span
-                v-for="{ held, count } in grouped(row.activeAssignments)"
+                v-for="{ held, count } in shownRoles(row)"
                 :key="held.id"
                 data-assignment
                 class="inline-flex min-h-9 flex-wrap items-center gap-x-1 rounded-md border border-border pr-0.5 pl-2 text-xs"
@@ -394,12 +448,16 @@ async function submit(): Promise<void> {
               </span>
             </span>
           </template>
-          <template v-if="can('iam:manage')" #trailing>
+          <template v-if="hasActions(row)" #trailing>
             <template v-if="row.isActive">
-              <Button variant="outline" data-assign @click="open('assign', row)">{{
-                $t("dashboard.admin.access.actions.assign")
-              }}</Button>
               <Button
+                v-if="!selfHosted"
+                variant="outline"
+                data-assign
+                @click="open('assign', row)"
+              >{{ $t("dashboard.admin.access.actions.assign") }}</Button>
+              <Button
+                v-if="canDeactivate(row)"
                 variant="outline"
                 class="text-destructive"
                 data-deactivate
@@ -428,6 +486,7 @@ async function submit(): Promise<void> {
     </PanelCard>
 
     <PanelCard
+      v-if="!selfHosted"
       class="shrink-0"
       pad
       :title="$t('dashboard.admin.access.roles.title')"

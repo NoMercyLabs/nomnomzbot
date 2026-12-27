@@ -84,21 +84,29 @@ public sealed class PlatformIamServiceTests
     }
 
     [Fact]
-    public async Task Self_host_authorizes_everything_with_no_audit()
+    public async Task Self_host_authorizes_everything_and_leaves_an_audit_row()
     {
         (PlatformIamService sut, AuthDbContext db, RecordingEventBus bus) = Build();
+        Guid operatorId = Guid.NewGuid();
+        Guid channelId = Guid.NewGuid();
 
         Result<bool> result = await sut.AuthorizePlatformAsync(
-            Guid.NewGuid(),
-            "iam:manage",
-            targetBroadcasterId: null,
-            breakGlass: false,
-            justification: null
+            operatorId,
+            "tenant:access",
+            channelId,
+            breakGlass: true,
+            justification: "support ticket 42"
         );
 
         result.Value.Should().BeTrue();
-        (await db.IamAuditLogs.CountAsync()).Should().Be(0);
-        bus.Published.Should().BeEmpty();
+        IamAuditLog audit = await db.IamAuditLogs.SingleAsync();
+        audit.PrincipalId.Should().Be(operatorId);
+        audit.Permission.Should().Be("tenant:access");
+        audit.TargetBroadcasterId.Should().Be(channelId);
+        audit.Justification.Should().Be("support ticket 42");
+        audit.BreakGlass.Should().BeTrue();
+        audit.Outcome.Should().Be(IamOutcome.Allowed);
+        bus.Published.OfType<IamAccessEvaluatedEvent>().Should().ContainSingle();
     }
 
     /// <summary>
@@ -135,7 +143,6 @@ public sealed class PlatformIamServiceTests
         ownerCheck
             .Value.Should()
             .BeTrue("self-host stays implicitly-full regardless of principal rows");
-        (await db.IamAuditLogs.CountAsync()).Should().Be(0);
     }
 
     [Fact]

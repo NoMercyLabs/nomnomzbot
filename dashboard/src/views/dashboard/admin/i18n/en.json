@@ -243,7 +243,7 @@
         },
         "data": {
           "title": "Lifecycle",
-          "description": "Suspend, reinstate, export, migrate or erase this channel. Each action asks for a reason and is audited."
+          "description": "Suspend, reinstate, export, migrate or erase this channel. Each action is kept in the audit log. All except the export ask for a reason."
         }
       },
       "detail": {
@@ -406,7 +406,7 @@
         },
         "remigrate": {
           "title": "Re-run migrations for {name}",
-          "description": "Applies the database migrations this channel is still missing."
+          "description": "All channels share one database. This applies every missing database update for the whole installation, not only for this channel."
         },
         "erase": {
           "title": "Erase {name}",
@@ -475,7 +475,7 @@
             "DeleteAndEscalate": "Deleted and escalated"
           },
           "confirmTitle": "Confirm this action",
-          "confirmConsequence": "The action stays as it is and the review closes.",
+          "confirmConsequence": "The action stays and the review closes. The bot also adds the pattern of this message to the spam list for every channel.",
           "overturnTitle": "Overturn the action on {name}",
           "overturnConsequence": "This reverses the real account action: {preview}"
         },
@@ -488,7 +488,7 @@
         },
         "blocks": {
           "title": "Network blocks",
-          "description": "Bans that apply to every channel on this deployment.",
+          "description": "Bans in the channels that switched on network blocks.",
           "empty": "No network blocks.",
           "summary": "{status}, {count} channels",
           "status": {
@@ -498,7 +498,7 @@
           },
           "lift": "Lift",
           "liftTitle": "Lift the block on {name}",
-          "liftConsequence": "This unbans the account in the {count} channels the block touched.",
+          "liftConsequence": "This unbans the account in the {count} channels the block touched. The account can sign in again. Its revoked API keys do not come back.",
           "liftAction": "Lift block"
         },
         "apply": {
@@ -513,7 +513,7 @@
           "previewResult": "{name} would be banned in {count} channels.",
           "action": "Apply block",
           "dialogTitle": "Apply a block to {name}",
-          "consequence": "This bans the account in {count} channels now. You can lift it later."
+          "consequence": "This bans the account now in {count} channels that switched on network blocks. A channel that switches them on later bans the account when it next chats there. The account is signed out and cannot sign in until you lift the block. Its API keys are revoked for good."
         },
         "failed": "The action failed."
       },
@@ -1447,6 +1447,7 @@
         "principals": {
           "title": "Principals",
           "description": "Employees and service accounts with platform access. A change by another operator appears by itself.",
+          "descriptionSelfHost": "Everyone listed here can do everything on your own server. A change by another administrator appears by itself.",
           "empty": "No principal exists yet.",
           "error": "The principals could not load.",
           "ordinal": "{position} of {total}",
@@ -1482,6 +1483,7 @@
         "deactivate": {
           "title": "Deactivate {name}",
           "action": "Deactivate principal",
+          "consequenceSelfHost": "{name} loses admin access when their sign-in renews, normally within an hour. It stays off until you reactivate them.",
           "consequence": "{name} holds no active roles and cannot act until reactivated. | {name} loses {count} active role and cannot act until reactivated. | {name} loses {count} active roles and cannot act until reactivated."
         },
         "roles": {
@@ -1514,7 +1516,7 @@
           "content_publish_force": "Publish over the copies that channels changed themselves.",
           "tenant_notice": "Send a notice to the dashboard of one channel.",
           "tenant_quota_manage": "Give one channel a higher or lower limit.",
-          "tenant_remigrate": "Run the waiting database updates of a channel again.",
+          "tenant_remigrate": "Run the waiting database updates again, for the whole installation.",
           "tenant_erase": "Erase one channel and all its data for good.",
           "user_support_view": "Look up one person in every channel, without changing anything.",
           "trust_safety_review": "See spam catches about a person everywhere and confirm or undo them.",
@@ -1545,7 +1547,7 @@
           "changes": "This changes {channels}.",
           "keeping": "{channels} keep their own setting and stay as they are.",
           "examples": "For example: {names}",
-          "danger": "I understand this lowers a protected default for every channel above.",
+          "danger": "I understand this changes a protected default for every channel above.",
           "failed": "The channel count could not load.",
           "retry": "Try again",
           "pick": "Pick a value to see which channels it reaches.",

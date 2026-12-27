@@ -247,7 +247,9 @@ public sealed class DeletedChannelPlanTests : IAsyncLifetime
         Result<SubscriptionDto> granted = await _bot.InScopeAsync<
             ISubscriptionService,
             Result<SubscriptionDto>
-        >(plans => plans.GrantTierAsync(_channelId, tierId, isInviteOnlyGrant: true));
+        >(plans =>
+            plans.GrantTierAsync(_channelId, tierId, isInviteOnlyGrant: true, actorUserId: null)
+        );
 
         granted.IsSuccess.Should().BeTrue(granted.ErrorMessage);
         (await PlanAsync()).StripeSubscriptionId.Should().BeNull();
@@ -260,7 +262,7 @@ public sealed class DeletedChannelPlanTests : IAsyncLifetime
         await AddPlanAsync();
         Guid tierId = (await PlanAsync()).TierId;
         await _bot.InScopeAsync<ISubscriptionService>(plans =>
-            plans.GrantTierAsync(_channelId, tierId, isInviteOnlyGrant: true)
+            plans.GrantTierAsync(_channelId, tierId, isInviteOnlyGrant: true, actorUserId: null)
         );
 
         await DeleteAsync();

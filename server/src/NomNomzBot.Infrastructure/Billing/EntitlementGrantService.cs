@@ -17,7 +17,6 @@ using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Domain.Billing.Entities;
 using NomNomzBot.Domain.Identity.Entities;
-using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Billing;
@@ -369,20 +368,15 @@ public sealed class EntitlementGrantService(
         DateTime now,
         int changedLimitCount
     ) =>
-        new()
-        {
-            PrincipalId = actorUserId ?? Guid.Empty,
-            PrincipalType = IamPrincipalType.Employee,
-            Permission = permission,
-            TargetBroadcasterId = grant.BroadcasterId,
-            TargetResource = tierKey,
-            Justification =
-                $"actor={actorUserId?.ToString() ?? "system"};tier={tierKey};reason={grant.Reason};expires={grant.ExpiresAt?.ToString("O") ?? "forever"}",
-            BreakGlass = false,
-            Outcome = IamOutcome.Allowed,
-            OccurredAt = now,
-            AffectedTenantCount = changedLimitCount,
-        };
+        BillingAudit.Row(
+            permission,
+            grant.BroadcasterId,
+            tierKey,
+            actorUserId,
+            $"tier={tierKey};reason={grant.Reason};expires={grant.ExpiresAt?.ToString("O") ?? "forever"}",
+            now,
+            changedLimitCount
+        );
 
     private async Task<EntitlementGrantPreviewDto> ComputePreviewAsync(
         Guid broadcasterId,

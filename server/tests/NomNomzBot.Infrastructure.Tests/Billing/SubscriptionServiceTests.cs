@@ -85,12 +85,20 @@ public sealed class SubscriptionServiceTests
         await SeedAsync(db);
         BillingTier pro = await db.BillingTiers.FirstAsync(t => t.Key == "pro");
 
+        Guid actor = Guid.CreateVersion7();
+
         Result<SubscriptionDto> result = await sut.GrantTierAsync(
             Channel,
             pro.Id,
-            isInviteOnlyGrant: true
+            isInviteOnlyGrant: true,
+            actor
         );
 
+        IamAuditLog audit = await db.IamAuditLogs.SingleAsync();
+        audit.Permission.Should().Be("billing_tier:grant");
+        audit.PrincipalId.Should().Be(actor);
+        audit.TargetBroadcasterId.Should().Be(Channel);
+        audit.TargetResource.Should().Be("pro");
         result.Value.TierKey.Should().Be("pro");
         result.Value.IsInviteOnlyGrant.Should().BeTrue();
         db.Channels.Single(c => c.Id == Channel).BillingTierKey.Should().Be("pro");
@@ -135,7 +143,7 @@ public sealed class SubscriptionServiceTests
         );
         await db.SaveChangesAsync();
 
-        await sut.GrantTierAsync(Channel, pro.Id, isInviteOnlyGrant: true);
+        await sut.GrantTierAsync(Channel, pro.Id, isInviteOnlyGrant: true, actorUserId: null);
 
         Dictionary<Guid, string> tiers = await db.Channels.ToDictionaryAsync(
             channel => channel.Id,
@@ -171,7 +179,7 @@ public sealed class SubscriptionServiceTests
         (SubscriptionService sut, AuthDbContext db, RecordingEventBus bus) = Build();
         await SeedAsync(db);
         BillingTier pro = await db.BillingTiers.FirstAsync(t => t.Key == "pro");
-        await sut.GrantTierAsync(Channel, pro.Id, isInviteOnlyGrant: false);
+        await sut.GrantTierAsync(Channel, pro.Id, isInviteOnlyGrant: false, actorUserId: null);
 
         await sut.CancelAsync(Channel, new(AtPeriodEnd: true, "  too pricey "));
 
@@ -210,7 +218,7 @@ public sealed class SubscriptionServiceTests
         (SubscriptionService sut, AuthDbContext db, RecordingEventBus bus) = Build();
         await SeedAsync(db);
         BillingTier pro = await db.BillingTiers.FirstAsync(t => t.Key == "pro");
-        await sut.GrantTierAsync(Channel, pro.Id, isInviteOnlyGrant: false);
+        await sut.GrantTierAsync(Channel, pro.Id, isInviteOnlyGrant: false, actorUserId: null);
 
         Result<SubscriptionDto> canceled = await sut.CancelAsync(
             Channel,

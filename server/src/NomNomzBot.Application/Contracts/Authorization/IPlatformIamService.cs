@@ -15,14 +15,14 @@ namespace NomNomzBot.Application.Contracts.Authorization;
 
 /// <summary>
 /// Plane-C platform IAM (roles-permissions §3.7) — access control for NoMercy Labs operators over the hosted
-/// platform. SaaS-only: on self-host no <c>IamPrincipal</c>s exist, so the single operator is implicitly full
-/// (every authorize returns true and writes no audit). On SaaS, every authorize is audited.
+/// platform. On self-host the operator is implicitly full: every authorize returns true. Every authorize is
+/// audited, on self-host too.
 /// </summary>
 public interface IPlatformIamService
 {
     /// <summary>
     /// Does the principal hold <paramref name="permissionKey"/> (optionally scoped to a tenant)? Self-host
-    /// (no principals) → true, no audit. SaaS → checks effective permissions, writes <c>IamAuditLog</c>
+    /// → true. SaaS → checks effective permissions. Both write <c>IamAuditLog</c>
     /// (Allowed|Denied), and emits <c>IamAccessEvaluatedEvent</c>. <paramref name="targetResource"/> is an
     /// optional free-form identifier of the acted-upon resource (e.g. the impersonated user id) recorded on
     /// the audit row when the target is not a tenant.

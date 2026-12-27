@@ -80,7 +80,7 @@ public sealed class AdminBillingChangeEventTests
     {
         (AdminBillingController controller, IEventBus bus, _, IInviteCodeService invites) = Build();
         invites
-            .GrantFoundersBadgeAsync(Channel, Arg.Any<CancellationToken>())
+            .GrantFoundersBadgeAsync(Channel, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(
                 Result.Success(new FoundersBadgeDto(Subject, DateTimeOffset.UtcNow, true, null))
             );

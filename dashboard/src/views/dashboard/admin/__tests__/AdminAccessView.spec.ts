@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { queryClient } from '@/api/queryClient';
+import { systemStatusQuery } from '@/api/system';
 import { i18n } from '@/i18n';
 import { adminHandlers } from '@/realtime/admin';
 import { dashboardRoutes } from '@/router/dashboard';
@@ -227,6 +228,7 @@ beforeEach(async () => {
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
+  queryClient.setQueryData(systemStatusQuery.queryKey, { isSaas: true });
 
   router = createRouter({
     history: createMemoryHistory(),
@@ -378,6 +380,36 @@ describe('AdminAccessView', () => {
     expect(document.body.textContent).toContain('Billing');
     expect(document.body.querySelector('[data-assign]')).toBeNull();
     expect(document.body.querySelector('[data-revoke]')).toBeNull();
+  });
+
+  it('offers no role control on a self-hosted bot, and still takes the access of someone else away', async () => {
+    queryClient.setQueryData(systemStatusQuery.queryKey, { isSaas: false });
+    keys.me = 'u1';
+
+    keys.extra = [{
+      ...operator,
+      id: 'p5',
+      userId: 'u5',
+      name: 'Second Admin',
+    }];
+
+    await open();
+
+    expect(document.body.querySelector('[data-assign], [data-revoke], [data-role-row]')).toBeNull();
+
+    // The own row offers no Deactivate, so the only one belongs to the other administrator.
+    const buttons = document.body.querySelectorAll<HTMLElement>('[data-deactivate]');
+
+    expect(buttons).toHaveLength(1);
+    buttons[0]!.click();
+    await settle();
+    byText('[role="dialog"] button', 'Deactivate principal')!.click();
+    await settle();
+
+    const post = calls.find((call) => call.method === 'POST')!;
+
+    expect(post.path).toBe('/api/v{version}/platform/iam/principals/{principalId}/deactivate');
+    expect(post.options?.params?.path?.principalId).toBe('p5');
   });
 
   it('revokes one assignment with its reason and touches nothing before the confirm', async () => {

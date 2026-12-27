@@ -243,7 +243,7 @@
         },
         "data": {
           "title": "Levenscyclus",
-          "description": "Schors, hef de schorsing op, exporteer, migreer of wis dit kanaal. Elke actie vraagt een reden en wordt geaudit."
+          "description": "Schors, hef de schorsing op, exporteer, migreer of wis dit kanaal. Elke actie komt in het auditlogboek. Alle acties behalve de export vragen een reden."
         }
       },
       "detail": {
@@ -406,7 +406,7 @@
         },
         "remigrate": {
           "title": "Migraties opnieuw draaien voor {name}",
-          "description": "Past de databasemigraties toe die dit kanaal nog mist."
+          "description": "Alle kanalen delen één database. Dit voert elke ontbrekende database-update uit voor de hele installatie, niet alleen voor dit kanaal."
         },
         "erase": {
           "title": "{name} wissen",
@@ -475,7 +475,7 @@
             "DeleteAndEscalate": "Verwijderd en doorgezet"
           },
           "confirmTitle": "Deze actie bevestigen",
-          "confirmConsequence": "De actie blijft zoals ze is en de beoordeling sluit.",
+          "confirmConsequence": "De actie blijft en de beoordeling sluit. De bot zet het patroon van dit bericht ook op de spamlijst voor elk kanaal.",
           "overturnTitle": "De actie op {name} terugdraaien",
           "overturnConsequence": "Dit draait de echte accountactie terug: {preview}"
         },
@@ -488,7 +488,7 @@
         },
         "blocks": {
           "title": "Netwerkblokkades",
-          "description": "Bans die gelden voor elk kanaal op deze installatie.",
+          "description": "Bans in de kanalen die netwerkblokkades hebben ingeschakeld.",
           "empty": "Geen netwerkblokkades.",
           "summary": "{status}, {count} kanalen",
           "status": {
@@ -498,7 +498,7 @@
           },
           "lift": "Opheffen",
           "liftTitle": "De blokkade op {name} opheffen",
-          "liftConsequence": "Dit heft de ban op in de {count} kanalen die de blokkade raakte.",
+          "liftConsequence": "Dit heft de ban op in de {count} kanalen die de blokkade raakte. Het account kan weer inloggen. De ingetrokken API-sleutels komen niet terug.",
           "liftAction": "Blokkade opheffen"
         },
         "apply": {
@@ -513,7 +513,7 @@
           "previewResult": "{name} zou in {count} kanalen verbannen worden.",
           "action": "Blokkade toepassen",
           "dialogTitle": "Een blokkade toepassen op {name}",
-          "consequence": "Dit verbant het account nu in {count} kanalen. Je kunt het later opheffen."
+          "consequence": "Dit verbant het account nu in {count} kanalen die netwerkblokkades hebben ingeschakeld. Een kanaal dat ze later inschakelt, verbant het account zodra het daar weer chat. Het account wordt uitgelogd en kan niet inloggen tot je de blokkade opheft. De API-sleutels worden definitief ingetrokken."
         },
         "failed": "De actie is mislukt."
       },
@@ -1447,6 +1447,7 @@
         "principals": {
           "title": "Principals",
           "description": "Medewerkers en servicekoppelingen met platformtoegang. Een wijziging van een andere operator verschijnt vanzelf.",
+          "descriptionSelfHost": "Iedereen in deze lijst kan alles doen op je eigen server. Een wijziging van een andere beheerder verschijnt vanzelf.",
           "empty": "Er bestaat nog geen principal.",
           "error": "De principals konden niet laden.",
           "ordinal": "{position} van {total}",
@@ -1482,6 +1483,7 @@
         "deactivate": {
           "title": "{name} deactiveren",
           "action": "Principal deactiveren",
+          "consequenceSelfHost": "{name} verliest de beheerderstoegang zodra de aanmelding wordt vernieuwd, normaal binnen een uur. Die blijft uit tot je heractiveert.",
           "consequence": "{name} heeft geen actieve rollen en kan niets doen tot heractivering. | {name} verliest {count} actieve rol en kan niets doen tot heractivering. | {name} verliest {count} actieve rollen en kan niets doen tot heractivering."
         },
         "roles": {
@@ -1514,7 +1516,7 @@
           "content_publish_force": "Publiceren over de kopieën die kanalen zelf hebben aangepast.",
           "tenant_notice": "Een bericht naar het dashboard van één kanaal sturen.",
           "tenant_quota_manage": "Eén kanaal een hogere of lagere limiet geven.",
-          "tenant_remigrate": "De openstaande database-updates van een kanaal opnieuw uitvoeren.",
+          "tenant_remigrate": "De openstaande database-updates opnieuw uitvoeren, voor de hele installatie.",
           "tenant_erase": "Eén kanaal en al zijn gegevens definitief wissen.",
           "user_support_view": "Eén persoon in elk kanaal opzoeken, zonder iets te wijzigen.",
           "trust_safety_review": "Spamvangsten rond een persoon overal bekijken en bevestigen of terugdraaien.",
@@ -1545,7 +1547,7 @@
           "changes": "Dit wijzigt {channels}.",
           "keeping": "{channels} houden hun eigen instelling en blijven zoals ze zijn.",
           "examples": "Bijvoorbeeld: {names}",
-          "danger": "Ik begrijp dat dit een beschermde standaard voor alle kanalen hierboven verlaagt.",
+          "danger": "Ik begrijp dat dit een beschermde standaard voor alle kanalen hierboven wijzigt.",
           "failed": "Het aantal kanalen kon niet laden.",
           "retry": "Opnieuw proberen",
           "pick": "Kies een waarde om te zien welke kanalen dit raakt.",

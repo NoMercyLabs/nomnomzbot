@@ -208,7 +208,7 @@ public sealed class OperatorNoticeService(
             .Where(p => principalIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, p => p.Name, ct);
 
-    // The permission check writes no audit row on a self-hosted bot, so the action writes its own.
+    // The row of the permission check does not hold the text of the notice, so the action writes its own.
     private async Task AuditAsync(
         Guid actingPrincipalId,
         Guid broadcasterId,

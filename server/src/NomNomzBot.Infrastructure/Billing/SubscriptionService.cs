@@ -18,7 +18,6 @@ using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Domain.Billing.Entities;
 using NomNomzBot.Domain.Billing.Enums;
 using NomNomzBot.Domain.Billing.Events;
-using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -531,6 +530,7 @@ public sealed class SubscriptionService(
         Guid broadcasterId,
         Guid tierId,
         bool isInviteOnlyGrant,
+        Guid? actorUserId,
         CancellationToken ct = default
     )
     {
@@ -565,6 +565,16 @@ public sealed class SubscriptionService(
         sub.TierId = tierId;
         sub.Status = SubscriptionStatus.Active;
         sub.IsInviteOnlyGrant = isInviteOnlyGrant;
+        db.IamAuditLogs.Add(
+            BillingAudit.Row(
+                "billing_tier:grant",
+                broadcasterId,
+                tier.Key,
+                actorUserId,
+                $"tier={tier.Key};invite_only={isInviteOnlyGrant}",
+                clock.GetUtcNow().UtcDateTime
+            )
+        );
 
         await SaveNewTierAsync(new(sub, oldTierId), before: null, tier, ct);
         return Result.Success(await ToDtoAsync(broadcasterId, sub, ct));
@@ -627,20 +637,14 @@ public sealed class SubscriptionService(
         invoice.RefundedAt = now;
 
         db.IamAuditLogs.Add(
-            new()
-            {
-                PrincipalId = actorAdminId ?? Guid.Empty,
-                PrincipalType = IamPrincipalType.Employee,
-                Permission = "invoice:refund",
-                TargetBroadcasterId = invoice.BroadcasterId,
-                TargetResource = invoice.Id.ToString(),
-                Justification =
-                    $"actor={actorAdminId?.ToString() ?? "system"};amount_refunded_cents={amountRefundedCents};currency={invoice.Currency}",
-                BreakGlass = false,
-                Outcome = IamOutcome.Allowed,
-                OccurredAt = now,
-                AffectedTenantCount = 1,
-            }
+            BillingAudit.Row(
+                "invoice:refund",
+                invoice.BroadcasterId,
+                invoice.Id.ToString(),
+                actorAdminId,
+                $"amount_refunded_cents={amountRefundedCents};currency={invoice.Currency}",
+                now
+            )
         );
 
         await db.SaveChangesAsync(ct);
