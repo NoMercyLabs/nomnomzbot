@@ -15,6 +15,7 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref, type Component } from 'vue';
 
+import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import { i18n } from '@/i18n';
 import { toLocalInput } from '@/lib/time';
 
@@ -36,6 +37,12 @@ type Call = {
 const calls: Call[] = [];
 const refusal = { body: null as object | null };
 const heldVacation = { window: null as { startTime: string; endTime: string } | null };
+const twitch = {
+  isLive: true,
+  broadcasterType: 'affiliate',
+  isRecurring: true,
+  provider: 'twitch',
+};
 let queries: QueryClient;
 
 const segment = {
@@ -85,10 +92,29 @@ function answer(method: string, path: string, options?: Options) {
 
   if (method === 'GET' && path.endsWith('/live-ops/schedule'))
     return ok({
-      segments: [segment],
+      segments: [{ ...segment, isRecurring: twitch.isRecurring }],
       vacation: heldVacation.window,
       broadcasterId: 'b',
     });
+
+  if (method === 'GET' && path.endsWith('/channels/{channelId}/stream'))
+    return ok({ isLive: twitch.isLive });
+
+  if (method === 'GET' && path.endsWith('/rewards/availability'))
+    return ok({
+      channelPointsAvailable: twitch.broadcasterType !== '',
+      broadcasterType: twitch.broadcasterType,
+    });
+
+  if (method === 'GET' && path === '/api/v{version}/channels')
+    return ok([{
+      id: 'c1',
+      provider: twitch.provider,
+      twitchChannelId: '141981764',
+    }]);
+
+  if (method === 'GET' && path.endsWith('/overlay-token'))
+    return ok('key with space');
 
   if (method === 'GET' && path.endsWith('/scoring-rules'))
     return ok(rules);
@@ -150,6 +176,10 @@ beforeEach(() => {
   calls.length = 0;
   refusal.body = null;
   heldVacation.window = null;
+  twitch.isLive = true;
+  twitch.broadcasterType = 'affiliate';
+  twitch.isRecurring = true;
+  twitch.provider = 'twitch';
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -202,6 +232,88 @@ async function typeInto(selector: string, value: string): Promise<void> {
 
 const sent = (method: string): Call[] => calls.filter((call) => call.method === method);
 
+async function submitDialog(): Promise<void> {
+  pick<HTMLFormElement>('form').dispatchEvent(new Event('submit', { cancelable: true }));
+  await settle();
+}
+
+describe('the segment dialog', () => {
+  it('sends no segment of 1400 minutes: Twitch allows 1380 at most', async () => {
+    await show(SchedulePanel);
+    await press('[data-segment-add]');
+    await typeInto('#segment-start', '2026-11-01T10:00');
+    await typeInto('#segment-duration', '1400');
+
+    expect(pick<HTMLInputElement>('#segment-duration').max).toBe('1380');
+
+    await submitDialog();
+
+    expect(sent('POST')).toHaveLength(0);
+  });
+
+  it('saves a new title of a weekly segment with no startTime', async () => {
+    await show(SchedulePanel);
+    await press('[data-segment-edit]');
+
+    expect(pick<HTMLInputElement>('#segment-start').disabled).toBe(true);
+
+    await typeInto('#segment-title', 'A new title');
+    await submitDialog();
+
+    expect(sent('PATCH')[0]?.body).toMatchObject({ title: 'A new title' });
+    expect(sent('PATCH')[0]?.body).not.toHaveProperty('startTime');
+  });
+
+  it('sends the startTime of a one-time segment only when it moved', async () => {
+    twitch.isRecurring = false;
+    await show(SchedulePanel);
+    await press('[data-segment-edit]');
+    await submitDialog();
+
+    expect(sent('PATCH')[0]?.body).not.toHaveProperty('startTime');
+
+    await press('[data-segment-edit]');
+    await typeInto('#segment-start', '2026-11-01T10:00');
+    await submitDialog();
+
+    expect(sent('PATCH')[1]?.body).toHaveProperty('startTime');
+  });
+
+  it('keeps a new segment weekly for a channel that is not Affiliate or Partner', async () => {
+    twitch.broadcasterType = '';
+    await show(SchedulePanel);
+    await press('[data-segment-add]');
+
+    const weekly = pick<HTMLButtonElement>('[data-labeled-switch] button[role="switch"]');
+
+    expect(weekly.getAttribute('aria-checked')).toBe('true');
+    expect(weekly.disabled).toBe(true);
+    expect(document.body.textContent).toContain('Only Affiliates and Partners can plan a one-time stream.');
+  });
+});
+
+describe('the calendar link', () => {
+  it('copies the public Twitch calendar of this channel, with no token and no overlay key', async () => {
+    access.held = [...writeKeys, 'widget:read'];
+    await show(SchedulePanel);
+
+    const url = String(mounted?.findComponent(CopyLinkButton).props('url'));
+
+    expect(url).toBe('https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id=141981764');
+    expect(new URL(url).searchParams.has('token')).toBe(false);
+    expect(url).not.toContain('key');
+    expect(calls.some((call) => call.path.endsWith('/overlay-token'))).toBe(false);
+  });
+
+  it('shows no calendar button for a channel without a Twitch id', async () => {
+    twitch.provider = 'kick';
+    access.held = [...writeKeys, 'widget:read'];
+    await show(SchedulePanel);
+
+    expect(document.body.querySelector('[data-calendar-link]')).toBeNull();
+  });
+});
+
 describe('the schedule panel', () => {
   it('cancels a segment with a PATCH that names the segment and sets isCanceled', async () => {
     await show(SchedulePanel);
@@ -219,7 +331,7 @@ describe('the schedule panel', () => {
     await show(SchedulePanel);
     const readsBefore = calls.filter((call) => call.method === 'GET').length;
 
-    await press('[data-segment-delete]');
+    await press('[data-row-delete]');
 
     expect(sent('DELETE')).toHaveLength(0);
     expect(document.body.textContent).toContain('Delete');
@@ -289,15 +401,19 @@ describe('the schedule panel', () => {
   });
 
   // Stoney 2026-10-21 (his phone): the title got one word per line beside Weekly, Edit and Cancel.
-  it('gives a segment title its own full-width line below md, with Edit and Cancel in one group under it', async () => {
+  it('gives a segment title its own full-width line below md, with its buttons in one group under it', async () => {
     await show(SchedulePanel);
 
     const title = pick<HTMLElement>('[data-segment-title]');
     const actions = pick<HTMLElement>('[data-segment-actions]');
 
     expect(title.className).toContain('max-md:basis-full');
-    expect(actions.contains(pick('[data-segment-edit]'))).toBe(true);
-    expect(actions.contains(pick('[data-segment-cancel]'))).toBe(true);
+
+    const buttons = actions.querySelector('[data-segment-buttons]')!;
+
+    expect(buttons.contains(pick('[data-segment-cancel]'))).toBe(true);
+    expect(buttons.contains(pick('[data-segment-edit]'))).toBe(true);
+    expect(buttons.contains(pick('[data-row-delete]'))).toBe(true);
   });
 });
 
@@ -418,6 +534,22 @@ describe('the commercial panel', () => {
     expect(sent('POST')[0]?.path).toBe('/api/v{version}/channels/{channelId}/live-ops/ads/commercial');
     expect(sent('POST')[0]?.body).toEqual({ lengthSeconds: 90 });
   });
+
+  it('holds Run ad off while the channel is offline, and says why', async () => {
+    twitch.isLive = false;
+    await show(CommercialPanel);
+
+    expect(pick<HTMLButtonElement>('[data-commercial-run]').disabled).toBe(true);
+    expect(document.body.textContent).toContain('You can run an ad only while you are live.');
+  });
+
+  it('holds Run ad off for a channel that is not Affiliate or Partner, and says why', async () => {
+    twitch.broadcasterType = '';
+    await show(CommercialPanel);
+
+    expect(pick<HTMLButtonElement>('[data-commercial-run]').disabled).toBe(true);
+    expect(document.body.textContent).toContain('Only Affiliates and Partners can run ads.');
+  });
 });
 
 describe('what the person may change', () => {
@@ -430,7 +562,7 @@ describe('what the person may change', () => {
     expect(document.body.querySelector('[data-segment-add]')).toBeNull();
     expect(document.body.querySelector('[data-segment-edit]')).toBeNull();
     expect(document.body.querySelector('[data-segment-cancel]')).toBeNull();
-    expect(document.body.querySelector('[data-segment-delete]')).toBeNull();
+    expect(document.body.querySelector('[data-row-delete]')).toBeNull();
   });
 
   it('shows the raid rules with no Save, Add or Remove button without the raids write key', async () => {

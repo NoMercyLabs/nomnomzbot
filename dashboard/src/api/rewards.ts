@@ -10,7 +10,12 @@
 // -----------------------------------------------------------------------------
 
 import { useMutation, useQueryClient, type UseMutationReturnType, type UseQueryReturnType } from '@tanstack/vue-query';
-import { toValue, type MaybeRefOrGetter } from 'vue';
+import {
+  computed,
+  toValue,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+} from 'vue';
 
 import { channelOptions, channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
@@ -92,6 +97,15 @@ export function useRewardAvailability(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseQueryReturnType<RewardAvailability, Error> {
   return channelQuery(channelId, availabilityKey, readAvailability);
+}
+
+// True only once Twitch answered that the channel is neither Affiliate nor Partner.
+export function useIsNotAffiliate(
+  channelId: MaybeRefOrGetter<string | null>,
+): ComputedRef<boolean> {
+  const availability = useRewardAvailability(channelId);
+
+  return computed(() => availability.data.value?.channelPointsAvailable === false);
 }
 
 export function useRewards(
