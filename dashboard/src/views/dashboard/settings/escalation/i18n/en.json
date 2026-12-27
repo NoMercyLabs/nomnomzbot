@@ -29,7 +29,7 @@
           },
           "countAutoModViolations": {
             "title": "Count AutoMod holds",
-            "help": "A message AutoMod holds back counts as an offense."
+            "help": "These count as an offense on Twitch: a message your AutoMod rules punish, a message the spam defense catches, and a timeout by a moderator."
           },
           "offenseWindowHours": {
             "title": "Offense window (hours)",

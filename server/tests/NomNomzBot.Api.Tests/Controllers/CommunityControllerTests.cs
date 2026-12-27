@@ -29,6 +29,7 @@ using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.Enums;
 using NomNomzBot.Domain.Chat.ValueObjects;
+using NomNomzBot.Infrastructure.Dashboard.Stats;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -87,7 +88,8 @@ public sealed class CommunityControllerTests
             users ?? Substitute.For<ITwitchUsersApi>(),
             userService ?? Substitute.For<IUserService>(),
             emoteCatalogue ?? Substitute.For<IChatEmoteCatalogue>(),
-            moderationService ?? Substitute.For<IModerationService>()
+            moderationService ?? Substitute.For<IModerationService>(),
+            new StreamBanFilter(db)
         )
         {
             ControllerContext = new()
@@ -112,32 +114,11 @@ public sealed class CommunityControllerTests
     }
 
     [Fact]
-    public async Task BanUser_under_act_as_records_the_operator_as_the_banning_moderator()
+    public async Task BanUser_under_act_as_bans_as_the_operator()
     {
         CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
         Guid subject = Guid.CreateVersion7();
         Guid operatorId = Guid.CreateVersion7();
-        db.Users.Add(
-            new()
-            {
-                Id = subject,
-                TwitchUserId = "twitch-subject",
-                Username = "impersonated_mod",
-                UsernameNormalized = "impersonated_mod",
-                DisplayName = "Impersonated_Mod",
-            }
-        );
-        db.Users.Add(
-            new()
-            {
-                Id = operatorId,
-                TwitchUserId = "twitch-operator",
-                Username = "support_operator",
-                UsernameNormalized = "support_operator",
-                DisplayName = "Support_Operator",
-            }
-        );
-        await db.SaveChangesAsync();
         IModerationService moderation = Substitute.For<IModerationService>();
         moderation
             .BanAsync(
@@ -169,12 +150,6 @@ public sealed class CommunityControllerTests
             CancellationToken.None
         );
 
-        string? recorded = (
-            await db.Configurations.SingleAsync(c => c.Key == "ban:twitch-target")
-        ).Value;
-        recorded.Should().NotBeNull();
-        recorded.Should().Contain("\"bannedBy\":\"Support_Operator\"");
-        recorded.Should().NotContain("Impersonated_Mod");
         // The shared service path (which refuses the streamer and the bot) gets the ban, attributed to the operator.
         await moderation
             .Received(1)
@@ -189,18 +164,9 @@ public sealed class CommunityControllerTests
     }
 
     [Fact]
-    public async Task UnbanUser_under_act_as_goes_through_the_service_as_the_operator_and_clears_the_record()
+    public async Task UnbanUser_under_act_as_goes_through_the_service_as_the_operator()
     {
         CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
-        db.Configurations.Add(
-            new()
-            {
-                BroadcasterId = Broadcaster,
-                Key = "ban:twitch-target",
-                Value = "{}",
-            }
-        );
-        await db.SaveChangesAsync();
         Guid subject = Guid.CreateVersion7();
         Guid operatorId = Guid.CreateVersion7();
         IModerationService moderation = Substitute.For<IModerationService>();
@@ -233,7 +199,6 @@ public sealed class CommunityControllerTests
         );
 
         result.Should().BeOfType<NoContentResult>();
-        (await db.Configurations.AnyAsync(c => c.Key == "ban:twitch-target")).Should().BeFalse();
         // The shared service path signs the unban like the ban and writes the mod log.
         await moderation
             .Received(1)
@@ -538,6 +503,57 @@ public sealed class CommunityControllerTests
         // A follow is not a sighting: the bot never saw this person, so both dates stay empty.
         follower.FirstSeen.Should().BeNull();
         follower.LastSeen.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ListMembers_vip_shows_a_banned_vip_as_banned()
+    {
+        CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
+        db.Configurations.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Key = "ban:vip-1",
+                Value = BanEntryJson("vip-1", "Vip_One"),
+            }
+        );
+        await db.SaveChangesAsync();
+        ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
+        moderators
+            .GetVipsAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<TwitchPageRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Success(
+                    new TwitchPage<TwitchVip>(
+                        [new("vip-1", "Vip_One", "vip_one"), new("vip-2", "Vip_Two", "vip_two")],
+                        NextCursor: null,
+                        Total: 0
+                    )
+                )
+            );
+        CommunityController controller = Build(
+            db,
+            Substitute.For<ITwitchChannelsApi>(),
+            moderators: moderators
+        );
+
+        IActionResult result = await controller.ListMembers(
+            Broadcaster.ToString(),
+            new() { Take = 25 },
+            role: "vip",
+            cursor: null,
+            CancellationToken.None
+        );
+
+        PaginatedResponse<CommunityController.CommunityUserDto> body =
+            (PaginatedResponse<CommunityController.CommunityUserDto>)
+                ((OkObjectResult)result).Value!;
+        body.Data.Select(member => (member.Id, member.IsBanned))
+            .Should()
+            .Equal(("vip-1", true), ("vip-2", false));
     }
 
     [Fact]

@@ -33,6 +33,7 @@ using NomNomzBot.Infrastructure.Community.EventHandlers;
 using NomNomzBot.Infrastructure.Content.Commands;
 using NomNomzBot.Infrastructure.Content.Commands.EventHandlers;
 using NomNomzBot.Infrastructure.Identity.EventHandlers;
+using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Platform.Eventing.EventHandlers;
 using NomNomzBot.Infrastructure.Rewards.EventHandlers;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -279,7 +280,6 @@ public sealed class OnboardingSeedHandlerTests
             new SingleContextScopeFactory(db),
             moderation,
             ScopeGateTestKit.OpenGate(),
-            TimeProvider.System,
             log
         );
 
@@ -293,6 +293,66 @@ public sealed class OnboardingSeedHandlerTests
         rows.Select(r => r.Key).Should().BeEquivalentTo(["ban:tw-ban-1", "ban:tw-ban-2"]);
         rows.Single(r => r.Key == "ban:tw-ban-1").Value.Should().Contain("\"reason\":\"spam\"");
         rows.Single(r => r.Key == "ban:tw-ban-1").Value.Should().Contain("\"bannedBy\":\"ModOne\"");
+    }
+
+    [Fact]
+    public async Task BannedUser_handler_marks_no_running_timeout_and_keeps_the_date_of_an_old_ban()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        DateTimeOffset longAgo = new(2020, 3, 4, 5, 6, 7, TimeSpan.Zero);
+        ITwitchModerationApi moderation = Substitute.For<ITwitchModerationApi>();
+        moderation
+            .GetBannedUsersAsync(
+                Broadcaster,
+                Arg.Any<TwitchPageRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Success(
+                    new TwitchPage<TwitchBannedUser>(
+                        [
+                            new(
+                                "tw-timeout",
+                                "timedout",
+                                "TimedOut",
+                                DateTimeOffset.UtcNow.AddMinutes(10),
+                                DateTimeOffset.UtcNow,
+                                "calm down",
+                                "tw-mod-1",
+                                "modone",
+                                "ModOne"
+                            ),
+                            new(
+                                "tw-ban-old",
+                                "banold",
+                                "BanOld",
+                                null,
+                                longAgo,
+                                "spam",
+                                "tw-mod-1",
+                                "modone",
+                                "ModOne"
+                            ),
+                        ],
+                        null,
+                        2
+                    )
+                )
+            );
+        BannedUserImportOnOnboardingHandler sut = new(
+            new SingleContextScopeFactory(db),
+            moderation,
+            ScopeGateTestKit.OpenGate(),
+            new ListLogger<BannedUserImportOnOnboardingHandler>()
+        );
+
+        await sut.HandleAsync(Event());
+
+        Configuration row = await db
+            .Configurations.Where(c => c.BroadcasterId == Broadcaster && c.Key.StartsWith("ban:"))
+            .SingleAsync();
+        row.Key.Should().Be("ban:tw-ban-old");
+        BanRecords.Read(row.Value)!.BannedAt.Should().Be(longAgo.UtcDateTime);
     }
 
     [Fact]
@@ -333,7 +393,6 @@ public sealed class OnboardingSeedHandlerTests
             new SingleContextScopeFactory(db),
             moderation,
             ScopeGateTestKit.OpenGate(),
-            TimeProvider.System,
             log
         );
 
@@ -403,7 +462,6 @@ public sealed class OnboardingSeedHandlerTests
             new SingleContextScopeFactory(db),
             moderation,
             ScopeGateTestKit.OpenGate(),
-            TimeProvider.System,
             log
         );
 

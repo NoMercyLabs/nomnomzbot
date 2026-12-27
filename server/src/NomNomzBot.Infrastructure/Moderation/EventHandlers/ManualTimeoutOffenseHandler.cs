@@ -11,6 +11,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -30,6 +31,10 @@ public sealed class ManualTimeoutOffenseHandler(
 {
     public async Task HandleAsync(UserTimedOutEvent @event, CancellationToken ct = default)
     {
+        // The ladder is keyed to Twitch accounts: a Kick or YouTube id would name somebody else there.
+        if (@event.Provider != AuthEnums.Platform.Twitch)
+            return;
+
         if (marks.WasIssuedByBot(@event.TargetUserId, BotModerationActions.Timeout))
             return;
 

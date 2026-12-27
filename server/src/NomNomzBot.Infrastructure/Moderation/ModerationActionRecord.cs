@@ -15,7 +15,9 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Infrastructure.Identity;
+using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -72,17 +74,65 @@ internal static class ModerationActionRecord
             DurationSeconds = durationSeconds,
         };
 
-        db.Records.Add(
-            new()
-            {
-                BroadcasterId = tenantId,
-                RecordType = RecordType,
-                Data = JsonSerializer.Serialize(actionData),
-                UserId = moderatorId ?? tenantId.ToString(),
-            }
-        );
+        Record record = new()
+        {
+            BroadcasterId = tenantId,
+            RecordType = RecordType,
+            Data = JsonSerializer.Serialize(actionData),
+            UserId = moderatorId ?? tenantId.ToString(),
+        };
+        db.Records.Add(record);
         await db.SaveChangesAsync(cancellationToken);
 
+        if (action == ModerationHistoryEntryKinds.Ban)
+            await BanRecords.MarkAsync(
+                db,
+                tenantId,
+                platform,
+                new(
+                    targetUserId,
+                    Username: "",
+                    DisplayName: "",
+                    ProfileImageUrl: null,
+                    reason ?? "",
+                    await ModeratorNameAsync(db, moderatorId, cancellationToken),
+                    record.CreatedAt
+                ),
+                cancellationToken
+            );
+        else if (action == ModerationHistoryEntryKinds.Unban)
+            await BanRecords.ClearAsync(
+                db,
+                tenantId,
+                platform,
+                targetUserId,
+                liftedAt: null,
+                cancellationToken
+            );
+
         return Result.Success(new ModerationActionResult(true, $"{action} applied successfully."));
+    }
+
+    /// <summary>The moderator's name; empty when unknown, so the platform's own event can still fill it in.</summary>
+    private static async Task<string> ModeratorNameAsync(
+        IApplicationDbContext db,
+        string? moderatorId,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!Guid.TryParse(moderatorId, out Guid userId))
+            return "";
+
+        User? moderator = await db
+            .Users.AsNoTracking()
+            .FirstOrDefaultAsync(user => user.Id == userId, cancellationToken);
+        if (moderator is null)
+            return "";
+
+        return string.IsNullOrEmpty(moderator.DisplayName) switch
+        {
+            true => moderator.Username,
+            false => moderator.DisplayName,
+        };
     }
 }
