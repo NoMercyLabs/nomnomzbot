@@ -293,8 +293,10 @@ const noText = ['audio.vue', 'music_player.vue', 'emote_wall.vue', 'media_pop.vu
 // Text this check cannot play yet: a game round, an outside video player, a free-form effect.
 const notPlayed = ['drop_game.vue', 'media_share.vue', 'shoutout_clip.vue', 'stage.vue'];
 
-const samples = contrast ? { ...basePictures, ...checkOnly } : basePictures;
-const inThemes = contrast ? themed.concat('raid_recap', Object.keys(checkOnly)) : themed;
+// A picture asked for by name can be any of them; without names only the home page's own are taken.
+const every = contrast || wanted.length > 0;
+const samples = every ? { ...basePictures, ...checkOnly } : basePictures;
+const inThemes = every ? themed.concat('raid_recap', Object.keys(checkOnly)) : themed;
 const pictures = { ...samples };
 
 for (const key of inThemes) {
