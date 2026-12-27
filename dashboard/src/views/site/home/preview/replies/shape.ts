@@ -55,9 +55,9 @@ export function one(data: object | null): { status: string; data: object | null 
   return { status: 'success', data };
 }
 
-export function list(rows: readonly object[]): {
+export function list(rows: readonly (object | string)[]): {
   status: string;
-  data: readonly object[];
+  data: readonly (object | string)[];
   hasMore: boolean;
   total: number;
 } {

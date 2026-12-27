@@ -18,7 +18,6 @@
           "from": "Vanaf datum",
           "to": "Tot datum",
           "housekeeping": "Toon activiteit van de bot",
-          "hidden": "{count} regels botactiviteit verborgen op deze pagina",
           "clear": "Filters wissen",
           "repeat": "{count} keer",
           "actor": {

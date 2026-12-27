@@ -9,12 +9,19 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { useMutation, useQueryClient, type UseQueryReturnType } from '@tanstack/vue-query';
+import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
 import type { KeyParts } from '@/lib/array';
 
-import { channelQuery, failed } from './channelQuery';
+import {
+  channelPage,
+  channelPages,
+  failed,
+  listPageSize,
+  type ChannelPage,
+  type ChannelPages,
+} from './channelQuery';
 import { client } from './client';
 import type { components } from './schema';
 
@@ -25,22 +32,36 @@ const version = '1';
 
 export const bansKey = (channelId: string | null): KeyParts => ['channels', channelId, 'bans'];
 
-async function readBans(channelId: string): Promise<BannedUser[]> {
+async function readBans(
+  channelId: string,
+  search: string,
+  page: number,
+): Promise<ChannelPage<BannedUser>> {
   const { data, error, response } = await client.GET(
     '/api/v{version}/channels/{channelId}/moderation/bans',
-    { params: { path: { version, channelId } } },
+    { params: {
+      path: { version, channelId },
+      query: {
+        search: search === ''
+          ? undefined
+          : search,
+        page,
+        pageSize: listPageSize,
+      },
+    } },
   );
 
   if (error !== undefined)
     throw failed('bans', response.status, error);
 
-  return [...(data?.data ?? [])];
+  return channelPage<BannedUser>(data);
 }
 
 export function useBans(
   channelId: MaybeRefOrGetter<string | null>,
-): UseQueryReturnType<BannedUser[], Error> {
-  return channelQuery(channelId, bansKey, readBans);
+  search: MaybeRefOrGetter<string>,
+): ChannelPages<BannedUser> {
+  return channelPages(channelId, bansKey, search, readBans);
 }
 
 // A ban is lifted with no confirm: banning the person again undoes it.

@@ -62,8 +62,8 @@ public class EventStoreController : BaseController
 
     /// <summary>
     /// Reads one page of the channel's journal, newest first, with the channel's head position. Filters are
-    /// optional: <c>eventType</c> and <c>source</c> match exactly, <c>from</c> and <c>to</c> bound the time the
-    /// event happened. Rows carry no payload (it can hold sealed personal data). Only the resolved channel's own
+    /// optional: <c>eventType</c> (repeatable, any of them) and <c>source</c> match exactly, <c>from</c> and
+    /// <c>to</c> bound the time the event happened. Rows carry no payload (it can hold sealed personal data). Only the resolved channel's own
     /// stream is read.
     /// </summary>
     [RequireAction("eventstore:journal:read")]
@@ -72,7 +72,7 @@ public class EventStoreController : BaseController
     [ProducesResponseType<StatusResponseDto<EventJournalPageDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ReadJournal(
         string channelId,
-        [FromQuery] string? eventType,
+        [FromQuery] string[]? eventType,
         [FromQuery] string? source,
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,

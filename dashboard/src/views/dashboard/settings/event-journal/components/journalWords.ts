@@ -11,6 +11,7 @@
 
 // The journal stores each event under the bot's own name for it (FollowEvent). These are the kinds a streamer
 // looks for; each has a plain phrase in the page words (events.<name>) and is a choice of the kind filter.
+// Everything else (widgets, OBS, queues, Twitch's raw notices) is the bot's own activity, hidden unless asked.
 export const EVENT_KINDS = [
   'FollowEvent',
   'NewSubscriptionEvent',
@@ -70,12 +71,6 @@ export const EVENT_SOURCES = [
 ] as const;
 
 export type EventSource = (typeof EVENT_SOURCES)[number];
-
-// Only the kinds a streamer looks for are what happened in the channel; everything else (widgets, OBS, queues,
-// counters, Twitch's raw notices) is the bot's own activity, hidden unless asked.
-export function isHousekeeping(type: string): boolean {
-  return !isEventKind(type);
-}
 
 export function isEventKind(type: string): type is EventKind {
   return EVENT_KINDS.some((kind) => kind === type);

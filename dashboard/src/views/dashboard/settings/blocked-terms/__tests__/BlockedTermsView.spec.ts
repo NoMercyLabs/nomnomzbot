@@ -49,7 +49,14 @@ vi.mock('vue-sonner', () => ({
   toast: { success: vi.fn<() => void>(), error: vi.fn<() => void>() },
 }));
 
-const ok = (data: string[]): Answer => ({ data: { data }, response: { ok: true, status: 200 } });
+const ok = (data: string[]): Answer => ({
+  data: {
+    data,
+    total: data.length,
+    hasMore: false,
+  },
+  response: { ok: true, status: 200 },
+});
 
 let wrapper: VueWrapper | undefined;
 
@@ -86,9 +93,11 @@ describe('BlockedTermsView', () => {
     ]);
   });
 
-  it('blocks a trimmed term, shows the list Twitch answers with, and clears the field', async () => {
-    http.POST.mockResolvedValue(ok(['spoiler', 'free robux', 'new term']));
+  it('blocks a trimmed term, reads the list again, and clears the field', async () => {
+    http.POST.mockResolvedValue(ok([]));
     const page = await open();
+
+    http.GET.mockResolvedValue(ok(['spoiler', 'free robux', 'new term']));
 
     await page.get('[data-term-input]').setValue('  new term ');
     await page.get('[data-add-form]').trigger('submit');
@@ -114,8 +123,10 @@ describe('BlockedTermsView', () => {
   });
 
   it('unblocks the term of the row it was pressed on and shows the new list', async () => {
-    http.DELETE.mockResolvedValue(ok(['free robux']));
+    http.DELETE.mockResolvedValue(ok([]));
     const page = await open();
+
+    http.GET.mockResolvedValue(ok(['free robux']));
 
     await page.get('[data-term-remove="spoiler"]').trigger('click');
     await flushPromises();

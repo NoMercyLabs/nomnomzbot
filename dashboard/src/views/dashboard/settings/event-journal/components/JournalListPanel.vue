@@ -46,7 +46,6 @@ import {
   EVENT_SOURCES,
   isEventKind,
   isEventSource,
-  isHousekeeping,
   spokenEventName,
 } from './journalWords';
 import { foldRuns } from './journalRuns';
@@ -54,7 +53,6 @@ import { useJournalActors } from './useJournalActors';
 
 const base = useId();
 const PAGE_SIZE = 25;
-const HIDING_PAGE_SIZE = 100;
 const ALL = 'all';
 
 const { t, te } = useI18n();
@@ -113,42 +111,37 @@ const sourceOptions = computed(() => merge(
   namedSources.value,
 ) satisfies readonly FilterOption[]);
 
-// Hidden housekeeping thins a page out, so the bot reads a bigger page to keep the list full.
-const take = computed(() =>
-  showHousekeeping.value
-    ? PAGE_SIZE
-    : HIDING_PAGE_SIZE);
-
 watch([kindChoice, sourceChoice, from, to, showHousekeeping], () => {
   page.value = 1;
 });
 
+// The bot filters, counts and pages: asking for the channel's own kinds only is what hides its activity.
+const askedKinds = computed<readonly string[]>(() => {
+  if (kindChoice.value !== ALL)
+    return [kindChoice.value];
+
+  return showHousekeeping.value
+    ? []
+    : EVENT_KINDS;
+});
+
 const filters = computed(() => ({
-  eventType: kindChoice.value === ALL
-    ? ''
-    : kindChoice.value,
+  eventTypes: askedKinds.value,
   source: sourceChoice.value === ALL
     ? ''
     : sourceChoice.value,
   from: from.value,
   to: to.value,
   page: page.value,
-  take: take.value,
+  take: PAGE_SIZE,
 }) as const satisfies JournalFilters);
 
 const journal = useJournalPage(channelId, filters);
-// A page of only bot activity reads as empty while that activity is hidden.
-const panelState = usePanelState(journal, (data) =>
-  !data.items.some((row) => showHousekeeping.value || !isHousekeeping(row.eventType)));
+const panelState = usePanelState(journal, (data) => data.items.length === 0);
 
-const fetched = computed(() => journal.data.value?.items ?? []);
-const rows = computed(() =>
-  showHousekeeping.value
-    ? fetched.value
-    : fetched.value.filter((row) => !isHousekeeping(row.eventType)));
-const hiddenCount = computed(() => fetched.value.length - rows.value.length);
+const rows = computed(() => journal.data.value?.items ?? []);
 const total = computed(() => Number(journal.data.value?.totalCount ?? 0));
-const pages = computed(() => Math.max(1, Math.ceil(total.value / take.value)));
+const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)));
 const actors = useJournalActors(channelId, rows);
 const runs = computed(() => foldRuns(rows.value));
 const filtered = computed(() =>
@@ -297,9 +290,6 @@ function clear(): void {
     <template #footer>
       <span class="text-sm text-muted-foreground tabular-nums" role="status">
         {{ $t('dashboard.settings.eventJournal.list.page', { page: $n(page), pages: $n(pages) }) }}
-      </span>
-      <span v-if="hiddenCount > 0" data-hidden-count class="text-sm text-muted-foreground tabular-nums">
-        {{ $t('dashboard.settings.eventJournal.list.hidden', { count: $n(hiddenCount) }) }}
       </span>
       <div class="ml-auto flex items-center gap-2">
         <Button variant="outline"

@@ -27,11 +27,16 @@ public sealed class EventJournalReadAndNotifyTests
 {
     private static readonly FakeTimeProvider Clock = new(new(2026, 6, 20, 12, 0, 0, TimeSpan.Zero));
 
-    private static AppendEventRequest Request(Guid? tenant, string source, Guid? eventId = null) =>
+    private static AppendEventRequest Request(
+        Guid? tenant,
+        string source,
+        Guid? eventId = null,
+        string eventType = "test.event"
+    ) =>
         new(
             EventId: eventId ?? Guid.NewGuid(),
             BroadcasterId: tenant,
-            EventType: "test.event",
+            EventType: eventType,
             EventVersion: 1,
             Source: source,
             PayloadJson: "{}",
@@ -76,6 +81,32 @@ public sealed class EventJournalReadAndNotifyTests
         page.Value.TotalCount.Should().Be(2);
         page.Value.Items.Should()
             .OnlyContain(r => r.Source == "eventsub" && r.BroadcasterId == tenant);
+    }
+
+    [Fact]
+    public async Task Pages_of_two_types_show_every_row_once_also_when_all_share_one_time()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Guid tenant = Guid.NewGuid();
+        await using EventStoreTestDbContext db = database.NewContext();
+        EventJournalService journal = NewJournal(db, Substitute.For<IEventJournalChangeNotifier>());
+        string[] kinds = ["follow", "raid", "chat", "follow", "raid", "chat", "follow"];
+        await journal.AppendBatchAsync([
+            .. kinds.Select(kind => Request(tenant, "eventsub", eventType: kind)),
+        ]);
+
+        List<EventRecord> seen = [];
+        for (int number = 1; number <= 3; number++)
+        {
+            Result<PagedList<EventRecord>> page = await journal.QueryAsync(
+                new(tenant, ["follow", "raid"], null, null, null, number, 2)
+            );
+            page.Value.TotalCount.Should().Be(5);
+            seen.AddRange(page.Value.Items);
+        }
+
+        seen.Select(r => r.EventId).Distinct().Should().HaveCount(5);
+        seen.Should().OnlyContain(r => r.EventType == "follow" || r.EventType == "raid");
     }
 
     [Fact]

@@ -451,16 +451,19 @@ public sealed class EventJournalService : IEventJournal
             .EventJournals.AsNoTracking()
             .Where(e =>
                 (query.BroadcasterId == null || e.BroadcasterId == query.BroadcasterId)
-                && (query.EventType == null || e.EventType == query.EventType)
                 && (query.Source == null || e.Source == query.Source)
                 && (query.FromUtc == null || e.OccurredAt >= query.FromUtc)
                 && (query.ToUtc == null || e.OccurredAt <= query.ToUtc)
                 && (query.ActorUserId == null || e.ActorUserId == query.ActorUserId)
             );
+        if (query.EventTypes is { Count: > 0 } eventTypes)
+            filtered = filtered.Where(e => eventTypes.Contains(e.EventType));
 
         int total = await filtered.CountAsync(cancellationToken);
+        // Rows can share one time: the id keeps their order the same from page to page.
         List<EventJournal> page = await filtered
             .OrderByDescending(e => e.OccurredAt)
+            .ThenByDescending(e => e.Id)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .ToListAsync(cancellationToken);

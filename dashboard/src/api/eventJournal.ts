@@ -28,7 +28,7 @@ export type JournalEntry = components['schemas']['EventJournalEntry'];
 export type JournalPage = components['schemas']['EventJournalPage'];
 
 export type JournalFilters = {
-  eventType: string;
+  eventTypes: readonly string[];
   source: string;
   from: string;
   to: string;
@@ -184,11 +184,14 @@ export function useRebuildProjections(
   });
 }
 
-function journalQuery(filters: JournalFilters): Record<string, string | number> {
-  const query: Record<string, string | number> = { Page: filters.page, Take: filters.take };
+function journalQuery(filters: JournalFilters): Record<string, string | number | readonly string[]> {
+  const query: Record<string, string | number | readonly string[]> = {
+    Page: filters.page,
+    Take: filters.take,
+  };
 
-  if (filters.eventType) {
-    query.eventType = filters.eventType;
+  if (filters.eventTypes.length > 0) {
+    query.eventType = filters.eventTypes;
   }
 
   if (filters.source) {

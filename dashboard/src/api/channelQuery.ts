@@ -9,9 +9,15 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query';
+import {
+  useInfiniteQuery,
+  useQuery,
+  type InfiniteData,
+  type UseInfiniteQueryReturnType,
+  type UseQueryReturnType,
+} from '@tanstack/vue-query';
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
-import type { KeyParts } from '@/lib/array';
+import { merge, type KeyParts } from '@/lib/array';
 
 import { failed, problemError, type ApiError, type ApiOperation } from './errors';
 
@@ -53,4 +59,58 @@ export function channelQuery<T>(
       refetchInterval,
     };
   }));
+}
+
+// One page of a list the bot pages and searches.
+export type ChannelPage<T> = {
+  rows: T[];
+  total: number;
+  hasMore: boolean;
+};
+
+export type ChannelPages<T> =
+  UseInfiniteQueryReturnType<InfiniteData<ChannelPage<T>, number>, Error>;
+
+export const listPageSize = 50;
+
+type PagedAnswer<T> = {
+  data?: readonly T[] | null;
+  total?: number | string;
+  hasMore?: boolean;
+};
+
+export function channelPage<T>(answer: PagedAnswer<T> | undefined): ChannelPage<T> {
+  const rows = [...(answer?.data ?? [])];
+
+  return {
+    rows,
+    total: Number(answer?.total ?? rows.length),
+    hasMore: answer?.hasMore === true,
+  };
+}
+
+// The channel's list that matches the search text, one cache entry per search; pages are appended on request.
+export function channelPages<T>(
+  channelId: MaybeRefOrGetter<string | null>,
+  key: (channelId: string | null) => KeyParts,
+  search: MaybeRefOrGetter<string>,
+  fetch: (channelId: string, search: string, page: number) => Promise<ChannelPage<T>>,
+): ChannelPages<T> {
+  const queryKey = computed(() => {
+    const channelKey = key(toValue(channelId));
+
+    return merge(channelKey, [toValue(search)]);
+  });
+
+  return useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }: { pageParam: number }): Promise<ChannelPage<T>> =>
+      fetch(toValue(channelId) as string, toValue(search), pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last: ChannelPage<T>, all: ChannelPage<T>[]): number | undefined =>
+      last.hasMore
+        ? all.length + 1
+        : undefined,
+    enabled: computed(() => toValue(channelId) !== null),
+  });
 }

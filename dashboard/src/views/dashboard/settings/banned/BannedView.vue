@@ -11,17 +11,20 @@
 <script setup lang="ts">
 // Everyone banned in the channel (Twitch's live list and the bot's YouTube bans), with the platform, who and why.
 // Unban is outline and has no confirm, because banning the person again undoes it.
+import { refDebounced } from '@vueuse/core';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
 import { useBans, useLiftBanned, type BannedUser } from '@/api/bans';
-import PanelCard from '@/components/layout/PanelCard.vue';
+import ListPanel from '@/components/layout/ListPanel.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
+import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { usePanelState } from '@/composables/usePanelState';
+import { usePagedRows } from '@/composables/usePagedRows';
 import { useProviderName } from '@/composables/useProviderName';
 import { useTime } from '@/composables/useTime';
 import { personKey, personOn } from '@/lib/person';
@@ -34,10 +37,11 @@ const { channelId } = useCurrentChannel();
 const time = useTime();
 const platformName = useProviderName();
 
-const bans = useBans(channelId);
+const search = ref('');
+const typed = refDebounced(search, 300);
+const bans = useBans(channelId, typed);
+const { rows, total, state } = usePagedRows(bans);
 const lift = useLiftBanned(channelId);
-const state = usePanelState(bans, (list: BannedUser[]) =>
-  list.length === 0);
 
 const keyOf = (ban: BannedUser) =>
   personKey(personOn(ban.platform, ban.userId));
@@ -62,17 +66,25 @@ function unban(ban: BannedUser): void {
 <template>
   <SettingsPageFrame :crumb="$t('dashboard.settings.banned.crumb')">
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.banned.explain") }}</p>
-    <PanelCard
+    <ListPanel
+      v-model="search"
       tier="lead"
       :title="$t('dashboard.settings.banned.listTitle')"
+      :placeholder="$t('dashboard.settings.banned.search')"
+      :count="$t('dashboard.settings.banned.count', { count: total })"
       :state="state"
-      :empty-text="$t('dashboard.settings.banned.empty')"
+      :empty-text="typed === ''
+        ? $t('dashboard.settings.banned.empty')
+        : $t('dashboard.settings.banned.noMatch')"
+      :empty-kind="typed === ''
+        ? 'none'
+        : 'noMatch'"
       :error-text="$t('dashboard.settings.banned.loadError')"
       @retry="bans.refetch()"
     >
       <RowGroup>
         <SummaryRow
-          v-for="ban in bans.data.value"
+          v-for="ban in rows"
           :key="keyOf(ban)"
           :data-ban="keyOf(ban)"
           :title="ban.username"
@@ -91,6 +103,9 @@ function unban(ban: BannedUser): void {
           </template>
         </SummaryRow>
       </RowGroup>
-    </PanelCard>
+      <template v-if="bans.hasNextPage.value" #footer>
+        <ShowMoreFooter :remaining="total - rows.length" @more="bans.fetchNextPage()" />
+      </template>
+    </ListPanel>
   </SettingsPageFrame>
 </template>

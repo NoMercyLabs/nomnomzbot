@@ -81,7 +81,7 @@ public sealed class EventStoreJournalReadTests
 
         await controller.ReadJournal(
             Channel.ToString(),
-            "channel.follow",
+            ["channel.follow"],
             "eventsub",
             from,
             to,
@@ -94,7 +94,7 @@ public sealed class EventStoreJournalReadTests
             .QueryAsync(
                 Arg.Is<EventJournalQuery>(q =>
                     q.BroadcasterId == Channel
-                    && q.EventType == "channel.follow"
+                    && q.EventTypes!.SequenceEqual(new[] { "channel.follow" })
                     && q.Source == "eventsub"
                     && q.FromUtc == from
                     && q.ToUtc == to

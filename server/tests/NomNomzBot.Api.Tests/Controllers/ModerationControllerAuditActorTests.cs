@@ -173,7 +173,13 @@ public sealed class ModerationControllerAuditActorTests
                         Arg.Any<CancellationToken>()
                     )
                     .Returns(Stop<ModerationActionResult>()),
-            controller => controller.UnbanUser(Channel, "123", CancellationToken.None)
+            controller =>
+                controller.UnbanUser(
+                    Channel,
+                    "123",
+                    Substitute.For<IModerationListService>(),
+                    CancellationToken.None
+                )
         );
 
     [Fact]

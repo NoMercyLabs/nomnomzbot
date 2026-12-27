@@ -9,20 +9,22 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import {
-  useMutation,
-  useQueryClient,
-  type QueryClient,
-  type UseQueryReturnType,
-} from '@tanstack/vue-query';
+import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
 import type { KeyParts } from '@/lib/array';
 
-import { channelQuery, failed } from './channelQuery';
+import {
+  channelPage,
+  channelPages,
+  failed,
+  listPageSize,
+  type ChannelPage,
+  type ChannelPages,
+} from './channelQuery';
 import { client } from './client';
 
-// The channel's blocked terms: Twitch holds the list, so every read is live and every write answers with the new list.
+// The channel's blocked terms: Twitch holds the list, so every read is live and every write reads it again.
 export const blockedTermsKey = (channelId: string | null): KeyParts => [
   'channels',
   channelId,
@@ -31,37 +33,44 @@ export const blockedTermsKey = (channelId: string | null): KeyParts => [
 
 const version = '1';
 
-async function fetchBlockedTerms(channelId: string): Promise<string[]> {
+async function fetchBlockedTerms(
+  channelId: string,
+  search: string,
+  page: number,
+): Promise<ChannelPage<string>> {
   const { data, error, response } = await client.GET(
     '/api/v{version}/channels/{channelId}/moderation/blocked-terms',
-    { params: { path: { version, channelId } } },
+    { params: {
+      path: { version, channelId },
+      query: {
+        search: search === ''
+          ? undefined
+          : search,
+        page,
+        pageSize: listPageSize,
+      },
+    } },
   );
 
   if (error !== undefined)
     throw failed('blocked terms', response.status, error);
 
-  return data?.data ?? [];
+  return channelPage<string>(data);
 }
 
 export function useBlockedTerms(
   channelId: MaybeRefOrGetter<string | null>,
-): UseQueryReturnType<string[], Error> {
-  return channelQuery(channelId, blockedTermsKey, fetchBlockedTerms);
-}
-
-// A write answers with Twitch's new list, so the cache takes it as is.
-function keepList(queries: QueryClient, channelId: string | null, terms: string[]): void {
-  const key = blockedTermsKey(channelId);
-
-  queries.setQueryData(key, terms);
+  search: MaybeRefOrGetter<string>,
+): ChannelPages<string> {
+  return channelPages(channelId, blockedTermsKey, search, fetchBlockedTerms);
 }
 
 export function useAddBlockedTerm(channelId: MaybeRefOrGetter<string | null>) {
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async (term: string): Promise<string[]> => {
-      const { data, error, response } = await client.POST(
+    mutationFn: async (term: string): Promise<void> => {
+      const { error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/moderation/blocked-terms',
         {
           params: { path: { version, channelId: toValue(channelId) as string } },
@@ -71,10 +80,8 @@ export function useAddBlockedTerm(channelId: MaybeRefOrGetter<string | null>) {
 
       if (!response.ok)
         throw failed('add blocked term', response.status, error);
-
-      return data?.data ?? [];
     },
-    onSuccess: (terms: string[]) => keepList(queries, toValue(channelId), terms),
+    onSuccess: () => queries.invalidateQueries({ queryKey: blockedTermsKey(toValue(channelId)) }),
   });
 }
 
@@ -82,8 +89,8 @@ export function useRemoveBlockedTerm(channelId: MaybeRefOrGetter<string | null>)
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async (term: string): Promise<string[]> => {
-      const { data, error, response } = await client.DELETE(
+    mutationFn: async (term: string): Promise<void> => {
+      const { error, response } = await client.DELETE(
         '/api/v{version}/channels/{channelId}/moderation/blocked-terms/{term}',
         { params: { path: {
           version,
@@ -94,9 +101,7 @@ export function useRemoveBlockedTerm(channelId: MaybeRefOrGetter<string | null>)
 
       if (!response.ok)
         throw failed('remove blocked term', response.status, error);
-
-      return data?.data ?? [];
     },
-    onSuccess: (terms: string[]) => keepList(queries, toValue(channelId), terms),
+    onSuccess: () => queries.invalidateQueries({ queryKey: blockedTermsKey(toValue(channelId)) }),
   });
 }
