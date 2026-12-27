@@ -91,6 +91,28 @@ public sealed class TwitchWhispersApi(
         return await transport.SendAsync(request, ct);
     }
 
+    [RequiresTwitchScope(TwitchScopes.UserManageWhispers)]
+    public async Task<Result> SendAsOwnBotAsync(
+        Guid channelId,
+        string botTwitchUserId,
+        string toTwitchUserId,
+        string message,
+        CancellationToken ct = default
+    )
+    {
+        TwitchHelixRequest request = new(
+            HttpMethod.Post,
+            "whispers",
+            TwitchHelixAuth.ChannelBot,
+            channelId,
+            Query: [new("from_user_id", botTwitchUserId), new("to_user_id", toTwitchUserId)],
+            Body: new SendWhisperRequest(message),
+            Priority: TwitchCallPriority.UserInteractive
+        );
+
+        return await transport.SendAsync(request, ct);
+    }
+
     /// <summary>Resolves the tenant Guid to its Twitch user id, or <c>not_found</c> when unknown locally.</summary>
     private async Task<Result<string>> ResolveUserAsync(Guid fromUserId, CancellationToken ct)
     {

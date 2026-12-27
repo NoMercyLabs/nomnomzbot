@@ -146,8 +146,9 @@ public sealed class AutomationCommandServiceTests
             .Returns(true);
         ITwitchWhispersApi whispers = Substitute.For<ITwitchWhispersApi>();
         whispers
-            .SendWhisperAsync(
+            .SendAsBotAsync(
                 Arg.Any<Guid>(),
+                Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>()
@@ -231,6 +232,7 @@ public sealed class AutomationCommandServiceTests
             limiter,
             chat,
             whispers,
+            bots,
             music,
             musicManageApi,
             actionAuthz,
@@ -663,7 +665,7 @@ public sealed class AutomationCommandServiceTests
     }
 
     [Fact]
-    public async Task Chat_scope_reaches_the_chat_provider_and_whispers_route_to_helix()
+    public async Task Chat_scope_reaches_the_chat_provider_and_whispers_come_from_the_bot()
     {
         Harness h = Build();
 
@@ -680,7 +682,7 @@ public sealed class AutomationCommandServiceTests
         whisper.IsSuccess.Should().BeTrue(whisper.ErrorMessage);
         await h
             .Whispers.Received(1)
-            .SendWhisperAsync(Channel, "viewer-9", "psst", Arg.Any<CancellationToken>());
+            .SendAsBotAsync(Channel, "bot-9", "viewer-9", "psst", Arg.Any<CancellationToken>());
 
         Result noScope = await h.Service.SendChatAsync(
             Principal(scopes: ["read"]),

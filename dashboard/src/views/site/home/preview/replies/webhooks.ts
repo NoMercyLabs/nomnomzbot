@@ -111,7 +111,7 @@ const genericConfig = {
   signatureHeaderName: 'X-Signature',
   signaturePrefix: 'sha256=',
   signingStringTemplate: null,
-  timestampHeaderName: null,
+  timestampHeaderName: 'X-Timestamp',
   sharedSecretBodyField: null,
   eventKindJsonPath: '$.type',
   providerEventIdJsonPath: '$.id',

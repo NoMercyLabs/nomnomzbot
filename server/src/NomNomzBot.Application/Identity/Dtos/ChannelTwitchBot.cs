@@ -11,5 +11,8 @@
 
 namespace NomNomzBot.Application.Identity.Dtos;
 
-/// <summary>The dedicated Twitch bot account that speaks in a channel: its Twitch user id and login.</summary>
-public sealed record ChannelTwitchBot(string TwitchUserId, string Username);
+/// <summary>
+/// The dedicated Twitch bot account that speaks in a channel: its Twitch user id and login.
+/// <paramref name="IsOwn"/> marks the channel's own bot, which signs with its own token.
+/// </summary>
+public sealed record ChannelTwitchBot(string TwitchUserId, string Username, bool IsOwn = false);

@@ -83,6 +83,7 @@ const inboundRow = {
   targetEventType: null,
   genericConfig: {
     signatureHeaderName: 'X-Sig',
+    timestampHeaderName: 'X-Time',
     eventKindJsonPath: '$.kind',
     providerEventIdJsonPath: '$.id',
   },
@@ -708,6 +709,12 @@ describe('Webhooks inbound editor', () => {
     await typeInto('[data-field="event-kind-path"]', '$.kind');
     await typeInto('[data-field="event-id-path"]', '$.id');
 
+    // Without a way to check the secret every call would be refused, so Create stays off.
+    expect(create.disabled).toBe(true);
+
+    await click(q('[data-advanced-trigger]'));
+    await typeInto('[data-field="body-secret-field"]', 'token');
+
     expect((q('[data-form-action]') as HTMLButtonElement).disabled).toBe(false);
     expect(document.querySelector('[data-missing]')).toBeNull();
   });
@@ -719,6 +726,7 @@ describe('Webhooks inbound editor', () => {
     await typeInto('[data-field="inbound-secret"]', 'shh');
     await click(q('[data-advanced-trigger]'));
     await typeInto('[data-field="signature-header"]', 'X-Sig');
+    await typeInto('[data-field="timestamp-header"]', 'X-Time');
     await typeInto('[data-field="event-kind-path"]', '$.kind');
     await typeInto('[data-field="event-id-path"]', '$.id');
     await click(q('[data-form-action]'));
@@ -732,7 +740,7 @@ describe('Webhooks inbound editor', () => {
         signatureHeaderName: 'X-Sig',
         signaturePrefix: null,
         signingStringTemplate: null,
-        timestampHeaderName: null,
+        timestampHeaderName: 'X-Time',
         sharedSecretBodyField: null,
         eventKindJsonPath: '$.kind',
         providerEventIdJsonPath: '$.id',
@@ -775,6 +783,7 @@ describe('Webhooks inbound editor', () => {
     await typeInto('[data-field="event-kind-path"]', '$.kind');
     await typeInto('[data-field="event-id-path"]', '$.id');
     await click(q('[data-advanced-trigger]'));
+    await typeInto('[data-field="body-secret-field"]', 'token');
 
     const action: PickedTarget = {
       kind: 'action',

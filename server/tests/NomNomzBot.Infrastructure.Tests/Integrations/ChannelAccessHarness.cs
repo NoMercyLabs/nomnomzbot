@@ -380,7 +380,7 @@ internal sealed class ChannelAccessHarness : IAsyncDisposable
                             "X-Signature",
                             null,
                             null,
-                            null,
+                            "X-Timestamp",
                             null,
                             "$.type",
                             "$.id"

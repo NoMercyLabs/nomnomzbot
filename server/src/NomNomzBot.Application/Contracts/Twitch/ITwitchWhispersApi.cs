@@ -47,4 +47,17 @@ public interface ITwitchWhispersApi
         string message,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// Send Whisper as the channel's own bot: <c>from_user_id</c> is that bot's Twitch id and the call rides the
+    /// own bot's token. Twitch answers <c>missing_scope</c> when the bot never granted
+    /// <c>user:manage:whispers</c>.
+    /// </summary>
+    Task<Result> SendAsOwnBotAsync(
+        Guid channelId,
+        string botTwitchUserId,
+        string toTwitchUserId,
+        string message,
+        CancellationToken ct = default
+    );
 }

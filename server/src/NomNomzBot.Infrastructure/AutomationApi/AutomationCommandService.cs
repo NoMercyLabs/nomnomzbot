@@ -24,6 +24,8 @@ using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Music;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Dtos;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Obs;
 using NomNomzBot.Application.Obs.Dtos;
@@ -60,6 +62,7 @@ public class AutomationCommandService : IAutomationCommandService
     private readonly IRateLimiterPartitionStore _rateLimiter;
     private readonly IChatProvider _chat;
     private readonly ITwitchWhispersApi _whispers;
+    private readonly IChannelTwitchBotResolver _bots;
     private readonly IMusicService _music;
     private readonly IMusicProviderManageApi _musicManageApi;
     private readonly IActionAuthorizationService _actionAuthz;
@@ -74,6 +77,7 @@ public class AutomationCommandService : IAutomationCommandService
         IRateLimiterPartitionStore rateLimiter,
         IChatProvider chat,
         ITwitchWhispersApi whispers,
+        IChannelTwitchBotResolver bots,
         IMusicService music,
         IMusicProviderManageApi musicManageApi,
         IActionAuthorizationService actionAuthz,
@@ -88,6 +92,7 @@ public class AutomationCommandService : IAutomationCommandService
         _rateLimiter = rateLimiter;
         _chat = chat;
         _whispers = whispers;
+        _bots = bots;
         _music = music;
         _musicManageApi = musicManageApi;
         _actionAuthz = actionAuthz;
@@ -378,12 +383,7 @@ public class AutomationCommandService : IAutomationCommandService
             return limited;
 
         if (request.WhisperToTwitchUserId is { } whisperTo)
-            return await _whispers.SendWhisperAsync(
-                principal.BroadcasterId,
-                whisperTo,
-                request.Text,
-                ct
-            );
+            return await WhisperAsBotAsync(principal.BroadcasterId, whisperTo, request.Text, ct);
 
         if (request.ReplyToMessageId is { } replyTo)
         {
@@ -405,6 +405,38 @@ public class AutomationCommandService : IAutomationCommandService
         {
             true => Result.Success(),
             false => Result.Failure("The chat message could not be sent.", "SERVICE_UNAVAILABLE"),
+        };
+    }
+
+    // The channel's bot whispers. Without one, the streamer's own account is the bot's voice.
+    private async Task<Result> WhisperAsBotAsync(
+        Guid broadcasterId,
+        string toTwitchUserId,
+        string message,
+        CancellationToken ct
+    )
+    {
+        using IDisposable claimed = _sanctions.Begin(
+            OutboundSanction.ChannelConfiguration("automation-whisper")
+        );
+        ChannelTwitchBot? bot = await _bots.ResolveAsync(broadcasterId, ct);
+        return bot switch
+        {
+            null => await _whispers.SendWhisperAsync(broadcasterId, toTwitchUserId, message, ct),
+            { IsOwn: true } => await _whispers.SendAsOwnBotAsync(
+                broadcasterId,
+                bot.TwitchUserId,
+                toTwitchUserId,
+                message,
+                ct
+            ),
+            _ => await _whispers.SendAsBotAsync(
+                broadcasterId,
+                bot.TwitchUserId,
+                toTwitchUserId,
+                message,
+                ct
+            ),
         };
     }
 

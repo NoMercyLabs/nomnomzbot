@@ -23,6 +23,7 @@ using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Music;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Automation.Entities;
@@ -217,6 +218,7 @@ internal sealed class AutomationStreamTestHost : IAsyncDisposable
             .Returns(new RateLimitLease(true, 10, TimeSpan.Zero));
         services.AddSingleton(limiter);
         services.AddSingleton(Substitute.For<ITwitchWhispersApi>());
+        services.AddSingleton(Substitute.For<IChannelTwitchBotResolver>());
         services.AddSingleton(Substitute.For<IMusicService>());
         services.AddSingleton(Substitute.For<IMusicProviderManageApi>());
         services.AddSingleton(Substitute.For<IObsControlService>());

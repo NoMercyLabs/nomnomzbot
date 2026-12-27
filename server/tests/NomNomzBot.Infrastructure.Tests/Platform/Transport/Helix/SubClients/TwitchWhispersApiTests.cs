@@ -122,4 +122,20 @@ public class TwitchWhispersApiTests
         result.ErrorCode.Should().Be(TwitchErrorCodes.MissingScope);
         transport.CallCount.Should().Be(0);
     }
+
+    [Fact]
+    public async Task SendAsOwnBot_SignsWithTheChannelsOwnBotToken()
+    {
+        CapturingHelixTransport transport = new();
+        TwitchWhispersApi api = Build(transport);
+
+        Result result = await api.SendAsOwnBotAsync(Tenant, "ownbot", TargetTwitchId, "psst");
+
+        result.IsSuccess.Should().BeTrue();
+        transport.LastRequest!.Auth.Should().Be(TwitchHelixAuth.ChannelBot);
+        transport.LastRequest.BroadcasterId.Should().Be(Tenant);
+        transport
+            .LastRequest.Query.Should()
+            .Contain(q => q.Key == "from_user_id" && q.Value == "ownbot");
+    }
 }

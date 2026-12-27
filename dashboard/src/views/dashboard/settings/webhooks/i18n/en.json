@@ -108,6 +108,7 @@
           "bodyField": "Secret field in the body",
           "kindPath": "Event kind path",
           "idPath": "Event id path",
+          "checkMode": "a signature header or a secret field in the body (under Advanced)",
           "advanced": "Advanced",
           "requiredMark": "*",
           "missing": "Still needed: {fields}."

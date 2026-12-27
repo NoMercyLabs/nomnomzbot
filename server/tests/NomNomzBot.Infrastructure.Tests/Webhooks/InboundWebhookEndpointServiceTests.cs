@@ -125,6 +125,64 @@ public sealed class InboundWebhookEndpointServiceTests
         bus.Published.Should().BeEmpty(); // a failed mutation publishes nothing
     }
 
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData("X-Signature", null, null)]
+    [InlineData("X-Signature", null, "secret")]
+    public async Task A_generic_setup_that_would_refuse_every_call_is_not_saved(
+        string? signatureHeader,
+        string? timestampHeader,
+        string? bodyField
+    )
+    {
+        (InboundWebhookEndpointService sut, AuthDbContext db, _, _) = Build();
+        GenericInboundConfig incomplete = new(
+            signatureHeader,
+            null,
+            null,
+            timestampHeader,
+            bodyField,
+            "$.event",
+            "$.id"
+        );
+
+        Result<InboundWebhookEndpointDto> created = await sut.CreateAsync(
+            Channel,
+            Actor,
+            new()
+            {
+                Name = "zapier",
+                Adapter = WebhookAdapterKind.Generic,
+                VerificationSecret = "topsecret",
+                GenericConfig = incomplete,
+            }
+        );
+        InboundWebhookEndpointDto working = (
+            await sut.CreateAsync(
+                Channel,
+                Actor,
+                new()
+                {
+                    Name = "working",
+                    Adapter = WebhookAdapterKind.Generic,
+                    VerificationSecret = "topsecret",
+                    GenericConfig = new(null, null, null, null, "secret", "$.event", "$.id"),
+                }
+            )
+        ).Value;
+        Result<InboundWebhookEndpointDto> updated = await sut.UpdateAsync(
+            Channel,
+            working.Id,
+            new() { GenericConfig = incomplete }
+        );
+
+        created.ErrorCode.Should().Be("VALIDATION_FAILED");
+        updated.ErrorCode.Should().Be("VALIDATION_FAILED");
+        db.InboundWebhookEndpoints.Single()
+            .GenericConfigJson.Should()
+            .Contain("\"SharedSecretBodyField\":\"secret\"");
+    }
+
     [Fact]
     public async Task Create_publishes_ChannelConfigChangedEvent_for_the_webhooks_domain()
     {

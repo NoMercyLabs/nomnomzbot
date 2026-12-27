@@ -35,7 +35,7 @@ public sealed class ChannelTwitchBotResolver(IApplicationDbContext db) : IChanne
             .Where(b =>
                 b.IsActive && b.DeletedAt == null && b.Platform == AuthEnums.Platform.Twitch
             )
-            .Select(b => new ChannelTwitchBot(b.BotUserId, b.BotUsername))
+            .Select(b => new ChannelTwitchBot(b.BotUserId, b.BotUsername, true))
             .FirstOrDefaultAsync(cancellationToken);
         if (custom is not null)
             return custom;
@@ -52,7 +52,7 @@ public sealed class ChannelTwitchBotResolver(IApplicationDbContext db) : IChanne
                 && b.ConnectionId != null
                 && b.Platform == AuthEnums.Platform.Twitch
             )
-            .Select(b => new ChannelTwitchBot(b.BotUserId, b.BotUsername))
+            .Select(b => new ChannelTwitchBot(b.BotUserId, b.BotUsername, false))
             .FirstOrDefaultAsync(cancellationToken);
     }
 }
