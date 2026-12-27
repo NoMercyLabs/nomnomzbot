@@ -331,7 +331,15 @@ public sealed class CommandInvoker(
         );
         bool sent = delivered.SentToChat;
         if (sent && builtinContext is { SpeakWithTts: true, HasSpoken: false })
-            await ReadAloudAsync(broadcasterId, reply, cancellationToken);
+            await ReadAloudAsync(
+                broadcasterId,
+                ChatMentionName.ToSpoken(
+                    reply,
+                    builtinContext.TriggeringUserDisplayName,
+                    builtinContext.TriggeringUserLogin
+                ),
+                cancellationToken
+            );
 
         return Result.Success(
             sent switch
@@ -448,10 +456,11 @@ public sealed class CommandInvoker(
 
         Invoker invoker = await ResolveInvokerAsync(broadcasterId, context, cancellationToken);
         ReplyDelivery delivery = command.ReplyDelivery ?? ReplyDelivery.ChatOnly;
+        Dictionary<string, string> variables = BuildVariables(context, invoker);
         RenderedReply rendered = await ReplyTemplateRenderer.RenderAsync(
             templateResolver,
             NoImmediateRepeatPicker.Pick(responses, $"{broadcasterId}:{command.Name}"),
-            BuildVariables(context, invoker),
+            variables,
             broadcasterId,
             delivery,
             cancellationToken
@@ -480,7 +489,11 @@ public sealed class CommandInvoker(
         bool readAloud =
             outcome.SentToChat && context.SpeakAloud && !string.IsNullOrWhiteSpace(resolved);
         if (readAloud)
-            await ReadAloudAsync(broadcasterId, resolved, cancellationToken);
+            await ReadAloudAsync(
+                broadcasterId,
+                ChatMentionName.ToSpoken(resolved, variables),
+                cancellationToken
+            );
 
         EventResponseOutcome shown = new(
             outcome.SentToChat ? 1 : 0,
@@ -608,12 +621,13 @@ public sealed class CommandInvoker(
             !string.IsNullOrWhiteSpace(context.UserId) && context.TriggerSource != "automation";
         string viewerPlatform =
             context.Variables?.GetValueOrDefault("user.provider") ?? AuthEnums.Platform.Twitch;
+        Dictionary<string, string> variables = BuildVariables(context, invoker);
         Result<WidgetActionOutcome> run = await ownerActions.RunAsync(
             new OwnerActionRequest(
                 broadcasterId,
                 target.ActionType,
                 target.Params,
-                BuildVariables(context, invoker),
+                variables,
                 context.TriggerSource,
                 $"binding-action:{broadcasterId}",
                 context.TriggerSource == "automation" ? "automation" : "binding",
@@ -645,7 +659,11 @@ public sealed class CommandInvoker(
             && !string.IsNullOrWhiteSpace(outcome.Output)
         )
         {
-            await ReadAloudAsync(broadcasterId, outcome.Output, cancellationToken);
+            await ReadAloudAsync(
+                broadcasterId,
+                ChatMentionName.ToSpoken(outcome.Output, variables),
+                cancellationToken
+            );
             shown = shown.Plus(new(0, 1, 0));
         }
 

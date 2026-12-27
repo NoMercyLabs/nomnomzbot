@@ -442,10 +442,10 @@ public class DashboardHub : Hub<IDashboardClient>
     )
     {
         if (string.IsNullOrWhiteSpace(message) || message.Length > 500)
-            return new(false, "Message too long or empty", null);
+            return new(false, "Message too long or empty");
 
         if (!GuidUlidCodec.TryDecode(broadcasterId, out Guid tenantId))
-            return new(false, "Invalid channel", null);
+            return new(false, "Invalid channel");
 
         broadcasterId = tenantId.ToString();
 
@@ -455,10 +455,10 @@ public class DashboardHub : Hub<IDashboardClient>
         // default, or the bot) is a moderator action, never an any-authenticated-caller one.
         string? userId = CallerId;
         if (userId is null || !Guid.TryParse(userId, out Guid callerId))
-            return new(false, "Not authenticated", null);
+            return new(false, "Not authenticated");
 
         if (!await _access.CanResolveTenantAsync(userId, broadcasterId))
-            return new(false, "Access denied", null);
+            return new(false, "Access denied");
 
         Result<bool> allowed = await _authorization.AuthorizeActionAsync(
             callerId,
@@ -466,14 +466,14 @@ public class DashboardHub : Hub<IDashboardClient>
             "chat:send"
         );
         if (!allowed.IsSuccess || !allowed.Value)
-            return new(false, "Access denied", null);
+            return new(false, "Access denied");
 
         if (string.Equals(senderIdentity, "bot", StringComparison.OrdinalIgnoreCase))
         {
             // Refuse outright; never fall back to "you" (IChatSenderPolicy).
             Result botAllowed = await _senderPolicy.CanSendAsBotAsync(callerId, tenantId);
             if (botAllowed.IsFailure)
-                return new(false, botAllowed.ErrorMessage, null);
+                return new(false, botAllowed.ErrorMessage);
         }
 
         try
@@ -502,18 +502,17 @@ public class DashboardHub : Hub<IDashboardClient>
 
             return sent switch
             {
-                true => new(true, null, null),
+                true => new(true, null),
                 false => new SendMessageResponse(
                     false,
-                    error ?? "The message could not be sent to Twitch.",
-                    null
+                    error ?? "The message could not be sent to Twitch."
                 ),
             };
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to send chat message for {B}", broadcasterId);
-            return new(false, "Failed to send message", null);
+            return new(false, "Failed to send message");
         }
     }
 

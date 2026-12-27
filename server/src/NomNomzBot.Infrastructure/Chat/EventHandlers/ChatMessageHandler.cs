@@ -817,7 +817,7 @@ public sealed class ChatMessageHandler
                         @event.UserId,
                         @event.UserDisplayName,
                         @event.Provider,
-                        rendered.ChatText,
+                        ChatMentionName.ToSpoken(rendered.ChatText, variables),
                         cancellationToken
                     );
 
@@ -1509,7 +1509,7 @@ public sealed class ChatMessageHandler
                 @event.UserId,
                 @event.UserDisplayName,
                 @event.Provider,
-                reply,
+                ChatMentionName.ToSpoken(reply, @event.UserDisplayName, @event.UserLogin),
                 ct
             );
         }

@@ -115,7 +115,7 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
                 await ReplyAsync(
                     context,
                     BuiltinResponseSlots.Game.NotEnabled,
-                    $"!{GameType} isn't enabled yet — turn it on under Economy → Games. Games spend your channel currency, so set that up there too.",
+                    $"!{GameType} isn't enabled yet — turn it on under Games → Mini-games. Games spend your channel currency, so set that up there too.",
                     ct
                 )
             );

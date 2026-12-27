@@ -346,7 +346,7 @@
           "reward_sync": "Beloningen met Twitch synchroniseren",
           "roles_manage": "Het team en wie wat mag wijzigen",
           "roles_read": "Het team en wie wat mag bekijken",
-          "sdk_read": "De widget-SDK lezen",
+          "sdk_read": "De SDK-types lezen",
           "setup_write": "De installatie doorlopen",
           "sounds_read": "Geluiden bekijken",
           "sounds_write": "Geluiden toevoegen en wijzigen",

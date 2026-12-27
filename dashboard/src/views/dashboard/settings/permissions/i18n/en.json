@@ -346,7 +346,7 @@
           "reward_sync": "Sync rewards with Twitch",
           "roles_manage": "Change the team and who may do what",
           "roles_read": "See the team and who may do what",
-          "sdk_read": "Read the widget SDK",
+          "sdk_read": "Read the SDK types",
           "setup_write": "Run the setup",
           "sounds_read": "See sounds",
           "sounds_write": "Add and change sounds",

@@ -184,6 +184,32 @@ public sealed class ChatMessageHandlerReplyDeliveryTests
     }
 
     [Fact]
+    public async Task A_command_reply_read_aloud_says_the_display_name_while_chat_keeps_the_login()
+    {
+        Rig rig = new(delivery: null, speakWithTts: true);
+
+        await rig.Sut.HandleAsync(Message("!train", displayName: "アリス"), CancellationToken.None);
+
+        await rig
+            .Chat.Received(1)
+            .SendReplyAsync(
+                Broadcaster,
+                "twitch",
+                "msg-1",
+                "<marquee>CHOO CHOO viewer</marquee>",
+                Arg.Any<CancellationToken>()
+            );
+        await rig
+            .Pipeline.Received(1)
+            .ExecuteAsync(
+                Arg.Is<PipelineRequest>(r =>
+                    r.InitialVariables["tts.reply"] == "<marquee>CHOO CHOO アリス</marquee>"
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
     public async Task A_command_with_no_delivery_set_answers_in_chat_exactly_as_before()
     {
         Rig rig = new(delivery: null);

@@ -220,7 +220,7 @@
         },
         "settings": {
           "title": "Settings",
-          "unsaved": "Unsaved changes. Open sources reload on save.",
+          "unsaved": "Unsaved changes. Open sources get the new settings when you save.",
           "allSaved": "All saved.",
           "saved": "Saved.",
           "failed": "Not saved. Your changes are still here; try again.",
