@@ -13,24 +13,34 @@ import { merge } from '@/lib/array';
 
 import type { NavEntry } from './navigation';
 
-export type BottomBarSplit = {
+export type NavSplit = {
   bar: NavEntry[];
   sheet: NavEntry[];
 };
 
-// Five slots: all five hold pages when the pages fit, otherwise four pages and More.
-const slots = 5;
+// All five slots of the phone bar hold pages when the pages fit, otherwise four pages and More.
+const bottomSlots = 5;
+// Six names fit the rail of a phone held sideways, 360 px high.
+const railSlots = 6;
 
-// Pages fill the bar while there is room; the bottom pages win the slots once More is needed.
-export function splitBottomBar(entries: NavEntry[]): BottomBarSplit {
+// Pages fill the slots while there is room; the kept pages win them once More is needed.
+function split(entries: NavEntry[], slots: number, keeps: (entry: NavEntry) => boolean): NavSplit {
   if (entries.length <= slots)
     return { bar: entries, sheet: [] };
 
   const ranked = merge(
-    entries.filter((entry) => entry.bottom),
-    entries.filter((entry) => !entry.bottom),
+    entries.filter(keeps),
+    entries.filter((entry) => !keeps(entry)),
   );
   const bar = ranked.slice(0, slots - 1);
 
   return { bar, sheet: entries.filter((entry) => !bar.includes(entry)) };
+}
+
+export function splitBottomBar(entries: NavEntry[]): NavSplit {
+  return split(entries, bottomSlots, (entry) => entry.bottom === true);
+}
+
+export function splitRail(entries: NavEntry[]): NavSplit {
+  return split(entries, railSlots, (entry) => entry.bottom === true || entry.rail === true);
 }

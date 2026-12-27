@@ -31,7 +31,7 @@ useIntentPrefetch();
 
 <template>
   <TooltipProvider :delay-duration="300">
-    <div class="flex h-svh overflow-hidden bg-background text-foreground">
+    <div data-slot="popout-frame" class="flex h-svh overflow-hidden bg-background text-foreground">
       <main class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <RouterView />
       </main>
