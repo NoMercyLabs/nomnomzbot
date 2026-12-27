@@ -94,6 +94,8 @@
           "then": ", then ",
           "or": "or",
           "guarded": "{title} ({condition})",
+          "check": "a check whether this is true ({rules})",
+          "checkEmpty": "a check that has no rule yet",
           "empty": "This pipeline has no steps yet.",
           "label": "What this pipeline does"
         },
@@ -155,6 +157,8 @@
           "each": "Each time",
           "alone": "On its own",
           "case": "When it is {match}",
+          "caseEmpty": "Not filled in yet",
+          "addHere": "Add a step here",
           "otherwise": "Otherwise",
           "path": "Path {letter}, {percent}%",
           "addPath": "Add a path",

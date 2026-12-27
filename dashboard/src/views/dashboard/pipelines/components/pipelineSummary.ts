@@ -15,6 +15,7 @@ import type { StepNode } from './stepTree';
 import {
   conditionSentence,
   laneTitle,
+  ruleList,
   stepTitle,
   type StartSource,
   type Words,
@@ -44,6 +45,20 @@ function stepText(node: StepNode, words: Words): string {
         condition: conditionSentence(node.step.condition, words),
       })
     : title;
+}
+
+// A check's own title ("If, otherwise") reads as nonsense inside the sentence, so it says what it checks.
+function sentencePart({ step }: StepNode, words: Words): string | null {
+  if (step.block_kind !== 'if')
+    return null;
+
+  const rules = step.condition
+    ? ruleList(step.condition, words)
+    : null;
+
+  return rules === null
+    ? words.t(`${page}.summary.checkEmpty`)
+    : words.t(`${page}.summary.check`, { rules });
 }
 
 function outlineOf(nodes: StepNode[], depth: number, words: Words, prefix: string): OutlineLine[] {
@@ -79,7 +94,7 @@ export function pipelineSummary(
 
   const steps = tree
     .map((node) =>
-      stepText(node, words))
+      sentencePart(node, words) ?? stepText(node, words))
     .join(words.t(`${page}.summary.then`));
 
   const sentence = sources.length === 0

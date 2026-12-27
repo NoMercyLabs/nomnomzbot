@@ -792,7 +792,7 @@ const leaveOpen = computed<boolean>({
       <span
         v-if="canWrite"
         data-workbench-controls
-        class="ml-auto flex shrink-0 items-center gap-1"
+        class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1"
       >
         <Button
           data-workbench-undo

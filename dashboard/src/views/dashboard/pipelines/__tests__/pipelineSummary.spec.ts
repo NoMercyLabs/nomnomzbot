@@ -81,7 +81,19 @@ describe('the pipeline in plain words', () => {
     );
 
     expect(sentence).toBe(
-      'When Follow happens, then If, otherwise (Only if {args.count} is more than 2), then Wait.',
+      'When Follow happens, then a check whether this is true ({args.count} is more than 2), then Wait.',
+    );
+  });
+
+  it('says a check without a rule has none yet', () => {
+    const bare = buildStepTree([step({
+      id: 'check',
+      block_kind: 'if',
+      action: { type: 'if' },
+    })]);
+
+    expect(pipelineSummary(bare, [], words).sentence).toBe(
+      'Nothing starts this pipeline yet. If it did: a check that has no rule yet.',
     );
   });
 

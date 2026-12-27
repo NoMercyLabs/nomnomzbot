@@ -264,9 +264,9 @@ const testRow = computed(() =>
           </FieldGroup>
         </ReadOnlyScope>
         <Collapsible v-if="step.block_kind" data-block-help class="text-sm">
-          <CollapsibleTrigger class="flex items-center gap-1 font-medium">
+          <CollapsibleTrigger class="group flex items-center gap-1 font-medium">
             {{ $t("dashboard.pipelines.workbench.inspector.blockHelpTitle") }}
-            <ChevronDown class="size-4 transition-transform in-data-[state=open]:rotate-180" />
+            <ChevronDown class="size-4 transition-transform group-data-[state=open]:rotate-180" />
           </CollapsibleTrigger>
           <CollapsibleContent class="flex flex-col gap-1 pt-1 text-muted-foreground">
             <p data-block-help-what>
