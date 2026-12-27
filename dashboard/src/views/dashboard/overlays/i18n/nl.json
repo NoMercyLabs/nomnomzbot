@@ -68,7 +68,7 @@
         "defaultHint": "Standaard {value}",
         "master": {
           "title": "Hoofdvolume",
-          "description": "Hoe luid alles klinkt wat je overlays afspelen."
+          "description": "Hoe luid de geluidsclips en de stem klinken."
         },
         "tts": {
           "title": "Stemvolume",

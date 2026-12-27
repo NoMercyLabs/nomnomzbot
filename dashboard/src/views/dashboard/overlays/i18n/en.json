@@ -68,7 +68,7 @@
         "defaultHint": "Default {value}",
         "master": {
           "title": "Master volume",
-          "description": "The loudness of everything your overlays play."
+          "description": "The loudness of the sound clips and the voice."
         },
         "tts": {
           "title": "Voice volume",
