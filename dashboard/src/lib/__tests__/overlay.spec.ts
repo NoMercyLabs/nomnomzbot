@@ -42,6 +42,7 @@ import {
 } from '@/components/ui/sheet';
 import { Toaster } from '@/components/ui/sonner';
 import { toastWithUndo } from '@/composables/useActionToast';
+import { i18n } from '@/i18n';
 
 const open = ref(true);
 
@@ -116,7 +117,7 @@ describe.each([
 
     mounted = mount(defineComponent({
       setup: () => () => [h(Toaster), h('p', { 'data-page': '' }, 'Page'), overlay()],
-    }), { attachTo: document.body });
+    }), { attachTo: document.body, global: { plugins: [i18n] } });
 
     await settle();
   }

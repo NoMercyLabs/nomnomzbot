@@ -14,6 +14,7 @@ import { resolve } from 'node:path'
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { toast } from 'vue-sonner'
+import { i18n } from '@/i18n'
 import Toaster from '../Sonner.vue'
 
 const source = readFileSync(resolve(__dirname, '../Sonner.vue'), 'utf8')
@@ -28,7 +29,7 @@ describe('Sonner wrapper', () => {
   })
 
   it('renders the description in the muted text token, not the light-theme #3f3f3f that vanished on dark', async () => {
-    const wrapper = mount(Toaster, { attachTo: document.body })
+    const wrapper = mount(Toaster, { attachTo: document.body, global: { plugins: [i18n] } })
     toast('A new version is ready', { description: 'It loads by itself.', duration: Infinity })
     await flushPromises()
 

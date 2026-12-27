@@ -158,6 +158,8 @@ internal sealed class MusicTestDbContext : DbContext, IApplicationDbContext
 
         modelBuilder.Entity<ActionDefinition>(b => b.HasKey(a => a.Id));
         modelBuilder.Entity<ChannelActionOverride>(b => b.HasKey(o => o.Id));
+        // The seeder ends a permit whose key left the catalogue.
+        modelBuilder.Entity<PermitGrant>(b => b.HasKey(p => p.Id));
         modelBuilder.Entity<Configuration>(b =>
         {
             b.HasKey(c => c.Id);
@@ -207,6 +209,7 @@ internal sealed class MusicTestDbContext : DbContext, IApplicationDbContext
                 && t != typeof(LeaderboardOptOut)
                 && t != typeof(ActionDefinition)
                 && t != typeof(ChannelActionOverride)
+                && t != typeof(PermitGrant)
                 // Mapped for real: a song request reads the channel's title blocklist from it.
                 && t != typeof(Configuration)
                 // Mapped for real: the token lookup asks for the streamer's main channel.
@@ -411,7 +414,7 @@ internal sealed class MusicTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
     public DbSet<ActionDefinition> ActionDefinitions => Set<ActionDefinition>();
     public DbSet<ChannelActionOverride> ChannelActionOverrides => Set<ChannelActionOverride>();
-    public DbSet<PermitGrant> PermitGrants => throw new NotSupportedException();
+    public DbSet<PermitGrant> PermitGrants => Set<PermitGrant>();
     public DbSet<ChannelMissingScope> ChannelMissingScopes => throw new NotSupportedException();
     public DbSet<IamPermission> IamPermissions => throw new NotSupportedException();
     public DbSet<IamRole> IamRoles => throw new NotSupportedException();
