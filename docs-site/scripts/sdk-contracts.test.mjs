@@ -44,9 +44,9 @@ function fixture(t) {
     ['ScriptApiInterfaces', 'interface NnzResult { value: string; }'],
     ['AppendBatteryInterfaces', 'interface NnzHelper { test(): string; }'],
     ['AppendApiInterfaces', 'interface NnzApi { version(): string; }'],
-    ['ScriptGlobals', 'declare const nnz: { helper: NnzHelper; api: NnzApi; };'],
+    ['ScriptGlobals', 'declare const NomNomz: { helper: NnzHelper; api: NnzApi; };'],
   ].map(([name, declaration]) => `private static string ${name}() { sb.AppendLine(${JSON.stringify(declaration)}); }`).join('\n    '));
-  put(`${infrastructure}/CustomCode/Jint/JintScriptExecutor.cs`, 'const string Bootstrap = """\nvar nnz = { helper: { test: function() {} }, api: { version: function() {} } };\n""";');
+  put(`${infrastructure}/CustomCode/Jint/JintScriptExecutor.cs`, 'const string Bootstrap = """\nvar NomNomz = { helper: { test: function() {} }, api: { version: function() {} } };\n""";');
   put('server/src/NomNomzBot.Api/Controllers/OverlaySdkController.cs', 'const string Sdk = """\nwindow.NomNomz = {};\n""";');
   put('page.mdx', markerPage);
   const run = (...args) => spawnSync(process.execPath, [generator, '--output', join(root, 'page.mdx'), ...args], { env: { ...process.env, NOMNOMZBOT_SOURCE: root }, encoding: 'utf8' });
@@ -60,7 +60,7 @@ test('SDK generator runs from source, generates all sections and checks a repeat
   const page = readFileSync(join(root, 'page.mdx'), 'utf8');
   assert.match(page, /`example`.*`text: string;`/);
   assert.match(page, /interface NnzFollowAlertDto/);
-  assert.match(page, /declare const nnz/);
+  assert.match(page, /declare const NomNomz/);
   assert.equal(run('--check').status, 0);
 });
 
@@ -118,7 +118,7 @@ test('SDK checker fails closed on an unrecognized descriptor expression', (t) =>
 
 test('SDK checker rejects a method present in declarations but absent from the actual bootstrap', (t) => {
   const { put, run } = fixture(t);
-  put(`${infrastructure}/CustomCode/Jint/JintScriptExecutor.cs`, 'const string Bootstrap = """\nvar nnz = { helper: { test: function() {} }, api: {} };\n""";');
+  put(`${infrastructure}/CustomCode/Jint/JintScriptExecutor.cs`, 'const string Bootstrap = """\nvar NomNomz = { helper: { test: function() {} }, api: {} };\n""";');
   assert.match(run().stderr, /runtime\/declaration members differ/);
 });
 

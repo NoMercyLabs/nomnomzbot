@@ -13,8 +13,11 @@ using System.Text.Json;
 using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Platform.Templating;
+using NomNomzBot.Infrastructure.Tts.PipelineActions;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform.Pipeline;
 
@@ -191,6 +194,26 @@ public sealed class CommandConfigValidatorTemplateFieldTests
         result.IsValid.Should().BeFalse();
         result.ErrorCode.Should().Be("UNKNOWN_TEMPLATE_HELPER");
         result.ErrorMessage.Should().Contain("lnie");
+    }
+
+    [Fact]
+    public async Task A_variable_an_action_always_writes_is_valid_in_a_later_step()
+    {
+        CommandConfigValidator sut = new(
+            [
+                new SceneReserveAction(Substitute.For<ITtsSceneReservation>()),
+                new FakeTemplatedAction(),
+            ],
+            new TemplateHelperValidator()
+        );
+        PipelineGraphInput graph = new([
+            new PipelineStepInput("scene_reserve", new()),
+            new PipelineStepInput("send_message", Config("message", "{scene.token}")),
+        ]);
+
+        PipelineValidationResult result = (await sut.ValidatePipelineAsync(graph)).Value;
+
+        result.IsValid.Should().BeTrue(result.ErrorMessage);
     }
 
     private static Dictionary<string, object?> Config(string key, string value) =>

@@ -34,6 +34,8 @@ public sealed class SceneReserveAction : ICommandAction
 
     public string ActionType => "scene_reserve";
 
+    public IReadOnlyList<string> OutputVariables => ["scene.token"];
+
     public LocalizedText Category => new("pipeline.category.tts");
 
     public LocalizedText Description => new("pipeline.scene_reserve.description");

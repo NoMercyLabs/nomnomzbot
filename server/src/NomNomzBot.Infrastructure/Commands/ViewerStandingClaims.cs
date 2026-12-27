@@ -27,4 +27,14 @@ public static class ViewerStandingClaims
     public static Dictionary<string, string> Without(
         IReadOnlyDictionary<string, string> variables
     ) => variables.Where(v => !Names.Contains(v.Key)).ToDictionary(v => v.Key, v => v.Value);
+
+    /// <summary>The bits the triggering viewer gave; 0 when the run carries none.</summary>
+    public static int BitsOf(IReadOnlyDictionary<string, string> variables) =>
+        (
+            variables.TryGetValue("user.bits", out string? raw) && int.TryParse(raw, out int bits)
+        ) switch
+        {
+            true => bits,
+            false => 0,
+        };
 }

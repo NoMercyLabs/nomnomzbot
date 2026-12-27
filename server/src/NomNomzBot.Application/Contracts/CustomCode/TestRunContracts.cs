@@ -111,8 +111,7 @@ public interface IScriptHostBridgeFactory
 {
     IScriptHostBridge Create(
         Guid broadcasterId,
-        string triggeringUserId,
-        string triggeringPlatform,
+        ScriptCaller caller,
         ScriptReplyTarget? replyTo,
         Guid? scriptId
     );

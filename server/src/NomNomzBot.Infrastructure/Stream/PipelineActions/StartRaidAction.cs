@@ -80,6 +80,8 @@ public sealed class StartRaidAction : ICommandAction
 
     public string ActionType => "start_raid";
 
+    public IReadOnlyList<string> OutputVariables => ["raid.fires_at_utc_ticks"];
+
     public LocalizedText Category => new("pipeline.category.stream");
 
     public LocalizedText Description => new("pipeline.start_raid.description");

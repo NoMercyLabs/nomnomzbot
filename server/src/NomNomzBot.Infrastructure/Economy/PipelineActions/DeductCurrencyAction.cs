@@ -31,6 +31,8 @@ public sealed class DeductCurrencyAction(ICurrencyAccountService accounts, IUser
 {
     public string ActionType => "deduct_currency";
 
+    public IReadOnlyList<string> OutputVariables => ["balance"];
+
     public LocalizedText Category => new("pipeline.category.economy");
 
     public LocalizedText Description => new("pipeline.deduct_currency.description");

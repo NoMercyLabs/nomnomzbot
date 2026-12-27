@@ -27,6 +27,8 @@ public sealed class StartLiveGameAction(ILiveGameEngine engine) : ICommandAction
 {
     public string ActionType => "start_live_game";
 
+    public IReadOnlyList<string> OutputVariables => ["session_id", "status"];
+
     public LocalizedText Category => new("pipeline.category.games");
 
     public LocalizedText Description => new("pipeline.start_live_game.description");

@@ -30,6 +30,8 @@ public sealed class GrantCurrencyAction(ICurrencyAccountService accounts, IUserS
 {
     public string ActionType => "grant_currency";
 
+    public IReadOnlyList<string> OutputVariables => ["balance"];
+
     public LocalizedText Category => new("pipeline.category.economy");
 
     public LocalizedText Description => new("pipeline.grant_currency.description");

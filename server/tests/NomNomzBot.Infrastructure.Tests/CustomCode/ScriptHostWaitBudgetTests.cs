@@ -129,6 +129,28 @@ public sealed class ScriptHostWaitBudgetTests
     }
 
     [Fact]
+    public async Task A_slow_action_past_its_deadline_still_answers_with_a_failed_result()
+    {
+        JintScriptExecutor sut = new();
+        ScriptResourceBudget budget = ScriptResourceBudget.Baseline with
+        {
+            WallClockMs = 30_000,
+            MaxHostCallMs = 300,
+        };
+
+        ScriptExecutionOutcomeResult r = (
+            await sut.ExecuteAsync(
+                Request("bot.setVar('r', bot.call('actions.invoke:tts_synthesize'));", budget),
+                Grant("actions.invoke:tts_synthesize"),
+                new SlowBridge(60_000)
+            )
+        ).Value;
+
+        r.Outcome.Should().Be(ScriptExecutionOutcome.Success, r.ErrorMessage);
+        r.VariablesOut["r"].Should().Contain("\"success\":false").And.Contain("300 ms limit");
+    }
+
+    [Fact]
     public async Task The_next_successful_call_clears_a_deadline_error()
     {
         JintScriptExecutor sut = new();

@@ -48,6 +48,9 @@ public sealed class LookupUserAction : ICommandAction
 
     public string ActionType => "lookup_user";
 
+    public IReadOnlyList<string> OutputVariables =>
+        [AvatarVariable, IdVariable, LoginVariable, DisplayNameVariable, FoundVariable];
+
     public LocalizedText Category => new("pipeline.category.identity");
 
     public LocalizedText Description => new("pipeline.lookup_user.description");

@@ -25,21 +25,24 @@ namespace NomNomzBot.Infrastructure.DevPlatform;
 /// </summary>
 internal static class StreamMetricTypeScript
 {
-    /// <summary>Every registered metric: its key and the C# type it computes, in key order.</summary>
-    public static IReadOnlyList<(string Key, Type Result)> Metrics() =>
+    /// <summary>
+    /// Every registered metric in key order: its key, the C# type it computes, and whether it can have nothing
+    /// to show (a nullable result).
+    /// </summary>
+    public static IReadOnlyList<(string Key, Type Result, bool MayBeAbsent)> Metrics() =>
         typeof(StreamMetricTypeScript)
             .Assembly.GetTypes()
             .Where(t => t is { IsAbstract: false, IsClass: true })
             .Where(t => typeof(IStreamMetric).IsAssignableFrom(t))
-            .Select(t => (KeyOf(t), ResultOf(t)))
+            .Select(t => (KeyOf(t), ResultOf(t), MayBeAbsent(t)))
             .OrderBy(m => m.Item1, StringComparer.Ordinal)
             .ToList();
 
     public static string Write()
     {
-        IReadOnlyList<(string Key, Type Result)> metrics = Metrics();
+        IReadOnlyList<(string Key, Type Result, bool MayBeAbsent)> metrics = Metrics();
         List<Type> records = [typeof(StreamStatsWindowDto)];
-        foreach ((string _, Type result) in metrics)
+        foreach ((string _, Type result, bool _) in metrics)
             CollectRecords(result, records);
 
         StringBuilder sb = new();
@@ -48,9 +51,9 @@ internal static class StreamMetricTypeScript
 
         sb.AppendLine("/** Each stream metric key and the value it returns. */");
         sb.AppendLine("interface NnzStreamMetricMap {");
-        foreach ((string key, Type result) in metrics)
+        foreach ((string key, Type result, bool mayBeAbsent) in metrics)
         {
-            string optional = Nullable.GetUnderlyingType(result) is null ? "" : "?";
+            string optional = mayBeAbsent ? "?" : "";
             AppendDoc(sb, DocOfMetric(key));
             sb.AppendLine($"  {key}{optional}: {TypeOf(result)};");
         }
@@ -100,6 +103,16 @@ internal static class StreamMetricTypeScript
 
     private static string KeyOf(Type metric) =>
         ((IStreamMetric)RuntimeHelpers.GetUninitializedObject(metric)).Key;
+
+    // The parameter a metric places its result through carries the nullability of a class result too, which the
+    // result type alone does not.
+    private static bool MayBeAbsent(Type metric)
+    {
+        ParameterInfo result = metric
+            .GetMethod("Assign", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetParameters()[1];
+        return new NullabilityInfoContext().Create(result).ReadState == NullabilityState.Nullable;
+    }
 
     private static Type ResultOf(Type metric)
     {

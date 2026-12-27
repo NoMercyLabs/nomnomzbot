@@ -40,6 +40,8 @@ public abstract class VtsActionBase : ICommandAction
 
     public virtual IReadOnlyList<PipelineActionFieldDescriptor> Fields => [];
 
+    public virtual IReadOnlyList<string> OutputVariables => ["vts.last_error"];
+
     public abstract Task<ActionResult> ExecuteAsync(
         PipelineExecutionContext ctx,
         ActionDefinition action
@@ -332,6 +334,8 @@ public sealed class VtsColorTintAction(IVtsControlService vts) : VtsActionBase(v
 public sealed class VtsRequestAction(IVtsControlService vts) : VtsActionBase(vts)
 {
     public override string ActionType => "vts_request";
+
+    public override IReadOnlyList<string> OutputVariables => ["vts.last_error", "vts.response"];
 
     public override LocalizedText Description => new("pipeline.vts_request.description");
     public override IReadOnlyList<PipelineActionFieldDescriptor> Fields =>

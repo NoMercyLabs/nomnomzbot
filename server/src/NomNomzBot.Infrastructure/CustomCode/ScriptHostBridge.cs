@@ -95,7 +95,9 @@ public sealed partial class ScriptHostBridge(
     ITemplateResolver? templates = null,
     IUserService? users = null,
     ITwitchBotIdentity? botIdentity = null,
-    Guid? scriptId = null
+    Guid? scriptId = null,
+    string triggeringDisplayName = "",
+    int triggeringBits = 0
 ) : IScriptHostBridge, IScriptWriteValidator
 {
     private const int MaxResponseBytes = 256 * 1024;
@@ -242,8 +244,19 @@ public sealed partial class ScriptHostBridge(
             "tts.voice.list" => ListTtsVoices,
             "tts.voice.set" => SetTtsVoice,
             "schedule.pipeline" => SchedulePipeline,
+            _ when ScriptCapabilityBroker.IsRetired(capabilityKey) => RetiredPower,
             _ => static (_, _, _) => null, // granted-but-unwired caps no-op; the grant already gated access
         };
+
+    private string? RetiredPower(
+        string capabilityKey,
+        IReadOnlyList<string> args,
+        CancellationToken ct
+    ) =>
+        Fail(
+            ScriptHostErrorCodes.InvalidArgument,
+            $"'{capabilityKey}' does nothing. Use bot.getVar, bot.setVar or bot.args."
+        );
 
     private string? ReadNowPlaying(
         string capabilityKey,
@@ -732,7 +745,7 @@ public sealed partial class ScriptHostBridge(
             RequestedByDisplayName: string.Empty,
             Text: args[0],
             VoiceIdOverride: voiceOverride,
-            BitsAmount: 0,
+            BitsAmount: triggeringBits,
             CommunityStanding: StandingOf(voiceOwner, ct),
             SourceMessageId: null,
             StreamId: null,
@@ -776,7 +789,7 @@ public sealed partial class ScriptHostBridge(
             RequestedByDisplayName: string.Empty,
             Text: string.Empty,
             VoiceIdOverride: null,
-            BitsAmount: 0,
+            BitsAmount: triggeringBits,
             CommunityStanding: StandingOf(new(triggeringUserId, triggeringPlatform), ct),
             SourceMessageId: null,
             StreamId: null,
@@ -1267,7 +1280,7 @@ public sealed partial class ScriptHostBridge(
                 plan.DelaySeconds,
                 plan.Variables,
                 triggeringUserId,
-                string.Empty,
+                triggeringDisplayName,
                 dedupeKey,
                 triggeringPlatform,
                 ct

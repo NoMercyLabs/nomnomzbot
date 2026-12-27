@@ -136,8 +136,7 @@ public sealed class ScriptTestRunService(
 
         IScriptHostBridge realBridge = bridgeFactory.Create(
             broadcasterId,
-            triggeringUserId,
-            AuthEnums.Platform.Twitch,
+            new(triggeringUserId, AuthEnums.Platform.Twitch, sample?.UserDisplayName ?? "Test Run"),
             replyTo: null,
             scriptId: null
         );

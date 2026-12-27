@@ -267,8 +267,7 @@ public sealed class ScriptImportResolutionTests
     {
         public IScriptHostBridge Create(
             Guid broadcasterId,
-            string triggeringUserId,
-            string triggeringPlatform,
+            ScriptCaller caller,
             ScriptReplyTarget? replyTo,
             Guid? scriptId
         ) => new StubBridge();

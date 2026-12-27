@@ -78,6 +78,7 @@ public sealed class SdkStreamStatsTypesTests
         string ts = new SdkTypeEmitter(new EventCatalog()).EmitTypeScript(SdkContext.Widget);
 
         MetricMapBlock(ts).Should().Contain("peakViewers?: number;");
+        MetricMapBlock(ts).Should().Contain("hypeTrain?: NnzStreamHypeTrain;");
         MetricMapBlock(ts).Should().Contain("duration: number;");
         ts.Should()
             .Contain(

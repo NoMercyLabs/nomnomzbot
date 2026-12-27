@@ -119,8 +119,9 @@ public sealed class CommandConfigValidator : ICommandConfigValidator
         return Result.Success(PipelineValidationResult.Valid());
     }
 
-    /// <summary>Every variable name a step of the pipeline writes for later steps — the value of each field
-    /// an action marks <see cref="PipelineActionFieldDescriptor.DeclaresVariable"/>, or that field's
+    /// <summary>Every variable name a step of the pipeline writes for later steps — the fixed
+    /// <see cref="ICommandAction.OutputVariables"/> of its action, and the value of each field an action marks
+    /// <see cref="PipelineActionFieldDescriptor.DeclaresVariable"/>, or that field's
     /// <see cref="PipelineActionFieldDescriptor.DeclaredVariableDefault"/> when left empty. Nested block
     /// children arrive in the same flat step list, so one pass covers them.</summary>
     private HashSet<string> CollectDeclaredVariables(IReadOnlyList<PipelineStepInput> steps)
@@ -131,6 +132,7 @@ public sealed class CommandConfigValidator : ICommandConfigValidator
             if (!_actionsByType.TryGetValue(step.ActionType, out ICommandAction? action))
                 continue;
 
+            names.UnionWith(action.OutputVariables);
             foreach (
                 PipelineActionFieldDescriptor field in action.Fields.Where(f => f.DeclaresVariable)
             )

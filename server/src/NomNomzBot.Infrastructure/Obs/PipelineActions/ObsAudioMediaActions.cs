@@ -228,6 +228,8 @@ public sealed class ObsRefreshBrowserAction(IObsControlService obs) : ObsActionB
 /// <summary>Screenshot a source; the base64 lands in <c>obs.screenshot</c>. Config: <c>source</c>, <c>format</c>.</summary>
 public sealed class ObsScreenshotAction(IObsControlService obs) : ObsActionBase(obs)
 {
+    public override IReadOnlyList<string> OutputVariables => ["obs.last_error", "obs.screenshot"];
+
     public override string ActionType => "obs_screenshot";
 
     public override LocalizedText Description => new("pipeline.obs_screenshot.description");

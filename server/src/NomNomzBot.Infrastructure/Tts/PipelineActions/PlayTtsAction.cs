@@ -23,6 +23,7 @@ using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Tts.Interfaces;
+using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 
@@ -88,6 +89,8 @@ public sealed class PlayTtsAction : ICommandAction
     }
 
     public string ActionType => "play_tts";
+
+    public IReadOnlyList<string> OutputVariables => ["tts.durationMs", "tts.voiceId"];
 
     public LocalizedText Category => new("pipeline.category.tts");
 
@@ -529,10 +532,7 @@ public sealed class PlayTtsAction : ICommandAction
             // The trigger's REAL bits and standing, not placeholders: hardcoding 0/"everyone" meant a
             // channel with a bits gate could never be spoken to through a pipeline, and the channel's
             // MinPermission floor was evaluated against a caller who always looked like a stranger.
-            BitsAmount: ctx.Variables.TryGetValue("user.bits", out string? bits)
-            && int.TryParse(bits, out int bitsAmount)
-                ? bitsAmount
-                : 0,
+            BitsAmount: ViewerStandingClaims.BitsOf(ctx.Variables),
             CommunityStanding: ctx.Variables.TryGetValue("user.role", out string? role)
             && !string.IsNullOrWhiteSpace(role)
                 ? role

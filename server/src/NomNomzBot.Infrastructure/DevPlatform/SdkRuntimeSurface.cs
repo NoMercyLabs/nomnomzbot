@@ -75,10 +75,10 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("}");
         sb.AppendLine();
         sb.AppendLine("interface NnzApiTrack {");
-        sb.AppendLine("  /** The track title. */");
-        sb.AppendLine("  track: string;");
-        sb.AppendLine("  /** The artist name. */");
-        sb.AppendLine("  artist: string;");
+        sb.AppendLine("  /** The track title. null when it is not known. */");
+        sb.AppendLine("  track: string | null;");
+        sb.AppendLine("  /** The artist name. null when it is not known. */");
+        sb.AppendLine("  artist: string | null;");
         sb.AppendLine("  /** The album name. null when it is not known. */");
         sb.AppendLine("  album: string | null;");
         sb.AppendLine("  /** The length of the track, in ms. */");
@@ -100,7 +100,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("  /** How many characters TTS accepted for the line. */");
         sb.AppendLine("  characterCount: number;");
         sb.AppendLine(
-            "  /** How long the line takes to play, in ms. 0 in a test run, where nothing is synthesized. */"
+            "  /** How long the line takes to play, in ms. 0 in a test run, where nothing is synthesized, and for a line held for approval. */"
         );
         sb.AppendLine("  durationMs: number;");
         sb.AppendLine("}");
@@ -116,7 +116,7 @@ internal static class SdkRuntimeSurface
         sb.AppendLine("  /** Pitch change in percent, for example 10. */");
         sb.AppendLine("  pitch?: number;");
         sb.AppendLine(
-            "  /** Silence after this part, 0 to 10000 ms. Ignored after the last part. */"
+            "  /** Silence after this part, 0 to 5000 ms; a longer value is shortened to 5000. Ignored after the last part. */"
         );
         sb.AppendLine("  breakAfterMs?: number;");
         sb.AppendLine("  /** Loudness change in percent, for example 20. */");
@@ -131,7 +131,7 @@ internal static class SdkRuntimeSurface
             "/** A pause block of NomNomz.api.tts.speakSequence: silence after the block before it. */"
         );
         sb.AppendLine("interface NnzApiTtsPause {");
-        sb.AppendLine("  /** The silence, 0 to 10000 ms. */");
+        sb.AppendLine("  /** The silence, 0 to 5000 ms; a longer value is shortened to 5000. */");
         sb.AppendLine("  pause: number;");
         sb.AppendLine("}");
         sb.AppendLine();
@@ -581,10 +581,13 @@ internal static class SdkRuntimeSurface
             "  /** Set when the bot refused to run it: AUTH_REQUIRED (the overlay connection is not signed in),"
         );
         sb.AppendLine(
-            "   *  FORBIDDEN (another channel's widget, or this widget is turned off), NOT_FOUND, VALIDATION_FAILED or"
+            "   *  FORBIDDEN (the token is for another widget, this widget is turned off, or the channel owner may not"
         );
         sb.AppendLine(
-            "   *  RATE_LIMITED. A refusal is not exhaustive: treat an unknown code as a refusal too. */"
+            "   *  run actions), NOT_FOUND (no such widget on this channel, or no such action type) or RATE_LIMITED."
+        );
+        sb.AppendLine(
+            "   *  A refusal is not exhaustive: treat an unknown code as a refusal too. */"
         );
         sb.AppendLine("  errorCode: string | null;");
         sb.AppendLine(
@@ -753,7 +756,9 @@ internal static class SdkRuntimeSurface
         );
         sb.AppendLine($"  off(eventType: string, handler: {Handler}): NnzOverlaySdk;");
         sb.AppendLine(OnAnyDoc);
-        sb.AppendLine("  onAny(handler: (...event: NnzWidgetAnyEvent) => void): NnzOverlaySdk;");
+        sb.AppendLine(
+            "  onAny(handler: (...event: [...NnzWidgetAnyEvent, meta?: NnzEventMeta]) => void): NnzOverlaySdk;"
+        );
     }
 
     private static void AppendVarKeyType(StringBuilder sb, IReadOnlyList<string> keys)
@@ -1078,13 +1083,13 @@ internal static class SdkRuntimeSurface
         );
         sb.AppendLine("interface NnzApiTtsNamespace {");
         sb.AppendLine(
-            "  /** Leave voiceId, ratePercent or pitchPercent undefined to keep the normal value. The line speaks in the bot's own voice unless asUser is set: 'viewer' reads it in the triggering viewer's saved voice, a login or id in that user's saved voice. Null when TTS refused the line or asUser is unknown. */"
+            "  /** Leave voiceId, ratePercent or pitchPercent undefined to keep the normal value. The line speaks in the bot's own voice unless asUser is set: 'viewer' reads it in the triggering viewer's saved voice, a login or id in that user's saved voice. Null when TTS refused the line or asUser is unknown. Also null, with no lastError, when the bot account started the script and skip bot messages is on. */"
         );
         sb.AppendLine(
             "  speak(text: string, voiceId?: string, ratePercent?: number, pitchPercent?: number, asUser?: string): NnzApiTtsResult | null;"
         );
         sb.AppendLine(
-            "  /** Speaks 1 to 20 parts, each in its own voice, as ONE audio clip. Null when a part is invalid or TTS refused the line. */"
+            "  /** Speaks 1 to 20 parts, each in its own voice, as ONE audio clip. Null when a part is invalid or TTS refused the line. Also null, with no lastError, when the bot account started the script and skip bot messages is on. */"
         );
         sb.AppendLine(
             "  speakSequence(segments: (NnzApiTtsSegment | NnzApiTtsPause)[]): NnzApiTtsResult | null;"

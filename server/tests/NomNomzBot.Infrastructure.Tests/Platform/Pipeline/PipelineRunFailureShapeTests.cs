@@ -136,8 +136,7 @@ public sealed class PipelineRunFailureShapeTests
         bridgeFactory
             .Create(
                 Arg.Any<Guid>(),
-                Arg.Any<string>(),
-                Arg.Any<string>(),
+                Arg.Any<ScriptCaller>(),
                 Arg.Any<ScriptReplyTarget?>(),
                 Arg.Any<Guid?>()
             )
