@@ -71,19 +71,46 @@ public static class SetupWizard
         bool hasTwitchSecret,
         bool hasTwitchDecision,
         bool hasPlatformBot,
-        bool hasSpotify,
         bool hasDiscord,
         bool hasYouTube,
         string baseUrl
     )
     {
         string root = baseUrl.TrimEnd('/');
+        Uri origin = new(root);
+        // Twitch and Google send a person back only to https, or to this computer itself.
+        bool secureAddress = origin.Scheme == Uri.UriSchemeHttps || origin.IsLoopback;
+        string registerRoot = secureAddress switch
+        {
+            true => root,
+            false => new UriBuilder(origin) { Host = "localhost" }.Uri.GetLeftPart(
+                UriPartial.Authority
+            ),
+        };
+
+        List<string> twitchInstructions =
+        [
+            "Bring your own app (encouraged): open the Twitch Developer Console at https://dev.twitch.tv/console/apps and register a new application.",
+            $"Set the OAuth Redirect URL to exactly: {registerRoot}/api/v1/auth/twitch/callback",
+            "Choose the \"Chat Bot\" category, create it, then copy the Client ID.",
+            "A Client Secret is optional. The bot signs in with a code without one. Add it for one-tap sign-in and to add a bot account.",
+        ];
+        // The shared choice needs a shipped client id; without one it would finish a step nobody can sign in with.
+        if (hasTwitchClientId)
+            twitchInstructions.Add(
+                "Prefer not to register your own app? Use the shared NomNomzBot app instead — one click, no fields."
+            );
+
         List<SetupStepDto> steps =
         [
             new(
                 "twitch_app",
                 "Connect your Twitch application",
-                "The bot talks to Twitch through a Twitch app. Bring your own Client ID (encouraged — a Client Secret is optional and only adds one-tap redirect sign-in), or use the shared NomNomzBot app in one click.",
+                "The bot talks to Twitch through a Twitch app. Register your own app and save its Client ID. The Client Secret is optional."
+                    + Note(
+                        secureAddress,
+                        "You opened the bot on a plain http address. Twitch accepts only https or localhost, so register the localhost address shown here and sign in with a code."
+                    ),
                 Required: true,
                 // Complete only once the operator made a DELIBERATE, RECORDED decision — BYOC saved, or the
                 // shared app explicitly chosen via UseSharedAction below. A client id merely being READY
@@ -95,14 +122,7 @@ public static class SetupWizard
                 Status: !hasTwitchClientId ? "missing"
                     : hasTwitchSecret ? "ready_redirect"
                     : "ready_device",
-                Instructions:
-                [
-                    "Bring your own app (encouraged): open the Twitch Developer Console at https://dev.twitch.tv/console/apps and register a new application.",
-                    $"Set the OAuth Redirect URL to exactly: {root}/api/v1/auth/twitch/callback",
-                    "Choose the \"Chat Bot\" category, create it, then copy the Client ID.",
-                    "A Client Secret is optional — the bot signs in with the secret-free device-code flow without one. Add it only if you want the smoother one-tap redirect sign-in.",
-                    "Prefer not to register your own app? Use the shared NomNomzBot app instead — one click, no fields.",
-                ],
+                Instructions: twitchInstructions,
                 Action: new(
                     "save_credentials",
                     "PUT",
@@ -123,28 +143,42 @@ public static class SetupWizard
                         "Client Secret (optional)",
                         "password",
                         false,
-                        "Optional — only needed for one-tap redirect sign-in. Generated on the Twitch app page, shown only once."
+                        "Optional. Needed for one-tap sign-in and for a bot account. Twitch shows it only once."
                     ),
                 ],
                 // The one-click alternative to BYOC: records the operator's choice to run on the shared public
                 // client id (already usable via device-code — Status above) without registering their own app.
-                UseSharedAction: new(
-                    "use_shared",
-                    "POST",
-                    "/api/v1/system/setup/credentials/twitch/use-shared",
-                    null
-                )
+                UseSharedAction: hasTwitchClientId switch
+                {
+                    true => new(
+                        "use_shared",
+                        "POST",
+                        "/api/v1/system/setup/credentials/twitch/use-shared",
+                        null
+                    ),
+                    false => null,
+                }
             ),
             new(
                 "platform_bot",
                 "Authorize the bot account (optional)",
-                "Add a separate Twitch account for the bot to post chat from. Skip it and the broadcaster account acts as the bot.",
+                "Add a separate Twitch account for the bot to post chat from. Skip it and the broadcaster account acts as the bot."
+                    + Note(
+                        secureAddress,
+                        "Adding it here needs an https or localhost address. After you sign in, you can add it with a code."
+                    ),
                 Required: false,
                 Complete: hasPlatformBot,
-                Status: hasPlatformBot ? "connected" : "disconnected",
+                Status: (secureAddress, hasPlatformBot) switch
+                {
+                    (false, _) => "needs_secure_address",
+                    (true, true) => "connected",
+                    (true, false) => "disconnected",
+                },
                 Instructions:
                 [
                     "Only needed if you want a separate account replying as the bot. Without it, the broadcaster account speaks.",
+                    "This needs the Client Secret of your Twitch app.",
                     "Log into Twitch as the bot's own account in this browser first.",
                     "Start the authorization, then approve the requested chat scopes.",
                 ],
@@ -155,31 +189,6 @@ public static class SetupWizard
                     "/api/v1/system/setup/bot/status"
                 ),
                 Fields: []
-            ),
-            new(
-                "spotify",
-                "Spotify (optional)",
-                "Connect a Spotify app to enable song requests.",
-                Required: false,
-                Complete: hasSpotify,
-                Status: hasSpotify ? "configured" : "not_configured",
-                Instructions:
-                [
-                    "Create an app at https://developer.spotify.com/dashboard.",
-                    $"Add the Redirect URI: {root}/api/v1/integrations/spotify/callback",
-                    "Copy the Client ID and Client Secret.",
-                ],
-                Action: new(
-                    "save_credentials",
-                    "PUT",
-                    "/api/v1/system/setup/credentials/spotify",
-                    null
-                ),
-                Fields:
-                [
-                    new("clientId", "Client ID", "text", true, null),
-                    new("clientSecret", "Client Secret", "password", true, null),
-                ]
             ),
             new(
                 "discord",
@@ -193,6 +202,7 @@ public static class SetupWizard
                     "Create an application at https://discord.com/developers/applications.",
                     $"Add the OAuth2 Redirect: {root}/api/v1/integrations/discord/callback",
                     "Copy the Client ID and Client Secret from the OAuth2 page.",
+                    "On the Bot page, reset the token and copy it. The bot cannot post in Discord without it.",
                 ],
                 Action: new(
                     "save_credentials",
@@ -204,19 +214,24 @@ public static class SetupWizard
                 [
                     new("clientId", "Client ID", "text", true, null),
                     new("clientSecret", "Client Secret", "password", true, null),
+                    new("botToken", "Bot Token", "password", true, "Developer Portal, Bot page."),
                 ]
             ),
             new(
                 "youtube",
                 "YouTube (optional)",
-                "Connect a Google app to enable the YouTube music provider.",
+                "Add a Google app so channels can connect their YouTube account."
+                    + Note(
+                        secureAddress,
+                        "Google accepts only https or localhost, so connecting a channel does not work at a plain http address."
+                    ),
                 Required: false,
                 Complete: hasYouTube,
                 Status: hasYouTube ? "configured" : "not_configured",
                 Instructions:
                 [
                     "Create OAuth credentials at https://console.cloud.google.com/apis/credentials.",
-                    $"Add the Authorized redirect URI: {root}/api/v1/integrations/youtube/callback",
+                    $"Add the Authorized redirect URI: {registerRoot}/api/v1/integrations/youtube/callback",
                     "Copy the Client ID and Client Secret.",
                 ],
                 Action: new(
@@ -240,4 +255,11 @@ public static class SetupWizard
         // to keep onboarding "not done".
         return new(hasTwitchDecision, steps);
     }
+
+    private static string Note(bool secureAddress, string warning) =>
+        secureAddress switch
+        {
+            true => string.Empty,
+            false => $" {warning}",
+        };
 }

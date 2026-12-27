@@ -101,6 +101,13 @@ public class SystemController : BaseController
 
     public record SaveCredentialRequest(string ClientId, string ClientSecret);
 
+    // The bot token is nullable so a client that only knows the app keys keeps working.
+    public record SaveDiscordCredentialRequest(
+        string ClientId,
+        string ClientSecret,
+        string? BotToken
+    );
+
     // ── System readiness ─────────────────────────────────────────────────────
 
     /// <summary>
@@ -170,7 +177,7 @@ public class SystemController : BaseController
                 Detail: hasSpotify switch
                 {
                     true => "Client ID and secret are set",
-                    false => "Optional — configure to enable song requests",
+                    false => "Optional — each channel connects its own Spotify app on Integrations",
                 }
             ),
             Discord: new(
@@ -179,7 +186,7 @@ public class SystemController : BaseController
                 Status: hasDiscord ? "configured" : "not configured",
                 Detail: hasDiscord switch
                 {
-                    true => "Client ID and secret are set",
+                    true => "Client ID, secret and bot token are set",
                     false => "Optional — configure to enable Discord integration",
                 }
             ),
@@ -190,7 +197,7 @@ public class SystemController : BaseController
                 Detail: hasYouTube switch
                 {
                     true => "Client ID and secret are set",
-                    false => "Optional — configure to enable the YouTube music provider",
+                    false => "Optional — configure so channels can connect their YouTube account",
                 }
             )
         );
@@ -231,7 +238,6 @@ public class SystemController : BaseController
                     // choice), never the shipped client id resolving on its own.
                     st.HasTwitchDecision,
                     st.HasPlatformBot,
-                    st.HasSpotify,
                     st.HasDiscord,
                     st.HasYouTube,
                     baseUrl
@@ -258,7 +264,12 @@ public class SystemController : BaseController
         // The optional providers stay "configured = both fields" — they have no device-code path, so a secret
         // is genuinely required to use them at all.
         bool hasSpotify = await _credentials.GetAsync("spotify", ct) is not null;
-        bool hasDiscord = await _credentials.GetAsync("discord", ct) is not null;
+        // Discord posts with the app's bot token; the app keys alone cannot send a message.
+        bool hasDiscord =
+            await _credentials.GetAsync("discord", ct) is not null
+            && !string.IsNullOrWhiteSpace(
+                await _credentials.GetValueAsync("discord", "bot_token", ct)
+            );
         bool hasYouTube = await _credentials.GetAsync("youtube", ct) is not null;
 
         // The platform bot is "configured" exactly when its account is authorized and the vaulted token still
@@ -380,6 +391,12 @@ public class SystemController : BaseController
         if (await IsSetupCompleteAsync(ct) && !User.IsInRole("admin"))
             return Forbid();
 
+        if (string.IsNullOrWhiteSpace(await _credentials.GetClientIdAsync("twitch", ct)))
+            return BadRequestResponse(
+                "This bot has no shared Twitch app. Register your own app.",
+                "TWITCH_NOT_CONFIGURED"
+            );
+
         await UpsertSystemConfig(
             "twitch.app_decision",
             Infrastructure.Platform.Configuration.SystemCredentialsProvider.SharedAppDecision,
@@ -445,7 +462,7 @@ public class SystemController : BaseController
     [EnableRateLimiting("auth")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SaveDiscordCredentials(
-        [FromBody] SaveCredentialRequest request,
+        [FromBody] SaveDiscordCredentialRequest request,
         CancellationToken ct
     )
     {
@@ -459,6 +476,8 @@ public class SystemController : BaseController
             secure: true,
             ct: ct
         );
+        if (!string.IsNullOrWhiteSpace(request.BotToken))
+            await UpsertSystemConfig("discord.bot_token", request.BotToken, secure: true, ct: ct);
         await _db.SaveChangesAsync(ct);
 
         return Ok(new StatusResponseDto<object> { Message = "Discord credentials saved." });

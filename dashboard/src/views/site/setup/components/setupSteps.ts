@@ -16,12 +16,11 @@ import CredentialsStep from './CredentialsStep.vue';
 import UnknownStep from './UnknownStep.vue';
 
 // The step keys the bot sends today, each with the component that draws it. A new bot step is one new line here.
-export type KnownStepKey = 'twitch_app' | 'platform_bot' | 'spotify' | 'discord' | 'youtube';
+export type KnownStepKey = 'twitch_app' | 'platform_bot' | 'discord' | 'youtube';
 
 export const stepRenderers = {
   twitch_app: CredentialsStep,
   platform_bot: BotAccountStep,
-  spotify: CredentialsStep,
   discord: CredentialsStep,
   youtube: CredentialsStep,
 } as const satisfies Record<KnownStepKey, Component>;

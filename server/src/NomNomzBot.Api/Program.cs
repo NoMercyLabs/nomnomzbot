@@ -31,6 +31,7 @@ using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Infrastructure;
 using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.Platform.Configuration;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -91,6 +92,9 @@ try
                 !currentDirectoryHasSettings && binaryDirectoryHasSettings ? binaryDirectory : null,
         }
     );
+
+    // Before anything binds it: the Twitch options and the credential reads both see the shipped id.
+    builder.Configuration.IgnoreBlankOverride("Twitch:ClientId");
 
     // Fail fast on a broken DI graph: validate that every registered service can be
     // constructed (ValidateOnBuild) and that no singleton captures a scoped dependency

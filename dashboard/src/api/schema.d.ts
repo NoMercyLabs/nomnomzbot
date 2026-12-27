@@ -83709,9 +83709,9 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["SaveCredentialRequest"];
-                    "text/json": components["schemas"]["SaveCredentialRequest"];
-                    "application/*+json": components["schemas"]["SaveCredentialRequest"];
+                    "application/json": components["schemas"]["SaveDiscordCredentialRequest"];
+                    "text/json": components["schemas"]["SaveDiscordCredentialRequest"];
+                    "application/*+json": components["schemas"]["SaveDiscordCredentialRequest"];
                 };
             };
             responses: {
@@ -106261,6 +106261,11 @@ export interface components {
         SaveCredentialRequest: {
             clientId: string;
             clientSecret: string;
+        };
+        SaveDiscordCredentialRequest: {
+            clientId: string;
+            clientSecret: string;
+            botToken?: null | string;
         };
         /**
          * @description A credential write. Both fields optional and independent: sending only a secret rotates the secret and

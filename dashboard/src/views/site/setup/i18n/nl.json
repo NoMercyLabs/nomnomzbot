@@ -18,7 +18,6 @@
       "stepLabels": {
         "twitch_app": "Twitch-app",
         "platform_bot": "Bot-account",
-        "spotify": "Spotify",
         "discord": "Discord",
         "youtube": "YouTube"
       },
