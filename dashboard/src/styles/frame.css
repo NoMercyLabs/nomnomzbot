@@ -277,6 +277,33 @@
   border-radius: calc(var(--radius-md) - 4px);
 }
 
+/* On a touch screen each menu row and field is as high as a finger needs (--hit, 44px there), so the grown hit
+   area of one row never reaches into the next. A mouse keeps the compact sizes. */
+@media (pointer: coarse) {
+  [data-slot='select-item'],
+  [data-slot='dropdown-menu-item'],
+  [data-slot='dropdown-menu-checkbox-item'],
+  [data-slot='dropdown-menu-radio-item'],
+  [data-slot='dropdown-menu-sub-trigger'],
+  [data-slot='command-item'],
+  [data-slot='input'],
+  [data-slot='input-group'],
+  .group\/select-trigger {
+    min-height: var(--hit);
+  }
+  /* The field inside a group fills it; a group with a row above or below the field keeps its own height. */
+  [data-slot='input-group']:not(:has(> [data-align^='block'])) > input {
+    align-self: stretch;
+    height: auto;
+  }
+  /* A phone zooms the page when a person types in text under 16px. */
+  [data-slot='input'],
+  [data-slot='textarea'],
+  [data-slot='input-group'] > :is(input, textarea) {
+    font-size: var(--text-base);
+  }
+}
+
 [data-slot='input'] {
   height: var(--input-h);
   padding-inline: var(--s3);

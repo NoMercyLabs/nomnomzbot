@@ -53,9 +53,6 @@ const emit = defineEmits<{
 }>();
 
 const open = defineModel<boolean>('open', { required: true });
-
-// Delete and Ban sit in this list: a finger gets rows tall enough to hit the one it means.
-const FINGER_ROWS = 'pointer-coarse:**:[[role=menuitem]]:min-h-11';
 </script>
 
 <template>
@@ -76,7 +73,6 @@ const FINGER_ROWS = 'pointer-coarse:**:[[role=menuitem]]:min-h-11';
       :reference="anchor?.reference"
       :side-offset="anchor ? 8 : 4"
       :collision-padding="8"
-      :class="FINGER_ROWS"
     >
       <DropdownMenuItem v-if="canReply" data-line-action="reply" @select="emit('reply')">
         <EmailReply aria-hidden="true" />
@@ -92,7 +88,7 @@ const FINGER_ROWS = 'pointer-coarse:**:[[role=menuitem]]:min-h-11';
           <Clock aria-hidden="true" />
           {{ $t('dashboard.chat.timeout.tip') }}
         </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent :collision-padding="8" :class="FINGER_ROWS">
+        <DropdownMenuSubContent :collision-padding="8">
           <DropdownMenuItem
             v-for="seconds in TIMEOUT_LENGTHS"
             :key="seconds"
