@@ -519,6 +519,29 @@ describe('QuickActionsPanel', () => {
     expect(row('poll').querySelectorAll('button')).toHaveLength(2);
   });
 
+  it('lists a running poll first, and the empty poll row last', async () => {
+    const order = (): (string | undefined)[] =>
+      [...document.body.querySelectorAll<HTMLElement>('[data-quick-row]')].map(
+        (line) => line.dataset.quickRow,
+      );
+
+    await open();
+
+    expect(order().at(-1)).toBe('poll');
+
+    mounted?.unmount();
+    document.body.innerHTML = '';
+    answers['/live-ops/polls'] = () => ok([runningPoll('p1', [3, 1])]);
+    await open();
+
+    expect(order()).toEqual([
+      'poll',
+      'ad',
+      'music',
+      'timers',
+    ]);
+  });
+
   it('shows a locked prediction as locked, with no clock', async () => {
     answers['/live-ops/predictions'] = () =>
       ok([

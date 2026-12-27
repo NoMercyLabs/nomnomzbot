@@ -777,6 +777,18 @@ describe('where it goes', () => {
       .toBe(i18n.global.t('errors.lastPlatform'));
   });
 
+  it('keeps the connected Kick row short: a dot by the name and only Disconnect at the end', async () => {
+    kickConnected();
+    await open();
+
+    const kick = document.body.querySelector('[data-platform="kick"]')!;
+    const word = kick.querySelector('[data-slot="status-badge"] .sr-only');
+
+    expect(kick.querySelector('[data-slot="summary-row-trailing"]')?.textContent?.trim())
+      .toBe('Disconnect');
+    expect(word?.textContent).toBe('Connected');
+  });
+
   it('offers no disconnect without the right to change integrations', async () => {
     kickConnected();
     access.held = ['integration:read'];

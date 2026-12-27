@@ -135,27 +135,32 @@ function lockCurrentPrediction(): void {
         :key="block.kind"
         class="flex flex-col gap-4 not-first:border-t not-first:border-border not-first:pt-6"
       >
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div class="flex min-w-0 flex-col gap-1">
+        <div class="flex flex-col gap-1">
+          <div class="flex items-baseline justify-between gap-3">
             <span class="text-xs text-muted-foreground">
               {{ t(`dashboard.polls.kind.${block.kind}`) }}
             </span>
-            <span class="text-lg font-semibold">{{ block.title }}</span>
+            <span v-if="block.closesAt !== null" class="text-sm font-medium tabular-nums">
+              <Countdown :target="block.closesAt" :label="block.title" />
+            </span>
+            <span v-else class="text-sm text-muted-foreground">
+              {{ t('dashboard.polls.lead.locked') }}
+            </span>
           </div>
-          <span v-if="block.closesAt !== null" class="text-sm font-medium tabular-nums">
-            <Countdown :target="block.closesAt" :label="block.title" />
-          </span>
-          <span v-else class="text-sm text-muted-foreground">
-            {{ t('dashboard.polls.lead.locked') }}
-          </span>
+          <span class="text-lg font-semibold text-balance">{{ block.title }}</span>
         </div>
         <ul class="flex flex-col gap-3">
           <li v-for="bar in block.bars" :key="bar.id" class="flex flex-col gap-1.5">
-            <div class="flex items-baseline justify-between gap-3 text-sm">
-              <span :class="bar.leading ? 'font-medium' : 'text-muted-foreground'">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+              <span
+                class="text-balance"
+                :class="bar.leading ? 'font-medium' : 'text-muted-foreground'"
+              >
                 {{ bar.title }}
               </span>
-              <span class="text-muted-foreground tabular-nums">{{ detail(block, bar) }}</span>
+              <span class="ml-auto whitespace-nowrap text-muted-foreground tabular-nums">
+                {{ detail(block, bar) }}
+              </span>
             </div>
             <PollBar size="lg" :tone="bar.leading ? 'accent' : 'muted'" :percent="bar.percent" />
           </li>

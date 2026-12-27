@@ -61,6 +61,19 @@ async function open(provider: string, scopeSetKey: string): Promise<void> {
 }
 
 // Kick is the platform that can be taken off here.
+function canDisconnect(provider: string): boolean {
+  return provider === 'kick' && can('integration:write');
+}
+
+// The Disconnect button says the platform is connected, so its row stays one line: a dot by the name.
+function dotByName(provider: string): boolean {
+  const connection = connectionOf(provider);
+
+  return canDisconnect(provider) &&
+    Boolean(connection?.connected) &&
+    Boolean(connection?.accountName);
+}
+
 const disconnect = useDisconnectPlatform(channelId);
 const disconnectAsked = ref(false);
 
@@ -101,15 +114,23 @@ function disconnectKick(): void {
         <SummaryRow
           :title="platformName(target.provider)"
           :detail="connectionOf(target.provider)?.accountName ?? undefined"
+          :small-end="dotByName(target.provider)"
         >
           <template #leading>
             <ProviderMark :provider="target.provider" />
           </template>
+          <template v-if="dotByName(target.provider)" #detail-lead>
+            <StatusBadge tone="ok" :label="t('dashboard.stream.platforms.connected')" dot-only />
+          </template>
           <template #trailing>
             <div v-if="connectionOf(target.provider)?.connected" class="flex items-center gap-3">
-              <StatusBadge tone="ok" :label="t('dashboard.stream.platforms.connected')" />
+              <StatusBadge
+                v-if="!dotByName(target.provider)"
+                tone="ok"
+                :label="t('dashboard.stream.platforms.connected')"
+              />
               <Button
-                v-if="target.provider === 'kick' && can('integration:write')"
+                v-if="canDisconnect(target.provider)"
                 type="button"
                 variant="outline"
                 size="sm"
