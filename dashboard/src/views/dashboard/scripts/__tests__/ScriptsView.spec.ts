@@ -827,7 +827,7 @@ describe('ScriptsView', () => {
     expect(items).toEqual(['Send chat messages', 'Read a user profile', 'Variables write']);
     expect(powers.textContent).not.toContain('chat.send');
     expect(powers.querySelectorAll('button, input, [role="switch"]')).toHaveLength(0);
-    expect(document.body.textContent).toContain('Typescript');
+    expect(document.body.textContent).toContain('TypeScript');
   });
 
   it('says what uses the script from its blast read, and what to do when nothing does', async () => {

@@ -414,6 +414,29 @@ function remove(): void {
         />
       </Field>
 
+      <Field>
+        <div class="flex items-center gap-1.5">
+          <FieldLabel for="command-aliases">{{ $t("dashboard.commands.editor.aliases") }}</FieldLabel>
+          <FieldInfo>{{ $t("dashboard.commands.editor.aliasesHelp") }}</FieldInfo>
+        </div>
+        <Input
+          id="command-aliases"
+          v-model="draft.aliases"
+          :aria-label="$t('dashboard.commands.editor.aliases')"
+        />
+      </Field>
+
+      <Field>
+        <FieldLabel for="command-description">{{
+          $t("dashboard.commands.editor.description")
+        }}</FieldLabel>
+        <Input
+          id="command-description"
+          v-model="draft.description"
+          :aria-label="$t('dashboard.commands.editor.description')"
+        />
+      </Field>
+
       <Collapsible class="rounded-lg border border-border">
         <CollapsibleTrigger
           data-limits-trigger
