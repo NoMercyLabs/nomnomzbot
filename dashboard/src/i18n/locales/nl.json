@@ -1310,6 +1310,7 @@
     },
     "shield": {
       "for": "Schildmodus voor {channel}",
+      "allow": "Schildmodus toestaan",
       "on": "Schild aan",
       "off": "Schild uit",
       "confirmOn": "Schildmodus aanzetten voor {channel}?",

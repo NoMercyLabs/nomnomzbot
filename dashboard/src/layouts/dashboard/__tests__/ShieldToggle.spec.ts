@@ -31,7 +31,7 @@ vi.mock('@/api/access', () => ({
 }));
 
 vi.mock('@/api/shield', () => ({
-  useShieldMode: () => ({ data: ref(false) }),
+  useShieldMode: () => ({ data: ref(false), error: ref(null) }),
   useSetShieldMode: () => ({ mutate, isPending: ref(false) }),
 }));
 

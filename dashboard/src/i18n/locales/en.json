@@ -1309,6 +1309,7 @@
     },
     "shield": {
       "for": "Shield mode for {channel}",
+      "allow": "Allow Shield mode",
       "on": "Shield on",
       "off": "Shield off",
       "confirmOn": "Turn Shield mode on for {channel}?",
