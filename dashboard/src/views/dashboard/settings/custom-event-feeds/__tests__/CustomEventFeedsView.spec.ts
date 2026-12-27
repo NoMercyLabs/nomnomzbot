@@ -21,6 +21,7 @@ import { settingsNav } from '@/layouts/dashboard/settingsNavigation';
 
 import { dashboardSettingsRoutes } from '../../route';
 import CustomEventFeedsView from '../CustomEventFeedsView.vue';
+import { feedDraft, feedForm, withPreset } from '../eventFeedForm';
 import en from '../i18n/en.json';
 import nl from '../i18n/nl.json';
 
@@ -251,7 +252,7 @@ describe('Custom event feeds', () => {
     ['no_address', 'The feed has no usable address.'],
     ['unreachable', 'The address could not be reached.'],
     ['timeout', 'The address did not answer in time.'],
-    ['too_large', 'The answer was too large.'],
+    ['too_large', 'The data was too large.'],
     ['other', 'The check failed for another reason.'],
     ['a_kind_from_a_newer_bot', 'The check failed for another reason.'],
   ])('says in plain words why the last check failed: %s', async (kind, words) => {
@@ -354,8 +355,6 @@ describe('Custom event feeds', () => {
     await type(q<HTMLInputElement>('[data-field="display-name"]'), 'Heart rate');
     await type(q<HTMLInputElement>('[data-field="name"]'), 'pulse');
 
-    expect(q('[data-dialog="event-feed"]').textContent).toContain('{{custom.pulse.field}}');
-
     await type(q<HTMLInputElement>('[data-field="address"]'), 'https://example.test/pulse');
     await click(q('[data-field-add]'));
     await type(q<HTMLInputElement>('[data-field-name]'), 'bpm');
@@ -426,6 +425,29 @@ describe('Custom event feeds', () => {
     expect(sent?.params).toMatchObject({ path: { id: 'f1' } });
     expect(sent?.body).toEqual({ samplePayload: '{"heart":{"bpm":88}}' });
     expect(q('[data-test-sent]')).not.toBeNull();
+  });
+});
+
+describe('A feed made from a service', () => {
+  it('gets the address and the fields of that service, and keeps the names already typed', () => {
+    const typed = { ...feedForm(null), name: 'pulse', displayName: 'Heart rate', kind: 'socket' } as const;
+
+    const form = withPreset(typed, 'pulsoid', [{
+      key: 'pulsoid',
+      displayName: 'Pulsoid',
+      sourceKind: 'socket',
+      endpointUrl: 'wss://pulse.test/live?access_token=',
+      fieldMap: { bpm: '$.data.heart_rate' },
+    }]);
+
+    expect(feedDraft(form, false)).toMatchObject({
+      name: 'pulse',
+      displayName: 'Heart rate',
+      sourceKind: 'socket',
+      presetKey: 'pulsoid',
+      endpointUrl: 'wss://pulse.test/live?access_token=',
+      fieldMap: { bpm: '$.data.heart_rate' },
+    });
   });
 });
 

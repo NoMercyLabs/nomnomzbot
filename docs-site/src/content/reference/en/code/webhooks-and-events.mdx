@@ -282,7 +282,7 @@ The feed's name decides the trigger; the body's `event` only names the delivery.
 To retry, send the same `id` and body with a fresh timestamp and signature.
 
 Numbers reach your field map as strings, so test with the payload your sender really posts.
-Keep each payload under 64 KB.
+Keep each payload under 64 KB. A larger one is refused with 413 and nothing of it is stored.
 
 ### Poll and socket differences
 
@@ -300,7 +300,7 @@ A feed can also fetch its data instead of waiting for it.
 To stop a socket feed, switch the feed off; switching off its approved host does not close a socket that is already open.
 
 HypeRate and Pulsoid are socket presets.
-`GET /api/v1/custom-data-sources/presets` returns only the `key`, `displayName` and `sourceKind` of each, so send the address and field map yourself with the source you create.
+`GET /api/v1/custom-data-sources/presets` returns the `endpointUrl` and `fieldMap` of each. Send them along with the source you create; a `presetKey` alone fills in nothing.
 HypeRate's address ends in `?token=`, and its `bpm` field is `$.hr`.
 Pulsoid's address ends in `?access_token=`, with `bpm` at `$.data.heart_rate` and `measured_at` at `$.measured_at`.
 The socket connects and listens; it does not send any subscribe message of its own.

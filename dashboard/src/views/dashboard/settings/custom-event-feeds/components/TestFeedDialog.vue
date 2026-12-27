@@ -95,7 +95,7 @@ async function fetchNow(): Promise<void> {
           {{ $t('dashboard.settings.customEventFeeds.test.payload') }}
         </FieldLabel>
         <Button
-          v-if="feed?.endpointUrl"
+          v-if="feed?.sourceKind === 'poll' && feed.endpointUrl"
           type="button"
           variant="outline"
           size="sm"

@@ -18,11 +18,15 @@ const presets = [
     key: 'hyperate',
     displayName: 'HypeRate (Heart Rate)',
     sourceKind: 'socket',
+    endpointUrl: 'wss://app.hyperate.io/socket/websocket?token=',
+    fieldMap: { bpm: '$.hr' },
   },
   {
     key: 'pulsoid',
     displayName: 'Pulsoid (Heart Rate)',
     sourceKind: 'socket',
+    endpointUrl: 'wss://dev.pulsoid.net/api/v1/data/real_time?access_token=',
+    fieldMap: { bpm: '$.data.heart_rate', measured_at: '$.measured_at' },
   },
 ] as const;
 

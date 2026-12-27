@@ -23,6 +23,7 @@ const translatedCodes = new Map<string, string>([
   ['NOTICE_ALREADY_READ', 'errors.noticeAlreadyClosed'],
   ['LAST_PLATFORM', 'errors.lastPlatform'],
   ['FEATURE_DISABLED', 'errors.featureDisabled'],
+  ['FEED_DATA_TOO_LARGE', 'errors.feedDataTooLarge'],
   ['DISCORD_PUBLIC_KEY_NOT_CONFIGURED', 'errors.discordNoPublicKey'],
 ]);
 

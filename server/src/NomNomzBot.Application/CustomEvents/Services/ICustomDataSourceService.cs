@@ -149,7 +149,14 @@ public sealed record CustomDataSourceDto(
 /// </summary>
 public sealed record CustomDataSourceErrorDto(string Kind, int? HttpStatus = null);
 
-public sealed record CustomDataSourcePresetDto(string Key, string DisplayName, string SourceKind);
+public sealed record CustomDataSourcePresetDto(
+    string Key,
+    string DisplayName,
+    string SourceKind,
+    string? EndpointUrl,
+    string? AuthKindHint,
+    IReadOnlyDictionary<string, string> FieldMap
+);
 
 /// <summary>Minimal option projection for pick-list / autocomplete inputs (id + name + display name).</summary>
 public sealed record CustomDataSourceOptionDto(Guid Id, string Name, string DisplayName);

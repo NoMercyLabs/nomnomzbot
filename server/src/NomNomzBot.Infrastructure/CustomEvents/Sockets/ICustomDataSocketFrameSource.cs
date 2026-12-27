@@ -69,8 +69,7 @@ internal sealed class ClientWebSocketDataConnection(ClientWebSocket socket)
 {
     private const int ReceiveBufferBytes = 16 * 1024;
 
-    /// <summary>Per-frame cap — mirrors <c>CustomDataIngestService.MaxRawPayloadBytes</c> (64 KB, spec D4).</summary>
-    private const int MaxFrameBytes = 64 * 1024;
+    private const int MaxFrameBytes = CustomDataPayload.MaxBytes;
 
     public ValueTask DisposeAsync()
     {

@@ -85,6 +85,7 @@
     "noticeAlreadyClosed": "Somebody on the channel already closed this notice, so it cannot be taken back.",
     "lastPlatform": "This is your only platform. Connect another platform before you disconnect this one.",
     "featureDisabled": "This feature is switched off for this channel.",
+    "feedDataTooLarge": "The data is too large. A feed takes in at most 64 KB at a time.",
     "obsUnavailable": "OBS did not answer. Check the connection.",
     "discordNoPublicKey": "A button cannot work yet. The person who runs this bot must add the Discord public key.",
     "notFound": "That could not be found.",

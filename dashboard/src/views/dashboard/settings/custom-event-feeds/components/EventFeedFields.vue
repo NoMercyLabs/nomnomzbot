@@ -11,6 +11,7 @@
 <script setup lang="ts">
 // The fields of a feed, shared by the New dialog and the editor: its name, how the data arrives (the bot polls an
 // address, the bot listens on a socket, or the source pushes to a link the bot gives), the secret and the fields.
+import type { AcceptableValue } from 'reka-ui';
 import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -28,7 +29,7 @@ import {
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
-import { noPreset, type EventFeedForm } from '../eventFeedForm';
+import { noPreset, withPreset, type EventFeedForm } from '../eventFeedForm';
 import FieldMapEditor from './FieldMapEditor.vue';
 
 defineProps<{ hasSecret: boolean }>();
@@ -48,6 +49,10 @@ const kindOptions = computed(() =>
 
 const presetOptions = computed(() =>
   (presets.data.value ?? []).filter((preset) => preset.sourceKind === form.value.kind));
+
+function pickPreset(key: AcceptableValue): void {
+  form.value = withPreset(form.value, String(key), presetOptions.value);
+}
 </script>
 
 <template>
@@ -97,7 +102,7 @@ const presetOptions = computed(() =>
     <FieldLabel :for="`${base}-preset`">
       {{ $t('dashboard.settings.customEventFeeds.preset.title') }}
     </FieldLabel>
-    <Select v-model="form.presetKey">
+    <Select :model-value="form.presetKey" @update:model-value="pickPreset">
       <SelectTrigger :id="`${base}-preset`" data-field="preset">
         <SelectValue />
       </SelectTrigger>

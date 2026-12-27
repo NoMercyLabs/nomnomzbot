@@ -311,7 +311,13 @@ public sealed class CustomDataSourcesController : BaseController
         return result.IsSuccess switch
         {
             true => Ok(new StatusResponseDto<bool> { Data = true }),
-            false => BadRequest(new StatusResponseDto<object> { Message = result.ErrorMessage }),
+            false => BadRequest(
+                new StatusResponseDto<object>
+                {
+                    Message = result.ErrorMessage,
+                    Code = result.ErrorCode,
+                }
+            ),
         };
     }
 

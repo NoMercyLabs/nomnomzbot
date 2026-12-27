@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Webhooks.Enums;
 using NomNomzBot.Domain.Webhooks.Events;
+using NomNomzBot.Infrastructure.CustomEvents;
 
 namespace NomNomzBot.Infrastructure.Webhooks;
 
@@ -91,6 +92,18 @@ public sealed class InboundWebhookDispatcher(
                 verification.Reason ?? WebhookRejectReason.InvalidSignature;
             return await EmitRejectAsync(endpoint, reason, StatusFor(reason), ct);
         }
+
+        // A feed takes less than a plain webhook; the sender hears it here, before anything is stored.
+        if (
+            request.RawBody.Length > CustomDataPayload.MaxBytes
+            && await db.CustomDataSources.AnyAsync(
+                source =>
+                    source.BroadcasterId == endpoint.BroadcasterId
+                    && source.InboundWebhookEndpointId == endpoint.Id,
+                ct
+            )
+        )
+            return await EmitRejectAsync(endpoint, WebhookRejectReason.PayloadTooLarge, 413, ct);
 
         Result<ParsedInboundEvent> parsed = adapter.Parse(request, genericConfig);
         if (parsed.IsFailure)

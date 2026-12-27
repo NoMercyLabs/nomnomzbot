@@ -17,6 +17,9 @@ namespace NomNomzBot.Infrastructure.CustomEvents;
 /// <summary>How a feed message and the feed's field map are read; null means it cannot be read.</summary>
 internal static class CustomDataPayload
 {
+    /// <summary>The largest payload a feed takes in; a larger one is refused whole, never cut.</summary>
+    public const int MaxBytes = 64 * 1024;
+
     public static Dictionary<string, string>? ReadFieldMap(string fieldMapJson)
     {
         try

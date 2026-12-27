@@ -27,6 +27,7 @@ internal static class CustomDataFeedFailure
     public const string Dropped = "The connection dropped.";
     public const string Unreadable = "A message could not be read.";
     public const string SecretUnreadable = "The saved secret could not be read.";
+    public const string DataTooLarge = "The data is larger than 64 KB, so it was refused.";
     private const string Unreachable = "The address could not be reached.";
     private const string TimedOut = "The address did not answer in time.";
     private const string Unknown = "The check failed.";
@@ -59,6 +60,7 @@ internal static class CustomDataFeedFailure
             Dropped => new("dropped"),
             Unreadable => new("unreadable"),
             SecretUnreadable => new("secret_unreadable"),
+            DataTooLarge => new("too_large"),
             _ when StatusOf(stored) is { } status => new("http_status", status),
             _ when stored.StartsWith(TooLargeStart, StringComparison.Ordinal) => new("too_large"),
             _ when stored.EndsWith(EgressHostAllowlist.RefusalEnd, StringComparison.Ordinal) => new(

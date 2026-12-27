@@ -23,7 +23,7 @@
           "no_address": "The feed has no usable address.",
           "unreachable": "The address could not be reached.",
           "timeout": "The address did not answer in time.",
-          "too_large": "The answer was too large.",
+          "too_large": "The data was too large. The limit is 64 KB.",
           "refused": "The connection was refused.",
           "dropped": "The connection dropped.",
           "unreadable": "A message could not be read.",
@@ -41,7 +41,7 @@
         "displayNamePlaceholder": "Heart rate",
         "name": "Event name",
         "namePlaceholder": "heartrate",
-        "nameHelp": "Pipelines use custom.{name} as the trigger and {'{{'}custom.{name}.field{'}}'} as the value.",
+        "nameHelp": "Pipelines use custom.{name} as the trigger and {'{'}custom.{name}.field{'}'} as the value.",
         "address": "Address",
         "addressPlaceholder": {
           "poll": "https://example.com/api/value",
@@ -54,7 +54,7 @@
         "secretKept": "Saved. Type a new one to replace it.",
         "secretHelp": {
           "poll": "Sent to the address as a bearer token. Leave empty if the address needs none.",
-          "socket": "Sent to the socket as a bearer token. Leave empty if the socket needs none.",
+          "socket": "Added to the end of the address, so end the address with a part like ?token=. Leave empty if the socket needs none.",
           "push": "The source signs what it posts with this secret. A push feed needs one."
         },
         "kind": {

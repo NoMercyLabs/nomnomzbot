@@ -16,25 +16,32 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Domain.CustomEvents.Entities;
+using NomNomzBot.Domain.CustomEvents.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Webhooks.Enums;
 using NomNomzBot.Domain.Webhooks.Events;
 
 namespace NomNomzBot.Infrastructure.CustomEvents.EventHandlers;
 
-public sealed class CustomDataPushBridge : IEventHandler<InboundWebhookReceivedEvent>
+public sealed class CustomDataPushBridge
+    : IEventHandler<InboundWebhookReceivedEvent>,
+        IEventHandler<InboundWebhookRejectedEvent>
 {
     private readonly IApplicationDbContext _db;
     private readonly IEventJournal _journal;
     private readonly ICustomDataIngestService _ingest;
+    private readonly IEventBus _bus;
     private readonly ILogger<CustomDataPushBridge> _logger;
 
     public CustomDataPushBridge(
         IApplicationDbContext db,
         IEventJournal journal,
         ICustomDataIngestService ingest,
+        IEventBus bus,
         ILogger<CustomDataPushBridge> logger
     )
     {
+        _bus = bus;
         _db = db;
         _journal = journal;
         _ingest = ingest;
@@ -79,12 +86,60 @@ public sealed class CustomDataPushBridge : IEventHandler<InboundWebhookReceivedE
             FlatPayloadUnflattener.Unflatten(record.Value.PayloadJson),
             cancellationToken
         );
-        if (ingested.IsFailure)
-            _logger.LogWarning(
-                "Custom data push ingest failed for {Source} on {Channel}: {Error}",
-                source.Name,
-                @event.BroadcasterId,
-                ingested.ErrorMessage
-            );
+        if (ingested.IsSuccess)
+        {
+            await StoreErrorAsync(source, error: null, cancellationToken);
+            return;
+        }
+
+        _logger.LogWarning(
+            "Custom data push ingest failed for {Source} on {Channel}: {Error}",
+            source.Name,
+            @event.BroadcasterId,
+            ingested.ErrorMessage
+        );
+        if (ingested.ErrorMessage == CustomDataFeedFailure.DataTooLarge)
+            await StoreErrorAsync(source, CustomDataFeedFailure.DataTooLarge, cancellationToken);
+    }
+
+    /// <summary>The sender got a 413; the streamer reads the same reason on the feed page.</summary>
+    public async Task HandleAsync(
+        InboundWebhookRejectedEvent @event,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (@event.Reason != WebhookRejectReason.PayloadTooLarge)
+            return;
+
+        CustomDataSource? source = await _db.CustomDataSources.FirstOrDefaultAsync(
+            candidate =>
+                candidate.BroadcasterId == @event.BroadcasterId
+                && candidate.InboundWebhookEndpointId == @event.InboundEndpointId,
+            cancellationToken
+        );
+        if (source is not null)
+            await StoreErrorAsync(source, CustomDataFeedFailure.DataTooLarge, cancellationToken);
+    }
+
+    private async Task StoreErrorAsync(
+        CustomDataSource source,
+        string? error,
+        CancellationToken cancellationToken
+    )
+    {
+        if (source.LastError == error)
+            return;
+
+        source.LastError = error;
+        await _db.SaveChangesAsync(cancellationToken);
+        await _bus.PublishAsync(
+            new CustomDataSourceChangedEvent
+            {
+                BroadcasterId = source.BroadcasterId,
+                SourceName = source.Name,
+                Change = "updated",
+            },
+            cancellationToken
+        );
     }
 }

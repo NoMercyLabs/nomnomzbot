@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -23,8 +24,6 @@ namespace NomNomzBot.Infrastructure.CustomEvents;
 
 internal sealed class CustomDataIngestService : ICustomDataIngestService
 {
-    private const int MaxRawPayloadBytes = 64 * 1024; // 64 KB raw cap (spec D4)
-
     private readonly IApplicationDbContext _db;
     private readonly IEventBus _eventBus;
     private readonly ICacheService _cache;
@@ -78,16 +77,16 @@ internal sealed class CustomDataIngestService : ICustomDataIngestService
                 "SOURCE_NOT_FOUND"
             );
 
-        string sourceName = source.Name;
+        // A cut payload is broken JSON, so every field would fail: refuse it whole.
+        if (Encoding.UTF8.GetByteCount(rawPayload) > CustomDataPayload.MaxBytes)
+            return Result.Failure(CustomDataFeedFailure.DataTooLarge, "FEED_DATA_TOO_LARGE");
 
-        // Clamp raw payload size
-        string boundedRaw =
-            rawPayload.Length > MaxRawPayloadBytes ? rawPayload[..MaxRawPayloadBytes] : rawPayload;
+        string sourceName = source.Name;
 
         // Extract named fields from the raw payload via JSONPath — a broken mapping among several correct ones
         // still lets the working fields through; the broken one is recorded as a per-field error, not dropped.
         (Dictionary<string, string> fields, Dictionary<string, string> fieldErrors) = ExtractFields(
-            boundedRaw,
+            rawPayload,
             source.FieldMapJson
         );
 
@@ -101,7 +100,7 @@ internal sealed class CustomDataIngestService : ICustomDataIngestService
         string cacheKey = $"customdata:{broadcasterId}:{sourceName}";
         await _cache.SetAsync(
             cacheKey,
-            new CustomDataLatestValue(sourceName, fields, boundedRaw, source.LastReceivedAt.Value),
+            new CustomDataLatestValue(sourceName, fields, rawPayload, source.LastReceivedAt.Value),
             TimeSpan.FromHours(24),
             ct
         );
@@ -112,7 +111,7 @@ internal sealed class CustomDataIngestService : ICustomDataIngestService
             BroadcasterId = broadcasterId,
             SourceName = sourceName,
             Fields = fields,
-            RawPayload = boundedRaw,
+            RawPayload = rawPayload,
             IsTest = isTest,
         };
         await _eventBus.PublishAsync(domainEvent, ct);

@@ -559,7 +559,10 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
                 .Select(p => new CustomDataSourcePresetDto(
                     p.Key,
                     p.DisplayName,
-                    p.Template.SourceKind
+                    p.Template.SourceKind,
+                    p.Template.DefaultEndpointUrl,
+                    p.Template.AuthKindHint,
+                    p.Template.DefaultFieldMap
                 ))
                 .OrderBy(p => p.DisplayName),
         ];

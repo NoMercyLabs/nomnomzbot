@@ -99,6 +99,23 @@ public sealed class CustomDataIngestServiceFieldMapTests
     }
 
     [Fact]
+    public async Task Data_over_the_limit_is_refused_and_nothing_of_it_is_stored_or_sent()
+    {
+        (CustomDataIngestService sut, AuthDbContext db, IEventBus eventBus, ICacheService cache) =
+            Build();
+        CustomDataSource source = await SeedSourceAsync(db, "{\"bpm\":\"$.bpm\"}");
+        // Two bytes per letter: under the limit in letters, over it in bytes.
+        string payload = $"{{\"bpm\":128,\"note\":\"{new string('é', 40 * 1024)}\"}}";
+
+        Result result = await sut.IngestAsync(Broadcaster, source.Id, payload);
+
+        result.ErrorCode.Should().Be("FEED_DATA_TOO_LARGE");
+        eventBus.ReceivedCalls().Should().BeEmpty();
+        cache.ReceivedCalls().Should().BeEmpty();
+        source.LastReceivedAt.Should().BeNull();
+    }
+
+    [Fact]
     public async Task A_broken_path_among_correct_ones_still_ingests_the_working_fields_and_records_the_error()
     {
         (CustomDataIngestService sut, AuthDbContext db, IEventBus eventBus, ICacheService _) =

@@ -127716,7 +127716,8 @@
         "required": [
           "key",
           "displayName",
-          "sourceKind"
+          "sourceKind",
+          "fieldMap"
         ],
         "type": "object",
         "properties": {
@@ -127728,6 +127729,24 @@
           },
           "sourceKind": {
             "type": "string"
+          },
+          "endpointUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "authKindHint": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fieldMap": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },

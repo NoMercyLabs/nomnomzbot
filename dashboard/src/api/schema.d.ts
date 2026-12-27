@@ -100992,6 +100992,11 @@ export interface components {
             key: string;
             displayName: string;
             sourceKind: string;
+            endpointUrl?: null | string;
+            authKindHint?: null | string;
+            fieldMap: {
+                [key: string]: string;
+            };
         };
         /**
          * @description The result of a one-off test fetch against a source's configured endpoint. string CustomDataSourceTestFetchDto.RawJson is the raw

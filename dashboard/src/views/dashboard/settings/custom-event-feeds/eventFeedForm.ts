@@ -9,7 +9,12 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { eventFeedKinds, type EventFeed, type EventFeedDraft } from '@/api/customEventFeeds';
+import {
+  eventFeedKinds,
+  type EventFeed,
+  type EventFeedDraft,
+  type EventFeedPreset,
+} from '@/api/customEventFeeds';
 
 import type { FieldRow } from './components/FieldMapEditor.vue';
 
@@ -46,8 +51,31 @@ export function feedForm(feed: EventFeed | null) {
     endpointUrl: feed?.endpointUrl ?? '',
     authSecret: '',
     interval: String(feed?.pollIntervalSeconds ?? defaultInterval),
-    fields: Object.entries(feed?.fieldMap ?? {}).map(([name, path]) => ({ name, path })),
+    fields: fieldRows(feed?.fieldMap ?? {}),
   } as const satisfies EventFeedForm;
+}
+
+function fieldRows(map: Record<string, string>): FieldRow[] {
+  return Object.entries(map).map(([name, path]) => ({ name, path }));
+}
+
+// Picking a service fills in its address and its fields; "None" keeps what stands there.
+export function withPreset(
+  form: EventFeedForm,
+  key: string,
+  presets: readonly EventFeedPreset[],
+): EventFeedForm {
+  const preset = presets.find((candidate) => candidate.key === key);
+
+  if (preset === undefined)
+    return { ...form, presetKey: noPreset };
+
+  return {
+    ...form,
+    presetKey: preset.key,
+    endpointUrl: preset.endpointUrl ?? '',
+    fields: fieldRows(preset.fieldMap),
+  };
 }
 
 // A row with an empty name or path is not a field yet, so it is not sent.

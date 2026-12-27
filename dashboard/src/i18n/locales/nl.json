@@ -85,6 +85,7 @@
     "noticeAlreadyClosed": "Iemand op het kanaal heeft dit bericht al gesloten, dus het kan niet meer worden teruggenomen.",
     "lastPlatform": "Dit is je enige platform. Koppel eerst een ander platform voordat je dit ontkoppelt.",
     "featureDisabled": "Deze functie staat uit voor dit kanaal.",
+    "feedDataTooLarge": "De data is te groot. Een feed neemt hoogstens 64 KB per keer binnen.",
     "obsUnavailable": "OBS gaf geen antwoord. Controleer de verbinding.",
     "discordNoPublicKey": "Een knop kan nog niet werken. Wie deze bot beheert moet de publieke sleutel van Discord toevoegen.",
     "notFound": "Dit is niet gevonden.",

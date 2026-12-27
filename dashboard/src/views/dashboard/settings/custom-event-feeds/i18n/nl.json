@@ -23,7 +23,7 @@
           "no_address": "De feed heeft geen bruikbaar adres.",
           "unreachable": "Het adres was niet te bereiken.",
           "timeout": "Het adres antwoordde niet op tijd.",
-          "too_large": "Het antwoord was te groot.",
+          "too_large": "De data was te groot. De limiet is 64 KB.",
           "refused": "De verbinding is geweigerd.",
           "dropped": "De verbinding is weggevallen.",
           "unreadable": "Een bericht kon niet gelezen worden.",
@@ -41,7 +41,7 @@
         "displayNamePlaceholder": "Hartslag",
         "name": "Eventnaam",
         "namePlaceholder": "heartrate",
-        "nameHelp": "Pipelines gebruiken custom.{name} als trigger en {'{{'}custom.{name}.veld{'}}'} als waarde.",
+        "nameHelp": "Pipelines gebruiken custom.{name} als trigger en {'{'}custom.{name}.veld{'}'} als waarde.",
         "address": "Adres",
         "addressPlaceholder": {
           "poll": "https://example.com/api/value",
@@ -54,7 +54,7 @@
         "secretKept": "Opgeslagen. Typ een nieuw geheim om het te vervangen.",
         "secretHelp": {
           "poll": "Wordt als bearer-token naar het adres gestuurd. Laat leeg als het adres er geen nodig heeft.",
-          "socket": "Wordt als bearer-token naar de socket gestuurd. Laat leeg als de socket er geen nodig heeft.",
+          "socket": "Komt achter het adres, dus laat het adres eindigen op een deel als ?token=. Laat leeg als de socket er geen nodig heeft.",
           "push": "De bron tekent wat hij stuurt met dit geheim. Een push-feed heeft er een nodig."
         },
         "kind": {

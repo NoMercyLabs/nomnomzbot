@@ -148,6 +148,7 @@ public sealed class CustomDataSourcePushTests
             db,
             journal,
             ingest,
+            bus,
             NullLogger<CustomDataPushBridge>.Instance
         );
         CustomDataSourceService service = new(
@@ -460,6 +461,43 @@ public sealed class CustomDataSourcePushTests
         custom.BroadcasterId.Should().Be(Tenant);
         custom.Fields.Should().ContainKey("bpm").WhoseValue.Should().Be("72");
         (await rig.Db.CustomDataSources.SingleAsync()).LastReceivedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task A_post_over_the_limit_is_refused_whole_and_the_feed_says_why_until_it_works_again()
+    {
+        Rig rig = await BuildAsync();
+        Result<CustomDataSourceDto> created = await rig.Service.CreateAsync(
+            Tenant,
+            Actor,
+            Request("push", Secret)
+        );
+        InboundWebhookEndpoint endpoint = await rig.Db.InboundWebhookEndpoints.SingleAsync();
+        string filler = new('x', 64 * 1024);
+        string tooLarge =
+            $$"""{"id":"evt-1","event":"reading","data":{"bpm":72},"filler":"{{filler}}"}""";
+
+        Result<InboundDispatchResult> refused = await rig.Dispatcher.DispatchAsync(
+            SignedPost(endpoint.Token, tooLarge, "evt-1")
+        );
+        await rig.Bridge.HandleAsync(
+            rig.Bus.Published.OfType<InboundWebhookRejectedEvent>().Single()
+        );
+
+        refused.Value.HttpStatus.Should().Be(413);
+        rig.Bus.Published.OfType<InboundWebhookReceivedEvent>().Should().BeEmpty();
+        rig.Bus.Published.OfType<CustomDataReceivedEvent>().Should().BeEmpty();
+        (await rig.Service.GetAsync(Tenant, created.Value.Id))
+            .Value.LastError!.Kind.Should()
+            .Be("too_large");
+
+        string whole = """{"id":"evt-2","event":"reading","data":{"bpm":73}}""";
+        await rig.Dispatcher.DispatchAsync(SignedPost(endpoint.Token, whole, "evt-2"));
+        await rig.Bridge.HandleAsync(
+            rig.Bus.Published.OfType<InboundWebhookReceivedEvent>().Single()
+        );
+
+        (await rig.Service.GetAsync(Tenant, created.Value.Id)).Value.LastError.Should().BeNull();
     }
 
     [Fact]
