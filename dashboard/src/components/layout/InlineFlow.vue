@@ -10,14 +10,14 @@
 -->
 <script setup lang="ts">
 // A small step in place of a control (spec row InlineFlow; mockup inline-flow.js:14-26).
-// The default slot is the opener. While a step shows, it sits on top of the opener's space,
-// so nothing on the page moves. Esc backs out and focus returns to the opener.
+// The default slot is the opener. While a step shows, it takes the opener's place in the row and wraps when the row
+// is narrow, so it never lies over other text (Stoney, 2026-12-27: the question covered the Kick row on Home).
+// Esc backs out and focus returns to the opener.
 // confirm: ask, then run on the second press. apply / run: run at once. note: one plain line.
 // failure: the reason to show when the action rejects; without it a plain "did not work" line shows.
 // harm: the confirm button is red only when the action destroys something.
-// The step is wider than one button, so wrap every control it replaces in the slot; right anchors
-// it to the right edge for a group at the end of a row. A long result or failure is cut to one
-// short line (full text on hover and for screen readers), so the step never covers the row title.
+// The step is wider than one button, so wrap every control it replaces in the slot; right lines it up with the end
+// of a row. A long result or failure is cut to one short line (full text on hover and for screen readers).
 import { onKeyStroke } from '@vueuse/core';
 import { nextTick, ref, watch } from 'vue';
 import Check from '~icons/nnz/check';
@@ -97,14 +97,13 @@ watch(step, async (now: InlineFlowStep, before: InlineFlowStep) => {
     ref="root"
     data-slot="inline-flow"
     :data-step="step"
-    class="relative inline-flex items-center align-middle"
+    class="relative inline-flex max-w-full min-w-0 items-center align-middle"
   >
     <span
+      v-show="step === 'idle'"
       ref="opener"
       data-slot="inline-flow-opener"
       class="inline-flex items-center"
-      :class="{ invisible: step !== 'idle' }"
-      :inert="step === 'idle' ? undefined : true"
       @click="start"
     >
       <slot />
@@ -115,8 +114,8 @@ watch(step, async (now: InlineFlowStep, before: InlineFlowStep) => {
       data-slot="inline-flow-box"
       role="group"
       :aria-label="label"
-      :class="right ? 'right-0' : 'left-0'"
-      class="absolute inset-y-0 z-10 flex items-center gap-2 text-sm whitespace-nowrap text-foreground"
+      :class="right ? 'justify-end' : 'justify-start'"
+      class="flex min-w-0 flex-wrap items-center gap-2 text-sm text-foreground"
     >
       <template v-if="step === 'ask'">
         <span>{{ ask }}</span>

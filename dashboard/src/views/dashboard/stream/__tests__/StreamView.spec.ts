@@ -757,12 +757,10 @@ describe('where it goes', () => {
     expect(badgeOf('kick')).toBe('Sign in again');
   });
 
-  it('asks the server for the Kick authorize link and goes there after one confirm', async () => {
+  it('asks the server for the Kick authorize link and goes there after one press', async () => {
     await open();
 
     document.body.querySelector<HTMLButtonElement>('[data-platform="kick"] button')?.click();
-    await settle();
-    document.body.querySelector<HTMLButtonElement>('[data-flow-act="ok"]')?.click();
     await settle();
 
     const connect = calls.find(

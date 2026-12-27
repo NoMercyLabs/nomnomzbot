@@ -10,8 +10,8 @@
 -->
 <script setup lang="ts">
 // Two groups as in the mockup: the streaming platforms, then the bot account and the services.
-// Kick and YouTube connect from here (the same flow the Stream page uses). Every other row that is off, and every
-// saved sign-in that stopped working, links to the Integrations page.
+// Kick and YouTube connect from here (the same flow the Stream page uses). Twitch, and every saved sign-in that
+// stopped working, links to the Integrations page.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -20,7 +20,6 @@ import { useConnectIntegration } from '@/api/stream';
 import { platformScopeSets, streamPlatforms } from '@/api/vocabulary';
 import ConnectionRow, { type ConnectionState } from '@/components/layout/ConnectionRow.vue';
 import { connectionReasonKey, connectionState } from '@/components/layout/connectionState';
-import InlineFlow from '@/components/layout/InlineFlow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import type { StatusTone } from '@/components/layout/StatusBadge.vue';
@@ -68,11 +67,19 @@ const botLabel = computed(() => {
 
 const allConnections = computed(() => connectionsQuery.data.value ?? []);
 const livePlatforms = computed(() => statsQuery.data.value?.platformsLive ?? []);
-const services = computed(() =>
-  allConnections.value.filter(
+// Home shows what runs and what needs a new sign-in. A service the channel never connected is no news here, and a
+// list of "Not connected" rows helps nobody: one link leads to the page that offers them all.
+const services = computed(() => {
+  const others = allConnections.value.filter(
     (connection) => !(streamPlatforms as readonly string[]).includes(connection.provider),
-  ),
-);
+  );
+  const dead = others.filter((connection) => connectionState(connection) === 'attention');
+  const running = others.filter((connection) => connectionState(connection) === 'connected');
+
+  return dead.concat(running);
+});
+const showsBot = computed(() => can('channelbot:read'));
+const showsServiceRows = computed(() => showsBot.value || services.value.length > 0);
 
 function connectionOf(provider: string): IntegrationStatus | undefined {
   return allConnections.value.find((connection) => connection.provider === provider);
@@ -132,11 +139,13 @@ function scopeSetOf(provider: string): string | undefined {
   return (platformScopeSets as Record<string, string>)[provider];
 }
 
-async function open(provider: string): Promise<void> {
-  const scopeSetKey = scopeSetOf(provider) as string;
-  const url: string = await connect.mutateAsync({ provider, scopeSetKey });
+// The platform asks for the permission itself, so the button asks nothing first.
+function open(provider: string): void {
+  const scopeSetKey = scopeSetOf(provider);
 
-  connectWindow(url);
+  if (scopeSetKey === undefined) return;
+
+  connect.mutate({ provider, scopeSetKey }, { onSuccess: (url) => connectWindow(url) });
 }
 
 function serviceLabel(connection: IntegrationStatus): string | undefined {
@@ -162,7 +171,7 @@ function connectsHere(provider: string): boolean {
     <div class="flex flex-col gap-4">
       <RowGroup data-connections-group="platforms">
         <div v-for="provider in streamPlatforms" :key="provider" :data-connection="provider">
-          <SummaryRow truncate :title="platformName(provider)" :detail="platformLine(provider)">
+          <SummaryRow :title="platformName(provider)" :detail="platformLine(provider)">
             <template #leading>
               <span
                 aria-hidden="true"
@@ -174,23 +183,19 @@ function connectsHere(provider: string): boolean {
               v-if="can('integration:write') && !isConnected(provider)"
               #trailing
             >
-              <InlineFlow
+              <Button
                 v-if="connectsHere(provider)"
-                kind="confirm"
-                right
-                :label="
+                type="button"
+                variant="outline"
+                size="sm"
+                :aria-label="
                   t('dashboard.home.connections.connectLabel', { platform: platformName(provider) })
                 "
-                :ask="
-                  t('dashboard.home.connections.connectAsk', { platform: platformName(provider) })
-                "
-                :yes="t('dashboard.home.connections.connect')"
-                :action="() => open(provider)"
+                :disabled="connect.isPending.value"
+                @click="open(provider)"
               >
-                <Button variant="outline" size="sm">{{
-                  t('dashboard.home.connections.connect')
-                }}</Button>
-              </InlineFlow>
+                {{ t('dashboard.home.connections.connect') }}
+              </Button>
               <ConnectionLink
                 v-else
                 :name="platformName(provider)"
@@ -201,13 +206,13 @@ function connectsHere(provider: string): boolean {
         </div>
       </RowGroup>
 
-      <div class="flex flex-col gap-2">
+      <div v-if="showsServiceRows || can('integration:write')" class="flex flex-col gap-2">
         <h3 class="px-1 text-sm font-medium text-muted-foreground">
           {{ t('dashboard.home.connections.services') }}
         </h3>
-        <RowGroup data-connections-group="services">
+        <RowGroup v-if="showsServiceRows" data-connections-group="services">
           <ConnectionRow
-            v-if="can('channelbot:read')"
+            v-if="showsBot"
             data-connection="bot"
             provider="custom_bot"
             :name="t('dashboard.home.connections.bot')"
@@ -233,6 +238,11 @@ function connectsHere(provider: string): boolean {
             </template>
           </ConnectionRow>
         </RowGroup>
+        <Button v-if="can('integration:write')" as-child variant="ghost" class="self-start">
+          <RouterLink :to="{ name: 'dashboard-settings-integrations' }" data-connections-more>
+            {{ t('dashboard.home.connections.more') }}
+          </RouterLink>
+        </Button>
       </div>
     </div>
   </PanelCard>

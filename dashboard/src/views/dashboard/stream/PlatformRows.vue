@@ -20,7 +20,6 @@ import { platformScopeSets } from '@/api/vocabulary';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import ConnectionRow from '@/components/layout/ConnectionRow.vue';
 import { connectionReasonKey, connectionState } from '@/components/layout/connectionState';
-import InlineFlow from '@/components/layout/InlineFlow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ProviderMark from '@/components/layout/ProviderMark.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -66,10 +65,9 @@ function reasonOf(provider: string): string | undefined {
   return reasonKey && t(reasonKey);
 }
 
-async function open(provider: string, scopeSetKey: string): Promise<void> {
-  const url: string = await connect.mutateAsync({ provider, scopeSetKey });
-
-  connectWindow(url);
+// The platform asks for the permission itself, so the button asks nothing first.
+function open(provider: string, scopeSetKey: string): void {
+  connect.mutate({ provider, scopeSetKey }, { onSuccess: (url) => connectWindow(url) });
 }
 
 // Kick is the platform that can be taken off here.
@@ -162,29 +160,23 @@ function disconnectKick(): void {
                 :tone="isDead(target.provider) ? 'attention' : 'off'"
                 :label="reasonOf(target.provider) ?? t('dashboard.stream.platforms.notConnected')"
               />
-              <InlineFlow
+              <Button
                 v-if="can('integration:write')"
-                kind="confirm"
-                right
-                :label="
+                type="button"
+                variant="outline"
+                size="sm"
+                :aria-label="
                   t('dashboard.stream.platforms.connectLabel', {
                     platform: platformName(target.provider),
                   })
                 "
-                :ask="
-                  t('dashboard.stream.platforms.connectAsk', {
-                    platform: platformName(target.provider),
-                  })
-                "
-                :yes="t('dashboard.stream.platforms.connect')"
-                :action="() => open(target.provider, target.scopeSetKey)"
+                :disabled="connect.isPending.value"
+                @click="open(target.provider, target.scopeSetKey)"
               >
-                <Button variant="outline" size="sm">{{
-                  isDead(target.provider)
-                    ? t('common.connection.reconnect')
-                    : t('dashboard.stream.platforms.connect')
-                }}</Button>
-              </InlineFlow>
+                {{ isDead(target.provider)
+                  ? t('common.connection.reconnect')
+                  : t('dashboard.stream.platforms.connect') }}
+              </Button>
             </div>
           </template>
         </SummaryRow>

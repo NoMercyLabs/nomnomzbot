@@ -156,7 +156,7 @@
         "quotaLeft": "{count} quota left",
         "connect": "Connect",
         "connectLabel": "Connect {platform}",
-        "connectAsk": "Connect {platform} to this channel?"
+        "more": "Add a service"
       },
       "activity": {
         "live": "Happening now",

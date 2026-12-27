@@ -18,8 +18,10 @@ import { startLocale } from '@/i18n';
 import { applyAccent, defaultAccent } from '@/lib/accent';
 import { dashboardRoutes } from '@/router/dashboard';
 import { featurePages } from '@/views/site/features/components/featurePages';
-import { startFakeApi } from '@/views/site/home/preview/fakeApi';
+import { extraReplies, startFakeApi } from '@/views/site/home/preview/fakeApi';
+import statusCapture from '@/views/site/home/preview/fixtures/integrations-status.json';
 import { createPreviewApp } from '@/views/site/home/preview/previewApp';
+import { channelPath, get } from '@/views/site/home/preview/replies/shape';
 
 declare global {
   interface Window {
@@ -46,6 +48,31 @@ function staticPaths(routes: readonly RouteRecordRaw[], base: string): string[] 
 
     return own.concat(staticPaths(route.children ?? [], path));
   });
+}
+
+// The sample channel has linked everything. With ?connections=mixed it looks like a channel in real life: Kick was
+// never connected, the Spotify sign-in stopped working, and Discord and YouTube run.
+function mixConnections(): void {
+  const running = ['twitch', 'youtube', 'discord'];
+
+  const data = statusCapture.data.map((status) => ({
+    ...status,
+    connected: running.includes(status.provider),
+    accountName: running.includes(status.provider)
+      ? 'A channel with a rather long name'
+      : null,
+    needsReauth: status.provider === 'spotify',
+  }));
+
+  extraReplies.push(get(`${channelPath}/integrations/status`, {
+    status: 'ok',
+    data,
+    args: [],
+  }));
+}
+
+if (new URLSearchParams(location.search).get('connections') === 'mixed') {
+  mixConnections();
 }
 
 applyAccent(defaultAccent);
