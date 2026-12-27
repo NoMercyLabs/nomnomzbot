@@ -289,6 +289,22 @@ The arrow beside one card folds only that card's lanes.
 
 The exact name and fields of every step are listed on [SDK types and payloads](/reference/code/sdk-contracts#action-parameters).
 
+### Polls, predictions and stream markers
+
+These steps do on Twitch what the [Polls and predictions](/reference/economy/polls-and-predictions) page does, and need the same Twitch permissions.
+
+- **Start poll** starts a poll with two to five choices. An empty choice is left out.
+- **End poll** ends the running poll now and gives its result to the next steps.
+- **Start prediction** starts a prediction with two to ten outcomes. It stays open until someone pays out or cancels.
+- **End prediction** pays out, cancels or locks the open prediction. To pay out, give the name or the number of the winning outcome. When it matches no outcome, the step fails and nobody is paid.
+- **Set stream marker** marks this moment, so you can find it in the saved video. It works only while you are live and Twitch saves your past broadcasts.
+
+To use the result of a poll, put **Wait for event** with **Poll ends** after **Start poll**.
+Set its timeout longer than the poll: the wait stops after 300 seconds by default, and a poll can last 1800 seconds.
+The next steps can then use `{poll.winner}` and `{poll.outcome}`.
+`{poll.outcome}` is `winner`, `tie` or `no_votes`, and `{poll.winner}` is empty without a winner.
+Check for `winner` before a step that needs a name, such as **Start raid**.
+
 ### Failures and stops around a block
 
 **Step details** shows **Keep going if this step fails** and **Stop here when this step matches** on a block too, but both work only on a plain step.
