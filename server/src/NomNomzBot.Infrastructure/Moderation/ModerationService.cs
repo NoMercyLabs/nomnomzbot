@@ -118,6 +118,7 @@ public class ModerationService : IModerationService
                     reason,
                     cancellationToken
                 ),
+                provider,
                 tenantId,
                 "timeout",
                 targetUserId,
@@ -195,6 +196,7 @@ public class ModerationService : IModerationService
                     reason,
                     cancellationToken
                 ),
+                provider,
                 tenantId,
                 "ban",
                 targetUserId,
@@ -263,13 +265,30 @@ public class ModerationService : IModerationService
             _ => AuthEnums.Platform.YouTube,
         };
         if (provider != AuthEnums.Platform.Twitch)
-            return await RecordWhenAppliedAsync(
-                await _platformModerator.UnbanAsync(
-                    youTubeTenant ?? tenantId,
+        {
+            Result lifted = await _platformModerator.UnbanAsync(
+                youTubeTenant ?? tenantId,
+                provider,
+                targetUserId,
+                cancellationToken
+            );
+            // The ban belongs to the YouTube channel, so the unban is written there too.
+            if (youTubeTenant is { } bannedIn && bannedIn != tenantId)
+                await RecordWhenAppliedAsync(
+                    lifted,
                     provider,
+                    bannedIn,
+                    "unban",
                     targetUserId,
+                    null,
+                    null,
+                    moderatorId,
                     cancellationToken
-                ),
+                );
+
+            return await RecordWhenAppliedAsync(
+                lifted,
+                provider,
                 tenantId,
                 "unban",
                 targetUserId,
@@ -278,6 +297,7 @@ public class ModerationService : IModerationService
                 moderatorId,
                 cancellationToken
             );
+        }
 
         Result<string> broadcaster = await ResolveBroadcasterTwitchIdAsync(
             tenantId,
@@ -695,6 +715,7 @@ public class ModerationService : IModerationService
     // Enforce-then-record on a non-Twitch platform: the action is logged only once the platform applied it.
     private async Task<Result<ModerationActionResult>> RecordWhenAppliedAsync(
         Result applied,
+        string provider,
         Guid tenantId,
         string action,
         string targetUserId,
@@ -707,9 +728,11 @@ public class ModerationService : IModerationService
         if (applied.IsFailure)
             return applied.WithValue<ModerationActionResult>(default!);
 
-        return await RecordActionAsync(
+        return await ModerationActionRecord.WriteAsync(
+            _db,
             tenantId,
             action,
+            provider,
             targetUserId,
             reason,
             durationSeconds,
@@ -718,6 +741,7 @@ public class ModerationService : IModerationService
         );
     }
 
+    // Only for an action Twitch itself applied; every other platform goes through RecordWhenAppliedAsync.
     private Task<Result<ModerationActionResult>> RecordActionAsync(
         Guid tenantId,
         string action,

@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -20,6 +19,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Moderation;
 
 namespace NomNomzBot.Infrastructure.Community.EventHandlers;
 
@@ -39,15 +39,9 @@ public sealed class BannedUserImportOnOnboardingHandler(
     IServiceScopeFactory scopeFactory,
     ITwitchModerationApi moderation,
     ITwitchScopeGateService scopeGate,
-    TimeProvider timeProvider,
     ILogger<BannedUserImportOnOnboardingHandler> logger
 ) : IEventHandler<ChannelOnboardedEvent>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
-
     public async Task HandleAsync(ChannelOnboardedEvent @event, CancellationToken ct = default)
     {
         if (!@event.HasTwitchChannel())
@@ -122,6 +116,10 @@ public sealed class BannedUserImportOnOnboardingHandler(
             int imported = 0;
             foreach (TwitchBannedUser ban in bannedUsers)
             {
+                // Twitch lists running timeouts too; only those have an end.
+                if (ban.ExpiresAt is not null)
+                    continue;
+
                 string key = PersonConfigKeys.Ban(AuthEnums.Platform.Twitch, ban.UserId);
                 if (existingKeys.Contains(key))
                     continue;
@@ -131,18 +129,16 @@ public sealed class BannedUserImportOnOnboardingHandler(
                     {
                         BroadcasterId = @event.BroadcasterId,
                         Key = key,
-                        Value = JsonSerializer.Serialize(
-                            new
-                            {
-                                userId = ban.UserId,
-                                username = ban.UserLogin,
-                                displayName = ban.UserName,
-                                profileImageUrl = (string?)null,
-                                reason = ban.Reason,
-                                bannedBy = ban.ModeratorName,
-                                bannedAt = timeProvider.GetUtcNow().UtcDateTime,
-                            },
-                            JsonOptions
+                        Value = BanRecords.Write(
+                            new(
+                                ban.UserId,
+                                ban.UserLogin,
+                                ban.UserName,
+                                ProfileImageUrl: null,
+                                ban.Reason,
+                                ban.ModeratorName,
+                                ban.CreatedAt.UtcDateTime
+                            )
                         ),
                     }
                 );

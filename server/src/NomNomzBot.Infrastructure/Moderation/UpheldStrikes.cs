@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Enums;
@@ -26,9 +25,6 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// </summary>
 internal static class UpheldStrikes
 {
-    // Only the value: the spacing of the stored JSON differs where Postgres rewrote it.
-    private const string UnbanMarker = "\"unban\"";
-
     /// <summary>Days since the person's last strike; <see cref="double.MaxValue"/> when there is none.</summary>
     public static double DaysSince(
         IReadOnlyDictionary<string, DateTime> lastStrikes,
@@ -196,36 +192,20 @@ internal static class UpheldStrikes
         CancellationToken ct
     )
     {
-        var rows = await db
-            .Records.IgnoreQueryFilters()
-            .AsNoTracking()
-            .Where(record =>
-                record.BroadcasterId == broadcasterId
-                && record.RecordType == ModerationActionRecord.RecordType
-                && record.DeletedAt == null
-                && record.Data.Contains(UnbanMarker)
-            )
-            .Select(record => new { record.Data, record.CreatedAt })
-            .ToListAsync(ct);
-
-        List<Act> unbans = [];
-        foreach (var row in rows)
-        {
-            ModerationActionData? action = JsonSerializer.Deserialize<ModerationActionData>(
-                row.Data
-            );
-            if (
-                action?.Action == ModerationHistoryEntryKinds.Unban
-                && action.Provider == provider
-                && action.TargetUserId is { } target
-                && platformUserIds.Contains(target)
-            )
-                unbans.Add(
-                    new Act(target, ModerationHistoryEntryKinds.Unban, row.CreatedAt, false)
-                );
-        }
-
-        return unbans;
+        List<DashboardUnban> unbans = await DashboardUnbans.ReadAsync(db, broadcasterId, ct);
+        return
+        [
+            .. unbans
+                .Where(unban =>
+                    unban.Platform == provider && platformUserIds.Contains(unban.PlatformUserId)
+                )
+                .Select(unban => new Act(
+                    unban.PlatformUserId,
+                    ModerationHistoryEntryKinds.Unban,
+                    unban.At,
+                    false
+                )),
+        ];
     }
 
     private static async Task<List<(string Person, DateTime At)>> SpamRemovalsAsync(
