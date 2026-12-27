@@ -30,6 +30,7 @@ using NomNomzBot.Infrastructure.Notifications.Sources;
 using NomNomzBot.Infrastructure.Tests.Gdpr;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Music;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Integrations.YouTube;
 
@@ -186,6 +187,46 @@ public sealed class YouTubeAccessTokenProviderRetryStormTests
         harness.Bus.Published.OfType<IntegrationNeedsReauthEvent>().Should().ContainSingle();
     }
 
+    [Fact]
+    public async Task A_youtube_channel_without_a_connection_refreshes_with_the_main_channels_one()
+    {
+        FakeTimeProvider clock = new(DateTimeOffset.UtcNow);
+        CountingGoogleHandler wire = new() { FailWith = HttpStatusCode.ServiceUnavailable };
+        IChannelCredentialsResolver credentials = Substitute.For<IChannelCredentialsResolver>();
+        credentials
+            .ResolveAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<SystemAppCredentials>(new("own-id", "own-secret")));
+        Harness harness = await Harness.BuildAsync(wire, clock, credentials);
+        Guid youTubeChannel = await harness.AddYouTubeChannelAsync();
+
+        await harness.Provider.GetAccessTokenAsync(youTubeChannel);
+
+        wire.CallCount.Should().Be(1, "the main channel's refresh token is the one to use");
+        await credentials
+            .Received(1)
+            .ResolveAsync(
+                Broadcaster,
+                AuthEnums.IntegrationProvider.YouTube,
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_youtube_channel_without_a_connection_reads_the_main_channels_token()
+    {
+        FakeTimeProvider clock = new(DateTimeOffset.UtcNow);
+        Harness harness = await Harness.BuildAsync(new CountingGoogleHandler(), clock);
+        await harness.Vault.StoreTokensAsync(
+            harness.ConnectionId,
+            new("main-access", null, null, clock.GetUtcNow().UtcDateTime.AddHours(1))
+        );
+        Guid youTubeChannel = await harness.AddYouTubeChannelAsync();
+
+        string? token = await harness.Provider.GetAccessTokenAsync(youTubeChannel);
+
+        token.Should().Be("main-access");
+    }
+
     private sealed class Harness
     {
         public required YouTubeAccessTokenProvider Provider { get; init; }
@@ -205,9 +246,39 @@ public sealed class YouTubeAccessTokenProviderRetryStormTests
             return result.Value;
         }
 
+        /// <summary>The main Twitch channel plus the same streamer's YouTube channel row.</summary>
+        public async Task<Guid> AddYouTubeChannelAsync()
+        {
+            Guid owner = Guid.NewGuid();
+            Guid youTubeChannel = Guid.NewGuid();
+            Db.Channels.Add(
+                new()
+                {
+                    Id = Broadcaster,
+                    Name = "storm",
+                    NameNormalized = "storm",
+                    OwnerUserId = owner,
+                    Provider = AuthEnums.Platform.Twitch,
+                }
+            );
+            Db.Channels.Add(
+                new()
+                {
+                    Id = youTubeChannel,
+                    Name = "storm-youtube",
+                    NameNormalized = "storm-youtube",
+                    OwnerUserId = owner,
+                    Provider = AuthEnums.Platform.YouTube,
+                }
+            );
+            await Db.SaveChangesAsync();
+            return youTubeChannel;
+        }
+
         public static async Task<Harness> BuildAsync(
             CountingGoogleHandler wire,
-            FakeTimeProvider clock
+            FakeTimeProvider clock,
+            IChannelCredentialsResolver? credentials = null
         )
         {
             AuthDbContext db = AuthTestBuilder.NewContext();
@@ -251,12 +322,13 @@ public sealed class YouTubeAccessTokenProviderRetryStormTests
             YouTubeAccessTokenProvider provider = new(
                 db,
                 vault,
-                new NullChannelCredentialsResolver(new FixedYouTubeCredentialsProvider()),
+                credentials
+                    ?? new NullChannelCredentialsResolver(new FixedYouTubeCredentialsProvider()),
                 clock,
                 new SingleClientFactory(wire),
                 NullLogger<YouTubeAccessTokenProvider>.Instance,
                 new ConnectionRefreshGate(),
-                NSubstitute.Substitute.For<IProviderTokenRejections>()
+                Substitute.For<IProviderTokenRejections>()
             );
             return new()
             {

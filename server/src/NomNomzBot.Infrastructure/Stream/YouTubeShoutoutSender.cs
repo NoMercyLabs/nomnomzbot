@@ -19,6 +19,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Stream;
 
@@ -99,8 +100,9 @@ public sealed partial class YouTubeShoutoutSender : IYouTubeShoutoutSender
             .Select(c => c.ShoutoutTemplate)
             .FirstOrDefaultAsync(cancellationToken);
 
+        Guid youTubeChannelId = await YouTubeChannelOfAsync(broadcasterId, cancellationToken);
         Result sent = await _chat.SendMessageAsync(
-            broadcasterId,
+            youTubeChannelId,
             AuthEnums.Platform.YouTube,
             Compose(template, target),
             cancellationToken
@@ -109,7 +111,7 @@ public sealed partial class YouTubeShoutoutSender : IYouTubeShoutoutSender
             return sent;
 
         DateTimeOffset now = _timeProvider.GetUtcNow();
-        ChannelContext? channel = _registry.Get(broadcasterId);
+        ChannelContext? channel = _registry.Get(youTubeChannelId);
         if (channel is not null)
         {
             channel.LastGlobalShoutout = now;
@@ -120,7 +122,7 @@ public sealed partial class YouTubeShoutoutSender : IYouTubeShoutoutSender
             new ChannelEvent
             {
                 Id = Guid.NewGuid().ToString("N"),
-                ChannelId = broadcasterId,
+                ChannelId = youTubeChannelId,
                 Type = SentEventType,
                 Data = JsonSerializer.Serialize(
                     new { toUserId = target.ChannelId, platform = AuthEnums.Platform.YouTube }
@@ -130,6 +132,30 @@ public sealed partial class YouTubeShoutoutSender : IYouTubeShoutoutSender
         );
         await _db.SaveChangesAsync(cancellationToken);
         return Result.Success();
+    }
+
+    // A shoutout asked for in another platform's chat goes to the same streamer's YouTube channel: the
+    // channel itself when it is one, else the live one. With none, the send reports the failure.
+    private async Task<Guid> YouTubeChannelOfAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken
+    )
+    {
+        Guid ownerUserId = await _db
+            .Channels.AsNoTracking()
+            .Where(c => c.Id == broadcasterId)
+            .Select(c => c.OwnerUserId)
+            .FirstOrDefaultAsync(cancellationToken);
+        Guid youTubeChannelId = await _db
+            .Channels.AsNoTracking()
+            .OwnedBy(ownerUserId)
+            .Where(c => c.Provider == AuthEnums.Platform.YouTube)
+            .OrderByDescending(c => c.Id == broadcasterId)
+            .ThenByDescending(c => c.IsLive)
+            .ThenBy(c => c.CreatedAt)
+            .Select(c => c.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        return youTubeChannelId == Guid.Empty ? broadcasterId : youTubeChannelId;
     }
 
     internal static string Compose(string? template, YouTubeShoutoutTarget target) =>

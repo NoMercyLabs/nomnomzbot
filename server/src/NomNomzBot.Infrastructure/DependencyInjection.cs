@@ -1053,6 +1053,9 @@ public static class DependencyInjection
         services.AddScoped<Content.Commands.EventResponseDefaultsSeeder>();
         services.AddScoped<Content.Commands.RaidResponseFlowSeeder>();
         services.AddScoped<Content.Commands.CheerResponseFlowSeeder>();
+        services.AddScoped<Content.Commands.RaidFlowSeeder>();
+        services.AddScoped<Content.Commands.RaidStartFlowSeeder>();
+        services.AddScoped<Content.Commands.RaidCommitFlowSeeder>();
 
         // Service impls bound by their I<X>Service interface (scoped); the exclusions live in the method.
         services.AddInfrastructureServicesByConvention();

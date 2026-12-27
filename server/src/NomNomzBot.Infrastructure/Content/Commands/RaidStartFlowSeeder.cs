@@ -65,7 +65,17 @@ public sealed class RaidStartFlowSeeder : ISeeder
     /// Seeds the raid-countdown flow for a single channel or, when <paramref name="broadcasterId"/> is
     /// null, every channel whose <c>channel.raid.start</c> response is still the untouched default.
     /// </summary>
-    public async Task SeedAsync(Guid? broadcasterId, CancellationToken ct = default)
+    public Task SeedAsync(Guid? broadcasterId, CancellationToken ct = default) =>
+        WireAsync(broadcasterId, activate: false, ct);
+
+    /// <summary>
+    /// The onboarding pass of a channel that is new: the wired row also stops following the platform
+    /// default, so the flow runs. A channel that existed before is only ever wired, never switched on.
+    /// </summary>
+    public Task SeedNewChannelAsync(Guid broadcasterId, CancellationToken ct = default) =>
+        WireAsync(broadcasterId, activate: true, ct);
+
+    private async Task WireAsync(Guid? broadcasterId, bool activate, CancellationToken ct)
     {
         List<Guid> channelIds = broadcasterId switch
         {
@@ -116,6 +126,10 @@ public sealed class RaidStartFlowSeeder : ISeeder
             )
                 continue;
 
+            // A row with a choice of its own (a deleted or cleared flow) stays as the streamer left it.
+            if (!response.FollowsPlatformDefault)
+                continue;
+
             Guid channelId = response.BroadcasterId;
             Guid pipelineId = Guid.CreateVersion7();
 
@@ -161,6 +175,7 @@ public sealed class RaidStartFlowSeeder : ISeeder
             // above already `continue`d) rather than reassigned, so this write path carries no
             // TemplatedUserContent content and the guard has nothing to validate here.
             response.IsEnabled = true;
+            response.FollowsPlatformDefault = !activate;
         }
 
         await _db.SaveChangesAsync(ct);

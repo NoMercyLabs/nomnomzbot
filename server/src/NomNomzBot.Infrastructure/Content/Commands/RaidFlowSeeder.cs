@@ -66,6 +66,7 @@ public sealed class RaidFlowSeeder : ISeeder
     public int Order => 82;
 
     private const string CommandName = "raid";
+    private const string PipelineName = "Raid out";
 
     /// <summary>The startup <see cref="ISeeder"/> pass: seeds every channel.</summary>
     public Task SeedAsync(CancellationToken ct = default) => SeedAsync(broadcasterId: null, ct);
@@ -131,10 +132,24 @@ public sealed class RaidFlowSeeder : ISeeder
                 .ToListAsync(ct),
         ];
 
+        // Deleting the flow only unlinks the command, which then looks like a stub. The tombstone says no.
+        HashSet<Guid> flowDeletedByChannel =
+        [
+            .. await _db
+                .Pipelines.IgnoreQueryFilters()
+                .Where(p =>
+                    channelIds.Contains(p.BroadcasterId)
+                    && p.Name == PipelineName
+                    && p.DeletedAt != null
+                )
+                .Select(p => p.BroadcasterId)
+                .ToListAsync(ct),
+        ];
+
         List<Guid> builtPipelineIds = [];
         foreach (Guid channelId in channelIds)
         {
-            if (alreadyBuilt.Contains(channelId))
+            if (alreadyBuilt.Contains(channelId) || flowDeletedByChannel.Contains(channelId))
                 continue;
 
             if (deletedByChannel.Contains(channelId) && !stubs.ContainsKey(channelId))
@@ -157,7 +172,7 @@ public sealed class RaidFlowSeeder : ISeeder
                 {
                     Id = Guid.CreateVersion7(),
                     BroadcasterId = channelId,
-                    Name = "Raid out",
+                    Name = PipelineName,
                     Description =
                         "Starts a Twitch raid, switches OBS to the ending scene, then says goodbye in "
                         + "chat. Every step is an ordinary block — reorder, retime or remove any of it. "

@@ -205,6 +205,23 @@ public sealed class RaidFlowSeedingTests
             );
     }
 
+    [Fact]
+    public async Task A_deleted_raid_flow_is_not_built_again()
+    {
+        (RaidFlowSeeder seeder, SeedTestDbContext db) = Build();
+        await seeder.SeedAsync(Tenant);
+        Pipeline flow = db.Pipelines.Single();
+        flow.DeletedAt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        db.PipelineSteps.RemoveRange(db.PipelineSteps.ToList());
+        db.Commands.Single().PipelineId = null;
+        await db.SaveChangesAsync();
+
+        await seeder.SeedAsync(Tenant);
+
+        db.Commands.Single().PipelineId.Should().BeNull();
+        db.PipelineSteps.Should().BeEmpty();
+    }
+
     /// <summary>A pipeline the streamer HAS built is never touched, however few steps it has.</summary>
     [Fact]
     public async Task An_existing_raid_pipeline_that_has_steps_is_left_completely_alone()
