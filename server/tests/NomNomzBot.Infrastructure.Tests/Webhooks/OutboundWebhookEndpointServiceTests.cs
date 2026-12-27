@@ -33,7 +33,7 @@ namespace NomNomzBot.Infrastructure.Tests.Webhooks;
 /// Proves outbound webhook endpoint CRUD (webhooks.md §3.5): create fails closed unless the Fqdn matches an enabled
 /// H.7 egress-allowlist row, otherwise it seals the minted whsec_ secret (revealing plaintext once) and pins the
 /// allowlist row; rotate promotes the primary to secondary and mints a fresh primary; re-enable clears the failure
-/// counters; and the synthetic test delivery is unavailable pending the egress client.
+/// counters; and an emptied body template is stored as none.
 /// </summary>
 public sealed class OutboundWebhookEndpointServiceTests
 {
@@ -565,18 +565,40 @@ public sealed class OutboundWebhookEndpointServiceTests
         after.DisabledAt.Should().BeNull();
     }
 
-    [Fact]
-    public async Task SendTest_is_unavailable_pending_the_egress_client()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Update_with_an_empty_body_template_stores_none(bool bodyIsJson)
     {
         (OutboundWebhookEndpointService sut, AuthDbContext db, _, _) = Build();
         await SeedAllowlistAsync(db);
+        CreateOutboundWebhookRequest request = new()
+        {
+            Name = "endpoint",
+            Fqdn = "api.example.com",
+            SubscribedEventTypes = ["*"],
+            BodyTemplate = /*lang=json,strict*/
+                """{"type": "{event.type}"}""",
+            BodyIsJson = bodyIsJson,
+        };
+        // The event's own values are known placeholders here, so this template saves.
         OutboundWebhookEndpointCreatedDto created = (
-            await sut.CreateAsync(Channel, Actor, Req())
+            await sut.CreateAsync(Channel, Actor, request)
         ).Value;
+        created.Endpoint.BodyTemplate.Should().Be(request.BodyTemplate);
 
-        (await sut.SendTestAsync(Channel, created.Endpoint.Id))
-            .ErrorCode.Should()
-            .Be("SERVICE_UNAVAILABLE");
+        Result<OutboundWebhookEndpointDto> updated = await sut.UpdateAsync(
+            Channel,
+            created.Endpoint.Id,
+            new UpdateOutboundWebhookRequest { BodyTemplate = "" }
+        );
+
+        updated.IsSuccess.Should().BeTrue(updated.ErrorMessage);
+        OutboundWebhookEndpoint stored = await db
+            .OutboundWebhookEndpoints.AsNoTracking()
+            .SingleAsync();
+        stored.BodyTemplate.Should().BeNull();
+        stored.BodyIsJson.Should().Be(bodyIsJson);
     }
 
     private static OutboundWebhookDelivery Delivery(

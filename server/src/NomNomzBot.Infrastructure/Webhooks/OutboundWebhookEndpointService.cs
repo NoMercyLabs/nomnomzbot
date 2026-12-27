@@ -36,8 +36,7 @@ namespace NomNomzBot.Infrastructure.Webhooks;
 /// Outbound webhook endpoint CRUD (webhooks.md §3.5). Each endpoint pins to an enabled H.7 egress-allowlist row
 /// (the SSRF boundary lives there, not here). The <c>whsec_</c> secret is minted, AEAD-sealed via the canonical
 /// <see cref="ITokenProtector"/>, and revealed exactly once. Rotation keeps an overlap-valid secondary envelope so
-/// the multi-sig signer accepts either during the window. (Deferred: <see cref="SendTestAsync"/> awaits the
-/// SSRF-hardened egress client.)
+/// the multi-sig signer accepts either during the window.
 /// </summary>
 public sealed class OutboundWebhookEndpointService(
     IApplicationDbContext db,
@@ -177,10 +176,8 @@ public sealed class OutboundWebhookEndpointService(
         // A JSON-declared body template must actually parse, or the author gets a silent downgrade to the
         // unescaped plain-text render path at delivery time (S-WEBHOOK-JSON-FALLBACK). Caught here, at save
         // time, with the parse position, while the author is present to fix it.
-        Result bodyTemplateValidation = ValidateBodyTemplate(
-            request.BodyTemplate,
-            request.BodyIsJson
-        );
+        string? bodyTemplate = EmptyAsNone(request.BodyTemplate);
+        Result bodyTemplateValidation = ValidateBodyTemplate(bodyTemplate, request.BodyIsJson);
         if (bodyTemplateValidation.IsFailure)
             return Result.Failure<OutboundWebhookEndpointCreatedDto>(
                 bodyTemplateValidation.ErrorMessage,
@@ -196,7 +193,7 @@ public sealed class OutboundWebhookEndpointService(
             HttpEgressAllowlistId = approvedHost.Value,
             Path = request.Path,
             SubscribedEventTypesJson = JsonConvert.SerializeObject(request.SubscribedEventTypes),
-            BodyTemplate = request.BodyTemplate,
+            BodyTemplate = bodyTemplate,
             BodyIsJson = request.BodyIsJson,
             CustomHeadersJson = (request.CustomHeaders is null) switch
             {
@@ -251,7 +248,7 @@ public sealed class OutboundWebhookEndpointService(
             );
         }
         bool effectiveBodyIsJson = request.BodyIsJson ?? endpoint.BodyIsJson;
-        string? effectiveBodyTemplate = request.BodyTemplate ?? endpoint.BodyTemplate;
+        string? effectiveBodyTemplate = EmptyAsNone(request.BodyTemplate ?? endpoint.BodyTemplate);
         Result bodyTemplateValidation = ValidateBodyTemplate(
             effectiveBodyTemplate,
             effectiveBodyIsJson
@@ -262,8 +259,7 @@ public sealed class OutboundWebhookEndpointService(
                 bodyTemplateValidation.ErrorCode
             );
 
-        if (request.BodyTemplate is not null)
-            endpoint.BodyTemplate = request.BodyTemplate;
+        endpoint.BodyTemplate = effectiveBodyTemplate;
         if (request.BodyIsJson is { } bodyIsJson)
             endpoint.BodyIsJson = bodyIsJson;
         if (request.CustomHeaders is not null)
@@ -327,6 +323,10 @@ public sealed class OutboundWebhookEndpointService(
         OutboundWebhookEndpoint endpoint,
         CancellationToken ct
     ) => EgressHostAllowlist.CheckAsync(db, endpoint.BroadcasterId, endpoint.Fqdn, ct);
+
+    /// <summary>An empty template is no template: the delivery then sends the event's own values.</summary>
+    private static string? EmptyAsNone(string? template) =>
+        string.IsNullOrWhiteSpace(template) ? null : template;
 
     // A fresh start: a failure count left over from before would switch the endpoint off again too early.
     private static void TurnOn(OutboundWebhookEndpoint endpoint)
@@ -417,18 +417,30 @@ public sealed class OutboundWebhookEndpointService(
         return Result.Success(new BlastRadiusDto(categories, scan.Value.IsMinimum));
     }
 
-    public Task<Result<WebhookTestResultDto>> SendTestAsync(
+    public async Task<Result<WebhookTestResultDto>> SendTestAsync(
         Guid broadcasterId,
         Guid endpointId,
         CancellationToken ct = default
-    ) =>
-        // The synthetic delivery needs the SSRF-hardened egress client (deferred with the egress handler).
-        Task.FromResult(
-            Result.Failure<WebhookTestResultDto>(
-                "Test delivery is not available yet.",
-                "SERVICE_UNAVAILABLE"
+    )
+    {
+        Result<OutboundWebhookDelivery> test = await dispatcher.SendTestAsync(
+            broadcasterId,
+            endpointId,
+            ct
+        );
+        if (test.IsFailure)
+            return test.ToTyped<WebhookTestResultDto>();
+
+        OutboundWebhookDelivery delivery = test.Value;
+        return Result.Success(
+            new WebhookTestResultDto(
+                delivery.Status == WebhookDeliveryStatus.Delivered,
+                delivery.ResponseCode,
+                delivery.DurationMs ?? 0,
+                delivery.Error
             )
         );
+    }
 
     public async Task<Result<OutboundWebhookDeliveryDto>> RetryDeliveryAsync(
         Guid broadcasterId,

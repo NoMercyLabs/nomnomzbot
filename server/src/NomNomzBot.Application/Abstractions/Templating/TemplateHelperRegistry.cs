@@ -643,6 +643,13 @@ public static class TemplateHelperRegistry
                 "template.helper.vts_event_field",
                 eventScoped: true
             ),
+            // ── Outbound webhook bodies: the event's own fields, seeded by OutboundWebhookFanoutHandler ──
+            Prefixed(
+                "event.<field>",
+                "event.",
+                [TemplateHelperContext.Webhook],
+                "template.helper.webhook_event_field"
+            ),
             // ── Time / date (all contexts) ──────────────────────────────────
             Literal("time", AllContexts, "template.helper.time"),
             Literal("time.utc", AllContexts, "template.helper.time_utc"),

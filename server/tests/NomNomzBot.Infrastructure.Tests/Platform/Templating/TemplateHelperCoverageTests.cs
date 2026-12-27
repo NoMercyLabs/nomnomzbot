@@ -178,6 +178,7 @@ public sealed partial class TemplateHelperCoverageTests
         // shape, no separate entry needed since HashSet<string> membership doesn't distinguish source.
         "obs.event.", // ObsEventTriggerSource.BuildVariables — dynamic per-event-type field prefix
         "vts.event.", // VtsEventTriggerSource.BuildVariables — dynamic per-event-type field prefix
+        "event.", // OutboundWebhookFanoutHandler.BuildVariables — the fields of the event a webhook sends
         "playlist_id",
         "music.favorite.track",
         "music.favorite.artist",

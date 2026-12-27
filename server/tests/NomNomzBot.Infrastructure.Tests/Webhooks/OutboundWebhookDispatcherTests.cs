@@ -34,7 +34,7 @@ namespace NomNomzBot.Infrastructure.Tests.Webhooks;
 /// Proves outbound webhook delivery (webhooks.md §3.6): a subscribed endpoint receives a signed POST and a 2xx
 /// marks it delivered (resetting the failure counter); a non-2xx fails and schedules a retry; the endpoint
 /// auto-disables (dead-letter) at the failure threshold; an unsubscribed endpoint is skipped; and the single-
-/// endpoint path delivers directly.
+/// endpoint path delivers directly. A test send is one request that is stored and never retried.
 /// </summary>
 public sealed class OutboundWebhookDispatcherTests
 {
@@ -50,7 +50,8 @@ public sealed class OutboundWebhookDispatcherTests
     }
 
     private static (OutboundWebhookDispatcher Sut, AuthDbContext Db, RecordingEventBus Bus) Build(
-        HttpStatusCode status = HttpStatusCode.OK
+        HttpStatusCode status = HttpStatusCode.OK,
+        bool throwOnPublish = false
     )
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
@@ -74,7 +75,7 @@ public sealed class OutboundWebhookDispatcherTests
             .Returns(ci => Task.FromResult(ci.ArgAt<string?>(0) ?? string.Empty));
         IHttpClientFactory factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new(new StubHandler(status)));
-        RecordingEventBus bus = new();
+        RecordingEventBus bus = new() { ThrowOnPublish = throwOnPublish };
         OutboundWebhookDispatcher sut = new(
             db,
             protector,
@@ -309,11 +310,14 @@ public sealed class OutboundWebhookDispatcherTests
 
         public string? ContentType { get; private set; }
 
+        public int Requests { get; private set; }
+
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken
         )
         {
+            Requests++;
             Body = (request.Content is null) switch
             {
                 true => null,
@@ -568,5 +572,96 @@ public sealed class OutboundWebhookDispatcherTests
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be("ENDPOINT_DISABLED");
         db.OutboundWebhookDeliveries.Count().Should().Be(1); // no new row was appended
+    }
+
+    [Fact]
+    public async Task SendTest_sends_one_request_and_stores_it_as_delivered()
+    {
+        (OutboundWebhookDispatcher sut, AuthDbContext db, CapturingHandler handler) =
+            BuildWithRealRenderer();
+        Guid endpointId = await SeedEndpointAsync(db, failureCount: 5);
+
+        Result<OutboundWebhookDelivery> result = await sut.SendTestAsync(Channel, endpointId);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        handler.Requests.Should().Be(1);
+        JObject.Parse(handler.Body!)["event.type"]!.Value<string>().Should().Be("webhook.test");
+        OutboundWebhookDelivery stored = await db
+            .OutboundWebhookDeliveries.AsNoTracking()
+            .SingleAsync();
+        stored.Status.Should().Be(WebhookDeliveryStatus.Delivered);
+        stored.EventType.Should().Be("webhook.test");
+        stored.ResponseCode.Should().Be(200);
+        db.OutboundWebhookEndpoints.AsNoTracking().Single().ConsecutiveFailureCount.Should().Be(5);
+    }
+
+    [Fact]
+    public async Task A_failed_test_is_never_retried_and_does_not_count_as_a_failure()
+    {
+        (OutboundWebhookDispatcher sut, AuthDbContext db, _) = Build(
+            HttpStatusCode.InternalServerError
+        );
+        Guid endpointId = await SeedEndpointAsync(db, failureCount: 19);
+
+        Result<OutboundWebhookDelivery> result = await sut.SendTestAsync(Channel, endpointId);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        OutboundWebhookDelivery stored = await db
+            .OutboundWebhookDeliveries.AsNoTracking()
+            .SingleAsync();
+        stored.Status.Should().Be(WebhookDeliveryStatus.Failed);
+        stored.ResponseCode.Should().Be(500);
+        stored.NextRetryAt.Should().BeNull();
+        OutboundWebhookEndpoint endpoint = await db
+            .OutboundWebhookEndpoints.AsNoTracking()
+            .SingleAsync();
+        endpoint.ConsecutiveFailureCount.Should().Be(19);
+        endpoint.IsEnabled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SendTest_to_a_host_that_is_not_approved_sends_nothing()
+    {
+        (OutboundWebhookDispatcher sut, AuthDbContext db, CapturingHandler handler) =
+            BuildWithRealRenderer();
+        Guid endpointId = await SeedEndpointAsync(db);
+        db.HttpEgressAllowlists.Single().IsEnabled = false;
+        await db.SaveChangesAsync();
+
+        Result<OutboundWebhookDelivery> result = await sut.SendTestAsync(Channel, endpointId);
+
+        result.ErrorCode.Should().Be("EGRESS_NOT_ALLOWED");
+        handler.Requests.Should().Be(0);
+        db.OutboundWebhookDeliveries.Should().BeEmpty();
+    }
+
+    // A row that still looks unsent after a 2xx is sent again by the retry drain, so the receiver gets it twice.
+    [Fact]
+    public async Task A_delivery_that_arrived_stays_delivered_when_the_step_after_it_fails()
+    {
+        (OutboundWebhookDispatcher sut, AuthDbContext db, _) = Build(throwOnPublish: true);
+        Guid endpointId = await SeedEndpointAsync(db);
+        OutboundWebhookDelivery delivery = new()
+        {
+            BroadcasterId = Channel,
+            EndpointId = endpointId,
+            WebhookMessageId = Guid.CreateVersion7(),
+            EventType = "test.event",
+            RenderedBody = "{}",
+            Attempt = 1,
+            Status = WebhookDeliveryStatus.Pending,
+            CreatedAt = Now.UtcDateTime,
+        };
+        db.OutboundWebhookDeliveries.Add(delivery);
+        await db.SaveChangesAsync();
+
+        Func<Task> attempt = () => sut.AttemptDeliveryAsync(delivery);
+
+        await attempt.Should().ThrowAsync<InvalidOperationException>();
+        OutboundWebhookDelivery stored = await db
+            .OutboundWebhookDeliveries.AsNoTracking()
+            .SingleAsync();
+        stored.Status.Should().Be(WebhookDeliveryStatus.Delivered);
+        stored.NextRetryAt.Should().BeNull();
     }
 }

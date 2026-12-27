@@ -371,6 +371,12 @@ This page is generated from the helper registry by `TemplateSurfaceAvailability.
 | `engagement.streak` | N | Y | N | Y | N | N | V |
 | `engagement.years` | N | Y | N | Y | N | N | V |
 
+## event
+
+| Helper | Commands | Event responses | Timers | Pipelines | Discord notifications | Webhooks | Viewer text |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `event.<field>` | N | N | N | N | N | Y | V |
+
 ## fun
 
 | Helper | Commands | Event responses | Timers | Pipelines | Discord notifications | Webhooks | Viewer text |

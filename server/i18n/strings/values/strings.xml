@@ -5674,6 +5674,7 @@
     <string name="template_helper_supporter_message">The message the supporter attached, if any</string>
     <string name="template_helper_obs_event_field">A field from the OBS event's own payload (e.g. {obs.event.sceneName})</string>
     <string name="template_helper_vts_event_field">A field from the VTube Studio event's own payload (e.g. {vts.event.modelName})</string>
+    <string name="template_helper_webhook_event_field">A value of the event that this webhook sends (e.g. {event.type})</string>
     <string name="template_helper_args">Command argument N (e.g. {args.1} is the first word after the command)</string>
     <string name="template_helper_args_all">Everything typed after the command, as one text</string>
     <string name="template_helper_botname">The bot display name</string>

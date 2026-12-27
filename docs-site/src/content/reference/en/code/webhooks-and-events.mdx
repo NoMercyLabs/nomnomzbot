@@ -91,6 +91,9 @@ The first retry comes 15 to 30 seconds after a failure.
 Each later wait doubles, with some randomness, up to a ceiling of 30 to 60 minutes.
 Scheduled retries carry on after the bot restarts.
 
+If the bot stops in the middle of a send, it sends that delivery again after about five minutes with the same `webhook-id`, so skip an id you already have.
+When it only gets to that after more than 24 hours, it does not send the delivery again and marks it **Failed** in the delivery log.
+
 After 20 failed attempts in a row, counting retries of every delivery, the bot switches the webhook off.
 The attempt that crossed the line ends as `DeadLetter`, which the dashboard shows as **Gave up**, and so does any retry that comes due while the webhook is off.
 

@@ -23,12 +23,9 @@ namespace NomNomzBot.Infrastructure.BackgroundServices;
 /// down (logged + retried next tick).
 ///
 /// Each iteration is gated by <see cref="IRunOnceGuard"/> so that when two API instances run against one
-/// database (zero-downtime deploy overlap) only one of them re-attempts the due backlog per tick — otherwise
-/// both instances would race the same <c>Failed</c>/<c>NextRetryAt</c> rows and POST the same webhook twice to
-/// the customer's endpoint, which is externally visible and cannot be undone. A per-row atomic claim would be
-/// the finer-grained fix, but that requires touching <see cref="WebhookRetryProcessor"/>'s query, which is out
-/// of scope for this slice — so this uses the same coarse per-tick lease as
-/// <c>GiveawayClaimSweepWorker</c>. A non-holder is a clean no-op: no throw, no error log — overlap is normal.
+/// database (zero-downtime deploy overlap) only one of them re-attempts the due backlog per tick, the same lease as
+/// <c>GiveawayClaimSweepWorker</c>. The processor also claims each row before it sends, so a tick that outlives its
+/// lease never POSTs a webhook twice. A non-holder is a clean no-op: no throw, no error log — overlap is normal.
 /// </summary>
 public sealed class WebhookDeliveryWorker(
     IServiceProvider serviceProvider,

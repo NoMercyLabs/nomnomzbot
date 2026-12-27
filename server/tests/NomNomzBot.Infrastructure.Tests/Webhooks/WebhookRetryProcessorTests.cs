@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Webhooks;
@@ -23,7 +24,8 @@ namespace NomNomzBot.Infrastructure.Tests.Webhooks;
 
 /// <summary>
 /// Proves the retry drain (webhooks.md §3.7): it re-attempts a failed delivery whose NextRetryAt is now due (bumping
-/// the attempt), but leaves a not-yet-due delivery and an already-delivered one untouched.
+/// the attempt), but leaves a not-yet-due delivery and an already-delivered one untouched. A pending delivery that a
+/// crash left behind is sent again under its own message id, unless it is older than a day.
 /// </summary>
 public sealed class WebhookRetryProcessorTests
 {
@@ -47,7 +49,8 @@ public sealed class WebhookRetryProcessorTests
     private static async Task SeedAsync(
         AuthDbContext db,
         WebhookDeliveryStatus status,
-        DateTime? nextRetryAt
+        DateTime? nextRetryAt,
+        TimeSpan age = default
     )
     {
         db.OutboundWebhookDeliveries.Add(
@@ -61,7 +64,7 @@ public sealed class WebhookRetryProcessorTests
                 Attempt = 1,
                 Status = status,
                 NextRetryAt = nextRetryAt,
-                CreatedAt = Now.UtcDateTime,
+                CreatedAt = Now.UtcDateTime - age,
             }
         );
         await db.SaveChangesAsync();
@@ -103,5 +106,65 @@ public sealed class WebhookRetryProcessorTests
         await SeedAsync(db, WebhookDeliveryStatus.Delivered, null);
 
         (await sut.ProcessDueAsync(50)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Sends_a_delivery_a_crash_left_behind_again_under_the_same_message_id()
+    {
+        (WebhookRetryProcessor sut, AuthDbContext db, IOutboundWebhookDispatcher dispatcher) =
+            Build();
+        await SeedAsync(db, WebhookDeliveryStatus.Pending, null, TimeSpan.FromMinutes(6));
+
+        (await sut.ProcessDueAsync(50)).Should().Be(1);
+
+        await dispatcher
+            .Received(1)
+            .AttemptDeliveryAsync(
+                Arg.Is<OutboundWebhookDelivery>(delivery =>
+                    delivery.Attempt == 2
+                    && delivery.WebhookMessageId
+                        == Guid.Parse("0192a000-0000-7000-8000-0000000000ef")
+                ),
+                Arg.Any<CancellationToken>()
+            );
+        // The claim is in the database before the send, so a second instance does not send it too.
+        OutboundWebhookDelivery stored = await db
+            .OutboundWebhookDeliveries.AsNoTracking()
+            .SingleAsync();
+        stored.Attempt.Should().Be(2);
+        stored.NextRetryAt.Should().BeAfter(Now.UtcDateTime);
+    }
+
+    [Fact]
+    public async Task Leaves_a_delivery_that_may_still_be_on_its_way_alone()
+    {
+        (WebhookRetryProcessor sut, AuthDbContext db, IOutboundWebhookDispatcher dispatcher) =
+            Build();
+        await SeedAsync(db, WebhookDeliveryStatus.Pending, null, TimeSpan.FromMinutes(1));
+
+        (await sut.ProcessDueAsync(50)).Should().Be(0);
+        await dispatcher
+            .DidNotReceive()
+            .AttemptDeliveryAsync(Arg.Any<OutboundWebhookDelivery>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Marks_a_delivery_left_behind_more_than_a_day_ago_as_failed_without_sending_it()
+    {
+        (WebhookRetryProcessor sut, AuthDbContext db, IOutboundWebhookDispatcher dispatcher) =
+            Build();
+        await SeedAsync(db, WebhookDeliveryStatus.Pending, null, TimeSpan.FromHours(25));
+
+        (await sut.ProcessDueAsync(50)).Should().Be(0);
+
+        await dispatcher
+            .DidNotReceive()
+            .AttemptDeliveryAsync(Arg.Any<OutboundWebhookDelivery>(), Arg.Any<CancellationToken>());
+        OutboundWebhookDelivery stored = await db
+            .OutboundWebhookDeliveries.AsNoTracking()
+            .SingleAsync();
+        stored.Status.Should().Be(WebhookDeliveryStatus.Failed);
+        stored.NextRetryAt.Should().BeNull();
+        stored.Error.Should().Contain("24 hours");
     }
 }

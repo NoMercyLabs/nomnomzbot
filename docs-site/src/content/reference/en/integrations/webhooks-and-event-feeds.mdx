@@ -68,13 +68,13 @@ The line under its name changes from **Nothing delivered yet** to **Last deliver
 
 | Field | What it does | Default |
 | --- | --- | --- |
-| **Message body** | The text each delivery sends. Left empty on a new webhook, the bot sends the event's values as one JSON object. | Empty |
+| **Message body** | The text each delivery sends. Left empty, the bot sends the event's values as one JSON object. | Empty |
 | **Body is JSON** | On, the body is checked as JSON when you save and sent as JSON. Off, it is sent as plain text, for example a form post. | On |
 | **Custom headers** | Extra headers, one per line, as `Name: value`. | None |
 
-To send the event's values, leave **Message body** empty when you make the webhook.
-A body you write yourself can use the bot's general [placeholders](/reference/commands/variables-and-templates), but not the values of the event.
-The bot refuses to save a placeholder it does not know, and `{event.type}` is one of those.
+To send all the event's values, leave **Message body** empty, or clear it and save.
+A body you write yourself can use the values of the event, such as `{event.type}`, and the bot's general [placeholders](/reference/commands/variables-and-templates).
+The bot refuses to save a placeholder it does not know.
 
 Saved headers stay hidden.
 When you edit the webhook, leave **Custom headers** empty to keep them, or type new lines to replace them all.
@@ -325,7 +325,7 @@ Its host is off or no longer on **Approved hosts**, and every change to a feed i
 Outbound webhooks and **Check an address** feeds need a server on public HTTPS. The bot refuses an address inside a private or local network, and it does not follow redirects.
 
 **Send a test shows an error.**
-The button in the open webhook sends nothing; its error says "Test delivery is not available yet." Make a ticked event happen instead, and look at **Deliveries**.
+The bot sent one test event, `webhook.test`, and your server did not answer with a 2xx code. The message shows the code or the reason. Fix your server and choose **Send a test** again; the bot does not repeat a failed test and does not count it as a failure. If the host is not on **Approved hosts**, nothing is sent.
 
 **A failed delivery has not been sent again yet.**
 The first retry comes after 15 to 30 seconds. Each later wait roughly doubles, up to between 30 and 60 minutes. The bot looks for due retries every 30 seconds, so one can go out a little late. **Send again** does not wait.

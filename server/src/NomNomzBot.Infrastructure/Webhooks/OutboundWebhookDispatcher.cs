@@ -44,6 +44,9 @@ public sealed class OutboundWebhookDispatcher(
     TimeProvider clock
 ) : IOutboundWebhookDispatcher
 {
+    /// <summary>The event type a test delivery carries; it is not in the catalogue, so no real event has it.</summary>
+    public const string TestEventType = "webhook.test";
+
     private const int AutoDisableThreshold = 20;
 
     public async Task<Result<IReadOnlyList<OutboundEnqueueResult>>> EnqueueForEventAsync(
@@ -92,14 +95,71 @@ public sealed class OutboundWebhookDispatcher(
     )
     {
         OutboundWebhookEndpoint? endpoint = await db.OutboundWebhookEndpoints.FirstOrDefaultAsync(
-            e => e.Id == delivery.EndpointId,
+            e => e.Id == delivery.EndpointId && e.DeletedAt == null,
             ct
         );
         if (endpoint is null)
+        {
+            // Closed, or the retry drain would pick it up again for ever.
+            Refuse(delivery, "Endpoint not found.");
+            await db.SaveChangesAsync(ct);
             return Result.Failure<WebhookDeliveryStatus>("Endpoint not found.", "NOT_FOUND");
+        }
         WebhookDeliveryStatus status = await AttemptCoreAsync(endpoint, delivery, ct);
         await db.SaveChangesAsync(ct);
         return Result.Success(status);
+    }
+
+    public async Task<Result<OutboundWebhookDelivery>> SendTestAsync(
+        Guid broadcasterId,
+        Guid endpointId,
+        CancellationToken ct = default
+    )
+    {
+        OutboundWebhookEndpoint? endpoint = await db.OutboundWebhookEndpoints.FirstOrDefaultAsync(
+            e => e.Id == endpointId && e.BroadcasterId == broadcasterId && e.DeletedAt == null,
+            ct
+        );
+        if (endpoint is null)
+            return Result.Failure<OutboundWebhookDelivery>("Endpoint not found.", "NOT_FOUND");
+
+        Result<Guid> approvedHost = await EgressHostAllowlist.CheckAsync(
+            db,
+            broadcasterId,
+            endpoint.Fqdn,
+            ct
+        );
+        if (approvedHost.IsFailure)
+            return approvedHost.ToTyped<OutboundWebhookDelivery>();
+
+        Dictionary<string, string> variables = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["event.id"] = Guid.CreateVersion7().ToString(),
+            ["event.type"] = TestEventType,
+            ["event.occurred_at"] = clock.GetUtcNow().ToString("O"),
+            ["event.broadcaster_id"] = broadcasterId.ToString(),
+        };
+        OutboundWebhookDelivery delivery = await BuildDeliveryAsync(
+            endpoint,
+            TestEventType,
+            variables,
+            null,
+            ct
+        );
+        if (delivery.Status == WebhookDeliveryStatus.Pending)
+        {
+            bool delivered = await PostAsync(endpoint, delivery, ct);
+            delivery.Status = delivered switch
+            {
+                true => WebhookDeliveryStatus.Delivered,
+                false => WebhookDeliveryStatus.Failed,
+            };
+        }
+
+        // Stored only now, with no retry time: a pending or due row would make the drain send the test again.
+        db.OutboundWebhookDeliveries.Add(delivery);
+        await db.SaveChangesAsync(CancellationToken.None);
+        return Result.Success(delivery);
     }
 
     public async Task<Result<OutboundWebhookDelivery>> ReplayDeliveryAsync(
@@ -152,12 +212,59 @@ public sealed class OutboundWebhookDispatcher(
         CancellationToken ct
     )
     {
-        Guid webhookMessageId = Guid.CreateVersion7();
+        OutboundWebhookDelivery delivery = await BuildDeliveryAsync(
+            endpoint,
+            eventType,
+            variables,
+            journalEventId,
+            ct
+        );
+        db.OutboundWebhookDeliveries.Add(delivery);
+        await db.SaveChangesAsync(ct);
+        if (delivery.Status == WebhookDeliveryStatus.Failed)
+            return new(endpoint.Id, delivery.WebhookMessageId, delivery.Id, delivery.Status);
 
-        string body;
+        await eventBus.PublishAsync(
+            new OutboundWebhookEnqueuedEvent
+            {
+                BroadcasterId = endpoint.BroadcasterId,
+                OutboundEndpointId = endpoint.Id,
+                WebhookMessageId = delivery.WebhookMessageId,
+                EventType = eventType,
+                JournalEventId = journalEventId,
+            },
+            ct
+        );
+
+        WebhookDeliveryStatus status = await AttemptCoreAsync(endpoint, delivery, ct);
+        await db.SaveChangesAsync(ct);
+        return new(endpoint.Id, delivery.WebhookMessageId, delivery.Id, status);
+    }
+
+    /// <summary>Attempt #1 with its rendered body, not stored yet: pending, or failed when the template is broken.</summary>
+    private async Task<OutboundWebhookDelivery> BuildDeliveryAsync(
+        OutboundWebhookEndpoint endpoint,
+        string eventType,
+        IReadOnlyDictionary<string, string> variables,
+        Guid? journalEventId,
+        CancellationToken ct
+    )
+    {
+        OutboundWebhookDelivery delivery = new()
+        {
+            BroadcasterId = endpoint.BroadcasterId,
+            EndpointId = endpoint.Id,
+            WebhookMessageId = Guid.CreateVersion7(),
+            JournalEventId = journalEventId,
+            EventType = eventType,
+            RenderedBody = string.Empty,
+            Attempt = 1,
+            Status = WebhookDeliveryStatus.Pending,
+            CreatedAt = clock.GetUtcNow().UtcDateTime,
+        };
         try
         {
-            body = await bodyTemplateRenderer.RenderAsync(
+            delivery.RenderedBody = await bodyTemplateRenderer.RenderAsync(
                 endpoint.BodyTemplate,
                 variables,
                 endpoint.BodyIsJson,
@@ -171,60 +278,10 @@ public sealed class OutboundWebhookDispatcher(
             // Endpoint create/update validates this up front, so reaching this means a bad template somehow
             // landed in storage anyway. Fail the delivery honestly with the reason instead of silently falling
             // back to the unescaped plain-text path (S-WEBHOOK-JSON-FALLBACK).
-            OutboundWebhookDelivery invalidTemplateDelivery = new()
-            {
-                BroadcasterId = endpoint.BroadcasterId,
-                EndpointId = endpoint.Id,
-                WebhookMessageId = webhookMessageId,
-                JournalEventId = journalEventId,
-                EventType = eventType,
-                RenderedBody = string.Empty,
-                Attempt = 1,
-                Status = WebhookDeliveryStatus.Failed,
-                Error = ex.Message,
-                NextRetryAt = null,
-                CreatedAt = clock.GetUtcNow().UtcDateTime,
-            };
-            db.OutboundWebhookDeliveries.Add(invalidTemplateDelivery);
-            await db.SaveChangesAsync(ct);
-            return new(
-                endpoint.Id,
-                webhookMessageId,
-                invalidTemplateDelivery.Id,
-                WebhookDeliveryStatus.Failed
-            );
+            delivery.Status = WebhookDeliveryStatus.Failed;
+            delivery.Error = ex.Message;
         }
-
-        OutboundWebhookDelivery delivery = new()
-        {
-            BroadcasterId = endpoint.BroadcasterId,
-            EndpointId = endpoint.Id,
-            WebhookMessageId = webhookMessageId,
-            JournalEventId = journalEventId,
-            EventType = eventType,
-            RenderedBody = body,
-            Attempt = 1,
-            Status = WebhookDeliveryStatus.Pending,
-            CreatedAt = clock.GetUtcNow().UtcDateTime,
-        };
-        db.OutboundWebhookDeliveries.Add(delivery);
-        await db.SaveChangesAsync(ct);
-
-        await eventBus.PublishAsync(
-            new OutboundWebhookEnqueuedEvent
-            {
-                BroadcasterId = endpoint.BroadcasterId,
-                OutboundEndpointId = endpoint.Id,
-                WebhookMessageId = webhookMessageId,
-                EventType = eventType,
-                JournalEventId = journalEventId,
-            },
-            ct
-        );
-
-        WebhookDeliveryStatus status = await AttemptCoreAsync(endpoint, delivery, ct);
-        await db.SaveChangesAsync(ct);
-        return new(endpoint.Id, webhookMessageId, delivery.Id, status);
+        return delivery;
     }
 
     /// <summary>Closes a delivery that may not be sent: no request, no retry, no failure on the endpoint's count.</summary>
@@ -257,6 +314,20 @@ public sealed class OutboundWebhookDispatcher(
         if (approvedHost.IsFailure)
             return Refuse(delivery, approvedHost.ErrorMessage);
 
+        bool delivered = await PostAsync(endpoint, delivery, ct);
+        return await ApplyOutcomeAsync(endpoint, delivery, delivered, ct);
+    }
+
+    /// <summary>
+    /// Sends one request and writes the answer on the delivery; true on a 2xx. The caller has checked the host. A
+    /// canceled caller is no answer: it throws, and the stored row stays due for the retry drain.
+    /// </summary>
+    private async Task<bool> PostAsync(
+        OutboundWebhookEndpoint endpoint,
+        OutboundWebhookDelivery delivery,
+        CancellationToken ct
+    )
+    {
         List<byte[]> secrets = await UnwrapSecretsAsync(endpoint, ct);
         byte[] body = Encoding.UTF8.GetBytes(delivery.RenderedBody);
 
@@ -271,7 +342,7 @@ public sealed class OutboundWebhookDispatcher(
         {
             try
             {
-                HttpResponseMessage response = await SendAsync(
+                using HttpResponseMessage response = await SendAsync(
                     endpoint,
                     delivery,
                     body,
@@ -282,18 +353,20 @@ public sealed class OutboundWebhookDispatcher(
                 if (!response.IsSuccessStatusCode)
                     error = $"Non-success status {responseCode}.";
             }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            catch (Exception ex)
+                when (ex is HttpRequestException or TaskCanceledException
+                    && !ct.IsCancellationRequested
+                )
             {
                 error = ex.Message; // transport error — scrubbed to the message only
             }
         }
         stopwatch.Stop();
 
-        bool delivered = error is null;
         delivery.ResponseCode = responseCode;
         delivery.DurationMs = (int)stopwatch.ElapsedMilliseconds;
         delivery.Error = error;
-        return await ApplyOutcomeAsync(endpoint, delivery, delivered, ct);
+        return error is null;
     }
 
     private async Task<HttpResponseMessage> SendAsync(
@@ -370,16 +443,6 @@ public sealed class OutboundWebhookDispatcher(
                 endpoint.DisabledReason = "Too many consecutive delivery failures.";
                 delivery.Status = WebhookDeliveryStatus.DeadLetter;
                 delivery.NextRetryAt = null;
-                await eventBus.PublishAsync(
-                    new OutboundWebhookAutoDisabledEvent
-                    {
-                        BroadcasterId = endpoint.BroadcasterId,
-                        OutboundEndpointId = endpoint.Id,
-                        ConsecutiveFailureCount = endpoint.ConsecutiveFailureCount,
-                        Reason = "consecutive_failures",
-                    },
-                    ct
-                );
             }
             else
             {
@@ -389,6 +452,21 @@ public sealed class OutboundWebhookDispatcher(
                 );
             }
         }
+
+        // Stored before anything else can fail or cancel: a delivery that arrived must never look unsent.
+        await db.SaveChangesAsync(CancellationToken.None);
+
+        if (!endpoint.IsEnabled)
+            await eventBus.PublishAsync(
+                new OutboundWebhookAutoDisabledEvent
+                {
+                    BroadcasterId = endpoint.BroadcasterId,
+                    OutboundEndpointId = endpoint.Id,
+                    ConsecutiveFailureCount = endpoint.ConsecutiveFailureCount,
+                    Reason = "consecutive_failures",
+                },
+                ct
+            );
 
         await eventBus.PublishAsync(
             new OutboundWebhookAttemptedEvent

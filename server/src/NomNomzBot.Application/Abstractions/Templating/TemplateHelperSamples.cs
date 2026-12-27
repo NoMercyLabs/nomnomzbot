@@ -105,6 +105,7 @@ public static class TemplateHelperSamples
         ["supporter.message"] = "Keep it up!",
         ["obs.event.<field>"] = "Scene 1",
         ["vts.event.<field>"] = "Model 1",
+        ["event.<field>"] = "FollowEvent",
         ["time"] = "20:15",
         ["time.utc"] = "18:15",
         ["date"] = "2026-10-06",

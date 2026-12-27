@@ -3192,7 +3192,8 @@
       "voice_count": "How many times this voice trigger has fired",
       "voice_sticker": "The voice trigger's sticker image URL",
       "voice_word": "The word the voice trigger heard",
-      "vts_event_field": "A field from the VTube Studio event's own payload (e.g. {'{'}vts.event.modelName{'}'})"
+      "vts_event_field": "A field from the VTube Studio event's own payload (e.g. {'{'}vts.event.modelName{'}'})",
+      "webhook_event_field": "A value of the event that this webhook sends (e.g. {'{'}event.type{'}'})"
     }
   },
   "widget": {
