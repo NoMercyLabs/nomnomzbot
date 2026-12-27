@@ -28,6 +28,7 @@ type Fed = {
   userId?: string | null;
   twitchUserId?: string | null;
   color?: string | null;
+  canReplay?: boolean;
   data: unknown;
 };
 
@@ -70,6 +71,7 @@ vi.mock('@/api/client', () => ({
               twitchUserId: item.twitchUserId ?? null,
               color: item.color ?? null,
               username: item.username,
+              canReplay: item.canReplay ?? true,
               data: JSON.stringify(item.data),
               timestamp: '2026-10-10T21:15:00',
             })),
@@ -141,6 +143,12 @@ describe('activity row actions', () => {
 
   it('hides Replay without the action permission', async () => {
     await rowsFor([event]);
+    expect(document.body.querySelector('[data-activity-replay]')).toBeNull();
+  });
+
+  it('offers no Replay on a row the server cannot show again', async () => {
+    allowed = true;
+    await rowsFor([{ ...event, type: 'supporter.tip', canReplay: false }]);
     expect(document.body.querySelector('[data-activity-replay]')).toBeNull();
   });
 

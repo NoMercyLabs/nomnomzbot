@@ -85,6 +85,7 @@ type Row = {
   color: string | null;
   detail: string | undefined;
   time: string;
+  canReplay: boolean;
 };
 
 function say(text: ActivityRowText): string {
@@ -135,6 +136,8 @@ const rows = computed<Row[]>(() =>
         ? undefined
         : detail,
       time: clock.weekdayTime(event.timestamp),
+      // The server leaves a row out of replay when it keeps nothing to show again.
+      canReplay: event.canReplay === true,
     } as const satisfies Row;
   }),
 );
@@ -158,7 +161,7 @@ const rows = computed<Row[]>(() =>
         </template>
         <template #trailing>
           <span class="text-sm text-muted-foreground tabular-nums">{{ row.time }}</span>
-          <Tooltip v-if="access.can('dashboard:replay')">
+          <Tooltip v-if="row.canReplay && access.can('dashboard:replay')">
             <TooltipTrigger as-child>
               <Button
                 data-activity-replay

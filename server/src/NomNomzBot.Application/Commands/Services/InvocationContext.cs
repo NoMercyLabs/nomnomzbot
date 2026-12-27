@@ -22,11 +22,14 @@ namespace NomNomzBot.Application.Commands.Services;
 /// <param name="EffectiveRole">The human's role token as chat resolves it; null means viewer. Ignored for a system invoker.</param>
 /// <param name="Variables">Extra variables the surface supplies (an automation key's own settings); they are merged
 /// over the built-in ones except the identity and trigger variables, which the invoker always sets itself.</param>
+/// <param name="IsReplay">True when the dashboard shows a past event again: built-ins, scripts and actions that
+/// change something do not run.</param>
 public sealed record InvocationContext(
     string? UserId,
     string? DisplayName,
     string Args,
     string TriggerSource,
     string? EffectiveRole = null,
-    IReadOnlyDictionary<string, string>? Variables = null
+    IReadOnlyDictionary<string, string>? Variables = null,
+    bool IsReplay = false
 );

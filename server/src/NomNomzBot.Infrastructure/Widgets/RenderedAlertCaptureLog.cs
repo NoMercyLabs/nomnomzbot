@@ -22,8 +22,8 @@ namespace NomNomzBot.Infrastructure.Widgets;
 /// </summary>
 public static class RenderedAlertCaptureLog
 {
-    // Same recency window the dashboard activity feed surfaces (DashboardController.GetActivity).
-    public const int MaxCapturesPerBroadcaster = 40;
+    // The Events page lists every row of two streams (up to 1000), and each listed row must still replay.
+    public const int MaxCapturesPerBroadcaster = 2000;
 
     private static readonly JsonSerializerOptions WireOptions = new()
     {

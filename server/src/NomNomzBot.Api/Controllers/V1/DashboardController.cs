@@ -90,7 +90,9 @@ public class DashboardController : BaseController
         DateTime Timestamp,
         // The actor's Twitch user id (the profile dialog key) and chat color; null without a local User row.
         string? TwitchUserId = null,
-        string? Color = null
+        string? Color = null,
+        // False for a row a replay cannot show again (a supporter tip, a shoutout attempt).
+        bool CanReplay = false
     );
 
     /// <summary>What a replay actually re-performed — every count is real work, and 0 is a valid, truthful
@@ -491,7 +493,10 @@ public class DashboardController : BaseController
                     e.Data,
                     e.CreatedAt,
                     actor?.TwitchUserId ?? ResolveActorTwitchIdFromData(e.Data),
-                    ResolveActivityColor(e.Data, actor, recipientsByTwitchId)
+                    ResolveActivityColor(e.Data, actor, recipientsByTwitchId),
+                    // A replay finds its stored event and captured alert by a Guid row id; supporter rows and
+                    // shoutout attempts have other ids, so nothing of theirs is kept.
+                    CanReplay: Guid.TryParse(e.Id, out _)
                 );
             }),
         ];

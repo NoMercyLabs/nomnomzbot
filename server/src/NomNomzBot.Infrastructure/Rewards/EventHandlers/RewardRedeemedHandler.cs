@@ -34,6 +34,7 @@ using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Eventing;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.Rewards.EventHandlers;
@@ -245,7 +246,7 @@ public sealed class RewardRedeemedHandler
             { Kind: BindingTargetKind.Command or BindingTargetKind.Action } target
         )
         {
-            bool targetRan = await RunDirectTargetAsync(
+            (bool targetRan, EventResponseOutcome shown) = await RunDirectTargetAsync(
                 scope,
                 broadcasterId,
                 target,
@@ -263,7 +264,7 @@ public sealed class RewardRedeemedHandler
                 targetRan ? RunVerdict.Worked : RunVerdict.Failed,
                 cancellationToken
             );
-            return outcome.Plus(RewardReplayTally.FromDirectRun(targetRan));
+            return outcome.Plus(shown);
         }
 
         string? pipelineJson = reward?.PipelineJson;
@@ -363,7 +364,7 @@ public sealed class RewardRedeemedHandler
             VerdictOf(run),
             cancellationToken
         );
-        return run is null ? outcome : outcome.Plus(RewardReplayTally.FromPipeline(run));
+        return run is null ? outcome : outcome.Plus(ReplaySteps.Tally(run));
     }
 
     /// <summary>How a redemption's run ended, as far as settling the redemption cares.</summary>
@@ -674,8 +675,8 @@ public sealed class RewardRedeemedHandler
         return spoken.IsSuccess;
     }
 
-    /// <summary>Runs the bound command or action; true when it succeeded.</summary>
-    private async Task<bool> RunDirectTargetAsync(
+    /// <summary>Runs the bound command or action: whether it succeeded, and what viewers saw of it.</summary>
+    private async Task<(bool Succeeded, EventResponseOutcome Shown)> RunDirectTargetAsync(
         IServiceScope scope,
         Guid broadcasterId,
         BindingTarget target,
@@ -686,6 +687,7 @@ public sealed class RewardRedeemedHandler
     )
     {
         bool succeeded = false;
+        EventResponseOutcome shown = EventResponseOutcome.None;
         long startedAt = Stopwatch.GetTimestamp();
         try
         {
@@ -698,11 +700,13 @@ public sealed class RewardRedeemedHandler
                     @event.UserDisplayName,
                     @event.UserInput ?? string.Empty,
                     "reward",
-                    Variables: variables
+                    Variables: variables,
+                    IsReplay: replay
                 ),
                 ct
             );
             succeeded = run is { IsSuccess: true, Value.Succeeded: true };
+            shown = run is { IsSuccess: true, Value.Shown: { } seen } ? seen : shown;
             if (!succeeded)
                 _logger.LogWarning(
                     "Reward {RewardId} in {Channel} could not run its {Kind} target: {Error}",
@@ -727,7 +731,7 @@ public sealed class RewardRedeemedHandler
                 ct
             );
 
-        return succeeded;
+        return (succeeded, shown);
     }
 
     /// <summary>The variables a redemption hands its reward pipeline or event response.</summary>
@@ -806,6 +810,7 @@ public sealed class RewardRedeemedHandler
                     ChannelEventId = channelEventId,
                     RawMessage = string.Empty,
                     InitialVariables = variables,
+                    IsReplay = replay,
                 },
                 ct
             );

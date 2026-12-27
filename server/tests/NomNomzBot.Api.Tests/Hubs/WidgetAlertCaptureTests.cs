@@ -20,6 +20,7 @@ using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Community.Events;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Widgets;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Hubs;
@@ -163,7 +164,7 @@ public sealed class WidgetAlertCaptureTests
     }
 
     [Fact]
-    public async Task Captures_beyond_the_activity_feed_recency_window_are_pruned_on_write()
+    public async Task Captures_cover_the_listed_streams_and_only_the_oldest_beyond_them_are_pruned()
     {
         IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
@@ -179,31 +180,44 @@ public sealed class WidgetAlertCaptureTests
         db.Widgets.Add(alertBox);
         await db.SaveChangesAsync();
 
-        // One more than the 40-row window the dashboard activity feed surfaces.
-        for (int i = 0; i < 41; i++)
-            await WidgetAlertDispatch.RouteAsync(
+        Task PushAsync(string user) =>
+            WidgetAlertDispatch.RouteAsync(
                 db,
                 widgets,
                 channel,
                 "follow",
-                new { user = $"user{i}" },
+                new { user },
                 excludeWidgetId: null,
                 channelEventId: null,
                 CancellationToken.None
             );
+        Task<bool> KeptAsync(string user) =>
+            db.RenderedAlertCaptures.AnyAsync(c =>
+                c.BroadcasterId == channel && c.Payload.Contains($"{user}\"")
+            );
+
+        // A busy stream: alert 1 of 41 must still be there to replay.
+        for (int i = 0; i < 41; i++)
+            await PushAsync($"user{i}");
+        (await KeptAsync("user0")).Should().BeTrue();
+
+        db.RenderedAlertCaptures.AddRange(
+            Enumerable
+                .Range(41, RenderedAlertCaptureLog.MaxCapturesPerBroadcaster - 41)
+                .Select(i => new RenderedAlertCapture
+                {
+                    BroadcasterId = channel,
+                    EventType = "follow",
+                    Payload = $"{{\"user\":\"user{i}\"}}",
+                })
+        );
+        await db.SaveChangesAsync();
+        await PushAsync("latest");
 
         int remaining = await db.RenderedAlertCaptures.CountAsync(c => c.BroadcasterId == channel);
-        remaining.Should().Be(40);
-
-        // The oldest capture (user0) is the one pruned; the newest (user40) survives.
-        bool anyUser0 = await db.RenderedAlertCaptures.AnyAsync(c =>
-            c.BroadcasterId == channel && c.Payload.Contains("user0\"")
-        );
-        anyUser0.Should().BeFalse();
-        bool anyUser40 = await db.RenderedAlertCaptures.AnyAsync(c =>
-            c.BroadcasterId == channel && c.Payload.Contains("user40")
-        );
-        anyUser40.Should().BeTrue();
+        remaining.Should().Be(RenderedAlertCaptureLog.MaxCapturesPerBroadcaster);
+        (await KeptAsync("user0")).Should().BeFalse();
+        (await KeptAsync("latest")).Should().BeTrue();
     }
 
     /// <summary>

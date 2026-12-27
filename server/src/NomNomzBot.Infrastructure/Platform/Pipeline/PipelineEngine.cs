@@ -345,6 +345,7 @@ public sealed class PipelineEngine : IPipelineEngine
             Trace = request.CollectTrace ? new() : null,
             SpeakWithTts = request.SpeakWithTts,
             ReplyKind = request.ReplyKind,
+            IsReplay = request.IsReplay,
             AutoSpeakChatReplies =
                 request.SpeakWithTts == true
                 && !(
@@ -1090,6 +1091,10 @@ public sealed class PipelineEngine : IPipelineEngine
             _logger.LogError("Unknown action type '{Type}' — fail-closed", action.Type);
             return ActionResult.Failure($"Unknown action type '{action.Type}'");
         }
+
+        // Every step of every block passes here, so this one line keeps a replay from paying or banning.
+        if (ctx.IsReplay && !ReplaySteps.Runs(action.Type))
+            return ActionResult.Success("Skipped on replay");
 
         ActionDefinition resolvedAction = await ResolveTemplatedFieldsAsync(executor, ctx, action);
         ActionResult result =
