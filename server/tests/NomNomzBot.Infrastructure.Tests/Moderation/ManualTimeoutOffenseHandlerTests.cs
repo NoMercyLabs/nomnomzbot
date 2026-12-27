@@ -12,6 +12,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Moderation.EventHandlers;
@@ -69,9 +70,27 @@ public sealed class ManualTimeoutOffenseHandlerTests
             .RecordManualOffenseAsync(default, default!, default!, default!, default);
     }
 
-    private static UserTimedOutEvent TimedOut(string targetUserId) =>
+    [Theory]
+    [InlineData(AuthEnums.Platform.Kick)]
+    [InlineData(AuthEnums.Platform.YouTube)]
+    public async Task ATimeoutOnAnotherPlatform_RecordsNothing_BecauseTheIdIsNotATwitchId(
+        string platform
+    )
+    {
+        await _sut.HandleAsync(TimedOut("viewer-1", platform));
+
+        await _escalation
+            .DidNotReceiveWithAnyArgs()
+            .RecordManualOffenseAsync(default, default!, default!, default!, default);
+    }
+
+    private static UserTimedOutEvent TimedOut(
+        string targetUserId,
+        string platform = AuthEnums.Platform.Twitch
+    ) =>
         new()
         {
+            Provider = platform,
             BroadcasterId = Channel,
             TargetUserId = targetUserId,
             TargetDisplayName = "Viewer",

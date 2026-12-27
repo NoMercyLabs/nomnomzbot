@@ -231,6 +231,9 @@ public sealed class ModerationServiceYouTubeBansTests
                 Arg.Any<CancellationToken>()
             );
         await _twitch.DidNotReceiveWithAnyArgs().UnbanAsOperatorAsync(default, default!, default!);
-        _db.Records.Should().ContainSingle().Which.BroadcasterId.Should().Be(TwitchTenant);
+        // The unban is in the mod log of the chat it was asked in and of the channel that holds the ban.
+        _db.Records.Select(record => record.BroadcasterId)
+            .Should()
+            .BeEquivalentTo([TwitchTenant, YouTubeTenant]);
     }
 }

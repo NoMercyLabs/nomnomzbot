@@ -441,7 +441,6 @@ public sealed class ScopeGatedSeedersTests
             OwnScopeFactory(),
             moderation,
             _kit.Gate,
-            TimeProvider.System,
             log
         );
 
@@ -490,7 +489,6 @@ public sealed class ScopeGatedSeedersTests
             OwnScopeFactory(),
             moderation,
             _kit.Gate,
-            TimeProvider.System,
             new ListLogger<BannedUserImportOnOnboardingHandler>()
         );
 

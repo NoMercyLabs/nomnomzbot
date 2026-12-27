@@ -17,9 +17,8 @@ using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
-using NomNomzBot.Application.Moderation.Dtos;
-using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Moderation;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -130,7 +129,7 @@ public sealed class SharedPlatformIdPeoplePageTests : IDisposable
             }
         );
 
-    private CommunityController Community(IModerationService? moderation = null)
+    private CommunityController Community()
     {
         ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
         currentUser.UserId.Returns(TwitchPerson.ToString());
@@ -138,8 +137,7 @@ public sealed class SharedPlatformIdPeoplePageTests : IDisposable
             _db,
             Substitute.For<ITwitchChannelsApi>(),
             moderators: _moderators,
-            currentUser: currentUser,
-            moderationService: moderation
+            currentUser: currentUser
         );
     }
 
@@ -260,26 +258,10 @@ public sealed class SharedPlatformIdPeoplePageTests : IDisposable
     }
 
     [Fact]
-    public async Task A_ban_on_a_kick_channel_marks_the_kick_person_only_and_an_unban_clears_it()
+    public async Task A_ban_of_a_kick_person_marks_the_kick_person_only()
     {
-        _db.Channels.Add(
-            new()
-            {
-                Id = Channel,
-                Provider = Kick,
-                Name = "kick_channel",
-                NameNormalized = "kick_channel",
-            }
-        );
-        await _db.SaveChangesAsync();
-        IModerationService moderation = Substitute.For<IModerationService>();
-        Result<ModerationActionResult> done = Result.Success(
-            new ModerationActionResult(true, null)
-        );
-        moderation.BanAsync(default!, default, default!).ReturnsForAnyArgs(done);
-        moderation.UnbanAsync(default!, default, default!).ReturnsForAnyArgs(done);
-
-        await Community(moderation).BanUser(Channel.ToString(), SharedId, new("spam"), default);
+        BanEntry ban = new(SharedId, null, null, null, "spam", null, BannedAt: null);
+        await BanRecords.MarkAsync(_db, Channel, Kick, ban, default);
 
         CommunityController.UserDetailDto banned = await DetailAsync(Kick);
         banned.IsBanned.Should().BeTrue();
@@ -288,10 +270,6 @@ public sealed class SharedPlatformIdPeoplePageTests : IDisposable
         Dictionary<string, CommunityController.CommunityUserDto> rows = await ListAsync(null);
         rows[Kick].IsBanned.Should().BeTrue();
         rows[Twitch].IsBanned.Should().BeFalse();
-
-        await Community(moderation).UnbanUser(Channel.ToString(), SharedId, default);
-
-        (await _db.Configurations.AnyAsync()).Should().BeFalse();
     }
 
     [Fact]

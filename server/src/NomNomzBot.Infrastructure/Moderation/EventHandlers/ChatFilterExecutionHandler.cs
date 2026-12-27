@@ -149,7 +149,6 @@ public sealed class ChatFilterExecutionHandler(
             {
                 filter.MatchCount++;
                 await db.SaveChangesAsync(cancellationToken);
-                await RetractRemovedLineAsync(filter, @event, cancellationToken);
             }
 
             await RunTargetAsync(filter, @event, broadcasterId, cancellationToken);
@@ -158,18 +157,14 @@ public sealed class ChatFilterExecutionHandler(
     }
 
     /// <summary>
-    /// A delete or hold removed the line (S-MOD-ECHO-AFTER-FILTER): mark the event so later handlers skip it, and
+    /// The line is gone from chat (S-MOD-ECHO-AFTER-FILTER): mark the event so later handlers skip it, and
     /// publish the deleted-line event so overlays drop the line now, without waiting for a platform echo.
     /// </summary>
     private async Task RetractRemovedLineAsync(
-        ChatFilter filter,
         ChatMessageReceivedEvent @event,
         CancellationToken ct
     )
     {
-        if (filter.Action is not (ChatFilterAction.Delete or ChatFilterAction.Hold))
-            return;
-
         @event.WasFiltered = true;
         await bus.PublishAsync(
             new ChatMessageDeletedEvent
@@ -284,13 +279,18 @@ public sealed class ChatFilterExecutionHandler(
         }
     }
 
+    /// <summary>
+    /// Removes the line, and stops everything after it once it is gone. Every action that deletes comes through
+    /// here, so a removed line never runs its command, also when the punishment after it is refused.
+    /// </summary>
     private async Task<bool> DeleteMessageAsync(
         ChatFilter filter,
         ChatMessageReceivedEvent @event,
         Guid broadcasterId,
         CancellationToken ct
-    ) =>
-        await ReportIfRefusedAsync(
+    )
+    {
+        bool deleted = await ReportIfRefusedAsync(
             IsTwitch(@event) switch
             {
                 true => await moderation.DeleteChatMessageAsync(
@@ -313,6 +313,10 @@ public sealed class ChatFilterExecutionHandler(
             broadcasterId,
             ct
         );
+        if (deleted)
+            await RetractRemovedLineAsync(@event, ct);
+        return deleted;
+    }
 
     private static bool IsTwitch(ChatMessageReceivedEvent @event) =>
         @event.Provider == AuthEnums.Platform.Twitch;

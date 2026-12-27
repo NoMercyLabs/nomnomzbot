@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
@@ -37,7 +36,9 @@ using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Dashboard.Stats;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Moderation;
 using ConfigEntity = NomNomzBot.Domain.Platform.Entities.Configuration;
 
 namespace NomNomzBot.Api.Controllers.V1;
@@ -69,6 +70,7 @@ public partial class CommunityController : BaseController
     private readonly IUserService _userService;
     private readonly IChatEmoteCatalogue _emoteCatalogue;
     private readonly IModerationService _moderationService;
+    private readonly StreamBanFilter _banFilter;
 
     public CommunityController(
         IApplicationDbContext db,
@@ -82,9 +84,11 @@ public partial class CommunityController : BaseController
         ITwitchUsersApi users,
         IUserService userService,
         IChatEmoteCatalogue emoteCatalogue,
-        IModerationService moderationService
+        IModerationService moderationService,
+        StreamBanFilter banFilter
     )
     {
+        _banFilter = banFilter;
         _moderationService = moderationService;
         _emoteCatalogue = emoteCatalogue;
         _userService = userService;
@@ -187,10 +191,17 @@ public partial class CommunityController : BaseController
         public DateTime? LastSeen((string Platform, string Id) account) =>
             NewestSeen(Chat.GetValueOrDefault(account)?.LastSeen, ProfileOf(account));
 
+        /// <summary>"moderator" for a moderator of the channel, else <paramref name="otherwise"/>.</summary>
+        public string StandingOf(
+            (string Platform, string Id) account,
+            HashSet<Guid> moderators,
+            string otherwise
+        ) => UserOf(account) is { } user && moderators.Contains(user.Id) ? "moderator" : otherwise;
+
         public CommunityUserDto Row(
             (string Platform, string Id) account,
             string trustLevel,
-            bool isBanned = false,
+            bool isBanned,
             string platformLogin = "",
             string platformName = ""
         )
@@ -498,21 +509,6 @@ public partial class CommunityController : BaseController
 
     public record BanRequest(string Reason);
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
-
-    private record BanEntry(
-        string UserId,
-        string Username,
-        string DisplayName,
-        string? ProfileImageUrl,
-        string Reason,
-        string BannedBy,
-        DateTime BannedAt
-    );
-
     // ── Viewer autocomplete ──────────────────────────────────────────────────
 
     /// <summary>
@@ -691,6 +687,9 @@ public partial class CommunityController : BaseController
                 $"Unknown sort '{request.Sort}'. Use {SortByLastSeen} or {SortByName}."
             );
 
+        HashSet<Guid> moderators = await ModeratorsOf(broadcasterId).ToHashSetAsync(ct);
+        BannedPeople bans = await _banFilter.ForChannelAsync(broadcasterId, ct);
+
         // Subscribers tab: cursor-based pagination from Twitch, like the follower tab. A gifted sub carries the
         // gifter Twitch reports.
         if (string.Equals(role, "subscriber", StringComparison.OrdinalIgnoreCase))
@@ -718,7 +717,8 @@ public partial class CommunityController : BaseController
                 .. subs.Select(s =>
                     subscribers.Row(
                         OnTwitch(s.UserId),
-                        "subscriber",
+                        subscribers.StandingOf(OnTwitch(s.UserId), moderators, "subscriber"),
+                        bans.HasAccount(AuthEnums.Platform.Twitch, s.UserId),
                         platformLogin: s.UserLogin,
                         platformName: s.UserName
                     ) with
@@ -768,7 +768,8 @@ public partial class CommunityController : BaseController
                 .. followers.Select(f =>
                     followingPeople.Row(
                         OnTwitch(f.UserId),
-                        "viewer",
+                        followingPeople.StandingOf(OnTwitch(f.UserId), moderators, "viewer"),
+                        bans.HasAccount(AuthEnums.Platform.Twitch, f.UserId),
                         platformLogin: f.UserLogin,
                         platformName: f.UserName
                     )
@@ -825,7 +826,8 @@ public partial class CommunityController : BaseController
                 .. pagedVips.Select(v =>
                     vips.Row(
                         OnTwitch(v.UserId),
-                        "vip",
+                        vips.StandingOf(OnTwitch(v.UserId), moderators, "vip"),
+                        bans.HasAccount(AuthEnums.Platform.Twitch, v.UserId),
                         platformLogin: v.UserLogin,
                         platformName: v.UserName
                     )
@@ -926,41 +928,26 @@ public partial class CommunityController : BaseController
                 .Take(request.Take + 1),
         ];
 
-        HashSet<Guid> moderators = await ModeratorsOf(broadcasterId).ToHashSetAsync(ct);
-
         Dictionary<string, string> trustConfigs = await _db
             .Configurations.Where(c =>
                 c.BroadcasterId == broadcasterId && c.Key.StartsWith(PersonConfigKeys.TrustPrefix)
             )
             .ToDictionaryAsync(c => c.Key, c => c.Value ?? "viewer", ct);
 
-        HashSet<string> banKeys = await _db
-            .Configurations.Where(c =>
-                c.BroadcasterId == broadcasterId && c.Key.StartsWith(PersonConfigKeys.BanPrefix)
-            )
-            .Select(c => c.Key)
-            .ToHashSetAsync(ct);
-
+        string unmoderated = isRegularList ? "regular" : "viewer";
         List<CommunityUserDto> items =
         [
             .. page.Take(request.Take)
                 .Select(account =>
                 {
                     string trustKey = PersonConfigKeys.Trust(account.Platform, account.Id);
-                    bool isModerator =
-                        people.UserOf(account) is { } user && moderators.Contains(user.Id);
-                    string standing = (isModerator, isRegularList) switch
-                    {
-                        (true, _) => "moderator",
-                        (false, true) => "regular",
-                        _ => "viewer",
-                    };
+                    string standing = people.StandingOf(account, moderators, unmoderated);
                     string trustLevel = trustConfigs.GetValueOrDefault(trustKey, standing);
 
                     return people.Row(
                         account,
                         trustLevel,
-                        banKeys.Contains(PersonConfigKeys.Ban(account.Platform, account.Id))
+                        bans.HasAccount(account.Platform, account.Id)
                     );
                 }),
         ];
@@ -1092,36 +1079,40 @@ public partial class CommunityController : BaseController
     {
         int skip = (request.Page - 1) * request.Take;
 
-        Guid? broadcasterId = Guid.TryParse(channelId, out Guid g) ? g : null;
+        if (!Guid.TryParse(channelId, out Guid broadcasterId))
+            return BadRequestResponse("Invalid channel id.");
 
-        List<ConfigEntity> banConfigs = await _db
-            .Configurations.Where(c =>
+        // A row the newest unban overtook is no ban; it is left out before the page is cut.
+        BannedPeople bans = await _banFilter.ForChannelAsync(broadcasterId, ct);
+        List<ConfigEntity> rows = await _db
+            .Configurations.AsNoTracking()
+            .Where(c =>
                 c.BroadcasterId == broadcasterId && c.Key.StartsWith(PersonConfigKeys.BanPrefix)
             )
             .OrderByDescending(c => c.CreatedAt)
-            .Skip(skip)
-            .Take(request.Take + 1)
             .ToListAsync(ct);
-
-        // Collect any UUIDs stored as BannedBy (legacy records written before the display-name fix).
-        List<BanEntry?> entries =
+        List<ConfigEntity> banConfigs =
         [
-            .. banConfigs
-                .Take(request.Take)
-                .Select(c =>
-                    (c.Value is not null) switch
-                    {
-                        true => JsonSerializer.Deserialize<BanEntry>(c.Value, JsonOptions),
-                        false => null,
-                    }
-                ),
+            .. rows.Where(c =>
+                {
+                    (string platform, string id) = PersonConfigKeys.AccountOf(c.Key);
+                    return bans.HasAccount(platform, id);
+                })
+                .Skip(skip)
+                .Take(request.Take + 1),
         ];
 
+        List<BanEntry?> entries =
+        [
+            .. banConfigs.Take(request.Take).Select(c => BanRecords.Read(c.Value)),
+        ];
+
+        // Collect any UUIDs stored as BannedBy (legacy records written before the display-name fix).
         HashSet<Guid> legacyModGuids =
         [
             .. entries
-                .Where(e => e is not null && Guid.TryParse(e.BannedBy, out _))
-                .Select(e => Guid.Parse(e!.BannedBy)),
+                .Select(e => Guid.TryParse(e?.BannedBy, out Guid id) ? id : Guid.Empty)
+                .Where(id => id != Guid.Empty),
         ];
 
         Dictionary<Guid, string> moderatorNames = (legacyModGuids.Count > 0) switch
@@ -1246,13 +1237,7 @@ public partial class CommunityController : BaseController
 
         string trustLevel = trustConfig?.Value ?? (isModerator ? "moderator" : "viewer");
 
-        string banKey = PersonConfigKeys.Ban(person.Platform, person.Id);
-        ConfigEntity? banConfig = await _db.Configurations.FirstOrDefaultAsync(
-            c => c.BroadcasterId == broadcasterId && c.Key == banKey,
-            ct
-        );
-
-        bool isBanned = banConfig is not null;
+        BannedPeople bans = await _banFilter.ForChannelAsync(broadcasterId, ct);
 
         ViewerProfile? profile = await _db
             .ViewerProfiles.AsNoTracking()
@@ -1261,15 +1246,22 @@ public partial class CommunityController : BaseController
                 ct
             );
 
-        List<BanRecordDto> banHistory = [];
-        if (banConfig?.Value is not null)
-        {
-            BanEntry? entry = JsonSerializer.Deserialize<BanEntry>(banConfig.Value, JsonOptions);
-            if (entry is not null)
-            {
-                banHistory.Add(new(banKey, entry.BannedBy, entry.Reason, entry.BannedAt, null));
-            }
-        }
+        IReadOnlyList<PastBan> pastBans = await _banFilter.HistoryAsync(
+            broadcasterId,
+            person.Platform,
+            person.Id,
+            ct
+        );
+        List<BanRecordDto> banHistory =
+        [
+            .. pastBans.Select(ban => new BanRecordDto(
+                ban.Id,
+                ban.BannedBy,
+                ban.Reason,
+                ban.BannedAt,
+                ban.UnbannedAt
+            )),
+        ];
 
         TwitchRoles roles = (person.Platform == AuthEnums.Platform.Twitch) switch
         {
@@ -1288,7 +1280,7 @@ public partial class CommunityController : BaseController
             profile is null ? 0 : profile.TotalWatchSeconds / 3600.0,
             profile is null ? 0 : (int)profile.TotalCommandsUsed,
             trustLevel,
-            isBanned,
+            bans.HasAccount(person.Platform, person.Id),
             EarliestSeen(messageStats?.FirstSeen, profile),
             await LastSeenBeforeLiveStreamAsync(lines, broadcasterId, profile, ct),
             recentMessages,
@@ -1444,18 +1436,8 @@ public partial class CommunityController : BaseController
         CancellationToken ct
     )
     {
-        if (!Guid.TryParse(channelId, out Guid broadcasterId))
+        if (!Guid.TryParse(channelId, out _))
             return BadRequestResponse("Invalid channel id.");
-
-        string moderatorId = AuditActorId(_currentUser);
-
-        // Resolve moderator display name so ban records store human-readable identity.
-        User? moderator = Guid.TryParse(moderatorId, out Guid modGuid) switch
-        {
-            true => await _db.Users.FirstOrDefaultAsync(u => u.Id == modGuid, ct),
-            false => null,
-        };
-        string bannedByName = moderator?.DisplayName ?? moderator?.Username ?? moderatorId;
 
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
             return UnauthenticatedResponse();
@@ -1467,53 +1449,11 @@ public partial class CommunityController : BaseController
             operatorUserId,
             userId,
             request.Reason,
-            moderatorId,
+            AuditActorId(_currentUser),
             ct
         );
 
-        if (banResult.IsFailure)
-            return ResultResponse(banResult);
-
-        string platform = await PlatformOfChannelAsync(broadcasterId, ct);
-        User? user = await _db.UsersOnPlatform(platform, userId).FirstOrDefaultAsync(ct);
-
-        BanEntry entry = new(
-            userId,
-            user?.Username ?? "",
-            user?.DisplayName ?? "",
-            user?.ProfileImageUrl,
-            request.Reason,
-            bannedByName,
-            _timeProvider.GetUtcNow().UtcDateTime
-        );
-
-        string banKey = PersonConfigKeys.Ban(platform, userId);
-        ConfigEntity? existing = await _db.Configurations.FirstOrDefaultAsync(
-            c => c.BroadcasterId == broadcasterId && c.Key == banKey,
-            ct
-        );
-
-        string json = JsonSerializer.Serialize(entry, JsonOptions);
-
-        if (existing is null)
-        {
-            _db.Configurations.Add(
-                new()
-                {
-                    BroadcasterId = broadcasterId,
-                    Key = banKey,
-                    Value = json,
-                }
-            );
-        }
-        else
-        {
-            existing.Value = json;
-        }
-
-        await _db.SaveChangesAsync(ct);
-
-        return NoContent();
+        return banResult.IsFailure ? ResultResponse(banResult) : NoContent();
     }
 
     // ── Unban user ────────────────────────────────────────────────────────────
@@ -1531,7 +1471,7 @@ public partial class CommunityController : BaseController
         CancellationToken ct
     )
     {
-        if (!Guid.TryParse(channelId, out Guid broadcasterId))
+        if (!Guid.TryParse(channelId, out _))
             return BadRequestResponse("Invalid channel id.");
 
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
@@ -1546,31 +1486,8 @@ public partial class CommunityController : BaseController
             ct
         );
 
-        if (unbanResult.IsFailure)
-            return ResultResponse(unbanResult);
-
-        string platform = await PlatformOfChannelAsync(broadcasterId, ct);
-        string banKey = PersonConfigKeys.Ban(platform, userId);
-        ConfigEntity? config = await _db.Configurations.FirstOrDefaultAsync(
-            c => c.BroadcasterId == broadcasterId && c.Key == banKey,
-            ct
-        );
-
-        if (config is not null)
-        {
-            _db.Configurations.Remove(config);
-            await _db.SaveChangesAsync(ct);
-        }
-
-        return NoContent();
+        return unbanResult.IsFailure ? ResultResponse(unbanResult) : NoContent();
     }
-
-    private async Task<string> PlatformOfChannelAsync(Guid broadcasterId, CancellationToken ct) =>
-        await _db
-            .Channels.Where(channel => channel.Id == broadcasterId)
-            .Select(channel => channel.Provider)
-            .FirstOrDefaultAsync(ct)
-        ?? AuthEnums.Platform.Twitch;
 
     // ── Add VIP ───────────────────────────────────────────────────────────────
 
