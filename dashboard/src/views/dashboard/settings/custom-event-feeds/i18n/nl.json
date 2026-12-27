@@ -68,7 +68,9 @@
         },
         "preset": {
           "title": "Begin met een dienst",
-          "none": "Geen, ik vul het zelf in"
+          "none": "Geen, ik vul het zelf in",
+          "loading": "De diensten laden...",
+          "failed": "De lijst met diensten kon niet worden geladen. Je kunt de feed nog wel zelf invullen."
         },
         "fields": {
           "title": "Velden",

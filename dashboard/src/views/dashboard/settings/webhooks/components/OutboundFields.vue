@@ -16,13 +16,16 @@ import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useWebhookEventCatalog, type WebhookEventEntry } from '@/api/webhooks';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldError, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePanelState } from '@/composables/usePanelState';
 import { sortedByText } from '@/lib/order';
 
 import { badHeaderLine, type OutboundForm } from '../outboundForm';
@@ -34,6 +37,7 @@ const form = defineModel<OutboundForm>('form', { required: true });
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const catalog = useWebhookEventCatalog(channelId);
+const catalogState = usePanelState(catalog);
 const base = useId();
 
 // The server sends resource keys; an older one sends plain text. Use the key when there is one, else the text.
@@ -122,6 +126,24 @@ function tick(eventType: string, on: boolean): void {
     <legend class="text-sm font-medium">
       {{ $t("dashboard.settings.webhooks.outbound.eventsTitle") }}
     </legend>
+    <p
+      v-if="catalogState === 'loading'"
+      role="status"
+      data-events-loading
+      class="flex items-center gap-2 text-sm text-muted-foreground"
+    >
+      <Spinner aria-hidden="true" />
+      {{ $t("dashboard.settings.webhooks.outbound.eventsLoading") }}
+    </p>
+    <InlineNotice
+      v-else-if="catalogState === 'error'"
+      data-events-failed
+      tone="error"
+      compact
+      :on-retry="() => void catalog.refetch()"
+    >
+      {{ $t("dashboard.settings.webhooks.outbound.eventsFailed") }}
+    </InlineNotice>
     <div
       v-for="group in groups"
       :key="group.category"

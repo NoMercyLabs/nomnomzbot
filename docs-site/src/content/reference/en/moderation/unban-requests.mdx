@@ -45,27 +45,25 @@ Under the person's name is the message they wrote to Twitch and how long ago the
 
 ## Deny a request
 
-Choose **Deny** on the request's row.
-Once Twitch confirms, the request leaves the list, and the person stays banned.
+Twitch closes a request with your answer and takes no second one, so the dashboard asks once more before it sends a denial.
 
-The dashboard asks nothing more and sends no reason with the answer.
-If you want to tell the person why, do that outside the dashboard.
+1. If you want to give a reason, type it in **Reason for Twitch (optional)** on the request's row.
+2. Choose **Deny** on the same row.
+   A dialog names the person and says that they stay banned.
+3. Choose **Deny request**, or **Cancel** to leave the request open.
+   Once Twitch confirms, the request leaves the list, and the person stays banned.
 
 ## Approve a request
 
-Approving lifts the ban on Twitch, and the dashboard cannot take it back, so it asks once more inside the row.
+Approving lifts the ban on Twitch, so the dashboard asks once more here too.
 
-1. Choose **Approve** on the request's row.
-   The button changes to **Yes, unban**.
-2. Choose **Yes, unban**.
+1. If you want to give a reason, type it in **Reason for Twitch (optional)** on the request's row.
+2. Choose **Approve** on the same row.
+   A dialog names the person and says that they can chat again.
+3. Choose **Unban**, or **Cancel** to leave the request open.
    Twitch lifts the ban, the request leaves the list, and the person can chat again.
 
 Once every request is answered, the panel shows "No unban request is waiting."
-
-## Answer several requests in a row
-
-Only one row asks **Yes, unban** at a time.
-Choosing **Approve** on another row moves that question there, and choosing **Deny** on any row clears it.
 
 ## Take an approval back
 
@@ -82,11 +80,12 @@ One cause is that your Twitch sign-in lacks the two permissions.
 Grant them as described in [What must be connected first](#what-must-be-connected-first), then choose **Try again** in the panel.
 It also shows when your account has no linked Twitch sign-in, or when Twitch refuses the read, for example because you are not a moderator of the channel.
 
-**A message says the request from someone "could not be settled".**
-The panel shows this for any failed answer, and the request and the ban stay as they were.
+**The dialog stays open and shows a red message.**
+The answer failed, and the message says why.
+The request and the ban stay as they were, and the reason you typed stays in the row.
 NomNomzBot refuses the answer when your role may not answer requests, as [Who can answer](#who-can-answer) shows.
 Twitch refuses it when your sign-in lacks the two permissions or you are not a moderator of the channel.
-It also shows when the dashboard cannot reach NomNomzBot.
+The answer also fails when the dashboard cannot reach NomNomzBot.
 Check your role, your Twitch permissions and your moderator status, then answer the request again.
 
 **The Approve and Deny buttons are grayed out.**

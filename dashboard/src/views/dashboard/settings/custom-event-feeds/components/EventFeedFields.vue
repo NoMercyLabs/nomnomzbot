@@ -16,6 +16,7 @@ import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { eventFeedKinds, useEventFeedPresets } from '@/api/customEventFeeds';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Field, FieldInfo, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -27,7 +28,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePanelState } from '@/composables/usePanelState';
 
 import { noPreset, withPreset, type EventFeedForm } from '../eventFeedForm';
 import FieldMapEditor from './FieldMapEditor.vue';
@@ -40,6 +43,7 @@ const base = useId();
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const presets = useEventFeedPresets(channelId);
+const presetState = usePanelState(presets);
 
 const kindOptions = computed(() =>
   eventFeedKinds.map((value) => ({
@@ -118,6 +122,24 @@ function pickPreset(key: AcceptableValue): void {
       </SelectContent>
     </Select>
   </Field>
+  <p
+    v-else-if="presetState === 'loading'"
+    role="status"
+    data-presets-loading
+    class="flex items-center gap-2 text-sm text-muted-foreground"
+  >
+    <Spinner aria-hidden="true" />
+    {{ $t('dashboard.settings.customEventFeeds.preset.loading') }}
+  </p>
+  <InlineNotice
+    v-else-if="presetState === 'error'"
+    data-presets-failed
+    tone="error"
+    compact
+    :on-retry="() => void presets.refetch()"
+  >
+    {{ $t('dashboard.settings.customEventFeeds.preset.failed') }}
+  </InlineNotice>
 
   <Field v-if="form.kind !== 'push'">
     <FieldLabel :for="`${base}-address`">

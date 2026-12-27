@@ -34,6 +34,8 @@
           "hostHelp": "Only the host name, without https://.",
           "path": "Path",
           "eventsTitle": "Events to send",
+          "eventsLoading": "Loading the events...",
+          "eventsFailed": "The list of events could not be loaded.",
           "bodyTemplate": "Message body",
           "bodyTemplateHelp": "What each delivery sends. Leave it empty to send the default event body.",
           "bodyIsJson": "Body is JSON",
