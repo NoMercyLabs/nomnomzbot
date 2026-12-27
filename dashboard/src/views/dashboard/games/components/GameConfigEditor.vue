@@ -18,7 +18,7 @@ import { gameStandings } from '@/api/vocabulary';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import ResourceEditor from '@/components/layout/ResourceEditor.vue';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -85,6 +85,11 @@ async function flip(enabled: boolean): Promise<void> {
       <Field v-for="field in limitFieldsFor(config.gameType)" :key="field">
         <FieldLabel :for="`game-${field}`">
           {{ $t(`dashboard.games.configs.fields.${field}`) }}
+          <FieldInfo v-if="hasStandardValue(field)">
+            <span :data-game-standard="field">
+              {{ $t('dashboard.games.configs.standardHint') }}
+            </span>
+          </FieldInfo>
         </FieldLabel>
         <Input
           :id="`game-${field}`"
@@ -94,9 +99,6 @@ async function flip(enabled: boolean): Promise<void> {
           min="0"
           step="any"
         />
-        <FieldDescription v-if="hasStandardValue(field)" :data-game-standard="field">
-          {{ $t('dashboard.games.configs.standardHint') }}
-        </FieldDescription>
       </Field>
       <Field>
         <FieldLabel for="game-cooldownSeconds">

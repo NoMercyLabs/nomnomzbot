@@ -58,7 +58,9 @@ function detailOf(winner: GiveawayWinner): string | undefined {
   if (winner.whisperDelivered === false)
     return t('dashboard.giveaways.notDelivered');
 
-  return winner.isRedraw ? t('dashboard.giveaways.redrawn') : undefined;
+  return winner.isRedraw
+    ? t('dashboard.giveaways.redrawn')
+    : undefined;
 }
 
 function canReveal(winner: GiveawayWinner): boolean {

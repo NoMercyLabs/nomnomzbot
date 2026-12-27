@@ -130,7 +130,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'gdpr/requests': ['GET /gdpr/requests/{id}'],
   giveaways: ['GET /giveaways/{id}'],
   'giveaways/code-pools': ['GET /giveaways/code-pools/{poolId}'],
-  'giveaways/winners/code': ['GET /giveaways/{id}/winners/{winnerId}/code'],
   'import/streamelements': ['POST /channels/{channelId}/import/streamelements'],
   'integrations/callback': ['GET /integrations/{provider}/callback'],
   'integrations/discord/callback': ['GET /integrations/discord/callback'],

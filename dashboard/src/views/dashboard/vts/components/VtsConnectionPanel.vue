@@ -91,9 +91,13 @@ const modes = computed(() => [
 // Over the bridge the OBS source keeps the key, so a link that answers is the proof of the approval.
 const approval = computed<'bot' | 'bridge' | 'none'>(() => {
   if (props.connection?.mode === 'bridge')
-    return props.connection.status === 'connected' ? 'bridge' : 'none';
+    return props.connection.status === 'connected'
+      ? 'bridge'
+      : 'none';
 
-  return props.connection?.hasPluginToken ? 'bot' : 'none';
+  return props.connection?.hasPluginToken
+    ? 'bot'
+    : 'none';
 });
 const APPROVAL_TEXT = {
   bot: 'dashboard.vts.connection.tokenStored',

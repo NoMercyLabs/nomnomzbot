@@ -80,7 +80,7 @@ vi.mock('@/api/client', () => ({
       if (path.includes('/supporters/events'))
         return reply(events);
 
-      return path.includes('/connections')
+      return path.endsWith('/integrations/status')
         ? reply(integrations)
         : reply([]);
     },

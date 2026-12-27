@@ -64,6 +64,8 @@ export async function takeScreens(
     await page.screenshot({
       path: join(folder, `${name}-${view}-${screen}.png`),
       animations: 'disabled',
+      // The developer tool button of the dev server stands on top of the page; no user ever sees it.
+      style: '#__vue-devtools-container__ { display: none !important; }',
     });
 
     if (!await nextScreen(page)) break;
