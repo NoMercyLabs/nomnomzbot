@@ -53,5 +53,10 @@ internal static class PaidPlans
             plan.CanceledAt = now;
         plan.Status = SubscriptionStatus.Canceled;
         plan.CancelAtPeriodEnd = false;
+        plan.GracePeriodEndsAt = null;
     }
+
+    /// <summary>Nobody pays for this plan at Stripe: a grant, or a plan whose Stripe side is over.</summary>
+    public static bool IsLocal(this Subscription plan) =>
+        string.IsNullOrWhiteSpace(plan.StripeSubscriptionId);
 }

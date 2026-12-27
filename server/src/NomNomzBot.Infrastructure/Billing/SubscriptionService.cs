@@ -43,6 +43,10 @@ public sealed class SubscriptionService(
 ) : ISubscriptionService
 {
     private const string StripeDeferred = "Stripe billing is not configured.";
+    private const string PaymentFailed = "invoice.payment_failed";
+
+    /// <summary>How long a plan keeps working after the first failed payment.</summary>
+    private const int GraceDays = 7;
 
     public async Task<Result<SubscriptionDto>> GetSubscriptionAsync(
         Guid broadcasterId,
@@ -228,19 +232,30 @@ public sealed class SubscriptionService(
     )
     {
         // A gift, an invite or a self-host plan has nothing at Stripe.
-        if (string.IsNullOrWhiteSpace(sub.StripeSubscriptionId))
+        if (sub.IsLocal())
+        {
+            bool endsLater = atPeriodEnd && sub.Status != SubscriptionStatus.Canceled;
             return Result.Success(
-                new StripePlanStateDto(!atPeriodEnd, atPeriodEnd, ToOffset(sub.CurrentPeriodEnd))
+                new StripePlanStateDto(!endsLater, endsLater, ToOffset(LocalPeriodEnd(sub)))
             );
+        }
 
         if (atPeriodEnd)
             return await stripe.SetCancelAtPeriodEndAsync(
-                sub.StripeSubscriptionId,
+                sub.StripeSubscriptionId!,
                 cancel: true,
                 ct
             );
 
-        return await stripe.CancelNowAsync(sub.StripeSubscriptionId, ct);
+        return await stripe.CancelNowAsync(sub.StripeSubscriptionId!, ct);
+    }
+
+    // A granted plan has no billing period. Without a date a cancel would never take effect, so it runs one more
+    // month, the length of a billing period.
+    private DateTime LocalPeriodEnd(Subscription sub)
+    {
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        return sub.CurrentPeriodEnd is { } end && end > now ? end : now.AddMonths(1);
     }
 
     public async Task<Result<SubscriptionDto>> ResumeAsync(
@@ -257,14 +272,15 @@ public sealed class SubscriptionService(
                 "VALIDATION_FAILED"
             );
 
-        if (string.IsNullOrWhiteSpace(sub.StripeSubscriptionId))
+        if (sub.IsLocal())
         {
             sub.CancelAtPeriodEnd = false;
+            sub.CurrentPeriodEnd = null;
         }
         else
         {
             Result<StripePlanStateDto> kept = await stripe.SetCancelAtPeriodEndAsync(
-                sub.StripeSubscriptionId,
+                sub.StripeSubscriptionId!,
                 cancel: false,
                 ct
             );
@@ -337,22 +353,61 @@ public sealed class SubscriptionService(
             sub.End(clock.GetUtcNow().UtcDateTime);
         else
             sub.Status = StripePlanStatus.Parse(stripeEvent.Status);
+        if (from == SubscriptionStatus.PastDue && sub.Status == SubscriptionStatus.Active)
+            sub.GracePeriodEndsAt = null;
         await db.SaveChangesAsync(ct);
 
-        if (from != sub.Status)
-            await eventBus.PublishAsync(
-                new SubscriptionStatusChangedEvent
-                {
-                    BroadcasterId = sub.BroadcasterId,
-                    SubscriptionId = sub.Id,
-                    FromStatus = StatusString(from),
-                    ToStatus = StatusString(sub.Status),
-                    TrialEndsAt = ToOffset(sub.TrialEndsAt),
-                    GracePeriodEndsAt = ToOffset(sub.GracePeriodEndsAt),
-                },
-                ct
-            );
+        await PublishStatusChangeAsync(sub, from, ct);
         return Result.Success();
+    }
+
+    private async Task PublishStatusChangeAsync(
+        Subscription sub,
+        SubscriptionStatus from,
+        CancellationToken ct
+    )
+    {
+        if (from == sub.Status)
+            return;
+
+        await eventBus.PublishAsync(
+            new SubscriptionStatusChangedEvent
+            {
+                BroadcasterId = sub.BroadcasterId,
+                SubscriptionId = sub.Id,
+                FromStatus = StatusString(from),
+                ToStatus = StatusString(sub.Status),
+                TrialEndsAt = ToOffset(sub.TrialEndsAt),
+                GracePeriodEndsAt = ToOffset(sub.GracePeriodEndsAt),
+            },
+            ct
+        );
+    }
+
+    // Stripe reports every retry as a new failure, so only the first one starts the grace period, and a late
+    // report about an invoice that is already paid starts none.
+    private void FollowPayment(
+        Subscription sub,
+        string eventType,
+        bool wasPaid,
+        InvoiceStatus status
+    )
+    {
+        if (status == InvoiceStatus.Paid)
+        {
+            sub.GracePeriodEndsAt = null;
+            if (sub.Status == SubscriptionStatus.PastDue)
+                sub.Status = SubscriptionStatus.Active;
+            return;
+        }
+
+        bool hadPlan =
+            sub.Status
+            is SubscriptionStatus.Active
+                or SubscriptionStatus.Trialing
+                or SubscriptionStatus.PastDue;
+        if (eventType == PaymentFailed && hadPlan && !wasPaid)
+            sub.GracePeriodEndsAt ??= clock.GetUtcNow().UtcDateTime.AddDays(GraceDays);
     }
 
     public async Task<Result> ApplyStripeInvoiceEventAsync(
@@ -372,6 +427,9 @@ public sealed class SubscriptionService(
             ct
         );
         InvoiceStatus status = ParseInvoiceStatus(stripeEvent.Status);
+        SubscriptionStatus from = sub.Status;
+        bool wasPaid = invoice is { Status: InvoiceStatus.Paid or InvoiceStatus.Refunded };
+        FollowPayment(sub, stripeEvent.EventType, wasPaid, status);
         if (invoice is null)
         {
             invoice = new()
@@ -403,6 +461,7 @@ public sealed class SubscriptionService(
             invoice.HostedInvoiceUrl = stripeEvent.HostedInvoiceUrl;
         }
         await db.SaveChangesAsync(ct);
+        await PublishStatusChangeAsync(sub, from, ct);
 
         await eventBus.PublishAsync(
             new InvoicePaymentRecordedEvent
@@ -449,6 +508,14 @@ public sealed class SubscriptionService(
             // The old plan is over at Stripe; with its id the gift would count as a plan that somebody pays.
             if (sub.Status == SubscriptionStatus.Canceled)
                 sub.StripeSubscriptionId = null;
+            // The dates of the old plan would end the new grant.
+            if (sub.IsLocal())
+            {
+                sub.CancelAtPeriodEnd = false;
+                sub.CurrentPeriodStart = null;
+                sub.CurrentPeriodEnd = null;
+                sub.GracePeriodEndsAt = null;
+            }
         }
         sub.TierId = tierId;
         sub.Status = SubscriptionStatus.Active;
@@ -560,11 +627,24 @@ public sealed class SubscriptionService(
         return Result.Success(ToInvoiceDto(invoice));
     }
 
-    private Task<Subscription?> FindAsync(Guid broadcasterId, CancellationToken ct) =>
-        db.Subscriptions.FirstOrDefaultAsync(
+    private async Task<Subscription?> FindAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        Subscription? sub = await db.Subscriptions.FirstOrDefaultAsync(
             s => s.BroadcasterId == broadcasterId && s.DeletedAt == null,
             ct
         );
+        // No message from Stripe ends a local plan, so it is closed here on its own end date.
+        if (
+            sub is { CancelAtPeriodEnd: true, CurrentPeriodEnd: { } end }
+            && sub.IsLocal()
+            && end <= clock.GetUtcNow().UtcDateTime
+        )
+        {
+            sub.End(end);
+            await db.SaveChangesAsync(ct);
+        }
+        return sub;
+    }
 
     private async Task SyncChannelTierAsync(
         Guid broadcasterId,
@@ -655,11 +735,15 @@ public sealed class SubscriptionService(
         if (tier is null)
             return billed;
 
-        bool running = sub is { Status: SubscriptionStatus.Active or SubscriptionStatus.Trialing };
-        if (running && sub!.TierId == tier.Id)
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        bool runsOnThisTier =
+            sub is not null
+            && await db
+                .Subscriptions.WhereLive(now)
+                .AnyAsync(s => s.Id == sub.Id && s.TierId == tier.Id, ct);
+        if (runsOnThisTier)
             return billed;
 
-        DateTime now = clock.GetUtcNow().UtcDateTime;
         List<EntitlementGrant> gifts = await db
             .EntitlementGrants.WhereLive(now)
             .Where(g => g.BroadcasterId == billed.BroadcasterId && g.GrantedTierId == tier.Id)

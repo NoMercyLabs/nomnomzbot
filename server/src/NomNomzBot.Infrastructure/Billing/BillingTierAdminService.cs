@@ -16,7 +16,6 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Domain.Billing.Entities;
-using NomNomzBot.Domain.Billing.Enums;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 
@@ -270,13 +269,7 @@ public sealed class BillingTierAdminService(
 
         Dictionary<Guid, Guid> billedTierIdByChannel = (
             await db
-                .Subscriptions.Where(s =>
-                    s.DeletedAt == null
-                    && (
-                        s.Status == SubscriptionStatus.Active
-                        || s.Status == SubscriptionStatus.Trialing
-                    )
-                )
+                .Subscriptions.WhereLive(now)
                 .Select(s => new KeyValuePair<Guid, Guid>(s.BroadcasterId, s.TierId))
                 .ToListAsync(ct)
         )
