@@ -385,7 +385,11 @@ useUnsavedGuard({
           <Button variant="ghost" :disabled="!dirty" @click="discard">{{
             t("dashboard.stream.info.discard")
           }}</Button>
-          <Button :disabled="!dirty || save.isPending.value" @click="submit">{{
+          <Button
+            :loading="save.isPending.value"
+            :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
+            @click="submit"
+          >{{
             t("dashboard.stream.info.save")
           }}</Button>
         </div>

@@ -599,6 +599,7 @@ function removeField(index: number): void {
     <EditorFooter
       :save-label="t('dashboard.discord.editor.save')"
       :can-save="canSave"
+      :save-reason="$t('common.off.pick')"
       :saving="busy"
       @save="saveRule"
     >
@@ -607,7 +608,8 @@ function removeField(index: number): void {
           type="button"
           variant="outline"
           size="sm"
-          :disabled="!canSave"
+          :loading="busy"
+          :disabled-reason="canSave ? undefined : $t('common.off.pick')"
           data-preview-button
           @click="previewRule"
         >

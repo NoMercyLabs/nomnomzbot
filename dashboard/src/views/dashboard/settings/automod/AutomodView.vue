@@ -26,6 +26,7 @@ import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useOffReason } from '@/composables/useOffReason';
 import { usePanelState } from '@/composables/usePanelState';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
 
@@ -44,6 +45,7 @@ import {
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
+const { saveOff } = useOffReason();
 
 const config = useAutomod(channelId);
 const save = useSaveAutomod(channelId);
@@ -89,7 +91,8 @@ async function send(form: AutomodDraft): Promise<void> {
         size="sm"
         data-action="save"
         :variant="dirty ? 'default' : 'outline'"
-        :disabled="!dirty || invalid || save.isPending.value"
+        :loading="save.isPending.value"
+        :disabled-reason="saveOff({ dirty, invalid })"
         @click="submit"
       >
         {{ $t("dashboard.settings.automod.save") }}

@@ -18,7 +18,7 @@ export type SaveState = {
   invalid?: boolean;
 };
 
-// Why a Save or a Reset is off, for the disabledReason of its Button: one wording on every page.
+// Why a Save with more than one condition is off, for the disabledReason of its Button.
 // Undefined means the button is on. The first reason that blocks the person wins.
 export function useOffReason() {
   const { t } = useI18n();
@@ -35,37 +35,5 @@ export function useOffReason() {
       : undefined;
   }
 
-  function resetOff(atDefaults: boolean): string | undefined {
-    return atDefaults
-      ? t('common.off.atDefaults')
-      : undefined;
-  }
-
-  // A button that needs one field filled in (a name, a word to add).
-  function emptyOff(value: string): string | undefined {
-    return value.trim() === ''
-      ? t('common.off.fillIn')
-      : undefined;
-  }
-
-  // A button that needs a choice from a list.
-  function pickOff(picked: boolean): string | undefined {
-    return picked
-      ? undefined
-      : t('common.off.pick');
-  }
-
-  function roleOff(allowed: boolean): string | undefined {
-    return allowed
-      ? undefined
-      : t('common.readOnly');
-  }
-
-  return {
-    saveOff,
-    resetOff,
-    emptyOff,
-    pickOff,
-    roleOff,
-  };
+  return { saveOff };
 }

@@ -52,6 +52,7 @@ import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useDraftStorage } from '@/composables/useDraftStorage';
 import { useScreenFrom } from '@/composables/useLayout';
+import { useOffReason } from '@/composables/useOffReason';
 import { usePageView } from '@/composables/usePageView';
 import { claimError, errorText } from '@/lib/errors';
 import { usePanelState } from '@/composables/usePanelState';
@@ -97,6 +98,7 @@ import { vLaneDrag } from './components/useStepDrag';
 import { useStepDraft } from './useStepDraft';
 
 const { t } = useI18n();
+const { saveOff } = useOffReason();
 const route = useRoute();
 const router = useRouter();
 const { channelId } = useCurrentChannel();
@@ -795,7 +797,7 @@ const leaveOpen = computed<boolean>({
           type="button"
           variant="ghost"
           size="icon-sm"
-          :disabled="!canWrite || !draft.canUndo.value"
+          :disabled-reason="draft.canUndo.value ? undefined : $t('common.off.nothingToUndo')"
           :aria-label="$t('dashboard.pipelines.workbench.undo')"
           :title="$t('dashboard.pipelines.workbench.undo')"
           @click="draft.undo()"
@@ -807,7 +809,7 @@ const leaveOpen = computed<boolean>({
           type="button"
           variant="ghost"
           size="icon-sm"
-          :disabled="!canWrite || !draft.canRedo.value"
+          :disabled-reason="draft.canRedo.value ? undefined : $t('common.off.nothingToRedo')"
           :aria-label="$t('dashboard.pipelines.workbench.redo')"
           :title="$t('dashboard.pipelines.workbench.redo')"
           @click="draft.redo()"
@@ -834,7 +836,9 @@ const leaveOpen = computed<boolean>({
           type="button"
           :variant="runMode === 'live' ? 'destructive' : 'outline'"
           size="sm"
-          :disabled="!canWrite || testing.isPending.value || stepCount === 0"
+          :loading="testing.isPending.value"
+          :disabled="!canWrite"
+          :disabled-reason="stepCount === 0 ? $t('common.off.addStep') : undefined"
           @click="toggleRun"
         >
           <Play aria-hidden="true" />
@@ -845,7 +849,8 @@ const leaveOpen = computed<boolean>({
           type="button"
           size="sm"
           :variant="dirty ? 'default' : 'outline'"
-          :disabled="!canWrite || !dirty || saving.isPending.value"
+          :loading="saving.isPending.value"
+          :disabled-reason="saveOff({ writable: canWrite, dirty })"
           @click="save"
         >
           {{ $t("dashboard.pipelines.workbench.save") }}

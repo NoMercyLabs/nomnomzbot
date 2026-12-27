@@ -28,6 +28,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import SpamSettingsForm, { type SpamFormState } from '@/components/spam/SpamSettingsForm.vue';
 import { Button } from '@/components/ui/button';
 import { errorToast } from '@/composables/useActionToast';
+import { useOffReason } from '@/composables/useOffReason';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
@@ -35,6 +36,7 @@ const { t } = useI18n();
 const { can } = usePlatformCan();
 
 const policy = useAdminSpamDefaults();
+const { saveOff } = useOffReason();
 const save = useSaveAdminSpamDefaults();
 
 const form = ref<SpamFormState | null>(null);
@@ -83,7 +85,8 @@ function refused(error: Error): void {
         v-if="can('featureflag:write')"
         data-save
         :variant="form?.dirty ? 'default' : 'outline'"
-        :disabled="!form?.dirty || form.invalid || save.isPending.value"
+        :loading="save.isPending.value"
+        :disabled-reason="saveOff({ dirty: form?.dirty === true, invalid: form?.invalid })"
         @click="submit"
       >
         <Check aria-hidden="true" />

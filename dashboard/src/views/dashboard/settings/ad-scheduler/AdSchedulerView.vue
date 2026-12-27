@@ -33,6 +33,7 @@ import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useOffReason } from '@/composables/useOffReason';
 import { usePanelState } from '@/composables/usePanelState';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { clockTime } from '@/lib/time';
@@ -46,6 +47,7 @@ const MODES = ['Off', 'WarnOnly', 'DelayOnly', 'Full'] as const satisfies readon
 const { t, locale } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
+const { saveOff } = useOffReason();
 
 const status = useAdScheduler(channelId);
 const save = useSaveAdScheduler(channelId);
@@ -142,7 +144,8 @@ const blockedRetry = computed<(() => void) | undefined>(() =>
       <Button
         data-save
         :variant="dirty ? 'default' : 'outline'"
-        :disabled="!dirty || fullNeedsOptIn || save.isPending.value"
+        :loading="save.isPending.value"
+        :disabled-reason="saveOff({ dirty, invalid: fullNeedsOptIn })"
         @click="submit"
       >
         <Check aria-hidden="true" />

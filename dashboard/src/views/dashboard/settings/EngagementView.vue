@@ -32,6 +32,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useOffReason } from '@/composables/useOffReason';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 
@@ -40,6 +41,7 @@ import ActionRow from '@/components/layout/ActionRow.vue';
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
+const { saveOff } = useOffReason();
 const config = useEngagementConfig(channelId);
 const defaults = useEngagementDefaults(channelId);
 const save = useSaveEngagementConfig(channelId);
@@ -85,8 +87,6 @@ const milestonesValid = computed(() => draft.value.streakMilestones.every(isCoun
 function canSend(): boolean {
   return cooldownValid.value && milestonesValid.value;
 }
-
-const canSave = computed(() => dirty.value && canSend() && !save.isPending.value);
 
 const atDefaults = computed(() => {
   const row = defaults.data.value;
@@ -320,12 +320,18 @@ async function send(form: EngagementConfig): Promise<void> {
         variant="outline"
         size="sm"
         data-reset-defaults
-        :disabled="atDefaults"
+        :disabled-reason="atDefaults ? $t('common.off.atDefaults') : undefined"
         @click="resetToDefaults"
       >
         {{ $t("dashboard.settings.engagement.reset") }}
       </Button>
-      <Button type="submit" form="engagement-form" size="sm" :disabled="!canSave">
+      <Button
+        type="submit"
+        form="engagement-form"
+        size="sm"
+        :loading="save.isPending.value"
+        :disabled-reason="saveOff({ dirty, invalid: !canSend() })"
+      >
         {{ $t("dashboard.settings.engagement.save") }}
       </Button>
     </template>

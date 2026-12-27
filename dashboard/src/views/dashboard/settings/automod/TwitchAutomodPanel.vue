@@ -120,7 +120,8 @@ async function send(form: TwitchAutomodLevels): Promise<void> {
         size="sm"
         data-action="save-twitch"
         :variant="dirty ? 'default' : 'outline'"
-        :disabled="!dirty || save.isPending.value"
+        :loading="save.isPending.value"
+        :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
         @click="submit"
       >
         {{ $t("dashboard.settings.automod.twitch.save") }}

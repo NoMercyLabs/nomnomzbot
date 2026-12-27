@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
+import { useOffReason } from '@/composables/useOffReason';
 import { usePanelState } from '@/composables/usePanelState';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { readSubOnly, writeSubOnly } from '@/lib/eligibility';
@@ -40,6 +41,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const { can } = useCan();
+const { saveOff } = useOffReason();
 const save = useSaveMediaShareConfig(() => props.channelId);
 const state = usePanelState(
   props.query,
@@ -173,7 +175,8 @@ function setNumber(key: (typeof numbers)[number], value: string | number): void 
         </Button>
         <Button
           :variant="dirty ? 'default' : 'outline'"
-          :disabled="!dirty || invalid || save.isPending.value"
+          :loading="save.isPending.value"
+          :disabled-reason="saveOff({ dirty, invalid })"
           data-action="save"
           @click="submit"
         >
