@@ -13,7 +13,6 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Content;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Commands.Entities;
-using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Infrastructure.Content.Commands;
 
@@ -73,75 +72,29 @@ public sealed class RaidResponseFlowSeeder(IApplicationDbContext db) : ISeeder
             if (response.PipelineId is { } pid && pipelineIdsWithSteps.Contains(pid))
                 continue;
 
-            Guid pipelineId = Guid.CreateVersion7();
-            int order = 0;
-            List<PipelineStep> steps =
-            [
-                .. BuildSteps()
-                    .Select(step => new PipelineStep
-                    {
-                        Id = Guid.CreateVersion7(),
-                        PipelineId = pipelineId,
-                        BroadcasterId = response.BroadcasterId,
-                        ActionType = step.ActionType,
-                        ConfigJson = step.ConfigJson,
-                        Order = order++,
-                        IsEnabled = true,
-                    }),
-            ];
-
-            // GraphJsonCache is what EventResponseExecutor runs: an empty cache runs no steps at all.
-            db.Pipelines.Add(
-                new()
-                {
-                    Id = pipelineId,
-                    BroadcasterId = response.BroadcasterId,
-                    Name = "Raid response",
-                    Description =
-                        "Welcomes the raiders in chat, says it out loud and shouts out the raider. "
-                        + "Every step is an ordinary block.",
-                    TriggerKind = "event",
-                    IsEnabled = true,
-                    GraphJsonCache = PipelineGraphBuilder.BuildGraphJson(steps),
-                }
-            );
-            db.PipelineSteps.AddRange(steps);
-
-            response.ResponseType = "pipeline";
-            response.PipelineId = pipelineId;
-            response.IsEnabled = true;
+            await Flow.BindAsync(db, response, ct);
             response.FollowsPlatformDefault = false;
         }
 
         await db.SaveChangesAsync(ct);
     }
 
+    internal static readonly SuppliedEventFlow Flow = new(
+        EventType,
+        "Raid response",
+        "Welcomes the raiders in chat, says it out loud and shouts out the raider. "
+            + "Every step is an ordinary block.",
+        (pipelineId, channelId, _) => SuppliedEventFlow.Rows(pipelineId, channelId, BuildSteps())
+    );
+
     /// <summary>The action graph of THIS flow, built from the same step list a channel gets: the v1 payload
     /// <c>PipelinePlatformContentSeeder</c> publishes as the <c>raid_in</c> pipeline definition.</summary>
-    internal static string BuildPlatformContentPayloadJson()
-    {
-        int order = 0;
-        List<PipelineStep> steps =
-        [
-            .. BuildSteps()
-                .Select(step => new PipelineStep
-                {
-                    Id = Guid.NewGuid(),
-                    ActionType = step.ActionType,
-                    ConfigJson = step.ConfigJson,
-                    Order = order++,
-                    IsEnabled = true,
-                }),
-        ];
-        return PipelineGraphBuilder.BuildGraphJson(steps);
-    }
-
-    private sealed record SeedStep(string ActionType, string ConfigJson);
+    internal static string BuildPlatformContentPayloadJson() => Flow.GraphJson();
 
     // The shoutout needs no flag for the raid case: ShoutoutAction reads event.name = channel.raid and
     // then queues it ahead of auto-shoutouts. It does not speak (the long custom speech held the speech queue
     // for minutes); the short spoken raid line is the play_tts step above it.
-    private static IEnumerable<SeedStep> BuildSteps()
+    private static IEnumerable<SuppliedStep> BuildSteps()
     {
         yield return new("send_message", $$"""{"message":"{{WelcomeLine}}"}""");
         yield return new("play_tts", $$"""{"text":"{{WelcomeLine}}"}""");

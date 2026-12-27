@@ -21,6 +21,7 @@ using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Content.Commands;
 
 namespace NomNomzBot.Infrastructure.Commands;
 
@@ -303,19 +304,28 @@ public class EventResponseService : IEventResponseService
 
         // Honest reset (S-EVENTRESPONSE-NO-CREATE): this row is a permanent catalogue entry, never a
         // user-created/deletable one, so this operation never removes it — it puts the row back to the
-        // same disabled, no-message shape EventResponseDefaultsSeeder gives a fresh channel. Renamed from
+        // same shape the seeders give a fresh channel. Renamed from
         // the old DeleteAsync, which used to Remove() the row; that made "Delete" a silent, one-way loss
         // once ListAsync stopped top-up-seeding on read (S048b) — the row simply vanished from the
         // dashboard instead of coming back, contradicting the "reset to default" label the UI already used.
-        entity.IsEnabled = false;
-        entity.ResponseType = "chat_message";
         entity.Message = null;
-        entity.SetBindingTarget(null);
         entity.MetadataJson = new Dictionary<string, string>();
         entity.SpeakWithTts = false;
         entity.ReplyDelivery = null;
-        // Reset hands the event back to the platform default — the same state a fresh channel starts in.
-        entity.FollowsPlatformDefault = true;
+        if (SuppliedEventFlow.For(eventType) is { } flow)
+        {
+            // A new channel starts this event with the supplied flow. Bound here, not at the next start.
+            Pipeline supplied = await flow.BindAsync(_db, entity, cancellationToken);
+            supplied.IsEnabled = true;
+            entity.FollowsPlatformDefault = false;
+        }
+        else
+        {
+            entity.IsEnabled = false;
+            entity.ResponseType = "chat_message";
+            entity.SetBindingTarget(null);
+            entity.FollowsPlatformDefault = true;
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
         await _eventBus.PublishAsync(

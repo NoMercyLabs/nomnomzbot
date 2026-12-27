@@ -14,7 +14,6 @@ using NomNomzBot.Application.Abstractions.Content;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Domain.Commands.Entities;
-using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Infrastructure.Content.Commands;
 
@@ -67,50 +66,31 @@ public sealed class CheerResponseFlowSeeder(IApplicationDbContext db) : ISeeder
                 .Distinct()
                 .ToListAsync(ct),
         ];
-        Dictionary<Guid, string> toneByChannel = await db
-            .Channels.Where(c => channelIds.Contains(c.Id))
-            .ToDictionaryAsync(c => c.Id, c => c.Personality, ct);
 
         foreach (EventResponse response in responses)
         {
             if (response.PipelineId is { } pid && pipelineIdsWithSteps.Contains(pid))
                 continue;
 
-            toneByChannel.TryGetValue(response.BroadcasterId, out string? tone);
-            Guid pipelineId = Guid.CreateVersion7();
-            List<PipelineStep> steps = BuildSteps(pipelineId, response.BroadcasterId, tone);
-
-            // GraphJsonCache is what EventResponseExecutor runs: an empty cache runs no steps at all.
-            db.Pipelines.Add(
-                new()
-                {
-                    Id = pipelineId,
-                    BroadcasterId = response.BroadcasterId,
-                    Name = "Cheer response",
-                    Description =
-                        "Thanks the viewer in chat with their message quoted, and reads that message "
-                        + "aloud in their own voice. Every step is an ordinary block.",
-                    TriggerKind = "event",
-                    IsEnabled = true,
-                    GraphJsonCache = PipelineGraphBuilder.BuildGraphJson(steps),
-                }
-            );
-            db.PipelineSteps.AddRange(steps);
-
-            response.ResponseType = "pipeline";
-            response.PipelineId = pipelineId;
-            response.IsEnabled = true;
+            await Flow.BindAsync(db, response, ct);
             response.FollowsPlatformDefault = false;
         }
 
         await db.SaveChangesAsync(ct);
     }
 
+    internal static readonly SuppliedEventFlow Flow = new(
+        EventType,
+        "Cheer response",
+        "Thanks the viewer in chat with their message quoted, and reads that message "
+            + "aloud in their own voice. Every step is an ordinary block.",
+        BuildSteps
+    );
+
     /// <summary>The action graph of THIS flow in the default tone, built from the same step list a channel
     /// gets: the v1 payload <c>PipelinePlatformContentSeeder</c> publishes as the <c>cheer_response</c>
     /// pipeline definition.</summary>
-    internal static string BuildPlatformContentPayloadJson() =>
-        PipelineGraphBuilder.BuildGraphJson(BuildSteps(Guid.Empty, Guid.Empty, tone: null));
+    internal static string BuildPlatformContentPayloadJson() => Flow.GraphJson();
 
     private static List<PipelineStep> BuildSteps(Guid pipelineId, Guid channelId, string? tone)
     {
