@@ -12,6 +12,7 @@
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Raids;
+using NomNomzBot.Infrastructure.Stream.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.Obs.PipelineActions;
 
@@ -34,8 +35,16 @@ internal static class RaidHeldStreamStop
     internal static bool EndsStream(ObsToggle toggle) =>
         toggle is ObsToggle.Stop or ObsToggle.Toggle;
 
-    /// <summary>Asks the gate; the result of a stop that must not reach OBS now, or null when the stop runs now.</summary>
-    internal static ActionResult? Skip(IOutgoingRaidStreamGate raids, Guid broadcasterId) =>
+    /// <summary>
+    /// Asks the gate; the result of a stop that must not reach OBS now, or null when the stop runs now. A run
+    /// whose own raid was cancelled never stops the stream, whatever step it waited in: that is a failure.
+    /// </summary>
+    internal static ActionResult? Skip(
+        IOutgoingRaidStreamGate raids,
+        PipelineExecutionContext ctx
+    ) => RaidOfThisRun.FailIfCancelled(raids, ctx) ?? AskGate(raids, ctx.BroadcasterId);
+
+    private static ActionResult? AskGate(IOutgoingRaidStreamGate raids, Guid broadcasterId) =>
         raids.RequestStreamStop(broadcasterId) switch
         {
             StreamStopDecision.Held => ActionResult.Success(

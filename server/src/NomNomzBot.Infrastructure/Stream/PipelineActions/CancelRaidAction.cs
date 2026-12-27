@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Raids;
 using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Stream.PipelineActions;
@@ -21,8 +22,11 @@ namespace NomNomzBot.Infrastructure.Stream.PipelineActions;
 /// <summary>
 /// Pipeline action <c>cancel_raid</c>: stops a raid of the streamer's Twitch channel that has not left yet.
 /// </summary>
-public sealed class CancelRaidAction(ITwitchRaidsApi raids, IApplicationDbContext db)
-    : ICommandAction
+public sealed class CancelRaidAction(
+    ITwitchRaidsApi raids,
+    IApplicationDbContext db,
+    IOutgoingRaidStreamGate raidGate
+) : ICommandAction
 {
     public string ActionType => "cancel_raid";
 
@@ -48,6 +52,10 @@ public sealed class CancelRaidAction(ITwitchRaidsApi raids, IApplicationDbContex
             );
         if (cancelled.IsFailure)
             return TwitchStepFailure.From(cancelled, "The raid was not cancelled");
+
+        // Twitch reports the cancel only to a channel with the moderation feed, so it is recorded here too. Every
+        // run that waits for this raid ends on it.
+        raidGate.RaidCancelled(channelId);
 
         // A later wait_until_raid_fires step must not wait for a raid that is gone.
         ctx.Variables.Remove("raid.fires_at_utc_ticks");

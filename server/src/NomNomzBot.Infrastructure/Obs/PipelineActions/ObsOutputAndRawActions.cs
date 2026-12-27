@@ -85,7 +85,7 @@ public sealed class ObsStreamingAction(IObsControlService obs, IOutgoingRaidStre
         string verb = Param(ctx, action, "action")?.Trim().ToLowerInvariant() ?? "toggle";
         ObsToggle toggle = ParseToggle(verb);
         bool endsStream = RaidHeldStreamStop.EndsStream(toggle);
-        if (endsStream && RaidHeldStreamStop.Skip(raids, ctx.BroadcasterId) is { } skipped)
+        if (endsStream && RaidHeldStreamStop.Skip(raids, ctx) is { } skipped)
             return skipped;
 
         Result result = await Obs.SetStreamingAsync(
@@ -200,7 +200,7 @@ public sealed class ObsRequestAction(IObsControlService obs, IOutgoingRaidStream
         if (!TryRequire(ctx, action, "request_type", out string type, out ActionResult failure))
             return failure;
         bool endsStream = RaidHeldStreamStop.EndsStream(type);
-        if (endsStream && RaidHeldStreamStop.Skip(raids, ctx.BroadcasterId) is { } skipped)
+        if (endsStream && RaidHeldStreamStop.Skip(raids, ctx) is { } skipped)
             return skipped;
 
         Result<ObsResponse> response = await Obs.RequestAsync(
@@ -293,9 +293,11 @@ public sealed class ObsRequestBatchAction(IObsControlService obs, IOutgoingRaidS
         );
         ActionResult? skipped = endsStream switch
         {
-            true => RaidHeldStreamStop.Skip(raids, ctx.BroadcasterId),
+            true => RaidHeldStreamStop.Skip(raids, ctx),
             false => null,
         };
+        if (skipped is { Succeeded: false })
+            return skipped;
         if (skipped is not null)
         {
             // The rest of the batch runs now; only the stream stop waits for the raid.

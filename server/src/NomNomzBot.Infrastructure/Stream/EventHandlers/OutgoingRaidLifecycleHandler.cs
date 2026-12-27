@@ -51,7 +51,7 @@ public sealed class OutgoingRaidLifecycleHandler(IOutgoingRaidStreamGate gate)
     public Task HandleAsync(ModerationActionTakenEvent @event, CancellationToken ct = default)
     {
         if (@event.ActionType == UnraidAction)
-            gate.RaidCancelled(@event.BroadcasterId);
+            gate.RaidCancelled(@event.BroadcasterId, @event.TargetUserId);
         return Task.CompletedTask;
     }
 }

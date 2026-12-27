@@ -39,10 +39,17 @@ public sealed class OutgoingRaidStreamGate(
     /// <summary>How long the end of a raid stays readable for the dashboard.</summary>
     private static readonly TimeSpan EndShown = TimeSpan.FromSeconds(10);
 
+    /// <summary>How long a cancelled raid stays known to the run that started it: longer than any run waits.</summary>
+    private static readonly TimeSpan CancelKept = TimeSpan.FromHours(1);
+
+    /// <summary>How late Twitch's own report of a cancel can come after the bot recorded that cancel.</summary>
+    private static readonly TimeSpan CancelReportDelay = TimeSpan.FromSeconds(10);
+
     private readonly Lock _lock = new();
     private readonly Dictionary<Guid, OutgoingRaid> _raids = [];
+    private readonly List<(Guid BroadcasterId, OutgoingRaid Raid)> _cancelled = [];
 
-    public void RaidStarted(Guid broadcasterId, OutgoingRaidTarget target)
+    public DateTimeOffset RaidStarted(Guid broadcasterId, OutgoingRaidTarget target)
     {
         lock (_lock)
         {
@@ -52,34 +59,81 @@ public sealed class OutgoingRaidStreamGate(
                 if (known.Target.UserId == target.UserId)
                 {
                     known.Target = target with { Viewers = target.Viewers ?? known.Target.Viewers };
-                    return;
+                    return known.StartedAt;
                 }
 
                 // start_raid also reports success while another raid is in flight. Only a report with a viewer
                 // count comes from Twitch, so only that one can name another raid.
                 if (target.Viewers is null)
-                    return;
+                    return known.StartedAt;
             }
 
             Forget(broadcasterId);
-            _raids[broadcasterId] = new(clock.GetUtcNow(), target);
+            OutgoingRaid started = new(clock.GetUtcNow(), target);
+            _raids[broadcasterId] = started;
+            return started.StartedAt;
         }
     }
 
-    public void RaidCancelled(Guid broadcasterId)
+    public void RaidCancelled(Guid broadcasterId, string? targetUserId = null)
     {
         lock (_lock)
         {
             if (!_raids.TryGetValue(broadcasterId, out OutgoingRaid? raid) || !IsPending(raid))
                 return;
 
+            DateTimeOffset now = clock.GetUtcNow();
+            if (
+                raid.Target.UserId != targetUserId
+                && IsLateCancelReport(broadcasterId, targetUserId, now)
+            )
+                return;
+
             raid.Expiry?.Dispose();
-            raid.CancelledAt = clock.GetUtcNow();
+            raid.CancelledAt = now;
+            _cancelled.RemoveAll(ended => now - ended.Raid.CancelledAt >= CancelKept);
+            _cancelled.Add((broadcasterId, raid));
+            raid.Cancellation.TrySetResult();
             if (raid.StopHeld)
                 logger.LogInformation(
                     "The raid of {BroadcasterId} was cancelled before Twitch committed it; the held stream stop is dropped and the stream keeps running",
                     broadcasterId
                 );
+        }
+    }
+
+    public bool IsCancelled(Guid broadcasterId, DateTimeOffset raidStartedAt)
+    {
+        lock (_lock)
+            return Find(broadcasterId, raidStartedAt)?.CancelledAt is not null;
+    }
+
+    public async Task<bool> WaitUnlessCancelledAsync(
+        Guid broadcasterId,
+        DateTimeOffset raidStartedAt,
+        TimeSpan duration,
+        CancellationToken ct = default
+    )
+    {
+        OutgoingRaid? raid;
+        lock (_lock)
+            raid = Find(broadcasterId, raidStartedAt);
+
+        // A raid that ended without a cancel can no longer be cancelled: only the time is left to wait for.
+        if (raid is null)
+        {
+            await Task.Delay(duration, clock, ct);
+            return true;
+        }
+
+        try
+        {
+            await raid.Cancellation.Task.WaitAsync(duration, clock, ct);
+            return false;
+        }
+        catch (TimeoutException)
+        {
+            return true;
         }
     }
 
@@ -215,6 +269,28 @@ public sealed class OutgoingRaidStreamGate(
         }
     }
 
+    private OutgoingRaid? Find(Guid broadcasterId, DateTimeOffset startedAt)
+    {
+        if (
+            _raids.TryGetValue(broadcasterId, out OutgoingRaid? current)
+            && current.StartedAt == startedAt
+        )
+            return current;
+
+        return _cancelled
+            .Find(ended =>
+                ended.BroadcasterId == broadcasterId && ended.Raid.StartedAt == startedAt
+            )
+            .Raid;
+    }
+
+    private bool IsLateCancelReport(Guid broadcasterId, string? targetUserId, DateTimeOffset now) =>
+        _cancelled.Exists(ended =>
+            ended.BroadcasterId == broadcasterId
+            && ended.Raid.Target.UserId == targetUserId
+            && now - ended.Raid.CancelledAt < CancelReportDelay
+        );
+
     private bool IsPending(OutgoingRaid raid) => raid.CommittedAt is null && !IsOver(raid);
 
     private bool IsOver(OutgoingRaid raid) =>
@@ -242,6 +318,10 @@ public sealed class OutgoingRaidStreamGate(
         public DateTimeOffset? CommittedAt { get; set; }
 
         public DateTimeOffset? CancelledAt { get; set; }
+
+        /// <summary>Completes when the raid is cancelled. A waiting step resumes outside the lock.</summary>
+        public TaskCompletionSource Cancellation { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public bool StopHeld { get; set; }
 

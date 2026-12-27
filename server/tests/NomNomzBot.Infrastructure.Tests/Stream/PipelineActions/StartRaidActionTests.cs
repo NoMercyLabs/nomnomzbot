@@ -18,6 +18,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Events;
+using NomNomzBot.Infrastructure.Stream;
 using NomNomzBot.Infrastructure.Stream.PipelineActions;
 using NomNomzBot.Infrastructure.Tests.Chat;
 using NSubstitute;
@@ -138,7 +139,11 @@ public sealed class StartRaidActionTests
                 streams,
                 eventBus,
                 NullLogger<StartRaidAction>.Instance,
-                TestMentionTargets.LoginsOnly()
+                TestMentionTargets.LoginsOnly(),
+                new OutgoingRaidStreamGate(
+                    TimeProvider.System,
+                    NullLogger<OutgoingRaidStreamGate>.Instance
+                )
             ),
             raids,
             users,

@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Raids;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Events;
 
@@ -30,12 +31,13 @@ namespace NomNomzBot.Infrastructure.Stream.PipelineActions;
 ///                   shoutout, e.g. "{args.1}" seeded from "!raid @someone"). A login is resolved to its id
 ///                   via Helix Get Users.
 ///   delay_seconds — Optional wait AFTER the raid has fired, clamped to 0–90 (a hype-building beat before the
-///                   next pipeline step — e.g. a shoutout/announcement — runs). Honored as an INTERNAL
-///                   <see cref="Task.Delay(TimeSpan, CancellationToken)"/> under the pipeline's cancellation
-///                   token, not via the engine's wait step, so one block carries the whole "raid, pause,
-///                   announce" beat without a separate wait action. The raid call itself is never delayed —
-///                   it fires as soon as the target resolves and is confirmed live, so the raid is real by the
-///                   time any chained shoutout/announcement step runs.
+///                   next pipeline step — e.g. a shoutout/announcement — runs). Honored as an INTERNAL wait
+///                   under the pipeline's cancellation token, not via the engine's wait step, so one block
+///                   carries the whole "raid, pause, announce" beat without a separate wait action. The raid
+///                   call itself is never delayed — it fires as soon as the target resolves and is confirmed
+///                   live, so the raid is real by the time any chained shoutout/announcement step runs.
+///                   When the raid is cancelled during the wait, the step fails at once, so the steps after
+///                   it (a "raid live" message, a stream stop) do not run.
 ///
 /// Typed failures: missing/unknown target, a failed (as opposed to empty) Twitch lookup, a target that isn't
 /// currently live, missing scope (routed into the progressive re-grant flow — the scope pre-check that
@@ -77,6 +79,7 @@ public sealed class StartRaidAction : ICommandAction
     private readonly IEventBus _eventBus;
     private readonly ILogger<StartRaidAction> _logger;
     private readonly IMentionTargetResolver _mentionTargets;
+    private readonly IOutgoingRaidStreamGate _raidGate;
 
     public string ActionType => "start_raid";
 
@@ -112,9 +115,11 @@ public sealed class StartRaidAction : ICommandAction
         ITwitchStreamsApi streams,
         IEventBus eventBus,
         ILogger<StartRaidAction> logger,
-        IMentionTargetResolver mentionTargets
+        IMentionTargetResolver mentionTargets,
+        IOutgoingRaidStreamGate raidGate
     )
     {
+        _raidGate = raidGate;
         _mentionTargets = mentionTargets;
         _raids = raids;
         _users = users;
@@ -213,6 +218,13 @@ public sealed class StartRaidAction : ICommandAction
             );
         }
 
+        // Recorded here and not only by the event below: the event returns after its slowest handler, and a
+        // cancel in that time must still find the raid of this run.
+        RaidOfThisRun.Remember(
+            ctx,
+            _raidGate.RaidStarted(ctx.BroadcasterId, new(targetId, targetDisplayName))
+        );
+
         await _eventBus.PublishAsync(
             new RaidSentEvent
             {
@@ -246,7 +258,13 @@ public sealed class StartRaidAction : ICommandAction
                 targetId,
                 delaySeconds
             );
-            await Task.Delay(TimeSpan.FromSeconds(delaySeconds), ctx.CancellationToken);
+            ActionResult? cancelled = await RaidOfThisRun.WaitAsync(
+                _raidGate,
+                ctx,
+                TimeSpan.FromSeconds(delaySeconds)
+            );
+            if (cancelled is not null)
+                return cancelled;
         }
 
         return ActionResult.Success(

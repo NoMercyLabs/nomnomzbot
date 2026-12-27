@@ -21,12 +21,30 @@ public interface IOutgoingRaidStreamGate
 {
     /// <summary>
     /// A raid out of the channel started: the countdown runs and can still be cancelled. Two reports of one raid
-    /// stay one raid; the second only adds what the first did not know.
+    /// stay one raid; the second only adds what the first did not know. Returns the start of the raid that is
+    /// going out, which names that one raid in <see cref="IsCancelled"/> and <see cref="WaitUnlessCancelledAsync"/>.
     /// </summary>
-    void RaidStarted(Guid broadcasterId, OutgoingRaidTarget target);
+    DateTimeOffset RaidStarted(Guid broadcasterId, OutgoingRaidTarget target);
 
-    /// <summary>The raid was cancelled before it committed: a held stop is dropped.</summary>
-    void RaidCancelled(Guid broadcasterId);
+    /// <summary>
+    /// The raid was cancelled before it committed: a held stop is dropped. Twitch names the
+    /// <paramref name="targetUserId"/>, so its late report of an earlier cancel never ends the raid after it.
+    /// </summary>
+    void RaidCancelled(Guid broadcasterId, string? targetUserId = null);
+
+    /// <summary>True when the raid that started at <paramref name="raidStartedAt"/> was cancelled, also when a new raid is going out by now.</summary>
+    bool IsCancelled(Guid broadcasterId, DateTimeOffset raidStartedAt);
+
+    /// <summary>
+    /// Waits the whole <paramref name="duration"/> and returns true, or returns false at once when the raid that
+    /// started at <paramref name="raidStartedAt"/> is cancelled.
+    /// </summary>
+    Task<bool> WaitUnlessCancelledAsync(
+        Guid broadcasterId,
+        DateTimeOffset raidStartedAt,
+        TimeSpan duration,
+        CancellationToken ct = default
+    );
 
     /// <summary>Twitch committed the raid. True when a held stop is owed and the caller must stop the stream now.</summary>
     bool RaidCommitted(Guid broadcasterId, OutgoingRaidTarget target);
