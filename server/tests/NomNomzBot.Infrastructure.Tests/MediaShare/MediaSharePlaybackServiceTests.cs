@@ -16,8 +16,10 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.MediaShare.Entities;
 using NomNomzBot.Domain.MediaShare.Events;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.MediaShare;
@@ -60,7 +62,7 @@ public sealed class MediaSharePlaybackServiceTests
         RecordingBus Bus
     );
 
-    private static Harness Build()
+    private static Harness Build(ILockdownService? lockdown = null)
     {
         MediaShareTestDbContext db = MediaShareTestDbContext.New();
         db.Users.Add(
@@ -85,8 +87,53 @@ public sealed class MediaSharePlaybackServiceTests
             clock
         );
         MediaPlayerStateStore store = new();
-        MediaSharePlaybackService sut = new(queue, store, bus, clock);
+        MediaSharePlaybackService sut = new(queue, store, bus, clock, lockdown);
         return new(sut, queue, db, store, bus);
+    }
+
+    // A viewer paid for the item: a lockdown may not lose it, skip it or let the next one start.
+    [Fact]
+    public async Task A_lockdown_pauses_the_item_keeps_the_queue_and_goes_on_after_it()
+    {
+        ILockdownService lockdown = Substitute.For<ILockdownService>();
+        Harness h = Build(lockdown);
+        Guid current = Seed(h, "current", MediaShareStatus.Playing, null);
+        Guid waiting = Seed(h, "waiting", MediaShareStatus.Approved, 1);
+        h.Store.Set(Channel, new("playing", current, "current", "Alice", null, 12, 30, 100));
+
+        await h.Sut.HoldForLockdownAsync(Channel);
+        StatusOf(h, current).Should().Be(MediaShareStatus.Playing);
+        await h.Sut.ResumeAfterLockdownAsync(Channel);
+
+        h.Bus.Published.OfType<MediaPlayerCommandIssuedEvent>()
+            .Select(command => command.Command)
+            .Should()
+            .Equal("pause", "play");
+        h.Sut.GetState(Channel).PositionSeconds.Should().Be(12);
+        StatusOf(h, waiting).Should().Be(MediaShareStatus.Approved);
+    }
+
+    [Fact]
+    public async Task An_item_that_ends_during_a_lockdown_does_not_start_the_next_one()
+    {
+        ILockdownService lockdown = Substitute.For<ILockdownService>();
+        lockdown
+            .WasOutputSilencedAsync(
+                Channel,
+                LockdownOutput.Widgets,
+                Arg.Any<DateTimeOffset>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(true);
+        Harness h = Build(lockdown);
+        Guid current = Seed(h, "current", MediaShareStatus.Playing, null);
+        Guid waiting = Seed(h, "waiting", MediaShareStatus.Approved, 1);
+
+        await h.Sut.ReportStateAsync(Channel, new(current, "ended", 30, 30, 100));
+
+        StatusOf(h, current).Should().Be(MediaShareStatus.Played);
+        StatusOf(h, waiting).Should().Be(MediaShareStatus.Approved);
+        h.Bus.Published.OfType<MediaPlayerCommandIssuedEvent>().Should().BeEmpty();
     }
 
     private static Guid Seed(Harness h, string title, string status, int? position)

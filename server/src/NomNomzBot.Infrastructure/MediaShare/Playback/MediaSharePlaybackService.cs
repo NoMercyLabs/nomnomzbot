@@ -12,8 +12,10 @@
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.MediaShare.Entities;
 using NomNomzBot.Domain.MediaShare.Events;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.MediaShare.Playback;
@@ -26,7 +28,8 @@ public sealed class MediaSharePlaybackService(
     IMediaShareService queue,
     IMediaPlayerStateStore store,
     IEventBus eventBus,
-    TimeProvider clock
+    TimeProvider clock,
+    ILockdownService? lockdown = null
 ) : IMediaSharePlaybackService
 {
     private const string LoadCommand = "load";
@@ -37,11 +40,106 @@ public sealed class MediaSharePlaybackService(
         Guid broadcasterId,
         MediaPlaybackCommandRequest request,
         CancellationToken ct = default
+    )
+    {
+        // The streamer's own click passes this check; a viewer's command does not.
+        if (
+            request.Command
+                is MediaPlaybackCommands.Play
+                    or MediaPlaybackCommands.PlayNow
+                    or MediaPlaybackCommands.Replay
+            && lockdown is not null
+            && await lockdown.IsOutputSilencedAsync(broadcasterId, LockdownOutput.Widgets, ct)
+        )
+            return Result.Failure<MediaPlayerStateDto>(
+                "A lockdown is on, so shared media waits until it is over.",
+                "CONFLICT"
+            );
+
+        return await RunCommandAsync(broadcasterId, request, ct);
+    }
+
+    public async Task HoldForLockdownAsync(Guid broadcasterId, CancellationToken ct = default)
+    {
+        MediaShareRequestDto? current = await CurrentAsync(broadcasterId, ct);
+        if (current is null)
+            return;
+
+        MediaPlayerStateDto state = store.Get(broadcasterId);
+        bool sameItem = state.RequestId == current.Id;
+        if (sameItem && state.State == MediaPlayerStates.Paused)
+            return;
+
+        store.SetHeld(broadcasterId, true);
+        await IssueAsync(broadcasterId, "pause", ct: ct);
+        await SetAndPublishAsync(
+            broadcasterId,
+            new(
+                MediaPlayerStates.Paused,
+                current.Id,
+                current.Title,
+                current.RequesterDisplayName,
+                current.ThumbnailUrl,
+                sameItem ? state.PositionSeconds : 0,
+                current.DurationSeconds,
+                state.Volume
+            ),
+            ct
+        );
+    }
+
+    public async Task ResumeAfterLockdownAsync(Guid broadcasterId, CancellationToken ct = default)
+    {
+        bool wasHeld = store.IsHeld(broadcasterId);
+        store.SetHeld(broadcasterId, false);
+        MediaShareRequestDto? current = await CurrentAsync(broadcasterId, ct);
+        if (current is null)
+            return;
+
+        // Another id here means the page or the bot restarted during the lockdown: the item loads again.
+        MediaPlayerStateDto state = store.Get(broadcasterId);
+        bool isPaused = state.State == MediaPlayerStates.Paused;
+        if (state.RequestId == current.Id && !(wasHeld && isPaused))
+            return;
+
+        await PlayAsync(broadcasterId, ct);
+        // A page that joins later must find it playing, also when no page heard the command.
+        if (store.Get(broadcasterId) is { State: MediaPlayerStates.Paused } paused)
+            await SetAndPublishAsync(
+                broadcasterId,
+                paused with
+                {
+                    State = MediaPlayerStates.Playing,
+                },
+                ct
+            );
+    }
+
+    // Whoever asks: the next item never starts by itself during a lockdown.
+    private async Task<bool> IsLockedDownAsync(Guid broadcasterId, CancellationToken ct) =>
+        lockdown is not null
+        && await lockdown.WasOutputSilencedAsync(
+            broadcasterId,
+            LockdownOutput.Widgets,
+            clock.GetUtcNow(),
+            ct
+        );
+
+    private Task<Result<MediaPlayerStateDto>> PauseAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        store.SetHeld(broadcasterId, false);
+        return PassThroughAsync(broadcasterId, "pause", ct);
+    }
+
+    private async Task<Result<MediaPlayerStateDto>> RunCommandAsync(
+        Guid broadcasterId,
+        MediaPlaybackCommandRequest request,
+        CancellationToken ct
     ) =>
         request.Command switch
         {
             MediaPlaybackCommands.Play => await PlayAsync(broadcasterId, ct),
-            MediaPlaybackCommands.Pause => await PassThroughAsync(broadcasterId, "pause", ct),
+            MediaPlaybackCommands.Pause => await PauseAsync(broadcasterId, ct),
             MediaPlaybackCommands.Stop => await StopAsync(broadcasterId, ct),
             MediaPlaybackCommands.Skip => await SkipAsync(broadcasterId, ct),
             MediaPlaybackCommands.Seek => await SeekAsync(
@@ -373,7 +471,10 @@ public sealed class MediaSharePlaybackService(
         bool alwaysStop = false
     )
     {
-        if (await LoadNextAsync(broadcasterId, ct) is not null)
+        if (
+            !await IsLockedDownAsync(broadcasterId, ct)
+            && await LoadNextAsync(broadcasterId, ct) is not null
+        )
             return;
 
         if (alwaysStop)

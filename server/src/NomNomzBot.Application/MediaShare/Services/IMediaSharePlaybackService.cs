@@ -57,4 +57,12 @@ public interface IMediaSharePlaybackService
         MediaPlayerStateReport report,
         CancellationToken ct = default
     );
+
+    /// <summary>A lockdown started: the playing item pauses and keeps its place at the front.</summary>
+    Task HoldForLockdownAsync(Guid broadcasterId, CancellationToken ct = default);
+
+    /// <summary>
+    /// The lockdown is over: the item it paused goes on. An item the streamer paused stays paused.
+    /// </summary>
+    Task ResumeAfterLockdownAsync(Guid broadcasterId, CancellationToken ct = default);
 }

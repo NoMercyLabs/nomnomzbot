@@ -112,10 +112,6 @@ public class SpamSettingCatalogueTests
         // shown, and nothing in the running engine consults it; the marker names the slice that ends that.
         Dictionary<string, string> expected = new()
         {
-            [nameof(SpamDefenseSettings.JoinBurstFactor)] = "S-SPAM-LOCKDOWN-WIRE",
-            [nameof(SpamDefenseSettings.LockdownMinutes)] = "S-SPAM-LOCKDOWN-WIRE",
-            [nameof(SpamDefenseSettings.LockdownAutoExtend)] = "S-SPAM-LOCKDOWN-WIRE",
-            [nameof(SpamDefenseSettings.LockdownMaxMinutes)] = "S-SPAM-LOCKDOWN-WIRE",
             [nameof(SpamDefenseSettings.NetworkSubscribe)] = "S-SPAM-NETWORK",
             [nameof(SpamDefenseSettings.NetworkContribute)] = "S-SPAM-NETWORK",
         };
@@ -130,15 +126,15 @@ public class SpamSettingCatalogueTests
     [Fact]
     public void ANotActiveSetting_SaysWhy_AndALiveOneCarriesNoReason()
     {
-        SpamSettingDescriptor lockdown = SpamSettingCatalogue.For(
-            nameof(SpamDefenseSettings.LockdownMinutes)
+        SpamSettingDescriptor network = SpamSettingCatalogue.For(
+            nameof(SpamDefenseSettings.NetworkSubscribe)
         )!;
         SpamSettingDescriptor dryRun = SpamSettingCatalogue.For(
             nameof(SpamDefenseSettings.DryRun)
         )!;
 
-        lockdown.IsActive.Should().BeFalse();
-        lockdown.InactiveReasonKey.Should().Be("spam_setting_lockdown_minutes_inactive");
+        network.IsActive.Should().BeFalse();
+        network.InactiveReasonKey.Should().Be("spam_setting_network_subscribe_inactive");
         dryRun.IsActive.Should().BeTrue();
         dryRun.InactiveReasonKey.Should().BeNull();
     }

@@ -475,6 +475,18 @@ function onAlert(data: NnzJsonValue, type: string): void {
 
 /** Moderation removed a viewer: their waiting cards are dropped and the card on screen leaves at once. */
 function onRetract(data: NnzWidgetEventMap['retract']): void {
+  // A lockdown started: every card goes, whoever it is about.
+  if (data?.reason === 'lockdown') {
+    queue.splice(0, queue.length);
+
+    if (current.value) {
+      window.clearTimeout(timer);
+      leave();
+    }
+
+    return;
+  }
+
   const author = personKey(data?.authorPlatform ?? '', data?.authorUserId ?? '');
 
   if (!author) return;

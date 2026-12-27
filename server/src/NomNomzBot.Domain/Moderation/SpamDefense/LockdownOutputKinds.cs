@@ -12,8 +12,8 @@
 namespace NomNomzBot.Domain.Moderation.SpamDefense;
 
 /// <summary>
-/// Which stream output an overlay event belongs to. Null means a raid cannot drive it (music, goals, polls,
-/// games) or it only takes something away (deletes and clears), so a lockdown leaves it alone.
+/// Which stream output an overlay event belongs to. Null means a raid cannot drive it (the music that plays,
+/// ads, a poll the streamer starts or ends) or it only takes something away, so a lockdown leaves it alone.
 /// </summary>
 public static class LockdownOutputKinds
 {
@@ -24,6 +24,7 @@ public static class LockdownOutputKinds
         ["ChatMessage"] = LockdownOutput.OverlayChat,
         ["ChatMessageEnriched"] = LockdownOutput.OverlayChat,
         ["tts_speak"] = LockdownOutput.Tts,
+        ["play_sound"] = LockdownOutput.Alerts,
         ["follow"] = LockdownOutput.Alerts,
         ["subscription"] = LockdownOutput.Alerts,
         ["resub"] = LockdownOutput.Alerts,
@@ -48,7 +49,54 @@ public static class LockdownOutputKinds
         ["event_response"] = LockdownOutput.Alerts,
         ["media_pop_show"] = LockdownOutput.Alerts,
         ["stage_effect"] = LockdownOutput.Alerts,
+        ["goal"] = LockdownOutput.Widgets,
+        ["poll_progress"] = LockdownOutput.Widgets,
+        ["prediction_progress"] = LockdownOutput.Widgets,
+        ["sr_queue"] = LockdownOutput.Widgets,
+        ["voice_trigger"] = LockdownOutput.Widgets,
+        ["game.lobby"] = LockdownOutput.Widgets,
+        ["game.running"] = LockdownOutput.Widgets,
+        ["game.resolved"] = LockdownOutput.Widgets,
     };
+
+    // The bot's own widget events that stay on. Every other name comes from a command, a script or a data source.
+    private static readonly HashSet<string> AlwaysOn = new(StringComparer.Ordinal)
+    {
+        "now_playing",
+        "music.nowPlaying",
+        "track_saved_changed",
+        "youtube.play",
+        "youtube.pause",
+        "youtube.resume",
+        "youtube.stop",
+        "youtube.seek",
+        "youtube.volume",
+        "ad_schedule",
+        "ad_upcoming",
+        "count",
+        "poll_begin",
+        "poll_end",
+        "prediction_begin",
+        "prediction_lock",
+        "prediction_end",
+        "media_share_command",
+        "ChatCleared",
+        "MessageDeleted",
+        "UserMessagesCleared",
+        "retract",
+        "stop_sound",
+    };
+
+    /// <summary>
+    /// The output of an event sent to one widget. A name the bot does not know is a custom event, which a
+    /// viewer's command can fire, so a lockdown holds it back.
+    /// </summary>
+    public static LockdownOutput? OfWidgetEvent(string eventType) =>
+        AlwaysOn.Contains(eventType) switch
+        {
+            true => null,
+            false => Of(eventType) ?? LockdownOutput.Widgets,
+        };
 
     public static LockdownOutput? Of(string eventType) =>
         eventType.StartsWith(SupporterPrefix, StringComparison.Ordinal) switch

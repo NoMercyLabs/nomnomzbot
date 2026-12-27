@@ -1444,15 +1444,15 @@ public partial class SpamDefenseServiceTests : IDisposable
         await using AppDbContext db = NewDbContext();
         SpamDefensePolicyDto policy = await NewService(db).GetPolicyAsync(Channel);
 
-        SpamSettingDescriptorDto lockdown = policy.Catalogue.Single(d =>
-            d.Key == nameof(SpamDefenseSettings.LockdownMinutes)
+        SpamSettingDescriptorDto network = policy.Catalogue.Single(d =>
+            d.Key == nameof(SpamDefenseSettings.NetworkSubscribe)
         );
         SpamSettingDescriptorDto dryRun = policy.Catalogue.Single(d =>
             d.Key == nameof(SpamDefenseSettings.DryRun)
         );
 
-        lockdown.PendingSlice.Should().Be("S-SPAM-LOCKDOWN-WIRE");
-        lockdown.InactiveReasonKey.Should().Be("spam_setting_lockdown_minutes_inactive");
+        network.PendingSlice.Should().Be("S-SPAM-NETWORK");
+        network.InactiveReasonKey.Should().Be("spam_setting_network_subscribe_inactive");
         dryRun.PendingSlice.Should().BeNull();
         dryRun.InactiveReasonKey.Should().BeNull();
     }

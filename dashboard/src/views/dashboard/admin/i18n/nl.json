@@ -714,26 +714,22 @@
           "joinBurstFactor": {
             "label": "Instroomsnelheid die als ongewoon telt",
             "explanation": "Hetzelfde, voor mensen die in de chat aankomen in plaats van volgen.",
-            "cost": "Lager merkt kleinere pieken op. Een raid van een bevriend kanaal ziet er precies zo uit, en daarom treedt een piek nooit uit zichzelf tegen iemand op.",
-            "inactive": "Aankomsten in de chat worden nog niet gemeten tegen je normale snelheid, dus vandaag wordt geen piek opgemerkt."
+            "cost": "Lager merkt kleinere pieken op. Op Twitch start een piek een lockdown als alleen meekijken uit staat in je eigen opgeslagen instellingen en je eerste zeven dagen voorbij zijn. Een piek treedt nooit tegen een persoon op, en een raid telt niet mee."
           },
           "lockdownMinutes": {
             "label": "Hoe lang de ruimte streng blijft",
-            "explanation": "Tijdens een raid worden de eigen regels van het platform aangescherpt, zoals slow mode en alleen-volgers, en na deze tijd precies teruggezet zoals ze waren.",
-            "cost": "Langer houdt de ruimte rustig maar houdt eerlijke nieuwe kijkers buiten. Korter opent eerder en misschien midden in dezelfde aanval.",
-            "inactive": "Nog niets scherpt de ruimte aan tijdens een raid, dus er is geen lockdown om te timen."
+            "explanation": "Tijdens een aanval worden de eigen regels van het platform aangescherpt, zoals slow mode en alleen-volgers, en na deze tijd precies teruggezet zoals ze waren.",
+            "cost": "Langer houdt de ruimte rustig maar houdt eerlijke nieuwe kijkers buiten. Korter opent eerder en misschien midden in dezelfde aanval."
           },
           "lockdownAutoExtend": {
             "label": "Streng houden zolang de aanval doorgaat",
             "explanation": "Verlengt het venster zolang de aanval nog binnenkomt.",
-            "cost": "Uit betekent dat de ruimte volgens schema heropent, ook midden in een raid.",
-            "inactive": "Nog niets scherpt de ruimte aan tijdens een raid, dus er is geen lockdown om te verlengen."
+            "cost": "Uit betekent dat de ruimte volgens schema heropent, ook midden in een aanval."
           },
           "lockdownMaxMinutes": {
             "label": "Langste dat de ruimte streng kan blijven",
             "explanation": "Een bovengrens, zodat een lockdown nooit vergeten kan worden.",
-            "cost": "Langer riskeert een ruimte die beperkt blijft nadat iedereen naar huis is.",
-            "inactive": "Nog niets scherpt de ruimte aan tijdens een raid, dus er is geen lockdown om te begrenzen."
+            "cost": "Langer riskeert een ruimte die beperkt blijft nadat iedereen naar huis is."
           },
           "networkSubscribe": {
             "label": "De gedeelde spamlijst gebruiken",

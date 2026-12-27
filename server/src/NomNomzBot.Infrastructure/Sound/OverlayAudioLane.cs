@@ -73,6 +73,8 @@ public sealed class OverlayAudioLane(TimeProvider time) : IOverlayAudioLane
             return MillisecondsUntil(lane.BusyUntil, time.GetUtcNow());
     }
 
+    public void Clear(Guid broadcasterId) => _lanes.TryRemove(broadcasterId, out _);
+
     public int ClipRemainingMs(Guid broadcasterId)
     {
         ChannelLane lane = LaneOf(broadcasterId);

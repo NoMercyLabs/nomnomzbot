@@ -162,6 +162,8 @@ let requestId: string | null = null;
 let durationSeconds = 0;
 let volume = 100;
 let state: PlayerState = 'idle';
+/** True from the start of a lockdown until the next play or load. */
+let held = false;
 let reportTimer: number | undefined;
 
 let youTubePlayer: YouTubePlayer | undefined;
@@ -268,6 +270,13 @@ function reportWhilePlaying(): void {
 
 /** The video and its title show only once the item really plays, so a failed item is never seen. */
 function showAndReport(): void {
+  // It was still loading when the lockdown started.
+  if (held) {
+    onPause();
+
+    return;
+  }
+
   visible.value = true;
   report('playing');
 }
@@ -462,6 +471,7 @@ function setVolume(level: number | null | undefined): void {
 }
 
 function onLoad(command: Command): void {
+  held = false;
   requestId = command.requestId || null;
   sourceType.value = command.sourceType || '';
   title.value = command.title || '';
@@ -487,7 +497,17 @@ function onLoad(command: Command): void {
   }
 }
 
+/** A lockdown started: the item leaves the screen and waits, paused, for the play command after it. */
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  if (data?.reason !== 'lockdown') return;
+
+  held = true;
+  visible.value = false;
+  onPause();
+}
+
 function onPlay(): void {
+  held = false;
   youTubePlayer?.playVideo();
   quiet(activeClipPlayer()?.play());
 }
@@ -536,6 +556,7 @@ onMounted(() => {
 
   fitSoon();
   NomNomz.on('media_share_command', onCommand);
+  NomNomz.on('retract', onRetract);
   reportTimer = window.setInterval(reportWhilePlaying, REPORT_INTERVAL_MS);
 });
 
@@ -543,6 +564,7 @@ onUnmounted(() => {
   window.clearInterval(reportTimer);
   fitObserver?.disconnect();
   NomNomz.off('media_share_command', onCommand);
+  NomNomz.off('retract', onRetract);
 });
 </script>
 

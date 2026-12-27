@@ -86,6 +86,11 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
 
         modelBuilder.ApplyConfiguration(new RenderedAlertCaptureConfiguration());
 
+        // The latest follower and sub labels skip a name from inside a lockdown.
+        modelBuilder.ApplyConfiguration(
+            new NomNomzBot.Infrastructure.Moderation.Persistence.LockdownWindowRecordConfiguration()
+        );
+
         // A widget imports a channel's library script as `@lib/<slug>`; the build reads the library's published files.
         modelBuilder.ApplyConfiguration(
             new NomNomzBot.Infrastructure.Platform.Persistence.Configurations.CodeScriptConfiguration()
@@ -242,7 +247,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
 
     public DbSet<NomNomzBot.Domain.Moderation.Entities.LockdownWindowRecord> LockdownWindows =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Moderation.Entities.LockdownWindowRecord>();
 
     public DbSet<NomNomzBot.Domain.Moderation.Entities.SpamSignature> SpamSignatures =>
         throw new NotSupportedException();

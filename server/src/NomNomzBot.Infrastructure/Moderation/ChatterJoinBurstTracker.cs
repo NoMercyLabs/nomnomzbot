@@ -44,17 +44,40 @@ public sealed class ChatterJoinBurstTracker
             return state.IsBurst(at);
     }
 
+    /// <summary>
+    /// True once per burst minute: the first caller raises the alarm, so a wave of hundreds starts or
+    /// extends one lockdown a minute instead of one per chatter.
+    /// </summary>
+    public bool TryClaimAlarm(Guid broadcasterId, DateTimeOffset at)
+    {
+        if (!_channels.TryGetValue(broadcasterId, out ChannelState? state))
+            return false;
+
+        lock (state)
+            return state.TryClaimAlarm(at);
+    }
+
     private sealed class ChannelState
     {
         private readonly ChannelBaseline _baseline = new();
         private readonly HashSet<string> _minute = [];
         private DateTimeOffset _minuteStart = DateTimeOffset.MinValue;
         private bool _burst;
+        private bool _alarmClaimed;
 
         private static DateTimeOffset MinuteOf(DateTimeOffset at) =>
             new(at.Year, at.Month, at.Day, at.Hour, at.Minute, 0, TimeSpan.Zero);
 
         public bool IsBurst(DateTimeOffset at) => _burst && MinuteOf(at) == _minuteStart;
+
+        public bool TryClaimAlarm(DateTimeOffset at)
+        {
+            if (_alarmClaimed || !IsBurst(at))
+                return false;
+
+            _alarmClaimed = true;
+            return true;
+        }
 
         public bool Observe(string userId, DateTimeOffset at, double burstFactor)
         {
@@ -86,6 +109,7 @@ public sealed class ChatterJoinBurstTracker
 
             _minute.Clear();
             _burst = false;
+            _alarmClaimed = false;
             _minuteStart = next;
         }
     }

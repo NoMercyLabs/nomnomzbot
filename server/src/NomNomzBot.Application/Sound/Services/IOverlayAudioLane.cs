@@ -32,4 +32,7 @@ public interface IOverlayAudioLane
 
     /// <summary>The milliseconds from now until the newest clip has finished; 0 when it has.</summary>
     int ClipRemainingMs(Guid broadcasterId);
+
+    /// <summary>Frees the lane at once: the overlay dropped everything in it.</summary>
+    void Clear(Guid broadcasterId);
 }

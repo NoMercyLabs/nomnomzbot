@@ -19,6 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Api.Tests.Authentication;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.MediaShare.Services;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.MediaShare.Entities;
@@ -54,6 +55,7 @@ public sealed class MediaSharePlayerCommandRouteTests : IAsyncLifetime
                 services.AddSingleton<IMediaPlayerStateStore, MediaPlayerStateStore>();
                 services.AddSingleton(Substitute.For<IMediaSourceResolver>());
                 services.AddSingleton(Substitute.For<ICurrencyAccountService>());
+                services.AddSingleton(Substitute.For<ILockdownService>());
             }
         );
         await _host.SeedAsync(SeedChannelsAsync);

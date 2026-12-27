@@ -56,6 +56,9 @@ public enum LockdownOutput
 
     /// <summary>Chat lines shown in the chat overlay.</summary>
     OverlayChat,
+
+    /// <summary>Games, goals, votes, the song queue, voice triggers and custom widget events.</summary>
+    Widgets,
 }
 
 /// <summary>
