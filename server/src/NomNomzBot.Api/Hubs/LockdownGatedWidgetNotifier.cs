@@ -31,7 +31,7 @@ public sealed class LockdownGatedWidgetNotifier(IWidgetNotifier inner, ILockdown
     ) =>
         UnlessSilencedAsync(
             broadcasterId,
-            LockdownOutputKinds.Of(dto.EventType),
+            LockdownOutputKinds.OfWidgetEvent(dto.EventType),
             () => inner.SendWidgetEventAsync(broadcasterId, widgetId, dto, ct),
             ct
         );

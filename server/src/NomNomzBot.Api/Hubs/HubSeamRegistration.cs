@@ -63,6 +63,7 @@ public static class HubSeamRegistration
         // Overlay output: sounds, widget events, retractions, the generic event feed, event-response overlays
         // and the replay of a captured alert. All of it leaves through the one notifier, which a lockdown closes.
         services.AddScoped<WidgetNotifier>();
+        services.AddScoped<ILockdownStreamNotifier, LockdownStreamNotifier>();
         services.AddScoped<IWidgetNotifier>(provider => new LockdownGatedWidgetNotifier(
             provider.GetRequiredService<WidgetNotifier>(),
             provider.GetRequiredService<ILockdownService>()

@@ -197,6 +197,14 @@ internal sealed class LabelsSeedProvider(
         db
             .ChannelEvents.AsNoTracking()
             .Where(e => e.ChannelId == broadcasterId && types.Contains(e.Type))
+            // A name from inside a lockdown stays off the label, so the newest one outside it is shown.
+            .Where(e =>
+                !db.LockdownWindows.Any(window =>
+                    window.BroadcasterId == broadcasterId
+                    && window.StartedAt <= e.CreatedAt
+                    && window.ExpiresAt > e.CreatedAt
+                )
+            )
             .OrderByDescending(e => e.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
 

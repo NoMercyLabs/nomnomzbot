@@ -29,28 +29,35 @@ internal sealed class SoundClipOverlayNotifierAdapter : ISoundClipOverlayNotifie
         _lane = lane;
     }
 
-    public Task PlaySoundAsync(
+    public async Task PlaySoundAsync(
         Guid broadcasterId,
         SoundPlaybackDto playback,
         CancellationToken ct = default
     )
     {
+        // A sound a lockdown drops must not take a place in the lane: later lines would wait for nothing.
+        if (await _notifier.IsSilencedAsync(broadcasterId, "play_sound", ct))
+            return;
+
         JoinLane(broadcasterId, playback);
-        return _notifier.PlaySoundAsync(
+        await _notifier.PlaySoundAsync(
             broadcasterId.ToString(),
             new(playback.PlaybackUrl, playback.Volume, playback.Handle, playback.Synced),
             ct
         );
     }
 
-    public Task PlayTtsAsync(
+    public async Task PlayTtsAsync(
         Guid broadcasterId,
         SoundPlaybackDto playback,
         CancellationToken ct = default
     )
     {
+        if (await _notifier.IsSilencedAsync(broadcasterId, "tts_speak", ct))
+            return;
+
         JoinLane(broadcasterId, playback);
-        return _notifier.PlayTtsClipAsync(
+        await _notifier.PlayTtsClipAsync(
             broadcasterId.ToString(),
             new(playback.PlaybackUrl, playback.Volume, playback.Handle, playback.Synced),
             ct

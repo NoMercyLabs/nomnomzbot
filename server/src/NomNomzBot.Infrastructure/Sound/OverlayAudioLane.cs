@@ -38,6 +38,8 @@ public sealed class OverlayAudioLane(TimeProvider time) : IOverlayAudioLane
         return MillisecondsUntil(busy, time.GetUtcNow());
     }
 
+    public void Clear(Guid broadcasterId) => _busyUntil.TryRemove(broadcasterId, out _);
+
     private static DateTimeOffset Later(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;
 
     private static int MillisecondsUntil(DateTimeOffset end, DateTimeOffset now) =>

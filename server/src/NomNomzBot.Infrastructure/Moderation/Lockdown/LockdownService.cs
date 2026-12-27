@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
@@ -53,6 +54,11 @@ public sealed class LockdownService : ILockdownService
     private readonly IEventBus _events;
     private readonly ILogger<LockdownService> _logger;
     private readonly ICacheService _cache;
+    private readonly ILockdownStreamNotifier? _stream;
+    private readonly IOutboundSanctionAccessor? _sanctions;
+
+    // Gated actions a viewer does for themselves: they never count as the streamer at work.
+    private static readonly string[] ViewerActionPrefixes = ["music:request:", "economy:"];
 
     // Bounds how long a read that raced a change can stay stale.
     private static readonly TimeSpan SpansLifetime = TimeSpan.FromSeconds(30);
@@ -71,9 +77,13 @@ public sealed class LockdownService : ILockdownService
         TimeProvider time,
         IEventBus events,
         ICacheService cache,
-        ILogger<LockdownService> logger
+        ILogger<LockdownService> logger,
+        ILockdownStreamNotifier? stream = null,
+        IOutboundSanctionAccessor? sanctions = null
     )
     {
+        _stream = stream;
+        _sanctions = sanctions;
         _cache = cache;
         _db = db;
         _spam = spam;
@@ -102,7 +112,39 @@ public sealed class LockdownService : ILockdownService
         Guid broadcasterId,
         LockdownOutput output,
         CancellationToken ct = default
-    ) => WasOutputSilencedAsync(broadcasterId, output, _time.GetUtcNow(), ct);
+    ) =>
+        IsStreamerAtWork() switch
+        {
+            true => Task.FromResult(false),
+            false => WasOutputSilencedAsync(broadcasterId, output, _time.GetUtcNow(), ct),
+        };
+
+    // A dashboard request or a Stream Deck run names the person behind it; chat and platform events do not.
+    private bool IsStreamerAtWork() =>
+        _sanctions?.Current is { ActorUserId: not null } sanction
+        && !ViewerActionPrefixes.Any(prefix =>
+            sanction.Detail.StartsWith(prefix, StringComparison.Ordinal)
+        );
+
+    // A page that cannot be reached must never keep the room itself open, or tightened.
+    private async Task TellStreamAsync(Guid broadcasterId, Func<ILockdownStreamNotifier, Task> tell)
+    {
+        if (_stream is null)
+            return;
+
+        try
+        {
+            await tell(_stream);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                ex,
+                "Lockdown could not reach the open overlays of {BroadcasterId}",
+                broadcasterId
+            );
+        }
+    }
 
     public async Task<bool> WasOutputSilencedAsync(
         Guid broadcasterId,
@@ -384,6 +426,7 @@ public sealed class LockdownService : ILockdownService
         await _db.SaveChangesAsync(ct);
         // Before the room is tightened: the stream goes quiet first, whatever the platform takes.
         await ForgetSpansAsync(broadcasterId, ct);
+        await TellStreamAsync(broadcasterId, stream => stream.ClearAsync(broadcasterId, ct));
 
         List<EngagedControl> applied = [];
         foreach (EngagedControl engaged in plan.Engaged)
@@ -504,6 +547,21 @@ public sealed class LockdownService : ILockdownService
             window.RestoredAt = now;
         await _db.SaveChangesAsync(ct);
         await ForgetSpansAsync(window.BroadcasterId, ct);
+        // Output is back at the first try, even when a room setting still waits. A window on another
+        // platform can still hold it.
+        if (
+            leftBehind.Count == 0
+            && !await WasOutputSilencedAsync(
+                window.BroadcasterId,
+                LockdownOutput.Widgets,
+                _time.GetUtcNow(),
+                ct
+            )
+        )
+            await TellStreamAsync(
+                window.BroadcasterId,
+                stream => stream.RefreshAsync(window.BroadcasterId, ct)
+            );
 
         if (failed.Count == 0)
             await _events.PublishAsync(

@@ -309,6 +309,9 @@ public sealed class OverlaySdkController : ControllerBase
             if (payload.synced && !payload.handle) {
               var synced = document.createElement("audio");
               synced.src = payload.playbackUrl;
+              synced.isClip = true;
+              syncedTts.push(synced);
+              synced.addEventListener("ended", function () { syncedTts = syncedTts.filter(function (el) { return el !== synced; }); });
               var syncedVolume = payload.volume == null ? NaN : Number(payload.volume);
               synced.volume = Math.max(0, Math.min(100, isFinite(syncedVolume) ? syncedVolume : 100)) / 100;
               synced.play().catch(function (e) { report("audio playback blocked: " + ((e && e.message) || e)); });
@@ -462,7 +465,17 @@ public sealed class OverlaySdkController : ControllerBase
               && el.authorPlatform === (payload.authorPlatform || "twitch");
           }
 
+          // A lockdown started: nothing this page holds may play any more, whoever it came from.
+          function clearAudio() {
+            ttsQueue.concat(syncedTts).forEach(function (el) { el.pause(); });
+            ttsQueue = [];
+            syncedTts = [];
+            currentSound = null;
+            stopSound({ all: true });
+          }
+
           function retractTts(payload) {
+            if (payload.reason === "lockdown") { clearAudio(); return; }
             var head = ttsQueue[0];
             var headRetracted = !!head && isRetracted(head, payload);
             if (headRetracted) head.pause();
