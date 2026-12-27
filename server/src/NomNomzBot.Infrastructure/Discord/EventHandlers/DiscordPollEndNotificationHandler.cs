@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Domain.Community.Events;
+using NomNomzBot.Infrastructure.Community;
 
 namespace NomNomzBot.Infrastructure.Discord.EventHandlers;
 
@@ -24,7 +25,6 @@ public sealed class DiscordPollEndNotificationHandler
     : DiscordTriggerNotificationHandler<PollEndedEvent>
 {
     private const string CompletedStatus = "completed";
-    private const string NoWinner = "nobody";
 
     public DiscordPollEndNotificationHandler(
         IDiscordNotificationDispatcher dispatcher,
@@ -49,7 +49,7 @@ public sealed class DiscordPollEndNotificationHandler
         return new()
         {
             ["poll.title"] = @event.Title,
-            ["poll.winner"] = winner?.Title ?? NoWinner,
+            ["poll.winner"] = winner?.Title ?? ChatPollLeaders.NoWinner,
             ["poll.winner.votes"] = (winner?.Votes ?? 0).ToString(),
             ["poll.results"] = string.Join(
                 " | ",

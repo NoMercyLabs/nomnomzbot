@@ -74,17 +74,20 @@ public sealed class PollEndedHandler
 
     protected override Dictionary<string, string> BuildVariables(PollEndedEvent e)
     {
-        PollChoice? winner = e.Choices.OrderByDescending(c => c.Votes).FirstOrDefault();
+        PollChoice? winner = ChatPollLeaders.WinnerOf(e.Choices);
         int total = e.Choices.Sum(c => c.Votes);
         return new(StringComparer.OrdinalIgnoreCase)
         {
             ["poll.id"] = e.PollId,
             ["poll.title"] = e.Title,
             ["poll.status"] = e.Status,
-            ["poll.winner"] = winner?.Title ?? string.Empty,
+            ["poll.winner"] = winner?.Title ?? ChatPollLeaders.NoWinner,
             ["poll.winner.votes"] = winner?.Votes.ToString() ?? "0",
-            ["poll.winner.percentage"] =
-                winner is null || total == 0 ? string.Empty : $" ({Percent(winner.Votes, total)}%)",
+            ["poll.winner.percentage"] = winner switch
+            {
+                null => string.Empty,
+                _ => $" ({Percent(winner.Votes, total)}%)",
+            },
             ["poll.results"] = string.Join(
                 " | ",
                 e.Choices.Select(c =>

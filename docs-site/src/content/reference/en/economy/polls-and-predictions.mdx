@@ -121,6 +121,7 @@ You can do this before or after the prediction is locked, but not after you reso
 
 Each card shows the question, the type, the start date and a bar for each option.
 A trophy marks the winner.
+A tie has no trophy.
 
 **Show** picks which cards you see, and the browser remembers it.
 
@@ -150,8 +151,17 @@ A card with **No result recorded** is usually in there, because the bot has no v
 ### Chat polls
 
 In a chat poll, viewers vote by typing the number of an option in chat.
-The dashboard has no button to start or close one.
-**History** only shows chat polls that another program opened through the bot's API.
+A moderator opens and closes one in chat:
+
+```text
+!poll open What do we play next? | Puzzle game | Racing game
+!poll close
+```
+
+Put a `|` between the question and each option, with 2 to 10 options.
+When the poll closes, the bot says in chat which option won, or between which options it is a tie.
+Only one chat poll runs at a time.
+The dashboard has no button for chat polls; **History** shows them afterward.
 
 A chat poll never has a badge, also while people can still vote.
 The trophy appears once the poll is closed and one option has more votes than every other.
@@ -221,12 +231,6 @@ The prediction comes back when the poll ends, or when you choose **End poll**.
 **A past poll or prediction is not in the history.**
 Set **Show** to **All** and open the "with no votes" line.
 If it is not there either, the bot was offline or not connected when it ran.
-
-**A prediction has other percentages in History than in the Now panel.**
-**History** counts the viewers who chose each outcome, while the **Now** panel counts their points.
-
-**A tied Twitch poll shows a winner.**
-The trophy goes to the first of the tied choices.
 
 **Viewers on Kick or YouTube cannot take part.**
 Polls and predictions run on Twitch only, also when those platforms are connected.

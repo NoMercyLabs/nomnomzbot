@@ -176,7 +176,8 @@ public sealed class PollPredictionHistoryService(IApplicationDbContext db)
                     pollStart,
                     at,
                     pollEnded.Choices,
-                    pollEnded.WinningChoiceId
+                    // Counted again: an older saved event names the first choice of a tie as the winner.
+                    ChatPollLeaders.WinnerOf(pollEnded.Choices)?.Id
                 );
             case nameof(PredictionBeganEvent):
                 PredictionBeganEvent predictionBegan = Read<PredictionBeganEvent>(row);

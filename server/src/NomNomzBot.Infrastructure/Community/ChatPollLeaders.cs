@@ -9,11 +9,27 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.Community.Events;
+
 namespace NomNomzBot.Infrastructure.Community;
 
-/// <summary>Who leads a chat poll. One leader is a winner, more than one is a tie.</summary>
+/// <summary>Who leads a poll, in chat or on Twitch. One leader is a winner, more than one is a tie.</summary>
 internal static class ChatPollLeaders
 {
+    /// <summary>What a reply says in the place of the winner when a poll has none.</summary>
+    public const string NoWinner = "nobody";
+
+    /// <summary>The winner of a Twitch poll; null on a tie and when nobody voted.</summary>
+    public static PollChoice? WinnerOf(IReadOnlyList<PollChoice> choices)
+    {
+        IReadOnlyList<int> leaders = Of([.. choices.Select(choice => choice.Votes)]);
+        return leaders.Count switch
+        {
+            1 => choices[leaders[0]],
+            _ => null,
+        };
+    }
+
     /// <summary>The 0-based positions of the options with the most votes; empty when nobody voted.</summary>
     public static IReadOnlyList<int> Of(IReadOnlyList<int> votes)
     {

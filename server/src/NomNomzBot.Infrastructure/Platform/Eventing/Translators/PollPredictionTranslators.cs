@@ -13,13 +13,13 @@ using System.Text.Json;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
 using NomNomzBot.Domain.Community.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Community;
 
 namespace NomNomzBot.Infrastructure.Platform.Eventing.Translators;
 
 /// <summary>
 /// Shared payload-shape readers for the poll and prediction translators: the <c>choices</c> and <c>outcomes</c>
-/// arrays both nest per-option vote/pool counts, and both families need the same "id of the option with the most
-/// votes" winner derivation for their end event. Kept here so the begin / progress / end translators of each
+/// arrays both nest per-option vote/pool counts. Kept here so the begin / progress / end translators of each
 /// family read those nested shapes identically.
 /// </summary>
 internal static class PollPredictionPayload
@@ -49,21 +49,6 @@ internal static class PollPredictionPayload
         }
 
         return result;
-    }
-
-    /// <summary>The id of the choice with the most total votes, or <c>null</c> when there were no votes.</summary>
-    public static string? WinningPollChoiceId(IReadOnlyList<PollChoice> choices)
-    {
-        PollChoice? leader = null;
-        foreach (PollChoice choice in choices)
-        {
-            if (choice.Votes > 0 && (leader is null || choice.Votes > leader.Votes))
-            {
-                leader = choice;
-            }
-        }
-
-        return leader?.Id;
     }
 
     /// <summary>Maps the <c>outcomes</c> array (prediction) into <see cref="PredictionOutcome"/> records.</summary>
@@ -185,7 +170,7 @@ public sealed class ChannelPollEndTranslator(IEventBus bus, TimeProvider clock)
             Title = payload.GetRequiredString("title"),
             Status = payload.GetRequiredString("status"),
             Choices = choices,
-            WinningChoiceId = PollPredictionPayload.WinningPollChoiceId(choices),
+            WinningChoiceId = ChatPollLeaders.WinnerOf(choices)?.Id,
         };
 
         return PublishAsync(ended, ct);

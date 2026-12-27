@@ -74,4 +74,44 @@ public sealed class PollEventHandlerTests
                 Arg.Any<CancellationToken>()
             );
     }
+
+    [Fact]
+    public async Task A_tied_poll_names_no_winner_in_its_reply()
+    {
+        (IServiceScopeFactory scopes, IEventResponseExecutor executor) = Harness();
+        PollEndedHandler handler = new(
+            scopes,
+            Substitute.For<IPipelineEngine>(),
+            NullLogger<PollEndedHandler>.Instance
+        );
+
+        await handler.HandleAsync(
+            new()
+            {
+                BroadcasterId = Channel,
+                OccurredAt = DateTimeOffset.UtcNow,
+                PollId = "poll-1",
+                Title = "Best game?",
+                Status = "completed",
+                Choices = [new("c1", "Deep Rock", 5, 0), new("c2", "Hollow Knight", 5, 0)],
+                WinningChoiceId = null,
+            }
+        );
+
+        await executor
+            .Received(1)
+            .ExecuteAsync(
+                Channel,
+                "channel.poll.end",
+                Channel.ToString(),
+                null,
+                Arg.Is<Dictionary<string, string>>(v =>
+                    v["poll.winner"] == "nobody"
+                    && v["poll.winner.votes"] == "0"
+                    && v["poll.winner.percentage"] == ""
+                    && v["poll.results"] == "Deep Rock: 5 (50%) | Hollow Knight: 5 (50%)"
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
 }

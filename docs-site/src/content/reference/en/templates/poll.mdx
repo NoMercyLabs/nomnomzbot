@@ -131,8 +131,8 @@ Each value comes with the event named next to it, under the name you pick for an
 
 The **Poll ends** response runs only for a poll that ran its full time.
 A poll ended early or removed gets no response.
-When nobody voted, `{poll.winner}` still gives the first choice.
-Test for votes before you name a winner, as the first reply under [Two replies side by side](#two-replies-side-by-side) does.
+When nobody voted, or when choices share the most votes, `{poll.winner}` gives `nobody`.
+Test for a winner before you name one, as the first reply under [Two replies side by side](#two-replies-side-by-side) does.
 
 | Helper | What it gives | Comes with | Example |
 | --- | --- | --- | --- |
@@ -141,9 +141,9 @@ Test for votes before you name a winner, as the first reply under [Two replies s
 | `{poll.duration}` | How long the poll runs, in minutes, or in seconds when it is not whole minutes | Poll starts | `5 minutes` |
 | `{poll.choices}` | All choices, separated by commas | Poll starts | `Pizza, Pasta` |
 | `{poll.status}` | How the poll ended, in the word Twitch uses | Poll ends | `completed` |
-| `{poll.winner}` | The choice with the most votes; the first choice when nobody voted | Poll ends | `Pizza` |
-| `{poll.winner.votes}` | The votes of the winning choice | Poll ends | `28` |
-| `{poll.winner.percentage}` | The winning share in brackets, with a space in front; empty when nobody voted | Poll ends | `{poll.winner}{poll.winner.percentage}` gives `Pizza (56%)` |
+| `{poll.winner}` | The choice with the most votes; `nobody` on a tie or without votes | Poll ends | `Pizza` |
+| `{poll.winner.votes}` | The votes of the winning choice; `0` on a tie or without votes | Poll ends | `28` |
+| `{poll.winner.percentage}` | The winning share in brackets, with a space in front; empty on a tie or without votes | Poll ends | `{poll.winner}{poll.winner.percentage}` gives `Pizza (56%)` |
 | `{poll.results}` | Every choice with its votes and share, separated by a bar | Poll ends | `Pizza: 28 (56%) \| Pasta: 22 (44%)` |
 | `{prediction.id}` | The Twitch ID of the prediction | Prediction starts, Prediction locks, Prediction ends | `4de1a8b0-c3a0-4ed0-8b6f-7d1f0d1c2a11` |
 | `{prediction.title}` | The prediction question | Prediction starts, Prediction locks, Prediction ends | `Will we win?` |
@@ -166,7 +166,7 @@ The two Discord notifications fill only some of the event values.
 
 **Poll ends** posts only for a poll that ran its full time.
 It fills `{poll.title}`, `{poll.winner}`, `{poll.winner.votes}` and `{poll.results}`.
-Here `{poll.winner}` gives `nobody` when nobody voted, and `{poll.results}` lists votes without shares, like `Pizza: 28 | Pasta: 22`.
+Here too `{poll.winner}` gives `nobody` on a tie or without votes, and `{poll.results}` lists votes without shares, like `Pizza: 28 | Pasta: 22`.
 
 **Prediction resolved** posts only for a prediction that has a winning outcome.
 It fills `{prediction.title}`, `{prediction.winner}`, `{prediction.winner.points}` and `{prediction.winner.users}`.
@@ -176,11 +176,11 @@ It fills `{prediction.title}`, `{prediction.winner}`, `{prediction.winner.points
 A **Poll ends** event response that announces the result:
 
 ```
-Poll over! {poll.title} {if.poll.winner.percentage:{poll.winner} wins{poll.winner.percentage}.|Nobody voted.}
+Poll over! {poll.title} {if.poll.winner.percentage:{poll.winner} wins{poll.winner.percentage}.|There is no winner.}
 ```
 
 That posts `Poll over! What next? Pizza wins (56%).` in chat.
-`{poll.winner.percentage}` is empty when nobody voted, and then the reply ends with `Nobody voted.`
+`{poll.winner.percentage}` is empty on a tie or without votes, and then the reply ends with `There is no winner.`
 
 A command that viewers type while a prediction is open:
 

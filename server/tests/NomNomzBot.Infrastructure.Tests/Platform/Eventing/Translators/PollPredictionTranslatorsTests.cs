@@ -179,6 +179,35 @@ public sealed class PollPredictionTranslatorsTests
     }
 
     [Fact]
+    public async Task PollEnd_Tie_HasNoWinningChoice()
+    {
+        CapturingEventBus bus = new();
+        ChannelPollEndTranslator translator = new(bus, Clock);
+
+        await translator.TranslateAsync(
+            Notification(
+                Guid.NewGuid(),
+                "channel.poll.end",
+                """
+                {
+                    "id": "poll-3",
+                    "title": "Which game next?",
+                    "status": "completed",
+                    "choices": [
+                        { "id": "c1", "title": "A", "votes": 7 },
+                        { "id": "c2", "title": "B", "votes": 7 },
+                        { "id": "c3", "title": "C", "votes": 2 }
+                    ]
+                }
+                """
+            )
+        );
+
+        PollEndedEvent published = bus.EventsOf<PollEndedEvent>().Should().ContainSingle().Subject;
+        published.WinningChoiceId.Should().BeNull("two choices share the most votes");
+    }
+
+    [Fact]
     public async Task PredictionBegin_PublishesPredictionBeganEvent_WithOutcomesAndWindow()
     {
         Guid tenant = Guid.NewGuid();
