@@ -43,15 +43,23 @@ export function useUnbanRequests(
   return channelQuery(channelId, unbanRequestsKey, readUnbanRequests);
 }
 
+type Resolution = {
+  id: string;
+  approve: boolean;
+  note?: string;
+};
+
 // Approving lifts the ban, so the server takes it only with confirm set; a deny needs no confirm.
 export function useResolveUnbanRequest(channelId: MaybeRefOrGetter<string | null>) {
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, approve }: { id: string; approve: boolean }): Promise<void> => {
-      const body = approve
-        ? { approve, confirm: true }
-        : { approve };
+    mutationFn: async ({ id, approve, note }: Resolution): Promise<void> => {
+      const body = {
+        approve,
+        confirm: approve || undefined,
+        note: note || undefined,
+      };
       const { error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/moderation/unban-requests/{unbanRequestId}/resolve',
         {
