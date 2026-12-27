@@ -507,6 +507,7 @@ public sealed class PlatformContentServiceCodeScriptTests : IAsyncDisposable
 
         Result<ScriptRunResult> platformScriptRun = await runner.RunAsync(
             installed.Id,
+            installed.BroadcasterId,
             new ScriptInvocation(
                 Guid.NewGuid().ToString(),
                 Guid.NewGuid().ToString(),
@@ -553,6 +554,7 @@ public sealed class PlatformContentServiceCodeScriptTests : IAsyncDisposable
 
         Result<ScriptRunResult> tenantScriptRun = await runner.RunAsync(
             tenantScript.Id,
+            tenantScript.BroadcasterId,
             new ScriptInvocation(
                 Guid.NewGuid().ToString(),
                 Guid.NewGuid().ToString(),

@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
@@ -18,6 +19,7 @@ using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.CustomCode.Entities;
 using NomNomzBot.Domain.CustomCode.Enums;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.CustomCode;
 
@@ -35,7 +37,8 @@ public sealed class ScriptRunner(
     IScriptExecutionMeter meter,
     IScriptHostBridgeFactory bridgeFactory,
     TimeProvider clock,
-    ScriptResourceBudget? budget = null
+    ScriptResourceBudget? budget = null,
+    ICurrentTenantService? tenant = null
 ) : IScriptRunner
 {
     // The budget every run is clamped to. It is also the value a limit failure records, so what the run
@@ -44,12 +47,44 @@ public sealed class ScriptRunner(
 
     public async Task<Result<ScriptRunResult>> RunAsync(
         Guid codeScriptId,
+        Guid channelId,
         ScriptInvocation invocation,
         CancellationToken cancellationToken = default
     )
     {
+        // A linked YouTube or Kick channel runs the scripts of its owner channel, so the whole run reads
+        // and writes as that channel. The request gets its own channel back afterwards.
+        Guid owner = await ConfigOwner.ResolveAsync(db, channelId, cancellationToken);
+        Guid? requesting = tenant?.BroadcasterId;
+        ICurrentTenantService? switched = requesting is null ? null : tenant;
+        switched?.SetTenant(owner);
+        try
+        {
+            return await RunOwnedAsync(
+                codeScriptId,
+                owner,
+                channelId,
+                invocation,
+                cancellationToken
+            );
+        }
+        finally
+        {
+            if (requesting is { } previous)
+                switched?.SetTenant(previous);
+        }
+    }
+
+    private async Task<Result<ScriptRunResult>> RunOwnedAsync(
+        Guid codeScriptId,
+        Guid owner,
+        Guid channelId,
+        ScriptInvocation invocation,
+        CancellationToken cancellationToken
+    )
+    {
         CodeScript? script = await db.CodeScripts.FirstOrDefaultAsync(
-            s => s.Id == codeScriptId && s.DeletedAt == null,
+            s => s.Id == codeScriptId && s.BroadcasterId == owner && s.DeletedAt == null,
             cancellationToken
         );
         if (script is null)
@@ -162,7 +197,8 @@ public sealed class ScriptRunner(
             invocation.TriggeredByUserId,
             invocation.TriggeredByPlatform,
             invocation.ReplyTo,
-            script.Id
+            script.Id,
+            chatChannelId: channelId == owner ? null : channelId
         );
         Result<ScriptExecutionOutcomeResult> executed = await executor.ExecuteAsync(
             request,

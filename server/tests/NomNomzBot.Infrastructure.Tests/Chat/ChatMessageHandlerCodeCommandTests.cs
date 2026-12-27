@@ -72,7 +72,12 @@ public sealed class ChatMessageHandlerCodeCommandTests
 
         IScriptRunner runner = Substitute.For<IScriptRunner>();
         runner
-            .RunAsync(Arg.Any<Guid>(), Arg.Any<ScriptInvocation>(), Arg.Any<CancellationToken>())
+            .RunAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<ScriptInvocation>(),
+                Arg.Any<CancellationToken>()
+            )
             .Returns(
                 Result.Success(
                     new ScriptRunResult(
@@ -157,7 +162,8 @@ public sealed class ChatMessageHandlerCodeCommandTests
         rig.Runner.ReceivedCalls().Should().ContainSingle();
         object?[] call = rig.Runner.ReceivedCalls().Single().GetArguments();
         call[0].Should().Be(Script);
-        ScriptInvocation invocation = (ScriptInvocation)call[1]!;
+        call[1].Should().Be(Broadcaster);
+        ScriptInvocation invocation = (ScriptInvocation)call[2]!;
         invocation.Args.Should().Equal("@kitte", "hello");
         invocation.TriggeredByUserId.Should().Be("tw-viewer-1");
         invocation.TriggeredByDisplayName.Should().Be("Viewer");

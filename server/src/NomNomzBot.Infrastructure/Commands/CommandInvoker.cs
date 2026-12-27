@@ -363,6 +363,7 @@ public sealed class CommandInvoker(
 
         Result<ScriptRunResult> run = await scripts.RunAsync(
             codeScriptId,
+            broadcasterId,
             invocation,
             cancellationToken
         );

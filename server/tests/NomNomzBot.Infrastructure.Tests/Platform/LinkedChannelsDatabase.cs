@@ -59,8 +59,11 @@ internal sealed class LinkedChannelsDatabase : IDisposable
     {
         CurrentTenantService tenant = new();
         tenant.SetTenant(channelId);
-        return new(Options([]), tenant);
+        return NewRequestContext(tenant);
     }
+
+    /// <summary>The same, for a service that must share the request's tenant with the context.</summary>
+    public AppDbContext NewRequestContext(CurrentTenantService tenant) => new(Options([]), tenant);
 
     public void Dispose() => _connection.Dispose();
 

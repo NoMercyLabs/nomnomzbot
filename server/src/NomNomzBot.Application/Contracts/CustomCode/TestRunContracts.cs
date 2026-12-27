@@ -114,6 +114,7 @@ public interface IScriptHostBridgeFactory
         string triggeringUserId,
         string triggeringPlatform,
         ScriptReplyTarget? replyTo,
-        Guid? scriptId
+        Guid? scriptId,
+        Guid? chatChannelId = null
     );
 }

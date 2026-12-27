@@ -105,6 +105,7 @@ public sealed class ScriptImportResolutionTests
 
         Result<ScriptRunResult> run = await runner.RunAsync(
             scriptId,
+            Channel,
             new ScriptInvocation("exec-1", "u1", "Viewer", [], new Dictionary<string, string>())
         );
 
@@ -147,6 +148,7 @@ public sealed class ScriptImportResolutionTests
 
         Result<ScriptRunResult> run = await runner.RunAsync(
             scriptId,
+            Channel,
             new ScriptInvocation("exec-2", "u1", "Viewer", [], new Dictionary<string, string>())
         );
 
@@ -194,6 +196,7 @@ public sealed class ScriptImportResolutionTests
 
         Result<ScriptRunResult> run = await runner.RunAsync(
             scriptId,
+            Channel,
             new ScriptInvocation(
                 "exec-ts",
                 "u1",
@@ -270,7 +273,8 @@ public sealed class ScriptImportResolutionTests
             string triggeringUserId,
             string triggeringPlatform,
             ScriptReplyTarget? replyTo,
-            Guid? scriptId
+            Guid? scriptId,
+            Guid? chatChannelId = null
         ) => new StubBridge();
     }
 
