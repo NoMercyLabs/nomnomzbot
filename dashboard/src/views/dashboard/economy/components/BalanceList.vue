@@ -66,6 +66,7 @@ function toggle(row: CurrencyAccount): void {
     :sort-in-head="sortInHead"
     :name-of="(row) => row.viewerDisplayName"
     :detail-of="detailOf"
+    :error="accounts.error.value"
     @retry="accounts.refetch()"
   >
     <template #end="{ row }">

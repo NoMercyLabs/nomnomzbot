@@ -250,6 +250,7 @@ const highlights = computed<Highlight[]>(() => {
           :state="daysState"
           :empty-text="t('dashboard.analytics.growth.empty')"
           :error-text="t('dashboard.analytics.error')"
+          :error="days.error.value"
           @retry="days.refetch()"
         />
       </BoardCell>
@@ -260,6 +261,7 @@ const highlights = computed<Highlight[]>(() => {
           :title="t('dashboard.analytics.highlights.title')"
           :state="highlightsState"
           :error-text="t('dashboard.analytics.error')"
+          :error="streams.error.value"
           @retry="streams.refetch()"
         >
           <RowGroup>
@@ -285,6 +287,7 @@ const highlights = computed<Highlight[]>(() => {
           :state="chattersState"
           :empty-text="t('dashboard.analytics.chatters.empty')"
           :error-text="t('dashboard.analytics.error')"
+          :error="days.error.value ?? months.error.value"
           @retry="retryChatters"
         />
       </BoardCell>

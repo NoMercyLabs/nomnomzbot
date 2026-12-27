@@ -206,6 +206,7 @@ function detailOf(row: CommandListItem): string {
       :headless="!tablet"
       :state="panel"
       :error-text="$t('dashboard.commands.list.error')"
+      :error="commands.error.value"
       @retry="commands.refetch()"
     >
       <template #empty>

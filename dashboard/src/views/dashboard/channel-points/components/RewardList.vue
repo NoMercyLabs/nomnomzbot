@@ -127,6 +127,7 @@ function removeReward(reward: Reward, close: () => void): void {
     :number-of="(reward) => Number(reward.cost)"
     :action-error="actionError"
     :is-off="(reward) => reward.isOnTwitch && !reward.isEnabled && can('reward:manage')"
+    :error="rewards.error.value"
     @retry="rewards.refetch()"
   >
     <template #leading="{ row }">

@@ -77,6 +77,7 @@ function revenue(day: YouTubeDay): string {
       :state="state"
       :empty-text="t(`${page}.empty`)"
       :error-text="t('dashboard.analytics.error')"
+      :error="youtube.error.value"
       @retry="youtube.refetch()"
     >
       <div v-if="blocked" data-youtube-blocked class="grid justify-items-start gap-3 px-2 py-3">

@@ -59,6 +59,7 @@ function detail(post: DiscordPost): string {
     :state="state"
     :empty-text="t('dashboard.discord.posts.empty')"
     :error-text="t('dashboard.discord.posts.error')"
+    :error="query.error.value"
     @retry="query.refetch()"
   >
     <ul>

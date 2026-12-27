@@ -206,6 +206,7 @@ async function save(): Promise<void> {
       :state="state"
       :empty-text="t(`${page}.empty`)"
       :error-text="t('dashboard.analytics.error')"
+      :error="recaps.error.value"
       @retry="recaps.refetch()"
     >
       <template #actions>

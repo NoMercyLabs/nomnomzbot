@@ -80,6 +80,7 @@ function removeBoard(row: LeaderboardConfig, close: () => void): void {
     :number-of="(row) => Number(row.topN)"
     :can-create="can('economy:leaderboards:config:write')"
     @create="adding = true"
+    :error="configs.error.value"
     @retry="configs.refetch()"
   >
     <template #end="{ row }">

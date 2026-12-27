@@ -108,6 +108,7 @@ const peakHours = computed<BarItem[]>(() =>
         :state="state"
         :empty-text="t(`${page}.empty`)"
         :error-text="t('dashboard.analytics.error')"
+        :error="hours.error.value"
         @retry="hours.refetch()"
       >
         <div class="flex flex-col gap-3">
@@ -125,6 +126,7 @@ const peakHours = computed<BarItem[]>(() =>
         :state="state"
         :empty-text="t(`${page}.empty`)"
         :error-text="t('dashboard.analytics.error')"
+        :error="hours.error.value"
         @retry="hours.refetch()"
       >
         <div class="flex flex-col gap-4">

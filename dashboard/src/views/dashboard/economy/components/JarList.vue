@@ -80,6 +80,7 @@ function removeJar(row: SavingsJar, close: () => void): void {
     :number-of="numberOf"
     :can-create="can('economy:jars:create')"
     @create="adding = true"
+    :error="jars.error.value"
     @retry="jars.refetch()"
   >
     <template #above>

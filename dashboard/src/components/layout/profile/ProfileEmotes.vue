@@ -38,6 +38,7 @@ const state = usePanelState(emotes, (list: PersonEmote[]) =>
     :state="state"
     :empty-text="$t('profile.emotes.empty')"
     :error-text="$t('profile.emotes.error')"
+    :error="emotes.error.value"
     @retry="emotes.refetch()"
   >
     <ProfileEmoteGroups :emotes="emotes.data.value ?? []" :no-twitch-emotes="noTwitchEmotes" />

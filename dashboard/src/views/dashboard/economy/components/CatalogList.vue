@@ -77,6 +77,7 @@ function removeItem(row: CatalogItem, close: () => void): void {
     :is-off="(row) => !row.isEnabled && can('economy:catalog:update')"
     :can-create="can('economy:catalog:create')"
     @create="adding = true"
+    :error="items.error.value"
     @retry="items.refetch()"
   >
     <template #trailing="{ row }">

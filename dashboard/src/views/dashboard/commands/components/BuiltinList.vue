@@ -100,6 +100,7 @@ const state = usePanelState(builtins, (data: BuiltinCommand[]): boolean =>
     :state="state"
     :empty-text="$t('dashboard.commands.builtin.empty')"
     :error-text="$t('dashboard.commands.builtin.error')"
+    :error="builtins.error.value"
     @retry="builtins.refetch()"
   >
     <p v-if="rows.length === 0" class="p-4 text-center text-sm text-muted-foreground">
