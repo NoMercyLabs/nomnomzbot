@@ -20,13 +20,7 @@ import { useI18n } from 'vue-i18n';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
-import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import { Field, FieldCount, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -41,19 +35,19 @@ import {
   type LimitKey,
   type RewardPayload,
 } from './rewardPayload';
-import AdminPayloadDialogHeader from './AdminPayloadDialogHeader.vue';
+import AdminPayloadDialog from './AdminPayloadDialog.vue';
+import { usePayloadDraft, type KeepPayload } from './usePayloadDraft';
 
 const props = defineProps<{
   title: string;
   payload: RewardPayload;
-  // Keeps the payload; resolves to the message shown after Save.
-  keep: (payloadJson: string) => Promise<string>;
+  keep: KeepPayload;
 }>();
 
 const emit = defineEmits<{
   close: [];
-  // Hands the draft over as JSON for the raw editor.
-  editJson: [payloadJson: string];
+  // Hands the draft over for the raw editor, with the payload that was kept last.
+  editJson: [payloadJson: string, savedJson: string];
 }>();
 
 const { t } = useI18n();
@@ -61,8 +55,6 @@ const { t } = useI18n();
 const draft = ref<RewardPayload>({ ...props.payload });
 
 const wordsReady = ref(false);
-const message = ref('');
-const saving = ref(false);
 
 void ensureWords(rewardWords).then(() => {
   wordsReady.value = true;
@@ -102,25 +94,27 @@ function currentJson(): string {
   return writeRewardPayload(draft.value);
 }
 
-async function save(): Promise<void> {
-  saving.value = true;
-  message.value = await props.keep(currentJson());
-  saving.value = false;
-}
+const payloadDraft = usePayloadDraft({
+  json: currentJson,
+  keep: props.keep,
+  blocked: () => problem.value !== null,
+});
 </script>
 
 <template>
-  <Dialog :open="true" @update:open="emit('close')">
-    <DialogContent
-      data-reward-payload-editor
-      :show-close-button="false"
-      class="flex max-h-[90vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
-    >
-      <AdminPayloadDialogHeader
-        :title="title"
-        :description="$t('dashboard.admin.content.rewardEditor.description')"
-      />
-      <div v-if="wordsReady" class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
+  <AdminPayloadDialog
+    data-reward-payload-editor
+    class="sm:max-w-2xl"
+    hook="reward"
+    :title="title"
+    :description="$t('dashboard.admin.content.rewardEditor.description')"
+    :edit-json-text="$t('dashboard.admin.content.rewardEditor.editJson')"
+    :ready="wordsReady"
+    :draft="payloadDraft"
+    @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
+    @close="emit('close')"
+  >
+      <div class="flex flex-col gap-5">
         <div class="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-3">
           <Field class="md:col-span-2">
             <div class="flex items-center gap-1.5">
@@ -243,33 +237,5 @@ async function save(): Promise<void> {
           {{ problemText }}
         </InlineNotice>
       </div>
-      <p
-        v-if="message"
-        data-reward-message
-        class="flex-none px-6 pb-4 text-sm text-muted-foreground"
-        role="status"
-      >
-        {{ message }}
-      </p>
-      <DialogFooter class="flex-none border-t border-border px-6 py-4">
-        <Button
-          data-reward-edit-json
-          type="button"
-          variant="outline"
-          class="sm:mr-auto"
-          @click="emit('editJson', currentJson())"
-        >
-          {{ $t("dashboard.admin.content.rewardEditor.editJson") }}
-        </Button>
-        <Button
-          data-reward-save
-          type="button"
-          :disabled="saving || problem !== null"
-          @click="save"
-        >
-          {{ $t("dashboard.admin.content.draft.save") }}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+  </AdminPayloadDialog>
 </template>

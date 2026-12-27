@@ -19,11 +19,6 @@ import { computed, ref } from 'vue';
 
 import { usePipelineCatalog, type PipelineGraph, type PipelineStep } from '@/api/pipelines';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { ensureWords, schemaWords } from '@/i18n';
 import StepCard from '@/views/dashboard/pipelines/components/StepCard.vue';
@@ -49,20 +44,20 @@ import { pipelineWords } from '@/views/dashboard/pipelines/components/stepWords'
 import { vLaneDrag } from '@/views/dashboard/pipelines/components/useStepDrag';
 import { useStepDraft } from '@/views/dashboard/pipelines/useStepDraft';
 
-import AdminPayloadDialogHeader from './AdminPayloadDialogHeader.vue';
+import AdminPayloadDialog from './AdminPayloadDialog.vue';
 import { writePipelinePayload } from './pipelinePayload';
+import { usePayloadDraft, type KeepPayload } from './usePayloadDraft';
 
 const props = defineProps<{
   title: string;
   graph: PipelineGraph;
-  // Keeps the payload; resolves to the message shown after Save.
-  keep: (payloadJson: string) => Promise<string>;
+  keep: KeepPayload;
 }>();
 
 const emit = defineEmits<{
   close: [];
-  // Hands the draft over as JSON for the raw editor.
-  editJson: [payloadJson: string];
+  // Hands the draft over for the raw editor, with the payload that was kept last.
+  editJson: [payloadJson: string, savedJson: string];
 }>();
 
 const { channelId } = useCurrentChannel();
@@ -110,8 +105,6 @@ const variables = computed(() =>
 
 const adding = ref(false);
 const target = ref<{ lane: StepLane; label: string } | null>(null);
-const message = ref('');
-const saving = ref(false);
 
 function pick(key: string): void {
   const id = findNode(tree.value, key)?.step.id ?? null;
@@ -196,30 +189,23 @@ function currentJson(): string {
   return writePipelinePayload(draft.steps.value);
 }
 
-async function save(): Promise<void> {
-  // A field hands its typed value over when it is left, so a press on Save leaves it first.
-  if (document.activeElement instanceof HTMLElement) {
-    document.activeElement.blur();
-  }
-
-  saving.value = true;
-  message.value = await props.keep(currentJson());
-  saving.value = false;
-}
+const payloadDraft = usePayloadDraft({ json: currentJson, keep: props.keep });
 </script>
 
 <template>
-  <Dialog :open="true" @update:open="emit('close')">
-    <DialogContent
-      data-pipeline-payload-editor
-      :show-close-button="false"
-      class="flex max-h-[90vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
-    >
-      <AdminPayloadDialogHeader
-        :title="title"
-        :description="$t('dashboard.admin.content.pipelineEditor.description')"
-      />
-      <div v-if="wordsReady" class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 pb-4">
+  <AdminPayloadDialog
+    data-pipeline-payload-editor
+    class="sm:max-w-3xl"
+    hook="pipeline"
+    :title="title"
+    :description="$t('dashboard.admin.content.pipelineEditor.description')"
+    :edit-json-text="$t('dashboard.admin.content.pipelineEditor.editJson')"
+    :ready="wordsReady"
+    :draft="payloadDraft"
+    @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
+    @close="emit('close')"
+  >
+      <div class="flex flex-col gap-3">
         <ol
           v-if="tree.length > 0"
           v-lane-drag="{ parentId: null, branch: null, enabled: true, onMove: moveTo }"
@@ -276,33 +262,5 @@ async function save(): Promise<void> {
           @patch="patch"
         />
       </div>
-      <p
-        v-if="message"
-        data-pipeline-message
-        class="flex-none px-6 pb-4 text-sm text-muted-foreground"
-        role="status"
-      >
-        {{ message }}
-      </p>
-      <DialogFooter class="flex-none border-t border-border px-6 py-4">
-        <Button
-          data-pipeline-edit-json
-          type="button"
-          variant="outline"
-          class="sm:mr-auto"
-          @click="emit('editJson', currentJson())"
-        >
-          {{ $t("dashboard.admin.content.pipelineEditor.editJson") }}
-        </Button>
-        <Button
-          data-pipeline-save
-          type="button"
-          :disabled="saving"
-          @click="save"
-        >
-          {{ $t("dashboard.admin.content.draft.save") }}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+  </AdminPayloadDialog>
 </template>

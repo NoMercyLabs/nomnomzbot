@@ -76,6 +76,8 @@ const definition = {
 
 const defaultDraftPayload = '{"reply":"draft hug"}';
 let draftPayload = defaultDraftPayload;
+// The reason the server refuses a new draft version with; null accepts it.
+let draftRefusal: string | null = null;
 const previewedCount = 7;
 
 const catalog = {
@@ -404,6 +406,9 @@ vi.mock('@/api/client', () => ({
           response: { status: 200, ok: true },
         };
 
+      if (path.endsWith('/versions') && draftRefusal !== null)
+        return { error: { status: 422, detail: draftRefusal }, response: { status: 422, ok: false } };
+
       return { data: { data: {} }, response: { status: 200, ok: true } };
     },
     DELETE: async (path: string, options?: Options) => {
@@ -481,6 +486,7 @@ beforeEach(() => {
   calls.length = 0;
   definition.kind = 'command';
   draftPayload = defaultDraftPayload;
+  draftRefusal = null;
   audioAssets = [{ ...stinger }];
 
   Element.prototype.hasPointerCapture = (): boolean => false;
@@ -1254,6 +1260,28 @@ describe('AdminContentView', () => {
     const body = post.options?.body as { payloadJson: string };
 
     expect(JSON.parse(body.payloadJson)).toEqual({});
+  });
+
+  it('keeps a refused draft as unsaved work: it says why, and closing asks first', async () => {
+    draftPayload = JSON.stringify(commandOverrides);
+    draftRefusal = 'The cooldown is too long.';
+    await pickDraftVersion();
+    await click(byText('button', 'Draft new version')!);
+    await type('[data-command-cooldown]', '0:20');
+    await click(first('[data-command-save]'));
+
+    const answer = first('[data-command-message]');
+
+    expect(answer.getAttribute('role')).toBe('alert');
+    expect(answer.textContent).toContain('The cooldown is too long.');
+
+    await click(first('[data-command-payload-editor] button[aria-label="Close"]'));
+
+    expect(document.body.querySelector('[data-unsaved-ask]')).not.toBeNull();
+
+    await click(first('[data-unsaved-stay]'));
+
+    expect((first('[data-command-cooldown]') as HTMLInputElement).value).toBe('0:20');
   });
 
   it('opens a command payload with an unknown key as JSON, so nothing is lost', async () => {

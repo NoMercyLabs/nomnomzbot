@@ -37,7 +37,8 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
-import { claimError } from '@/lib/errors';
+import type { CompileFeedback } from '@/composables/useEditorBridge';
+import { errorText, fieldErrorLines } from '@/lib/errors';
 import { byText, compareText, highestFirst } from '@/lib/order';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
@@ -224,21 +225,25 @@ function openDraft(): void {
   editing.value = 'draft';
 }
 
-async function keepPayload(payloadJson: string): Promise<string> {
+// Why the server refused, with a line for each wrong field.
+// eslint-disable-next-line no-restricted-syntax -- takes whatever a catch clause threw
+function refusalText(refusal: unknown): string {
+  return [errorText(refusal, t), ...fieldErrorLines(refusal)].join(' ');
+}
+
+async function keepPayload(payloadJson: string): Promise<CompileFeedback> {
   if (editing.value === 'create') {
     payload.value = payloadJson;
 
-    return t('dashboard.admin.content.create.kept');
+    return { ok: true, message: t('dashboard.admin.content.create.kept') };
   }
 
   try {
     await draft.mutateAsync({ definitionId: pickedId.value!, payloadJson });
 
-    return t('dashboard.admin.content.draft.saved');
-  } catch (error: unknown) {
-    claimError(error);
-
-    return t('dashboard.admin.content.failed');
+    return { ok: true, message: t('dashboard.admin.content.draft.saved') };
+  } catch (refusal) {
+    return { ok: false, message: refusalText(refusal) };
   }
 }
 
@@ -274,8 +279,8 @@ async function submit(): Promise<void> {
   try {
     await run(current);
     step.value = null;
-  } catch {
-    failure.value = t('dashboard.admin.content.failed');
+  } catch (refusal) {
+    failure.value = refusalText(refusal);
   }
 }
 </script>

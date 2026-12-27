@@ -61,6 +61,8 @@ const props = withDefaults(
   defineProps<{
     title: string;
     files: EditorFiles;
+    // The saved copy, for an editor that opens with work not saved yet; without it `files` is the saved copy.
+    savedFiles?: EditorFiles;
     entry: string;
     // Names the project in this browser, so its unsaved code is kept there.
     draftKey?: string;
@@ -83,6 +85,7 @@ const props = withDefaults(
     uploadMedia?: UploadMedia;
   }>(),
   {
+    savedFiles: undefined,
     draftKey: undefined,
     language: 'script',
     sdkTypes: '',
@@ -133,7 +136,8 @@ const eventTabs = useEventTabs({
   saved: opened.samples,
   settings: props.widget?.settings ?? {},
 });
-const unsaved = useUnsavedChanges(joinSampleFiles(opened.code, opened.samples));
+const savedCopy: EditorFiles = props.savedFiles ?? joinSampleFiles(opened.code, opened.samples);
+const unsaved = useUnsavedChanges(savedCopy);
 const saving = ref<boolean>(false);
 const feedback = shallowRef<CompileFeedback>();
 const confirming = ref<boolean>(false);
@@ -148,7 +152,7 @@ function currentFiles(): EditorFiles {
 
 const draft = useCodeDraft({
   key: props.draftKey,
-  opened: joinSampleFiles(opened.code, opened.samples),
+  opened: savedCopy,
   current: currentFiles,
   unsaved,
 });

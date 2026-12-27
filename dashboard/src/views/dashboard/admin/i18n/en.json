@@ -1036,6 +1036,8 @@
         },
         "commandEditor": {
           "description": "Edit the command the way a channel does. A field you leave alone keeps the catalog default. Save keeps it as a new draft version.",
+          "defaultsFailed": "The defaults of this command could not load.",
+          "noDefault": "No default: this key is not a built-in command.",
           "editJson": "Edit JSON"
         },
         "eventResponseEditor": {
@@ -1105,7 +1107,6 @@
           "invalidSettings": "The settings file must be a JSON object."
         },
         "error": "The catalog could not load.",
-        "failed": "The change failed. Nothing was saved.",
         "invalidPayload": "The payload must be valid JSON.",
         "retired": "Retired",
         "published": "Published",

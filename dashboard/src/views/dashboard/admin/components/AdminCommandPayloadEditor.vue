@@ -22,14 +22,9 @@ import { useBuiltinReplies, useBuiltins, type BuiltinReply } from '@/api/command
 import { rungNames } from '@/api/permissions';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import { formatClock } from '@/components/layout/formatCountdown';
+import PanelCard from '@/components/layout/PanelCard.vue';
 import { braced } from '@/components/layout/templatePlaceholders';
 import TemplateField from '@/components/layout/TemplateField.vue';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
@@ -44,22 +39,22 @@ import { useLocalizedText } from '@/composables/useLocalizedText';
 import { ensureWords } from '@/i18n';
 
 import AdminCommandFieldHint from './AdminCommandFieldHint.vue';
-import AdminPayloadDialogHeader from './AdminPayloadDialogHeader.vue';
+import AdminPayloadDialog from './AdminPayloadDialog.vue';
 import { commandWords, writeCommandPayload, type CommandPayload } from './commandPayload';
+import { usePayloadDraft, type KeepPayload } from './usePayloadDraft';
 
 const props = defineProps<{
   title: string;
   // The key of the definition: the built-in whose catalog defaults the fields show.
   commandKey: string;
   payload: CommandPayload;
-  // Keeps the payload; resolves to the message shown after Save.
-  keep: (payloadJson: string) => Promise<string>;
+  keep: KeepPayload;
 }>();
 
 const emit = defineEmits<{
   close: [];
-  // Hands the draft over as JSON for the raw editor.
-  editJson: [payloadJson: string];
+  // Hands the draft over for the raw editor, with the payload that was kept last.
+  editJson: [payloadJson: string, savedJson: string];
 }>();
 
 const { t } = useI18n();
@@ -75,8 +70,6 @@ const userCooldown = ref(props.payload.userCooldownSeconds);
 const level = ref(props.payload.level);
 
 const wordsReady = ref(false);
-const message = ref('');
-const saving = ref(false);
 
 void ensureWords(commandWords).then(() => {
   wordsReady.value = true;
@@ -92,17 +85,45 @@ const slots = computed<BuiltinReply[]>(
     )?.replies ?? [],
 );
 
-const defaultCooldown = computed(() => Number(builtin.value?.defaultCooldownSeconds ?? 0));
-const defaultUserCooldown = computed(() => Number(builtin.value?.defaultUserCooldownSeconds ?? 0));
+// The fields wait for the catalog, so a default nobody read yet never shows as a value. Once it was read, a later
+// failed read does not take the fields away from someone who is typing.
+const catalogState = computed(() => {
+  if (builtins.data.value !== undefined && replyGroups.data.value !== undefined)
+    return 'ready' as const;
+
+  return builtins.isError.value || replyGroups.isError.value
+    ? ('error' as const)
+    : ('loading' as const);
+});
+const catalogError = computed(() => builtins.error.value ?? replyGroups.error.value);
+
+function readCatalogAgain(): void {
+  void builtins.refetch();
+  void replyGroups.refetch();
+}
+
+// NaN when the key is no built-in command: there is no default, so the field stays empty.
+const defaultCooldown = computed(() => Number(builtin.value?.defaultCooldownSeconds ?? Number.NaN));
+const defaultUserCooldown = computed(() => Number(builtin.value?.defaultUserCooldownSeconds ?? Number.NaN));
 const cooldownLength = lengthModel(cooldown, defaultCooldown);
 const userCooldownLength = lengthModel(userCooldown, defaultUserCooldown);
-const clock = (seconds: number): string => formatClock(seconds);
-const defaultLevel = computed(() => builtin.value?.defaultMinPermissionLevel ?? rungNames[0] ?? '');
-const floor = computed<number>(() => Math.max(0, rungNames.indexOf(defaultLevel.value)));
+const clock = (seconds: number): string | undefined =>
+  Number.isNaN(seconds)
+    ? undefined
+    : formatClock(seconds);
+const defaultLevel = computed(() => builtin.value?.defaultMinPermissionLevel);
+const defaultRole = computed(() =>
+  defaultLevel.value
+    ? roleLabel(defaultLevel.value)
+    : undefined);
+const floor = computed<number>(() => Math.max(0, rungNames.indexOf(defaultLevel.value ?? '')));
 const levels = computed<readonly string[]>(() => rungNames.slice(floor.value));
 const roleLabel = (name: string): string => t(`dashboard.commands.roles.${name}`);
 
-function hintOf(current: boolean, shown: string): string {
+function hintOf(current: boolean, shown: string | undefined): string {
+  if (shown === undefined)
+    return t('dashboard.admin.content.commandEditor.noDefault');
+
   return current
     ? t('dashboard.commands.builtin.overrides', { value: shown })
     : t('dashboard.commands.builtin.default', { value: shown });
@@ -132,7 +153,8 @@ function backToDefaultReply(slot: BuiltinReply): void {
 }
 
 // The duration field shows the override, or the catalog default while there is none. A length equal to the
-// default is no override; text that is not a length (NaN) leaves the override as it was.
+// default is no override; text that is not a length (NaN) leaves the override as it was. With no default an empty
+// field is no override.
 function lengthModel(
   override: Ref<number | null>,
   standard: ComputedRef<number>,
@@ -140,9 +162,11 @@ function lengthModel(
   return computed({
     get: () => override.value ?? standard.value,
     set: (value) => {
-      if (!Number.isFinite(value)) return;
+      const noDefault = Number.isNaN(standard.value);
 
-      override.value = value === standard.value
+      if (Number.isNaN(value) && !noDefault) return;
+
+      override.value = Object.is(value, standard.value)
         ? null
         : value;
     },
@@ -159,25 +183,37 @@ function currentJson(): string {
   });
 }
 
-async function save(): Promise<void> {
-  saving.value = true;
-  message.value = await props.keep(currentJson());
-  saving.value = false;
-}
+const payloadDraft = usePayloadDraft({
+  json: currentJson,
+  keep: props.keep,
+  blocked: () => catalogState.value !== 'ready',
+});
 </script>
 
 <template>
-  <Dialog :open="true" @update:open="emit('close')">
-    <DialogContent
-      data-command-payload-editor
-      :show-close-button="false"
-      class="flex max-h-[90vh] min-h-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
-    >
-      <AdminPayloadDialogHeader
+  <AdminPayloadDialog
+    data-command-payload-editor
+    class="sm:max-w-xl"
+    hook="command"
+    :title="title"
+    :description="$t('dashboard.admin.content.commandEditor.description')"
+    :edit-json-text="$t('dashboard.admin.content.commandEditor.editJson')"
+    :ready="wordsReady"
+    :draft="payloadDraft"
+    @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
+    @close="emit('close')"
+  >
+      <PanelCard
+        v-if="catalogState !== 'ready'"
+        bare
+        headless
         :title="title"
-        :description="$t('dashboard.admin.content.commandEditor.description')"
+        :state="catalogState"
+        :error-text="$t('dashboard.admin.content.commandEditor.defaultsFailed')"
+        :error="catalogError"
+        @retry="readCatalogAgain"
       />
-      <div v-if="wordsReady" class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-4">
+      <div v-else class="flex flex-col gap-5">
         <Field v-for="slot in slots" :key="slot.slot">
           <TemplateField
             context="command"
@@ -220,7 +256,7 @@ async function save(): Promise<void> {
             </SelectContent>
           </Select>
           <AdminCommandFieldHint
-            :hint="hintOf(level !== null, roleLabel(defaultLevel))"
+            :hint="hintOf(level !== null, defaultRole)"
             :field="$t('dashboard.commands.builtin.role')"
             :overridden="level !== null"
             @back="level = null"
@@ -232,6 +268,7 @@ async function save(): Promise<void> {
           <DurationInput
             v-model="cooldownLength"
             data-command-cooldown
+            optional
             :aria-label="$t('dashboard.commands.builtin.globalCooldown')"
           />
           <AdminCommandFieldHint
@@ -247,6 +284,7 @@ async function save(): Promise<void> {
           <DurationInput
             v-model="userCooldownLength"
             data-command-user-cooldown
+            optional
             :aria-label="$t('dashboard.commands.builtin.userCooldown')"
           />
           <AdminCommandFieldHint
@@ -270,33 +308,5 @@ async function save(): Promise<void> {
           />
         </Field>
       </div>
-      <p
-        v-if="message"
-        data-command-message
-        class="flex-none px-6 pb-4 text-sm text-muted-foreground"
-        role="status"
-      >
-        {{ message }}
-      </p>
-      <DialogFooter class="flex-none border-t border-border px-6 py-4">
-        <Button
-          data-command-edit-json
-          type="button"
-          variant="outline"
-          class="sm:mr-auto"
-          @click="emit('editJson', currentJson())"
-        >
-          {{ $t("dashboard.admin.content.commandEditor.editJson") }}
-        </Button>
-        <Button
-          data-command-save
-          type="button"
-          :disabled="saving"
-          @click="save"
-        >
-          {{ $t("dashboard.admin.content.draft.save") }}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+  </AdminPayloadDialog>
 </template>
