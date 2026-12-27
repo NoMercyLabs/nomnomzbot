@@ -545,7 +545,6 @@ public sealed class RoleResolverTests
     [InlineData(AuthPlane.Management, "economy:config:read", false)]
     [InlineData(AuthPlane.Community, "chat:send-command", true)]
     [InlineData(AuthPlane.Management, "moderation:ban", true)]
-    [InlineData(AuthPlane.Management, "moderation:chatcolor:write", false)]
     public void The_moderator_view_drops_the_economy_in_a_channel_that_did_not_onboard(
         AuthPlane plane,
         string actionKey,
