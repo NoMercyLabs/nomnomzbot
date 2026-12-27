@@ -525,9 +525,7 @@ public sealed class GiveawayService : IGiveawayService
                 int taken = await _db
                     .Giveaways.Where(g =>
                         g.Id == giveawayId
-                        && (
-                            g.Status == GiveawayStatus.Open || g.Status == GiveawayStatus.Closed
-                        )
+                        && (g.Status == GiveawayStatus.Open || g.Status == GiveawayStatus.Closed)
                     )
                     .ExecuteUpdateAsync(
                         s => s.SetProperty(g => g.Status, GiveawayStatus.Drawn),
@@ -718,10 +716,7 @@ public sealed class GiveawayService : IGiveawayService
 
     // The winners are committed: a caller who hangs up now must not stop their prizes, and one failed
     // send must not stop the next winner's. Saved per winner, so a restart keeps what was delivered.
-    private async Task DeliverPrizesAsync(
-        Giveaway giveaway,
-        IReadOnlyList<GiveawayWinner> winners
-    )
+    private async Task DeliverPrizesAsync(Giveaway giveaway, IReadOnlyList<GiveawayWinner> winners)
     {
         foreach (GiveawayWinner winner in winners)
         {

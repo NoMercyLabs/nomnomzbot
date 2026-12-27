@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Economy.Events;
@@ -189,7 +190,10 @@ public sealed class GameServiceTests
             .ResolveEffectiveLevelAsync(Player, Channel, Arg.Any<CancellationToken>())
             .Returns(Result.Success(0));
 
-        ActionResult result = await new PlayGameAction(sut, roles).ExecuteAsync(
+        // The trigger already carries our own user id, so no lookup happens.
+        IUserService users = Substitute.For<IUserService>();
+
+        ActionResult result = await new PlayGameAction(sut, roles, users).ExecuteAsync(
             new()
             {
                 BroadcasterId = Channel,

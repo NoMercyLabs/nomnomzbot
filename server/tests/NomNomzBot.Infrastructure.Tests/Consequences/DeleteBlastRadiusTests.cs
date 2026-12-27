@@ -32,6 +32,7 @@ using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Giveaways;
 using NomNomzBot.Infrastructure.Rewards;
 using NomNomzBot.Infrastructure.Sound;
+using NomNomzBot.Infrastructure.Tests.Persistence;
 using NomNomzBot.Infrastructure.Tests.Rewards;
 using NomNomzBot.Infrastructure.Widgets;
 using NSubstitute;
@@ -144,7 +145,8 @@ public class DeleteBlastRadiusTests
         new(
             db,
             Substitute.For<ITokenProtector>(),
-            new FakeTimeProvider(new DateTimeOffset(2026, 8, 26, 12, 0, 0, TimeSpan.Zero))
+            new FakeTimeProvider(new DateTimeOffset(2026, 8, 26, 12, 0, 0, TimeSpan.Zero)),
+            new PassThroughUnitOfWork()
         );
 
     // ── Sound clips: the ConfigJson scan ─────────────────────────────────────

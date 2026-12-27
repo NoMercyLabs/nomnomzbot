@@ -399,11 +399,7 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
         }
     }
 
-    private async Task SendCodeAsync(
-        Giveaway giveaway,
-        GiveawayWinner winner,
-        CancellationToken ct
-    )
+    private async Task SendCodeAsync(Giveaway giveaway, GiveawayWinner winner, CancellationToken ct)
     {
         if (winner.AssignedCodeId is not { } assignedId)
             return;

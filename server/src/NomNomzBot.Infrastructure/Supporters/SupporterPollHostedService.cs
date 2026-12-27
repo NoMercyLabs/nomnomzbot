@@ -132,8 +132,8 @@ public sealed class SupporterPollHostedService : BackgroundService
         // Decided before the read: recording an item changes the same tracked connection.
         bool unread =
             connection.Status
-                is SupporterConnectionStatus.Idle
-                    or SupporterConnectionStatus.UnreadError;
+            is SupporterConnectionStatus.Idle
+                or SupporterConnectionStatus.UnreadError;
         string failed = unread switch
         {
             true => SupporterConnectionStatus.UnreadError,
