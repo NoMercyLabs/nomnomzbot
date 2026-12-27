@@ -19,6 +19,7 @@ import {
   type AdminEventSubTenantHealth,
   type AdminPageParams,
 } from '@/api/adminActivity';
+import { useAdminSystemStatus } from '@/api/adminSystem';
 import { ApiError } from '@/api/errors';
 import { usePanelState } from '@/composables/usePanelState';
 
@@ -35,6 +36,8 @@ const params = computed(() =>
   ({ page: page.value, take: PAGE_SIZE }) as const satisfies AdminPageParams);
 
 const health = useAdminEventSubHealth(params);
+// The list is paged, so the number of broken channels comes from the snapshot the system page shows.
+const status = useAdminSystemStatus();
 
 const rows = computed<AdminEventSubTenantHealth[]>(() => health.data.value?.data ?? []);
 const total = computed(() => Number(health.data.value?.total ?? 0));
@@ -47,10 +50,15 @@ const listError = computed<string>(() =>
     ? t('dashboard.admin.eventsubHealth.list.forbidden')
     : t('dashboard.admin.eventsubHealth.list.error'),
 );
-const count = computed<string | undefined>(() =>
-  health.data.value
-    ? t('dashboard.admin.eventsubHealth.count', { count: total.value })
-    : undefined);
+const broken = computed(() => Number(status.data.value?.system.brokenChannels ?? 0));
+const count = computed<string | undefined>(() => {
+  if (!health.data.value)
+    return undefined;
+
+  return broken.value > 0
+    ? t('dashboard.admin.eventsubHealth.brokenCount', { broken: broken.value, total: total.value })
+    : t('dashboard.admin.eventsubHealth.count', { count: total.value });
+});
 </script>
 
 <template>

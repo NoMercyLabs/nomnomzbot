@@ -42,6 +42,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { claimError } from '@/lib/errors';
 import { byText, sortedByText } from '@/lib/order';
+import BrokenChannelsNotice from './components/BrokenChannelsNotice.vue';
 import UpdateCard from './components/UpdateCard.vue';
 
 const SECONDS_PER_MINUTE: number = 60;
@@ -71,6 +72,7 @@ const keysMissing = computed<boolean>(() => previousKey.value === '' || currentK
 
 const system = computed(() => status.data.value?.system);
 const stats = computed(() => status.data.value?.stats ?? null);
+const brokenChannels = computed(() => Number(system.value?.brokenChannels ?? 0));
 
 const uptime = computed<string>(() => {
   const seconds = Number(stats.value?.botUptimeSeconds ?? 0);
@@ -198,6 +200,7 @@ async function submit(): Promise<void> {
   <PageHeader :title="$t('dashboard.admin.system.title')" :crumb="$t('dashboard.admin.crumb')" />
   <PageBody data-page-body>
     <div class="flex flex-none flex-col gap-4">
+      <BrokenChannelsNotice v-if="brokenChannels > 0" :count="brokenChannels" />
       <PanelCard
         tier="lead"
         pad
@@ -276,7 +279,7 @@ async function submit(): Promise<void> {
           />
           <StatTile
             :label="$t('dashboard.admin.system.process.channels')"
-            :value="Number(stats.activeChannels)"
+            :value="Number(stats.liveChannels)"
             :context="channelsContext"
           />
           <StatTile

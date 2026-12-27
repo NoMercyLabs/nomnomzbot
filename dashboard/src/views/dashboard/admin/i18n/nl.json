@@ -518,9 +518,22 @@
         },
         "failed": "De actie is mislukt."
       },
+      "brokenChannels": {
+        "text": "{count} kanaal heeft een kapotte Twitch-verbinding. | {count} kanalen hebben een kapotte Twitch-verbinding.",
+        "open": "Bekijk waarom"
+      },
       "eventsubHealth": {
         "title": "EventSub-gezondheid",
         "count": "{count} kanalen",
+        "brokenCount": "{broken} van {total} kanalen kapot",
+        "missingScope": "De streamer heeft de Twitch-toestemming {scope} niet gegeven.",
+        "reasons": {
+          "authorization_revoked": "De streamer heeft de bot op Twitch losgekoppeld.",
+          "chat_user_banned": "Het kanaal heeft de bot verbannen.",
+          "moderator_removed": "De bot is geen moderator meer in dit kanaal.",
+          "user_removed": "Het Twitch-account bestaat niet meer.",
+          "version_removed": "Twitch ondersteunt deze versie van het event niet meer."
+        },
         "columns": {
           "confirmed": "Laatst bevestigd"
         },
@@ -1330,6 +1343,10 @@
             "name": "Twitch-botaccount",
             "meaning": "Of het botaccount is ingelogd en in de chat kan praten."
           },
+          "channels": {
+            "name": "Twitch-verbinding van elk kanaal",
+            "meaning": "Of Twitch in elk kanaal alle events stuurt waar de bot om vroeg."
+          },
           "disk": {
             "name": "Schijfruimte",
             "meaning": "Of de schijf met de gegevens van de bot nog genoeg vrije ruimte heeft."
@@ -1711,9 +1728,9 @@
         "empty": "Het platform heeft nog geen cijfers.",
         "error": "De platformcijfers konden niet laden.",
         "channels": "Kanalen",
-        "channelsContext": "Alle kanalen op deze installatie",
-        "active": "Live kanalen",
-        "activeContext": "Nu aan het streamen",
+        "channelsContext": "{active} daarvan zijn actief",
+        "live": "Live kanalen",
+        "liveContext": "Nu aan het streamen",
         "users": "Gebruikers",
         "usersContext": "Iedereen die de bot kent",
         "system": "Systeem",

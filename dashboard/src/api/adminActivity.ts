@@ -36,6 +36,9 @@ export type AdminPageParams = {
 
 const version = '1';
 
+// The count of broken channels beside this list moves by itself, so the list follows it.
+const EVENTSUB_REFRESH_MS: number = 30_000;
+
 export const adminEventSubHealthPrefix: KeyParts = ['admin', 'eventsub-health'];
 
 function eventSubHealthKey(params: AdminPageParams): KeyParts {
@@ -62,6 +65,7 @@ export function useAdminEventSubHealth(
       return data ?? {};
     },
     placeholderData: keepPreviousData,
+    refetchInterval: EVENTSUB_REFRESH_MS,
   });
 }
 

@@ -518,9 +518,22 @@
         },
         "failed": "The action failed."
       },
+      "brokenChannels": {
+        "text": "{count} channel has a broken Twitch connection. | {count} channels have a broken Twitch connection.",
+        "open": "See why"
+      },
       "eventsubHealth": {
         "title": "EventSub health",
         "count": "{count} channels",
+        "brokenCount": "{broken} of {total} channels broken",
+        "missingScope": "The streamer has not given the Twitch permission {scope}.",
+        "reasons": {
+          "authorization_revoked": "The streamer disconnected the bot on Twitch.",
+          "chat_user_banned": "The channel banned the bot.",
+          "moderator_removed": "The bot is no longer a moderator in this channel.",
+          "user_removed": "The Twitch account no longer exists.",
+          "version_removed": "Twitch no longer supports this event version."
+        },
         "columns": {
           "confirmed": "Last confirmed"
         },
@@ -1330,6 +1343,10 @@
             "name": "Twitch bot account",
             "meaning": "Whether the bot account is signed in and can speak in chat."
           },
+          "channels": {
+            "name": "Twitch connection of each channel",
+            "meaning": "Whether Twitch sends the bot every event it asked for, in every channel."
+          },
           "disk": {
             "name": "Disk space",
             "meaning": "Whether the disk that holds the bot's data has enough free space left."
@@ -1711,9 +1728,9 @@
         "empty": "The platform has no numbers yet.",
         "error": "The platform numbers could not load.",
         "channels": "Channels",
-        "channelsContext": "All channels on this deployment",
-        "active": "Live channels",
-        "activeContext": "Streaming right now",
+        "channelsContext": "{active} of them are active",
+        "live": "Live channels",
+        "liveContext": "Streaming right now",
         "users": "Users",
         "usersContext": "Everyone the bot has met",
         "system": "System",

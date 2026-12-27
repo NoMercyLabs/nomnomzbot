@@ -94,7 +94,11 @@ public sealed class AdminService : IAdminService
     public async Task<Result<AdminStatsDto>> GetStatsAsync(CancellationToken ct = default)
     {
         int totalChannels = await _db.Channels.CountAsync(ct);
-        int activeChannels = await _db.Channels.CountAsync(c => c.IsLive, ct);
+        int liveChannels = await _db.Channels.CountAsync(c => c.IsLive, ct);
+        int activeChannels = await _db.Channels.CountAsync(
+            c => c.Status == AuthEnums.ChannelStatus.Active,
+            ct
+        );
         int totalUsers = await _db.Users.CountAsync(ct);
 
         DateTime today = _timeProvider.GetUtcNow().UtcDateTime.Date;
@@ -106,11 +110,13 @@ public sealed class AdminService : IAdminService
                 _timeProvider.GetUtcNow().UtcDateTime - process.StartTime.ToUniversalTime()
             ).TotalSeconds;
 
-        (string systemStatus, _) = await ProbeServicesAsync(ct);
+        (string systemStatus, _, int brokenChannels) = await ProbeServicesAsync(ct);
 
         AdminStatsDto dto = new(
             totalChannels,
+            liveChannels,
             activeChannels,
+            brokenChannels,
             totalUsers,
             systemStatus,
             uptimeSeconds,
@@ -164,7 +170,7 @@ public sealed class AdminService : IAdminService
                 c.User.DisplayName,
                 c.Name,
                 c.IsLive,
-                c.Enabled,
+                c.Status == AuthEnums.ChannelStatus.Active,
                 0,
                 c.BillingTierKey,
                 c.CreatedAt
@@ -192,17 +198,27 @@ public sealed class AdminService : IAdminService
             ?? assembly.GetName().Version?.ToString()
             ?? "0.0.0";
 
-        (string overall, List<ServiceHealthDto> services) = await ProbeServicesAsync(ct);
+        (string overall, List<ServiceHealthDto> services, int brokenChannels) =
+            await ProbeServicesAsync(ct);
 
-        AdminSystemDto dto = new(overall, services, version, memoryMb, _cpu.SamplePercent());
+        AdminSystemDto dto = new(
+            overall,
+            services,
+            brokenChannels,
+            version,
+            memoryMb,
+            _cpu.SamplePercent()
+        );
         return Result.Success(dto);
     }
 
-    /// <summary>Every service's state and the verdict over all of them. The overview and the system page
-    /// read the same one, so they can never disagree.</summary>
-    private async Task<(string Overall, List<ServiceHealthDto> Services)> ProbeServicesAsync(
-        CancellationToken ct
-    )
+    /// <summary>Every service's state, the verdict over all of them, and how many channels have a broken Twitch
+    /// connection. The overview and the system page read the same one, so they can never disagree.</summary>
+    private async Task<(
+        string Overall,
+        List<ServiceHealthDto> Services,
+        int BrokenChannels
+    )> ProbeServicesAsync(CancellationToken ct)
     {
         // REAL probes — the same registered health checks the public /health endpoint runs (per profile:
         // postgres+redis on the durable tier, the lite checks on SQLite), never a canned "healthy" list.
@@ -222,12 +238,17 @@ public sealed class AdminService : IAdminService
         bool botReady = await _botReadiness.IsPlatformBotConfiguredAsync(ct);
         services.Add(new("bot", botReady ? "healthy" : "degraded", null));
 
+        // One broken channel is a problem to look at, not a bot that is down: degraded, never unhealthy.
+        List<EventSubChannelHealth> channels = await EventSubHealthRules.ReadAllAsync(_db, ct);
+        int brokenChannels = channels.Count(c => c.IsBroken);
+        services.Add(new("channels", brokenChannels == 0 ? "healthy" : "degraded", null));
+
         string overall =
             services.Any(s => s.Status == "unhealthy") ? "unhealthy"
             : services.Any(s => s.Status == "degraded") ? "degraded"
             : "healthy";
 
-        return (overall, services);
+        return (overall, services, brokenChannels);
     }
 
     private static string ToStatus(HealthStatus status) =>
@@ -243,51 +264,40 @@ public sealed class AdminService : IAdminService
         CancellationToken ct = default
     )
     {
-        // Platform-plane rows (BroadcasterId == Guid.Empty, e.g. the bot's own user.whisper.message) belong to
-        // no tenant, so they are excluded from a PER-TENANT page — grouped elsewhere would misrepresent them
-        // as belonging to "channel zero".
-        List<Guid> tenantIds = await _db
-            .EventSubSubscriptions.Where(s => s.BroadcasterId != Guid.Empty)
-            .Select(s => s.BroadcasterId)
-            .Distinct()
-            .OrderBy(id => id)
-            .ToListAsync(ct);
+        // The broken channels lead the whole list, not only their own page, so the order is made before the cut.
+        List<EventSubChannelHealth> channels = await EventSubHealthRules.ReadAllAsync(_db, ct);
 
-        int total = tenantIds.Count;
-        List<Guid> pageIds = tenantIds
-            .Skip((pagination.Page - 1) * pagination.PageSize)
-            .Take(pagination.PageSize)
-            .ToList();
+        int total = channels.Count;
+        List<EventSubChannelHealth> pageChannels =
+        [
+            .. channels.Skip((pagination.Page - 1) * pagination.PageSize).Take(pagination.PageSize),
+        ];
+        List<Guid> pageIds = [.. pageChannels.Select(c => c.BroadcasterId)];
 
         List<EventSubSubscription> rows = await _db
             .EventSubSubscriptions.Where(s => pageIds.Contains(s.BroadcasterId))
             .OrderBy(s => s.EventType)
             .ToListAsync(ct);
 
-        Dictionary<Guid, string> channelNames = await _db
-            .Channels.Where(c => pageIds.Contains(c.Id))
-            .Select(c => new { c.Id, c.User.DisplayName })
-            .ToDictionaryAsync(c => c.Id, c => c.DisplayName, ct);
-
-        Dictionary<Guid, BotChannelAccess> access = [];
-        foreach (Guid id in pageIds)
-            access[id] = await BotChannelAccessRules.ReadAsync(_db, id, ct);
-
         List<AdminEventSubTenantHealthDto> items =
         [
-            .. pageIds.Select(id => new AdminEventSubTenantHealthDto(
-                id,
-                channelNames.GetValueOrDefault(id, id.ToString()),
-                access[id].IsDisconnected,
-                access[id].Ban?.BotUsername,
+            .. pageChannels.Select(c => new AdminEventSubTenantHealthDto(
+                c.BroadcasterId,
+                c.ChannelDisplayName,
+                c.IsBroken,
+                c.BrokenTopicCount,
+                c.Reason,
+                c.IsDisconnected,
+                c.BannedBotUsername,
                 [
-                    .. rows.Where(r => r.BroadcasterId == id)
+                    .. rows.Where(r => r.BroadcasterId == c.BroadcasterId)
                         .Select(r => new AdminEventSubTopicHealthDto(
                             r.Id,
                             r.EventType,
                             r.Version,
                             r.Status,
                             r.Enabled,
+                            EventSubHealthRules.IsBroken(r),
                             r.LastError,
                             r.UpdatedAt
                         )),

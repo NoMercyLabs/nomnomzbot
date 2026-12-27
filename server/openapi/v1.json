@@ -117123,6 +117123,8 @@
         "required": [
           "broadcasterId",
           "channelDisplayName",
+          "isBroken",
+          "brokenTopicCount",
           "isDisconnected",
           "topics"
         ],
@@ -117135,6 +117137,23 @@
           },
           "channelDisplayName": {
             "type": "string"
+          },
+          "isBroken": {
+            "type": "boolean"
+          },
+          "brokenTopicCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "isDisconnected": {
             "type": "boolean"
@@ -117152,7 +117171,7 @@
             }
           }
         },
-        "description": "One tenant's EventSub registry rows, grouped for the 2am operator console (S-ADMIN-6a).\nDisconnected means the streamer must sign in again; the banned bot is the account the channel banned, if any.\nBoth can hold at once."
+        "description": "One tenant's EventSub registry rows, grouped for the 2am operator console (S-ADMIN-6a).\nDisconnected means the streamer must sign in again; the banned bot is the account the channel banned, if any.\nBoth can hold at once. Broken means either of them, or at least one broken topic; the reason is why most of\nthe broken topics are broken."
       },
       "AdminEventSubTopicHealth": {
         "required": [
@@ -117161,6 +117180,7 @@
           "version",
           "status",
           "enabled",
+          "isBroken",
           "lastConfirmedAt"
         ],
         "type": "object",
@@ -117180,6 +117200,9 @@
             "type": "string"
           },
           "enabled": {
+            "type": "boolean"
+          },
+          "isBroken": {
             "type": "boolean"
           },
           "lastError": {
@@ -117329,7 +117352,9 @@
       "AdminStats": {
         "required": [
           "totalChannels",
+          "liveChannels",
           "activeChannels",
+          "brokenChannels",
           "totalUsers",
           "systemStatus",
           "botUptimeSeconds",
@@ -117345,7 +117370,23 @@
             ],
             "format": "int32"
           },
+          "liveChannels": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "activeChannels": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "brokenChannels": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -117380,12 +117421,14 @@
             ],
             "format": "int32"
           }
-        }
+        },
+        "description": "The platform's totals. Live means streaming right now. Active means the channel status is active (not\nsuspended, banned or gone), the same as on the channel list. Broken is the one count of\nbool AdminEventSubTenantHealthDto.IsBroken channels, also on AdminSystemDto."
       },
       "AdminSystem": {
         "required": [
           "overall",
           "services",
+          "brokenChannels",
           "botVersion",
           "memoryUsageMb",
           "cpuPercent"
@@ -117400,6 +117443,14 @@
             "items": {
               "$ref": "#/components/schemas/ServiceHealth"
             }
+          },
+          "brokenChannels": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "botVersion": {
             "type": "string"

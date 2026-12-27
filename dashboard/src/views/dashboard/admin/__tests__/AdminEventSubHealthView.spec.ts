@@ -64,6 +64,9 @@ beforeEach(() => {
     {
       broadcasterId: 'b1',
       channelDisplayName: 'Stoney_Eagle',
+      isBroken: true,
+      brokenTopicCount: 1,
+      reason: 'authorization_revoked',
       topics: [
         {
           subscriptionId: 's1',
@@ -80,6 +83,7 @@ beforeEach(() => {
           version: '1',
           status: 'authorization_revoked',
           enabled: false,
+          isBroken: true,
           lastError: 'token gone',
           lastConfirmedAt: '2026-09-01T10:00:00Z',
         },
@@ -154,7 +158,7 @@ describe('AdminEventSubHealthView', () => {
     expect(channelRows()).toHaveLength(2);
     expect(channelRows()[0]!.textContent).toContain('Stoney_Eagle');
     expect(channelRows()[0]!.textContent).toContain('1 of 2 need attention');
-    expect(channelRows()[0]!.textContent).toContain('Authorization revoked');
+    expect(channelRows()[0]!.textContent).toContain('The streamer disconnected the bot on Twitch.');
     expect(channelRows()[0]!.textContent).not.toContain('token gone');
     expect(channelRows()[0]!.querySelector('[data-tone="bad"]')).not.toBeNull();
     expect(channelRows()[1]!.textContent).toContain('Quiet_One');

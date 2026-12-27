@@ -31,8 +31,8 @@ public interface IAdminService
 
     /// <summary>
     /// The real EventSub registry (S-ADMIN-6a), grouped by tenant — one page of BROADCASTERS, each carrying
-    /// every topic <c>TwitchEventSubHostedService</c> has a row for. Reads <c>EventSubSubscriptions</c>
-    /// directly; never fabricates a topic or a status the registry does not actually hold.
+    /// every topic <c>TwitchEventSubHostedService</c> has a row for, broken channels first.
+    /// Reads <c>EventSubSubscriptions</c> directly; never fabricates a topic or a status the registry does not actually hold.
     /// </summary>
     Task<Result<PagedList<AdminEventSubTenantHealthDto>>> GetEventSubHealthAsync(
         PaginationParams pagination,

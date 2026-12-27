@@ -97080,7 +97080,8 @@ export interface components {
         /**
          * @description One tenant's EventSub registry rows, grouped for the 2am operator console (S-ADMIN-6a).
          *     Disconnected means the streamer must sign in again; the banned bot is the account the channel banned, if any.
-         *     Both can hold at once.
+         *     Both can hold at once. Broken means either of them, or at least one broken topic; the reason is why most of
+         *     the broken topics are broken.
          */
         AdminEventSubTenantHealth: {
             /**
@@ -97089,6 +97090,10 @@ export interface components {
              */
             broadcasterId: string;
             channelDisplayName: string;
+            isBroken: boolean;
+            /** Format: int32 */
+            brokenTopicCount: number | string;
+            reason?: null | string;
             isDisconnected: boolean;
             bannedBotUsername?: null | string;
             topics: components["schemas"]["AdminEventSubTopicHealth"][];
@@ -97108,6 +97113,7 @@ export interface components {
             version: string;
             status: string;
             enabled: boolean;
+            isBroken: boolean;
             lastError?: null | string;
             /** Format: date-time */
             lastConfirmedAt: string;
@@ -97184,11 +97190,20 @@ export interface components {
             /** Format: date-time */
             newDueAt: string;
         };
+        /**
+         * @description The platform's totals. Live means streaming right now. Active means the channel status is active (not
+         *     suspended, banned or gone), the same as on the channel list. Broken is the one count of
+         *     bool AdminEventSubTenantHealthDto.IsBroken channels, also on AdminSystemDto.
+         */
         AdminStats: {
             /** Format: int32 */
             totalChannels: number | string;
             /** Format: int32 */
+            liveChannels: number | string;
+            /** Format: int32 */
             activeChannels: number | string;
+            /** Format: int32 */
+            brokenChannels: number | string;
             /** Format: int32 */
             totalUsers: number | string;
             systemStatus: string;
@@ -97200,6 +97215,8 @@ export interface components {
         AdminSystem: {
             overall: string;
             services: components["schemas"]["ServiceHealth"][];
+            /** Format: int32 */
+            brokenChannels: number | string;
             botVersion: string;
             /** Format: int64 */
             memoryUsageMb: number | string;

@@ -65,6 +65,30 @@ public static class BotChannelAccessRules
         return status is not null && AuthEnums.IntegrationStatus.RequiresReconnect(status);
     }
 
+    /// <summary>Every channel <see cref="IsDisconnectedAsync"/> is true for, in one read.</summary>
+    public static async Task<HashSet<Guid>> DisconnectedChannelsAsync(
+        IApplicationDbContext db,
+        CancellationToken cancellationToken
+    )
+    {
+        // A channel has at most one live Twitch connection (a unique index holds that).
+        Dictionary<Guid, string> statuses = await db
+            .IntegrationConnections.IgnoreQueryFilters()
+            .Where(c =>
+                c.Provider == AuthEnums.IntegrationProvider.Twitch
+                && c.BroadcasterId != null
+                && c.DeletedAt == null
+            )
+            .Select(c => new { BroadcasterId = c.BroadcasterId!.Value, c.Status })
+            .ToDictionaryAsync(c => c.BroadcasterId, c => c.Status, cancellationToken);
+        return
+        [
+            .. statuses
+                .Where(c => AuthEnums.IntegrationStatus.RequiresReconnect(c.Value))
+                .Select(c => c.Key),
+        ];
+    }
+
     /// <summary>The channel's chat topics that carry a ban, retired ones included.</summary>
     public static IQueryable<EventSubSubscription> BanRows(
         IApplicationDbContext db,

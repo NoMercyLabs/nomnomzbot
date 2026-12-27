@@ -34,16 +34,35 @@ type Lockout = {
 
 const props = defineProps<{ tenant: AdminEventSubTenantHealth }>();
 
-const { t } = useI18n();
+// The words the bot stores for a topic whose permission the streamer never gave.
+const MISSING_SCOPE = /^Missing required scope (\S+)$/;
+// A short code from Twitch, like authorization_revoked. Anything else is a full message.
+const REASON_CODE = /^[a-z_]+$/;
 
-const isBroken = (topic: AdminEventSubTopicHealth): boolean =>
-  !topic.enabled || Boolean(topic.lastError);
+const { t, te } = useI18n();
 
 const topics = computed<AdminEventSubTopicHealth[]>(() =>
-  [...props.tenant.topics].sort((a, b) =>
-    Number(isBroken(b)) - Number(isBroken(a))));
-const broken = computed(() => topics.value.filter(isBroken));
-const firstBroken = computed(() => broken.value[0] ?? null);
+  [...props.tenant.topics].sort((left, right) =>
+    Number(right.isBroken) - Number(left.isBroken)));
+const brokenTopics = computed(() => Number(props.tenant.brokenTopicCount));
+
+// Why most of the broken topics are broken, in words where the bot knows them and else as Twitch said it.
+const reason = computed<string>(() => {
+  const given = props.tenant.reason ?? '';
+  const scope = MISSING_SCOPE.exec(given)?.[1];
+
+  if (scope !== undefined)
+    return t('dashboard.admin.eventsubHealth.missingScope', { scope });
+
+  if (!REASON_CODE.test(given))
+    return given;
+
+  const key = `dashboard.admin.eventsubHealth.reasons.${given}`;
+
+  return te(key)
+    ? t(key)
+    : humanize(given);
+});
 
 // A ban and a disconnect need different steps, so each gets its own line. Both can be true.
 const lockouts = computed<Lockout[]>(() => {
@@ -93,23 +112,21 @@ const lockouts = computed<Lockout[]>(() => {
           {{ $t('dashboard.admin.eventsubHealth.noSubscriptions') }}
         </span>
         <StatusBadge
-          v-else-if="broken.length === 0"
+          v-else-if="!tenant.isBroken"
           tone="ok"
           :label="$t('dashboard.admin.eventsubHealth.working')"
         />
         <StatusBadge
           v-else
           tone="bad"
-          :label="$t('dashboard.admin.eventsubHealth.needAttention', { broken: broken.length, total: topics.length })"
+          :label="$t('dashboard.admin.eventsubHealth.needAttention', { broken: brokenTopics, total: topics.length })"
         />
       </span>
       <span
         v-if="lockouts.length === 0"
-        class="order-last min-w-0 basis-full text-sm text-muted-foreground truncate empty:hidden md:order-0 md:flex-1 md:basis-0"
+        class="order-last min-w-0 basis-full text-sm text-muted-foreground wrap-anywhere empty:hidden md:order-0 md:flex-1 md:basis-0"
       >
-        <template v-if="firstBroken">
-          {{ humanize(firstBroken.status) }}
-        </template>
+        <span v-if="reason" data-channel-reason>{{ reason }}</span>
         <template v-else-if="topics.length > 0">
           {{ $t('dashboard.admin.eventsubHealth.subscriptions', { count: topics.length }) }}
         </template>
@@ -142,7 +159,7 @@ const lockouts = computed<Lockout[]>(() => {
             <span v-if="topic.lastError" data-topic-error class="block">{{ topic.lastError }}</span>
           </template>
           <template #end>
-            <StatusBadge :tone="isBroken(topic) ? 'bad' : 'ok'" :label="humanize(topic.status)" />
+            <StatusBadge :tone="topic.isBroken ? 'bad' : 'ok'" :label="humanize(topic.status)" />
           </template>
         </SummaryRow>
       </RowGroup>

@@ -11,9 +11,16 @@
 
 namespace NomNomzBot.Application.Identity.Dtos;
 
+/// <summary>
+/// The platform's totals. Live means streaming right now. Active means the channel status is active (not
+/// suspended, banned or gone), the same as on the channel list. Broken is the one count of
+/// <see cref="AdminEventSubTenantHealthDto.IsBroken"/> channels, also on <see cref="AdminSystemDto"/>.
+/// </summary>
 public sealed record AdminStatsDto(
     int TotalChannels,
+    int LiveChannels,
     int ActiveChannels,
+    int BrokenChannels,
     int TotalUsers,
     string SystemStatus,
     long BotUptimeSeconds,
@@ -36,6 +43,7 @@ public sealed record ServiceHealthDto(string Name, string Status, int? LatencyMs
 public sealed record AdminSystemDto(
     string Overall,
     List<ServiceHealthDto> Services,
+    int BrokenChannels,
     string BotVersion,
     long MemoryUsageMb,
     double CpuPercent
@@ -54,6 +62,7 @@ public sealed record AdminEventSubTopicHealthDto(
     string Version,
     string Status,
     bool Enabled,
+    bool IsBroken,
     string? LastError,
     DateTime LastConfirmedAt
 );
@@ -61,11 +70,15 @@ public sealed record AdminEventSubTopicHealthDto(
 /// <summary>
 /// One tenant's EventSub registry rows, grouped for the 2am operator console (S-ADMIN-6a).
 /// Disconnected means the streamer must sign in again; the banned bot is the account the channel banned, if any.
-/// Both can hold at once.
+/// Both can hold at once. Broken means either of them, or at least one broken topic; the reason is why most of
+/// the broken topics are broken.
 /// </summary>
 public sealed record AdminEventSubTenantHealthDto(
     Guid BroadcasterId,
     string ChannelDisplayName,
+    bool IsBroken,
+    int BrokenTopicCount,
+    string? Reason,
     bool IsDisconnected,
     string? BannedBotUsername,
     IReadOnlyList<AdminEventSubTopicHealthDto> Topics
