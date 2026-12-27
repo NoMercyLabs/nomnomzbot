@@ -18,17 +18,18 @@ import ChevronDown from '~icons/nnz/chevron-down';
 import Cross from '~icons/nnz/cross';
 
 import { formatCountdown } from '@/components/layout/formatCountdown';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SNOOZE_SECONDS } from '@/api/stream';
 
 import type { ChatDisplay } from '../chatDisplay';
-import type { StatusColor, StatusItem, StatusTone } from '../statusStrip';
+import type { StatusAction, StatusColor, StatusItem, StatusTone } from '../statusStrip';
 import { useChatStatus } from '../useChatStatus';
 
 const props = defineProps<{ channelId: string | null; display: ChatDisplay }>();
 
-const { t } = useI18n();
+const { t, n } = useI18n();
 const status = useChatStatus(() =>
   props.channelId, toRef(props, 'display'));
 
@@ -55,8 +56,23 @@ function surfaceClass(tone: StatusTone, color: StatusColor): string {
 }
 
 function text(item: StatusItem): string {
-  return t(`dashboard.chat.strip.kind.${item.kind}`, { title: item.title ?? '' });
+  const count = item.viewers ?? 0;
+
+  return t(`dashboard.chat.strip.kind.${item.phrase ?? item.kind}`, {
+    title: item.title ?? '',
+    count,
+    amount: n(count),
+  });
 }
+
+// The short words are for a narrow chat, where the line itself says what the button acts on.
+const actionWords = {
+  snooze: { short: 'dashboard.chat.strip.snooze', long: 'dashboard.chat.strip.snoozeLong' },
+  cancelRaid: {
+    short: 'dashboard.chat.strip.cancelRaid',
+    long: 'dashboard.chat.strip.cancelRaidLong',
+  },
+} as const satisfies Record<StatusAction, { short: string; long: string }>;
 
 function clock(item: StatusItem): string {
   return formatCountdown(item.secondsLeft ?? 0);
@@ -87,6 +103,10 @@ function spoken(item: StatusItem): string {
         />
         <span class="relative size-2 rounded-full" :class="dotColors[top.color]" />
       </span>
+      <Avatar v-if="top.channel" data-status-channel aria-hidden="true" class="size-7 flex-none">
+        <AvatarImage v-if="top.channel.avatarUrl" :src="top.channel.avatarUrl" alt="" />
+        <AvatarFallback class="text-xs">{{ top.channel.name.charAt(0).toUpperCase() }}</AvatarFallback>
+      </Avatar>
       <!-- The countdown reads as the end of the sentence, so it stays beside the text at every width. -->
       <span data-status-message class="flex min-w-0 flex-1 items-center gap-1.5">
         <span
@@ -108,8 +128,8 @@ function spoken(item: StatusItem): string {
         :disabled="status.running.value"
         @click="status.run(top.action)"
       >
-        <span class="@sm:hidden">{{ $t('dashboard.chat.strip.snooze') }}</span>
-        <span class="hidden @sm:inline">{{ $t('dashboard.chat.strip.snoozeLong', { minutes: snoozeMinutes }) }}</span>
+        <span class="@sm:hidden">{{ $t(actionWords[top.action].short) }}</span>
+        <span class="hidden @sm:inline">{{ $t(actionWords[top.action].long, { minutes: snoozeMinutes }) }}</span>
       </Button>
       <Popover v-if="rest.length > 0">
         <PopoverTrigger as-child>

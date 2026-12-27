@@ -14,6 +14,7 @@ import { computed, ref, watch, type MaybeRefOrGetter, type Ref } from 'vue';
 
 import { useChannelAccess } from '@/api/access';
 import { usePolls, usePredictions } from '@/api/liveOps';
+import { useCancelRaid, useOutgoingRaid } from '@/api/raids';
 import { useAdSchedule, useSnoozeAd } from '@/api/stream';
 import { channelIdWhen } from '@/composables/useCan';
 import { adBreakKey, type AdBreak } from '@/realtime/adBreak';
@@ -80,13 +81,16 @@ export function useChatStatus(
   const adBreak = useHubCache<AdBreak>(adBreakKey, adsId);
   const polls = usePolls(allowed('live-ops:polls:read'));
   const predictions = usePredictions(allowed('live-ops:predictions:read'));
+  const outgoingRaid = useOutgoingRaid(allowed('live-ops:raids:read'));
   const snooze = useSnoozeAd(channelId);
+  const cancelRaid = useCancelRaid(channelId);
   const hubDown = useHubDown();
   const now = useNow({ scheduler: (tick: () => void) =>
     useIntervalFn(tick, 1000) });
 
   const facts = computed(() => ({
     now: now.value.getTime(),
+    outgoingRaid: outgoingRaid.data.value ?? null,
     adSchedule: adSchedule.data.value ?? null,
     adBreak: adBreak.data.value ?? null,
     polls: polls.data.value ?? [],
@@ -127,6 +131,9 @@ export function useChatStatus(
     snooze: () => {
       snooze.mutate();
     },
+    cancelRaid: () => {
+      cancelRaid.mutate();
+    },
   } as const satisfies Record<StatusAction, () => void>;
 
   function canRun(action: StatusAction | undefined): action is StatusAction {
@@ -141,6 +148,6 @@ export function useChatStatus(
       actionRuns[action]();
     },
     running: computed(() =>
-      snooze.isPending.value),
+      snooze.isPending.value || cancelRaid.isPending.value),
   };
 }

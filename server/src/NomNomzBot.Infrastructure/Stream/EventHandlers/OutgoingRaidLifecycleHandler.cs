@@ -20,23 +20,31 @@ namespace NomNomzBot.Infrastructure.Stream.EventHandlers;
 /// Tells <see cref="IOutgoingRaidStreamGate"/> when a raid out of the channel starts and when it is cancelled.
 /// A start comes from the bot's own <c>start_raid</c> step (<see cref="RaidSentEvent"/>) or from Twitch
 /// (<c>channel.moderate</c> raid, <see cref="OutgoingRaidStartedEvent"/>); a cancel is the <c>unraid</c> action.
+/// Runs before the other handlers, so the one that tells the dashboard reads the new state.
 /// </summary>
 public sealed class OutgoingRaidLifecycleHandler(IOutgoingRaidStreamGate gate)
     : IEventHandler<RaidSentEvent>,
         IEventHandler<OutgoingRaidStartedEvent>,
-        IEventHandler<ModerationActionTakenEvent>
+        IEventHandler<ModerationActionTakenEvent>,
+        IOrderedEventHandler
 {
-    private const string UnraidAction = "unraid";
+    /// <summary>The <c>channel.moderate</c> action for a cancelled raid.</summary>
+    public const string UnraidAction = "unraid";
+
+    public int Order => -100;
 
     public Task HandleAsync(RaidSentEvent @event, CancellationToken ct = default)
     {
-        gate.RaidStarted(@event.BroadcasterId);
+        gate.RaidStarted(@event.BroadcasterId, new(@event.ToUserId, @event.ToDisplayName));
         return Task.CompletedTask;
     }
 
     public Task HandleAsync(OutgoingRaidStartedEvent @event, CancellationToken ct = default)
     {
-        gate.RaidStarted(@event.BroadcasterId);
+        gate.RaidStarted(
+            @event.BroadcasterId,
+            new(@event.ToUserId, @event.ToDisplayName, @event.ViewerCount)
+        );
         return Task.CompletedTask;
     }
 

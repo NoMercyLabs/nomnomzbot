@@ -65,7 +65,7 @@ public static class DashboardEventClasses
 
     /// <summary>
     /// Routes a generic <c>ChannelEvent</c> method key to its class: the live-ops surfaces
-    /// (polls/predictions/hype train/ad breaks), the song-request queue and moderation transitions have their own classes;
+    /// (polls/predictions/hype train/ad breaks/the outgoing raid), the song-request queue and moderation transitions have their own classes;
     /// everything else (follows/subs/cheers/raids/shoutouts/role changes/…) is activity-feed traffic.
     /// </summary>
     public static string ClassForChannelEvent(string method)
@@ -75,6 +75,7 @@ public static class DashboardEventClasses
             || method.StartsWith("prediction_", StringComparison.Ordinal)
             || method.StartsWith("hype_train_", StringComparison.Ordinal)
             || method.StartsWith("ad_break_", StringComparison.Ordinal)
+            || method == OutgoingRaidFeed.Method
         )
             return LiveOps;
 

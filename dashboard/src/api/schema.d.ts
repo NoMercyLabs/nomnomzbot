@@ -48208,7 +48208,39 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get the raid that is going out of this channel, or how it just ended. No data when there is none. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfOutgoingRaid"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
         put?: never;
         /** Start a raid to another channel. */
         post: {
@@ -112880,6 +112912,27 @@ export interface components {
              *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
              *     generic error toast) reads this field.
              */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        OutgoingRaid: {
+            status: string;
+            toUserId: string;
+            toDisplayName: string;
+            toAvatarUrl: null | string;
+            /** Format: int32 */
+            viewerCount: null | number | string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            leavesAt: string;
+            /** Format: date-time */
+            showUntil: string;
+        };
+        StatusResponseOfOutgoingRaid: {
+            status?: string;
+            data?: null | components["schemas"]["OutgoingRaid"];
+            message?: null | string;
             code?: null | string;
             args?: null | unknown[];
         };

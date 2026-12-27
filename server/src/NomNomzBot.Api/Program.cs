@@ -176,6 +176,7 @@ try
     builder.Services.AddScoped<IHubUserEnrichmentStore, HubUserEnrichmentStore>();
     builder.Services.AddScoped<IHubUserEnricher, HubUserEnricher>();
     builder.Services.AddScoped<ChatEventHistory>();
+    builder.Services.AddScoped<OutgoingRaidFeed>();
 
     // Register event handlers declared in the API layer (e.g. ChatMessageBroadcastHandler)
     builder.Services.AddEventHandlersFromAssembly(typeof(Program).Assembly);

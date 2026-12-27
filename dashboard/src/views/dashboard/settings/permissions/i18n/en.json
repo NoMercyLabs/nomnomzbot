@@ -483,7 +483,7 @@
           "live_ops_polls_write": "Start a poll that viewers vote in on Twitch, and end it.",
           "live_ops_predictions_read": "See the predictions that viewers bet channel points on.",
           "live_ops_predictions_write": "Start a prediction, then pick the winning outcome or end it.",
-          "live_ops_raids_read": "See the rules that rank who to raid.",
+          "live_ops_raids_read": "See the raid that is going out and the rules that rank who to raid.",
           "live_ops_raids_write": "Start and cancel a raid, and change who is suggested.",
           "live_ops_ads_read": "See when the next ads are due.",
           "live_ops_ads_write": "Start an ad break or push the next one back.",

@@ -13,6 +13,8 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Hubs;
+using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
@@ -332,13 +334,41 @@ public class LiveOpsController : BaseController
     [NotDestructive("Cancels an in-flight raid on the platform; no stored rows are deleted.")]
     [HttpDelete("raids")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> CancelRaid(string channelId, CancellationToken ct)
+    public async Task<IActionResult> CancelRaid(
+        string channelId,
+        [FromServices] IOutgoingRaidStreamGate outgoingRaids,
+        [FromServices] OutgoingRaidFeed outgoingRaidFeed,
+        CancellationToken ct
+    )
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
         Result result = await _raids.CancelRaidAsync(broadcasterId, ct);
-        return result.IsFailure ? TwitchResultResponse(result) : NoContent();
+        if (result.IsFailure)
+            return TwitchResultResponse(result);
+
+        // Twitch reports the cancel only to a channel with the moderation feed, so it is recorded here too.
+        outgoingRaids.RaidCancelled(broadcasterId);
+        await outgoingRaidFeed.PushAsync(broadcasterId, ct);
+        return NoContent();
+    }
+
+    /// <summary>Get the raid that is going out of this channel, or how it just ended. No data when there is none.</summary>
+    [RequireAction("live-ops:raids:read")]
+    [HttpGet("raids")]
+    [ProducesResponseType<StatusResponseDto<OutgoingRaidDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetOutgoingRaid(
+        string channelId,
+        [FromServices] OutgoingRaidFeed outgoingRaidFeed,
+        CancellationToken ct
+    )
+    {
+        if (!Guid.TryParse(channelId, out Guid broadcasterId))
+            return BadRequestResponse("Invalid channel id.");
+
+        OutgoingRaidDto? raid = await outgoingRaidFeed.ReadAsync(broadcasterId, ct);
+        return Ok(new StatusResponseDto<OutgoingRaidDto> { Data = raid });
     }
 
     /// <summary>Get this channel's own raid target scoring rules. A channel that never saved rules gets the neutral set.</summary>

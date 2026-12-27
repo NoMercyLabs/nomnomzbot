@@ -765,7 +765,11 @@ public sealed class ActionDefinitionSeeder : ISeeder
             "Start a prediction, then pick the winning outcome or end it.",
             Mod
         );
-        M("live-ops:raids:read", "See the rules that rank who to raid.", Mod);
+        M(
+            "live-ops:raids:read",
+            "See the raid that is going out and the rules that rank who to raid.",
+            Mod
+        );
         M("live-ops:raids:write", "Start and cancel a raid, and change who is suggested.", Editor);
         M("live-ops:ads:read", "See when the next ads are due.", Mod);
         M("live-ops:ads:write", "Start an ad break or push the next one back.", Editor);

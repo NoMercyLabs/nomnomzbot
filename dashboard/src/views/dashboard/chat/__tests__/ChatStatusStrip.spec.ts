@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
 
+import type { OutgoingRaid } from '@/api/raids';
 import { adScheduleKey } from '@/api/stream';
 import globalEn from '@/i18n/locales/en.json';
 import { adBreakBegan } from '@/realtime/adBreak';
@@ -35,6 +36,7 @@ type Reply = {
 const http = vi.hoisted(() => ({
   GET: vi.fn<(path: string) => Promise<Reply>>(),
   POST: vi.fn<(path: string) => Promise<Reply>>(),
+  DELETE: vi.fn<(path: string) => Promise<Reply>>(),
 }));
 const held = vi.hoisted(() => ({ denied: new Set<string>() }));
 
@@ -58,8 +60,25 @@ let schedule = {
   prerollFreeTime: 0,
 };
 let shieldOn = false;
+let outgoingRaid: OutgoingRaid | null = null;
+
+function raidAt(startedAt: number): OutgoingRaid {
+  return {
+    status: 'started',
+    toUserId: '100000013',
+    toDisplayName: 'FriendlyFox',
+    toAvatarUrl: null,
+    viewerCount: 18,
+    startedAt: new Date(startedAt).toISOString(),
+    leavesAt: new Date(startedAt + 90_000).toISOString(),
+    showUntil: new Date(startedAt + 116_000).toISOString(),
+  };
+}
 
 function answerFor(path: string): unknown {
+  if (path.endsWith('live-ops/raids'))
+    return outgoingRaid;
+
   if (path.includes('ads/schedule'))
     return schedule;
 
@@ -136,6 +155,9 @@ beforeEach(() => {
   };
 
   shieldOn = false;
+  outgoingRaid = null;
+  http.DELETE.mockReset();
+  http.DELETE.mockResolvedValue({ response: ok });
   held.denied.clear();
   dashboardHubStatus.value = 'connected';
   http.GET.mockReset();
@@ -275,7 +297,66 @@ describe('ChatStatusStrip', () => {
     await flushPromises();
 
     expect(stripOf(wrapper).exists()).toBe(false);
-    expect(switchableKinds).toEqual(['adRunning', 'adComing', 'pollEnding', 'predictionLocking']);
+    expect(switchableKinds).toEqual([
+      'raidOut',
+      'adRunning',
+      'adComing',
+      'pollEnding',
+      'predictionLocking',
+    ]);
+  });
+
+  it('shows a raid that was already going out, counts down, and never goes below zero', async () => {
+    outgoingRaid = raidAt(start - 30_000);
+    schedule = { ...schedule, nextAdAt: startSeconds + threeMinutes };
+    const wrapper = setup();
+
+    await flushPromises();
+
+    expect(stripOf(wrapper).attributes('data-kind')).toBe('raidOut');
+    expect(wrapper.find('[data-status-text]').text()).toBe('Raid to FriendlyFox with 18 viewers leaves in');
+    expect(wrapper.find('[data-status-clock]').text()).toBe('1:00');
+
+    await tick(61_000);
+
+    expect(wrapper.find('[data-status-clock]').exists()).toBe(false);
+    expect(wrapper.find('[data-status-text]').text()).toBe('Raid to FriendlyFox with 18 viewers, leaving any moment');
+  });
+
+  it('cancels the raid, says so for a moment, and goes away', async () => {
+    outgoingRaid = raidAt(start);
+    const wrapper = setup();
+
+    await flushPromises();
+    outgoingRaid = {
+      ...outgoingRaid,
+      status: 'cancelled',
+      showUntil: new Date(start + 10_000).toISOString(),
+    };
+
+    await wrapper.find('[data-status-action]').trigger('click');
+    await flushPromises();
+
+    expect(http.DELETE.mock.calls.map(([path]) =>
+      path)).toEqual(['/api/v{version}/channels/{channelId}/live-ops/raids']);
+
+    expect(wrapper.find('[data-status-text]').text()).toBe('Raid to FriendlyFox canceled');
+    expect(wrapper.find('[data-status-action]').exists()).toBe(false);
+
+    await tick(10_000);
+
+    expect(stripOf(wrapper).exists()).toBe(false);
+  });
+
+  it('offers no Cancel to a person who may not raid', async () => {
+    held.denied.add('live-ops:raids:write');
+    outgoingRaid = raidAt(start);
+    const wrapper = setup();
+
+    await flushPromises();
+
+    expect(stripOf(wrapper).attributes('data-kind')).toBe('raidOut');
+    expect(wrapper.find('[data-status-action]').exists()).toBe(false);
   });
 
   it('says nothing about a drop that repairs itself quickly', async () => {

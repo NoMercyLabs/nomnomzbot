@@ -435,6 +435,7 @@ export const apiOperations = {
   'save guest star slot settings': 'liveOps',
   'start raid': 'liveOps',
   'cancel raid': 'liveOps',
+  'outgoing raid': 'liveOps',
   'stream marker': 'liveOps',
   'channel search': 'liveOps',
   bans: 'moderation',

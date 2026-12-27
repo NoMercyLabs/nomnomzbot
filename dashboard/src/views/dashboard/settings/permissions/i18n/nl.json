@@ -483,7 +483,7 @@
           "live_ops_polls_write": "Een poll op Twitch starten waarin kijkers stemmen, en die beëindigen.",
           "live_ops_predictions_read": "De voorspellingen zien waarop kijkers kanaalpunten inzetten.",
           "live_ops_predictions_write": "Een voorspelling starten en dan de winnaar kiezen of hem stoppen.",
-          "live_ops_raids_read": "De regels zien die bepalen wie je het beste kunt raiden.",
+          "live_ops_raids_read": "De raid zien die vertrekt, en de regels die bepalen wie je het beste kunt raiden.",
           "live_ops_raids_write": "Een raid starten en annuleren, en wijzigen wie wordt voorgesteld.",
           "live_ops_ads_read": "Zien wanneer de volgende reclame komt.",
           "live_ops_ads_write": "Een reclameblok starten of het volgende uitstellen.",

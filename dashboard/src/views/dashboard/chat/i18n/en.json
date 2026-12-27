@@ -14,12 +14,19 @@
         "label": "Stream status",
         "kind": {
           "connectionLost": "Connection to the bot lost, trying again",
+          "raidLeaving": "Raid to {title} leaves in",
+          "raidLeavingWith": "Raid to {title} with {amount} viewer leaves in | Raid to {title} with {amount} viewers leaves in",
+          "raidDue": "Raid to {title}, leaving any moment",
+          "raidDueWith": "Raid to {title} with {amount} viewer, leaving any moment | Raid to {title} with {amount} viewers, leaving any moment",
+          "raidGone": "Raid gone to {title}",
+          "raidCanceled": "Raid to {title} canceled",
           "adRunning": "Ad break running",
           "adComing": "Ad break in",
           "pollEnding": "Poll \"{title}\" ends in",
           "predictionLocking": "Prediction \"{title}\" locks in"
         },
         "name": {
+          "raidOut": "Raid going out",
           "adRunning": "Ad break running",
           "adComing": "Ad break coming",
           "pollEnding": "Poll ending",
@@ -27,11 +34,13 @@
         },
         "snooze": "Snooze",
         "snoozeLong": "Snooze {minutes} min",
+        "cancelRaid": "Cancel",
+        "cancelRaidLong": "Cancel raid",
         "more": "Show {count} more status | Show {count} more statuses",
         "moreCount": "+{count}",
         "close": "Hide until the next one",
         "setting": "Show the status strip",
-        "settingHelp": "Ads, polls and the connection, pinned above the chat.",
+        "settingHelp": "Raids, ads, polls and the connection, pinned above the chat.",
         "kinds": "What the strip shows"
       },
       "alarm": {

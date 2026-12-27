@@ -17,8 +17,9 @@ namespace NomNomzBot.Infrastructure.Stream;
 
 /// <summary>
 /// In-memory raid state per channel for <see cref="IOutgoingRaidStreamGate"/>. A raid record lives for
-/// Twitch's raid window from its start (pending) or from its commit (committed); after that it is forgotten
-/// and a stop runs at once again. Lost on restart on purpose: a held stop never outlives the process.
+/// Twitch's raid window from its start (pending) or from its commit (committed); after that, or once it is
+/// cancelled, it is over and a stop runs at once again. Lost on restart on purpose: a held stop never outlives
+/// the process.
 /// </summary>
 public sealed class OutgoingRaidStreamGate(
     TimeProvider clock,
@@ -29,19 +30,39 @@ public sealed class OutgoingRaidStreamGate(
         StartRaidAction.TwitchRaidWindowSeconds
     );
 
+    /// <summary>
+    /// The countdown Twitch documents and shows (https://dev.twitch.tv/docs/api/raids/). <see cref="RaidWindow"/>
+    /// is longer on purpose: it is how long the bot still waits for a late raid.
+    /// </summary>
+    private static readonly TimeSpan Countdown = TimeSpan.FromSeconds(90);
+
+    /// <summary>How long the end of a raid stays readable for the dashboard.</summary>
+    private static readonly TimeSpan EndShown = TimeSpan.FromSeconds(10);
+
     private readonly Lock _lock = new();
     private readonly Dictionary<Guid, OutgoingRaid> _raids = [];
 
-    public void RaidStarted(Guid broadcasterId)
+    public void RaidStarted(Guid broadcasterId, OutgoingRaidTarget target)
     {
         lock (_lock)
         {
-            // start_raid and channel.moderate both report one raid; the first report keeps its start time.
             if (_raids.TryGetValue(broadcasterId, out OutgoingRaid? known) && IsPending(known))
-                return;
+            {
+                // start_raid and channel.moderate both report one raid; the first report keeps its start time.
+                if (known.Target.UserId == target.UserId)
+                {
+                    known.Target = target with { Viewers = target.Viewers ?? known.Target.Viewers };
+                    return;
+                }
+
+                // start_raid also reports success while another raid is in flight. Only a report with a viewer
+                // count comes from Twitch, so only that one can name another raid.
+                if (target.Viewers is null)
+                    return;
+            }
 
             Forget(broadcasterId);
-            _raids[broadcasterId] = new(clock.GetUtcNow());
+            _raids[broadcasterId] = new(clock.GetUtcNow(), target);
         }
     }
 
@@ -52,7 +73,8 @@ public sealed class OutgoingRaidStreamGate(
             if (!_raids.TryGetValue(broadcasterId, out OutgoingRaid? raid) || !IsPending(raid))
                 return;
 
-            Forget(broadcasterId);
+            raid.Expiry?.Dispose();
+            raid.CancelledAt = clock.GetUtcNow();
             if (raid.StopHeld)
                 logger.LogInformation(
                     "The raid of {BroadcasterId} was cancelled before Twitch committed it; the held stream stop is dropped and the stream keeps running",
@@ -61,18 +83,22 @@ public sealed class OutgoingRaidStreamGate(
         }
     }
 
-    public bool RaidCommitted(Guid broadcasterId)
+    public bool RaidCommitted(Guid broadcasterId, OutgoingRaidTarget target)
     {
         lock (_lock)
         {
             if (!_raids.TryGetValue(broadcasterId, out OutgoingRaid? raid) || !IsPending(raid))
             {
                 Forget(broadcasterId);
-                _raids[broadcasterId] = new(clock.GetUtcNow()) { CommittedAt = clock.GetUtcNow() };
+                _raids[broadcasterId] = new(clock.GetUtcNow(), target)
+                {
+                    CommittedAt = clock.GetUtcNow(),
+                };
                 return false;
             }
 
             raid.Expiry?.Dispose();
+            raid.Target = target;
             raid.CommittedAt = clock.GetUtcNow();
             bool stopOwed = raid.StopHeld;
             raid.StopHeld = false;
@@ -80,15 +106,38 @@ public sealed class OutgoingRaidStreamGate(
         }
     }
 
+    public OutgoingRaidState? Current(Guid broadcasterId)
+    {
+        lock (_lock)
+        {
+            if (!_raids.TryGetValue(broadcasterId, out OutgoingRaid? raid))
+                return null;
+
+            OutgoingRaidState state = raid switch
+            {
+                { CancelledAt: { } cancelledAt } => State(
+                    raid,
+                    OutgoingRaidStatus.Cancelled,
+                    cancelledAt + EndShown
+                ),
+                { CommittedAt: { } committedAt } => State(
+                    raid,
+                    OutgoingRaidStatus.Gone,
+                    committedAt + EndShown
+                ),
+                _ => State(raid, OutgoingRaidStatus.Started, raid.StartedAt + RaidWindow),
+            };
+            return clock.GetUtcNow() < state.ShowUntil ? state : null;
+        }
+    }
+
     public StreamStopDecision RequestStreamStop(Guid broadcasterId)
     {
         lock (_lock)
         {
+            // An ended raid stays on record: the dashboard still shows for a moment how it ended.
             if (!_raids.TryGetValue(broadcasterId, out OutgoingRaid? raid) || IsOver(raid))
-            {
-                Forget(broadcasterId);
                 return StreamStopDecision.StopNow;
-            }
 
             if (raid.CommittedAt is not null)
                 return raid.StreamStopped switch
@@ -151,7 +200,8 @@ public sealed class OutgoingRaidStreamGate(
             bool stillWaiting =
                 _raids.TryGetValue(broadcasterId, out OutgoingRaid? current)
                 && current == raid
-                && raid.CommittedAt is null;
+                && raid.CommittedAt is null
+                && raid.CancelledAt is null;
             if (!stillWaiting)
                 return;
 
@@ -168,7 +218,14 @@ public sealed class OutgoingRaidStreamGate(
     private bool IsPending(OutgoingRaid raid) => raid.CommittedAt is null && !IsOver(raid);
 
     private bool IsOver(OutgoingRaid raid) =>
-        clock.GetUtcNow() - (raid.CommittedAt ?? raid.StartedAt) >= RaidWindow;
+        raid.CancelledAt is not null
+        || clock.GetUtcNow() - (raid.CommittedAt ?? raid.StartedAt) >= RaidWindow;
+
+    private static OutgoingRaidState State(
+        OutgoingRaid raid,
+        OutgoingRaidStatus status,
+        DateTimeOffset showUntil
+    ) => new(status, raid.Target, raid.StartedAt, raid.StartedAt + Countdown, showUntil);
 
     private void Forget(Guid broadcasterId)
     {
@@ -176,11 +233,15 @@ public sealed class OutgoingRaidStreamGate(
             raid.Expiry?.Dispose();
     }
 
-    private sealed class OutgoingRaid(DateTimeOffset startedAt)
+    private sealed class OutgoingRaid(DateTimeOffset startedAt, OutgoingRaidTarget target)
     {
         public DateTimeOffset StartedAt { get; } = startedAt;
 
+        public OutgoingRaidTarget Target { get; set; } = target;
+
         public DateTimeOffset? CommittedAt { get; set; }
+
+        public DateTimeOffset? CancelledAt { get; set; }
 
         public bool StopHeld { get; set; }
 

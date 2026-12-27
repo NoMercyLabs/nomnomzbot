@@ -57983,6 +57983,42 @@
       }
     },
     "/api/v{version}/channels/{channelId}/live-ops/raids": {
+      "get": {
+        "tags": [
+          "LiveOps"
+        ],
+        "summary": "Get the raid that is going out of this channel, or how it just ended. No data when there is none.",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfOutgoingRaid"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "LiveOps"
@@ -161848,6 +161884,92 @@
               "string"
             ],
             "description": "The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on\nsuccess. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause\ninto one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a\ngeneric error toast) reads this field."
+          },
+          "args": {
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        }
+      },
+      "OutgoingRaid": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "toUserId": {
+            "type": "string"
+          },
+          "toDisplayName": {
+            "type": "string"
+          },
+          "toAvatarUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "viewerCount": {
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "leavesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "showUntil": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "toUserId",
+          "toDisplayName",
+          "toAvatarUrl",
+          "viewerCount",
+          "startedAt",
+          "leavesAt",
+          "showUntil"
+        ]
+      },
+      "StatusResponseOfOutgoingRaid": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OutgoingRaid"
+              }
+            ]
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "args": {
             "type": [

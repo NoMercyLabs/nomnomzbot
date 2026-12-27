@@ -34,7 +34,11 @@ public sealed class OutgoingRaidCommitStreamStopHandler(
 
     public async Task HandleAsync(OutgoingRaidEvent @event, CancellationToken ct = default)
     {
-        if (!gate.RaidCommitted(@event.BroadcasterId))
+        bool stopOwed = gate.RaidCommitted(
+            @event.BroadcasterId,
+            new(@event.ToUserId, @event.ToDisplayName, @event.ViewerCount)
+        );
+        if (!stopOwed)
             return;
 
         Result stopped = await obs.SetStreamingAsync(@event.BroadcasterId, ObsToggle.Stop, ct);

@@ -125,6 +125,7 @@ const clips = clipTitles.map((title, index) => ({
 
 export const liveOpsReplies: FakeReply[] = [
   get(`${channelPath}/live-ops/schedule`, one(schedule)),
+  get(`${channelPath}/live-ops/raids`, one(null)),
   get(`${channelPath}/live-ops/raids/scoring-rules`, one(raidRules)),
   get(
     `${channelPath}/clips`,
