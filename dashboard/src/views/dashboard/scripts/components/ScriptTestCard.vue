@@ -26,6 +26,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { TestTrigger } from '@/composables/useEditorBridge';
 import { useCan } from '@/composables/useCan';
 
@@ -100,19 +101,31 @@ async function run(): Promise<void> {
       >
         <h3 class="font-medium">{{ $t('dashboard.scripts.test.trigger') }}</h3>
         <div class="flex flex-wrap items-end gap-x-3 gap-y-2">
-          <Field v-if="ownEvents.length > 0" class="min-w-0 flex-1">
+          <Skeleton v-if="triggers.isPending.value"
+                    class="h-9 min-w-0 flex-1"
+                    data-test-events-loading
+          />
+          <Field v-else-if="ownEvents.length > 0" class="min-w-0 flex-1">
             <FieldLabel for="script-test-event">{{ $t('dashboard.scripts.test.event') }}</FieldLabel>
             <TestEventPicker id="script-test-event" v-model="picked" :triggers="ownEvents" />
           </Field>
           <Button
             variant="outline"
-            :disabled="tester.running.value || tester.limited.value"
+            :disabled="tester.running.value || tester.limited.value || triggers.isPending.value"
             @click="run"
           >
             <Play aria-hidden="true" />
             {{ $t('dashboard.scripts.test.run') }}
           </Button>
         </div>
+        <InlineNotice v-if="triggers.isError.value"
+                      tone="error"
+                      compact
+                      data-test-events-error
+                      :on-retry="() => void triggers.refetch()"
+        >
+          {{ $t('dashboard.scripts.test.eventsError') }}
+        </InlineNotice>
       </section>
       <span v-if="tester.limited.value" role="status" class="text-muted-foreground">
         {{ $t('dashboard.scripts.test.limited') }}

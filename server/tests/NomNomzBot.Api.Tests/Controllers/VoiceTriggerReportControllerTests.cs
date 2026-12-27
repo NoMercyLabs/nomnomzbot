@@ -32,16 +32,43 @@ public sealed class VoiceTriggerReportControllerTests
     private static Api.Controllers.VoiceTriggerReportController Build(
         IWidgetService widgetService,
         IVoiceTriggerService triggers,
-        string? tokenHeader
+        string? tokenHeader,
+        IVoiceListenerPresence? presence = null
     )
     {
-        Api.Controllers.VoiceTriggerReportController controller = new(widgetService, triggers)
+        Api.Controllers.VoiceTriggerReportController controller = new(
+            widgetService,
+            triggers,
+            presence ?? Substitute.For<IVoiceListenerPresence>()
+        )
         {
             ControllerContext = new() { HttpContext = new DefaultHttpContext() },
         };
         if (tokenHeader != null)
             controller.Request.Headers["X-Overlay-Token"] = tokenHeader;
         return controller;
+    }
+
+    [Fact]
+    public async Task Only_a_valid_listener_token_marks_its_channel_as_open()
+    {
+        Guid channel = Guid.NewGuid();
+        IWidgetService widgetService = Substitute.For<IWidgetService>();
+        widgetService
+            .ResolveBroadcasterIdByOverlayTokenAsync("good", Arg.Any<CancellationToken>())
+            .Returns(channel);
+        IVoiceTriggerService triggers = Substitute.For<IVoiceTriggerService>();
+        IVoiceListenerPresence presence = Substitute.For<IVoiceListenerPresence>();
+
+        IActionResult refused = await Build(widgetService, triggers, "stale", presence)
+            .ReportAlive(CancellationToken.None);
+        IActionResult accepted = await Build(widgetService, triggers, "good", presence)
+            .ReportAlive(CancellationToken.None);
+
+        refused.Should().BeOfType<UnauthorizedResult>();
+        accepted.Should().BeOfType<NoContentResult>();
+        presence.Received(1).Seen(Arg.Any<Guid>());
+        presence.Received(1).Seen(channel);
     }
 
     [Fact]

@@ -1293,6 +1293,7 @@ public static class DependencyInjection
         // Singleton services (stateful / crypto / engine primitives) — kept explicit:
         // these are NOT per-request scoped, so the convention scan excludes their interfaces.
         services.AddSingleton<ICooldownManager, CooldownManager>();
+        services.AddSingleton<IVoiceListenerPresence, VoiceListenerPresence>();
         // Every ITemplateHelperProvider class (one per template namespace) plus the registry over them.
         services.AddTemplateHelpers(infrastructure);
         services.AddSingleton<ITemplateResolver, TemplateResolver>();

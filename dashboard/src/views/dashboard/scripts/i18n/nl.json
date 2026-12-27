@@ -44,7 +44,8 @@
         "language": "Taal",
         "usedBy": {
           "title": "Draait vanuit",
-          "none": "Niets draait dit script nog. Voeg het toe aan een pipeline-stap."
+          "none": "Niets draait dit script nog. Voeg het toe aan een pipeline-stap.",
+          "error": "Kon niet laden wat dit script gebruikt."
         },
         "reads": {
           "title": "Wat het leest als het start",
@@ -147,6 +148,7 @@
         "note": "Een testrun is een proefrun. Niets ervan komt in de chat.",
         "event": "Gebeurtenis om mee te testen (alleen gebeurtenissen waar dit script uit leest)",
         "trigger": "Trigger",
+        "eventsError": "Kon de gebeurtenissen om mee te testen niet laden.",
         "timeline": "Verloop",
         "kinds": {
           "start": "Gestart",

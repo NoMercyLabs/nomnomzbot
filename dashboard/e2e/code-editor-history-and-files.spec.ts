@@ -92,6 +92,10 @@ test.describe('Code editor window history', () => {
 
     await versionRow(page, 'v2').locator('[data-version-publish]').click();
 
+    // One press only asks; the confirm names the version.
+    expect(await page.evaluate(() => window.historyCalls)).toEqual([]);
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Publish version 2' }).click();
+
     await expect(versionRow(page, 'v2')).toHaveAttribute('data-current', 'true');
     await expect(versionRow(page, 'v3')).not.toHaveAttribute('data-current', 'true');
     expect(await page.evaluate(() => window.historyCalls)).toEqual(['rollback v2']);

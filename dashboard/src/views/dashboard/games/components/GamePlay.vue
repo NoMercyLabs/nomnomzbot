@@ -106,11 +106,15 @@ function winnersLine(session: GameSession): string {
     : t('dashboard.games.history.winners', { count: names.length, names: names.join(', ') });
 }
 
-async function cancelRunning(): Promise<void> {
+// A refused cancel keeps the dialog open, and the dialog says why.
+function cancelRunning(): void {
   if (runningGame.value === null) return;
 
-  await cancel.mutateAsync(runningGame.value.id);
-  confirming.value = false;
+  cancel.mutate(runningGame.value.id, {
+    onSuccess: (): void => {
+      confirming.value = false;
+    },
+  });
 }
 </script>
 

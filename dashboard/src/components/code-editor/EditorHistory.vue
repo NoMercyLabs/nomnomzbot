@@ -30,6 +30,24 @@ const page = shallowRef<VersionsPage>(props.initial);
 const busy = ref<boolean>(false);
 const failure = ref<string>('');
 const deleting = ref<string | null>(null);
+// The version the publish confirm names. It stays set while the dialog closes, so its text holds.
+const publishing = shallowRef<VersionsPage['versions'][number]>();
+const publishOpen = ref<boolean>(false);
+
+function askPublish(version: VersionsPage['versions'][number]): void {
+  publishing.value = version;
+  publishOpen.value = true;
+}
+
+function confirmPublish(): void {
+  const versionId = publishing.value?.id;
+
+  publishOpen.value = false;
+
+  if (versionId !== undefined) {
+    void run(() => props.runner.rollback(versionId));
+  }
+}
 
 async function run(action: () => Promise<EditorOutcome<VersionsPage>>): Promise<void> {
   busy.value = true;
@@ -88,7 +106,7 @@ defineExpose({ refresh: () => run(props.runner.refresh) });
             :label="$t('codeEditor.labels.publish')"
             :disabled="busy"
             data-version-publish
-            @click="run(() => props.runner.rollback(version.id))"
+            @click="askPublish(version)"
           >
             <PublishIcon class="size-5" aria-hidden="true" />
           </IconAction>
@@ -115,6 +133,14 @@ defineExpose({ refresh: () => run(props.runner.refresh) });
     >
       {{ $t('codeEditor.labels.loadMore') }}
     </Button>
+    <ConfirmDialog
+      v-model:open="publishOpen"
+      tone="default"
+      :title="$t('codeEditor.labels.publishVersionTitle', { version: publishing?.version })"
+      :description="$t('codeEditor.labels.publishVersionBody')"
+      :action="$t('codeEditor.labels.publishVersionAction', { version: publishing?.version })"
+      @confirm="confirmPublish"
+    />
     <ConfirmDialog
       :open="deleting !== null"
       :title="$t('codeEditor.labels.deleteVersionTitle')"

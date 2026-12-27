@@ -49,6 +49,7 @@ import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vu
 import { errorText } from '@/lib/errors';
 import type { JsonObject } from '@/lib/json';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCan } from '@/composables/useCan';
 import { usePanelState } from '@/composables/usePanelState';
 import { useFormattedTime } from '@/composables/useTime';
@@ -330,6 +331,15 @@ function confirmDelete(): void {
           <p v-else-if="blast.isSuccess.value" class="text-muted-foreground">
             {{ library ? $t('dashboard.scripts.library.unused') : $t('dashboard.scripts.detail.usedBy.none') }}
           </p>
+          <InlineNotice v-else-if="blast.isError.value"
+                        tone="error"
+                        compact
+                        data-used-by-error
+                        :on-retry="() => void blast.refetch()"
+          >
+            {{ $t('dashboard.scripts.detail.usedBy.error') }}
+          </InlineNotice>
+          <Skeleton v-else class="h-5 w-48" data-used-by-loading />
         </section>
 
         <section v-if="reads.length > 0 && !library" class="grid gap-2" data-slot="script-reads">

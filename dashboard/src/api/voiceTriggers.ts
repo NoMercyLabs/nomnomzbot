@@ -45,7 +45,14 @@ export const voiceListenerLinkKey = (channelId: string | null): KeyParts => [
   'listener-link',
 ];
 
-export const stickerAssetsKey = (channelId: string | null): KeyParts => [
+export const voiceListenerStateKey = (channelId: string | null): KeyParts => [
+  'channels',
+  channelId,
+  'voice-triggers',
+  'listener-state',
+];
+
+export const stickerAssetsKey =(channelId: string | null): KeyParts => [
   'channels',
   channelId,
   'assets',
@@ -76,6 +83,18 @@ async function readListenerLink(channelId: string): Promise<string> {
   return data?.data ?? '';
 }
 
+async function readListenerState(channelId: string): Promise<boolean> {
+  const { data, error, response } = await client.GET(
+    '/api/v{version}/channels/{channelId}/voice-triggers/listener-state',
+    { params: { path: { version, channelId } } },
+  );
+
+  if (error !== undefined)
+    throw failed('voice listener state', response.status, error);
+
+  return data?.data === true;
+}
+
 // The channel's uploaded images, the sticker choices. 100 is the most one page returns.
 async function readStickers(): Promise<ChannelAsset[]> {
   const { data, error, response } = await client.GET('/api/v{version}/assets', {
@@ -98,6 +117,13 @@ export function useVoiceListenerLink(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseQueryReturnType<string, Error> {
   return channelQuery(channelId, voiceListenerLinkKey, readListenerLink);
+}
+
+// Opening or closing the listener tab changes nothing the bot pushes, so the state is asked again.
+export function useVoiceListenerState(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<boolean, Error> {
+  return channelQuery(channelId, voiceListenerStateKey, readListenerState, 15_000);
 }
 
 export function useStickerAssets(
