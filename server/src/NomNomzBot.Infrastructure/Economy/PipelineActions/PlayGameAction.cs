@@ -15,6 +15,8 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 
@@ -24,7 +26,8 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 /// Params: <c>game_type</c> (resolved to its config), <c>bet</c> (positive int). The role level is resolved
 /// server-side. Writes <c>outcome</c>/<c>payout</c>/<c>net</c>/<c>balance</c> into the pipeline variables.
 /// </summary>
-public sealed class PlayGameAction(IGameService games, IRoleResolver roles) : ICommandAction
+public sealed class PlayGameAction(IGameService games, IRoleResolver roles, IUserService users)
+    : ICommandAction
 {
     public string ActionType => "play_game";
 
@@ -52,8 +55,9 @@ public sealed class PlayGameAction(IGameService games, IRoleResolver roles) : IC
         ActionDefinition action
     )
     {
-        if (!Guid.TryParse(ctx.TriggeredByUserId, out Guid viewer))
-            return ActionResult.Failure("play_game requires a valid triggering viewer.");
+        Result<Guid> viewer = await users.ResolveTriggeringUserIdAsync(ctx, ActionType);
+        if (viewer.IsFailure)
+            return ActionResult.Failure(viewer.ErrorMessage ?? "play_game failed.");
         string gameType = action.GetString("game_type") ?? string.Empty;
         if (string.IsNullOrWhiteSpace(gameType))
             return ActionResult.Failure("play_game requires a 'game_type'.");
@@ -74,14 +78,14 @@ public sealed class PlayGameAction(IGameService games, IRoleResolver roles) : IC
             return ActionResult.Failure($"Unknown game '{gameType}'.");
 
         Result<int> level = await roles.ResolveEffectiveLevelAsync(
-            viewer,
+            viewer.Value,
             ctx.BroadcasterId,
             ctx.CancellationToken
         );
 
         Result<GamePlayResultDto> play = await games.PlayAsync(
             ctx.BroadcasterId,
-            new(game.Id, viewer, bet, level.IsSuccess ? level.Value : 0),
+            new(game.Id, viewer.Value, bet, level.IsSuccess ? level.Value : 0),
             ctx.CancellationToken
         );
         if (play.IsFailure)

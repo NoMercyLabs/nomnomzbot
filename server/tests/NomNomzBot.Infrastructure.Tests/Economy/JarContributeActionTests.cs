@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.Economy.PipelineActions;
 using NSubstitute;
@@ -83,7 +84,7 @@ public sealed class JarContributeActionTests
                         )
                     )
             );
-        return (new(jars), jars);
+        return (new(jars, Substitute.For<IUserService>()), jars);
     }
 
     [Fact]
@@ -140,12 +141,12 @@ public sealed class JarContributeActionTests
     }
 
     [Fact]
-    public async Task An_invalid_triggering_viewer_fails_without_contributing()
+    public async Task A_run_without_a_person_fails_without_contributing()
     {
         (JarContributeAction action, ISavingsJarService jars) = Build();
 
         ActionResult result = await action.ExecuteAsync(
-            Context(triggeredByUserId: "not-a-viewer"),
+            Context(triggeredByUserId: ""),
             Action(JarId.ToString())
         );
 

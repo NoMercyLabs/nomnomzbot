@@ -14,7 +14,9 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Economy.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 
@@ -24,7 +26,8 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 /// <see cref="ActionResult.Failure"/> (stopping the pipeline) on insufficient funds. Writes the new balance into
 /// <c>{{balance}}</c>.
 /// </summary>
-public sealed class DeductCurrencyAction(ICurrencyAccountService accounts) : ICommandAction
+public sealed class DeductCurrencyAction(ICurrencyAccountService accounts, IUserService users)
+    : ICommandAction
 {
     public string ActionType => "deduct_currency";
 
@@ -51,8 +54,9 @@ public sealed class DeductCurrencyAction(ICurrencyAccountService accounts) : ICo
         ActionDefinition action
     )
     {
-        if (!Guid.TryParse(ctx.TriggeredByUserId, out Guid viewer))
-            return ActionResult.Failure("deduct_currency requires a valid triggering viewer.");
+        Result<Guid> viewer = await users.ResolveTriggeringUserIdAsync(ctx, ActionType);
+        if (viewer.IsFailure)
+            return ActionResult.Failure(viewer.ErrorMessage ?? "deduct_currency failed.");
 
         int amount = action.GetInt("amount");
         if (amount <= 0)
@@ -61,7 +65,7 @@ public sealed class DeductCurrencyAction(ICurrencyAccountService accounts) : ICo
         Result<CurrencyLedgerEntryDto> result = await accounts.PostLedgerEntryAsync(
             ctx.BroadcasterId,
             new(
-                viewer,
+                viewer.Value,
                 -amount,
                 nameof(CurrencyEntryType.SpendPipeline),
                 nameof(CurrencyLedgerSourceType.Pipeline),

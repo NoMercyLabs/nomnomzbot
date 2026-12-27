@@ -14,7 +14,9 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Economy.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 
@@ -23,7 +25,8 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 /// (EntryType <c>earn_pipeline</c>). Params: <c>amount</c> (positive int), optional <c>reason</c>. Writes the
 /// new balance into <c>{{balance}}</c> and returns it. Fails closed (currency disabled, etc.).
 /// </summary>
-public sealed class GrantCurrencyAction(ICurrencyAccountService accounts) : ICommandAction
+public sealed class GrantCurrencyAction(ICurrencyAccountService accounts, IUserService users)
+    : ICommandAction
 {
     public string ActionType => "grant_currency";
 
@@ -50,8 +53,9 @@ public sealed class GrantCurrencyAction(ICurrencyAccountService accounts) : ICom
         ActionDefinition action
     )
     {
-        if (!Guid.TryParse(ctx.TriggeredByUserId, out Guid viewer))
-            return ActionResult.Failure("grant_currency requires a valid triggering viewer.");
+        Result<Guid> viewer = await users.ResolveTriggeringUserIdAsync(ctx, ActionType);
+        if (viewer.IsFailure)
+            return ActionResult.Failure(viewer.ErrorMessage ?? "grant_currency failed.");
 
         int amount = action.GetInt("amount");
         if (amount <= 0)
@@ -60,7 +64,7 @@ public sealed class GrantCurrencyAction(ICurrencyAccountService accounts) : ICom
         Result<CurrencyLedgerEntryDto> result = await accounts.PostLedgerEntryAsync(
             ctx.BroadcasterId,
             new(
-                viewer,
+                viewer.Value,
                 amount,
                 nameof(CurrencyEntryType.EarnPipeline),
                 nameof(CurrencyLedgerSourceType.Pipeline),
