@@ -54,6 +54,7 @@ const members = [
     id: 'm1',
     userId: 'u-mod',
     username: 'modmary',
+    platform: 'twitch',
     role: 0,
     isOwner: false,
   },
@@ -61,6 +62,7 @@ const members = [
     id: 'm2',
     userId: 'u-owner',
     username: 'ownerolly',
+    platform: 'twitch',
     role: 3,
     isOwner: true,
   },
@@ -68,6 +70,7 @@ const members = [
     id: 'm3',
     userId: 'u-stale',
     username: 'stalesam',
+    platform: 'kick',
     role: 3,
     isOwner: false,
   },
@@ -384,15 +387,15 @@ describe('Permissions', () => {
     const wrapper = await open();
 
     expect(removeOf('stalesam').hasAttribute('disabled')).toBe(false);
-    expect(selectLabeled(wrapper, 'Role of stalesam').props('disabled')).toBe(false);
-    expect(selectLabeled(wrapper, 'Role of ownerolly').props('disabled')).toBe(true);
+    expect(selectLabeled(wrapper, 'Role of stalesam (Kick)').props('disabled')).toBe(false);
+    expect(selectLabeled(wrapper, 'Role of ownerolly (Twitch)').props('disabled')).toBe(true);
   });
 
   it('changes a role with a PUT of the person and the role index, then reloads the team', async () => {
     const wrapper = await open();
     const reads = countOf('GET', '/roles');
 
-    selectLabeled(wrapper, 'Role of modmary').vm.$emit('update:modelValue', 'LeadModerator');
+    selectLabeled(wrapper, 'Role of modmary (Twitch)').vm.$emit('update:modelValue', 'LeadModerator');
     await settle();
 
     const sent = callTo('PUT', '/roles');

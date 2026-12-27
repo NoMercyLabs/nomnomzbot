@@ -139,7 +139,10 @@ const state = computed<PanelState>(() => {
 const viewerProfile = computed(() => wallet.data.value ?? null);
 const roles = computed<RoleKey[]>(() =>
   person.value
-    ? roleKeys(person.value, viewerProfile.value, props.channelLogin)
+    ? roleKeys(person.value, viewerProfile.value, {
+        login: props.channelLogin,
+        provider: props.channelPlatform,
+      })
     : []);
 
 // The bot's own lines carry its mark. An owner's account can hold both kinds of line, so every line must.

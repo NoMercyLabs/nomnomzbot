@@ -511,4 +511,48 @@ public sealed class MembershipServiceTests
         result.Value.Items[0].Username.Should().Be("editor_user");
         result.Value.Items[1].Username.Should().Be("mod_user");
     }
+
+    [Fact]
+    public async Task List_tells_two_members_with_one_name_apart_by_their_platform()
+    {
+        (MembershipService sut, AuthDbContext db, _) = Build();
+        db.Users.AddRange(
+            new User
+            {
+                Id = Target,
+                Username = "sample_mod",
+                UsernameNormalized = "sample_mod",
+                TwitchUserId = "1",
+                DisplayName = "Sample Mod",
+            },
+            new User
+            {
+                Id = Grantor,
+                Platform = AuthEnums.Platform.Kick,
+                Username = "sample_mod",
+                UsernameNormalized = "sample_mod",
+                DisplayName = "Sample Mod",
+            }
+        );
+        SeedMembership(db, Target, ManagementRole.Moderator, MembershipSource.TwitchBadge);
+        SeedMembership(db, Grantor, ManagementRole.Moderator, MembershipSource.BotGrant);
+        await db.SaveChangesAsync();
+
+        Result<PagedList<ChannelMembershipDto>> result = await sut.ListMembershipsAsync(
+            Channel,
+            page: 1,
+            pageSize: 25
+        );
+
+        result
+            .Value.Items.ToDictionary(m => m.UserId, m => m.Platform)
+            .Should()
+            .BeEquivalentTo(
+                new Dictionary<Guid, string>
+                {
+                    [Target] = AuthEnums.Platform.Twitch,
+                    [Grantor] = AuthEnums.Platform.Kick,
+                }
+            );
+    }
 }

@@ -99396,6 +99396,7 @@ export interface components {
              */
             userId: string;
             username?: null | string;
+            platform: string;
             role: components["schemas"]["ManagementRole"];
             /** Format: int32 */
             levelValue: number | string;

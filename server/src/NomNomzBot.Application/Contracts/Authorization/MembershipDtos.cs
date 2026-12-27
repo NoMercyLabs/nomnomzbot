@@ -18,6 +18,7 @@ public sealed record ChannelMembershipDto(
     Guid Id,
     Guid UserId,
     string? Username,
+    string Platform,
     ManagementRole Role,
     int LevelValue,
     MembershipSource Source,

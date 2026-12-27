@@ -122688,6 +122688,7 @@
         "required": [
           "id",
           "userId",
+          "platform",
           "role",
           "levelValue",
           "source",
@@ -122711,6 +122712,9 @@
               "null",
               "string"
             ]
+          },
+          "platform": {
+            "type": "string"
           },
           "role": {
             "$ref": "#/components/schemas/ManagementRole"
