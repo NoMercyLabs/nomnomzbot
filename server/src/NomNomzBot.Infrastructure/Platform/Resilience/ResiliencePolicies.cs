@@ -43,6 +43,16 @@ public static class SpotifyRequestTags
     public static readonly HttpRequestOptionsKey<Guid> BroadcasterId = new("spotify.broadcasterId");
 }
 
+/// <summary>The <see cref="HttpRequestMessage.Options"/> keys of a Kick request.</summary>
+public static class KickRequestTags
+{
+    /// <summary>
+    /// Set on a request whose lost answer can still mean "done", such as a chat line: it is only sent again
+    /// when Kick said it did not take it (429).
+    /// </summary>
+    public static readonly HttpRequestOptionsKey<bool> SendOnce = new("kick.sendOnce");
+}
+
 /// <summary>
 /// Configures Polly resilience pipelines for external HTTP clients.
 /// Per spec 09-error-handling.md:
@@ -354,11 +364,18 @@ public static class ResiliencePolicies
                         ShouldHandle = args =>
                         {
                             HttpStatusCode? status = args.Outcome.Result?.StatusCode;
-                            return ValueTask.FromResult(
-                                status == HttpStatusCode.TooManyRequests
-                                    || RetryableStatuses.Contains(status ?? 0)
-                                    || args.Outcome.Exception is HttpRequestException
-                            );
+                            if (status == HttpStatusCode.TooManyRequests)
+                                return ValueTask.FromResult(true);
+
+                            bool sendOnce =
+                                args.Context.GetRequestMessage()
+                                    ?.Options.TryGetValue(KickRequestTags.SendOnce, out bool once)
+                                    == true
+                                && once;
+                            bool failed =
+                                RetryableStatuses.Contains(status ?? 0)
+                                || args.Outcome.Exception is HttpRequestException;
+                            return ValueTask.FromResult(failed && !sendOnce);
                         },
                     }
                 );

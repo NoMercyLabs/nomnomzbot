@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform.Resilience;
 using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Chat.Kick;
@@ -72,6 +73,7 @@ public sealed class KickApiClient : IKickApiClient
 
         HttpRequestMessage request = new(HttpMethod.Post, $"{KickApiBase}/chat");
         request.Headers.Authorization = new("Bearer", accessToken);
+        request.Options.Set(KickRequestTags.SendOnce, true);
         // Kick ignores broadcaster_user_id for type "bot" and posts in the channel of the token.
         object body = sender switch
         {
