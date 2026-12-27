@@ -31,7 +31,9 @@ while read -r _local_ref local_sha remote_ref remote_sha; do
   # guard spec, and each red run cost 10 to 30 minutes.
   case "$remote_ref" in refs/heads/ci/*) lane=1 ;; esac
   if [ "$remote_sha" = "$zero" ]; then
-    range="$local_sha"
+    # A new branch: everything that is not on master yet. The bare sha compared with the working tree, found
+    # nothing after a commit, and let every first push of a lane through (2026-12-27).
+    range="origin/master...$local_sha"
   else
     range="$remote_sha..$local_sha"
   fi
