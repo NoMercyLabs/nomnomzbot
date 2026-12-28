@@ -31,13 +31,24 @@ public sealed class MigratedStore : IDisposable
     private readonly string _template;
 
     public MigratedStore()
+        : this(beforeMigration: null) { }
+
+    /// <summary>The schema right before the named migration, or the whole schema for null.</summary>
+    internal MigratedStore(string? beforeMigration)
     {
         _template = ConnectionTo("template");
         using AppDbContext db = NewDb(_template);
-        db.Database.Migrate();
+        db.Database.Migrate(beforeMigration is null ? null : MigrationBefore(db, beforeMigration));
     }
 
     public static bool IsPostgres => Server is not null;
+
+    /// <summary>The id of the migration before this one. Takes a name, because each database has its own ids.</summary>
+    internal static string MigrationBefore(AppDbContext db, string name)
+    {
+        List<string> ids = [.. db.Database.GetMigrations()];
+        return ids[ids.FindIndex(id => id.EndsWith($"_{name}", StringComparison.Ordinal)) - 1];
+    }
 
     /// <summary>Makes a fresh database and returns its connection string.</summary>
     public string NewCopy()

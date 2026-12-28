@@ -149,6 +149,16 @@ public static class AuthEnums
         public static bool IsKnown(string? intent) => intent is Stream or Moderate or Watch;
     }
 
+    /// <summary><c>PlatformConnection.State</c>: who brought this platform in.</summary>
+    public static class PlatformConnectionState
+    {
+        /// <summary>The streamer connected it.</summary>
+        public const string Connected = "connected";
+
+        /// <summary>A moderator opened it; the streamer never signed in with it.</summary>
+        public const string OpenedByModerator = "opened_by_moderator";
+    }
+
     /// <summary><c>Channel.BotChoice</c>: who the streamer chose to speak in chat.</summary>
     public static class BotChoice
     {

@@ -647,7 +647,9 @@ internal static class PersonDataTables
             OwnedChannel,
             ChannelColumn,
             "ExternalChannelId",
-            "DisplayName"
+            "DisplayName",
+            "Login",
+            "BotModeratorStatusBotUserId"
         ),
         Neither("PlatformContentDefinitions", StaffAction, channel: null, "CreatedByPrincipalId"),
         Neither("PlatformContentPublishJobs", StaffAction, channel: null, "RequestedByPrincipalId"),

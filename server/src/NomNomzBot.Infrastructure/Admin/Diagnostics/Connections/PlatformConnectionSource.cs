@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Admin.Diagnostics;
 using NomNomzBot.Application.Admin.Dtos;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Admin.Diagnostics.Connections;
 
@@ -27,7 +28,8 @@ public sealed class PlatformConnectionSource(IApplicationDbContext db) : IChanne
         List<Row> rows = await db
             .PlatformConnections.IgnoreQueryFilters()
             .AsNoTracking()
-            .Where(c => c.ChannelId == broadcasterId && c.DeletedAt == null)
+            .OfChannelRow(broadcasterId)
+            .Where(c => c.DeletedAt == null)
             .Select(c => new Row(c.Id, c.Provider, c.DisplayName, c.ExternalChannelId))
             .ToListAsync(cancellationToken);
 

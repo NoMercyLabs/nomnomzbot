@@ -57,7 +57,9 @@ public sealed class OwnerSignInOnboardsChannelTests
         Channel opened = await db.Channels.AsNoTracking().SingleAsync(c => c.Id == tenant.Value);
         opened.IsOnboarded.Should().BeFalse();
         opened.BotJoinedAt.Should().BeNull();
-        (await db.PlatformConnections.CountAsync()).Should().Be(0);
+        PlatformConnection notYet = await db.PlatformConnections.AsNoTracking().SingleAsync();
+        notYet.State.Should().Be(AuthEnums.PlatformConnectionState.OpenedByModerator);
+        notYet.ConnectedAt.Should().BeNull();
         (await SubscribedChannelsAsync(database)).Should().NotContain(tenant.Value);
 
         DateTime before = DateTime.UtcNow;
@@ -79,6 +81,8 @@ public sealed class OwnerSignInOnboardsChannelTests
         connection.ExternalChannelId.Should().Be(OwnerTwitchId);
         connection.DisplayName.Should().Be("Stoney");
         connection.IsPrimary.Should().BeTrue();
+        connection.State.Should().Be(AuthEnums.PlatformConnectionState.Connected);
+        connection.ConnectedAt.Should().Be(promoted.BotJoinedAt);
 
         (await SubscribedChannelsAsync(database)).Should().Contain(tenant.Value);
     }
@@ -193,7 +197,11 @@ public sealed class OwnerSignInOnboardsChannelTests
         Channel moderated = await db.Channels.AsNoTracking().SingleAsync(c => c.Id == first.Value);
         moderated.IsOnboarded.Should().BeFalse();
         moderated.BotJoinedAt.Should().BeNull();
-        (await db.PlatformConnections.AnyAsync(p => p.ChannelId == first.Value)).Should().BeFalse();
+        PlatformConnection connection = await db
+            .PlatformConnections.AsNoTracking()
+            .SingleAsync(row => row.ChannelId == first.Value);
+        connection.State.Should().Be(AuthEnums.PlatformConnectionState.OpenedByModerator);
+        connection.ConnectedAt.Should().BeNull();
         (await SubscribedChannelsAsync(database)).Should().NotContain(first.Value);
     }
 

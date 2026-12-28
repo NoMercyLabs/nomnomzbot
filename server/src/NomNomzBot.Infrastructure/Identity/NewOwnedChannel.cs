@@ -67,6 +67,9 @@ internal static class NewOwnedChannel
             .ToList();
         db.Subscriptions.RemoveRange(plans);
         db.EntitlementGrants.RemoveRange(gifts);
+        // Not removed: one of them can be the saved connection of the channel that won. The next save reads them again.
+        foreach (PlatformConnection connection in db.PlatformConnections.Local.ToList())
+            db.PlatformConnections.Entry(connection).State = EntityState.Detached;
         db.Channels.Remove(channel);
     }
 

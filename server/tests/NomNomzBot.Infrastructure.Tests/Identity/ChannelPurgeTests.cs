@@ -181,6 +181,35 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedStore>, ID
         audit.RowsAffected.Should().Be(steps.Count);
     }
 
+    [Fact]
+    public async Task A_platform_under_a_main_channel_the_previous_version_deleted_goes_back_to_its_own()
+    {
+        await SeedAsync(Sibling, Gone);
+        await using AppDbContext db = NewDb();
+        Guid linked = IdOf("PlatformConnections", Sibling);
+        await db
+            .PlatformConnections.Where(connection => connection.Id == linked)
+            .ExecuteUpdateAsync(row =>
+                row.SetProperty(connection => connection.ChannelId, ChannelIdOf(Gone))
+                    .SetProperty(
+                        connection => connection.FormerChannelId,
+                        (Guid?)ChannelIdOf(Sibling)
+                    )
+                    .SetProperty(connection => connection.IsPrimary, false)
+            );
+        // Only the channel row changes, as that version does it.
+        await DeleteChannelAsync();
+
+        (await PurgeAsync(db)).Should().Be(1);
+
+        PlatformConnection left = await db
+            .PlatformConnections.IgnoreQueryFilters()
+            .AsNoTracking()
+            .SingleAsync();
+        left.Id.Should().Be(linked);
+        left.ShouldStandAlone(ChannelIdOf(Sibling));
+    }
+
     [Theory]
     [InlineData(29, false)]
     [InlineData(31, true)]

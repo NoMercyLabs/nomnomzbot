@@ -99,6 +99,7 @@ internal sealed class ChannelPurgeService(
                         channel.Id,
                         token
                     );
+                    await ReturnLinkedConnectionsAsync(channel.Id, token);
                     foreach (ChannelPurgeStep step in steps)
                     {
                         table = step.Table.Table;
@@ -142,6 +143,22 @@ internal sealed class ChannelPurgeService(
             .Channels.IgnoreQueryFilters()
             .Where(channel => channel.Id == channelId && channel.DeletedAt <= cutoff)
             .ExecuteUpdateAsync(row => row.SetProperty(channel => channel.Enabled, false), ct) == 1;
+
+    // A delete by the previous version leaves the streamer's other platforms under the deleted main channel.
+    private Task ReturnLinkedConnectionsAsync(Guid channelId, CancellationToken ct) =>
+        db
+            .PlatformConnections.IgnoreQueryFilters()
+            .Where(row =>
+                (row.ChannelId == channelId || row.FormerChannelId == channelId)
+                && db.Channels.Any(former => former.Id == row.FormerChannelId)
+            )
+            .ExecuteUpdateAsync(
+                row =>
+                    row.SetProperty(item => item.ChannelId, item => item.FormerChannelId!.Value)
+                        .SetProperty(item => item.FormerChannelId, (Guid?)null)
+                        .SetProperty(item => item.IsPrimary, true),
+                ct
+            );
 
     // Read after the claim: a sign-in can free the Twitch id for a fresh channel until then.
     private Task<string?> TwitchIdOfAsync(Guid channelId, CancellationToken ct) =>

@@ -14,6 +14,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Consequences;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform;
 
 namespace NomNomzBot.Infrastructure.Identity;
@@ -190,7 +191,13 @@ public static class ChannelBlastRadiusSources
         Of(BlastRadiusCategoryKeys.ChannelIntegrations, db => db.ChannelBotAuthorizations),
         // The channel's own platform presences (Twitch/Kick/YouTube/X connections) — same category as its
         // bot authorization, not "integrations" in the third-party-service sense but the closest curated home.
-        Of(BlastRadiusCategoryKeys.ChannelIntegrations, db => db.PlatformConnections),
+        // A linked platform hangs under the main channel but does not go with it.
+        new(
+            BlastRadiusCategoryKeys.ChannelIntegrations,
+            typeof(PlatformConnection),
+            (db, broadcasterId, ct) =>
+                db.PlatformConnections.OfChannelRow(broadcasterId).CountAsync(ct)
+        ),
         // ── Overlays ──
         Of(BlastRadiusCategoryKeys.ChannelOverlays, db => db.Widgets),
         Of(BlastRadiusCategoryKeys.ChannelOverlays, db => db.WidgetVersions),

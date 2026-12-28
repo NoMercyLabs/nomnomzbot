@@ -44,7 +44,61 @@ public class PlatformConnection : SoftDeletableEntity
     // Whether this is the channel's primary/original platform connection.
     public bool IsPrimary { get; set; }
 
+    /// <summary>The login name on this platform.</summary>
+    [MaxLength(255)]
+    public string Login { get; set; } = "";
+
+    /// <summary>[VC:enum] <see cref="AuthEnums.PlatformConnectionState"/>.</summary>
+    [MaxLength(20)]
+    public string State { get; set; } = AuthEnums.PlatformConnectionState.Connected;
+
+    /// <summary>
+    /// The id of the linked <see cref="Channel"/> row this platform had before it hung under the main channel.
+    /// Old addresses, keys and links carry that id. No foreign key: it outlives the row.
+    /// </summary>
+    public Guid? FormerChannelId { get; set; }
+
+    /// <summary>When the streamer connected this platform; null while only a moderator opened it.</summary>
+    public DateTime? ConnectedAt { get; set; }
+
+    // From here on: the platform columns of Channel. ChannelConnectionWriter keeps both in step.
     public bool IsLive { get; set; }
+
+    [MaxLength(255)]
+    public string? Title { get; set; }
+
+    [MaxLength(50)]
+    public string? GameId { get; set; }
+
+    [MaxLength(255)]
+    public string? GameName { get; set; }
+
+    [MaxLength(50)]
+    public string? Language { get; set; }
+
+    public int StreamDelay { get; set; }
+
+    public List<string> Tags { get; set; } = [];
+
+    public List<string> ContentLabels { get; set; } = [];
+
+    public bool IsBrandedContent { get; set; }
+
+    public DateTime? BotJoinedAt { get; set; }
+
+    public bool? BotIsModerator { get; set; }
+
+    [MaxLength(50)]
+    public string? BotModeratorStatusBotUserId { get; set; }
+
+    public DateTime? BotModeratorStatusChangedAt { get; set; }
+
+    public DateTime? BotModeratorRemovedAt { get; set; }
+
+    [MaxLength(20)]
+    public string? BotChoice { get; set; }
+
+    public DateTime? RewardsSyncedAt { get; set; }
 
     [ForeignKey(nameof(ChannelId))]
     public virtual Channel Channel { get; set; } = null!;
