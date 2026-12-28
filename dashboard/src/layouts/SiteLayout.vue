@@ -10,10 +10,12 @@
 -->
 <script setup lang="ts">
 // Each public page places the language picker in its own header.
+import SkipLink from '@/components/layout/SkipLink.vue';
 </script>
 
 <template>
   <div class="min-h-svh bg-background text-foreground">
+    <SkipLink />
     <RouterView />
   </div>
 </template>

@@ -15,6 +15,7 @@ import { useRoute } from 'vue-router';
 import { frameActionsKey } from '@/components/layout/frameActions';
 import MissingSourcesDialog from '@/components/layout/MissingSourcesDialog.vue';
 import ProfileDialog from '@/components/layout/ProfileDialog.vue';
+import SkipLink from '@/components/layout/SkipLink.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -81,6 +82,7 @@ useBotGuideOpener();
 <template>
   <!-- The one tooltip provider and toast host of the frame; pages never mount their own. -->
   <TooltipProvider :delay-duration="300">
+    <SkipLink />
     <!-- C1: from the tablet width up the window never scrolls; only a panel body does, so every box here clips.
          Below it the page is one document scroll (owner rule 2026-10-21): the frame header and the page header stay
          on top, the action footer and the bottom bar stay at the bottom, and no panel scrolls inside itself. -->

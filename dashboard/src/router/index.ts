@@ -25,7 +25,7 @@ import { popoutRoutes } from './popout';
 import { popoutStays } from './popoutStays';
 import { rungGuard } from './rungGuard';
 import { siteRoutes } from './site';
-import { followAppTitle } from './siteTitle';
+import { followAppTitle } from './appTitle';
 import { viewerRoutes } from './viewer';
 
 const router = createRouter({

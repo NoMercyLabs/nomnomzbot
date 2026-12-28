@@ -13,6 +13,7 @@
 // and none of the management shell (no sidebar, no managed-channel switcher, no live management connection).
 import AppMark from '@/components/layout/AppMark.vue';
 import LanguagePicker from '@/components/layout/LanguagePicker.vue';
+import SkipLink from '@/components/layout/SkipLink.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
@@ -27,6 +28,7 @@ import ViewerDashboardLink from './dashboard/ViewerDashboardLink.vue';
 <template>
   <TooltipProvider :delay-duration="300">
     <div class="min-h-svh bg-background text-foreground">
+      <SkipLink />
       <ActAsExit />
       <ViewAsBanner />
       <!-- Below the tablet width the header stays on top while the page scrolls (owner rule 2026-10-21). -->

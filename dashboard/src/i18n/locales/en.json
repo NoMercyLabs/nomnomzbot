@@ -1137,6 +1137,20 @@
   },
   "frame": {
     "brand": "NomNomzBot",
+    "skipToContent": "Skip to content",
+    "pageTitle": {
+      "full": "{page} · NomNomzBot",
+      "admin": "{page} · Admin",
+      "viewer": "{page} · Viewer",
+      "popout": "{page} · Pop-out window",
+      "pipeline": "Pipeline editor",
+      "botGuide": "Bot guide",
+      "catalog": "Component catalog",
+      "channelConsole": "Channel console",
+      "externalChat": "Twitch chat",
+      "signIn": "Sign in",
+      "setup": "Setup"
+    },
     "panels": "Panels",
     "panelPicker": "Panel",
     "nav": {

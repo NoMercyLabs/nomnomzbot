@@ -1137,6 +1137,20 @@
   },
   "frame": {
     "brand": "NomNomzBot",
+    "skipToContent": "Naar de inhoud",
+    "pageTitle": {
+      "full": "{page} · NomNomzBot",
+      "admin": "{page} · Beheer",
+      "viewer": "{page} · Kijker",
+      "popout": "{page} · Los venster",
+      "pipeline": "Pipeline-editor",
+      "botGuide": "Botgids",
+      "catalog": "Componentencatalogus",
+      "channelConsole": "Kanaalconsole",
+      "externalChat": "Twitch-chat",
+      "signIn": "Inloggen",
+      "setup": "Installatie"
+    },
     "panels": "Panelen",
     "panelPicker": "Paneel",
     "nav": {

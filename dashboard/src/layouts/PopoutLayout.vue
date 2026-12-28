@@ -14,6 +14,7 @@
 import { watchEffect } from 'vue';
 
 import ProfileDialog from '@/components/layout/ProfileDialog.vue';
+import SkipLink from '@/components/layout/SkipLink.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -31,6 +32,7 @@ useIntentPrefetch();
 
 <template>
   <TooltipProvider :delay-duration="300">
+    <SkipLink />
     <div data-slot="popout-frame" class="flex h-svh overflow-hidden bg-background text-foreground">
       <main class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <RouterView />
