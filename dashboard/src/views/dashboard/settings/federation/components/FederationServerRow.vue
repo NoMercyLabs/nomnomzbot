@@ -46,6 +46,10 @@ const address = computed(() =>
     ? undefined
     : props.server.baseUrl ?? undefined);
 const comparable = computed(() => props.server.activeKeys.some((key) => key.fingerprint));
+// A server that is no longer trusted lost its keys. When it connects again and its key is accepted, it can be
+// trusted again.
+const trustable = computed(() =>
+  comparable.value && ['pending', 'revoked'].includes(props.server.trustState));
 
 const sendProblem = computed(() => {
   if (!props.server.lastSendFailure || props.server.trustState !== 'trusted')
@@ -66,7 +70,7 @@ const sendProblem = computed(() => {
           :label="$t(`dashboard.settings.federation.servers.state.${state.word}`)"
         />
         <Button
-          v-if="canManage && server.trustState === 'pending' && comparable"
+          v-if="canManage && trustable"
           variant="outline"
           size="sm"
           data-server-trust

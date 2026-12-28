@@ -313,6 +313,16 @@ describe('Connected servers', () => {
     expect(find('[role="alertdialog"]')).toBeNull();
   });
 
+  it('trusts a server again when it came back after trust was stopped', async () => {
+    servers = [server({ trustState: 'revoked' })];
+
+    await open();
+    await click('[data-server-trust]');
+    await click('[data-confirm-action]');
+
+    expect(posts(trustPath)).toHaveLength(1);
+  });
+
   it('shows a person who may only read the servers no way to change them', async () => {
     platformKeys = ['audit:read'];
 
