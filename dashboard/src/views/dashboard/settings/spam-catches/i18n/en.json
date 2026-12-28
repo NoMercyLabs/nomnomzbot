@@ -27,7 +27,8 @@
           "watched": "Marked as not spam {when}.",
           "marked": "Marked as not spam {when}.",
           "deleted": "Marked as not spam {when}. A deleted message cannot come back.",
-          "punished": "Undone {when}. The viewer can chat again. A deleted message cannot come back."
+          "punished": "Undone {when}. The viewer can chat again. A deleted message cannot come back.",
+          "held": "Undone {when}. {held} A deleted message cannot come back."
         },
         "signs": {
           "CosmeticAbuse": "Strange characters",
@@ -67,7 +68,8 @@
           "accountBlocked": "Still blocked or banned",
           "restored": "{count} account restored. | {count} accounts restored.",
           "stillBlocked": "{count} account is still blocked or banned: {reason} | {count} accounts are still blocked or banned: {reason}",
-          "noReason": "The platform gave no reason."
+          "noReason": "The platform gave no reason.",
+          "held": "{count} account stays banned: a mass ban or network nuke still holds it. | {count} accounts stay banned: a mass ban or network nuke still holds them."
         }
       }
     }

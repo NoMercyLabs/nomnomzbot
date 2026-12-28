@@ -185,7 +185,7 @@ public sealed class NetworkBlockService(
         block.Status = anyFailed ? NetworkBlockStatus.Partial : NetworkBlockStatus.Active;
         await db.SaveChangesAsync(ct);
 
-        return Result.Success(ToDto(block));
+        return Result.Success(ToDto(block, heldChannelCount: 0));
     }
 
     /// <summary>
@@ -313,8 +313,13 @@ public sealed class NetworkBlockService(
         }
 
         await db.SaveChangesAsync(ct);
-        return Result.Success(ToDto(block));
+        ILookup<Guid, Guid> held = await NetworkBlockLeg.HeldChannelsAsync(db, ct);
+        return Result.Success(ToDto(block, CountHeld(copies, held)));
     }
+
+    // Each copy of a block can have a leg in the same channel.
+    private static int CountHeld(IEnumerable<NetworkBlock> copies, ILookup<Guid, Guid> held) =>
+        copies.SelectMany(copy => held[copy.Id]).Distinct().Count();
 
     // A leg that was enforced later is younger than the block.
     private Task<Result<string?>> UndoLegAsync(
@@ -353,8 +358,10 @@ public sealed class NetworkBlockService(
             .NetworkBlocks.OrderByDescending(b => b.AppliedAt)
             .ThenBy(b => b.Id)
             .ToListAsync(ct);
+        ILookup<Guid, Guid> held = await NetworkBlockLeg.HeldChannelsAsync(db, ct);
         return Result.Success<IReadOnlyList<NetworkBlockDto>>([
-            .. rows.DistinctBy(NetworkBlockRuling.Of).Select(ToDto),
+            .. rows.GroupBy(NetworkBlockRuling.Of)
+                .Select(copies => ToDto(copies.First(), CountHeld(copies, held))),
         ]);
     }
 
@@ -442,7 +449,7 @@ public sealed class NetworkBlockService(
         };
     }
 
-    private static NetworkBlockDto ToDto(NetworkBlock b) =>
+    private static NetworkBlockDto ToDto(NetworkBlock b, int heldChannelCount) =>
         new(
             b.Id,
             b.TargetUserId,
@@ -460,6 +467,7 @@ public sealed class NetworkBlockService(
             b.LiftAttemptedAt,
             b.LiftedAt,
             b.RestoredChannelCount,
+            heldChannelCount,
             string.IsNullOrEmpty(b.LiftFailedChannelIds) switch
             {
                 true => [],

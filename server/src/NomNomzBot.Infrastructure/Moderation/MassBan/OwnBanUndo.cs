@@ -36,7 +36,12 @@ public sealed class OwnBanUndo(IApplicationDbContext db, StandingRestriction sta
         CancellationToken ct
     )
     {
-        string? channelTwitchId = await FindTwitchChannelAsync(ban, ct);
+        // Lists and nukes are Twitch only: the same number on another platform is somebody else.
+        string? channelTwitchId = (ban.Platform == AuthEnums.Platform.Twitch) switch
+        {
+            true => await FindTwitchChannelAsync(ban.ChannelId, ct),
+            false => null,
+        };
         if (!string.IsNullOrEmpty(channelTwitchId))
         {
             // No list or nuke has the empty id, so none is left out.
@@ -79,19 +84,39 @@ public sealed class OwnBanUndo(IApplicationDbContext db, StandingRestriction sta
             ct
         );
 
-    // Lists and nukes are Twitch only: the same number on another platform is somebody else.
-    private async Task<string?> FindTwitchChannelAsync(OwnBan ban, CancellationToken ct)
+    /// <summary>
+    /// What still bans each of these Twitch accounts in the channel, as a <see cref="MassBanHolders"/>. Read now, so
+    /// an account is gone from the answer once its list or nuke is taken back.
+    /// </summary>
+    internal async Task<Dictionary<string, string>> FindHoldersAsync(
+        Guid channelId,
+        IReadOnlyCollection<string> twitchUserIds,
+        CancellationToken ct
+    )
     {
-        if (ban.Platform != AuthEnums.Platform.Twitch)
-            return null;
-        return await db
+        if (twitchUserIds.Count == 0)
+            return [];
+        string? channelTwitchId = await FindTwitchChannelAsync(channelId, ct);
+        return string.IsNullOrEmpty(channelTwitchId) switch
+        {
+            true => [],
+            false => await MassBanHandOver.FindBanHoldersAsync(
+                db,
+                channelTwitchId,
+                twitchUserIds,
+                ct
+            ),
+        };
+    }
+
+    private Task<string?> FindTwitchChannelAsync(Guid channelId, CancellationToken ct) =>
+        db
             .Channels.IgnoreQueryFilters()
             .Where(channel =>
-                channel.Id == ban.ChannelId && channel.Provider == AuthEnums.Platform.Twitch
+                channel.Id == channelId && channel.Provider == AuthEnums.Platform.Twitch
             )
             .Select(channel => channel.TwitchChannelId)
             .FirstOrDefaultAsync(ct);
-    }
 }
 
 /// <summary>A ban the bot placed by itself in one channel, and when.</summary>

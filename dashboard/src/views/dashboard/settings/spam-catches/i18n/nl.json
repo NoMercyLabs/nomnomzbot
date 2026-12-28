@@ -27,7 +27,8 @@
           "watched": "Gemarkeerd als geen spam, {when}.",
           "marked": "Gemarkeerd als geen spam, {when}.",
           "deleted": "Gemarkeerd als geen spam, {when}. Een verwijderd bericht kan niet terugkomen.",
-          "punished": "Ongedaan gemaakt, {when}. De kijker kan weer chatten. Een verwijderd bericht kan niet terugkomen."
+          "punished": "Ongedaan gemaakt, {when}. De kijker kan weer chatten. Een verwijderd bericht kan niet terugkomen.",
+          "held": "Ongedaan gemaakt, {when}. {held} Een verwijderd bericht kan niet terugkomen."
         },
         "signs": {
           "CosmeticAbuse": "Vreemde tekens",
@@ -67,7 +68,8 @@
           "accountBlocked": "Nog geblokkeerd of verbannen",
           "restored": "{count} account hersteld. | {count} accounts hersteld.",
           "stillBlocked": "{count} account is nog geblokkeerd of verbannen: {reason} | {count} accounts zijn nog geblokkeerd of verbannen: {reason}",
-          "noReason": "Het platform gaf geen reden."
+          "noReason": "Het platform gaf geen reden.",
+          "held": "{count} account blijft verbannen: een massaban of netwerk-nuke houdt het nog vast. | {count} accounts blijven verbannen: een massaban of netwerk-nuke houdt ze nog vast."
         }
       }
     }

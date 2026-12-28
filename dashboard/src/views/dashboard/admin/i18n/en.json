@@ -475,7 +475,7 @@
           "confirmTitle": "Confirm this action",
           "confirmConsequence": "The action stays and the review closes. The bot also adds the pattern of this message to the spam list for every channel.",
           "overturnTitle": "Overturn the action on {name}",
-          "overturnConsequence": "This reverses the real account action: {preview}"
+          "overturnConsequence": "This reverses the real account action: {preview} A mass ban or network nuke that holds the account keeps it banned."
         },
         "signals": {
           "title": "Cross-channel signals",
@@ -496,7 +496,8 @@
           },
           "lift": "Lift",
           "liftTitle": "Lift the block on {name}",
-          "liftConsequence": "This unbans the account in the {count} channels the block touched. The account can sign in again. Its revoked API keys do not come back.",
+          "liftConsequence": "This unbans the account in the {count} channels the block touched, unless a mass ban or network nuke holds it there. The account can sign in again. Its revoked API keys do not come back.",
+          "held": "The account stayed banned in {count} channel: a mass ban or network nuke held it there. | The account stayed banned in {count} channels: a mass ban or network nuke held it there.",
           "liftAction": "Lift block"
         },
         "apply": {

@@ -6506,7 +6506,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                        "application/json": components["schemas"]["StatusResponseOfTrustSafetyOverturn"];
                     };
                 };
                 /** @description Bad Request */
@@ -104752,6 +104752,8 @@ export interface components {
         /**
          * @description One follow-bot block, for the Follow-bot blocks surface. Indicators is what makes
          *     the block reviewable — a block whose reason cannot be shown is one nobody can judge.
+         *     HeldBy is only for a restored one: what still bans the account, `mass_ban` or
+         *     `network_nuke`.
          */
         FollowBotBlock: {
             /**
@@ -104774,16 +104776,20 @@ export interface components {
             /** Format: date-time */
             blockedAt: string;
             wasDryRun: boolean;
+            heldBy?: null | string;
         };
         /**
          * @description What restoring a follow-bot batch really did. Failed accounts are still blocked or
          *     banned; RefusalReason is the first answer the platform gave for one of them.
+         *     Held of the restored accounts stay banned, because a mass ban or network nuke holds them.
          */
         FollowBotRestore: {
             /** Format: int32 */
             restored: number | string;
             /** Format: int32 */
             failed: number | string;
+            /** Format: int32 */
+            held: number | string;
             refusalReason?: null | string;
         };
         /** @description Body for forcing a re-migration — the justification lands in the audit row. */
@@ -106440,7 +106446,8 @@ export interface components {
          * @description One network-wide block (S-ADMIN-8b): who applied it, when, why, the blast radius it actually touched,
          *     and — once a lift has been attempted — who lifted it, when, why, and whether the lift was actually
          *     clean (DateTime? NetworkBlockDto.LiftedAt is null on a partial outcome; IReadOnlyList&lt;string&gt; NetworkBlockDto.LiftFailedChannelIds then
-         *     names exactly what is still actioned).
+         *     names exactly what is still actioned). int NetworkBlockDto.HeldChannelCount is in how many channels the account stayed
+         *     banned at the lift, because a mass ban or network nuke held it there.
          */
         NetworkBlock: {
             /**
@@ -106481,6 +106488,8 @@ export interface components {
             liftedAt?: null | string;
             /** Format: int32 */
             restoredChannelCount: number | string;
+            /** Format: int32 */
+            heldChannelCount: number | string;
             liftFailedChannelIds: string[];
         };
         /**
@@ -110715,7 +110724,10 @@ export interface components {
              */
             requiredCorroborations?: number | string;
         };
-        /** @description One recorded verdict, for the review queue. */
+        /**
+         * @description One recorded verdict, for the review queue. HeldBy is only for an undone one: what still
+         *     bans the account, `mass_ban` or `network_nuke`.
+         */
         SpamDetection: {
             /**
              * Format: ulid
@@ -110738,6 +110750,7 @@ export interface components {
             overturnedAt?: null | string;
             /** Format: date-time */
             detectedAt: string;
+            heldBy?: null | string;
         };
         /** @description A protection the operator gets for free and cannot turn off. */
         SpamInvariant: {
@@ -116050,6 +116063,19 @@ export interface components {
             code?: null | string;
             args?: null | unknown[];
         };
+        StatusResponseOfTrustSafetyOverturn: {
+            status?: string;
+            data?: null | components["schemas"]["TrustSafetyOverturn"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
         StatusResponseOfTtsConfig: {
             status?: string;
             data?: null | components["schemas"]["TtsConfig"];
@@ -117793,6 +117819,13 @@ export interface components {
             /** Format: double */
             heatDeltaFilterHit: number | string;
             isPinned: boolean;
+        };
+        /**
+         * @description What an overturn left behind. HeldBy is what still bans the account, `mass_ban` or
+         *     `network_nuke`; empty when the account is free.
+         */
+        TrustSafetyOverturn: {
+            heldBy?: null | string;
         };
         /**
          * @description One automatic account action the spam-defence engine took on its own (S-ADMIN-8a) — carries the

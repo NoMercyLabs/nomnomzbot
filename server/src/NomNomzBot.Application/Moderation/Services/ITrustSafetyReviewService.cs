@@ -61,9 +61,9 @@ public interface ITrustSafetyReviewService
     /// The operator disagrees: REVERSES the real account action (removes the Twitch timeout/ban the
     /// engine issued) before marking the detection overturned. The row is only stamped overturned when
     /// the reversal itself succeeds — a failed reversal leaves the queue item exactly as it was, so the
-    /// state shown is never a claim the platform cannot back up.
+    /// state shown is never a claim the platform cannot back up. The answer says when the account stays banned.
     /// </summary>
-    Task<Result> OverturnAsync(
+    Task<Result<TrustSafetyOverturnDto>> OverturnAsync(
         Guid actingPrincipalId,
         Guid detectionId,
         string justification,

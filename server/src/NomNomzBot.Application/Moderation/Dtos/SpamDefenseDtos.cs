@@ -50,7 +50,10 @@ public sealed record SpamDefensePolicyDto(
 /// <summary>A protection the operator gets for free and cannot turn off.</summary>
 public sealed record SpamInvariantDto(string Decision, string GuaranteeKey);
 
-/// <summary>One recorded verdict, for the review queue.</summary>
+/// <summary>
+/// One recorded verdict, for the review queue. <paramref name="HeldBy"/> is only for an undone one: what still
+/// bans the account, <c>mass_ban</c> or <c>network_nuke</c>.
+/// </summary>
 public sealed record SpamDetectionDto(
     Guid Id,
     string SubjectPlatformUserId,
@@ -66,7 +69,8 @@ public sealed record SpamDetectionDto(
     bool WasDryRun,
     string Reason,
     DateTime? OverturnedAt,
-    DateTime DetectedAt
+    DateTime DetectedAt,
+    string? HeldBy
 );
 
 /// <summary>
@@ -99,6 +103,8 @@ public sealed record SpamCampaignDto(
 /// <summary>
 /// One follow-bot block, for the Follow-bot blocks surface. <paramref name="Indicators"/> is what makes
 /// the block reviewable — a block whose reason cannot be shown is one nobody can judge.
+/// <paramref name="HeldBy"/> is only for a restored one: what still bans the account, <c>mass_ban</c> or
+/// <c>network_nuke</c>.
 /// </summary>
 public sealed record FollowBotBlockDto(
     Guid Id,
@@ -109,11 +115,13 @@ public sealed record FollowBotBlockDto(
     int BatchExamined,
     DateTime? RestoredAt,
     DateTime BlockedAt,
-    bool WasDryRun
+    bool WasDryRun,
+    string? HeldBy
 );
 
 /// <summary>
 /// What restoring a follow-bot batch really did. <paramref name="Failed"/> accounts are still blocked or
 /// banned; <paramref name="RefusalReason"/> is the first answer the platform gave for one of them.
+/// <paramref name="Held"/> of the restored accounts stay banned, because a mass ban or network nuke holds them.
 /// </summary>
-public sealed record FollowBotRestoreDto(int Restored, int Failed, string? RefusalReason);
+public sealed record FollowBotRestoreDto(int Restored, int Failed, int Held, string? RefusalReason);

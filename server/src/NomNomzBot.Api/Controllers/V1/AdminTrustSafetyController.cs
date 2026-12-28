@@ -130,7 +130,7 @@ public class AdminTrustSafetyController(
     /// </summary>
     [HttpPost("review-queue/{detectionId:guid}/overturn")]
     [Authorize(Policy = IamPermissionKeys.TrustSafetyReview)]
-    [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<StatusResponseDto<TrustSafetyOverturnDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Overturn(
         Guid detectionId,
         [FromQuery] string justification,
@@ -140,7 +140,7 @@ public class AdminTrustSafetyController(
         Result<Guid> acting = await ActingPrincipalIdAsync(ct);
         if (acting.IsFailure)
             return ResultResponse(acting);
-        Result overturned = await trustSafety.OverturnAsync(
+        Result<TrustSafetyOverturnDto> overturned = await trustSafety.OverturnAsync(
             acting.Value,
             detectionId,
             justification,

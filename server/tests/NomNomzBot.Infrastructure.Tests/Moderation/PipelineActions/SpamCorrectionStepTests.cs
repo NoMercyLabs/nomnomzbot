@@ -102,7 +102,7 @@ public sealed class SpamCorrectionStepTests : IDisposable
                 PersonStepChannel.Owner,
                 Arg.Any<CancellationToken>()
             )
-            .Returns(Result.Success(new FollowBotRestoreDto(1, 0, null)));
+            .Returns(Result.Success(new FollowBotRestoreDto(1, 0, 0, null)));
         PipelineExecutionContext run = PersonStepChannel.Run();
 
         ActionResult result = await PersonStepChannel.RunAsync(

@@ -65,6 +65,25 @@ const refusal = computed<string | undefined>(() =>
     : undefined);
 
 const stillBlocked = computed<number>(() => Number(restore.data.value?.failed ?? 0));
+const stillHeld = computed<number>(() => Number(restore.data.value?.held ?? 0));
+
+function heldSentence(count: number): string {
+  return t('dashboard.settings.spamCatches.followBots.held', { count });
+}
+
+// A group whose accounts are all held never reads as restored.
+const summary = computed<string>(() => {
+  const { accounts } = props.group;
+  const held = accounts.filter((account) => account.restoredAt && account.heldBy).length;
+  const stateText = t(`dashboard.settings.spamCatches.followBots.state.${state.value}`);
+
+  if (held === 0)
+    return stateText;
+
+  return held === accounts.length
+    ? heldSentence(held)
+    : `${stateText} ${heldSentence(held)}`;
+});
 
 const result = computed<string | undefined>(() => {
   const answer = restore.data.value;
@@ -72,18 +91,30 @@ const result = computed<string | undefined>(() => {
   if (!answer)
     return undefined;
 
-  const restored = t('dashboard.settings.spamCatches.followBots.restored', { count: Number(answer.restored) });
+  // The held accounts are part of the restored ones, but they are not free again.
+  const free = Number(answer.restored) - stillHeld.value;
+  const sentences = [t('dashboard.settings.spamCatches.followBots.restored', { count: free })];
 
-  if (stillBlocked.value === 0)
-    return restored;
+  if (stillHeld.value > 0)
+    sentences.push(heldSentence(stillHeld.value));
 
-  const refused = t('dashboard.settings.spamCatches.followBots.stillBlocked', {
-    count: stillBlocked.value,
-    reason: answer.refusalReason ?? t('dashboard.settings.spamCatches.followBots.noReason'),
-  });
+  if (stillBlocked.value > 0) {
+    const reason = answer.refusalReason ??
+      t('dashboard.settings.spamCatches.followBots.noReason');
 
-  return `${restored} ${refused}`;
+    sentences.push(t('dashboard.settings.spamCatches.followBots.stillBlocked', {
+      count: stillBlocked.value,
+      reason,
+    }));
+  }
+
+  return sentences.join(' ');
 });
+
+const resultTone = computed(() =>
+  stillBlocked.value > 0 || stillHeld.value > 0
+    ? 'warning'
+    : 'success');
 
 // In a half-restored group each account says on which side it is.
 function accountLine(account: FollowBotBlock): string {
@@ -91,7 +122,11 @@ function accountLine(account: FollowBotBlock): string {
     ? t('dashboard.settings.spamCatches.followBots.accountRestored')
     : t('dashboard.settings.spamCatches.followBots.accountBlocked');
 
-  return [signNames(account.indicators), state.value === 'mixed' && side]
+  const held = account.restoredAt && account.heldBy
+    ? t(`common.heldBy.${account.heldBy}`)
+    : undefined;
+
+  return [signNames(account.indicators), state.value === 'mixed' && side, held]
     .filter(Boolean)
     .join(' · ');
 }
@@ -101,7 +136,7 @@ function accountLine(account: FollowBotBlock): string {
   <div :data-follow-bots="group.batchId">
     <SummaryRow
       :title="title"
-      :detail="$t(`dashboard.settings.spamCatches.followBots.state.${state}`)"
+      :detail="summary"
       :meta="context"
     >
       <template v-if="can('spam:detections:manage') && canRestore" #trailing>
@@ -128,7 +163,7 @@ function accountLine(account: FollowBotBlock): string {
       <InlineNotice
         v-else-if="result"
         compact
-        :tone="stillBlocked > 0 ? 'warning' : 'success'"
+        :tone="resultTone"
         data-follow-bots-result
       >
         {{ result }}

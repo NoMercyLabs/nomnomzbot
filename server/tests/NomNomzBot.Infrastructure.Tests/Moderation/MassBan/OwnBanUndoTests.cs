@@ -17,6 +17,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
@@ -312,6 +313,127 @@ public sealed class OwnBanUndoTests : IDisposable
         (await RecordsAsync("ban_kept")).Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(Place.SpamCatch, false, "mass_ban")]
+    [InlineData(Place.SpamCatch, true, "network_nuke")]
+    [InlineData(Place.FollowBots, false, "mass_ban")]
+    [InlineData(Place.FollowBots, true, "network_nuke")]
+    public async Task The_page_names_what_holds_an_undone_row_until_that_goes(
+        Place place,
+        bool isNuke,
+        string holder
+    )
+    {
+        Guid ours = await PlaceOwnBanAsync(place);
+        _world.Clock.Advance(TimeSpan.FromHours(1));
+        Guid theirs = await PlaceBanRequestAsync(isNuke);
+        (await HeldByOnThePageAsync(place)).Should().Equal([null], "the row is not undone yet");
+
+        await UndoAsync(place, ours);
+
+        (await HeldByOnThePageAsync(place)).Should().Equal(holder);
+
+        await _world.TakeRequestBackAsync(Banner, theirs, isNuke);
+
+        (await HeldByOnThePageAsync(place)).Should().Equal([null], "nothing holds it now");
+    }
+
+    [Theory]
+    [InlineData(Place.SpamCatch)]
+    [InlineData(Place.FollowBots)]
+    public async Task The_page_names_nothing_for_an_undone_row_that_is_free(Place place)
+    {
+        Guid ours = await PlaceOwnBanAsync(place);
+
+        await UndoAsync(place, ours);
+
+        (await HeldByOnThePageAsync(place)).Should().Equal([null]);
+    }
+
+    [Theory]
+    [InlineData(false, "mass_ban")]
+    [InlineData(true, "network_nuke")]
+    public async Task The_answer_of_an_undo_says_that_the_account_stays_banned(
+        bool isNuke,
+        string holder
+    )
+    {
+        Guid catchId = await PlaceOwnBanAsync(Place.TrustDesk);
+        Guid batchId = await StoreFollowBotBlockAsync();
+        Guid blockId = await StoreNetworkBlockAsync();
+        _world.Clock.Advance(TimeSpan.FromHours(1));
+        await PlaceBanRequestAsync(isNuke);
+
+        Result<TrustSafetyOverturnDto> desk = await TrustDesk()
+            .OverturnAsync(Reviewer, catchId, "mistake");
+        Result<FollowBotRestoreDto> bots = await SpamDefense()
+            .RestoreFollowBotBatchAsync(_contestedId, batchId, Banner);
+        Result<NetworkBlockDto> lifted = await NetworkBlocks()
+            .LiftAsync(Reviewer, blockId, "mistake");
+        Result<IReadOnlyList<NetworkBlockDto>> listed = await NetworkBlocks()
+            .ListAsync(Reviewer, "look");
+
+        desk.Value.HeldBy.Should().Be(holder);
+        bots.Value.Should().Be(new FollowBotRestoreDto(1, 0, 1, null));
+        lifted.Value.HeldChannelCount.Should().Be(1);
+        listed.Value.Should().ContainSingle().Which.HeldChannelCount.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_page_of_undone_rows_costs_the_reads_of_one_row(bool isNuke)
+    {
+        Guid ours = await PlaceOwnBanAsync(Place.SpamCatch);
+        _world.Clock.Advance(TimeSpan.FromHours(1));
+        await PlaceBanRequestAsync(isNuke);
+        await UndoAsync(Place.SpamCatch, ours);
+        _world.Reads.Reads = 0;
+        await HeldByOnThePageAsync(Place.SpamCatch);
+        int readsOfOneRow = _world.Reads.Reads;
+
+        await _world.PlaceRequestAsync(Banner, _contestedId, isNuke, StillFree, "1003");
+        foreach (string account in new[] { StillFree, "1003", "1004" })
+            await StoreUndoneCatchAsync(account);
+        _world.Reads.Reads = 0;
+        List<string?> page = await HeldByOnThePageAsync(Place.SpamCatch);
+
+        page.Should().HaveCount(4).And.Contain((string?)null);
+        _world.Reads.Reads.Should().Be(readsOfOneRow).And.BeGreaterThan(1);
+    }
+
+    private async Task StoreUndoneCatchAsync(string account)
+    {
+        _world.Db.SpamDetections.Add(
+            new SpamDetection
+            {
+                BroadcasterId = _contestedId,
+                SubjectPlatformUserId = account,
+                Provider = AuthEnums.Platform.Twitch,
+                Outcome = SpamOutcome.DeleteAndEscalate,
+                WouldHaveBeen = SpamOutcome.DeleteAndEscalate,
+                DetectedAt = Now,
+                OverturnedAt = Now,
+            }
+        );
+        await SaveAsync();
+    }
+
+    private async Task<List<string?>> HeldByOnThePageAsync(Place place) =>
+        place switch
+        {
+            Place.FollowBots =>
+            [
+                .. (await SpamDefense().GetFollowBotBlocksAsync(_contestedId)).Select(row =>
+                    row.HeldBy
+                ),
+            ],
+            _ =>
+            [
+                .. (await SpamDefense().GetDetectionsAsync(_contestedId)).Select(row => row.HeldBy),
+            ],
+        };
+
     private DateTime Now => _world.Clock.GetUtcNow().UtcDateTime;
 
     private void CountUnbansOfAnUnrestrictedAccount()
@@ -367,6 +489,7 @@ public sealed class OwnBanUndoTests : IDisposable
             SubjectPlatformUserId = Target,
             Provider = AuthEnums.Platform.Twitch,
             Outcome = SpamOutcome.DeleteAndEscalate,
+            WouldHaveBeen = SpamOutcome.DeleteAndEscalate,
             DetectedAt = Now,
         };
         _world.Db.SpamDetections.Add(detection);

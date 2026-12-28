@@ -1512,7 +1512,7 @@ public partial class SpamDefenseServiceTests : IDisposable
             )
             .RestoreFollowBotBatchAsync(Channel, batch, Restorer);
 
-        result.Value.Should().Be(new FollowBotRestoreDto(1, 1, "missing moderator permission"));
+        result.Value.Should().Be(new FollowBotRestoreDto(1, 1, 0, "missing moderator permission"));
         await using AppDbContext read = NewDbContext();
         FollowBotBlock open = await read.FollowBotBlocks.SingleAsync(b => b.RestoredAt == null);
         open.SubjectPlatformUserId.Should().Be(stillBanned);

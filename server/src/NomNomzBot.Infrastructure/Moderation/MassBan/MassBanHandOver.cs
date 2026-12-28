@@ -83,16 +83,18 @@ internal static class MassBanHandOver
             [ban.TwitchUserId],
             ct
         );
-        foreach (NetworkNukeLeg leg in nuked.OrderByDescending(leg => leg.StillHolds))
-        {
-            bool answers = leg.StillHolds || leg.CanTakeOver(ban.PlacedAt);
-            if (!answers || await IsUnbannedSinceAsync(db, leg, ct))
-                continue;
-            if (!leg.StillHolds)
-                leg.TakeOver(ban.PlacedAt);
-            return MassBanHolders.Nuke;
-        }
-        return null;
+        List<NetworkNukeLeg> answering =
+        [
+            .. nuked.Where(leg => leg.StillHolds || leg.CanTakeOver(ban.PlacedAt)),
+        ];
+        NetworkNukeLeg? holder = (await WithoutUnbannedAsync(db, answering, ct))
+            .OrderByDescending(leg => leg.StillHolds)
+            .FirstOrDefault();
+        if (holder is null)
+            return null;
+        if (!holder.StillHolds)
+            holder.TakeOver(ban.PlacedAt);
+        return MassBanHolders.Nuke;
     }
 
     /// <summary>
@@ -161,45 +163,108 @@ internal static class MassBanHandOver
             true => [MassBanAction.Restrict, MassBanAction.Ban],
             false => [channel.Action],
         };
-        HashSet<string> placed = await HeldByOtherLists(db, requestId, channel.TwitchId, holding)
+        HashSet<string> placed = await PlacedByLists(
+                HeldByOtherLists(db, requestId, channel.TwitchId, holding),
+                twitchUserIds
+            )
+            .ToHashSetAsync(ct);
+        foreach (string action in holding)
+            placed.UnionWith(
+                await PlacedByNukesAsync(db, (channel.TwitchId, action), twitchUserIds, ct)
+            );
+        return placed;
+    }
+
+    /// <summary>
+    /// What bans each of these accounts in the channel now, as a <see cref="MassBanHolders"/>; an account that
+    /// nothing bans is left out. The number of reads does not grow with the accounts.
+    /// </summary>
+    public static async Task<Dictionary<string, string>> FindBanHoldersAsync(
+        IApplicationDbContext db,
+        string channelTwitchId,
+        IReadOnlyCollection<string> twitchUserIds,
+        CancellationToken ct
+    )
+    {
+        HashSet<string> nuked = await PlacedByNukesAsync(
+            db,
+            (channelTwitchId, MassBanAction.Ban),
+            twitchUserIds,
+            ct
+        );
+        List<string> listed = await PlacedByLists(
+                HeldByOtherLists(db, requestId: null, channelTwitchId, [MassBanAction.Ban]),
+                twitchUserIds
+            )
+            .ToListAsync(ct);
+        Dictionary<string, string> holders = nuked.ToDictionary(id => id, _ => MassBanHolders.Nuke);
+        foreach (string id in listed)
+            holders[id] = MassBanHolders.List;
+        return holders;
+    }
+
+    // A list that only noted the account did not place the ban.
+    private static IQueryable<string> PlacedByLists(
+        IQueryable<MassBanBatchTarget> lists,
+        IReadOnlyCollection<string> twitchUserIds
+    ) =>
+        lists
             .Where(held =>
                 twitchUserIds.Contains(held.TwitchUserId)
                 && (held.Error == null || held.Error != MassBanTargetMark.HeldBefore)
             )
-            .Select(held => held.TwitchUserId)
-            .ToHashSetAsync(ct);
-        foreach (string action in holding)
-        {
-            List<NetworkNukeLeg> nuked = await NetworkNukeLegs.FindAsync(
-                db,
-                channel.TwitchId,
-                action,
-                twitchUserIds,
-                ct
-            );
-            foreach (NetworkNukeLeg leg in nuked.Where(leg => leg.StillHolds))
-                if (!await IsUnbannedSinceAsync(db, leg, ct))
-                    placed.Add(leg.Data.TargetUserId);
-        }
-        return placed;
-    }
+            .Select(held => held.TwitchUserId);
 
-    // An unban by hand clears the mark on a list; the ban of a nuke has only the history to tell.
-    private static async Task<bool> IsUnbannedSinceAsync(
+    private static async Task<HashSet<string>> PlacedByNukesAsync(
         IApplicationDbContext db,
-        NetworkNukeLeg leg,
+        (string TwitchId, string Action) channel,
+        IReadOnlyCollection<string> twitchUserIds,
         CancellationToken ct
     )
     {
-        if (leg.Action != MassBanAction.Ban)
-            return false;
-        Dictionary<string, DateTime> unbannedAt = await MassBanAccountFacts.LastUnbannedAtAsync(
+        List<NetworkNukeLeg> nuked = await NetworkNukeLegs.FindAsync(
             db,
-            leg.Nuke.OriginBroadcasterId,
-            [leg.Data.TargetUserId],
+            channel.TwitchId,
+            channel.Action,
+            twitchUserIds,
             ct
         );
-        return unbannedAt.TryGetValue(leg.Data.TargetUserId, out DateTime at) && at > leg.PlacedAt;
+        List<NetworkNukeLeg> holding = await WithoutUnbannedAsync(
+            db,
+            [.. nuked.Where(leg => leg.StillHolds)],
+            ct
+        );
+        return [.. holding.Select(leg => leg.Data.TargetUserId)];
+    }
+
+    // An unban by hand clears the mark on a list; the ban of a nuke has only the history to tell.
+    private static async Task<List<NetworkNukeLeg>> WithoutUnbannedAsync(
+        IApplicationDbContext db,
+        List<NetworkNukeLeg> legs,
+        CancellationToken ct
+    )
+    {
+        List<NetworkNukeLeg> kept = [.. legs.Where(leg => leg.Action != MassBanAction.Ban)];
+        IEnumerable<IGrouping<Guid, NetworkNukeLeg>> bansByChannel = legs.Where(leg =>
+                leg.Action == MassBanAction.Ban
+            )
+            .GroupBy(leg => leg.Nuke.OriginBroadcasterId);
+        foreach (IGrouping<Guid, NetworkNukeLeg> bans in bansByChannel)
+        {
+            Dictionary<string, DateTime> unbannedAt = await MassBanAccountFacts.LastUnbannedAtAsync(
+                db,
+                bans.Key,
+                [.. bans.Select(leg => leg.Data.TargetUserId).Distinct()],
+                ct
+            );
+            kept.AddRange(
+                bans.Where(leg =>
+                    !unbannedAt.TryGetValue(leg.Data.TargetUserId, out DateTime at)
+                    || at <= leg.PlacedAt
+                )
+            );
+        }
+        return kept;
     }
 
     private static IQueryable<MassBanBatchTarget> HeldByOtherLists(

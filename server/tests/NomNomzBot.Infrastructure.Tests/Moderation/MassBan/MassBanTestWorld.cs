@@ -28,6 +28,7 @@ using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NomNomzBot.Infrastructure.Platform.Caching;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Platform;
 using NomNomzBot.Infrastructure.Tests.Seeding;
 using NSubstitute;
 
@@ -46,6 +47,7 @@ internal sealed class MassBanTestWorld
 
     public MassBanTestWorld()
     {
+        Db = ModerationServiceTestDbContext.New(Reads);
         Access
             .ResolveOwnChannelAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(OwnChannelId);
@@ -203,7 +205,8 @@ internal sealed class MassBanTestWorld
             .Returns(false);
 
     public Guid OwnChannelId { get; } = Guid.NewGuid();
-    public ModerationServiceTestDbContext Db { get; } = ModerationServiceTestDbContext.New();
+    public DatabaseReadCounter Reads { get; } = new();
+    public ModerationServiceTestDbContext Db { get; }
     public IChannelAccessService Access { get; } = Substitute.For<IChannelAccessService>();
     public ITwitchModeratorsApi Moderators { get; } = Substitute.For<ITwitchModeratorsApi>();
     public ITwitchStreamsApi Streams { get; } = Substitute.For<ITwitchStreamsApi>();

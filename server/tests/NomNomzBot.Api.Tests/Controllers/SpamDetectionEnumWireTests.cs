@@ -48,7 +48,8 @@ public sealed class SpamDetectionEnumWireTests
             true,
             "Established viewer",
             null,
-            DateTime.UnixEpoch
+            DateTime.UnixEpoch,
+            HeldBy: null
         );
 
         string json = JsonSerializer.Serialize(dto, Wire);
