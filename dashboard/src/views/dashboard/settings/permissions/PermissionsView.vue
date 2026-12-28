@@ -118,7 +118,7 @@ const areaOpen = computed<boolean>(() => pane.id.value !== null);
         <ActionAreaList
           v-model:search="search"
           :areas="areas"
-          :selected="area"
+          :selected="areaOpen ? area : undefined"
           :sort="sort"
           :sort-in-head="!tablet"
           @pick="pane.open"

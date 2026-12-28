@@ -105,4 +105,9 @@ const shownCrumb = computed<string | undefined>(() => {
       <slot name="bar" />
     </div>
   </header>
+  <!-- Why a header button is off, on a phone or tablet (OffReason moves its text here). -->
+  <div
+    data-slot="page-off-reasons"
+    class="flex flex-none flex-col items-end px-6 text-end *:pt-2 max-md:px-4"
+  />
 </template>
