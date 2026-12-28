@@ -9,11 +9,11 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using NomNomzBot.Application.Abstractions.Auth;
 
@@ -136,25 +136,14 @@ public sealed class JwtTokenService : IJwtTokenService
             SigningCredentials = _signingCredentials,
         };
 
-        return new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler().CreateToken(
-            descriptor
-        );
+        return new JsonWebTokenHandler().CreateToken(descriptor);
     }
 
     public string GenerateRefreshTokenValue() =>
         Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
 
-    public ClaimsPrincipal? ValidateAccessToken(string token)
-    {
-        try
-        {
-            return new JwtSecurityTokenHandler().ValidateToken(token, _validationParameters, out _);
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
+    public Task<ClaimsPrincipal?> ValidateAccessTokenAsync(string token) =>
+        AccessTokenValidator.ValidateAsync(token, _validationParameters);
 
     public TokenValidationParameters GetValidationParameters() => _validationParameters;
 

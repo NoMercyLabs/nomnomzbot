@@ -9,12 +9,12 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
+using Microsoft.IdentityModel.JsonWebTokens;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Billing;
@@ -130,7 +130,7 @@ public sealed class PlatformAdminServiceTests
 
     /// <summary>
     /// A real HS256 token service on the system clock (so a minted token is valid "now" for
-    /// <c>ValidateAccessToken</c>). A second instance from this same fixed config verifies tokens the service
+    /// <c>ValidateAccessTokenAsync</c>). A second instance from this same fixed config verifies tokens the service
     /// under test minted — identical secret/issuer/audience is all validation needs.
     /// </summary>
     internal static JwtTokenService Jwt() =>
@@ -600,11 +600,11 @@ public sealed class PlatformAdminServiceTests
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         result.Value.User.Id.Should().Be(ownerUserId.ToString());
 
-        // Read raw, not via ValidateAccessToken: the default grant expiry (and its clamp on the token's own
+        // Read raw, not via ValidateAccessTokenAsync: the default grant expiry (and its clamp on the token's own
         // `exp`) is computed off the fixture's FAKE clock (Now), which validation would compare against the
         // REAL system clock — exactly like the sibling tests above, so this reads claims without re-deriving
         // that mismatch.
-        JwtSecurityToken raw = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.AccessToken);
+        JsonWebToken raw = new JsonWebTokenHandler().ReadJsonWebToken(result.Value.AccessToken);
         // The dashboard resolves tenant context from this claim — it must be the OWNER's channel.
         raw.Claims.Should()
             .ContainSingle(c => c.Type == JwtTokenService.TenantClaim)
@@ -1224,7 +1224,9 @@ public sealed class PlatformAdminServiceTests
 
         // Decode: identity + roles are the TARGET's.
         JwtTokenService verifier = Jwt();
-        ClaimsPrincipal token = verifier.ValidateAccessToken(result.Value.AccessToken)!;
+        ClaimsPrincipal token = (
+            await verifier.ValidateAccessTokenAsync(result.Value.AccessToken)
+        )!;
         token.FindFirstValue(ClaimTypes.NameIdentifier).Should().Be(targetUserId.ToString());
         List<string> roles = [.. token.FindAll(ClaimTypes.Role).Select(c => c.Value)];
         roles.Should().ContainSingle().Which.Should().Be("user");
@@ -1239,7 +1241,7 @@ public sealed class PlatformAdminServiceTests
         token.FindFirstValue(JwtTokenService.SessionClaim).Should().Be(grant.ToString());
 
         // The operator is named ONLY on the non-authoritative `act` claim (read raw — no auth path reads it).
-        JwtSecurityToken raw = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.AccessToken);
+        JsonWebToken raw = new JsonWebTokenHandler().ReadJsonWebToken(result.Value.AccessToken);
         raw.Claims.Should()
             .ContainSingle(c => c.Type == JwtTokenService.ActorClaim)
             .Which.Value.Should()
@@ -1278,7 +1280,9 @@ public sealed class PlatformAdminServiceTests
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         JwtTokenService verifier = Jwt();
-        ClaimsPrincipal token = verifier.ValidateAccessToken(result.Value.AccessToken)!;
+        ClaimsPrincipal token = (
+            await verifier.ValidateAccessTokenAsync(result.Value.AccessToken)
+        )!;
         token
             .FindAll(ClaimTypes.Role)
             .Select(c => c.Value)
@@ -1541,7 +1545,7 @@ public sealed class PlatformAdminServiceTests
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         result.Value.User.Id.Should().Be(moderator.ToString());
-        JwtSecurityToken raw = new JwtSecurityTokenHandler().ReadJwtToken(result.Value.AccessToken);
+        JsonWebToken raw = new JsonWebTokenHandler().ReadJsonWebToken(result.Value.AccessToken);
         // The moderator owns no channel, exactly like their own login: no tenant claim.
         raw.Claims.Should().NotContain(c => c.Type == JwtTokenService.TenantClaim);
         bus.Published.OfType<ImpersonationStartedEvent>()

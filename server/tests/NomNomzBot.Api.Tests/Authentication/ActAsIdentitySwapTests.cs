@@ -9,13 +9,13 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
 using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
@@ -212,7 +212,7 @@ public sealed class ActAsIdentitySwapTests : IAsyncLifetime
         string adminOwn = (await _host.LoginAsync(Admin, AdminChannel)).AccessToken;
         string actAs = (await StartActAsAsync(adminOwn)).AccessToken;
 
-        JwtSecurityToken jwt = new JwtSecurityTokenHandler().ReadJwtToken(actAs);
+        JsonWebToken jwt = new JsonWebTokenHandler().ReadJsonWebToken(actAs);
         jwt.Claims.Should()
             .ContainSingle(c => c.Type == JwtTokenService.ActorClaim)
             .Which.Value.Should()

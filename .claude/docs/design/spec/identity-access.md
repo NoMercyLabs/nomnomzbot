@@ -56,7 +56,7 @@ Source files: `Identity/Services/IAuthService.cs`, `ISessionService.cs`, `IInteg
 - Logout revokes the session, its refresh tokens and its `sid`; logout-all revokes every session. Vault untouched.
 - Shared bot: exchanges code, upserts the shared `BotAccount`, vaults tokens under a platform connection. Custom bot: gated on `IBillingTierService.AllowsCustomBotName`; the check runs BEFORE Twitch is polled, so no token is issued to a channel without the entitlement (`NOT_ENTITLED`).
 
-**`IJwtTokenService`**: claims `tenant`, `sid`, `act`, `idp`; lifetime `Jwt:ExpiryMinutes` (default 60), clamped by `maxExpiresAt`; signing from `Jwt:Algorithm` (HS256 default, RS256/ES256 asymmetric) behind the same interface. Refresh tokens are opaque random values hashed into `RefreshTokens`, never JWTs. Handler is still `JwtSecurityTokenHandler`; S-JWT-HANDLER moves it to `JsonWebTokenHandler` (open in the plan).
+**`IJwtTokenService`**: claims `tenant`, `sid`, `act`, `idp`; lifetime `Jwt:ExpiryMinutes` (default 60), clamped by `maxExpiresAt`; signing from `Jwt:Algorithm` (HS256 default, RS256/ES256 asymmetric) behind the same interface. Refresh tokens are opaque random values hashed into `RefreshTokens`, never JWTs. Handler is `JsonWebTokenHandler` everywhere, with inbound claim mapping on (`AccessTokenValidator`, and the JwtBearer default).
 
 **`ISessionService`** owns the session and refresh lifecycle. Raw refresh token is returned once; only the hash is stored. `PeekSessionAsync` resolves a live token's session without consuming it (used where only the HttpOnly cookie arrives: scope-widening redirect, logout while acting). Lifetimes: access 1 hour, refresh 30 days, session 30 days.
 

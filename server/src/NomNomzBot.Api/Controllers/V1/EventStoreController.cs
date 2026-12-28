@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Net.Http.Headers;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
@@ -117,15 +118,27 @@ public class EventStoreController : BaseController
         if (_tenant.BroadcasterId is not { } broadcasterId)
             return UnauthenticatedResponse("No channel resolved for the caller.");
 
-        MemoryStream buffer = new();
-        Result<long> result = await _portability.ExportAsync(broadcasterId, buffer, ct);
-        if (result.IsFailure)
-            return ResultResponse(result);
+        ContentDispositionHeaderValue attachment = new("attachment");
+        attachment.SetHttpFileName(
+            $"event-journal-{channelId}-{_clock.GetUtcNow().UtcDateTime:yyyyMMddHHmmss}.jsonl"
+        );
+        Response.ContentType = "application/x-ndjson";
+        Response.Headers.ContentDisposition = attachment.ToString();
 
-        buffer.Position = 0;
-        string fileName =
-            $"event-journal-{channelId}-{_clock.GetUtcNow().UtcDateTime:yyyyMMddHHmmss}.jsonl";
-        return File(buffer, "application/x-ndjson", fileName);
+        Result<long> result = await _portability.ExportAsync(broadcasterId, Response.Body, ct);
+        if (result.IsSuccess)
+            return new EmptyResult();
+
+        // Part of the file is already sent, so a refusal cannot be written any more. The exception is logged and
+        // breaks the connection, and the client sees a failed download, not a short file.
+        if (Response.HasStarted)
+            throw new InvalidOperationException(
+                $"The journal export stopped halfway: {result.ErrorMessage}"
+            );
+
+        Response.ContentType = null;
+        Response.Headers.Remove(HeaderNames.ContentDisposition);
+        return ResultResponse(result);
     }
 
     /// <summary>

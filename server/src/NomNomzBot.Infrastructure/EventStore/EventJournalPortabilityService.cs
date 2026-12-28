@@ -47,46 +47,51 @@ public sealed class EventJournalPortabilityService : IEventJournalPortabilitySer
         CancellationToken cancellationToken = default
     )
     {
+        // Read before the writer exists: disposing the writer flushes the destination, and a flushed HTTP
+        // response can no longer turn into a refusal.
+        Result<IReadOnlyList<EventRecord>> batch = await _journal.ReadStreamAsync(
+            broadcasterId,
+            afterPosition: 0,
+            BatchSize,
+            cancellationToken
+        );
+        if (batch.IsFailure)
+            return ReadFailed(batch);
+
         await using StreamWriter writer = new(
             destination,
             new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             bufferSize: 1 << 16,
             leaveOpen: true
-        );
+        )
+        {
+            NewLine = "\n",
+        };
 
         long written = 0;
-        long afterPosition = 0;
-        while (true)
+        while (batch.Value.Count > 0)
         {
-            Result<IReadOnlyList<EventRecord>> batch = await _journal.ReadStreamAsync(
-                broadcasterId,
-                afterPosition,
-                BatchSize,
-                cancellationToken
-            );
-            if (batch.IsFailure)
-                return Result.Failure<long>(
-                    batch.ErrorMessage!,
-                    batch.ErrorCode,
-                    batch.ErrorDetail
-                );
-
-            if (batch.Value.Count == 0)
-                break;
-
             foreach (EventRecord record in batch.Value)
             {
                 string line = JsonConvert.SerializeObject(ToLine(record), Formatting.None);
                 await writer.WriteLineAsync(line.AsMemory(), cancellationToken);
                 written++;
-                afterPosition = record.StreamPosition;
             }
 
+            await writer.FlushAsync(cancellationToken);
             if (batch.Value.Count < BatchSize)
                 break;
+
+            batch = await _journal.ReadStreamAsync(
+                broadcasterId,
+                batch.Value[^1].StreamPosition,
+                BatchSize,
+                cancellationToken
+            );
+            if (batch.IsFailure)
+                return ReadFailed(batch);
         }
 
-        await writer.FlushAsync(cancellationToken);
         return Result.Success(written);
     }
 
@@ -240,6 +245,9 @@ public sealed class EventJournalPortabilityService : IEventJournalPortabilitySer
 
         return Result.Success(new ParsedImport(requests, totalLines, upcastCount, skipped));
     }
+
+    private static Result<long> ReadFailed(Result<IReadOnlyList<EventRecord>> batch) =>
+        Result.Failure<long>(batch.ErrorMessage!, batch.ErrorCode, batch.ErrorDetail);
 
     private static EventJournalExportLine ToLine(EventRecord record) =>
         new(

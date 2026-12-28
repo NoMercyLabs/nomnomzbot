@@ -26,7 +26,7 @@ public interface IImpersonationSessionService
     /// Reads an act-as token whose signature is ours, ignoring its lifetime. Null when the token is not
     /// signed by this deployment or carries no actor — i.e. it is not an act-as token.
     /// </summary>
-    ActAsTokenClaims? ReadActAsToken(string accessToken);
+    Task<ActAsTokenClaims?> ReadActAsTokenAsync(string accessToken);
 
     /// <summary>
     /// True while the support-access grant behind <paramref name="accessGrantId"/> is open: not revoked, not
