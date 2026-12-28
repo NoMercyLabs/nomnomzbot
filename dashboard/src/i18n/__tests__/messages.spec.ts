@@ -13,6 +13,8 @@ import { baseCompile } from '@intlify/message-compiler';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
+import { locales } from '@/i18n';
+
 // Every words file: the shared ones and each page's own.
 const files: Record<string, unknown> = import.meta.glob(
   ['/src/i18n/locales/*.json', '/src/**/i18n/*.json'],
@@ -57,7 +59,10 @@ describe('words files', () => {
 
     expect(check.stderr).toBe('');
     expect(check.status).toBe(0);
-    expect(Object.keys(schemaFiles).sort()).toEqual(['/src/i18n/schema/en.json', '/src/i18n/schema/nl.json']);
+
+    const perLocale = locales.map((locale) => `/src/i18n/schema/${locale}.json`);
+
+    expect(Object.keys(schemaFiles).sort()).toEqual(perLocale);
   });
 
   it('holds only messages that vue-i18n can compile', () => {
@@ -78,20 +83,23 @@ describe('words files', () => {
     expect(broken).toEqual([]);
   });
 
-  // A key that only English has shows as a raw key (or English words) to a Dutch reader on the home page.
-  it('gives every English key a Dutch text in the file beside it', () => {
+  // A key that only English has shows as a raw key (or English words) to a reader of another language.
+  it('gives every English key a text in every other language, in the file beside it', () => {
+    const everyFile = { ...files, ...schemaFiles };
+    const others = locales.filter((locale) => locale !== 'en');
     const missing: string[] = [];
 
-    for (const [file, words] of Object.entries(files)) {
+    for (const [file, words] of Object.entries(everyFile)) {
       if (!file.endsWith('/en.json')) continue;
 
-      const dutch = files[file.replace(/en\.json$/u, 'nl.json')];
-      const have = new Set(messages(dutch ?? {}, '', []).map(([key]) => key));
+      const englishKeys = messages(words, '', []).map(([key]) => key);
 
-      for (const [key] of messages(words, '', [])) {
-        if (!have.has(key)) {
-          missing.push(`${file} ${key}`);
-        }
+      for (const locale of others) {
+        const sibling = file.replace(/en\.json$/u, `${locale}.json`);
+        const have = new Set(messages(everyFile[sibling] ?? {}, '', []).map(([key]) => key));
+        const gaps = englishKeys.filter((key) => !have.has(key));
+
+        missing.push(...gaps.map((key) => `${sibling} ${key}`));
       }
     }
 

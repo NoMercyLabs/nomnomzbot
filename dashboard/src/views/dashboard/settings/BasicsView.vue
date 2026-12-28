@@ -195,13 +195,11 @@ function languageName(tag: string): string {
 }
 
 const languages = computed(() => {
-  const known: readonly string[] = locales;
-
   const chosen = draft.value.locale;
 
-  const options = known.includes(chosen) || chosen === ''
-    ? known
-    : merge(known, [chosen]);
+  const options = locales.includes(chosen) || chosen === ''
+    ? locales
+    : merge(locales, [chosen]);
 
   return sortedByText(options, languageName);
 });

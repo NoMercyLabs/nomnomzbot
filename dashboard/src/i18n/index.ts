@@ -21,21 +21,22 @@ type Messages = { default: Words };
 type PageModule = { default: Component };
 type WordsLoader = (locale: string) => Promise<Messages>;
 
-export const locales = ['en', 'nl'] as const;
-export type Locale = (typeof locales)[number];
+// A new file in ./locales is a new language. Only the file names are read here; no words load.
+const localeFiles = import.meta.glob('./locales/*.json');
 
-function isLocale(value: string): value is Locale {
-  return (locales as readonly string[]).includes(value);
+export const locales = Object.keys(localeFiles).map((path) =>
+  path.slice('./locales/'.length, -'.json'.length));
+
+function isLocale(value: string): boolean {
+  return locales.includes(value);
 }
 
-function browserLocale(): Locale {
+function browserLocale(): string {
   const match: string | undefined = navigator.languages
     .map((tag) => tag.split('-')[0]!)
     .find((tag) => isLocale(tag));
 
-  return match && isLocale(match)
-    ? match
-    : 'en';
+  return match ?? 'en';
 }
 
 const chosenLocale = useLocalStorage<string>('nnz.locale', browserLocale());
@@ -80,7 +81,7 @@ async function loadWords(loader: WordsLoader, locale: string): Promise<void> {
   }
 }
 
-export async function setLocale(locale: Locale): Promise<void> {
+export async function setLocale(locale: string): Promise<void> {
   targetLocale = locale;
   await Promise.all([...openedPages].map((loader) => loadWords(loader, locale)));
 
@@ -93,7 +94,7 @@ export async function setLocale(locale: Locale): Promise<void> {
 }
 
 // Each language is named in its own language, so a reader finds theirs without reading the current one.
-export function ownLanguageName(tag: Locale): string {
+export function ownLanguageName(tag: string): string {
   return new Intl.DisplayNames([tag], { type: 'language' }).of(tag) ?? tag;
 }
 
