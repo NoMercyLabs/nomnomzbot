@@ -95,8 +95,9 @@ const result = computed<string | undefined>(() => {
   const free = Number(answer.restored) - stillHeld.value;
   const sentences = [t('dashboard.settings.spamCatches.followBots.restored', { count: free })];
 
-  if (stillHeld.value > 0)
+  if (stillHeld.value > 0) {
     sentences.push(heldSentence(stillHeld.value));
+  }
 
   if (stillBlocked.value > 0) {
     const reason = answer.refusalReason ??

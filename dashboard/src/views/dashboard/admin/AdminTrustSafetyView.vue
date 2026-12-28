@@ -223,8 +223,9 @@ async function submit(): Promise<void> {
 async function overturn(detectionId: string, reason_: string): Promise<void> {
   const heldBy = await overturnReview.mutateAsync({ detectionId, justification: reason_ });
 
-  if (heldBy)
+  if (heldBy) {
     toast.success(t(`common.heldBy.${heldBy}`));
+  }
 }
 
 function run(current: Step): Promise<void> {
