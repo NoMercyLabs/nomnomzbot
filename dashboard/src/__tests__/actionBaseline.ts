@@ -168,7 +168,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'obs/profiles': ['GET /channels/{channelId}/obs/profiles'],
   'obs/profiles/current': ['POST /channels/{channelId}/obs/profiles/current'],
   'obs/request': ['POST /channels/{channelId}/obs/request'],
-  'obs/request/batch': ['POST /channels/{channelId}/obs/request/batch'],
   'obs/request/vendor': ['POST /channels/{channelId}/obs/request/vendor'],
   'obs/scene-collections': ['GET /channels/{channelId}/obs/scene-collections'],
   'obs/scene-collections/current': ['POST /channels/{channelId}/obs/scene-collections/current'],
