@@ -22,14 +22,18 @@ namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 /// </summary>
 internal static class MassBanAccountFacts
 {
-    /// <summary>The accounts whose restriction a moderator of this channel lifted by hand.</summary>
+    /// <summary>
+    /// The accounts whose restriction a moderator of this channel lifted by hand: marked on a list that is still
+    /// kept, or remembered from one that is gone.
+    /// </summary>
     public static async Task<HashSet<string>> LiftedByHandAsync(
         IApplicationDbContext db,
         string channelTwitchId,
         IReadOnlyCollection<string> twitchUserIds,
         CancellationToken ct
-    ) =>
-        await db
+    )
+    {
+        HashSet<string> lifted = await db
             .MassBanBatches.AsNoTracking()
             .Where(batch => batch.ChannelTwitchId == channelTwitchId)
             .SelectMany(batch => batch.Targets)
@@ -39,6 +43,11 @@ internal static class MassBanAccountFacts
             )
             .Select(target => target.TwitchUserId)
             .ToHashSetAsync(ct);
+        lifted.UnionWith(
+            await MassBanLiftedAccounts.FindAsync(db, channelTwitchId, twitchUserIds, ct)
+        );
+        return lifted;
+    }
 
     /// <summary>The accounts that are restricted in this channel now, as far as the bot was told.</summary>
     public static async Task<HashSet<string>> RestrictedNowAsync(
