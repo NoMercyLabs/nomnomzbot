@@ -359,7 +359,7 @@ describe('the player button picker', () => {
     await typeLabel('');
     await submit('Save button');
 
-    expect(document.querySelector('[data-problem="label"]')).toBeNull();
+    expect(document.querySelector('[data-slot="field-error"]')).toBeNull();
     expect(sentBody()).toEqual([{ ...saved[0], label: '' }, saved[1]]);
   });
 
@@ -369,7 +369,7 @@ describe('the player button picker', () => {
     await typeLabel('a'.repeat(25));
     await submit('Save button');
 
-    const problem = document.querySelector('[data-problem="label"]');
+    const problem = document.querySelector('[data-slot="field-error"]');
 
     expect(problem?.textContent?.trim()).toBe('Use at most 24 characters.');
     expect(held.put).not.toHaveBeenCalled();

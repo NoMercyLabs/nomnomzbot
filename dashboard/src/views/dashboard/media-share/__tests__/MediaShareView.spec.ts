@@ -687,12 +687,12 @@ describe('Media share page', () => {
     field.value = '0';
     field.dispatchEvent(new Event('input'));
     await flushPromises();
+    await press(document, '[data-action="save"]');
 
     expect(field.min).toBe('1');
     expect(field.getAttribute('aria-invalid')).toBe('true');
-    expect(document.body.querySelector(`[data-field-error="${key}"]`)?.textContent).toContain('1 or more');
-
-    await press(document, '[data-action="save"]');
+    expect(field.closest('[data-slot="field"]')?.querySelector('[data-slot="field-error"]')?.textContent)
+      .toContain('1 or more');
     expect(calls).toEqual([]);
   });
 

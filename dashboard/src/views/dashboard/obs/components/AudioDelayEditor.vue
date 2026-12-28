@@ -17,9 +17,9 @@ import { computed, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useObsSetInputSyncOffset, type ObsInput } from '@/api/obs';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import {
   ResponsivePopover,
   ResponsivePopoverContent,
@@ -171,10 +171,11 @@ const field = useNumberField({
           <div class="flex items-end gap-2">
             <Field class="min-w-0 flex-1">
               <FieldLabel :for="fieldId">{{ $t('dashboard.obs.audio.delay.field') }}</FieldLabel>
-              <Input
+              <NumberInput
                 :id="fieldId"
                 v-model="field.text.value"
-                type="number"
+                as-text
+                optional
                 class="tabular-nums max-md:h-11!"
                 data-obs-delay-field
                 :min="minMs"

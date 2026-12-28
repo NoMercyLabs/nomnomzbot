@@ -20,17 +20,18 @@ import { toast } from 'vue-sonner';
 import { useCurrencyConfig } from '@/api/economy';
 import { useSaveMediaShareConfig, type MediaShareConfig } from '@/api/mediaShare';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
-import { FieldError } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Field } from '@/components/ui/field';
 import { useCan } from '@/composables/useCan';
 import { useOffReason } from '@/composables/useOffReason';
 import { usePanelState } from '@/composables/usePanelState';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
+import { useTouched } from '@/composables/useTouched';
 import { readSubOnly, writeSubOnly } from '@/lib/eligibility';
 import { errorText } from '@/lib/errors';
 
@@ -42,6 +43,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const { can } = useCan();
 const { saveOff } = useOffReason();
+const { check } = useTouched();
 const save = useSaveMediaShareConfig(() => props.channelId);
 const state = usePanelState(
   props.query,
@@ -89,12 +91,6 @@ const priceWithoutCurrency = computed<boolean>(() =>
   currency.data.value !== undefined &&
   currency.data.value?.isEnabled !== true);
 
-function tooLow(key: (typeof numbers)[number]): boolean {
-  return tooLowIn(draft.value, key);
-}
-
-const invalid = computed<boolean>(() => numbers.some(tooLow));
-
 // The one rule the bot enforces is subscribers only; the rest of the stored rules stay as they are.
 const subOnly = computed<boolean>({
   get: (): boolean => readSubOnly(draft.value?.eligibilityJson),
@@ -105,10 +101,10 @@ const subOnly = computed<boolean>({
   },
 });
 
-function setNumber(key: (typeof numbers)[number], value: string | number): void {
-  if (draft.value === null) return;
+async function saveDraft(): Promise<void> {
+  if (!check()) return;
 
-  draft.value[key] = Number(value);
+  await submit();
 }
 </script>
 
@@ -138,27 +134,26 @@ function setNumber(key: (typeof numbers)[number], value: string | number): void 
         />
       </RowGroup>
       <RowGroup>
-        <div v-for="key in numbers" :key="key">
+        <Field
+          v-for="key in numbers"
+          :key="key"
+          class="gap-0 [&_[data-slot=field-error]]:px-3 [&_[data-slot=field-error]]:pb-2"
+        >
           <label class="contents">
             <SummaryRow :title="$t(`dashboard.mediaShare.config.${key}`)">
               <template #end>
-                <Input
-                  type="number"
+                <NumberInput
                   :min="minimums[key]"
                   class="w-28"
                   :disabled="!can('media:write')"
                   :model-value="draft[key] ?? 0"
                   :data-field="key"
-                  :aria-invalid="tooLow(key) ? 'true' : undefined"
-                  @update:model-value="setNumber(key, $event)"
+                  @update:model-value="draft[key] = $event"
                 />
               </template>
             </SummaryRow>
           </label>
-          <FieldError v-if="tooLow(key)" :data-field-error="key" class="px-3 pb-2">
-            {{ $t("dashboard.mediaShare.config.tooLow", { min: minimums[key] }) }}
-          </FieldError>
-        </div>
+        </Field>
       </RowGroup>
       <InlineNotice
         v-if="priceWithoutCurrency"
@@ -176,9 +171,9 @@ function setNumber(key: (typeof numbers)[number], value: string | number): void 
         <Button
           :variant="dirty ? 'default' : 'outline'"
           :loading="save.isPending.value"
-          :disabled-reason="saveOff({ dirty, invalid })"
+          :disabled-reason="saveOff({ dirty })"
           data-action="save"
-          @click="submit"
+          @click="saveDraft"
         >
           {{ $t("dashboard.mediaShare.config.save") }}
         </Button>

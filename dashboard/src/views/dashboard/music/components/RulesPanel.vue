@@ -185,7 +185,7 @@ function resetRules(): void {
         </TabsTrigger>
       </TabsList>
       <TabsContent value="requests" force-mount>
-        <RulesRequestsTab v-model="draft" :valid="valid" />
+        <RulesRequestsTab v-model="draft" />
       </TabsContent>
       <TabsContent value="sources" force-mount>
         <RulesSourcesTab v-model="draft" />
