@@ -138,6 +138,6 @@ public sealed class ViewerSelfQueueServiceTests
 
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be("NOT_FOUND");
-        await music.DidNotReceiveWithAnyArgs().GetQueueAsync(default!, default);
+        await music.DidNotReceiveWithAnyArgs().GetQueueAsync(default!);
     }
 }
