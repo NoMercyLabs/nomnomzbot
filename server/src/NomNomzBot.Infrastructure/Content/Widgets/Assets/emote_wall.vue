@@ -180,7 +180,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="nnz-widget nnz-band nnz-emotewall" :data-anchor="settings.anchor":class="`anim-${settings.animation}`" :style="settings.maxHeight > 0 ? { maxHeight: `${settings.maxHeight}px` } : undefined">
+  <div class="nnz-widget nnz-band nnz-emotewall" :data-anchor="settings.anchor" :class="`anim-${settings.animation}`" :style="settings.maxHeight > 0 ? { maxHeight: `${settings.maxHeight}px` } : undefined">
     <img
       v-for="emote in emotes"
       :key="emote.id"

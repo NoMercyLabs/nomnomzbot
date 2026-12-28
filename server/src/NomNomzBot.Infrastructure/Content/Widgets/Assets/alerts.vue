@@ -398,7 +398,8 @@ function isBigEnough(type: AlertType, { amount, platform }: Alert): boolean {
 function fillTemplate(alert: Alert): string {
   return settings.textTemplate
     .replaceAll('{user}', () => alert.user)
-    .replaceAll('{amount}', () => alert.price || String(alert.amount))
+    .replaceAll('{amount}', () =>
+      alert.price || String(alert.amount))
     .replaceAll('{tier}', () => alert.tier)
     .replaceAll('{months}', alert.months)
     .replaceAll('{viewers}', alert.viewers);

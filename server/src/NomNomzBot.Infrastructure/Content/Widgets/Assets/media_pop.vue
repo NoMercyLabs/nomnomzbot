@@ -103,7 +103,12 @@ function choose(asked: string | null | undefined, allowed: string[], fallback: s
 }
 
 /** Where a pop starts on one axis: at the step's own pixel, else at the edge or in the middle, also after a resize. */
-function startOf(asked: number | null | undefined, size: number, near: boolean, far: boolean): string {
+function startOf(
+  asked: number | null | undefined,
+  size: number,
+  near: boolean,
+  far: boolean,
+): string {
   if (typeof asked === 'number')
     return `${asked}px`;
 
