@@ -17,7 +17,7 @@ import { toast } from 'vue-sonner';
 
 import { useSendOperatorNotice } from '@/api/adminNotices';
 import FormDialog from '@/components/layout/FormDialog.vue';
-import { Field, FieldCount, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldCount, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { errorText } from '@/lib/errors';
 
@@ -30,23 +30,23 @@ const { t } = useI18n();
 const notice = useSendOperatorNotice();
 
 const text = ref('');
-const tried = ref(false);
 const failure = ref<string | undefined>(undefined);
 
 const trimmed = computed(() => text.value.trim());
-const missing = computed(() => tried.value && trimmed.value === '');
 
 watch(open, (isOpen: boolean) => {
   if (!isOpen) return;
 
   text.value = '';
-  tried.value = false;
   failure.value = undefined;
 });
 
-async function send(): Promise<void> {
-  tried.value = true;
+// Ctrl+Enter goes through the form, so an empty notice says why under its field.
+function submitForm(event: KeyboardEvent): void {
+  if (event.target instanceof HTMLTextAreaElement) event.target.form?.requestSubmit();
+}
 
+async function send(): Promise<void> {
   if (trimmed.value === '' || notice.isPending.value) return;
 
   failure.value = undefined;
@@ -72,7 +72,7 @@ async function send(): Promise<void> {
     :error="failure"
     @submit="send"
   >
-    <Field :data-invalid="missing ? true : undefined">
+    <Field :error="trimmed === '' ? t('dashboard.admin.notices.textNeeded') : undefined">
       <div class="flex items-center gap-1.5">
         <FieldLabel for="send-notice-text">{{ t('dashboard.admin.notices.text') }}</FieldLabel>
         <FieldCount :value="text" :max="TEXT_MAX" />
@@ -83,10 +83,8 @@ async function send(): Promise<void> {
         data-send-notice-text
         class="min-h-32"
         :maxlength="TEXT_MAX"
-        :aria-invalid="missing ? true : undefined"
-        @keydown.enter.ctrl.prevent="send"
+        @keydown.enter.ctrl.prevent="submitForm"
       />
-      <FieldError v-if="missing">{{ t('dashboard.admin.notices.textNeeded') }}</FieldError>
     </Field>
   </FormDialog>
 </template>

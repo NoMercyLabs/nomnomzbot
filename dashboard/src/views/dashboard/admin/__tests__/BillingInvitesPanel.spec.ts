@@ -282,12 +282,13 @@ describe('BillingInvitesPanel', () => {
     type('[data-length-months]', '121');
     await settle();
 
-    expect((hook('[data-form-action]') as HTMLButtonElement).disabled).toBe(true);
     expect(document.body.querySelector('[data-invite-summary]')).toBeNull();
 
     await submit();
 
     expect(calls).toHaveLength(0);
+    expect(document.body.querySelector('[data-slot="field-error"]')?.textContent.trim())
+      .toBe('Use a value from 1 to 120.');
   });
 
   it('shows the new invite link right after creating and copies it', async () => {

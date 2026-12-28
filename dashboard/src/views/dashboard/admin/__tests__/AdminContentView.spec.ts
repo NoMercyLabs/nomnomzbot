@@ -554,6 +554,12 @@ async function click(target: HTMLElement): Promise<void> {
   await settle();
 }
 
+const fieldErrorTexts = (editor: string): string[] =>
+  Array.from(
+    document.body.querySelectorAll(`${editor} [data-slot="field-error"]`),
+    (error) => error.textContent.trim(),
+  );
+
 async function chooseKind(label: string): Promise<void> {
   await chooseOption('[data-field-kind]', label);
 }
@@ -868,7 +874,8 @@ describe('AdminContentView', () => {
       await waitFor('[data-timer-payload-editor] #timer-name');
 
       expect(document.body.querySelector('[data-code-editor]')).toBeNull();
-      expect((first('[data-timer-save]') as HTMLButtonElement).disabled).toBe(true);
+      await click(first('[data-timer-save]'));
+      expect(fieldErrorTexts('[data-timer-payload-editor]')).toContain('Fill this in.');
 
       await type('[data-timer-payload-editor] #timer-name', 'Hydrate');
       await click(first('[data-timer-save]'));
@@ -876,12 +883,13 @@ describe('AdminContentView', () => {
       expect(await createdPayload()).toMatchObject({ name: 'Hydrate' });
     });
 
-    it('opens the reward fields, blocks Save until the title and cost are set, and creates with them', async () => {
+    it('opens the reward fields, names an unset title and cost under them, and creates with them', async () => {
       await openCreateForm('Reward');
       await waitFor('[data-reward-payload-editor] #reward-title');
 
       expect(document.body.querySelector('[data-code-editor]')).toBeNull();
-      expect((first('[data-reward-save]') as HTMLButtonElement).disabled).toBe(true);
+      await click(first('[data-reward-save]'));
+      expect(fieldErrorTexts('[data-reward-payload-editor]')).toContain('Fill this in.');
 
       await type('[data-reward-payload-editor] #reward-title', 'Hydrate');
       await type('[data-reward-payload-editor] #reward-cost', '500');
@@ -915,7 +923,8 @@ describe('AdminContentView', () => {
       await waitFor('[data-soundclip-payload-editor] #soundclip-name');
 
       expect(document.body.querySelector('[data-code-editor]')).toBeNull();
-      expect((first('[data-soundclip-save]') as HTMLButtonElement).disabled).toBe(true);
+      await click(first('[data-soundclip-save]'));
+      expect(fieldErrorTexts('[data-soundclip-payload-editor]')).not.toHaveLength(0);
 
       await type('[data-soundclip-payload-editor] #soundclip-name', 'raid-horn');
       await chooseOption('[data-soundclip-payload-editor] [aria-label="Audio file"]', 'Raid stinger');

@@ -21,13 +21,13 @@ import {
 } from '@/api/adminBilling';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { centsAsMoney } from '@/lib/number';
 import { sortedByText } from '@/lib/order';
 import { usePanelState } from '@/composables/usePanelState';
@@ -209,10 +209,9 @@ function confirmSave(): void {
     :title="t('dashboard.admin.billing.units.new')"
     :action="t('dashboard.admin.billing.tiers.continue')"
     :pending="author.isPending.value"
-    :disabled-reason="typed === null ? $t('common.off.fillIn') : undefined"
     @submit="submit"
   >
-    <Field>
+    <Field :error="unitKey === '' ? t('common.wrong.required') : undefined">
       <FieldLabel for="unit-key">{{ t('dashboard.admin.billing.units.key') }}</FieldLabel>
       <OptionSelect
         id="unit-key"
@@ -237,24 +236,24 @@ function confirmSave(): void {
     </Field>
     <Field>
       <FieldLabel for="unit-price">{{ t('dashboard.admin.billing.units.priceInput') }}</FieldLabel>
-      <Input
+      <NumberInput
         id="unit-price"
         v-model="price"
         data-unit-price
-        type="number"
+        required
         class="w-28!"
-        min="0"
+        :min="0"
       />
     </Field>
     <Field>
       <FieldLabel for="unit-batch">{{ t('dashboard.admin.billing.units.batch') }}</FieldLabel>
-      <Input
+      <NumberInput
         id="unit-batch"
         v-model="batchSize"
         data-unit-batch
-        type="number"
+        required
         class="w-28!"
-        min="1"
+        :min="1"
       />
     </Field>
   </FormDialog>

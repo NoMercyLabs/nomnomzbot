@@ -325,14 +325,15 @@ describe('AdminFeatureFlagsView', () => {
     await open();
     await click('[data-new]');
 
-    expect(one<HTMLButtonElement>('[data-form-action]').disabled).toBe(true);
+    await click('[data-form-action]');
+    expect(fieldErrors(one('[data-dialog="feature-flag"]'))).toEqual(['Fill this in.']);
 
     await type('[data-field="key"]', 'fresh-flag');
-    expect(one<HTMLButtonElement>('[data-form-action]').disabled).toBe(false);
-
     await type('[data-field="rolloutPercentage"]', '150');
-    expect(one<HTMLButtonElement>('[data-form-action]').disabled).toBe(true);
+    await click('[data-form-action]');
+
     expect(one('[data-dialog="feature-flag"]').textContent).toContain('0 to 100');
+    expect(puts).toHaveLength(0);
   });
 
   it('links every label of a new flag to its control and shows a bad rollout in a FieldError', async () => {
@@ -346,8 +347,9 @@ describe('AdminFeatureFlagsView', () => {
     expect(fieldErrors(editor)).toEqual([]);
 
     await type('[data-field="rolloutPercentage"]', '150');
+    await click('[data-form-action]');
 
-    expect(fieldErrors(editor)).toEqual([expect.stringContaining('0 to 100')]);
+    expect(fieldErrors(editor)).toContainEqual(expect.stringContaining('0 to 100'));
     expect(field('rolloutPercentage').getAttribute('aria-invalid')).toBe('true');
   });
 

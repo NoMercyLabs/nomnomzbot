@@ -24,6 +24,7 @@ import {
   DialogContent,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { useTouched } from '@/composables/useTouched';
 import { leaveWhenAllowed } from '@/composables/useUnsavedGuard';
 
 import AdminPayloadDialogHeader from './AdminPayloadDialogHeader.vue';
@@ -41,6 +42,8 @@ const props = defineProps<{
   // False until the words of the fields are loaded.
   ready: boolean;
   draft: PayloadDraft;
+  // The fields say under themselves what is wrong, so Save stays on and shows it.
+  fieldsSayWhy?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -69,10 +72,12 @@ function requestClose(): void {
     emit('close'));
 }
 
+const { check } = useTouched();
+
 function save(): void {
   leaveField();
 
-  if (props.draft.blocked.value) return;
+  if (!check() || props.draft.blocked.value) return;
 
   void props.draft.save();
 }
@@ -124,7 +129,7 @@ function editJson(): void {
           v-bind="hooks.save"
           type="button"
           :loading="draft.saving.value"
-          :disabled-reason="draft.blocked.value ? $t('common.off.fixFields') : undefined"
+          :disabled-reason="!fieldsSayWhy && draft.blocked.value ? $t('common.off.fixFields') : undefined"
           @click="save"
         >
           {{ $t("dashboard.admin.content.draft.save") }}
