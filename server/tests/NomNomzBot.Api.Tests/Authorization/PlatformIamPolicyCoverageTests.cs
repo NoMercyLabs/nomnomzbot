@@ -63,6 +63,22 @@ public sealed class PlatformIamPolicyCoverageTests
     }
 
     [Theory]
+    [InlineData(nameof(AdminChannelChoicesController.ForBilling), IamPermissionKeys.BillingRead)]
+    [InlineData(nameof(AdminChannelChoicesController.ForEventReplay), IamPermissionKeys.IamManage)]
+    [InlineData(
+        nameof(AdminChannelChoicesController.ForFeatureFlags),
+        IamPermissionKeys.FeatureFlagWrite
+    )]
+    [InlineData(nameof(AdminChannelChoicesController.ForAuditLog), IamPermissionKeys.AuditRead)]
+    public void Each_channel_picker_is_gated_on_the_key_of_its_own_page(
+        string methodName,
+        string expectedKey
+    )
+    {
+        PolicyOf(typeof(AdminChannelChoicesController), methodName).Should().Be(expectedKey);
+    }
+
+    [Theory]
     [InlineData(nameof(AdminBillingController.ListInvites), IamPermissionKeys.BillingRead)]
     [InlineData(nameof(AdminBillingController.CreateInvite), IamPermissionKeys.BillingWrite)]
     [InlineData(nameof(AdminBillingController.RevokeInvite), IamPermissionKeys.BillingWrite)]

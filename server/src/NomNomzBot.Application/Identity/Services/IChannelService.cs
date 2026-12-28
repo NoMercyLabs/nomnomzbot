@@ -62,6 +62,13 @@ public interface IChannelService
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>The first channels, by name, whose login or display name contains <paramref name="query"/>, for a
+    /// platform operator's picker. A suspended channel is listed too; an empty query finds nothing.</summary>
+    Task<Result<IReadOnlyList<ChannelChoiceDto>>> SearchChannelChoicesAsync(
+        string? query,
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>Update channel settings (prefix, locale, auto-join, etc.).</summary>
     Task<Result<ChannelDto>> UpdateSettingsAsync(
         string broadcasterId,

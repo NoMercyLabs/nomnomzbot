@@ -227,6 +227,7 @@ async function submit(): Promise<void> {
             {{ $t("dashboard.admin.eventReplay.scope.channel") }}
           </FieldLabel>
           <AdminChannelPicker
+            page="event-replay"
             input-id="replay-tenant"
             data-tenant
             class="w-full"

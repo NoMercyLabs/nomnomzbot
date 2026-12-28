@@ -4,12 +4,6 @@
       "title": "Tenants",
       "crumb": "Beheer",
       "reasonOpen": "Openen",
-      "person": {
-        "placeholder": "Zoek op login of weergavenaam",
-        "clear": "Kies iemand anders",
-        "none": "Niemand heet zo.",
-        "failed": "Het zoeken is niet geladen. Probeer opnieuw."
-      },
       "status": {
         "active": "Actief",
         "suspended": "Geschorst",
@@ -1242,11 +1236,7 @@
           "permissionHint": "tenant:suspend",
           "outcome": "Uitkomst",
           "principal": "Operator",
-          "principalHint": "Zoek op login of weergavenaam",
           "tenant": "Kanaal",
-          "tenantHint": "Zoek op kanaalnaam",
-          "tenantClear": "Kies een ander kanaal",
-          "tenantNone": "Geen kanaal met die naam.",
           "from": "Vanaf dag",
           "to": "Tot dag"
         },

@@ -444,16 +444,14 @@ public class ChannelService : IChannelService
         CancellationToken cancellationToken = default
     )
     {
-        string needle = query?.Trim().ToLowerInvariant() ?? string.Empty;
+        string needle = SearchNeedle(query);
 
         // Only an ACTIVE channel is listed: Gate 1 refuses a suspended one, so listing it would be a dead end.
         IQueryable<Channel> channels = _db.Channels.Where(c =>
             c.Status == AuthEnums.ChannelStatus.Active
         );
         if (needle.Length > 0)
-            channels = channels.Where(c =>
-                c.NameNormalized.Contains(needle) || c.User.DisplayName.ToLower().Contains(needle)
-            );
+            channels = NamedLike(channels, needle);
 
         int total = await channels.CountAsync(cancellationToken);
 
@@ -491,6 +489,41 @@ public class ChannelService : IChannelService
             new PagedList<PublicChannelDto>(items, pagination.Page, pagination.PageSize, total)
         );
     }
+
+    public async Task<Result<IReadOnlyList<ChannelChoiceDto>>> SearchChannelChoicesAsync(
+        string? query,
+        CancellationToken cancellationToken = default
+    )
+    {
+        string needle = SearchNeedle(query);
+        if (needle.Length == 0)
+            return Result.Success<IReadOnlyList<ChannelChoiceDto>>([]);
+
+        List<ChannelChoiceDto> choices = await NamedLike(_db.Channels, needle)
+            .OrderBy(channel => channel.NameNormalized)
+            .ThenBy(channel => channel.Id)
+            .Take(MaxChannelChoices)
+            .Select(channel => new ChannelChoiceDto(
+                channel.Id,
+                channel.Name,
+                channel.User.DisplayName,
+                channel.User.ProfileImageUrl,
+                channel.Provider
+            ))
+            .ToListAsync(cancellationToken);
+
+        return Result.Success<IReadOnlyList<ChannelChoiceDto>>(choices);
+    }
+
+    private const int MaxChannelChoices = 20;
+
+    private static string SearchNeedle(string? query) =>
+        query?.Trim().ToLowerInvariant() ?? string.Empty;
+
+    private static IQueryable<Channel> NamedLike(IQueryable<Channel> channels, string needle) =>
+        channels.Where(c =>
+            c.NameNormalized.Contains(needle) || c.User.DisplayName.ToLower().Contains(needle)
+        );
 
     public async Task<Result<ChannelDto>> UpdateSettingsAsync(
         string broadcasterId,

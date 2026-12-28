@@ -212,6 +212,7 @@ function whenOf(entry: FeatureFlagOverride): string {
         {{ $t('dashboard.admin.featureFlags.overrideFields.channel') }}
       </FieldLabel>
       <AdminChannelPicker
+        page="feature-flags"
         :input-id="`${base}-channel`"
         data-field="overrideChannel"
         :picked="channel"

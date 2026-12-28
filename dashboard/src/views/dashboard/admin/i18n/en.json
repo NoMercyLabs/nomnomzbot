@@ -4,12 +4,6 @@
       "title": "Tenants",
       "crumb": "Admin",
       "reasonOpen": "Open",
-      "person": {
-        "placeholder": "Search by login or display name",
-        "clear": "Choose someone else",
-        "none": "Nobody matches that name.",
-        "failed": "The search did not load. Try again."
-      },
       "status": {
         "active": "Active",
         "suspended": "Suspended",
@@ -1242,11 +1236,7 @@
           "permissionHint": "tenant:suspend",
           "outcome": "Outcome",
           "principal": "Operator",
-          "principalHint": "Search by login or display name",
           "tenant": "Channel",
-          "tenantHint": "Search by channel name",
-          "tenantClear": "Choose another channel",
-          "tenantNone": "No channel matches that name.",
           "from": "From day",
           "to": "To day"
         },

@@ -10,18 +10,19 @@
 -->
 <script setup lang="ts">
 // Picks one channel for the admin desk by name, a suspended one too. The tenants list needs its own key, so an
-// admin without it (the billing role) searches the active channels that every signed-in person can find.
+// admin without it (the billing role) searches with the key of the page the picker stands on.
 import { useI18n } from 'vue-i18n';
 
-import type { AdminTenant } from '@/api/admin';
-import ChannelPicker from '@/components/layout/ChannelPicker.vue';
+import type { AdminChannelPage, AdminTenant } from '@/api/admin';
 import PersonPicker from '@/components/layout/PersonPicker.vue';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import type { PersonChoice } from '@/lib/person';
 
+import AdminChannelChoicePicker from './AdminChannelChoicePicker.vue';
 import { useTenantSearch } from './tenantSearch';
 
 defineProps<{
+  page: AdminChannelPage;
   picked: PersonChoice | null;
   label?: string;
   inputId?: string;
@@ -70,8 +71,9 @@ const {
     @pick="emit('pick', $event)"
     @retry="retry"
   />
-  <ChannelPicker
+  <AdminChannelChoicePicker
     v-else
+    :page="page"
     :picked="picked"
     :label="label"
     :input-id="inputId"

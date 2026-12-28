@@ -86,6 +86,18 @@ public sealed record PublicChannelDto(
     bool OnBot = true
 );
 
+/// <summary>
+/// One channel in a platform operator's picker. The operator may lack <c>tenant:read</c>, so it carries only what
+/// names the channel: never its status, plan or live state.
+/// </summary>
+public sealed record ChannelChoiceDto(
+    Guid Id,
+    string Login,
+    string DisplayName,
+    string? ProfileImageUrl,
+    string Provider
+);
+
 /// <summary>Lightweight channel info returned when looking up by overlay token.</summary>
 public sealed record ChannelOverlayInfo(string BroadcasterId, string DisplayName);
 

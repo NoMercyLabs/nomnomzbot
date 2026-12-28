@@ -284,6 +284,7 @@ async function confirmAction(): Promise<void> {
     <template #actions>
       <AdminChannelPicker
         v-if="channel === undefined"
+        page="billing"
         data-billing-channel
         class="w-64 max-w-full"
         :label="t('dashboard.admin.billing.channel.search')"

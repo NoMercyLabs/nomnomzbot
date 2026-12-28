@@ -137,6 +137,7 @@ function changeOutcome(value: AcceptableValue): void {
       <Field>
         <FieldLabel>{{ $t("dashboard.admin.audit.filters.tenant") }}</FieldLabel>
         <AdminChannelPicker
+          page="audit-log"
           :picked="filters.targetBroadcasterId === '' ? null : channel"
           :label="$t('dashboard.admin.audit.filters.tenant')"
           @pick="pickChannel"
