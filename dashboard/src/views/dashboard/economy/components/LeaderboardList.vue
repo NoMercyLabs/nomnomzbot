@@ -31,7 +31,7 @@ import { visibilityChange } from '../economyForms';
 import LeaderboardDialog from './LeaderboardDialog.vue';
 import LeaderboardEditor from './LeaderboardEditor.vue';
 
-defineProps<{ sort: ListSortWithControl<'name' | 'places'>; sortInHead: boolean }>();
+defineProps<{ sort: ListSortWithControl<'name' | 'places'> }>();
 const adding = defineModel<boolean>('adding', { required: true });
 
 const { t } = useI18n();
@@ -73,7 +73,6 @@ function removeBoard(row: LeaderboardConfig, close: () => void): void {
     :rows="configs.data.value ?? []"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="nameOf"
     :detail-of="detailOf"
     :tag-of="(row) => row.id"

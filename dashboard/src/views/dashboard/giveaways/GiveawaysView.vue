@@ -19,7 +19,6 @@ import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import { useCan } from '@/composables/useCan';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 
@@ -66,7 +65,6 @@ const specs = (): readonly TabSpec<GiveawaysTab>[] => [
 
 const { tabs, view, action, canAct } = useTabbedPage(VIEWS, specs);
 
-const tablet = useScreenFrom('tablet');
 const sort = useListSortControl<GiveawaySort>('giveaways', () => [
   {
     value: 'created',
@@ -98,24 +96,18 @@ const poolSort = useListSortControl<CodePoolSort>('code-pools', () => [
         @create="action.run()"
       />
     </template>
-    <template #bar>
-      <template v-if="tablet">
-        <ListSort v-if="view === 'giveaways'" v-bind="sort.control.value" />
-        <ListSort v-else v-bind="poolSort.control.value" />
-      </template>
-      <PageTabs v-if="tabs.length > 1" :tabs="tabs" />
+    <template v-if="tabs.length > 1" #bar>
+      <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
   <GiveawayList
     v-if="view === 'giveaways' && can('giveaways:read')"
     v-model:adding="adding"
     :sort="sort"
-    :sort-in-head="!tablet"
   />
   <CodePoolList
     v-else-if="view === 'pools' && can('giveaways:codes:read')"
     v-model:adding="addingPool"
     :sort="poolSort"
-    :sort-in-head="!tablet"
   />
 </template>

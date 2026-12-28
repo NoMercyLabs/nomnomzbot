@@ -14,12 +14,10 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { AccountSort } from '@/api/economy';
-import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 
@@ -105,7 +103,6 @@ const specs = (): readonly TabSpec<EconomyView>[] => [
 
 const { tabs, view, action, canAct } = useTabbedPage(VIEWS, specs);
 
-const tablet = useScreenFrom('tablet');
 const balanceSort = useListSortControl<AccountSort>('balances', () => [
   {
     value: 'balance',
@@ -161,43 +158,19 @@ const leaderboardSort = useListSortControl<'name' | 'places'>('leaderboards', ()
       />
     </template>
     <template #bar>
-      <!-- Each tab lists its own things, so each keeps its own sort. -->
-      <template v-if="tablet">
-        <ListSort v-if="view === 'balances'" v-bind="balanceSort.control.value" />
-        <ListSort v-else-if="view === 'rules'" v-bind="ruleSort.control.value" />
-        <ListSort v-else-if="view === 'jars'" v-bind="jarSort.control.value" />
-        <ListSort v-else-if="view === 'catalog'" v-bind="catalogSort.control.value" />
-        <ListSort v-else-if="view === 'leaderboards'" v-bind="leaderboardSort.control.value" />
-      </template>
       <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
   <PageBody v-if="view === 'currency'">
     <CurrencyPanel />
   </PageBody>
-  <BalanceList v-else-if="view === 'balances'" :sort="balanceSort" :sort-in-head="!tablet" />
-  <EarningRules
-    v-else-if="view === 'rules'"
-    v-model:adding="addingRule"
-    :sort="ruleSort"
-    :sort-in-head="!tablet"
-  />
-  <JarList
-    v-else-if="view === 'jars'"
-    v-model:adding="addingJar"
-    :sort="jarSort"
-    :sort-in-head="!tablet"
-  />
-  <CatalogList
-    v-else-if="view === 'catalog'"
-    v-model:adding="addingItem"
-    :sort="catalogSort"
-    :sort-in-head="!tablet"
-  />
+  <BalanceList v-else-if="view === 'balances'" :sort="balanceSort" />
+  <EarningRules v-else-if="view === 'rules'" v-model:adding="addingRule" :sort="ruleSort" />
+  <JarList v-else-if="view === 'jars'" v-model:adding="addingJar" :sort="jarSort" />
+  <CatalogList v-else-if="view === 'catalog'" v-model:adding="addingItem" :sort="catalogSort" />
   <LeaderboardList
     v-else-if="view === 'leaderboards'"
     v-model:adding="addingBoard"
     :sort="leaderboardSort"
-    :sort-in-head="!tablet"
   />
 </template>

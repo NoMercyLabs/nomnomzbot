@@ -28,7 +28,7 @@ import { statusTone, type GiveawaySort } from '../giveawayStatus';
 import GiveawayCreateDialog from './GiveawayCreateDialog.vue';
 import GiveawayEditor from './GiveawayEditor.vue';
 
-defineProps<{ sort: ListSortWithControl<GiveawaySort>; sortInHead: boolean }>();
+defineProps<{ sort: ListSortWithControl<GiveawaySort> }>();
 const adding = defineModel<boolean>('adding', { required: true });
 
 const { t, n } = useI18n();
@@ -82,7 +82,6 @@ function removeGiveaway(row: Giveaway, close: () => void): void {
     :rows="giveaways.data.value ?? []"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="(row) => row.title"
     :detail-of="detailOf"
     :number-of="numberOf"

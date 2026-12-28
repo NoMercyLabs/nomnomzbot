@@ -20,12 +20,10 @@ import {
   type FeatureFlag,
 } from '@/api/adminFeatureFlags';
 import { ApiError } from '@/api/errors';
-import ListSort from '@/components/layout/ListSort.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import ResourceList from '@/components/layout/ResourceList.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
@@ -45,7 +43,6 @@ const state = usePanelState(flags, (list) =>
 // A flag has no id; its key is the one name nothing else has.
 const rows = computed(() => (flags.data.value ?? []).map((flag) => ({ ...flag, id: flag.key })));
 
-const tablet = useScreenFrom('tablet');
 const sort = useListSortControl<FlagSort>('feature-flags', () => [
   { value: 'name', label: t('listSort.keys.name') },
   {
@@ -84,9 +81,6 @@ function detailOf(flag: FeatureFlag): string {
         @create="createOpen = true"
       />
     </template>
-    <template v-if="tablet" #bar>
-      <ListSort v-bind="sort.control.value" />
-    </template>
   </PageHeader>
   <ResourceList
     words="dashboard.admin.featureFlags"
@@ -95,7 +89,6 @@ function detailOf(flag: FeatureFlag): string {
     :state="state"
     :error="flags.error.value"
     :sort="sort"
-    :sort-in-head="!tablet"
     :name-of="(flag) => flag.key"
     :detail-of="detailOf"
     :number-of="(flag) => Number(flag.rolloutPercentage)"

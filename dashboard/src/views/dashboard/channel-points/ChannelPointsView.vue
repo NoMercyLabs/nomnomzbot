@@ -18,13 +18,11 @@ import BoardCell from '@/components/layout/BoardCell.vue';
 import BoardGrid from '@/components/layout/BoardGrid.vue';
 import type { BoardPanel } from '@/components/layout/board';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
-import ListSort from '@/components/layout/ListSort.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 
@@ -75,7 +73,6 @@ const panels = computed((): BoardPanel[] => [
   { id: 'redemptions', label: t('dashboard.channelPoints.redemptions.title') },
 ]);
 
-const tablet = useScreenFrom('tablet');
 const sort = useListSortControl<RewardSort>('rewards', () => [
   { value: 'name', label: t('listSort.keys.name') },
   { value: 'cost', label: t('dashboard.channelPoints.rewards.sortCost') },
@@ -91,9 +88,8 @@ const sort = useListSortControl<RewardSort>('rewards', () => [
         @create="creating = true"
       />
     </template>
-    <template #bar>
-      <ListSort v-if="tablet && view === 'rewards'" v-bind="sort.control.value" />
-      <PageTabs v-if="tabs.length > 1" :tabs="tabs" />
+    <template v-if="tabs.length > 1" #bar>
+      <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
   <RewardCreateDialog v-model:open="creating" />
@@ -104,7 +100,6 @@ const sort = useListSortControl<RewardSort>('rewards', () => [
   <RewardList
     v-if="view === 'rewards'"
     :sort="sort"
-    :sort-in-head="!tablet"
     :unavailable="unavailable"
     @create="creating = true"
   />

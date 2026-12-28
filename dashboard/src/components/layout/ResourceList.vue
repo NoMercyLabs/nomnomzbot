@@ -38,8 +38,6 @@ const props = defineProps<{
   rows: readonly Row[];
   state: PanelState;
   sort: ListSortWithControl<Key>;
-  // On a phone the page has no sort in its bar, so it sits in this list's head.
-  sortInHead: boolean;
   nameOf: (row: Row) => string;
   detailOf: (row: Row) => string;
   // A name that stays the same in every language; the shown name when absent.
@@ -123,7 +121,7 @@ function marks(row: Row): Record<string, string> {
         @retry="$emit('retry')"
         @create="$emit('create')"
       >
-        <template v-if="sortInHead" #actions>
+        <template #actions>
           <ListSort v-bind="sort.control.value" :row-count="found.length" />
         </template>
         <SummaryRow

@@ -32,8 +32,6 @@ import { useEventName } from './useEventName';
 const props = defineProps<{
   selected: string | null;
   sort: ListSortWithControl<RecordSortKey>;
-  // On a phone the page has no bar, so the sort sits in this list's head.
-  sortInHead: boolean;
 }>();
 const emit = defineEmits<{ pick: [eventType: string] }>();
 
@@ -102,8 +100,8 @@ function toggle(row: EventResponse): void {
       :error="responses.error.value"
       @retry="responses.refetch()"
     >
-      <template v-if="sortInHead" #actions>
-        <ListSort v-bind="sort.control.value" />
+      <template #actions>
+        <ListSort v-bind="sort.control.value" :row-count="rows.length" />
       </template>
       <SummaryRow
         v-for="row in rows"
