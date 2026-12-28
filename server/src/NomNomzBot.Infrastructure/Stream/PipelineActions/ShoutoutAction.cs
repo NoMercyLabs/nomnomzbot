@@ -77,7 +77,6 @@ public sealed class ShoutoutAction : ICommandAction
     private const string MissingUserText = "You need to specify a user to shoutout!";
     private const string UnexpectedErrorText = "An error occurred while processing the shoutout.";
 
-    private static readonly TimeSpan DefaultPerUserCooldown = TimeSpan.FromMinutes(60);
     private static readonly TimeSpan DefaultGlobalCooldown = TimeSpan.FromMinutes(2);
 
     private readonly ITwitchUsersApi _users;

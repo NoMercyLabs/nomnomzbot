@@ -243,6 +243,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The same script the commit hook runs on the staged files, here on the whole tree. No build.
+      - name: Unused code (yagni-check.ps1)
+        if: matrix.check == 'usings'
+        run: ./scripts/yagni-check.ps1 -All
+        shell: pwsh
+
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:

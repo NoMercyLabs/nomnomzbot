@@ -35,7 +35,6 @@ public sealed class CurrencyBalanceConcurrencyTests : IDisposable
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-0000000000f1");
     private static readonly Guid Viewer = Guid.Parse("0192a000-0000-7000-8000-0000000000f2");
     private static readonly Guid Owner = Guid.Parse("0192a000-0000-7000-8000-0000000000f3");
-    private static readonly Guid Contributor = Guid.Parse("0192a000-0000-7000-8000-0000000000f4");
     private static readonly FakeTimeProvider Clock = new(new(2026, 6, 21, 12, 0, 0, TimeSpan.Zero));
 
     private readonly string _dbPath = Path.Combine(

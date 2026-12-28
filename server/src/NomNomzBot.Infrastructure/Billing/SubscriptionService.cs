@@ -41,7 +41,6 @@ public sealed class SubscriptionService(
     TimeProvider clock
 ) : ISubscriptionService
 {
-    private const string StripeDeferred = "Stripe billing is not configured.";
     private const string PaymentFailed = "invoice.payment_failed";
 
     /// <summary>How long a plan keeps working after the first failed payment.</summary>

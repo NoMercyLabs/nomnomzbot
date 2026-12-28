@@ -147,6 +147,10 @@ dotnet_diagnostic.IDE0078.severity = suggestion
 dotnet_diagnostic.IDE0083.severity = suggestion
 csharp_style_prefer_pattern_matching = true:suggestion
 
+# Unused code (S-GATE-YAGNI): the build refuses an unused private member. The commit hook does not build;
+# scripts/yagni-check.ps1 is its fast part.
+dotnet_diagnostic.IDE0051.severity = warning
+
 # EF Core-GENERATED migrations: scaffolded by `dotnet ef migrations add`, regenerated wholesale, and
 # their using directives are emitted by the tool rather than hand-maintained. Enforcing IDE0005 there
 # fails the Release build on files nobody edits (and that the next scaffold would re-break). The gate

@@ -1370,37 +1370,6 @@ public sealed class YouTubeMusicProvider
 
     // ─── HTTP ────────────────────────────────────────────────────────────────
 
-    private async Task<(
-        Dictionary<string, YouTubeVideo> ById,
-        MusicProviderFailureReason Failure
-    )> FetchVideosByIdAsync(
-        IReadOnlyList<string> orderedIds,
-        string apiKey,
-        CancellationToken cancellationToken
-    )
-    {
-        string videosUrl =
-            $"{YouTubeApiBase}/videos?part=snippet,contentDetails,status"
-            + $"&id={string.Join(",", orderedIds)}"
-            + $"&key={Uri.EscapeDataString(apiKey)}";
-
-        (YouTubeVideoListResponse? response, MusicProviderFailureReason failure) =
-            await GetJsonAsync<YouTubeVideoListResponse>(
-                videosUrl,
-                "videos.list",
-                cancellationToken
-            );
-
-        Dictionary<string, YouTubeVideo> byId = new(StringComparer.Ordinal);
-        foreach (YouTubeVideo video in response?.Items ?? [])
-        {
-            if (video.Id is not null)
-                byId[video.Id] = video;
-        }
-
-        return (byId, failure);
-    }
-
     /// <summary>GETs and deserializes a Data API response; any transport/HTTP failure degrades to
     /// <see cref="MusicProviderFailureReason.Unavailable"/> — the app-key search/resolve surface has no
     /// per-user auth, so a live HTTP failure here is always a provider outage/quota issue, never a "missing
