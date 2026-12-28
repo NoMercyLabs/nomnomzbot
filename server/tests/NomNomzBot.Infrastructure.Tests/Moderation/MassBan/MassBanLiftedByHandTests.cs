@@ -25,6 +25,7 @@ public sealed class MassBanLiftedByHandTests
     private const string Channel = "5001";
     private const string Lifted = "1001";
     private const string Other = "1002";
+    private const string New = "1003";
 
     [Fact]
     public async Task A_restriction_lifted_by_hand_is_not_put_back_by_the_next_list()
@@ -37,10 +38,11 @@ public sealed class MassBanLiftedByHandTests
         await world.ReportLiftAsync(channelId, Lifted);
         world.Moderation.ClearReceivedCalls();
         world.Clock.Advance(TimeSpan.FromHours(1));
-        await world.RunListAsync(Lifted, Other);
+        await world.RunListAsync(Lifted, Other, New);
 
         await world.RestrictCallsAsync(Channel, Lifted, times: 0);
-        await world.RestrictCallsAsync(Channel, Other, times: 1);
+        await world.RestrictCallsAsync(Channel, Other, times: 0); // the first list holds this one
+        await world.RestrictCallsAsync(Channel, New, times: 1);
         MassBanBatch second = await world
             .Db.MassBanBatches.Include(batch => batch.Targets)
             .Where(batch => batch.ChannelTwitchId == Channel)
