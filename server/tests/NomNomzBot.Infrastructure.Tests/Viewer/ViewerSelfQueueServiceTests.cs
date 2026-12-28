@@ -88,6 +88,47 @@ public sealed class ViewerSelfQueueServiceTests
     }
 
     [Fact]
+    public async Task A_namesake_who_is_another_person_is_not_on_the_callers_queue_page()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        db.Users.Add(
+            new()
+            {
+                Id = Caller,
+                TwitchUserId = "tw-6a1",
+                Username = "sam",
+                UsernameNormalized = "sam",
+                DisplayName = "Sam",
+            }
+        );
+        await db.SaveChangesAsync();
+        IMusicService music = Substitute.For<IMusicService>();
+        music
+            .GetQueueAsync(Channel.ToString(), Arg.Any<CancellationToken>())
+            .Returns(
+                new MusicQueue(
+                    null,
+                    [
+                        new(
+                            "Namesake Song",
+                            "Artist",
+                            null,
+                            1000,
+                            "Sam",
+                            RequesterUserId: Guid.Parse("0192a000-0000-7000-8000-0000000006a2")
+                        ),
+                        new("My Song", "Artist", null, 2000, "Sam", RequesterUserId: Caller),
+                    ]
+                )
+            );
+        ViewerSelfQueueService sut = new(db, music);
+
+        Result<ViewerQueueDto> result = await sut.GetMyQueueAsync(Channel, Caller);
+
+        result.Value.Songs.Select(song => song.TrackName).Should().Equal("My Song");
+    }
+
+    [Fact]
     public async Task Unknown_caller_is_not_found_and_never_reads_the_queue()
     {
         IMusicService music = Substitute.For<IMusicService>();

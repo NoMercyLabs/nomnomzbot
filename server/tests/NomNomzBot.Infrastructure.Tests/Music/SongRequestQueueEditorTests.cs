@@ -29,8 +29,10 @@ using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Music.PipelineActions;
 using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Auth;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Platform;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Music;
@@ -135,6 +137,115 @@ public sealed class SongRequestQueueEditorTests
         restored.IsFailure.Should().BeTrue();
         (await _sut.RestoreAsync(Channel, "CCCC")).IsFailure.Should().BeTrue();
         QueuedCodes().Should().Equal("AAAA");
+    }
+
+    [Fact]
+    public async Task A_ban_takes_no_song_from_a_viewer_with_the_same_name()
+    {
+        User banned = await AddUserAsync("troll-1", "viewer-CCCC");
+        QueueSong("CCCC", cost: 0, requesterUserId: banned.Id);
+        // Another person, shown with the same name.
+        QueueSong("DDDD", cost: 0, requestedBy: "viewer-CCCC");
+        QueueSong("FFFF", cost: 0, requestedBy: "viewer-CCCC");
+        await _sut.RemoveAsync(Channel, new(2, "FFFF"));
+
+        int purged = await PurgeAsync(ChannelId, "troll-1", Substitute.For<IChannelRegistry>());
+        Result restored = await _sut.RestoreAsync(Channel, "FFFF");
+
+        purged.Should().Be(1);
+        restored.IsSuccess.Should().BeTrue();
+        QueuedCodes().Should().Equal("DDDD", "FFFF");
+    }
+
+    [Fact]
+    public async Task A_ban_in_a_linked_chat_ends_the_undo_on_the_main_channel()
+    {
+        User banned = await AddUserAsync("troll-1", "viewer-CCCC");
+        QueueSong("CCCC", cost: 0, requesterUserId: banned.Id);
+        await _sut.RemoveAsync(Channel, new(0, "CCCC"));
+        Guid linkedChannelId = Guid.Parse("0192a000-0000-7000-8000-00000000ab19");
+        IChannelRegistry registry = Substitute.For<IChannelRegistry>();
+        registry
+            .Get(linkedChannelId)
+            .Returns(
+                new ChannelContext
+                {
+                    BroadcasterId = linkedChannelId,
+                    TwitchChannelId = string.Empty,
+                    ChannelName = "streamer",
+                    ConfigBroadcasterId = ChannelId,
+                }
+            );
+
+        await PurgeAsync(linkedChannelId, "troll-1", registry);
+        Result restored = await _sut.RestoreAsync(Channel, "CCCC");
+
+        restored.IsFailure.Should().BeTrue();
+        QueuedCodes().Should().BeEmpty();
+    }
+
+    [Theory]
+    [MemberData(nameof(RemovalsFromAChat))]
+    public async Task A_removal_asked_from_a_chat_takes_the_song_of_the_main_channel(
+        bool byTheEditor,
+        Guid chat,
+        Guid owner
+    )
+    {
+        using LinkedChannelsDatabase database = new();
+        await using AppDbContext db = database.NewContext();
+        MainChannel mainChannel = new(
+            db,
+            Substitute.For<IChannelRegistry>(),
+            new CurrentTenantService()
+        );
+        QueueSong("AAAA", cost: 0, channel: LinkedChannelsDatabase.Twitch.ToString());
+        QueueSong("CCCC", cost: 0, channel: LinkedChannelsDatabase.UnlinkedYouTube.ToString());
+
+        (string code, Guid other) = (owner == LinkedChannelsDatabase.Twitch) switch
+        {
+            true => ("AAAA", LinkedChannelsDatabase.UnlinkedYouTube),
+            false => ("CCCC", LinkedChannelsDatabase.Twitch),
+        };
+        bool removed = byTheEditor switch
+        {
+            true => (
+                await new MainChannelSongRequestQueueEditor(_sut, mainChannel).RemoveAsync(
+                    chat.ToString(),
+                    new(0, code)
+                )
+            ).IsSuccess,
+            false => await new MainChannelMusicService(_music, mainChannel).RemoveFromQueueAsync(
+                chat.ToString(),
+                0
+            ),
+        };
+
+        removed.Should().BeTrue();
+        QueuedCodes(owner.ToString()).Should().BeEmpty();
+        QueuedCodes(other.ToString()).Should().ContainSingle();
+    }
+
+    public static TheoryData<bool, Guid, Guid> RemovalsFromAChat
+    {
+        get
+        {
+            TheoryData<bool, Guid, Guid> data = [];
+            foreach (bool byTheEditor in (bool[])[true, false])
+            {
+                data.Add(
+                    byTheEditor,
+                    LinkedChannelsDatabase.YouTube,
+                    LinkedChannelsDatabase.Twitch
+                );
+                data.Add(
+                    byTheEditor,
+                    LinkedChannelsDatabase.UnlinkedYouTube,
+                    LinkedChannelsDatabase.UnlinkedYouTube
+                );
+            }
+            return data;
+        }
     }
 
     [Fact]
@@ -309,14 +420,38 @@ public sealed class SongRequestQueueEditorTests
             QueueSong(code, cost: 0);
     }
 
+    private async Task<User> AddUserAsync(string twitchUserId, string name)
+    {
+        User user = new()
+        {
+            TwitchUserId = twitchUserId,
+            Username = name.ToLowerInvariant(),
+            UsernameNormalized = name.ToLowerInvariant(),
+            DisplayName = name,
+        };
+        _db.Users.Add(user);
+        await _db.SaveChangesAsync();
+        return user;
+    }
+
+    private Task<int> PurgeAsync(Guid channelId, string twitchUserId, IChannelRegistry registry) =>
+        new SongRequestPurge(
+            _music,
+            _removedSongs,
+            new MainChannel(_db, registry, new CurrentTenantService())
+        ).PurgeAsync(
+            new(channelId, "twitch", twitchUserId, "viewer-CCCC", "viewer-CCCC", "moderator")
+        );
+
     private void QueueSong(
         string code,
         int cost,
         string? requestedBy = null,
-        Guid? requesterUserId = null
+        Guid? requesterUserId = null,
+        string? channel = null
     ) =>
         _store
-            .GetOrCreate(Channel)
+            .GetOrCreate(channel ?? Channel)
             .Enqueue(
                 requestedBy ?? $"viewer-{code}",
                 new(
@@ -333,8 +468,13 @@ public sealed class SongRequestQueueEditorTests
                 )
             );
 
-    private List<string> QueuedCodes() =>
-        [.. _store.GetOrCreate(Channel).GetSnapshot().Select(queued => queued.Item.Code)];
+    private List<string> QueuedCodes(string? channel = null) =>
+        [
+            .. _store
+                .GetOrCreate(channel ?? Channel)
+                .GetSnapshot()
+                .Select(queued => queued.Item.Code),
+        ];
 
     private static string TrackUriOf(string code) => $"spotify:track:{code}";
 }

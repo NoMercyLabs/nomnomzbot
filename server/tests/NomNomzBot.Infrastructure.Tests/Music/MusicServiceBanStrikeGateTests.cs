@@ -76,6 +76,34 @@ public sealed class MusicServiceBanStrikeGateTests
         await provider.ReceivedWithAnyArgs(2).SearchAsync(default, default!, default);
     }
 
+    // Kick and Twitch both number their accounts, so one id can belong to two different people.
+    [Theory]
+    [InlineData(5, 5, "twitch", false)]
+    [InlineData(5, 5, "kick", false)]
+    [InlineData(0, 10, "kick", true)]
+    [InlineData(0, 10, "twitch", false)]
+    [InlineData(10, 0, "kick", false)]
+    public async Task Bans_count_against_one_account_on_one_platform(
+        int twitchBans,
+        int kickBans,
+        string askedOn,
+        bool refused
+    )
+    {
+        IMusicProvider provider = Provider();
+        MusicService sut = Build(provider, bansByModOne: twitchBans, kickBans, "7");
+
+        Result<MusicTrack> result = await sut.RequestTrackAsync(
+            ChannelId.ToString(),
+            "never gonna give you up",
+            "viewer1",
+            requesterUserId: "7",
+            requesterPlatform: askedOn
+        );
+
+        (result.ErrorCode == "SR_REVOKED").Should().Be(refused);
+    }
+
     private static IMusicProvider Provider()
     {
         IMusicProvider provider = Substitute.For<IMusicProvider>();
@@ -94,7 +122,12 @@ public sealed class MusicServiceBanStrikeGateTests
         return provider;
     }
 
-    private static MusicService Build(IMusicProvider provider, int bansByModOne)
+    private static MusicService Build(
+        IMusicProvider provider,
+        int bansByModOne,
+        int kickBans = 0,
+        string moderator = "mod-1"
+    )
     {
         MusicTestDbContext db = MusicTestDbContext.New();
         db.Services.Add(
@@ -116,7 +149,20 @@ public sealed class MusicServiceBanStrikeGateTests
                     Provider = "spotify",
                     TrackUri = $"spotify:track:banned{i}",
                     Title = $"Banned {i}",
-                    BlockedByUserId = "mod-1",
+                    BlockedByUserId = SongBanStrikes.BlockerKey("twitch", moderator),
+                }
+            );
+        }
+        for (int i = 0; i < kickBans; i++)
+        {
+            db.BlockedTracks.Add(
+                new()
+                {
+                    BroadcasterId = ChannelId,
+                    Provider = "spotify",
+                    TrackUri = $"spotify:track:kickbanned{i}",
+                    Title = $"Kick banned {i}",
+                    BlockedByUserId = SongBanStrikes.BlockerKey("kick", moderator),
                 }
             );
         }

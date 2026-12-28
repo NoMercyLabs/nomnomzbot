@@ -121,6 +121,47 @@ public sealed class MusicCommandListingTests
     }
 
     [Fact]
+    public async Task The_callers_own_queue_holds_no_song_of_a_namesake_on_another_platform()
+    {
+        Guid onKick = Guid.Parse("0192a000-0000-7000-8000-0000000ac0b1");
+        Guid onTwitch = Guid.Parse("0192a000-0000-7000-8000-0000000ac0b2");
+        IMusicService music = Substitute.For<IMusicService>();
+        music
+            .GetQueueAsync(Broadcaster.ToString(), Arg.Any<CancellationToken>())
+            .Returns(
+                new MusicQueue(
+                    null,
+                    [
+                        new(
+                            "Kick Pick",
+                            "Artist",
+                            null,
+                            180_000,
+                            "VipUser",
+                            RequesterUserId: onKick
+                        ),
+                        new(
+                            "Twitch Pick",
+                            "Artist",
+                            null,
+                            180_000,
+                            "VipUser",
+                            RequesterUserId: onTwitch
+                        ),
+                    ]
+                )
+            );
+        music
+            .FindRequesterAsync("twitch", "twitch-42", Arg.Any<CancellationToken>())
+            .Returns(onTwitch);
+        QueueBuiltin sut = new(music, TestBuiltinComposer.Create());
+
+        Result<string> result = await sut.ExecuteAsync(Ctx());
+
+        result.Value.Should().Contain("#2 Twitch Pick").And.NotContain("Kick Pick");
+    }
+
+    [Fact]
     public async Task A_vip_without_the_grant_can_read_the_volume()
     {
         IMusicService music = Substitute.For<IMusicService>();
