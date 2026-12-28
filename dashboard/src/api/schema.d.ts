@@ -40993,6 +40993,392 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/federation/handshake/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start connecting a server: returns the one-time code its owner types in on the other server. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfFederationHandshakeStarted"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/federation/handshake/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join with the code of the other server and store that server as pending. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JoinFederationHandshakeRequest"];
+                    "text/json": components["schemas"]["JoinFederationHandshakeRequest"];
+                    "application/*+json": components["schemas"]["JoinFederationHandshakeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfFederationHandshakePeer"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/federation/handshake/poll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask if the other server joined; once it did, that server is stored as pending. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FederationHandshakePollRequest"];
+                    "text/json": components["schemas"]["FederationHandshakePollRequest"];
+                    "application/*+json": components["schemas"]["FederationHandshakePollRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfFederationHandshakeProgress"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/federation/peers/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a server by its https address or its pasted descriptor, and store it as pending. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImportFederationPeerRequest"];
+                    "text/json": components["schemas"]["ImportFederationPeerRequest"];
+                    "application/*+json": components["schemas"]["ImportFederationPeerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfFederationHandshakePeer"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/federation/peers/{peerId}/trust": {
         parameters: {
             query?: never;
@@ -41195,6 +41581,100 @@ export interface paths {
                 };
             };
             responses: {
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/federation/peers/{peerId}/keys/{keyId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a new signing key that a known server sent; until then the key verifies nothing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    peerId: string;
+                    keyId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfFederationPeerKey"];
+                    };
+                };
                 /** @description Bad Request */
                 400: {
                     headers: {
@@ -99462,7 +99942,7 @@ export interface components {
             lastActive?: null | string;
             /** Format: date-time */
             createdAt: string;
-            channel: null | components["schemas"]["AdminTenantChannel"];
+            channel?: null | components["schemas"]["AdminTenantChannel"];
             channels: components["schemas"]["AdminTenantChannel"][];
         };
         /** @description The channel state inside a streamer's AdminTenantDto row. */
@@ -100417,7 +100897,7 @@ export interface components {
              * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
              */
             pipelineId?: null | string;
-            target: null | components["schemas"]["BindingTarget"];
+            target?: null | components["schemas"]["BindingTarget"];
             /** Format: int32 */
             cooldownSeconds: number | string;
             cooldownPerUser: boolean;
@@ -100715,11 +101195,11 @@ export interface components {
             choice?: null | string;
             /** @description Whether the plan of this channel includes its own bot. */
             ownBotAllowed: boolean;
-            sharedBot: null | components["schemas"]["BotAccountName"];
-            speakingBot: null | components["schemas"]["BotAccountName"];
+            sharedBot?: null | components["schemas"]["BotAccountName"];
+            speakingBot?: null | components["schemas"]["BotAccountName"];
             /** @description Whether the speaking bot is a moderator here; null while that is not known. */
             isModerator?: null | boolean;
-            ownAccount: null | components["schemas"]["BotAccountName"];
+            ownAccount?: null | components["schemas"]["BotAccountName"];
             /** @description Whether the streamer's Twitch sign-in may write in chat. */
             ownAccountCanChat: boolean;
         };
@@ -101314,7 +101794,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
-            linkPolicy: null | components["schemas"]["LinkPolicy"];
+            linkPolicy?: null | components["schemas"]["LinkPolicy"];
             target?: null | components["schemas"]["BindingTarget"];
         };
         /**
@@ -101344,11 +101824,11 @@ export interface components {
         ChatFragment: {
             type: string;
             text: string;
-            emote: null | components["schemas"]["ChatEmote"];
-            cheermote: null | components["schemas"]["ChatCheermote"];
-            mention: null | components["schemas"]["ChatMention"];
+            emote?: null | components["schemas"]["ChatEmote"];
+            cheermote?: null | components["schemas"]["ChatCheermote"];
+            mention?: null | components["schemas"]["ChatMention"];
             linkUrl?: null | string;
-            linkPreview: null | components["schemas"]["ChatLinkPreview"];
+            linkPreview?: null | components["schemas"]["ChatLinkPreview"];
             gif?: null | components["schemas"]["ChatGif"];
         };
         /**
@@ -101464,7 +101944,7 @@ export interface components {
             people: components["schemas"]["ChatParticipant"][];
             /** Format: int32 */
             total: number | string;
-            problem: null | components["schemas"]["ChatParticipantsProblem"];
+            problem?: null | components["schemas"]["ChatParticipantsProblem"];
             platformsWithoutList: string[];
         };
         /** @enum {unknown} */
@@ -101587,7 +102067,7 @@ export interface components {
              * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
              */
             pipelineId?: null | string;
-            target: null | components["schemas"]["BindingTarget"];
+            target?: null | components["schemas"]["BindingTarget"];
             /** Format: int32 */
             cooldownSeconds: number | string;
             minPermissionLevel: string;
@@ -101691,7 +102171,7 @@ export interface components {
              * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
              */
             currentVersionId?: null | string;
-            currentVersion: null | components["schemas"]["CodeScriptVersion"];
+            currentVersion?: null | components["schemas"]["CodeScriptVersion"];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -101874,7 +102354,7 @@ export interface components {
             effects: string[];
             failure?: null | string;
             pipelineName?: null | string;
-            songRequest: null | components["schemas"]["SongRequestOutcome"];
+            songRequest?: null | components["schemas"]["SongRequestOutcome"];
         };
         /**
          * @description One fun-command preset exactly as a reset writes it back — every field a reset restores, so the dashboard
@@ -102174,7 +102654,7 @@ export interface components {
              */
             pingRoleId?: null | string;
             messageTemplate?: null | string;
-            embedConfig: null | components["schemas"]["DiscordEmbed"];
+            embedConfig?: null | components["schemas"]["DiscordEmbed"];
             milestoneType?: null | string;
             /** Format: int32 */
             milestoneThreshold?: null | number | string;
@@ -102618,7 +103098,7 @@ export interface components {
             fieldErrors: {
                 [key: string]: string;
             };
-            lastError: null | components["schemas"]["CustomDataSourceError"];
+            lastError?: null | components["schemas"]["CustomDataSourceError"];
             /** Format: date-time */
             stoppedAt?: null | string;
             inboundUrl?: null | string;
@@ -103126,7 +103606,7 @@ export interface components {
              */
             pingRoleId?: null | string;
             messageTemplate?: null | string;
-            embedConfig: null | components["schemas"]["DiscordEmbed"];
+            embedConfig?: null | components["schemas"]["DiscordEmbed"];
             milestoneType?: null | string;
             /** Format: int32 */
             milestoneThreshold?: null | number | string;
@@ -103137,7 +103617,7 @@ export interface components {
         };
         DiscordNotificationPreview: {
             renderedContent: string;
-            renderedEmbed: null | components["schemas"]["DiscordEmbed"];
+            renderedEmbed?: null | components["schemas"]["DiscordEmbed"];
             pingRoleMention?: null | string;
         };
         DiscordNotificationRole: {
@@ -103563,7 +104043,7 @@ export interface components {
             followsPlatformDefault: boolean;
             speakWithTts: boolean;
             toneLines: string[];
-            target: null | components["schemas"]["BindingTarget"];
+            target?: null | components["schemas"]["BindingTarget"];
             replyDelivery?: null | components["schemas"]["ReplyDelivery"];
         };
         /**
@@ -103817,6 +104297,16 @@ export interface components {
             entitlementReason?: null | string;
             requiredTier?: null | string;
         };
+        /** @description What a server says about itself in a handshake. Public data only; the private key never leaves. */
+        FederationDescriptor: {
+            instanceId: string;
+            displayName?: null | string;
+            baseUrl?: null | string;
+            deploymentMode: string;
+            keyId: string;
+            algorithm: string;
+            publicKeyPem: string;
+        };
         /**
          * @description The signed cross-instance message (federation-oidc.md §4). The body is serialized canonically (sorted keys,
          *     UTF-8) for signature stability. Guid FederationEventEnvelope.EventId is the end-to-end dedupe key (== EventJournal.EventId).
@@ -103844,6 +104334,24 @@ export interface components {
             payloadJson: string;
             /** Format: date-time */
             occurredAt: string;
+        };
+        /** @description The other server, stored as a Pending peer, with the fingerprint both owners compare. */
+        FederationHandshakePeer: {
+            peer: components["schemas"]["FederationPeer"];
+            fingerprint: string;
+        };
+        FederationHandshakePollRequest: {
+            handshakeCode: string;
+        };
+        FederationHandshakeProgress: {
+            status: string;
+            peer?: null | components["schemas"]["FederationHandshakePeer"];
+        };
+        /** @description Server A's view after starting: the code to share and its own fingerprint to read out. */
+        FederationHandshakeStarted: {
+            userCode: string;
+            handshakeCode: string;
+            fingerprint: string;
         };
         /**
          * @description The result of an accepted inbound envelope: its journal id, allocated stream position, and whether at
@@ -103875,6 +104383,8 @@ export interface components {
             /** Format: date-time */
             lastHandshakeAt?: null | string;
             activeKeys: components["schemas"]["FederationPeerKey"][];
+            awaitingKeys: components["schemas"]["FederationPeerKey"][];
+            lastSendFailure?: null | string;
         };
         FederationPeerKey: {
             /**
@@ -103895,6 +104405,7 @@ export interface components {
             /** Format: date-time */
             validTo?: null | string;
             isActive: boolean;
+            fingerprint?: null | string;
         };
         /** @description The body every refused federation call answers with: the reason code only. */
         FederationRefusal: {
@@ -104030,7 +104541,10 @@ export interface components {
             nameKey?: null | string;
             descriptionKey?: null | string;
         };
-        /** @description A channel's configuration for one game (economy.md §4). */
+        /**
+         * @description A channel's configuration for one game (economy.md §4). `Settings` lists what the game reads from
+         *     `Config`; it is empty for a game that reads nothing from it.
+         */
         GameConfig: {
             /**
              * Format: ulid
@@ -104165,7 +104679,7 @@ export interface components {
              * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
              */
             prizePipelineId?: null | string;
-            target: null | components["schemas"]["BindingTarget"];
+            target?: null | components["schemas"]["BindingTarget"];
             /**
              * Format: ulid
              * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
@@ -104477,6 +104991,11 @@ export interface components {
          *     `Skip` leaves the existing entity and installs nothing for that item.
          */
         ImportConflictPolicy: number;
+        /** @description The other server by its `https` address, or by its pasted descriptor; exactly one of the two. */
+        ImportFederationPeerRequest: {
+            address?: null | string;
+            descriptor?: null | components["schemas"]["SignedFederationDescriptor"];
+        };
         /**
          * @description The per-provider import outcome: how many of each entity landed versus were skipped, plus any non-fatal
          *     warnings. A skip is a duplicate that already exists (or a malformed entry) — counted, never fatal — so an
@@ -104524,7 +105043,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
-            genericConfig: null | components["schemas"]["GenericInboundConfig"];
+            genericConfig?: null | components["schemas"]["GenericInboundConfig"];
             target?: null | components["schemas"]["BindingTarget"];
         };
         /** @description One row of the channel's installed-bundle ledger. */
@@ -104823,6 +105342,9 @@ export interface components {
              * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
              */
             actorUserId: string;
+        };
+        JoinFederationHandshakeRequest: {
+            userCode: string;
         };
         JsonElement: unknown;
         JsonNode: unknown;
@@ -105548,7 +106070,7 @@ export interface components {
         };
         /** @description Full music queue including now playing and upcoming tracks. */
         MusicQueue: {
-            nowPlaying: null | components["schemas"]["NowPlaying"];
+            nowPlaying?: null | components["schemas"]["NowPlaying"];
             queue: components["schemas"]["QueueItem"][];
             requestsOpen: boolean;
             blockedReason?: null | string;
@@ -105961,7 +106483,7 @@ export interface components {
          */
         ObsInputKind: {
             kind: string;
-            defaultSettings: null | components["schemas"]["JsonElement"];
+            defaultSettings?: null | components["schemas"]["JsonElement"];
         };
         /** @description REST body for the audio-mixer mute route: set an input's mute to an absolute state. */
         ObsInputMuteRequest: {
@@ -106079,7 +106601,7 @@ export interface components {
          */
         ObsLayoutEditsResult: {
             results: components["schemas"]["ObsLayoutEditOutcome"][];
-            layout: null | components["schemas"]["ObsSceneLayout"];
+            layout?: null | components["schemas"]["ObsSceneLayout"];
         };
         /**
          * @description What happened to one edit.
@@ -107488,7 +108010,7 @@ export interface components {
             userId: string;
             username?: null | string;
             grantType: components["schemas"]["PermitGrantType"];
-            grantedRole: null | components["schemas"]["ManagementRole"];
+            grantedRole?: null | components["schemas"]["ManagementRole"];
             capabilityActionKey?: null | string;
             /**
              * Format: ulid
@@ -107536,7 +108058,7 @@ export interface components {
             description?: null | string;
             isEnabled: boolean;
             triggerKind: string;
-            graph: null | components["schemas"]["JsonElement"];
+            graph?: null | components["schemas"]["JsonElement"];
             /** Format: int64 */
             triggerCount: number | string;
             /** Format: date-time */
@@ -107580,7 +108102,7 @@ export interface components {
             required: boolean;
             repeatable: boolean;
             options?: null | string[];
-            description: null | components["schemas"]["LocalizedText"];
+            description?: null | components["schemas"]["LocalizedText"];
             /** @default false */
             templated: boolean;
             /** @default false */
@@ -107648,7 +108170,7 @@ export interface components {
             /** Format: int32 */
             durationMs: number | string;
             errorMessage?: null | string;
-            failureKind: null | components["schemas"]["RunFailureKind"];
+            failureKind?: null | components["schemas"]["RunFailureKind"];
             limitKey?: null | string;
             /** Format: int64 */
             limitValue?: null | number | string;
@@ -107707,7 +108229,7 @@ export interface components {
             /** Format: int32 */
             durationMs: number | string;
             errorMessage?: null | string;
-            failureKind: null | components["schemas"]["RunFailureKind"];
+            failureKind?: null | components["schemas"]["RunFailureKind"];
             limitKey?: null | string;
             /** Format: int64 */
             limitValue?: null | number | string;
@@ -107723,7 +108245,7 @@ export interface components {
             name: string;
             type: string;
             required: boolean;
-            defaultValue: null | components["schemas"]["JsonElement"];
+            defaultValue?: null | components["schemas"]["JsonElement"];
             description: string;
         };
         /** @description Lightweight pipeline summary for list views. */
@@ -108685,7 +109207,7 @@ export interface components {
         RedeemInviteCodeResult: {
             grantedFoundersBadge: boolean;
             grantedTierKey?: null | string;
-            foundersBadge: null | components["schemas"]["FoundersBadge"];
+            foundersBadge?: null | components["schemas"]["FoundersBadge"];
             /** Format: date-time */
             grantedTierExpiresAt?: null | string;
         };
@@ -109029,7 +109551,7 @@ export interface components {
              * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
              */
             pipelineId?: null | string;
-            target: null | components["schemas"]["BindingTarget"];
+            target?: null | components["schemas"]["BindingTarget"];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -109591,6 +110113,14 @@ export interface components {
         };
         Shuffle: {
             enabled: boolean;
+        };
+        /** @description A descriptor signed with the key it names: proof that the sender holds that private key. */
+        SignedFederationDescriptor: {
+            descriptor: components["schemas"]["FederationDescriptor"];
+            nonce: string;
+            /** Format: date-time */
+            issuedAt: string;
+            signatureBase64: string;
         };
         /**
          * @description One accepted song request in the channel's history. TrackName is empty for a row that
@@ -111323,9 +111853,61 @@ export interface components {
             code?: null | string;
             args?: null | unknown[];
         };
+        StatusResponseOfFederationHandshakePeer: {
+            status?: string;
+            data?: null | components["schemas"]["FederationHandshakePeer"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfFederationHandshakeProgress: {
+            status?: string;
+            data?: null | components["schemas"]["FederationHandshakeProgress"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfFederationHandshakeStarted: {
+            status?: string;
+            data?: null | components["schemas"]["FederationHandshakeStarted"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
         StatusResponseOfFederationPeer: {
             status?: string;
             data?: null | components["schemas"]["FederationPeer"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfFederationPeerKey: {
+            status?: string;
+            data?: null | components["schemas"]["FederationPeerKey"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
@@ -116444,9 +117026,9 @@ export interface components {
         SystemChecks: {
             twitchApp: components["schemas"]["CheckItem"];
             platformBot: components["schemas"]["CheckItem"];
-            spotify: null | components["schemas"]["CheckItem"];
-            discord: null | components["schemas"]["CheckItem"];
-            youTube: null | components["schemas"]["CheckItem"];
+            spotify?: null | components["schemas"]["CheckItem"];
+            discord?: null | components["schemas"]["CheckItem"];
+            youTube?: null | components["schemas"]["CheckItem"];
         };
         /**
          * @description bool SystemStatusDto.OnboardingComplete is the ONLY gate the client routes onboarding vs. login off. It means
@@ -117394,7 +117976,7 @@ export interface components {
             broadcasterId: string;
             broadcasterName: string;
             broadcasterLogin: string;
-            vacation: null | components["schemas"]["TwitchScheduleVacation"];
+            vacation?: null | components["schemas"]["TwitchScheduleVacation"];
             /**
              * @description The streamer's saved IANA timezone, stamped on by the API (Twitch does not return one). Null when the
              *     streamer has not saved a zone; the dashboard then falls back to the device zone.
@@ -117416,7 +117998,7 @@ export interface components {
             title: string;
             /** Format: date-time */
             canceledUntil?: null | string;
-            category: null | components["schemas"]["TwitchScheduleCategory"];
+            category?: null | components["schemas"]["TwitchScheduleCategory"];
             isRecurring: boolean;
             /** @description The streamer's saved IANA timezone the segment is shown in; null when none is saved. */
             timezone?: null | string;
@@ -117698,7 +118280,7 @@ export interface components {
              */
             pingRoleId?: null | string;
             messageTemplate?: null | string;
-            embedConfig: null | components["schemas"]["DiscordEmbed"];
+            embedConfig?: null | components["schemas"]["DiscordEmbed"];
             milestoneType?: null | string;
             /** Format: int32 */
             milestoneThreshold?: null | number | string;
@@ -118647,7 +119229,7 @@ export interface components {
             value: string;
         };
         ViewerEconomy: {
-            wallet: null | components["schemas"]["CurrencyAccount"];
+            wallet?: null | components["schemas"]["CurrencyAccount"];
             /** Format: int32 */
             giveawayEntryCount: number | string;
             /** Format: int32 */
@@ -118736,7 +119318,7 @@ export interface components {
          */
         ViewerOverrides: {
             shoutoutMessageTemplate?: null | string;
-            ttsVoice: null | components["schemas"]["UserTtsVoice"];
+            ttsVoice?: null | components["schemas"]["UserTtsVoice"];
         };
         ViewerPermits: {
             activePermits: components["schemas"]["PermitGrant"][];
@@ -118801,10 +119383,10 @@ export interface components {
          */
         ViewerProfileSummary: {
             identity: components["schemas"]["ViewerIdentity"];
-            moderationHistory: null | components["schemas"]["UserModerationHistorySummary"];
-            trust: null | components["schemas"]["UserTrustSummary"];
-            activity: null | components["schemas"]["ViewerProfile"];
-            streak: null | components["schemas"]["WatchStreak"];
+            moderationHistory?: null | components["schemas"]["UserModerationHistorySummary"];
+            trust?: null | components["schemas"]["UserTrustSummary"];
+            activity?: null | components["schemas"]["ViewerProfile"];
+            streak?: null | components["schemas"]["WatchStreak"];
             economy: components["schemas"]["ViewerEconomy"];
             permits: components["schemas"]["ViewerPermits"];
             overrides: components["schemas"]["ViewerOverrides"];
