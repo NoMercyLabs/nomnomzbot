@@ -218,7 +218,7 @@ describe('the viewer channel finder', () => {
     finder.unmount();
   });
 
-  it('shows the channel being read as the button label', async () => {
+  it('shows the channel being read, and speaks that name before what the button does', async () => {
     const router = buildRouter();
 
     await router.push('/me/kitte/chat');
@@ -226,7 +226,10 @@ describe('the viewer channel finder', () => {
 
     const finder = mount(ViewerChannelFinder, { global: { plugins: [i18n, router] } });
 
-    expect(finder.get('[data-slot="viewer-channel-finder"]').text()).toBe('kitte');
+    const button = finder.get('[data-slot="viewer-channel-finder"]');
+
+    expect(button.attributes('aria-label')).toBeUndefined();
+    expect(button.findAll('span').map((part) => part.text())).toEqual(['kitte', 'Switch channel']);
     finder.unmount();
   });
 });

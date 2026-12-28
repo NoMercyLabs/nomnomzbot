@@ -86,7 +86,7 @@ function refused(error: Error): void {
     </template>
 
     <!-- The reader's own choice, not part of this channel's policy: it saves at once and sits apart from Save. -->
-    <section class="rounded-xl border bg-card px-6 py-4">
+    <section data-page-inset data-spam-everywhere-card class="rounded-xl border bg-card px-6 py-4">
       <SpamEverywhereSwitch page />
     </section>
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.spamDefense.explain") }}</p>

@@ -436,7 +436,7 @@ describe('the sound delays saved per scene', () => {
     savedDelays = [ofMic, ofDesktop];
     await openSavedDelays();
 
-    part('[data-obs-scene-delay="Gaming"] [data-obs-delay-forget]').click();
+    part('[data-obs-scene-delay="Gaming"] [data-row-delete]').click();
     await writeOut();
 
     expect(savedDelays).toEqual([ofDesktop]);
@@ -451,7 +451,7 @@ describe('the sound delays saved per scene', () => {
 
   it.each([
     ['save', '[data-obs-delay-save]'],
-    ['forget', '[data-obs-delay-forget]'],
+    ['forget', '[data-row-delete]'],
   ])('a refused %s keeps the saved delay, says so and offers no Undo', async (_action, button) => {
     savedDelays = [savedDelay('Gaming', 'Mic', 120)];
     await openSavedDelays();

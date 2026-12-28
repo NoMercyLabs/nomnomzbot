@@ -82,9 +82,7 @@
           "description": "Now {balance}. A positive amount adds, a negative amount takes away.",
           "amount": "Amount",
           "amountHelp": "A whole number. Use a minus sign to take currency away.",
-          "reason": "Reason",
-          "save": "Adjust balance",
-          "invalid": "Enter a whole amount that is not zero, and a reason."
+          "reason": "Reason",          "invalid": "Enter a whole amount that is not zero, and a reason."
         }
       },
       "jars": {

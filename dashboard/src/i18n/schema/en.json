@@ -1854,6 +1854,24 @@
     }
   },
   "pipeline": {
+    "add_quote": {
+      "description": "Save a new quote",
+      "quote_text": {
+        "help": "The words to save. Use {'{'}args{'}'} for everything typed after the command."
+      },
+      "quoted_person": {
+        "help": "Who said it. You can leave it empty."
+      }
+    },
+    "add_viewer_note": {
+      "description": "Add a note about a viewer that only you and your moderators see",
+      "note": {
+        "help": "The text of the note. Use {'{'}args.2+{'}'} for everything typed after the name. Without text the step does nothing."
+      },
+      "user_id": {
+        "help": "The viewer the note is about. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command. You and the bot cannot be chosen."
+      }
+    },
     "adjust_counter": {
       "delta": {
         "help": "How much to add to the counter (use a negative number to subtract). Defaults to 1 if left blank."
@@ -1861,6 +1879,21 @@
       "description": "Increase or decrease a named counter by an amount",
       "key": {
         "help": "The counter's name. Creates a new counter starting at 0 if it doesn't exist yet."
+      }
+    },
+    "adjust_currency": {
+      "amount": {
+        "help": "A whole number above zero, or {'{'}args.2{'}'} for the number typed after the name."
+      },
+      "description": "Give currency to a viewer you name, or take it away",
+      "direction": {
+        "help": "Give adds the amount to the balance of the viewer. Take removes it."
+      },
+      "reason": {
+        "help": "Shown on the transaction history of the viewer."
+      },
+      "user_id": {
+        "help": "The viewer who gets or loses the currency. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command."
       }
     },
     "adjust_viewer_data": {
@@ -1882,6 +1915,27 @@
       "description": "Post a highlighted chat announcement",
       "message": {
         "help": "The message to post as a chat announcement. Supports template variables (e.g. {'{'}user.name{'}'})."
+      }
+    },
+    "answer_held_message": {
+      "answer": {
+        "help": "Approve shows a message that AutoMod held in chat. Deny keeps it out of chat. The viewer is not timed out or banned."
+      },
+      "description": "Approve or deny the message of a viewer that is held for review",
+      "user_id": {
+        "help": "The viewer whose message is held. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command. The step fails when this viewer has no held message, or more than one."
+      }
+    },
+    "answer_unban_request": {
+      "answer": {
+        "help": "Approve lifts the ban at once. Deny keeps the ban."
+      },
+      "description": "Approve or deny the open unban request of a viewer on Twitch",
+      "note": {
+        "help": "A message to the viewer about your answer. Use {'{'}args.2+{'}'} for everything typed after the name. You can leave it empty."
+      },
+      "user_id": {
+        "help": "The viewer who asked to be unbanned. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command. The step fails when this viewer has no open request."
       }
     },
     "ban": {
@@ -1929,6 +1983,18 @@
       "webhooks": "Webhooks",
       "widgets": "Widgets"
     },
+    "change_pick_list": {
+      "change": {
+        "help": "Add the entry, or take it out."
+      },
+      "description": "Add one entry to a random response, or take it out",
+      "entry": {
+        "help": "The text of the entry. Use {'{'}args{'}'} for the words typed after the command."
+      },
+      "list": {
+        "help": "The random response to change."
+      }
+    },
     "check_balance": {
       "description": "Check a viewer's currency balance against a minimum",
       "min": {
@@ -1945,6 +2011,27 @@
       "description": "Clear a stored value for every viewer in the channel",
       "key": {
         "help": "The per-viewer data field to clear for every viewer in the channel at once."
+      }
+    },
+    "clip_to_youtube": {
+      "clip": {
+        "help": "The link or the id of a clip of your channel. Use {'{'}clip.url{'}'} after the step Create clip."
+      },
+      "description": "Put a Twitch clip on your own YouTube channel",
+      "privacy": {
+        "help": "Who can see the video. Without a choice it is private: only you see it."
+      },
+      "title": {
+        "help": "The title of the video, at most 100 characters."
+      },
+      "video_description": {
+        "help": "The text under the video. You can leave it empty."
+      }
+    },
+    "close_giveaway": {
+      "description": "Stop the entries of a giveaway. You can still draw a winner",
+      "giveaway_id": {
+        "help": "The giveaway to close. Leave blank for the active one."
       }
     },
     "continue": {
@@ -1974,10 +2061,70 @@
         "help": "The chat message to delete. Blank deletes the message that triggered this pipeline."
       }
     },
+    "delete_quote": {
+      "description": "Delete a saved quote. Its number is never used again.",
+      "number": {
+        "help": "The quote to delete. Pick one, or use {'{'}args.1{'}'} for the number typed after the command."
+      }
+    },
+    "delete_viewer_data": {
+      "description": "Clear one stored value of one viewer",
+      "key": {
+        "help": "The stored value to clear. Other viewers keep theirs."
+      },
+      "target": {
+        "help": "Whose value to clear. Leave blank for the viewer who started this, or use {'{'}args.1{'}'} for the name typed after the command."
+      }
+    },
+    "discord_role": {
+      "change": {
+        "help": "Give adds the role. Take removes a role that the member got through the bot."
+      },
+      "description": "Give a Discord member one of the roles on your Discord page, or take it away",
+      "member": {
+        "help": "The person on that server who gets or loses the role. A variable must hold a Discord user ID, because a Twitch name does not say who someone is on Discord."
+      },
+      "role": {
+        "help": "A role that is on your Discord page. The step fails for any other role."
+      },
+      "server": {
+        "help": "The Discord server of the role. Only servers that are linked, approved and switched on are listed."
+      }
+    },
+    "discord_role_button": {
+      "channel": {
+        "help": "The channel on that server where the button goes."
+      },
+      "description": "Post a button in Discord that members press to get a role, or to lose it again",
+      "role": {
+        "help": "A role that is on your Discord page. The step fails for any other role."
+      },
+      "server": {
+        "help": "The Discord server to post in. Only servers that are linked, approved and switched on are listed."
+      }
+    },
+    "dismiss_shoutout_suggestion": {
+      "description": "Take a viewer off your shoutout suggestions for the rest of the stream",
+      "user_id": {
+        "help": "The viewer to take off the list. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command."
+      }
+    },
     "draw_giveaway": {
       "description": "Draw a winner from an open giveaway",
       "giveaway_id": {
         "help": "Which giveaway to draw a winner from. Blank uses the channel's currently active giveaway."
+      }
+    },
+    "edit_quote": {
+      "description": "Change the words of a saved quote, or who said it",
+      "number": {
+        "help": "The quote to change. Pick one, or use {'{'}args.1{'}'} for the number typed after the command."
+      },
+      "quote_text": {
+        "help": "The new words. Leave it empty to keep the saved words."
+      },
+      "quoted_person": {
+        "help": "The new name of who said it. Leave it empty to keep the saved name."
       }
     },
     "end_chat_poll": {
@@ -2007,6 +2154,18 @@
         "help": "Which giveaway the triggering viewer enters. Blank uses the channel's currently active giveaway."
       }
     },
+    "extend_lockdown": {
+      "description": "Make the running lockdown last longer, by the lockdown length of your spam settings"
+    },
+    "freeze_wallet": {
+      "description": "Freeze the balance of a viewer, or unfreeze it",
+      "state": {
+        "help": "Freeze stops the viewer from earning and spending. Unfreeze allows it again."
+      },
+      "user_id": {
+        "help": "The viewer whose balance is frozen or unfrozen. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command."
+      }
+    },
     "grant_currency": {
       "amount": {
         "help": "How much of the channel's currency to add to the viewer's balance."
@@ -2014,6 +2173,69 @@
       "description": "Grant currency to a viewer's balance",
       "reason": {
         "help": "Shown on the viewer's transaction history."
+      }
+    },
+    "guest_star_invite": {
+      "command": {
+        "help": "Invite sends the guest an invite on Twitch. Take the invite back cancels an invite that still waits."
+      },
+      "description": "Invite a guest to the Guest Star session, or take the invite back",
+      "user_id": {
+        "help": "The person to invite. Pick a person, or use {'{'}args.1{'}'} for the name typed after the command."
+      }
+    },
+    "guest_star_session": {
+      "command": {
+        "help": "Start opens a session, or keeps the one that already runs. Stop ends the session, and every guest leaves."
+      },
+      "description": "Start a Guest Star session on Twitch, or end the one that runs"
+    },
+    "guest_star_settings": {
+      "browser_audio": {
+        "help": "On gives each guest their own audio channel in OBS. Leave blank to keep the current setting."
+      },
+      "description": "Change the Guest Star settings of your channel",
+      "group_layout": {
+        "help": "How the guests stand together on your stream. Leave blank to keep the current layout."
+      },
+      "moderator_send_live": {
+        "help": "On lets a moderator move a ready guest onto the stream. Leave blank to keep the current setting."
+      },
+      "slot_count": {
+        "help": "How many guests fit at once, from 1 to 6. Leave blank to keep the current number."
+      }
+    },
+    "guest_star_slot": {
+      "command": {
+        "help": "Give a slot places a guest who is ready in the waiting room. Move takes a guest to another slot; a taken slot swaps the two guests. Remove takes the guest off the stream."
+      },
+      "description": "Give a Guest Star guest a slot, move them, or take them out of their slot",
+      "reinvite": {
+        "help": "Only when you remove a guest: turn on to send them back to the waiting room. Leave off to end their visit."
+      },
+      "slot": {
+        "help": "The number of the slot the guest goes to, from 1. Use {'{'}args.2{'}'} for the number typed after the name. Not used when you remove a guest."
+      },
+      "user_id": {
+        "help": "The guest. Pick a person, or use {'{'}args.1{'}'} for the name typed after the command."
+      }
+    },
+    "guest_star_slot_settings": {
+      "audio": {
+        "help": "On lets viewers hear the guest. Off mutes the guest. Leave blank to change nothing."
+      },
+      "description": "Change the sound, camera, volume or live state of a Guest Star guest",
+      "live": {
+        "help": "On shows the guest on your stream. Off takes them off the stream, and they keep their slot. Leave blank to change nothing."
+      },
+      "user_id": {
+        "help": "The guest. They must have a slot. Pick a person, or use {'{'}args.1{'}'} for the name typed after the command."
+      },
+      "video": {
+        "help": "On shows the camera of the guest. Off hides it. Leave blank to change nothing."
+      },
+      "volume": {
+        "help": "How loud the guest is, from 0 to 100. Leave blank to change nothing."
       }
     },
     "jar_contribute": {
@@ -2025,10 +2247,31 @@
         "help": "Which savings jar receives the contribution."
       }
     },
+    "jar_withdraw": {
+      "amount": {
+        "help": "A whole number above zero, or {'{'}args.2{'}'} for the number typed after the name. The jar must hold at least this much."
+      },
+      "description": "Pay currency from a savings jar to a viewer",
+      "jar_id": {
+        "help": "Which savings jar pays."
+      },
+      "user_id": {
+        "help": "The viewer who receives the currency. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command."
+      }
+    },
     "lookup_user": {
       "description": "Look up a viewer and keep their avatar, id, login and display name for later steps",
       "user": {
         "help": "The viewer to look up, by login or user id. Later steps read {'{'}user.avatar{'}'}, {'{'}user.id{'}'}, {'{'}user.login{'}'}, {'{'}user.display_name{'}'} and {'{'}user.found{'}'}."
+      }
+    },
+    "media_move": {
+      "description": "Move an approved media item to another place in the play list",
+      "media_item": {
+        "help": "The place of the item in the play list, such as 3, or the item id."
+      },
+      "position": {
+        "help": "The new place in the play list. 1 plays next. A number past the end puts the item last."
       }
     },
     "media_playback": {
@@ -2038,6 +2281,21 @@
       "description": "Control the media-share player",
       "value": {
         "help": "The number for seek (seconds) or volume (0 to 100), or the item id for play_now and replay. Copy that id with the copy button of the item on the Media share page. Supports template variables."
+      }
+    },
+    "media_remove": {
+      "description": "Remove a media item from the play list",
+      "media_item": {
+        "help": "The place of the item in the play list, such as 1, or the item id. The viewer gets the points back."
+      }
+    },
+    "media_review": {
+      "decision": {
+        "help": "Approve adds the item to the play list. Reject removes it and gives the viewer the points back."
+      },
+      "description": "Approve or reject a media item that waits for review",
+      "media_item": {
+        "help": "The place in the waiting list, such as 1, or the item id. Empty takes the item that waits the longest."
       }
     },
     "music_add_to_playlist": {
@@ -2063,6 +2321,12 @@
     },
     "music_play_pause": {
       "description": "Toggle playback based on the current state"
+    },
+    "music_play_playlist": {
+      "description": "Start a Spotify playlist",
+      "playlistId": {
+        "help": "The playlist that starts, or a link to a Spotify playlist or album. Needs Spotify Premium and an open Spotify player. Supports template variables (e.g. {'{'}args.1{'}'})."
+      }
     },
     "music_playlist": {
       "provider": {
@@ -2468,11 +2732,74 @@
         "help": "The quote number to post. Blank posts a random saved quote."
       }
     },
+    "purchase_item": {
+      "description": "Buy a store item for the viewer who started this",
+      "input_args": {
+        "help": "What the item receives, as if the viewer typed it. You can leave it empty, or use {'{'}args{'}'} for the text after the command."
+      },
+      "item_id": {
+        "help": "The item to buy. The viewer pays its price from their own balance."
+      }
+    },
     "redemption_fulfill": {
-      "description": "Mark the triggering redemption fulfilled on Twitch"
+      "description": "Mark a redemption as done on Twitch",
+      "redemption_id": {
+        "help": "The id of one exact redemption. Leave it empty in most cases."
+      },
+      "viewer": {
+        "help": "Takes the newest redemption of this viewer that still waits. Leave it empty to take the redemption that started the pipeline."
+      }
     },
     "redemption_refund": {
-      "description": "Refund the triggering redemption (points returned)"
+      "description": "Refund a redemption, so the viewer gets the points back",
+      "redemption_id": {
+        "help": "The id of one exact redemption. Leave it empty in most cases."
+      },
+      "viewer": {
+        "help": "Refunds the newest redemption of this viewer that still waits. Leave it empty to refund the redemption that started the pipeline."
+      }
+    },
+    "redemption_timer": {
+      "command": {
+        "help": "Complete ends the countdown now and marks the redemption as done on Twitch. Stop ends the countdown only: the redemption stays open, and no points go back."
+      },
+      "description": "Pause, resume, complete or stop the countdown of a redemption",
+      "redemption_id": {
+        "help": "The id of one exact redemption. Leave it empty in most cases."
+      },
+      "viewer": {
+        "help": "Takes the oldest timer of this viewer. Leave it empty to take the timer of the redemption that started the pipeline, or the only timer there is."
+      }
+    },
+    "redraw_giveaway": {
+      "description": "Draw a new winner in place of one who did not show up",
+      "giveaway_id": {
+        "help": "The giveaway to draw from. Leave blank for the one with the newest winner."
+      },
+      "target": {
+        "help": "The winner to replace. Leave blank for the winner drawn last, or use {'{'}args.1{'}'} for the name typed after the command."
+      }
+    },
+    "refund_purchase": {
+      "description": "Give back the currency of a store purchase",
+      "purchase_id": {
+        "help": "The number of the purchase to refund. Leave it empty in a pipeline that a store item starts: then it refunds that purchase."
+      },
+      "reason": {
+        "help": "Shown on the transaction history of the viewer."
+      }
+    },
+    "replay_activity": {
+      "description": "Show the newest activity again, like the replay button"
+    },
+    "report_viewer": {
+      "description": "Report a viewer to your moderators. It bans nobody",
+      "reason": {
+        "help": "Why this viewer is reported. Use {'{'}args.2+{'}'} for everything typed after the name. Without a reason the step does nothing."
+      },
+      "user_id": {
+        "help": "The viewer to report. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command. This works on Twitch only."
+      }
     },
     "require_tier": {
       "denied_message": {
@@ -2482,6 +2809,15 @@
       "min_tier": {
         "help": "The minimum support tier the triggering viewer must have for the pipeline to continue."
       }
+    },
+    "reset_escalation": {
+      "description": "Forget the earlier offenses of a viewer, so the next one gets the first punishment again",
+      "user_id": {
+        "help": "The viewer who starts again. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command."
+      }
+    },
+    "restore_follow_bots": {
+      "description": "Unblock and unban the last group of accounts that was blocked as follow bots"
     },
     "return_value": {
       "description": "Return a value from a sub-pipeline",
@@ -2639,6 +2975,33 @@
         "help": "Who gets the whisper: a Twitch login, an {'@'}mention or a Twitch user id. Supports template variables. Use {'{'}user.name{'}'} to whisper the person who triggered this."
       }
     },
+    "set_audio_mix": {
+      "description": "Change the master volume, the speech volume, the music dip or the mute",
+      "master_volume": {
+        "help": "The volume of everything, from 0 to 100. Leave empty to keep it."
+      },
+      "music_duck_percent": {
+        "help": "How far the music dips while text is spoken, from 0 to 100. Leave empty to keep it."
+      },
+      "muted": {
+        "help": "On, off, or the other way. Leave empty to keep it."
+      },
+      "tts_volume": {
+        "help": "The volume of spoken text, from 0 to 100. Leave empty to keep it."
+      }
+    },
+    "set_auto_shoutout": {
+      "description": "Turn the automatic shoutout for known streamers on or off",
+      "state": {
+        "help": "On gives a known streamer a shoutout on their first chat of a stream. Off stops that."
+      }
+    },
+    "set_automod_level": {
+      "automod_level": {
+        "help": "A whole number from 0 to 4. 0 turns AutoMod off, 4 is the strictest. This replaces the levels you set for each category on Twitch."
+      },
+      "description": "Set how strict Twitch's AutoMod is in your chat"
+    },
     "set_blocked_term": {
       "change": {
         "help": "Add blocks the word. Remove allows it again."
@@ -2647,6 +3010,12 @@
       "term": {
         "help": "The word or phrase that Twitch blocks in your chat. The step does nothing when it is empty."
       }
+    },
+    "set_chat_color": {
+      "color": {
+        "help": "A color name of Twitch, such as blue or hot_pink, or a hex value like #9146FF. Twitch allows a hex value only with Turbo or Prime."
+      },
+      "description": "Change the color of your own name in Twitch chat"
     },
     "set_chat_mode": {
       "description": "Turn slow mode, followers only, subscribers only or emotes only on or off in your Twitch chat",
@@ -2681,6 +3050,12 @@
         "help": "The viewer who gets or loses the moderator role. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command. You and the bot cannot be chosen."
       }
     },
+    "set_overlay_color": {
+      "color": {
+        "help": "A color like #ff8800. Leave empty to give each overlay its own color back."
+      },
+      "description": "Set the one theme color of all your overlays"
+    },
     "set_pronoun": {
       "description": "Set a viewer's pronouns",
       "pronoun": {
@@ -2694,6 +3069,18 @@
       "description": "Turn Twitch's Shield Mode on or off",
       "state": {
         "help": "On uses the Shield Mode settings you chose on Twitch, for everyone in chat, until you turn it off."
+      }
+    },
+    "set_standing": {
+      "description": "Make the bot ignore a viewer, or answer them again. The viewer can still chat",
+      "reason": {
+        "help": "Why you do this. It is kept in the notes about the viewer. You can leave it empty."
+      },
+      "standing": {
+        "help": "Muted: the bot ignores the viewer. Shadowbanned: the viewer also stays off your overlays. Blacklisted: the bot drops every message of the viewer. Clear: back to normal."
+      },
+      "user_id": {
+        "help": "The viewer the bot ignores or answers again. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command. You, your moderators and the bot are never ignored."
       }
     },
     "set_stream_info": {
@@ -2718,6 +3105,24 @@
       },
       "title": {
         "help": "The new stream title. Supports template variables (e.g. {'{'}args{'}'}). Leave blank to keep the current title."
+      }
+    },
+    "set_suspicious": {
+      "description": "Mark a viewer as suspicious on Twitch, or take the mark away",
+      "mark": {
+        "help": "Monitor shows your moderators a warning beside the viewer's messages. Restrict hides the messages from chat; only you and your moderators see them. Clear takes the mark away."
+      },
+      "user_id": {
+        "help": "The viewer to mark. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command. You, your moderators and the bot are never marked."
+      }
+    },
+    "set_trust": {
+      "description": "Set the trust level of a viewer on the People page",
+      "level": {
+        "help": "The level your People page shows. It gives the viewer no role in chat."
+      },
+      "user_id": {
+        "help": "The viewer who gets the trust level. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command. You and the bot cannot be chosen."
       }
     },
     "set_variable": {
@@ -2748,6 +3153,18 @@
       },
       "user_id": {
         "help": "The viewer who gets or loses the VIP role. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command. You and the bot cannot be chosen."
+      }
+    },
+    "set_widget_setting": {
+      "description": "Change one setting of an overlay. The other settings stay as they are",
+      "setting": {
+        "help": "The setting to change. Choose the overlay first. A setting that holds a list is not in here."
+      },
+      "value": {
+        "help": "The new value: on or off, a number, a color like #ff8800, or a text. A value that does not fit changes nothing."
+      },
+      "widget_id": {
+        "help": "The overlay to change. An overlay that is open in OBS follows at once."
       }
     },
     "shoutout": {
@@ -2818,9 +3235,12 @@
       "description": "Move the next scheduled Twitch ad back by 5 minutes"
     },
     "song_ban": {
-      "description": "Block the currently playing track from requests and skip it",
+      "description": "Block the playing song, a song in the queue or a linked song from requests",
       "reason": {
         "help": "The reason the track is blocked, shown in the block list. Leave blank for no reason recorded."
+      },
+      "song": {
+        "help": "The song code, the number !queue shows, or a link to the song. Blank bans the playing song and skips it. A banned song leaves the queue, and the points of a paid song go back to the viewer. Supports template variables (e.g. {'{'}args.1{'}'})."
       }
     },
     "song_clear_requester": {
@@ -2865,6 +3285,12 @@
     "song_queue_open": {
       "description": "Open the song queue to new requests"
     },
+    "song_remove": {
+      "description": "Take one song out of the song queue",
+      "song": {
+        "help": "The song code, or the number !queue shows. The points of a paid song go back to the viewer. Supports template variables (e.g. {'{'}args.1{'}'})."
+      }
+    },
     "song_request": {
       "description": "Request a song to be queued",
       "query": {
@@ -2888,6 +3314,12 @@
     },
     "song_skip": {
       "description": "Skip the currently playing track"
+    },
+    "song_unban": {
+      "description": "Lift the ban of a song, so viewers can request it again",
+      "song": {
+        "help": "A link to the song, or a part of its title. Blank lifts the newest ban. Supports template variables (e.g. {'{'}args{'}'})."
+      }
     },
     "song_volume": {
       "description": "Show or change the music volume",
@@ -3039,6 +3471,39 @@
         "help": "On, off, or the other way: on becomes off, and off becomes on."
       }
     },
+    "switch_game": {
+      "description": "Switch a game on or off",
+      "game_type": {
+        "help": "The game to switch. Its bets, odds and limits stay the same."
+      },
+      "state": {
+        "help": "On, off, or the other way: on becomes off, and off becomes on."
+      }
+    },
+    "switch_greetings": {
+      "description": "Switch one kind of greeting on or off",
+      "greeting": {
+        "help": "The greeting to switch. The other greetings stay as they are."
+      },
+      "state": {
+        "help": "On, off, or the other way: on becomes off, and off becomes on."
+      }
+    },
+    "switch_media_share": {
+      "description": "Turn media share on or off",
+      "state": {
+        "help": "On lets viewers send clips and videos. Off stops new ones. The other media share settings stay as they are."
+      }
+    },
+    "switch_sound": {
+      "clip": {
+        "help": "The sound to switch. Its volume, cooldown and word stay the same."
+      },
+      "description": "Switch one sound clip on or off",
+      "state": {
+        "help": "On, off, or the other way: on becomes off, and off becomes on."
+      }
+    },
     "switch_timer": {
       "description": "Switch a timer on or off",
       "state": {
@@ -3046,6 +3511,24 @@
       },
       "timer": {
         "help": "The timer to switch."
+      }
+    },
+    "switch_voice_trigger": {
+      "description": "Switch a voice trigger on or off",
+      "state": {
+        "help": "On, off, or the other way: on becomes off, and off becomes on."
+      },
+      "voice_trigger": {
+        "help": "The voice trigger to switch."
+      }
+    },
+    "switch_widget": {
+      "description": "Switch one overlay on or off",
+      "state": {
+        "help": "On, off, or the other way: on becomes off, and off becomes on."
+      },
+      "widget_id": {
+        "help": "The overlay to switch. An overlay that is open in OBS follows at once."
       }
     },
     "timeout": {
@@ -3060,6 +3543,21 @@
         "help": "The viewer to time out. Blank targets the user who triggered this pipeline."
       }
     },
+    "transfer_currency": {
+      "amount": {
+        "help": "A whole number above zero, or {'{'}args.3{'}'} for the number typed after the two names."
+      },
+      "description": "Move currency from one viewer to another",
+      "from_user_id": {
+        "help": "The viewer who pays. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command."
+      },
+      "reason": {
+        "help": "Shown on the transaction history of both viewers."
+      },
+      "to_user_id": {
+        "help": "The viewer who receives the currency. Pick a viewer, or use {'{'}args.2{'}'} for the second name typed after the command."
+      }
+    },
     "tts_clear_voice": {
       "description": "Reset a viewer's TTS voice back to the channel default",
       "target_variable": {
@@ -3071,6 +3569,18 @@
         "help": "Pause holds all speech until Resume. Skip stops the line that plays now. Clear also drops every line that waits, and gives the points of paid lines that did not play back. The TTS Caption page must be open in OBS."
       },
       "description": "Pause, resume, skip or clear the speech on stream"
+    },
+    "tts_review": {
+      "decision": {
+        "help": "Approve speaks the line on stream. The TTS Caption page must be open in OBS. Reject drops the line, and gives the points of a paid line back."
+      },
+      "description": "Approve or reject a speech line that waits for a moderator",
+      "line_id": {
+        "help": "The id of one exact speech line. Leave it empty in most cases."
+      },
+      "viewer": {
+        "help": "Takes the oldest waiting line of this viewer. Leave it empty to take the only line that waits. When more than one line waits, the step fails and asks for a viewer."
+      }
     },
     "tts_set_voice": {
       "description": "Assign a viewer's TTS voice",
@@ -3103,6 +3613,15 @@
       "description": "Lift the ban or timeout of a viewer",
       "user_id": {
         "help": "The viewer who may chat again. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command."
+      }
+    },
+    "undo_spam_catch": {
+      "catch": {
+        "help": "The last one undoes the newest catch of your channel. Viewer undoes the newest catch of the viewer you choose."
+      },
+      "description": "Undo a wrong spam catch, and lift the timeout or ban that came with it",
+      "user_id": {
+        "help": "Only for Viewer: whose catch to undo. Pick a viewer, or use {'{'}args.1{'}'} for the name typed after the command."
       }
     },
     "unpermit": {
@@ -4385,12 +4904,17 @@
   "pipelineBlock": {
     "add_if": "If / Else",
     "add_loop": "Loop",
+    "add_quote": "Add quote",
     "add_random": "Random",
     "add_switch": "Switch",
     "add_try": "Try / Catch",
+    "add_viewer_note": "Add note about viewer",
     "adjust_counter": "Adjust counter",
+    "adjust_currency": "Give or take currency",
     "adjust_viewer_data": "Adjust viewer data",
     "announce": "Announce",
+    "answer_held_message": "Answer held message",
+    "answer_unban_request": "Answer unban request",
     "ban": "Ban",
     "break": "Break out of the loop",
     "cancel_live_game": "Cancel live game",
@@ -4402,23 +4926,40 @@
     "case_match_label": "Match value",
     "case_operator_label": "Operator",
     "case_weight_label": "Weight",
+    "change_pick_list": "Change random response",
     "check_balance": "Check balance",
     "clear_chat": "Clear chat",
     "clear_viewer_data": "Clear viewer data",
+    "clip_to_youtube": "Send clip to YouTube",
+    "close_giveaway": "Close giveaway",
     "continue": "Skip to the next round",
     "create_clip": "Create clip",
     "create_marker": "Set stream marker",
     "deduct_currency": "Deduct currency",
     "delete_message": "Delete message",
+    "delete_quote": "Delete quote",
+    "delete_viewer_data": "Clear data of one viewer",
+    "discord_role": "Give or take Discord role",
+    "discord_role_button": "Post Discord role button",
+    "dismiss_shoutout_suggestion": "Hide shoutout suggestion",
     "draw_giveaway": "Draw giveaway winner",
+    "edit_quote": "Edit quote",
     "end_chat_poll": "End chat poll",
     "end_lockdown": "End lockdown",
     "end_poll": "End poll",
     "end_prediction": "End prediction",
     "enter_giveaway": "Enter giveaway",
+    "extend_lockdown": "Extend lockdown",
+    "freeze_wallet": "Freeze or unfreeze balance",
     "grant_currency": "Grant currency",
+    "guest_star_invite": "Guest Star: invite guest",
+    "guest_star_session": "Guest Star: start or end session",
+    "guest_star_settings": "Guest Star: change settings",
+    "guest_star_slot": "Guest Star: give, move or free a slot",
+    "guest_star_slot_settings": "Guest Star: guest sound and camera",
     "if_title": "Add If / Else block",
     "jar_contribute": "Contribute to jar",
+    "jar_withdraw": "Pay out from jar",
     "lane_catch": "Catch",
     "lane_else": "Else",
     "lane_empty": "No steps yet.",
@@ -4438,7 +4979,10 @@
     "loop_mode_repeat": "Repeat count",
     "loop_mode_while": "While condition",
     "loop_title": "Add Loop block",
+    "media_move": "Move media",
     "media_playback": "Control media share",
+    "media_remove": "Remove media",
+    "media_review": "Approve or reject media",
     "music_add_to_playlist": "Music: add to playlist",
     "music_cycle_repeat": "Music: next repeat mode",
     "music_follow_artist": "Music: follow artist",
@@ -4446,6 +4990,7 @@
     "music_pause": "Music: pause",
     "music_play": "Music: play",
     "music_play_pause": "Music: play or pause",
+    "music_play_playlist": "Music: start a playlist",
     "music_previous": "Music: previous track",
     "music_remove_from_playlist": "Music: remove from playlist",
     "music_save_track": "Music: save track",
@@ -4500,10 +5045,18 @@
     "play_tts": "Read aloud (TTS)",
     "playlist_add": "Add to playlist",
     "post_quote": "Post quote",
+    "purchase_item": "Buy store item",
     "random": "Random chance",
     "redemption_fulfill": "Complete redemption",
     "redemption_refund": "Refund redemption",
+    "redemption_timer": "Control redemption timer",
+    "redraw_giveaway": "Redraw giveaway winner",
+    "refund_purchase": "Refund store purchase",
+    "replay_activity": "Replay last activity",
+    "report_viewer": "Report viewer",
     "require_tier": "Require tier",
+    "reset_escalation": "Forget earlier offenses",
+    "restore_follow_bots": "Restore follow bots",
     "return_value": "Return a value",
     "reward_update": "Change reward",
     "run_ad": "Run an ad",
@@ -4518,16 +5071,25 @@
     "send_reply": "Send reply",
     "send_webhook": "Send webhook",
     "send_whisper": "Send whisper",
+    "set_audio_mix": "Set audio volume",
+    "set_auto_shoutout": "Set automatic shoutouts",
+    "set_automod_level": "Set AutoMod level",
     "set_blocked_term": "Set blocked term",
+    "set_chat_color": "Set your chat color",
     "set_chat_mode": "Set chat mode",
     "set_counter": "Set counter",
     "set_moderator": "Give or take moderator",
+    "set_overlay_color": "Set overlay color",
     "set_pronoun": "Set pronoun",
     "set_shield_mode": "Set Shield Mode",
+    "set_standing": "Let the bot ignore a viewer",
     "set_stream_info": "Set stream info",
+    "set_suspicious": "Mark viewer as suspicious",
+    "set_trust": "Set trust level",
     "set_variable": "Set variable",
     "set_viewer_data": "Set viewer data",
     "set_vip": "Give or take VIP",
+    "set_widget_setting": "Change overlay setting",
     "shoutout": "Shoutout",
     "show_media": "Show media",
     "snooze_ad": "Snooze next ad",
@@ -4541,11 +5103,13 @@
     "song_queue": "Song queue",
     "song_queue_close": "Close song queue",
     "song_queue_open": "Open song queue",
+    "song_remove": "Take a song out of the queue",
     "song_request": "Request song",
     "song_request_favorite": "Request a favorite song",
     "song_restore": "Put removed songs back",
     "song_resume": "Resume song",
     "song_skip": "Skip song",
+    "song_unban": "Unban song",
     "song_volume": "Set song volume",
     "song_wrong": "Wrong song (remove own)",
     "stage_effect": "Stage effect",
@@ -4563,16 +5127,25 @@
     "switch_command": "Switch command",
     "switch_edit_title": "Edit Switch value",
     "switch_feature": "Switch feature",
+    "switch_game": "Switch game",
+    "switch_greetings": "Switch greeting",
+    "switch_media_share": "Switch media share",
+    "switch_sound": "Switch sound",
     "switch_timer": "Switch timer",
     "switch_title": "Add Switch block",
     "switch_value_label": "Switch value",
+    "switch_voice_trigger": "Switch voice trigger",
+    "switch_widget": "Switch overlay",
     "timeout": "Time out",
+    "transfer_currency": "Move currency between viewers",
     "try_summary": "Try / Catch",
     "tts_clear_voice": "TTS: clear viewer voice",
     "tts_playback": "TTS: pause, skip or clear",
+    "tts_review": "TTS: approve or reject a waiting line",
     "tts_set_voice": "TTS: set viewer voice",
     "tts_synthesize": "TTS: make audio",
     "unban": "Unban",
+    "undo_spam_catch": "Undo spam catch",
     "unpermit": "Take back individual permission",
     "unwhitelist": "Remove from allow list",
     "user_role": "User role",
@@ -4594,16 +5167,23 @@
     "active": "Active",
     "amount": "Amount",
     "animation": "Animation",
+    "answer": "Answer",
     "args": "Arguments (in order, {'{'}args.1{'}'}, {'{'}args.2{'}'}, …)",
     "art_mesh_tag": "Art mesh tag",
     "asset": "Uploaded file",
+    "audio": "Sound",
+    "automod_level": "AutoMod level",
     "bet_amount": "Bet amount",
+    "browser_audio": "Separate audio in the browser source",
     "builtin": "Built-in command",
+    "catch": "Which catch",
     "category": "Category",
     "change": "Add or remove",
+    "channel": "Channel",
     "choices": "Choices",
     "clip": "Clip",
     "code_script_id": "Script ID",
+    "color": "Color",
     "color_a": "Alpha",
     "color_b": "Blue",
     "color_g": "Green",
@@ -4616,16 +5196,19 @@
     "cooldown_minutes": "Cooldown (minutes)",
     "cost": "Price in points",
     "data": "Data (JSON)",
+    "decision": "Decision",
     "dedupe_key": "Dedup key",
     "delay_ms": "Delay (ms)",
     "delay_seconds": "Delay (seconds)",
     "delta": "Delta",
     "denied_message": "Denied message",
+    "direction": "Give or take",
     "duration_minutes": "Duration (minutes)",
     "duration_ms": "Duration (ms)",
     "duration_seconds": "Duration (seconds)",
     "enabled": "Enabled",
     "endpoint": "Outbound endpoint",
+    "entry": "Entry",
     "event_type": "Event type",
     "execution": "Execution mode",
     "expression": "Expression",
@@ -4633,9 +5216,12 @@
     "filter": "Filter",
     "fit": "Fit",
     "follow_minutes": "Minutes a viewer must follow",
+    "from_user_id": "From viewer",
     "game_type": "Game type",
     "giveaway_id": "Giveaway ID",
     "global_cooldown_minutes": "Channel-wide cooldown (minutes)",
+    "greeting": "Greeting",
+    "group_layout": "Group layout",
     "halt_on_failure": "Halt on failure",
     "handle": "Handle",
     "height": "Height",
@@ -4644,10 +5230,19 @@
     "hotkey_name": "Hotkey name",
     "image_format": "Image format",
     "input": "Input",
+    "input_args": "Text for the item",
+    "item_id": "Store item",
     "jar_id": "Jar ID",
     "key": "Key",
     "length_seconds": "Length",
+    "level": "Trust level",
+    "line_id": "Speech line ID",
     "list": "Random response",
+    "live": "Live",
+    "mark": "Mark",
+    "master_volume": "Master volume",
+    "media_item": "Media item",
+    "member": "Member",
     "message": "Message",
     "message_id": "Message ID",
     "min_balance": "Minimum balance",
@@ -4655,8 +5250,10 @@
     "min_tier": "Minimum tier",
     "mode": "Mode",
     "model": "Model",
+    "moderator_send_live": "Moderators can send guests live",
     "move_x": "X",
     "move_y": "Y",
+    "music_duck_percent": "Music dip",
     "muted": "Muted",
     "named_args": "Arguments by name",
     "note": "Note",
@@ -4671,26 +5268,38 @@
     "position": "New place",
     "positionSeconds": "Position (seconds)",
     "priority": "Priority",
+    "privacy": "Visibility",
+    "purchase_id": "Purchase number",
     "query": "Query",
     "question": "Question",
     "quote_number": "Quote number",
+    "quote_text": "Quote text",
+    "quoted_person": "Who said it",
     "reason": "Reason",
+    "redemption_id": "Redemption ID",
+    "reinvite": "Send back to the waiting room",
     "relative": "Relative",
     "request_data": "Request data (JSON)",
     "request_type": "Request type",
     "requests": "Requests (JSON array)",
     "result": "What to do",
     "reward": "Reward",
+    "role": "Role",
     "role_or_capability": "Role or capability",
     "rotation": "Rotation",
     "scene": "Scene",
+    "server": "Discord server",
     "set_var": "Store in variable",
+    "setting": "Setting",
     "size": "Size",
     "skip_announcement": "Do not announce in chat",
+    "slot": "Slot",
+    "slot_count": "Number of slots",
     "slow_seconds": "Seconds between messages",
     "song": "Song",
     "song_queue_max": "Max songs to show",
     "source": "Source",
+    "standing": "Standing",
     "state": "State",
     "studio": "Studio transition",
     "tags": "Tags",
@@ -4702,20 +5311,26 @@
     "time_seconds": "Time (seconds)",
     "timer": "Timer",
     "title": "Title",
+    "to_user_id": "To viewer",
     "toggle": "Toggle",
     "track_uri": "Track URI (optional)",
     "transition": "Transition",
     "trigger": "Chat trigger",
     "trigger_type": "Trigger type",
     "tts": "Read out loud",
+    "tts_volume": "Speech volume",
     "urls": "Links",
     "user_id": "User ID",
     "value": "Value",
     "variable_name": "Variable name",
     "variable_value": "Variable value",
     "vendor": "Vendor",
+    "video": "Camera",
+    "video_description": "Description",
+    "viewer": "Viewer",
     "visible": "Visible",
     "voice": "Voice (optional)",
+    "voice_trigger": "Voice trigger",
     "volume": "Volume",
     "volume_db": "Volume (dB)",
     "volume_mul": "Volume (×)",
@@ -4740,42 +5355,76 @@
     "DrugsIntoxication": "Drugs or alcohol",
     "FollowersOnly": "Followers only",
     "Gambling": "Gambling",
+    "HORIZONTAL_LAYOUT": "Horizontal",
     "ProfanityVulgarity": "Strong language",
+    "SCREENSHARE_LAYOUT": "Screen share",
     "SexualThemes": "Sexual themes",
     "ShieldMode": "Shield Mode",
     "SlowMode": "Slow mode",
     "StrictAutoMod": "Strict AutoMod",
     "SubscribersOnly": "Subscribers only",
+    "TILED_LAYOUT": "Tiled",
     "UniqueChat": "Unique messages only",
+    "VERTICAL_LAYOUT": "Vertical",
     "ViolentGraphic": "Violent or graphic scenes",
     "add": "Add",
+    "approve": "Approve",
+    "assign": "Give a slot",
+    "blacklisted": "Blacklisted",
     "cancel": "Cancel and give the points back",
     "clear": "Clear",
+    "complete": "Complete",
     "contain": "Whole picture",
     "context": "Playlist or album",
     "cover": "Fill and crop",
+    "deny": "Deny",
     "emotes": "Emotes only",
     "fade": "Fade",
     "fill": "Stretch",
+    "first_time": "First message ever",
     "followers": "Followers only",
+    "freeze": "Freeze",
+    "give": "Give",
+    "invite": "Invite",
+    "last": "The last one",
     "lock": "Lock: no new points",
+    "moderator": "Moderator",
+    "monitor": "Monitor",
+    "move": "Move",
+    "muted": "Muted",
     "none": "None",
     "off": "Off",
     "on": "On",
     "pause": "Pause",
     "paused": "Paused",
     "pop": "Pop",
+    "private": "Private",
+    "public": "Public",
+    "reject": "Reject",
     "remove": "Remove",
     "resolve": "Pay out the winner",
+    "restrict": "Restrict",
     "resume": "Resume",
     "resumed": "Resumed",
+    "returning": "Returning viewer",
     "set": "Set",
+    "shadowbanned": "Shadowbanned",
     "skip": "Skip",
     "slide_up": "Slide up",
     "slow": "Slow mode",
+    "start": "Start",
+    "stop": "Stop",
+    "subscriber": "Subscriber",
     "subscribers": "Subscribers only",
     "subtract": "Subtract",
+    "take": "Take",
+    "take_back": "Take the invite back",
     "toggle": "The other way",
-    "track": "This song"
+    "track": "This song",
+    "unfreeze": "Unfreeze",
+    "unlisted": "Unlisted",
+    "viewer": "Viewer",
+    "vip": "VIP",
+    "watch_streak": "Watch streak"
   }
 }

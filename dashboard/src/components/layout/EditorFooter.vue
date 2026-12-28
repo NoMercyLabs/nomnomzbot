@@ -15,14 +15,16 @@
 // change. Delete only asks: the page may load its consequences first, then opens the confirm through
 // v-model:confirm-open; the red button of the ConfirmDialog is the only loud one.
 // Without a deleteLabel there is no Delete; without `dirty` there is no Discard or Save (an editor that saves each
-// change at once, or a person who may only read).
+// change at once, or a person who may only read). Discard shows only after a change. On a phone a bar that holds
+// nothing but a resting Save stays away (frame.css, data-idle).
+import { computed } from 'vue';
 import RotateLeft from '~icons/nnz/rotate-left';
 import Trash2 from '~icons/nnz/trash';
 
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import { Button } from '@/components/ui/button';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     deleteLabel?: string;
     // A fixed-set item (an event response) cannot be deleted; it resets to its default here instead.
@@ -66,6 +68,10 @@ withDefaults(
 
 const confirmOpen = defineModel<boolean>('confirmOpen', { default: false });
 
+const discardable = computed<boolean>(() => props.dirty === true || props.canDiscard);
+const idle = computed<boolean>(() =>
+  props.dirty === false && !discardable.value && props.note === undefined);
+
 defineEmits<{
   askDelete: [];
   confirmDelete: [];
@@ -78,6 +84,7 @@ defineEmits<{
 <template>
   <div
     data-slot="editor-footer"
+    :data-idle="idle ? '' : undefined"
     class="sticky bottom-0 z-10 flex w-full flex-wrap items-center gap-2 bg-background py-3 max-md:in-data-[slot=frame]:static in-data-[slot=sheet-content]:bg-popover in-data-[slot=panel-card-footer]:static in-data-[slot=panel-card-footer]:bg-transparent in-data-[slot=panel-card-footer]:py-0 in-data-[slot=page-action-footer]:static in-data-[slot=page-action-footer]:py-0"
   >
     <!-- Inside a card footer, the card already sticks and paints: no second band. On a phone the page scrolls, and a
@@ -109,11 +116,11 @@ defineEmits<{
       {{ resetLabel }}
     </Button>
     <slot name="extra" />
-    <!-- On a phone the unsaved text takes its own line, above the buttons. -->
+    <!-- On a phone the unsaved text shares the row with the buttons and wraps within its own room. -->
     <span
       data-unsaved
       role="status"
-      class="text-sm text-muted-foreground max-sm:order-first max-sm:w-full max-sm:empty:hidden"
+      class="text-sm text-muted-foreground max-md:min-w-20 max-md:flex-1 max-md:text-xs max-md:empty:hidden"
     >{{ dirty ? $t('saveBar.unsaved') : note }}</span>
     <!-- One group at the right end: where the row is too narrow, both buttons move together. -->
     <div
@@ -122,16 +129,16 @@ defineEmits<{
       class="ml-auto flex flex-wrap justify-end gap-2"
     >
       <Button
+        v-if="discardable"
         data-editor-discard
         type="button"
         :variant="dirty ? 'outline' : 'ghost'"
         size="sm"
-        :disabled="!(dirty || canDiscard) || saving"
+        :disabled="saving"
         @click="$emit('discard')"
       >
         {{ $t('saveBar.discard') }}
       </Button>
-      <!-- Save says why it is off; Discard beside it is off for the same reason, so it is said once. -->
       <Button
         data-editor-save
         :type="form ? 'submit' : 'button'"

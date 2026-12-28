@@ -340,6 +340,10 @@ describe('the stream info form', () => {
     const footer = document.body.querySelector('[data-slot="frame-action-footer"]');
 
     expect(footer?.textContent).toContain('Save changes');
+    expect(footer?.textContent).not.toContain('Discard');
+
+    await type(titleBox(), 'Fixing the stream page');
+
     expect(footer?.textContent).toContain('Discard');
   });
 

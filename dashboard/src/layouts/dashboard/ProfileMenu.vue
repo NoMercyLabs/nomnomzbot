@@ -20,6 +20,7 @@ import Book from '~icons/nnz/book';
 import BookOpen from '~icons/nnz/book-open';
 import DoorOut from '~icons/nnz/door-out';
 import Eye from '~icons/nnz/eye';
+import Keyboard from '~icons/nnz/keyboard';
 import Shield from '~icons/nnz/shield';
 import Translate from '~icons/nnz/translate';
 import Users from '~icons/nnz/users';
@@ -41,6 +42,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { shortcutListOpen } from '@/composables/useShortcut';
 import { chooseLocale, locales, ownLanguageName } from '@/i18n';
 import { loginRoute } from '@/views/site/login/route';
 
@@ -93,6 +95,10 @@ const role = computed<string>(() => {
 // Only the owner of the channel can preview a smaller role; a moderator already sees theirs.
 const isOwner = computed<boolean>(() => !previewing.value && current.value?.kind === 'own');
 
+function showShortcuts(): void {
+  shortcutListOpen.value = true;
+}
+
 async function leave(): Promise<void> {
   await signOut();
   await router.push({ name: loginRoute.name });
@@ -113,11 +119,11 @@ function startPreview(target: ViewAsRole): Promise<void> {
       <button
         type="button"
         data-slot="profile-menu"
-        :aria-label="t('frame.profile.menu')"
         class="group flex min-h-11 min-w-0 items-center gap-2 rounded-md p-2 text-left -outline-offset-2! hover:bg-sidebar-accent"
         :class="icon ? '' : 'w-full'"
       >
-        <Avatar class="size-8 rounded-lg">
+        <!-- The spoken name is the visible text, then what the button is for. -->
+        <Avatar class="size-8 rounded-lg" aria-hidden="true">
           <AvatarImage v-if="user?.profileImageUrl" :src="user.profileImageUrl" :alt="''" />
           <AvatarFallback class="rounded-lg">{{ initials }}</AvatarFallback>
         </Avatar>
@@ -126,6 +132,9 @@ function startPreview(target: ViewAsRole): Promise<void> {
             <span class="block truncate text-sm font-medium">{{ user?.displayName }}</span>
             <span class="block truncate text-xs text-muted-foreground">{{ role }}</span>
           </span>
+        </template>
+        <span class="sr-only">{{ t('frame.profile.menu') }}</span>
+        <template v-if="!icon">
           <ChevronDown
             class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
             aria-hidden="true"
@@ -147,6 +156,10 @@ function startPreview(target: ViewAsRole): Promise<void> {
           <Book aria-hidden="true" />
           {{ t('frame.profile.help') }}
         </a>
+      </DropdownMenuItem>
+      <DropdownMenuItem data-slot="shortcuts-entry" @select="showShortcuts">
+        <Keyboard aria-hidden="true" />
+        {{ t('common.shortcuts.title') }}
       </DropdownMenuItem>
       <!-- The viewer pages as any viewer sees them: a plain page of the site, for a streamer and a moderator alike.
            The two "View as" entries below swap the identity; this link does not. -->

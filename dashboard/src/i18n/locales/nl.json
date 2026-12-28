@@ -1483,7 +1483,8 @@
       "searchFailed": "Zoeken is mislukt.",
       "noAccess": {
         "title": "Geen toegang tot {name}",
-        "description": "Je beheert dit kanaal niet. Kies een van je kanalen in de kanaalwisselaar, of vraag de streamer je moderator te maken."
+        "description": "Je beheert dit kanaal niet. Vraag de streamer je moderator te maken om erin te komen.",
+        "open": "Naar mijn dashboard"
       },
       "suspended": {
         "title": "{name} is geschorst",
@@ -1569,7 +1570,9 @@
       "for": "Schildmodus voor {channel}",
       "allow": "Schildmodus toestaan",
       "on": "Schild aan",
-      "off": "Schild uit",
+      "off": "Schild aanzetten",
+      "retry": "Schildstatus opnieuw ophalen",
+      "unread": "De status van de Schildmodus is niet geladen. Druk om het opnieuw te proberen.",
       "confirmOn": "Schildmodus aanzetten voor {channel}?",
       "confirmOff": "Schildmodus uitzetten voor {channel}?",
       "effectOn": "Twitch past je Schildmodus-instellingen meteen toe op het live kanaal.",

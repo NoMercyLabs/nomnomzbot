@@ -117,7 +117,7 @@ async function stopStream(): Promise<void> {
         :on="streaming"
         :timer="streamTimer"
       >
-        <div v-if="canBroadcast" class="flex items-center gap-2">
+        <template v-if="canBroadcast">
           <Button
             v-if="!streaming"
             data-act="start"
@@ -139,7 +139,7 @@ async function stopStream(): Promise<void> {
           >
             {{ $t("dashboard.obs.outputs.stopStream.action") }}
           </Button>
-        </div>
+        </template>
       </OutputRow>
 
       <OutputRow
@@ -149,7 +149,7 @@ async function stopStream(): Promise<void> {
         :on="recording"
         :timer="recordTimer"
       >
-        <div v-if="canBroadcast" class="flex items-center gap-2">
+        <template v-if="canBroadcast">
           <template v-if="recording">
             <Button
               v-if="!paused"
@@ -194,7 +194,7 @@ async function stopStream(): Promise<void> {
           >
             {{ recording ? $t("dashboard.obs.outputs.stop") : $t("dashboard.obs.outputs.start") }}
           </Button>
-        </div>
+        </template>
       </OutputRow>
 
       <p

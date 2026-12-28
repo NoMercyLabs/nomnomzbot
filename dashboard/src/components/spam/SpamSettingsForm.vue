@@ -355,7 +355,7 @@ watch(
     v-if="groups.length > 1"
     ref="jumpStrip"
     :aria-label="$t('dashboard.admin.spamDefaults.jumpTo')"
-    class="sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto bg-background px-4 py-2 scrollbar-none md:hidden"
+    class="sticky top-0 z-10 flex gap-2 overflow-x-auto bg-background px-4 py-2 scrollbar-none md:hidden"
     :class="jumpFade"
   >
     <Button
