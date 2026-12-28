@@ -34,7 +34,7 @@
               "Who receives Google user data: the streamer and the moderators the streamer allows; Cloudflare, which carries our web traffic; and, only if the streamer turns on text to speech, the speech provider the streamer selects (Microsoft or ElevenLabs), which receives the text of the message to be read aloud. We also give it to an authority where the law requires it. Nobody else receives it.",
               "What we never do with it: we do not sell it, do not use it or transfer it for advertising, do not give it to data brokers, do not use it to decide credit or lending, and do not use it to develop, improve or train artificial intelligence or machine learning models.",
               "How long we keep Google user data: Sign-in details stay until you erase your account. Chat messages and moderation records stay for as long as the channel uses the service, until they are erased. Google access tokens expire on their own. When you disconnect YouTube in the dashboard, we cancel the stored tokens at once and stop using them, and we stop collecting data from your channel.",
-              "How to delete Google user data: you can remove our access at any time in your Google account: https://security.google.com/settings/security/permissions. To have the data we already hold erased, use the data page in the dashboard or write to {email}. We answer within one month. We then delete your chat messages, cancel your connections and anonymize your profile, so nothing can be recovered.",
+              "How to delete Google user data: you can remove our access at any time in your Google account: https://security.google.com/settings/security/permissions. To have the data we already hold erased, use the data page in the dashboard or write to {email}. We answer within one month. We then delete your chat messages, cancel your connections and anonymize your profile. This cannot be undone. Some records stay, such as a ban in a channel and the event log of a channel: \"Your rights\" explains which.",
               "Our use and transfer of information received from Google APIs follows the Google API Services User Data Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy",
               "NomNomzBot uses YouTube API Services. By connecting YouTube you agree to the YouTube Terms of Service: https://www.youtube.com/t/terms. The Google Privacy Policy also applies: https://policies.google.com/privacy"
             ]
@@ -74,7 +74,28 @@
           {
             "title": "How long we keep it",
             "p": [
-              "We keep data until it is erased, apart from sign-in sessions and tokens, which expire on their own. To have data removed, make an erasure request (see \"Your rights\")."
+              "Sign-in sessions and tokens expire on their own. Shared ban lists are deleted 90 days after they ended (see \"Bans across channels\").",
+              "Most other data has no fixed end date. To have your data removed, make an erasure request. \"Your rights\" says what an erasure removes and what stays."
+            ]
+          },
+          {
+            "title": "Bans across channels",
+            "p": [
+              "On Twitch, a moderator can act in several channels at once, for example during an attack by many fake accounts. This can be a list of accounts (a mass ban) or one account (a network nuke). The accounts are banned in one channel: the moderator's own channel, or the channel where the network nuke started. In every other channel they are only restricted. Twitch then hides their messages from chat until a moderator acts.",
+              "The channel of another streamer takes part only if that streamer switched this on. For a streamer who never signed up for the bot, a moderator can write down that the streamer agreed.",
+              "A moderator can also add a blocked word to all these channels at once. We store no list of accounts for that."
+            ],
+            "list": [
+              "What we store about an account: its Twitch ID and, for each channel, what was done and when. For a mass ban we also store whether it worked, the last error and the number of tries. For a network nuke we also store the name of the account, if we know it.",
+              "The reason: a moderator can give a reason. We store it only for the channel where the account is banned. The other channels do not get it.",
+              "What we store about others: who started it, who allowed or refused it, the channels it reached, and the note a moderator wrote about a streamer who agreed.",
+              "Why: to protect chats against attacks and abuse. This is the legitimate interest named in \"Why we use it\". You can object.",
+              "Who sees it: Twitch gets the Twitch ID and the action, and the reason only for a ban. The moderator who started a mass ban sees the result in each channel. A streamer sees who started it, the numbers for their own channel, and the Twitch IDs of accounts that the list does not hold there, for example because the action failed. A network nuke, with its reason, is visible to the streamer and the lead moderators of the channel where it started. Chat can show the name of the moderator and the number of accounts, but not which accounts.",
+              "How long: we delete a mass ban list 90 days after it ended, or 90 days after it was asked for when it never ran. We delete a network nuke 90 days after it was made. After that, it can no longer be taken back with one button.",
+              "What stays: a ban or restriction on Twitch stays until a moderator lifts it. Each channel also keeps its own records of bans and restrictions, with the reason for a ban. If a moderator lifted your restriction by hand, we keep that fact with your Twitch ID, so that a later list does not restrict you in that channel again. The note about a streamer who agreed stays until the moderator removes it or erases their account.",
+              "If you are banned or restricted: the bot does not tell you. You can ask a moderator of that channel to lift it. To see what we store about you, use the data page in the dashboard or write to {email}. You can also write to us to object.",
+              "If you ask for erasure: we remove the reason and your name from these lists, and we delete entries that no longer hold a ban or restriction. An entry that still holds one, or still waits, keeps your Twitch ID until the list is deleted. An erasure does not lift a ban or restriction.",
+              "If you are a streamer: you can switch this off at any time on the Federation page in the settings. Lists that still wait for your answer then stop. A list you already allowed goes on, and restrictions already placed stay. If you never signed up and a moderator wrote down that you agreed, ask that moderator to remove the note, or write to {email}."
             ]
           },
           {
@@ -82,7 +103,8 @@
             "p": [
               "You can ask to see your data and get a copy, to correct it, to have it erased, to object to how it is used, to limit its use, and to withdraw consent. You can complain to your national data protection authority. In the Netherlands that is the Autoriteit Persoonsgegevens.",
               "Signed-in people can use the data page in the dashboard. Anyone can also write to {email}. We answer within one month.",
-              "When we erase a person, we irreversibly anonymize their data, so nothing can be recovered."
+              "When we erase a person, we delete or anonymize their profile, messages and other records. This cannot be undone.",
+              "Some things stay after an erasure. A ban or a strike in a channel stays with your account ID, but without your name and the reason, so that an erasure does not undo it. We also keep proof of your privacy requests and choices. The event log of a channel, a technical record of what happened there, is not cleared by an erasure yet. It can still hold your account ID, your name and your messages, until the channel is deleted from the bot."
             ]
           },
           {
