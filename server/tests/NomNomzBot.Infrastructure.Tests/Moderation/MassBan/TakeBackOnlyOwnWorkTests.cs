@@ -15,6 +15,8 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Moderation.Entities;
 using NSubstitute;
 using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
@@ -36,7 +38,6 @@ public sealed class TakeBackOnlyOwnWorkTests : IDisposable
     private readonly Guid _servedId;
     private readonly HashSet<string> _banned;
     private readonly HashSet<(string ChannelTwitchId, string Account)> _restricted;
-    private int _nextNewcomer = 2001;
 
     public TakeBackOnlyOwnWorkTests()
     {
@@ -80,21 +81,19 @@ public sealed class TakeBackOnlyOwnWorkTests : IDisposable
         _restricted.Should().BeEmpty();
     }
 
-    // The nuke of the first two rows skips the served channel, because the list already holds the account there.
     [Theory]
-    [InlineData(false, true, true, false)]
-    [InlineData(false, true, false, true)]
-    [InlineData(true, false, true, true)]
-    [InlineData(true, false, false, true)]
-    [InlineData(true, true, true, true)]
-    [InlineData(true, true, false, true)]
-    [InlineData(false, false, true, true)]
-    [InlineData(false, false, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, false, false)]
     public async Task An_account_goes_free_with_the_last_nuke_or_list_that_holds_it(
         bool olderIsNuke,
         bool youngerIsNuke,
-        bool olderGoesFirst,
-        bool servedChannelStaysRestricted
+        bool olderGoesFirst
     )
     {
         Guid older = await PlaceAsync(olderIsNuke);
@@ -110,7 +109,7 @@ public sealed class TakeBackOnlyOwnWorkTests : IDisposable
 
         _banned.Should().Contain(Target);
         _restricted.Should().Contain((NeverSignedUp, Target));
-        _restricted.Contains((Served, Target)).Should().Be(servedChannelStaysRestricted);
+        _restricted.Should().Contain((Served, Target));
 
         await TakeBackAsync(order[1].Id, order[1].IsNuke);
 
@@ -119,24 +118,128 @@ public sealed class TakeBackOnlyOwnWorkTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_younger_nuke_frees_the_account_when_the_older_request_was_deleted(
-        bool olderIsNuke
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task The_younger_request_frees_the_account_when_the_older_one_was_deleted(
+        bool olderIsNuke,
+        bool youngerIsNuke
     )
     {
         await PlaceAsync(olderIsNuke);
         _world.Clock.Advance(TimeSpan.FromDays(50));
-        Guid younger = await PlaceAsync(isNuke: true);
+        Guid younger = await PlaceAsync(youngerIsNuke);
 
         await _world.TrimAfterAsync(days: 41);
-        await TakeNukeBackAsync(younger);
+        _banned.Should().Equal(Target);
+        _restricted.Should().BeEquivalentTo([(Served, Target), (NeverSignedUp, Target)]);
+        await TakeBackAsync(younger, youngerIsNuke);
 
-        // The ban of a deleted nuke stays for good; it is in the log of the channel itself.
-        _banned.Contains(Target).Should().Be(olderIsNuke);
-        _restricted.Contains((NeverSignedUp, Target)).Should().BeFalse();
-        // Only a second nuke reached the served channel: a list that holds the account there keeps a nuke out.
-        _restricted.Contains((Served, Target)).Should().Be(!olderIsNuke);
+        _banned.Should().BeEmpty();
+        _restricted.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_younger_request_counts_a_held_account_without_asking_Twitch_again(
+        bool youngerIsNuke
+    )
+    {
+        await PlaceAsync(isNuke: false);
+        _world.Clock.Advance(TimeSpan.FromHours(1));
+
+        Guid younger = await PlaceAsync(youngerIsNuke);
+
+        await _world.RestrictCallsAsync(Served, Target, times: 1);
+        (await NotedInServedAsync(younger, youngerIsNuke)).Should().BeTrue();
+        if (youngerIsNuke)
+        {
+            NetworkNukeBatch nuke = await _world.Db.NetworkNukeBatches.SingleAsync();
+            nuke.ChannelCount.Should().Be(3);
+            nuke.Status.Should().Be(NetworkNukeStatus.Active);
+            return;
+        }
+        MassBanBatchReport report = (
+            await _world.Consent().ListBatchesAsync(MassBanTestWorld.Operator)
+        ).First(batch => batch.ChannelLogin == "opted_in");
+        report.RequestedAt.Should().Be(_world.Clock.GetUtcNow().UtcDateTime);
+        report.Total.Should().Be(1);
+        report.Banned.Should().Be(1);
+        report.CompletedAt.Should().NotBeNull();
+        (await _world.SendNoticesAsync()).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_ban_and_a_restriction_by_hand_are_never_taken_over(bool youngerIsNuke)
+    {
+        _banned.Add(Target);
+        _world.AddBanHistory(_ownId, Target, ModerationHistoryEntryKinds.Ban, minutesAgo: 30);
+        _restricted.Add((Served, Target));
+        await _world.ReportRestrictionAsync(_servedId, Target);
+        Guid older = await PlaceAsync(isNuke: false);
+        _world.Clock.Advance(TimeSpan.FromHours(1));
+
+        Guid younger = await PlaceAsync(youngerIsNuke);
+        (await NotedInServedAsync(younger, youngerIsNuke)).Should().BeFalse();
+        await TakeBackAsync(older, isNuke: false);
+        await TakeBackAsync(younger, youngerIsNuke);
+
+        _banned.Should().Equal(Target);
+        _restricted.Should().Equal((Served, Target));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task A_channel_that_is_closed_to_the_younger_request_gets_no_note(
+        bool youngerIsNuke,
+        bool grantIsMissing
+    )
+    {
+        Guid older = await PlaceAsync(isNuke: false);
+        _world.Clock.Advance(TimeSpan.FromHours(1));
+        if (grantIsMissing)
+            _world.WithoutRestrictGrant();
+        else
+            await SwitchOptInOffAsync();
+
+        Guid younger = await PlaceAsync(youngerIsNuke);
+        (await NotedInServedAsync(younger, youngerIsNuke)).Should().BeFalse();
+        await TakeBackAsync(older, isNuke: false);
+
+        _restricted.Should().NotContain((Served, Target));
+    }
+
+    private async Task SwitchOptInOffAsync()
+    {
+        Channel served = await _world.Db.Channels.SingleAsync(channel => channel.Id == _servedId);
+        served.AcceptsModeratorMassBans = false;
+        await _world.Db.SaveChangesAsync();
+        _world.Db.ChangeTracker.Clear();
+    }
+
+    // Whether the request keeps anything about the account in the served channel.
+    private async Task<bool> NotedInServedAsync(Guid requestId, bool isNuke)
+    {
+        if (isNuke)
+            return await _world
+                .Db.Records.IgnoreQueryFilters()
+                .AnyAsync(record =>
+                    record.Data.Contains(requestId.ToString())
+                    && record.Data.Contains($"\"ChannelTwitchId\":\"{Served}\"")
+                );
+        MassBanBatch request = await _world.Db.MassBanBatches.SingleAsync(batch =>
+            batch.Id == requestId
+        );
+        return await _world.Db.MassBanBatches.AnyAsync(batch =>
+            batch.RequestedAt == request.RequestedAt && batch.ChannelTwitchId == Served
+        );
     }
 
     [Fact]
@@ -192,25 +295,27 @@ public sealed class TakeBackOnlyOwnWorkTests : IDisposable
 
     private async Task<Guid> PlaceAsync(bool isNuke)
     {
+        bool wasBanned = _banned.Contains(Target);
         if (isNuke)
         {
             Result<NetworkNukeBatchDto> nuked = await _world.RunNukeAsync(_world.Nuke(), Target);
-            await ReportStandingAsync();
+            await ReportStandingAsync(wasBanned);
             return nuked.Value.Id;
         }
 
-        // A list that holds nobody new is not made, so each one names another account too.
-        await _world.RunListAsync(Target, $"{_nextNewcomer++}");
-        await ReportStandingAsync();
+        await _world.RunListAsync(Target);
+        await ReportStandingAsync(wasBanned);
         return await _world
             .Db.MassBanBatches.OrderByDescending(batch => batch.RequestedAt)
             .Select(batch => batch.Id)
             .FirstAsync();
     }
 
-    // The bot hears of a restriction only in a channel it serves.
-    private async Task ReportStandingAsync()
+    // The bot hears of a new ban, and of a restriction only in a channel it serves.
+    private async Task ReportStandingAsync(bool wasBanned)
     {
+        if (!wasBanned && _banned.Contains(Target))
+            _world.AddBanHistory(_ownId, Target, ModerationHistoryEntryKinds.Ban, minutesAgo: 0);
         if (_restricted.Contains((Served, Target)))
             await _world.ReportRestrictionAsync(_servedId, Target);
     }

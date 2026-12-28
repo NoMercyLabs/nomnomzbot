@@ -55,6 +55,8 @@ With no answer, it runs when the stream ends.
 - **About a network nuke:** the account's Twitch ID and name, the reason, who started it, and one record per channel.
   All of it is stored with the channel where it started. The records of the other channels hold no reason.
   Each record also says when, and whether the account was already banned or restricted there.
+- **About an account that an earlier list or nuke already holds:** the same record. The bot asks nothing of Twitch, but
+  the account stays banned or restricted until the last list or nuke that holds it is taken back.
 - **About an account that was freed by hand:** its Twitch ID and the channel, so no later list restricts it there again.
 - **About a restriction that a list placed:** a mark on the channel's own record of who is restricted.
 

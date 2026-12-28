@@ -110,6 +110,7 @@ public sealed class NetworkNukeServiceTests
             Substitute.For<IChannelAccessService>(),
             new MassBanLiveChannels(streams),
             db,
+            Substitute.For<ITwitchTokenResolver>(),
             new FakeTimeProvider(Now)
         );
     }

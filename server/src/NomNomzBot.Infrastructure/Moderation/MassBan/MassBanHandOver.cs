@@ -77,19 +77,34 @@ internal static class MassBanHandOver
         return leg is not null;
     }
 
-    /// <summary>Which of these accounts another list or nuke banned or restricted in the channel of this list.</summary>
+    /// <summary>
+    /// Notes on a new list that an older list or nuke already holds the account, so nothing is asked of Twitch. When
+    /// the older one goes, <see cref="ToStandingRequestAsync"/> finds this note.
+    /// </summary>
+    public static void NoteAsHeld(this MassBanBatchTarget target, DateTime at)
+    {
+        target.Banned = true;
+        target.Error = MassBanTargetMark.HeldBefore;
+        target.ProcessedAt = at;
+    }
+
+    /// <summary>
+    /// Which of these accounts a list or nuke other than <paramref name="requestId"/> banned or restricted in the
+    /// channel. A null id leaves none out.
+    /// </summary>
     public static async Task<HashSet<string>> FindPlacedByOthersAsync(
         IApplicationDbContext db,
-        MassBanBatch batch,
+        Guid? requestId,
+        (string TwitchId, string Action) channel,
         IReadOnlyCollection<string> twitchUserIds,
         CancellationToken ct
     )
     {
         HashSet<string> placed = await HeldByOtherLists(
                 db,
-                batch.Id,
-                batch.ChannelTwitchId,
-                batch.Action
+                requestId,
+                channel.TwitchId,
+                channel.Action
             )
             .Where(held =>
                 twitchUserIds.Contains(held.TwitchUserId)
@@ -99,8 +114,8 @@ internal static class MassBanHandOver
             .ToHashSetAsync(ct);
         List<NetworkNukeLeg> nuked = await NetworkNukeLegs.FindAsync(
             db,
-            batch.ChannelTwitchId,
-            batch.Action,
+            channel.TwitchId,
+            channel.Action,
             twitchUserIds,
             ct
         );
@@ -110,7 +125,7 @@ internal static class MassBanHandOver
 
     private static IQueryable<MassBanBatchTarget> HeldByOtherLists(
         IApplicationDbContext db,
-        Guid requestId,
+        Guid? requestId,
         string channelTwitchId,
         string action
     ) =>

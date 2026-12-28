@@ -97,6 +97,22 @@ internal static class NetworkNukeLegs
         return Join([nuke], records);
     }
 
+    /// <summary>The Twitch channel a leg acted in. Only a ban leg does not name it: that is where the nuke started.</summary>
+    public static async Task<string?> ChannelTwitchIdAsync(
+        IApplicationDbContext db,
+        NetworkNukeLeg leg,
+        CancellationToken ct
+    )
+    {
+        if (leg.Data.ChannelTwitchId is not null || leg.Action == MassBanAction.Restrict)
+            return leg.Data.ChannelTwitchId;
+        return await db
+            .Channels.IgnoreQueryFilters()
+            .Where(channel => channel.Id == leg.Nuke.OriginBroadcasterId)
+            .Select(channel => channel.TwitchChannelId)
+            .FirstOrDefaultAsync(ct);
+    }
+
     private static List<NetworkNukeLeg> Join(
         List<NetworkNukeBatch> nukes,
         List<RecordEntity> records

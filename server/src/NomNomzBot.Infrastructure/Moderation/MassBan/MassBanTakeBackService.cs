@@ -237,7 +237,8 @@ public sealed class MassBanTakeBackService(
                 continue;
             HashSet<string> placed = await MassBanHandOver.FindPlacedByOthersAsync(
                 db,
-                batch,
+                batch.Id,
+                (batch.ChannelTwitchId, batch.Action),
                 [.. met.Select(target => target.TwitchUserId)],
                 ct
             );
