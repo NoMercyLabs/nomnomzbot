@@ -17,6 +17,7 @@ using NomNomzBot.Api.Hubs.Clients;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Api.Hubs.Overlay;
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Sound;
 using NSubstitute;
 
@@ -69,7 +70,8 @@ public sealed class TtsNotifierContractTests
         hub.Clients.Returns(clients);
         ISoundClipOverlayNotifier adapter = new SoundClipOverlayNotifierAdapter(
             new WidgetNotifier(hub, registry),
-            new OverlayAudioLane(TimeProvider.System)
+            new OverlayAudioLane(TimeProvider.System),
+            Substitute.For<IChannelRegistry>()
         );
 
         await adapter.PlayTtsAsync(

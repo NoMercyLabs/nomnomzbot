@@ -17,6 +17,7 @@ using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Sound;
 using NomNomzBot.Infrastructure.Sound.PipelineActions;
 using NSubstitute;
@@ -30,6 +31,9 @@ namespace NomNomzBot.Api.Tests.Hubs;
 public sealed class PlaySoundHandleRoutingTests
 {
     private static readonly Guid Channel = Guid.Parse("019f2b00-1111-7000-8000-000000000001");
+    private static readonly Guid Kick = Guid.Parse("019f2b00-1111-7000-8000-000000000002");
+
+    private readonly IChannelRegistry _channels = Substitute.For<IChannelRegistry>();
 
     [Fact]
     public async Task The_handle_of_a_play_sound_step_reaches_the_overlay_payload()
@@ -47,8 +51,9 @@ public sealed class PlaySoundHandleRoutingTests
         OverlayAudioLane lane = new(TimeProvider.System);
         PlaySoundAction action = new(
             clips,
-            new SoundClipOverlayNotifierAdapter(widgets, lane),
-            lane
+            new SoundClipOverlayNotifierAdapter(widgets, lane, _channels),
+            lane,
+            _channels
         );
 
         ActionResult result = await action.ExecuteAsync(
@@ -99,8 +104,9 @@ public sealed class PlaySoundHandleRoutingTests
         OverlayAudioLane lane = new(TimeProvider.System);
         PlaySoundAction action = new(
             clips,
-            new SoundClipOverlayNotifierAdapter(widgets, lane),
-            lane
+            new SoundClipOverlayNotifierAdapter(widgets, lane, _channels),
+            lane,
+            _channels
         );
 
         ActionResult result = await action.ExecuteAsync(
@@ -146,7 +152,11 @@ public sealed class PlaySoundHandleRoutingTests
     )
     {
         OverlayAudioLane lane = new(new FakeTimeProvider());
-        SoundClipOverlayNotifierAdapter adapter = new(Substitute.For<IWidgetNotifier>(), lane);
+        SoundClipOverlayNotifierAdapter adapter = new(
+            Substitute.For<IWidgetNotifier>(),
+            lane,
+            _channels
+        );
 
         await adapter.PlaySoundAsync(
             Channel,
@@ -155,4 +165,78 @@ public sealed class PlaySoundHandleRoutingTests
 
         lane.RemainingMs(Channel).Should().Be(laneMs);
     }
+
+    [Fact]
+    public async Task A_sound_from_a_linked_chat_plays_and_stops_on_the_audio_page_of_the_main_channel()
+    {
+        LinkKickToChannel();
+        IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
+        OverlayAudioLane lane = new(new FakeTimeProvider());
+        SoundClipOverlayNotifierAdapter adapter = new(widgets, lane, _channels);
+
+        await adapter.PlaySoundAsync(Kick, new(Guid.NewGuid(), "/raid.mp3", 80, 3000));
+        await adapter.StopSoundAsync(Kick, handle: null, all: true);
+
+        lane.RemainingMs(Channel).Should().Be(3000);
+        lane.RemainingMs(Kick).Should().Be(0);
+        await widgets
+            .Received(1)
+            .PlaySoundAsync(
+                Channel.ToString(),
+                Arg.Is<PlaySoundPayload>(sent => sent.PlaybackUrl == "/raid.mp3"),
+                Arg.Any<CancellationToken>()
+            );
+        await widgets
+            .Received(1)
+            .StopSoundAsync(
+                Channel.ToString(),
+                Arg.Is<StopSoundPayload>(sent => sent.All),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_lockdown_of_the_chat_or_of_the_main_channel_keeps_the_sound_quiet(
+        bool onLinkedChat
+    )
+    {
+        LinkKickToChannel();
+        IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
+        widgets
+            .IsSilencedAsync(
+                onLinkedChat ? Kick : Channel,
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(true);
+        OverlayAudioLane lane = new(new FakeTimeProvider());
+
+        await new SoundClipOverlayNotifierAdapter(widgets, lane, _channels).PlaySoundAsync(
+            Kick,
+            new(Guid.NewGuid(), "/raid.mp3", 80, 3000)
+        );
+
+        lane.RemainingMs(Channel).Should().Be(0);
+        widgets
+            .ReceivedCalls()
+            .SelectMany(call => call.GetArguments())
+            .OfType<PlaySoundPayload>()
+            .Should()
+            .BeEmpty();
+    }
+
+    private void LinkKickToChannel() =>
+        _channels
+            .Get(Kick)
+            .Returns(
+                new ChannelContext
+                {
+                    BroadcasterId = Kick,
+                    TwitchChannelId = "kick-1",
+                    ChannelName = "kick_channel",
+                    ConfigBroadcasterId = Channel,
+                }
+            );
 }

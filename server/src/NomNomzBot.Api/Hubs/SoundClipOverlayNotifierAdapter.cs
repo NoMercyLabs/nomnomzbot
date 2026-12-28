@@ -10,24 +10,37 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Api.Hubs;
 
 /// <summary>
 /// Adapts the Application-layer <see cref="ISoundClipOverlayNotifier"/> abstraction to the
 /// <see cref="IWidgetNotifier"/> SignalR hub — bridges the Infrastructure→API dependency boundary so
-/// <c>SoundClipService</c> never takes a direct reference to the SignalR layer.
+/// <c>SoundClipService</c> never takes a direct reference to the SignalR layer. A sound from a linked Kick or
+/// YouTube chat goes to the audio page of the main channel, the one the streamer has in OBS.
 /// </summary>
 internal sealed class SoundClipOverlayNotifierAdapter : ISoundClipOverlayNotifier
 {
+    private const string SoundEvent = "play_sound";
+
     private readonly IWidgetNotifier _notifier;
     private readonly IOverlayAudioLane _lane;
+    private readonly IChannelRegistry _channels;
 
-    public SoundClipOverlayNotifierAdapter(IWidgetNotifier notifier, IOverlayAudioLane lane)
+    public SoundClipOverlayNotifierAdapter(
+        IWidgetNotifier notifier,
+        IOverlayAudioLane lane,
+        IChannelRegistry channels
+    )
     {
         _notifier = notifier;
         _lane = lane;
+        _channels = channels;
     }
+
+    private Guid PageOwner(Guid broadcasterId) =>
+        _channels.Get(broadcasterId)?.ConfigBroadcasterId ?? broadcasterId;
 
     public async Task PlaySoundAsync(
         Guid broadcasterId,
@@ -36,12 +49,16 @@ internal sealed class SoundClipOverlayNotifierAdapter : ISoundClipOverlayNotifie
     )
     {
         // A sound a lockdown drops must not take a place in the lane: later lines would wait for nothing.
-        if (await _notifier.IsSilencedAsync(broadcasterId, "play_sound", ct))
+        if (await _notifier.IsSilencedAsync(broadcasterId, SoundEvent, ct))
             return;
 
-        JoinLane(broadcasterId, playback);
+        Guid page = PageOwner(broadcasterId);
+        if (page != broadcasterId && await _notifier.IsSilencedAsync(page, SoundEvent, ct))
+            return;
+
+        JoinLane(page, playback);
         await _notifier.PlaySoundAsync(
-            broadcasterId.ToString(),
+            page.ToString(),
             new(playback.PlaybackUrl, playback.Volume, playback.Handle, playback.Synced),
             ct
         );
@@ -77,5 +94,5 @@ internal sealed class SoundClipOverlayNotifierAdapter : ISoundClipOverlayNotifie
         string? handle,
         bool all,
         CancellationToken ct = default
-    ) => _notifier.StopSoundAsync(broadcasterId.ToString(), new(handle, all), ct);
+    ) => _notifier.StopSoundAsync(PageOwner(broadcasterId).ToString(), new(handle, all), ct);
 }

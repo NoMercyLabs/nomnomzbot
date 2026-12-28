@@ -54,7 +54,8 @@ public sealed class LinkedChannelStepTests : IDisposable
         PlaySoundAction action = new(
             LinkedChannelSounds.Service(db),
             overlay,
-            new OverlayAudioLane(TimeProvider.System)
+            new OverlayAudioLane(TimeProvider.System),
+            Substitute.For<IChannelRegistry>()
         );
 
         ActionResult result = await action.ExecuteAsync(
