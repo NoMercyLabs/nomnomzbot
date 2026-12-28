@@ -50,7 +50,7 @@ public sealed class QuoteBuiltinTests
     }
 
     /// <summary>The built-in over a real quote service, with the caller resolvable and the capabilities toggled.</summary>
-    private static QuoteBuiltin NewBuiltin(
+    internal static QuoteBuiltin NewBuiltin(
         IQuoteService quotes,
         bool mayWrite = true,
         bool mayDelete = true,
@@ -134,7 +134,7 @@ public sealed class QuoteBuiltinTests
         return channelId;
     }
 
-    private static BuiltinCommandContext Context(
+    internal static BuiltinCommandContext Context(
         Guid broadcasterId,
         string args,
         string? replyBody = null,

@@ -16,15 +16,18 @@ using NomNomzBot.Application.Abstractions.RateLimiting;
 using NomNomzBot.Application.Assets.Services;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Commands.Events;
 using NomNomzBot.Domain.Engagement.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Engagement;
 using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Sandbox;
 using NomNomzBot.Infrastructure.Tests.Egress;
+using NomNomzBot.Infrastructure.Widgets.EventHandlers;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform;
@@ -104,6 +107,51 @@ public sealed class LinkedChannelSharedSettingsTests : IDisposable
             .Select(fired => fired.BroadcasterId)
             .Should()
             .Equal(WhenMain(isMain));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_trigger_of_a_linked_chat_reaches_the_widget_of_the_main_channel(bool isMain)
+    {
+        Widget widget = new()
+        {
+            Id = Guid.CreateVersion7(),
+            BroadcasterId = Holder(isMain),
+            Name = "alerts",
+            IsEnabled = true,
+            EventSubscriptions = ["voice_trigger"],
+        };
+        await using AppDbContext db = _database.NewContext();
+        db.Widgets.Add(widget);
+        await db.SaveChangesAsync();
+        IWidgetEventNotifier overlay = Substitute.For<IWidgetEventNotifier>();
+        VoiceTriggerWidgetEventHandler handler = new(db, overlay);
+
+        await handler.HandleAsync(
+            new()
+            {
+                BroadcasterId = LinkedChannelsDatabase.YouTube,
+                OccurredAt = DateTimeOffset.UtcNow,
+                VoiceTriggerId = Guid.CreateVersion7(),
+                Word = "technically",
+                NewCount = 5,
+            }
+        );
+
+        (Guid Channel, Guid Widget)[] sent =
+        [
+            .. overlay
+                .ReceivedCalls()
+                .Select(call => call.GetArguments())
+                .Select(arguments => ((Guid)arguments[0]!, (Guid)arguments[1]!)),
+        ];
+        (Guid, Guid)[] expected = isMain switch
+        {
+            true => [(LinkedChannelsDatabase.Twitch, widget.Id)],
+            false => [],
+        };
+        sent.Should().Equal(expected);
     }
 
     [Theory]
