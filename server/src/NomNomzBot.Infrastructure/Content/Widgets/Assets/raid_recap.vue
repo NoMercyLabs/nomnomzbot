@@ -80,7 +80,7 @@ const settings = NomNomz.defineSettings({
     section: 'Content',
   }),
   showChatters: field.toggle(true, {
-    label: 'Show top chatters',
+    label: 'Show most active viewers',
     section: 'Content',
   }),
   showSongs: field.toggle(true, {
@@ -116,7 +116,7 @@ const settings = NomNomz.defineSettings({
     redemptions: 'Redemptions',
     songRequesters: 'Song requesters',
     chat: 'Chat activity',
-    topChatters: 'Top chatters',
+    topChatters: 'Most active viewers',
     commandsRun: 'Commands run',
   }, {
     label: 'Stream numbers to read',

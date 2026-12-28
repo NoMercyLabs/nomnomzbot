@@ -51,6 +51,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
     channels: ref([
       {
         kind: 'own',
+        provider: 'twitch',
         login: 'stoney',
         displayName: 'Stoney',
         profileImageUrl: null,
@@ -59,6 +60,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
       },
       {
         kind: 'moderated',
+        provider: 'twitch',
         login: 'alpha',
         displayName: 'Alpha',
         profileImageUrl: null,
@@ -67,6 +69,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
       },
       {
         kind: 'moderated',
+        provider: 'twitch',
         login: 'beta',
         displayName: 'Beta',
         profileImageUrl: null,
@@ -76,6 +79,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
     ]),
     current: ref({
       kind: 'own',
+      provider: 'twitch',
       login: 'stoney',
       displayName: 'Stoney',
       profileImageUrl: null,

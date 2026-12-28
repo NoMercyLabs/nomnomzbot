@@ -1716,7 +1716,7 @@ describe('ChatView display drawer', () => {
     expect(rowOf('m1').className).toContain('max-w-[65ch]');
   });
 
-  it('puts a 3-option segmented control under its label, full width, so nothing is cut', async () => {
+  it('puts a 4-option segmented control under its label, full width, so nothing is cut', async () => {
     await open();
     await showPanel();
 
@@ -1725,7 +1725,7 @@ describe('ChatView display drawer', () => {
 
     expect(row.className).toContain('flex-col');
     expect(control.className).toContain('w-full');
-    expect(control.querySelectorAll('button')).toHaveLength(3);
+    expect(control.querySelectorAll('button')).toHaveLength(4);
   });
 
   it('links to the font and readability settings', async () => {

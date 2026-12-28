@@ -379,7 +379,7 @@ describe('Permissions', () => {
     await open();
 
     const team = q('[data-panel="team-roles"]');
-    const addRow = team.querySelector('[data-member-add]')!.parentElement!;
+    const addRow = team.querySelector('[data-member-add]')!.closest('.flex-wrap')!;
 
     expect(team.querySelector('header + div')!.classList.contains('p-2')).toBe(true);
     expect(addRow.classList.contains('px-2')).toBe(true);
@@ -843,7 +843,7 @@ describe('Permissions layout', () => {
   });
 
   it('lines each Actions group label up with the panel title', async () => {
-    await open('actions');
+    await open('actions', 'bot');
 
     const labels = [...document.body.querySelectorAll<HTMLElement>('[data-panel="action-matrix"] h3')];
 
@@ -854,8 +854,20 @@ describe('Permissions layout', () => {
     }
   });
 
-  it('shows only the actions of the picked area and keeps the area in the address', async () => {
+  it('gives the area list the page, with no row marked, until an area is picked', async () => {
     await open('actions');
+
+    expect(document.body.querySelector('[data-slot="list-detail-detail"]')).toBeNull();
+    expect(document.body.querySelector('[data-area].bg-accent')).toBeNull();
+
+    await click(q('[data-area="obs"]'));
+
+    expect(document.body.querySelector('[data-slot="list-detail-detail"]')).not.toBeNull();
+    expect(q('[data-area="obs"]').classList.contains('bg-accent')).toBe(true);
+  });
+
+  it('shows only the actions of the picked area and keeps the area in the address', async () => {
+    await open('actions', 'bot');
 
     expect(document.body.querySelector('[data-action="bot:manager:author"]')).not.toBeNull();
     expect(document.body.querySelector('[data-action="chat.timeout"]')).toBeNull();

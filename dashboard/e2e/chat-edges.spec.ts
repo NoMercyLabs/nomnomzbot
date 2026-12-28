@@ -410,7 +410,10 @@ test.describe('on a touch phone', () => {
     // The lengths open from the menu, so they may not come up under the finger that pressed "time out" either.
     test(`chat ${width}px: the time-out lengths open inside the window and time nobody out`, async ({ page }) => {
       await open(page, width);
-      await page.locator('[data-line-id]:has([data-line-menu]) p').last().tap({ position: { x: width / 2, y: 12 } });
+      // A press on a link follows the link, so the finger takes the newest line without one.
+      const plain = page.locator('[data-line-id]:has([data-line-menu]):not(:has(p a)) p').last();
+
+      await plain.tap({ position: { x: width / 2, y: 12 } });
       await page.locator('[data-line-action="timeout"]').tap();
 
       const lengths = page.locator('[data-slot="dropdown-menu-sub-content"]');

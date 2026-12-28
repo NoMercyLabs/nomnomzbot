@@ -36,6 +36,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
       profileImageUrl: null,
       isLive: false,
       kind: 'own',
+      provider: 'twitch',
       channelId: 'c1',
       twitchId: null,
       chatColor: null,

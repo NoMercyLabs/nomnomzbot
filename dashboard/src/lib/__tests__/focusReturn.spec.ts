@@ -72,7 +72,7 @@ async function openWith(
   harness = Harness,
   slot = 'dialog-content',
 ): Promise<void> {
-  mounted = mount(harness, { attachTo: document.body });
+  mounted = mount(harness, { attachTo: document.body, global: { plugins: [i18n] } });
   await settle();
   opener().focus();
 

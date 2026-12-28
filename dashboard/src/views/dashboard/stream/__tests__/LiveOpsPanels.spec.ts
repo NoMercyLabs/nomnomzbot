@@ -477,7 +477,7 @@ describe('the raid rules panel', () => {
   it('shows one translated line next to each field the server refused, and none beside the others', async () => {
     refusal.body = {
       status: 400,
-      message: 'The weight for category must be between -100 and 100.',
+      message: 'The weight for category must be between -50 and 50.',
       code: 'VALIDATION_FAILED',
       data: {
         problems: [
@@ -485,22 +485,23 @@ describe('the raid rules panel', () => {
             reason: 'weight-out-of-range',
             field: 'category',
             subject: 'Just Chatting',
-            value: 500,
-            limit: 100,
+            value: 60,
+            limit: 50,
           },
           {
             reason: 'weight-out-of-range',
             field: 'followed',
             subject: '',
-            value: 900,
-            limit: 100,
+            value: 90,
+            limit: 50,
           },
         ],
       },
     };
 
     await show(RaidRulesPanel);
-    await typeInto('#followed', '900');
+    // Inside the box's own range, so the save reaches the server and the server's refusal is what shows.
+    await typeInto('#followed', '90');
     await press('[data-raid-rules-save]');
 
     const lines = [...document.body.querySelectorAll('[data-raid-problem]')].map((line) => ({
@@ -509,13 +510,13 @@ describe('the raid rules panel', () => {
     }));
 
     expect(lines).toEqual([
-      { field: 'category', text: 'Points must stay between -100 and 100. Now: 500.' },
-      { field: 'followed', text: 'Points must stay between -100 and 100. Now: 900.' },
+      { field: 'category', text: 'Points must stay between -50 and 50. Now: 60.' },
+      { field: 'followed', text: 'Points must stay between -50 and 50. Now: 90.' },
     ]);
 
     expect(pick('[data-category-rule]').nextElementSibling?.getAttribute('data-raid-problem')).toBe('category');
-    expect(pick('#followed').parentElement?.querySelector('[data-raid-problem="followed"]')).not.toBeNull();
-    expect(pick('#other-weight').parentElement?.querySelector('[data-raid-problem]')).toBeNull();
+    expect(pick('#followed').closest('.flex-wrap')?.querySelector('[data-raid-problem="followed"]')).not.toBeNull();
+    expect(pick('#other-weight').closest('.flex-wrap')?.querySelector('[data-raid-problem]')).toBeNull();
   });
 
   // Owner 2026-10-18: "no autocomplete search? we know all the options up front".
