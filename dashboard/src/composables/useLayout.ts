@@ -51,13 +51,19 @@ export function useTouchScreen(): Ref<boolean> {
   return useMediaQuery('(pointer: coarse)');
 }
 
-// A phone: a narrow window with a coarse (touch) pointer. A narrow desktop window is not a phone.
+// A phone held sideways: a touch screen with little height (the `flat:` variant). Its width is that of a tablet.
+export function useFlatPhone(): Ref<boolean> {
+  return useMediaQuery('(max-height: 500px) and (pointer: coarse)');
+}
+
+// A phone, held upright or sideways: a touch screen that is narrow or flat. A narrow desktop window is not a phone.
 export function usePhone(): ComputedRef<boolean> {
   const narrow = useNarrowScreen();
   const touch = useTouchScreen();
+  const flat = useFlatPhone();
 
   return computed(() =>
-    narrow.value && touch.value);
+    flat.value || (narrow.value && touch.value));
 }
 
 // The width of an element (not the window), for a box that shares the window with a sidebar or a drawer.

@@ -13,7 +13,7 @@
 // The hub keeps the feed cache current; this page only reads it. Ban asks once, here, and
 // bans in this channel only (the all-channels ban is its own opt-in action elsewhere).
 import { refDebounced, useEventListener, useLocalStorage } from '@vueuse/core';
-import { computed, defineAsyncComponent, ref, useTemplateRef, watch, watchEffect } from 'vue';
+import { computed, defineAsyncComponent, inject, ref, useTemplateRef, watch, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import Cross from '~icons/nnz/cross';
@@ -40,6 +40,7 @@ import { errorText } from '@/lib/errors';
 import { isSamePerson, personKey, personOn, type PersonRef } from '@/lib/person';
 import { inOrder } from '@/realtime/chat';
 import { useViewerChatLive } from '@/realtime/useViewerChatLive';
+import { framePageBarKey } from '@/components/layout/frameActions';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import SearchField from '@/components/layout/SearchField.vue';
@@ -134,8 +135,10 @@ function popOut(): void {
   window.open(router.resolve({ name: 'popout-chat' }).href, 'nnz-chat', 'popup,width=440,height=760');
 }
 
-// A phone is narrow AND touch (the `phone:` variant); a narrow desktop window keeps the desktop page.
+// A phone, upright or sideways (the `phone:` variant); a narrow desktop window keeps the desktop page.
 const phone = usePhone();
+// Sideways the slim header stands in the frame's own header row, so one bar is left above the feed.
+const inFrameBar = inject(framePageBarKey, ref(false));
 
 // The popout, the OBS dock and a phone share one slim header, so the feed keeps the height.
 const docked = computed(() => poppedOut.value || phone.value);
@@ -625,31 +628,33 @@ async function confirmBan(): Promise<void> {
       />
     </template>
   </PageHeader>
-  <ChatDockHeader
-    v-else
-    v-model:search-open="dockSearchOpen"
-    v-model:mod-tools-open="modToolsOpen"
-    v-model:identity-open="identityOpen"
-    v-model:display-open="displayOpen"
-    v-model:people-open="peopleOpen"
-    :show-people="canSeePeople"
-    :people-count="peopleCount"
-    :title="$t('dashboard.chat.title')"
-    :live="live"
-    :status-label="live ? $t('dashboard.chat.status.live') : $t('dashboard.chat.status.offline')"
-    :count-label="feedPanel.description"
-    :clear-focus-label="focused === null ? null : $t('dashboard.chat.viewer.clearFocus', { name: focusedName })"
-    :show-frame-actions="!poppedOut"
-    :player-open="poppedOut ? undefined : playerOn"
-    :viewer="viewerMode"
-    @update:player-open="playerOn = $event === true"
-    @clear-focus="focused = null"
-  >
-    <!-- The pop-out and the OBS dock have no dashboard frame, so the shield toggle sits in their own bar. -->
-    <template v-if="poppedOut && !viewerRoute" #urgent>
-      <ShieldToggle />
-    </template>
-  </ChatDockHeader>
+  <Teleport v-else defer to="[data-slot=frame-page-bar]" :disabled="!inFrameBar">
+    <ChatDockHeader
+      v-model:search-open="dockSearchOpen"
+      v-model:mod-tools-open="modToolsOpen"
+      v-model:identity-open="identityOpen"
+      v-model:display-open="displayOpen"
+      v-model:people-open="peopleOpen"
+      :class="{ 'min-h-0! min-w-0 flex-1! border-b-0! px-0!': inFrameBar }"
+      :show-people="canSeePeople"
+      :people-count="peopleCount"
+      :title="$t('dashboard.chat.title')"
+      :live="live"
+      :status-label="live ? $t('dashboard.chat.status.live') : $t('dashboard.chat.status.offline')"
+      :count-label="feedPanel.description"
+      :clear-focus-label="focused === null ? null : $t('dashboard.chat.viewer.clearFocus', { name: focusedName })"
+      :show-frame-actions="!poppedOut"
+      :player-open="poppedOut ? undefined : playerOn"
+      :viewer="viewerMode"
+      @update:player-open="playerOn = $event === true"
+      @clear-focus="focused = null"
+    >
+      <!-- The pop-out and the OBS dock have no dashboard frame, so the shield toggle sits in their own bar. -->
+      <template v-if="poppedOut && !viewerRoute" #urgent>
+        <ShieldToggle />
+      </template>
+    </ChatDockHeader>
+  </Teleport>
   <!-- Docked: the search field opens under the header, so the feed keeps the rest of the height. -->
   <div v-if="docked && searchShown" class="flex-none border-b border-border p-2">
     <SearchField v-model="search" :placeholder="$t('dashboard.chat.search.placeholder')" />
@@ -667,9 +672,9 @@ async function confirmBan(): Promise<void> {
     </InlineNotice>
     <div class="flex min-h-0 flex-1 gap-3">
       <!-- With the stream on: the player on top and the chat under it on a narrow screen, the player taking the
-           free width and the chat in a side column from lg up, like the Twitch app. -->
-      <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:flex-row">
-        <div v-if="playerShown" class="min-w-0 lg:flex lg:flex-1 lg:justify-center">
+           free width and the chat in a side column from lg up and on a phone held sideways, like the Twitch app. -->
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:flex-row flat:flex-row flat:gap-0">
+        <div v-if="playerShown" class="min-w-0 lg:flex lg:flex-1 lg:justify-center flat:flex flat:flex-1 flat:justify-center">
           <StreamPlayer
             v-if="playerReady"
             :key="`${playerLogin}:${playerTitle}`"
@@ -682,6 +687,7 @@ async function confirmBan(): Promise<void> {
         <!-- The alarm frame is a border with its own room: an outline is painted over by the lines and the message box. -->
         <PanelCard
           :class="[docked ? 'min-h-0 flex-1' : ['min-h-96 flex-1', { 'lg:w-96 2xl:w-md lg:flex-none': playerShown }], {
+            'flat:w-80 flat:flex-none': docked && playerShown,
             'border-2! border-destructive!': alarm.kind.value,
           }]"
           tier="lead"

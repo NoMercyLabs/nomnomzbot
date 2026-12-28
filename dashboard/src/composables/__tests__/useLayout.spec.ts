@@ -65,10 +65,10 @@ describe('a window width check', () => {
 });
 
 describe('the phone checks', () => {
-  function stub(width: number, touch: boolean): void {
+  function stub(width: number, touch: boolean, height = 900): void {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('pointer: coarse')
-        ? touch
+        ? touch && (height <= 500 || !query.includes('max-height'))
         : width <= 767.9,
       media: query,
       addEventListener: () => {},
@@ -79,6 +79,15 @@ describe('the phone checks', () => {
   it('calls a narrow window narrow, touch or not', () => {
     stub(500, false);
     expect(probe(() => useNarrowScreen().value).value()).toBe(true);
+  });
+
+  it('calls a flat touch screen a phone held sideways, and a flat desktop window not', () => {
+    stub(780, true, 350);
+    expect(probe(() => usePhone().value).value()).toBe(true);
+    mounted?.unmount();
+
+    stub(780, false, 350);
+    expect(probe(() => usePhone().value).value()).toBe(false);
   });
 
   it('calls only a narrow touch screen a phone', () => {

@@ -403,7 +403,7 @@ jobs:
 
       - name: Layout browser tests (second half)
         if: matrix.part == 'browser' && matrix.shard == '2/2'
-        run: npx playwright test e2e/phone-width.spec.ts e2e/chat-composer-phone.spec.ts e2e/bot-guide.spec.ts --project=chromium --reporter=line
+        run: npx playwright test e2e/phone-width.spec.ts e2e/chat-composer-phone.spec.ts e2e/chat-phone-sideways.spec.ts e2e/bot-guide.spec.ts --project=chromium --reporter=line
 
       # Presses the buttons of every page and measures what opens or changes, at a low window and at a phone.
       - name: Press every page

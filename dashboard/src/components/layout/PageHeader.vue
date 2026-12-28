@@ -65,7 +65,7 @@ const shownCrumb = computed<string | undefined>(() => {
        From @2xl they stand at the right, and wrap there until @4xl has the room for one row. A phone keeps them beside the title while they fit; past that they wrap, never past the screen edge. -->
   <header class="@container flex-none">
     <div
-      class="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-6 py-3 @4xl:flex-nowrap @4xl:py-0 max-md:min-h-12 max-md:gap-x-2 max-md:px-4 max-md:py-1.5"
+      class="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-6 py-3 @4xl:flex-nowrap @4xl:py-0 max-md:min-h-12 max-md:gap-x-2 max-md:px-4 max-md:py-1.5 flat:min-h-12 flat:py-1"
     >
       <BackLink v-if="back" :to="back" :label="backLabel" class="-ms-2 flex-none" />
       <span
@@ -97,7 +97,7 @@ const shownCrumb = computed<string | undefined>(() => {
     <div
       v-if="$slots.bar"
       data-slot="page-bar"
-      class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-6 py-1.5 max-md:min-h-10 max-md:px-4 max-md:py-1"
+      class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-6 py-1.5 max-md:min-h-10 max-md:px-4 max-md:py-1 flat:min-h-10 flat:py-1"
     >
       <slot name="bar" />
     </div>

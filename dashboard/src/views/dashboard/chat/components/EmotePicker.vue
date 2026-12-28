@@ -453,7 +453,7 @@ function closeTones(isOpen: boolean): void {
           ref="list"
           class="relative h-[calc(1.75rem+7*2.625rem-0.125rem)] min-w-0 flex-1 overflow-y-auto
             phone:h-[calc(1.75rem+5*3.125rem-0.125rem)] phone:flex-none phone:snap-y phone:snap-mandatory
-            phone:scroll-pt-7"
+            phone:scroll-pt-7 flat:h-[calc(1.75rem+2*3.125rem-0.125rem)]"
           @scroll="follow"
           @mouseleave="shown = null"
         >
