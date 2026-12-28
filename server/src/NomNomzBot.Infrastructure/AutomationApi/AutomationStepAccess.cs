@@ -47,6 +47,56 @@ public sealed class AutomationStepAccess(
         return Result.Success(known);
     }
 
+    /// <summary>
+    /// The steps a person picks for a key, by their own spelling. Refuses a name that is no step and a step this
+    /// person may not run now.
+    /// </summary>
+    public async Task<Result<List<string>>> PickAsync(
+        Guid channel,
+        Guid person,
+        IReadOnlyList<string> names,
+        CancellationToken ct
+    )
+    {
+        Result<List<string>> known = Known(names);
+        if (known.IsFailure)
+            return known;
+
+        return await FirstRefusedAsync(channel, person, known.Value, ct) switch
+        {
+            null => known,
+            { } step => Result.Failure<List<string>>(
+                $"You may not run the step '{step}' yourself, so you cannot give it to a key.",
+                "FORBIDDEN"
+            ),
+        };
+    }
+
+    /// <summary>The same refusals for a request that may carry no list; without one there is nothing to refuse.</summary>
+    public async Task<Result> CheckPicksAsync(
+        Guid channel,
+        Guid person,
+        IReadOnlyList<string>? names,
+        CancellationToken ct
+    ) =>
+        names switch
+        {
+            null => Result.Success(),
+            _ => await PickAsync(channel, person, names, ct),
+        };
+
+    /// <summary>The first of these steps this person may not run now; null when they may run them all.</summary>
+    public async Task<string?> FirstRefusedAsync(
+        Guid channel,
+        Guid person,
+        IReadOnlyCollection<string> steps,
+        CancellationToken ct
+    )
+    {
+        IReadOnlySet<string> runnable = await RunnableAsync(channel, person, steps, ct);
+        return steps.FirstOrDefault(step => !runnable.Contains(step));
+    }
+
     /// <summary>The steps this person holds every right for now. A step without a line in the table is never one.</summary>
     public async Task<IReadOnlySet<string>> RunnableAsync(
         Guid channel,

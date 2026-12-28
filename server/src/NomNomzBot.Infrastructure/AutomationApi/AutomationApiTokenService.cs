@@ -44,18 +44,21 @@ public class AutomationApiTokenService : IAutomationApiTokenService
     private readonly IEventBus _eventBus;
     private readonly TimeProvider _clock;
     private readonly IAutomationEventRegistry _eventRegistry;
+    private readonly AutomationStepAccess _steps;
 
     public AutomationApiTokenService(
         IApplicationDbContext db,
         IEventBus eventBus,
         TimeProvider clock,
-        IAutomationEventRegistry eventRegistry
+        IAutomationEventRegistry eventRegistry,
+        AutomationStepAccess steps
     )
     {
         _db = db;
         _eventBus = eventBus;
         _clock = clock;
         _eventRegistry = eventRegistry;
+        _steps = steps;
     }
 
     public Task<Result<IReadOnlyList<AutomationEventCatalogItem>>> GetEventCatalogAsync(
@@ -123,6 +126,20 @@ public class AutomationApiTokenService : IAutomationApiTokenService
                 allowedTargets.ErrorCode!
             );
 
+        string? allowedStepsJson = null;
+        if (request.AllowedSteps is { } picks)
+        {
+            Result<List<string>> picked = await _steps.PickAsync(
+                broadcasterId,
+                createdByUserId,
+                picks,
+                ct
+            );
+            if (picked.IsFailure)
+                return picked.ToTyped<IssuedAutomationTokenDto>();
+            allowedStepsJson = JsonSerializer.Serialize(picked.Value);
+        }
+
         (string secret, string hash, string prefix) = MintSecret();
         AutomationApiToken token = new()
         {
@@ -136,6 +153,7 @@ public class AutomationApiTokenService : IAutomationApiTokenService
                 true => BindingTargetJson.SerializeList(allowedTargets.Value),
                 false => null,
             },
+            AllowedStepsJson = allowedStepsJson,
             ExpiresAt = ResolveExpiry(request.ExpiresAt),
             CreatedByUserId = createdByUserId,
         };
@@ -361,6 +379,7 @@ public class AutomationApiTokenService : IAutomationApiTokenService
             t.LastUsedAt,
             t.ExpiresAt,
             t.RevokedAt,
-            t.CreatedAt
+            t.CreatedAt,
+            t.GetAllowedSteps()
         );
 }

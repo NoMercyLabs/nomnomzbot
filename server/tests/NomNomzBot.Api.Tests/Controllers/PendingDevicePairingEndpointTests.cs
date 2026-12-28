@@ -58,6 +58,7 @@ public sealed class PendingDevicePairingEndpointTests : IAsyncLifetime
                     InMemoryRateLimiterPartitionStore
                 >();
                 services.AddSingleton<IAutomationEventRegistry>(new AutomationEventRegistry([]));
+                services.AddScoped<AutomationStepAccess>();
                 services.AddScoped<IAutomationApiTokenService, AutomationApiTokenService>();
             }
         );

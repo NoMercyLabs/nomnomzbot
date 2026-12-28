@@ -42,7 +42,7 @@ public sealed class AutomationApiTokenServiceTests
         AutomationTestDbContext Db,
         RecordingEventBus Bus,
         FakeTimeProvider Clock
-    ) Build()
+    ) Build(StepAccessRig? steps = null)
     {
         AutomationTestDbContext db = AutomationTestDbContext.New();
         RecordingEventBus bus = new();
@@ -53,7 +53,8 @@ public sealed class AutomationApiTokenServiceTests
             clock,
             new Infrastructure.AutomationApi.Events.AutomationEventRegistry([
                 new Infrastructure.AutomationApi.Events.SupporterReceivedEventDescriptor(),
-            ])
+            ]),
+            (steps ?? new StepAccessRig()).Access
         );
         return (sut, db, bus, clock);
     }
@@ -117,6 +118,70 @@ public sealed class AutomationApiTokenServiceTests
             .Value.Token.AllowedTargets.Select(t => t.Kind)
             .Should()
             .Equal("command", "action", "pipeline");
+    }
+
+    [Fact]
+    public async Task Create_stores_the_picked_steps_once_and_by_their_own_spelling()
+    {
+        (AutomationApiTokenService service, AutomationTestDbContext db, _, _) = Build();
+
+        Result<IssuedAutomationTokenDto> created = await service.CreateAsync(
+            Channel,
+            Creator,
+            Request() with
+            {
+                AllowedSteps = ["SEND_MESSAGE", StepAccessRig.Chat, StepAccessRig.Music],
+            }
+        );
+
+        created.IsSuccess.Should().BeTrue(created.ErrorMessage);
+        AutomationApiToken row = await db.AutomationApiTokens.SingleAsync();
+        row.GetAllowedSteps().Should().Equal(StepAccessRig.Chat, StepAccessRig.Music);
+        created.Value.Token.AllowedSteps.Should().Equal(StepAccessRig.Chat, StepAccessRig.Music);
+    }
+
+    [Fact]
+    public async Task Create_keeps_no_list_and_an_empty_list_apart()
+    {
+        (AutomationApiTokenService service, AutomationTestDbContext db, _, _) = Build();
+
+        await service.CreateAsync(Channel, Creator, Request("old way"));
+        await service.CreateAsync(Channel, Creator, Request("no step") with { AllowedSteps = [] });
+
+        AutomationApiToken unlisted = await db.AutomationApiTokens.SingleAsync(token =>
+            token.Name == "old way"
+        );
+        AutomationApiToken empty = await db.AutomationApiTokens.SingleAsync(token =>
+            token.Name == "no step"
+        );
+        unlisted.GetAllowedSteps().Should().BeNull("a key without a list keeps its old reach");
+        empty.GetAllowedSteps().Should().NotBeNull().And.BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(StepAccessRig.Stream, "FORBIDDEN")]
+    [InlineData("no_such_step", "VALIDATION_FAILED")]
+    public async Task Create_refuses_a_step_the_maker_may_not_run_or_that_does_not_exist(
+        string step,
+        string errorCode
+    )
+    {
+        StepAccessRig steps = new();
+        steps.Take(Creator, StepAccessRig.Stream);
+        (AutomationApiTokenService service, AutomationTestDbContext db, _, _) = Build(steps);
+
+        Result<IssuedAutomationTokenDto> created = await service.CreateAsync(
+            Channel,
+            Creator,
+            Request() with
+            {
+                AllowedSteps = [StepAccessRig.Chat, step],
+            }
+        );
+
+        created.ErrorCode.Should().Be(errorCode);
+        created.ErrorMessage.Should().Contain(step);
+        (await db.AutomationApiTokens.CountAsync()).Should().Be(0);
     }
 
     [Fact]

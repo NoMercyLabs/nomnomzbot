@@ -26,6 +26,9 @@ public sealed record MintPairingCodeRequest
     /// <c>read</c>); <c>chat</c> is granted ONLY when explicitly listed here.
     /// </summary>
     public IReadOnlyList<string> Scopes { get; init; } = [];
+
+    /// <summary>The steps the device's key may run; see <see cref="CreateAutomationTokenRequest.AllowedSteps"/>.</summary>
+    public IReadOnlyList<string>? AllowedSteps { get; init; }
 }
 
 /// <summary>A short-lived single-use pairing code the operator types (or scans) into the device.</summary>
@@ -123,6 +126,9 @@ public sealed record ApproveDeviceRequest
     /// refused; leave it out to approve by code alone.
     /// </summary>
     public IReadOnlyList<string>? ShownScopes { get; init; }
+
+    /// <summary>The steps the device's key may run; see <see cref="CreateAutomationTokenRequest.AllowedSteps"/>.</summary>
+    public IReadOnlyList<string>? AllowedSteps { get; init; }
 }
 
 /// <summary>Body of the anonymous device-poll action.</summary>

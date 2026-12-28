@@ -184,6 +184,7 @@ internal sealed class AutomationStreamTestHost : IAsyncDisposable
         services.AddSingleton<IAutomationSessionRegistry, AutomationSessionRegistry>();
         services.AddSingleton<AutomationStreamCoordinator>();
         services.AddScoped<IAutomationTokenAuthenticator, AutomationTokenAuthenticator>();
+        services.AddScoped<AutomationStepAccess>();
         services.AddScoped<IAutomationApiTokenService, AutomationApiTokenService>();
         services.AddScoped<IAutomationCommandService, AutomationCommandService>();
         services.AddSingleton(Substitute.For<IAutomationPairingService>());
