@@ -15,13 +15,15 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
 /// <summary>
 /// Stores Twitch's suspicious-user flag per chatter and channel. A row exists only while the flag is
 /// <c>active_monitoring</c> or <c>restricted</c>; <c>none</c> deletes it. A real change pushes the
-/// <c>suspicious-users</c> config domain so an open dashboard refetches.
+/// <c>suspicious-users</c> config domain so an open dashboard refetches. When a restriction of a shared ban list
+/// that is already deleted ends, the account is remembered as freed by hand.
 /// </summary>
 public sealed class LowTrustStatusService(
     IApplicationDbContext db,
@@ -43,6 +45,17 @@ public sealed class LowTrustStatusService(
             cancellationToken
         );
         string previous = row?.Status ?? LowTrustStatuses.None;
+
+        if (row is { PlacedBySharedList: true } && normalized != LowTrustStatuses.Restricted)
+        {
+            await MassBanLiftedAccounts.RememberAsync(
+                db,
+                broadcasterId,
+                [twitchUserId],
+                cancellationToken
+            );
+            row.PlacedBySharedList = false;
+        }
 
         if (normalized == LowTrustStatuses.None)
         {

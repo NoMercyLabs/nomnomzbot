@@ -50,7 +50,7 @@ public sealed class NetworkNukeService(
     private const string ActionRecordType = ModerationActionRecord.RecordType;
     private const string ConfirmationKeyPrefix = "moderation:nuke:confirmation:";
     private const string BanAction = "nuke";
-    private const string RestrictAction = "restrict";
+    internal const string RestrictAction = "restrict";
 
     // The nuke reaches the origin channel only, so a confirmation always states one channel.
     private const int OriginChannelCount = 1;
