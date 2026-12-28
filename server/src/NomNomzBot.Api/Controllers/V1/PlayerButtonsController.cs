@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Identifiers;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
@@ -24,6 +25,7 @@ namespace NomNomzBot.Api.Controllers.V1;
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/channels/{channelId}/music/player-buttons")]
 [Authorize]
+[StreamerSettings]
 [Tags("Music")]
 public sealed class PlayerButtonsController(IPlayerButtonService buttons) : BaseController
 {

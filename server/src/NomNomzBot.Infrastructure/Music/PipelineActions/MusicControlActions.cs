@@ -17,6 +17,7 @@ using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -62,18 +63,14 @@ internal static class MusicControlResult
     public static async Task<ActionResult> FavoriteWriteAsync(
         IMusicWriteQueue writes,
         IEventBus eventBus,
-        PipelineExecutionContext ctx,
+        MusicWriteRequest request,
         NowPlaying nowPlaying,
-        string provider,
-        MusicWriteKind kind,
         string sentOutput,
-        string heldOutput
+        string heldOutput,
+        CancellationToken ct
     )
     {
-        Result<MusicWriteOutcome> outcome = await writes.SubmitAsync(
-            new(ctx.BroadcasterId, provider, kind, [nowPlaying.TrackUri!]),
-            ctx.CancellationToken
-        );
+        Result<MusicWriteOutcome> outcome = await writes.SubmitAsync(request, ct);
         if (outcome.IsFailure)
             return ActionResult.Failure(
                 outcome.ErrorCode ?? outcome.ErrorMessage ?? "music action failed"
@@ -83,10 +80,10 @@ internal static class MusicControlResult
 
         await PublishTrackSavedChangedAsync(
             eventBus,
-            ctx.BroadcasterId,
+            request.BroadcasterId,
             nowPlaying,
-            isSaved: kind == MusicWriteKind.Save,
-            ctx.CancellationToken
+            isSaved: request.Kind == MusicWriteKind.Save,
+            ct
         );
         return ActionResult.Success(sentOutput);
     }
@@ -306,6 +303,7 @@ public sealed class MusicPlayTrackOnceAction : ICommandAction
 {
     private readonly IMusicService _music;
     private readonly IPlayOnceResumeTracker _resumeTracker;
+    private readonly IChannelRegistry? _channels;
 
     public string ActionType => "play_track_once";
 
@@ -323,10 +321,15 @@ public sealed class MusicPlayTrackOnceAction : ICommandAction
             ),
         ];
 
-    public MusicPlayTrackOnceAction(IMusicService music, IPlayOnceResumeTracker resumeTracker)
+    public MusicPlayTrackOnceAction(
+        IMusicService music,
+        IPlayOnceResumeTracker resumeTracker,
+        IChannelRegistry? channels = null
+    )
     {
         _music = music;
         _resumeTracker = resumeTracker;
+        _channels = channels;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -350,8 +353,9 @@ public sealed class MusicPlayTrackOnceAction : ICommandAction
         // Capture the ambient context BEFORE interrupting it — the ONLY point this is ever knowable,
         // since PlayTrackOnceAsync below is about to replace it.
         NowPlaying? prior = await _music.GetNowPlayingAsync(broadcasterId, ctx.CancellationToken);
+        Guid main = PipelineConfigChannel.Of(_channels, ctx);
         _resumeTracker.Remember(
-            ctx.BroadcasterId,
+            main,
             new PlayOnceResumeState(
                 trackUri,
                 prior?.TrackUri,
@@ -369,7 +373,7 @@ public sealed class MusicPlayTrackOnceAction : ICommandAction
         {
             // Nothing actually started — don't leave a resume armed for an interruption that never
             // happened; the next real state change must not be misread as "this track finished".
-            _resumeTracker.TryTake(ctx.BroadcasterId, out _);
+            _resumeTracker.TryTake(main, out _);
             return ActionResult.Failure(
                 result.ErrorCode ?? result.ErrorMessage ?? "failed to play the track"
             );
@@ -572,6 +576,7 @@ public sealed class MusicVolumeMuteAction : ICommandAction
 {
     private readonly IMusicService _music;
     private readonly IMuteVolumeMemory _muteMemory;
+    private readonly IChannelRegistry? _channels;
 
     public string ActionType => "music_volume_mute";
 
@@ -588,10 +593,15 @@ public sealed class MusicVolumeMuteAction : ICommandAction
             ),
         ];
 
-    public MusicVolumeMuteAction(IMusicService music, IMuteVolumeMemory muteMemory)
+    public MusicVolumeMuteAction(
+        IMusicService music,
+        IMuteVolumeMemory muteMemory,
+        IChannelRegistry? channels = null
+    )
     {
         _music = music;
         _muteMemory = muteMemory;
+        _channels = channels;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -616,20 +626,17 @@ public sealed class MusicVolumeMuteAction : ICommandAction
         if (current.IsFailure)
             return ActionResult.Failure(current.ErrorCode ?? "CAPABILITY_UNSUPPORTED");
 
+        Guid main = PipelineConfigChannel.Of(_channels, ctx);
         int target;
         if (current.Value > 0)
         {
             // Muting now — remember the real level so the next unmute can restore it exactly.
-            await _muteMemory.RememberAsync(
-                ctx.BroadcasterId,
-                current.Value,
-                ctx.CancellationToken
-            );
+            await _muteMemory.RememberAsync(main, current.Value, ctx.CancellationToken);
             target = 0;
         }
         else
         {
-            int? remembered = await _muteMemory.GetAsync(ctx.BroadcasterId, ctx.CancellationToken);
+            int? remembered = await _muteMemory.GetAsync(main, ctx.CancellationToken);
             target = remembered ?? fallbackVolume;
         }
 
@@ -933,11 +940,19 @@ public sealed class MusicSaveTrackAction : ICommandAction
 
     public LocalizedText Description => new("pipeline.music_save_track.description");
 
-    public MusicSaveTrackAction(IMusicService music, IMusicWriteQueue writes, IEventBus eventBus)
+    private readonly IChannelRegistry? _channels;
+
+    public MusicSaveTrackAction(
+        IMusicService music,
+        IMusicWriteQueue writes,
+        IEventBus eventBus,
+        IChannelRegistry? channels = null
+    )
     {
         _music = music;
         _writes = writes;
         _eventBus = eventBus;
+        _channels = channels;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -954,12 +969,16 @@ public sealed class MusicSaveTrackAction : ICommandAction
         return await MusicControlResult.FavoriteWriteAsync(
             _writes,
             _eventBus,
-            ctx,
+            new(
+                PipelineConfigChannel.Of(_channels, ctx),
+                MusicControlResult.FavoriteProvider(nowPlaying.Value, provider.Value),
+                MusicWriteKind.Save,
+                [nowPlaying.Value.TrackUri]
+            ),
             nowPlaying.Value,
-            MusicControlResult.FavoriteProvider(nowPlaying.Value, provider.Value),
-            MusicWriteKind.Save,
             "track saved",
-            "track saved after the stream"
+            "track saved after the stream",
+            ctx.CancellationToken
         );
     }
 
@@ -993,11 +1012,19 @@ public sealed class MusicUnsaveTrackAction : ICommandAction
 
     public LocalizedText Description => new("pipeline.music_unsave_track.description");
 
-    public MusicUnsaveTrackAction(IMusicService music, IMusicWriteQueue writes, IEventBus eventBus)
+    private readonly IChannelRegistry? _channels;
+
+    public MusicUnsaveTrackAction(
+        IMusicService music,
+        IMusicWriteQueue writes,
+        IEventBus eventBus,
+        IChannelRegistry? channels = null
+    )
     {
         _music = music;
         _writes = writes;
         _eventBus = eventBus;
+        _channels = channels;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -1015,12 +1042,16 @@ public sealed class MusicUnsaveTrackAction : ICommandAction
         return await MusicControlResult.FavoriteWriteAsync(
             _writes,
             _eventBus,
-            ctx,
+            new(
+                PipelineConfigChannel.Of(_channels, ctx),
+                MusicControlResult.FavoriteProvider(nowPlaying.Value, provider.Value),
+                MusicWriteKind.Unsave,
+                [nowPlaying.Value.TrackUri]
+            ),
             nowPlaying.Value,
-            MusicControlResult.FavoriteProvider(nowPlaying.Value, provider.Value),
-            MusicWriteKind.Unsave,
             "track removed from saved",
-            "track removed from saved after the stream"
+            "track removed from saved after the stream",
+            ctx.CancellationToken
         );
     }
 }
@@ -1042,14 +1073,18 @@ public sealed class MusicToggleSavedAction : ICommandAction
         IMusicService music,
         IMusicProviderManageApi manageApi,
         IMusicWriteQueue writes,
-        IEventBus eventBus
+        IEventBus eventBus,
+        IChannelRegistry? channels = null
     )
     {
         _music = music;
         _manageApi = manageApi;
         _writes = writes;
         _eventBus = eventBus;
+        _channels = channels;
     }
+
+    private readonly IChannelRegistry? _channels;
 
     public async Task<ActionResult> ExecuteAsync(
         PipelineExecutionContext ctx,
@@ -1068,8 +1103,9 @@ public sealed class MusicToggleSavedAction : ICommandAction
             nowPlaying.Value,
             provider.Value
         );
+        Guid main = PipelineConfigChannel.Of(_channels, ctx);
         Result<IReadOnlyList<bool>> savedCheck = await _manageApi.AreTracksSavedAsync(
-            ctx.BroadcasterId,
+            main,
             favoriteProvider,
             [trackUri],
             ctx.CancellationToken
@@ -1081,12 +1117,16 @@ public sealed class MusicToggleSavedAction : ICommandAction
         return await MusicControlResult.FavoriteWriteAsync(
             _writes,
             _eventBus,
-            ctx,
+            new(
+                main,
+                favoriteProvider,
+                wasSaved ? MusicWriteKind.Unsave : MusicWriteKind.Save,
+                [trackUri]
+            ),
             nowPlaying.Value,
-            favoriteProvider,
-            wasSaved ? MusicWriteKind.Unsave : MusicWriteKind.Save,
             wasSaved ? "track removed from saved" : "track saved",
-            wasSaved ? "track removed from saved after the stream" : "track saved after the stream"
+            wasSaved ? "track removed from saved after the stream" : "track saved after the stream",
+            ctx.CancellationToken
         );
     }
 }
@@ -1115,10 +1155,17 @@ public sealed class MusicAddToPlaylistAction : ICommandAction
             PlaylistProviderChoice.Field(),
         ];
 
-    public MusicAddToPlaylistAction(IMusicService music, IMusicWriteQueue writes)
+    private readonly IChannelRegistry? _channels;
+
+    public MusicAddToPlaylistAction(
+        IMusicService music,
+        IMusicWriteQueue writes,
+        IChannelRegistry? channels = null
+    )
     {
         _music = music;
         _writes = writes;
+        _channels = channels;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -1145,7 +1192,7 @@ public sealed class MusicAddToPlaylistAction : ICommandAction
 
         Result<MusicWriteOutcome> result = await _writes.SubmitAsync(
             new(
-                ctx.BroadcasterId,
+                PipelineConfigChannel.Of(_channels, ctx),
                 target.Value.Provider,
                 MusicWriteKind.PlaylistAdd,
                 [target.Value.TrackUri],
@@ -1189,10 +1236,17 @@ public sealed class MusicRemoveFromPlaylistAction : ICommandAction
             PlaylistProviderChoice.Field(),
         ];
 
-    public MusicRemoveFromPlaylistAction(IMusicService music, IMusicProviderManageApi manageApi)
+    private readonly IChannelRegistry? _channels;
+
+    public MusicRemoveFromPlaylistAction(
+        IMusicService music,
+        IMusicProviderManageApi manageApi,
+        IChannelRegistry? channels = null
+    )
     {
         _music = music;
         _manageApi = manageApi;
+        _channels = channels;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -1220,7 +1274,7 @@ public sealed class MusicRemoveFromPlaylistAction : ICommandAction
             return ActionResult.Failure(target.ErrorMessage!);
 
         Result result = await _manageApi.RemovePlaylistTracksAsync(
-            ctx.BroadcasterId,
+            PipelineConfigChannel.Of(_channels, ctx),
             target.Value.Provider,
             playlistId,
             [target.Value.TrackUri],
@@ -1243,10 +1297,17 @@ public sealed class MusicFollowArtistAction : ICommandAction
 
     public LocalizedText Description => new("pipeline.music_follow_artist.description");
 
-    public MusicFollowArtistAction(IMusicService music, IMusicProviderManageApi manageApi)
+    private readonly IChannelRegistry? _channels;
+
+    public MusicFollowArtistAction(
+        IMusicService music,
+        IMusicProviderManageApi manageApi,
+        IChannelRegistry? channels = null
+    )
     {
         _music = music;
         _manageApi = manageApi;
+        _channels = channels;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -1264,7 +1325,7 @@ public sealed class MusicFollowArtistAction : ICommandAction
             return ActionResult.Failure(MusicControlResult.NotSupportedForEngine);
 
         Result result = await _manageApi.FollowAsync(
-            ctx.BroadcasterId,
+            PipelineConfigChannel.Of(_channels, ctx),
             provider.Value,
             MusicFollowTarget.Artist,
             nowPlaying.Value.ArtistId,
@@ -1285,10 +1346,17 @@ public sealed class MusicUnfollowArtistAction : ICommandAction
 
     public LocalizedText Description => new("pipeline.music_unfollow_artist.description");
 
-    public MusicUnfollowArtistAction(IMusicService music, IMusicProviderManageApi manageApi)
+    private readonly IChannelRegistry? _channels;
+
+    public MusicUnfollowArtistAction(
+        IMusicService music,
+        IMusicProviderManageApi manageApi,
+        IChannelRegistry? channels = null
+    )
     {
         _music = music;
         _manageApi = manageApi;
+        _channels = channels;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -1306,7 +1374,7 @@ public sealed class MusicUnfollowArtistAction : ICommandAction
             return ActionResult.Failure(MusicControlResult.NotSupportedForEngine);
 
         Result result = await _manageApi.UnfollowAsync(
-            ctx.BroadcasterId,
+            PipelineConfigChannel.Of(_channels, ctx),
             provider.Value,
             MusicFollowTarget.Artist,
             nowPlaying.Value.ArtistId,

@@ -75,7 +75,7 @@ public sealed class SkipBuiltin(
         // Moderator badge OR the music:queue:moderate grant — the same Gate-2 action the dashboard's
         // POST /music/skip requires, so one grant works in both places (MusicModerationGate).
         bool moderates = await gate.IsAllowedAsync(context, ct);
-        string channelKey = context.BroadcasterId.ToString();
+        string channelKey = context.ConfigBroadcasterId.ToString();
         if (moderates && cooldowns.IsOnCooldown(channelKey, ModeratorWindowKey, false))
             return Result.Success(
                 await composer.ComposeAsync(

@@ -14,6 +14,7 @@ using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Music;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
@@ -55,8 +56,10 @@ public sealed class VoteSkipBuiltin(
                 ct
             );
 
-        VoteSkipTally tally = tallies.For(context.BroadcasterId);
-        VoteOutcome outcome = tally.Vote(SongKey(now), context.TriggeringUserId, Threshold);
+        VoteSkipTally tally = tallies.For(context.ConfigBroadcasterId);
+        string voter =
+            $"{context.TriggeringPlatform ?? AuthEnums.Platform.Twitch}:{context.TriggeringUserId}";
+        VoteOutcome outcome = tally.Vote(SongKey(now), voter, Threshold);
         return outcome.Result switch
         {
             VoteResult.AlreadyVoted => await ReplyAsync(

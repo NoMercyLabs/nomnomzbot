@@ -130,7 +130,6 @@ internal static class SelectedChannelEndpoints
             [$"{Channel}/egress-allowlist/*"] = OneForAllPlatformsLater,
             [$"{Channel}/features/*"] = OneForAllPlatformsLater,
             [$"{Channel}/moderation/shoutout-overrides/*"] = OneForAllPlatformsLater,
-            [$"{Channel}/music/*"] = OneForAllPlatformsLater,
             [$"{Channel}/obs/*"] = OneForAllPlatformsLater,
             [$"{Channel}/tts/*"] = OneForAllPlatformsLater,
             [$"{Channel}/voice-triggers/*"] = OneForAllPlatformsLater,

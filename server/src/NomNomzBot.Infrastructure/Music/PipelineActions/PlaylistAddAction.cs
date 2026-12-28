@@ -21,6 +21,7 @@ using NomNomzBot.Application.Contracts.Music;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -180,13 +181,14 @@ public sealed class PlaylistAddAction : ICommandAction
             ["track_uri"] = trackUri,
             ["track_name"] = trackName ?? trackUri,
         };
+        Guid main = PipelineConfigChannel.Of(_registry, ctx);
         Dictionary<string, string> slotVariables = BangerReplyVariables.Build(
             ctx.TriggeredByChatName,
             trackName ?? trackUri,
             trackArtist,
             await BangerReplyVariables.PlaylistNameAsync(
                 _manage,
-                ctx.BroadcasterId,
+                main,
                 provider,
                 playlistId,
                 ctx.CancellationToken
@@ -194,7 +196,7 @@ public sealed class PlaylistAddAction : ICommandAction
         );
 
         Result<bool> present = await _manage.IsTrackInPlaylistAsync(
-            ctx.BroadcasterId,
+            main,
             provider,
             playlistId,
             trackUri,
@@ -229,7 +231,7 @@ public sealed class PlaylistAddAction : ICommandAction
         }
 
         Result<MusicWriteOutcome> added = await _writes.SubmitAsync(
-            new(ctx.BroadcasterId, provider, MusicWriteKind.PlaylistAdd, [trackUri], playlistId),
+            new(main, provider, MusicWriteKind.PlaylistAdd, [trackUri], playlistId),
             ctx.CancellationToken
         );
         if (added.IsFailure)

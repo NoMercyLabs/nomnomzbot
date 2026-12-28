@@ -94,14 +94,14 @@ public sealed class BangerBuiltin(
             target.Value.Name
             ?? await BangerReplyVariables.PlaylistNameAsync(
                 playlists,
-                context.BroadcasterId,
+                context.ConfigBroadcasterId,
                 target.Value.Provider,
                 target.Value.PlaylistId,
                 ct
             );
 
         Result<bool> present = await playlists.IsTrackInPlaylistAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             target.Value.Provider,
             target.Value.PlaylistId,
             nowPlaying.TrackUri,
@@ -121,7 +121,7 @@ public sealed class BangerBuiltin(
 
         Result<MusicWriteOutcome> added = await writes.SubmitAsync(
             new(
-                context.BroadcasterId,
+                context.ConfigBroadcasterId,
                 target.Value.Provider,
                 MusicWriteKind.PlaylistAdd,
                 [nowPlaying.TrackUri],
@@ -178,7 +178,7 @@ public sealed class BangerBuiltin(
             return Result.Failure<PlaylistTarget>("No banger playlist is chosen.", NoPlaylistCode);
 
         Result<ContractPlaylist> created = await playlists.CreatePlaylistAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             nowPlaying.Provider,
             new CreateMusicPlaylistDto { Name = DefaultPlaylistName },
             ct
@@ -218,7 +218,7 @@ public sealed class BangerBuiltin(
         };
 
         Result<IReadOnlyList<ContractPlaylist>> listed = await playlists.ListPlaylistsAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             nowPlaying.Provider,
             ct
         );
@@ -232,7 +232,7 @@ public sealed class BangerBuiltin(
             return Result.Success(new PlaylistTarget(nowPlaying.Provider, found.Id, name));
 
         Result<ContractPlaylist> created = await playlists.CreatePlaylistAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             nowPlaying.Provider,
             new CreateMusicPlaylistDto { Name = name },
             ct
@@ -257,7 +257,7 @@ public sealed class BangerBuiltin(
 
         Result<MusicWriteOutcome> saved = await writes.SubmitAsync(
             new(
-                context.BroadcasterId,
+                context.ConfigBroadcasterId,
                 nowPlaying.Provider,
                 MusicWriteKind.Save,
                 [nowPlaying.TrackUri!]
