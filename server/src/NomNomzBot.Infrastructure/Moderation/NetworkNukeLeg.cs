@@ -31,6 +31,14 @@ internal sealed class NetworkNukeLeg(
 
     public DateTime PlacedAt => data.PlacedAt ?? nuke.CreatedAt;
 
+    /// <summary>What it did, as a <see cref="MassBanAction"/>.</summary>
+    public string Action =>
+        data.Action switch
+        {
+            NetworkNukeService.RestrictAction => MassBanAction.Restrict,
+            _ => MassBanAction.Ban,
+        };
+
     /// <summary>Whether the nuke still answers for this account here.</summary>
     public bool StillHolds => data.StillHolds(nuke.Status);
 

@@ -365,7 +365,7 @@ internal sealed class MassBanTestWorld
     public ListLogger<NetworkNukeService> NukeLog { get; } = new();
 
     private MassBanChannelPlanner Planner() =>
-        new(Resolver(), Access, new MassBanLiveChannels(Streams), Db, Clock);
+        new(Resolver(), Access, new MassBanLiveChannels(Streams), Db, Tokens, Clock);
 
     /// <summary>An earlier, finished mass ban that banned these accounts in a channel.</summary>
     public void AddBannedBatch(Guid channelId, string login, IReadOnlyList<string> bannedUserIds)
@@ -376,7 +376,9 @@ internal sealed class MassBanTestWorld
             {
                 OperatorUserId = Operator,
                 OperatorDisplayName = "Stoney",
-                ChannelTwitchId = login,
+                ChannelTwitchId =
+                    Db.Channels.Single(channel => channel.Id == channelId).TwitchChannelId
+                    ?? string.Empty,
                 ChannelLogin = login,
                 ChannelId = channelId,
                 RequestedAt = now,

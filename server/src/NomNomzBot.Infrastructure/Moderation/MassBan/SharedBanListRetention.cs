@@ -166,7 +166,7 @@ internal static class SharedBanListRetention
         foreach (NetworkNukeLeg leg in others)
         {
             DateTime placedAt = ended.Placed[leg.Data.TargetUserId];
-            if (leg.CanTakeOver(placedAt))
+            if (!leg.StillHolds && leg.CanTakeOver(placedAt))
                 leg.TakeOver(placedAt);
         }
         return [.. others.Where(leg => leg.StillHolds).Select(leg => leg.Data.TargetUserId)];
@@ -234,7 +234,9 @@ internal static class SharedBanListRetention
     {
         foreach (NetworkNukeLeg leg in await NetworkNukeLegs.OfNukeAsync(db, nuke, ct))
         {
-            if (leg.Data.ChannelTwitchId is not { } channelTwitchId || !leg.StillHolds)
+            if (!leg.StillHolds)
+                continue;
+            if (await NetworkNukeLegs.ChannelTwitchIdAsync(db, leg, ct) is not { } channelTwitchId)
                 continue;
             if (await FindChannelAsync(db, channelTwitchId, ct) is not { } channelId)
                 continue;
@@ -242,12 +244,13 @@ internal static class SharedBanListRetention
             EndedRequest ended = new(
                 nuke.Id,
                 channelTwitchId,
-                MassBanAction.Restrict,
+                leg.Action,
                 nuke.CreatedAt,
                 Placed: new() { [leg.Data.TargetUserId] = leg.PlacedAt }
             );
             List<string> last = await HandOverAsync(db, ended, ct);
-            await MarkStandingRestrictionsAsync(db, channelId, last, ct);
+            if (ended.Action == MassBanAction.Restrict)
+                await MarkStandingRestrictionsAsync(db, channelId, last, ct);
         }
         await db.SaveChangesAsync(ct);
     }

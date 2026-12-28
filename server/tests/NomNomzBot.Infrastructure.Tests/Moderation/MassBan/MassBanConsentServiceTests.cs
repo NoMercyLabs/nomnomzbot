@@ -399,7 +399,7 @@ public sealed class MassBanConsentServiceTests
     }
 
     [Fact]
-    public async Task A_channel_where_every_account_is_already_banned_gets_no_batch_hold_or_notice_and_a_mixed_one_is_unchanged()
+    public async Task A_channel_where_every_account_is_already_banned_gets_a_note_but_no_hold_or_notice_and_a_mixed_one_is_unchanged()
     {
         MassBanTestWorld world = new();
         world.OwnChannel("own1", "stoney");
@@ -426,7 +426,15 @@ public sealed class MassBanConsentServiceTests
             .Be(MassBanChannelStatus.AwaitingApproval);
         (await world.Db.MassBanBatches.CountAsync())
             .Should()
-            .Be(batchesBefore + 2, "own channel and half_done get a batch, all_done none");
+            .Be(batchesBefore + 3, "own channel and half_done get a batch, all_done a note");
+        MassBanBatch note = await world
+            .Db.MassBanBatches.Include(batch => batch.Targets)
+            .OrderByDescending(batch => batch.Id)
+            .FirstAsync(batch => batch.ChannelId == allDone);
+        note.CompletedAt.Should().NotBeNull("nothing waits or runs there");
+        note.Targets.Should()
+            .HaveCount(2)
+            .And.OnlyContain(target => target.Error == MassBanTargetMark.HeldBefore);
         world
             .Composer.ReceivedCalls()
             .Select(c =>

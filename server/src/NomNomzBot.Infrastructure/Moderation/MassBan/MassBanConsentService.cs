@@ -116,10 +116,25 @@ public sealed class MassBanConsentService : IMassBanConsentService
         List<(MassBanChannelPlan Plan, MassBanBatch? Batch)> rows = [];
         foreach (MassBanChannelPlan channel in plan.Value)
         {
-            MassBanBatch? batch = channel.IsIncluded switch
+            MassBanBatch? batch = channel switch
             {
-                true => NewBatch(operatorUserId, operatorDisplayName, channel, cleaned.Value, now),
-                false => null,
+                { IsIncluded: true } => NewBatch(
+                    operatorUserId,
+                    operatorDisplayName,
+                    channel,
+                    cleaned.Value,
+                    now
+                ),
+                { HeldByUs.Count: > 0 } => NoteAsHeld(
+                    NewBatch(
+                        operatorUserId,
+                        operatorDisplayName,
+                        channel,
+                        [.. cleaned.Value.Where(t => channel.HeldByUs.Contains(t.TwitchUserId))],
+                        now
+                    )
+                ),
+                _ => null,
             };
             if (batch is not null)
                 _db.MassBanBatches.Add(batch);
@@ -133,10 +148,19 @@ public sealed class MassBanConsentService : IMassBanConsentService
                 .. rows.Select(row => new MassBanChannelOutcome(
                     row.Plan.Channel.BroadcasterLogin,
                     row.Plan.Status,
-                    row.Batch is null ? 0 : cleaned.Value.Count
+                    row.Plan.IsIncluded ? cleaned.Value.Count : 0
                 )),
             ])
         );
+    }
+
+    // Finished from the start: no hold, no notice and no call. It only lets the older list or nuke hand over.
+    private static MassBanBatch NoteAsHeld(MassBanBatch batch)
+    {
+        batch.CompletedAt = batch.RequestedAt;
+        foreach (MassBanBatchTarget target in batch.Targets)
+            target.NoteAsHeld(batch.RequestedAt);
+        return batch;
     }
 
     public async Task<int> SendPendingNoticesAsync(CancellationToken ct = default)

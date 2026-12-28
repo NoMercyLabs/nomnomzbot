@@ -31,6 +31,7 @@ public sealed class MassBanChannelPlanner
     private readonly IChannelAccessService _channelAccess;
     private readonly MassBanLiveChannels _liveChannels;
     private readonly IApplicationDbContext _db;
+    private readonly ITwitchTokenResolver _tokens;
     private readonly TimeProvider _clock;
 
     public MassBanChannelPlanner(
@@ -38,9 +39,11 @@ public sealed class MassBanChannelPlanner
         IChannelAccessService channelAccess,
         MassBanLiveChannels liveChannels,
         IApplicationDbContext db,
+        ITwitchTokenResolver tokens,
         TimeProvider clock
     )
     {
+        _tokens = tokens;
         _channels = channels;
         _channelAccess = channelAccess;
         _liveChannels = liveChannels;
@@ -139,9 +142,60 @@ public sealed class MassBanChannelPlanner
                 isLive,
                 usesBot: served is not null
             );
-            plans.Add(new(channel, served, isOwn, isAttacked, isLive, status, optIn));
+            MassBanChannelPlan plan = new(
+                channel,
+                served,
+                isOwn,
+                isAttacked,
+                isLive,
+                status,
+                optIn
+            );
+            plans.Add(
+                plan with
+                {
+                    HeldByUs = await FindHeldByUsAsync(operatorUserId, plan, targetUserIds, ct),
+                }
+            );
         }
         return Result.Success<IReadOnlyList<MassBanChannelPlan>>(plans);
+    }
+
+    // The rest of an already banned channel is held by hand. Without the grant this moderator could not free an
+    // account that is handed over, so nothing is noted.
+    private async Task<IReadOnlySet<string>> FindHeldByUsAsync(
+        Guid operatorUserId,
+        MassBanChannelPlan plan,
+        IReadOnlyCollection<string> targetUserIds,
+        CancellationToken ct
+    )
+    {
+        if (plan.Status != MassBanChannelStatus.AlreadyBanned)
+            return new HashSet<string>();
+        bool mayAct =
+            plan.IsOwnChannel
+            || await _tokens.HasUserScopeAsync(
+                operatorUserId,
+                TwitchScopes.ModeratorManageSuspiciousUsers,
+                ct
+            );
+        if (!mayAct)
+            return new HashSet<string>();
+
+        string channelTwitchId = plan.Channel.BroadcasterId;
+        HashSet<string> held = await MassBanHandOver.FindPlacedByOthersAsync(
+            _db,
+            requestId: null,
+            (channelTwitchId, plan.Action),
+            targetUserIds,
+            ct
+        );
+        // A nuke does not know that its restriction was lifted by hand; this memory does.
+        if (!plan.IsOwnChannel)
+            held.ExceptWith(
+                await MassBanLiftedAccounts.FindAsync(_db, channelTwitchId, targetUserIds, ct)
+            );
+        return held;
     }
 
     /// <summary>
@@ -365,6 +419,12 @@ public sealed record MassBanChannelPlan(
     string? OptIn
 )
 {
+    /// <summary>
+    /// In a channel that is <see cref="MassBanChannelStatus.AlreadyBanned"/>: the accounts another list or nuke holds
+    /// there with this same <see cref="Action"/>. The request notes them and asks nothing of Twitch.
+    /// </summary>
+    public IReadOnlySet<string> HeldByUs { get; init; } = new HashSet<string>();
+
     /// <summary>What the batch does there: a ban in the moderator's own channel, a restrict anywhere else.</summary>
     public string Action =>
         IsOwnChannel switch

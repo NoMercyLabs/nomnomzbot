@@ -183,7 +183,10 @@ public static class MassBanChannelStatus
     /// <summary>Nobody opted this channel in: neither its owner nor the moderator on the streamer's word.</summary>
     public const string NotOptedIn = "not_opted_in";
 
-    /// <summary>Every account of the request is already banned here by an earlier mass ban: no batch, no hold, no notice.</summary>
+    /// <summary>
+    /// Every account of the request is already banned or restricted here: no call, no hold, no notice. Accounts that
+    /// an earlier list or nuke holds are noted, so they stay when that one is taken back.
+    /// </summary>
     public const string AlreadyBanned = "already_banned";
 }
 

@@ -52,6 +52,7 @@ public sealed class OperatorNetworkBanServiceTests
                 access,
                 new MassBanLiveChannels(streams),
                 context,
+                Substitute.For<ITwitchTokenResolver>(),
                 TimeProvider.System
             ),
             moderation,
