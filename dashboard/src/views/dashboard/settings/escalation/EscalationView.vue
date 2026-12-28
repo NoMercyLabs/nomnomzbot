@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
+import { useTouched } from '@/composables/useTouched';
 import { errorText, refusalProblems } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
@@ -36,6 +37,7 @@ const { channelId } = useCurrentChannel();
 const { can } = useCan();
 
 const canManage = computed(() => can('moderation:escalation:write'));
+const { check } = useTouched();
 
 const policy = useEscalationPolicy(channelId);
 const save = useSaveEscalationPolicy(channelId);
@@ -91,6 +93,13 @@ function resetAll(): void {
   }
 }
 
+function submitChecked(): void {
+  if (!check())
+    return;
+
+  submit();
+}
+
 function refuse(error: Error): void {
   const problems = refusalProblems(error);
 
@@ -128,7 +137,7 @@ async function send(form: EscalationDraft): Promise<void> {
         :variant="dirty ? 'default' : 'outline'"
         :loading="save.isPending.value"
         :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
-        @click="submit"
+        @click="submitChecked"
       >
         {{ $t("dashboard.settings.escalation.save") }}
       </Button>

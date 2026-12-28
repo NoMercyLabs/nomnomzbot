@@ -24,16 +24,18 @@ import {
 } from '@/api/engagement';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Field } from '@/components/ui/field';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useOffReason } from '@/composables/useOffReason';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
+import { useTouched } from '@/composables/useTouched';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 
 import ActionRow from '@/components/layout/ActionRow.vue';
@@ -42,6 +44,7 @@ const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const { saveOff } = useOffReason();
+const { check } = useTouched();
 const config = useEngagementConfig(channelId);
 const defaults = useEngagementDefaults(channelId);
 const save = useSaveEngagementConfig(channelId);
@@ -156,10 +159,11 @@ const milestonesHelp = computed(() => {
   return `${base} ${fallback}`;
 });
 
-function setMilestone(index: number, value: string | number): void {
-  draft.value.streakMilestones[index] = value === ''
-    ? Number.NaN
-    : Number(value);
+function submitChecked(): void {
+  if (!check())
+    return;
+
+  submit();
 }
 
 function addMilestone(): void {
@@ -190,7 +194,7 @@ async function send(form: EngagementConfig): Promise<void> {
     :error="config.error.value"
     @retry="config.refetch()"
   >
-    <form id="engagement-form" class="grid gap-6" @submit.prevent="submit">
+    <form id="engagement-form" class="grid gap-6" novalidate @submit.prevent="submitChecked">
       <section class="grid gap-2" aria-labelledby="eg-moments">
         <div class="px-3">
           <h3 id="eg-moments" class="text-sm font-semibold">
@@ -230,14 +234,15 @@ async function send(form: EngagementConfig): Promise<void> {
             :title="$t('dashboard.settings.engagement.cooldown.title')"
             :description="cooldownHelp"
           >
-            <DurationInput
-              v-model="draft.greetCooldownSeconds"
-              bare="seconds"
-              class="w-24"
-              data-cooldown
-              :disabled="!can('engagement:write')"
-              :aria-label="$t('dashboard.settings.engagement.cooldown.title')"
-            />
+            <Field class="w-40">
+              <DurationInput
+                v-model="draft.greetCooldownSeconds"
+                bare="seconds"
+                data-cooldown
+                :disabled="!can('engagement:write')"
+                :aria-label="$t('dashboard.settings.engagement.cooldown.title')"
+              />
+            </Field>
           </ActionRow>
         </RowGroup>
       </section>
@@ -257,20 +262,18 @@ async function send(form: EngagementConfig): Promise<void> {
             :key="index"
             :title="$t('dashboard.settings.engagement.milestones.item', { number: index + 1 })"
           >
-            <Input
-              class="w-24"
-              type="number"
-              min="1"
-              step="1"
-              data-milestone
-              :disabled="!can('engagement:write')"
-              :model-value="milestone"
-              :aria-invalid="!isCountValid(milestone)"
-              :aria-label="
-                $t('dashboard.settings.engagement.milestones.item', { number: index + 1 })
-              "
-              @update:model-value="setMilestone(index, $event)"
-            />
+            <Field class="w-32">
+              <NumberInput
+                :model-value="milestone"
+                @update:model-value="draft.streakMilestones[index] = $event"
+                :min="1"
+                data-milestone
+                :disabled="!can('engagement:write')"
+                :aria-label="
+                  $t('dashboard.settings.engagement.milestones.item', { number: index + 1 })
+                "
+              />
+            </Field>
             <span class="text-sm text-muted-foreground">{{
               $t("dashboard.settings.engagement.milestones.unit")
             }}</span>
@@ -309,12 +312,6 @@ async function send(form: EngagementConfig): Promise<void> {
       <InlineNotice v-if="error" tone="error" compact class="px-3">{{ error }}</InlineNotice>
     </form>
     <template v-if="can('engagement:write')" #footer>
-      <InlineNotice
-        v-if="dirty && !(cooldownValid && milestonesValid)"
-        tone="error"
-        compact
-        class="mr-auto"
-      >{{ $t("dashboard.settings.engagement.invalid") }}</InlineNotice>
       <Button
         type="button"
         variant="outline"
@@ -330,7 +327,7 @@ async function send(form: EngagementConfig): Promise<void> {
         form="engagement-form"
         size="sm"
         :loading="save.isPending.value"
-        :disabled-reason="saveOff({ dirty, invalid: !canSend() })"
+        :disabled-reason="saveOff({ dirty })"
       >
         {{ $t("dashboard.settings.engagement.save") }}
       </Button>

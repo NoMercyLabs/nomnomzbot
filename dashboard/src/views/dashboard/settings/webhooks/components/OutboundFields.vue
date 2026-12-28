@@ -20,7 +20,7 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldError, FieldInfo, FieldLabel } from '@/components/ui/field';
+import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
@@ -184,7 +184,11 @@ function tick(eventType: string, on: boolean): void {
     :label="$t('dashboard.settings.webhooks.outbound.bodyIsJson')"
     :help="$t('dashboard.settings.webhooks.outbound.bodyIsJsonHelp')"
   />
-  <Field :data-invalid="badLine !== undefined">
+  <Field
+    :error="badLine === undefined
+      ? undefined
+      : $t('dashboard.settings.webhooks.outbound.headersInvalid', { line: badLine })"
+  >
     <FieldLabel :for="`${base}-headers`">
       {{ $t("dashboard.settings.webhooks.outbound.headers") }}
       <FieldInfo>
@@ -202,10 +206,6 @@ function tick(eventType: string, on: boolean): void {
       class="font-mono"
       rows="3"
       placeholder="X-Token: value"
-      :aria-invalid="badLine !== undefined"
     />
-    <FieldError v-if="badLine !== undefined">
-      {{ $t("dashboard.settings.webhooks.outbound.headersInvalid", { line: badLine }) }}
-    </FieldError>
   </Field>
 </template>

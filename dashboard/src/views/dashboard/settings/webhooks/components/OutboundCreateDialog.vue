@@ -10,7 +10,7 @@
 -->
 <script setup lang="ts">
 // A new outbound webhook. The bot answers with its signing secret, which the page shows once.
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useSaveOutboundWebhook } from '@/api/webhooks';
@@ -18,7 +18,7 @@ import FormDialog from '@/components/layout/FormDialog.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 
-import { badHeaderLine, outboundDraft, outboundForm, type OutboundForm } from '../outboundForm';
+import { outboundDraft, outboundForm, type OutboundForm } from '../outboundForm';
 import OutboundFields from './OutboundFields.vue';
 
 const emit = defineEmits<{ secret: [secret: string | null] }>();
@@ -30,7 +30,6 @@ const save = useSaveOutboundWebhook(channelId);
 
 const form = ref<OutboundForm>(outboundForm(null));
 const error = ref<string | undefined>(undefined);
-const blocked = computed(() => badHeaderLine(form.value) !== undefined);
 
 watch(open, (shown) => {
   if (!shown) return;
@@ -62,7 +61,6 @@ async function submit(): Promise<void> {
     :action="$t('dashboard.settings.webhooks.outbound.create')"
     :pending="save.isPending.value"
     :error="error"
-    :disabled-reason="blocked ? $t('common.off.fixFields') : undefined"
     @submit="submit"
   >
     <OutboundFields v-model:form="form" :saved="false" />

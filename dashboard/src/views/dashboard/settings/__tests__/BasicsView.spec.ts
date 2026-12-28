@@ -211,8 +211,9 @@ describe('Basics settings', () => {
   it('blocks Save and says why when casual reaches regular', async () => {
     await open();
     await type(stepInput('Casual from'), '100');
+    saveButton().click();
+    await flushPromises();
 
-    expect(saveButton().disabled).toBe(true);
     expect(document.body.textContent).toContain('Each step must be higher than the one before it.');
     expect(http.PUT).not.toHaveBeenCalled();
   });
@@ -220,21 +221,27 @@ describe('Basics settings', () => {
   it('blocks Save for an empty step and for a veteran step above one million', async () => {
     await open();
     await type(stepInput('Casual from'), '');
+    saveButton().click();
+    await flushPromises();
 
-    expect(saveButton().disabled).toBe(true);
+    expect(document.body.textContent).toContain('Use a whole number from 1 to 1,000,000.');
 
     await type(stepInput('Casual from'), '10');
     await type(stepInput('Veteran from'), '1000001');
+    saveButton().click();
+    await flushPromises();
 
-    expect(saveButton().disabled).toBe(true);
     expect(document.body.textContent).toContain('Use a whole number from 1 to 1,000,000.');
+    expect(http.PUT).not.toHaveBeenCalled();
   });
 
   it('refuses a prefix with a space and never sends it', async () => {
     await open();
     await type(prefixInput(), 'a b');
+    saveButton().click();
+    await flushPromises();
 
-    expect(saveButton().disabled).toBe(true);
+    expect(document.body.textContent).toContain('Use 1 to 5 characters, no spaces.');
     expect(http.PUT).not.toHaveBeenCalled();
   });
 
