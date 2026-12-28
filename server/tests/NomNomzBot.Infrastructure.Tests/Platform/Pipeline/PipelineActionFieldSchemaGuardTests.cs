@@ -41,6 +41,20 @@ internal sealed class UndeclaredParamFixtureAction : ICommandAction
     }
 }
 
+/// <summary>Reads a field it never declares, with <c>GetText</c> and by the name of a constant.</summary>
+internal sealed class UndeclaredConstantFixtureAction : ICommandAction
+{
+    private const string HiddenField = "hidden_key";
+
+    public string ActionType => "guard_fixture_undeclared_constant";
+
+    public LocalizedText Category => new("pipeline.category.test_fixture");
+    public LocalizedText Description => new("pipeline.test_fixture.description");
+
+    public Task<ActionResult> ExecuteAsync(PipelineExecutionContext ctx, ActionDefinition action) =>
+        Task.FromResult(ActionResult.Success(action.GetText(HiddenField)));
+}
+
 /// <summary>
 /// S045b fixture: declares a field (<c>phantom_field</c>) that <see cref="ExecuteAsync"/> never reads — proves
 /// <see cref="PipelineActionParameterSurfaceScanner"/> catches a dead field lying to the dashboard's step form.
@@ -182,23 +196,28 @@ internal static class PipelineActionSourceLocator
 /// </summary>
 internal static class PipelineActionParameterSurfaceScanner
 {
+    // A field name stands in the code as text, or as a constant: LevelField, PersonStep.UserIdField.
+    private const string FieldName =
+        @"(?:""(?<key>[A-Za-z0-9_]+)""|(?-i:(?<constant>(?:[A-Z]\w*\.)?[A-Z]\w*)))";
+
     private static readonly Regex ParamKeyAccess = new(
         string.Join(
             "|",
-            @"\.(?:GetString|GetStringList|GetInt|GetBool|GetDouble)\s*\(\s*""(?<key>[A-Za-z0-9_]+)""",
-            @"\bGetBool\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
-            @"\bGetDouble\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
-            @"\bParam\s*\(\s*ctx\s*,\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
-            @"\bTryRequire\s*\(\s*ctx\s*,\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
-            @"\bResolveIntParam\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
-            @"\bResolveStringParam\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
-            @"\bReadDataObject\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
-            @"\bResolveIntAsync\s*\(\s*ctx\s*,\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
-            @"\bModerationStep\.ReadChoice\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
-            @"\bLiveOpsStep\.Options\s*\(\s*action\s*,\s*""(?<key>[A-Za-z0-9_]+)""",
+            @"\.(?:GetString|GetText|GetStringList|GetInt|GetBool|GetDouble)\s*\(\s*" + FieldName,
+            @"\bGetBool\s*\(\s*action\s*,\s*" + FieldName,
+            @"\bGetDouble\s*\(\s*action\s*,\s*" + FieldName,
+            @"\bParam\s*\(\s*ctx\s*,\s*action\s*,\s*" + FieldName,
+            @"\bTryRequire\s*\(\s*ctx\s*,\s*action\s*,\s*" + FieldName,
+            @"\bResolveIntParam\s*\(\s*action\s*,\s*" + FieldName,
+            @"\bResolveStringParam\s*\(\s*action\s*,\s*" + FieldName,
+            @"\bReadDataObject\s*\(\s*action\s*,\s*" + FieldName,
+            @"\bResolveIntAsync\s*\(\s*ctx\s*,\s*action\s*,\s*" + FieldName,
+            @"\bModerationStep\.ReadChoice\s*\(\s*action\s*,\s*" + FieldName,
+            @"\bWalletStep\.PositiveNumber\s*\(\s*action\s*,\s*" + FieldName,
+            @"\bLiveOpsStep\.Options\s*\(\s*action\s*,\s*" + FieldName,
             // SwitchActionBase reads the field its step names here.
-            @"\bstring\s+TargetField\s*=>\s*""(?<key>[A-Za-z0-9_]+)""",
-            @"\.Parameters\??\.TryGetValue\s*\(\s*""(?<key>[A-Za-z0-9_]+)"""
+            @"\bstring\s+TargetField\s*=>\s*" + FieldName,
+            @"\.Parameters\??\.TryGetValue\s*\(\s*" + FieldName
         ),
         RegexOptions.IgnoreCase
     );
@@ -228,6 +247,11 @@ internal static class PipelineActionParameterSurfaceScanner
         (new Regex(@"\bModerationStep\.ReadState\s*\("), "state"),
         (new Regex(@"\bPersonStep\.(?:RunAsync|RunRoleAsync)\s*\("), "user_id"),
         (new Regex(@"\bPersonStep\.RunRoleAsync\s*\("), "state"),
+        // HeldAnswerStep reads the answer, then hands the person to PersonStep.RunAsync.
+        (new Regex(@"\bHeldAnswerStep\.RunAsync\s*\("), "answer"),
+        (new Regex(@"\bHeldAnswerStep\.RunAsync\s*\("), "user_id"),
+        (new Regex(@"\bRedemptionStep\.(?:SettleAsync|ReadRedemptionId)\s*\("), "redemption_id"),
+        (new Regex(@"\bRedemptionStep\.SettleAsync\s*\("), "viewer"),
         // SwitchActionBase reads the state for every step that names a target field.
         (new Regex(@"\bstring\s+TargetField\s*=>"), "state"),
     ];
@@ -244,7 +268,7 @@ internal static class PipelineActionParameterSurfaceScanner
     /// </summary>
     private static readonly Regex[] SafeActionMemberAccess =
     [
-        new(@"\baction\.(?:GetString|GetStringList|GetInt|GetBool|GetDouble)\s*\("),
+        new(@"\baction\.(?:GetString|GetText|GetStringList|GetInt|GetBool|GetDouble)\s*\("),
         new(@"\baction\.Parameters\s*\??\s*\.\s*TryGetValue\s*\("),
         new(@"\baction\.Parameters\s*is\s+(?:not\s+)?null\b"),
     ];
@@ -280,7 +304,7 @@ internal static class PipelineActionParameterSurfaceScanner
                 .Select(m =>
                     $"{actionType} ({typeName}) has an UNRECOGNISED accessor 'action.{m.Groups["member"].Value}' "
                     + "the scanner cannot classify — extend PipelineActionParameterSurfaceScanner or use a "
-                    + "known accessor (GetString/GetInt/GetBool/GetDouble/Parameters.TryGetValue), never an "
+                    + "known accessor (GetString/GetText/GetInt/GetBool/GetDouble/Parameters.TryGetValue), never an "
                     + "unrecognised shape that reads a parameter invisibly"
                 ),
         ];
@@ -307,7 +331,7 @@ internal static class PipelineActionParameterSurfaceScanner
 
         HashSet<string> readKeys =
         [
-            .. ParamKeyAccess.Matches(body).Select(m => m.Groups["key"].Value),
+            .. ParamKeyAccess.Matches(body).Select(match => KeyOf(match, body, searchRoot)),
             .. CrossClassHelperReads.Where(h => h.Call.IsMatch(body)).Select(h => h.ImpliedKey),
         ];
         HashSet<string> declaredKeys = [.. action.Fields.Select(f => f.Name)];
@@ -320,6 +344,33 @@ internal static class PipelineActionParameterSurfaceScanner
             violations.Add($"{action.ActionType} declares field '{key}' but never reads it");
 
         return violations;
+    }
+
+    /// <summary>
+    /// The field name of one read. A constant is looked up in its own class; one that is not found keeps its
+    /// code name, which no step declares, so the read is reported and never passes in silence.
+    /// </summary>
+    private static string KeyOf(Match read, string body, string searchRoot)
+    {
+        if (read.Groups["key"].Success)
+            return read.Groups["key"].Value;
+
+        string constant = read.Groups["constant"].Value;
+        string[] parts = constant.Split('.');
+        string? owner = parts.Length switch
+        {
+            1 => body,
+            _ => PipelineActionSourceLocator.FindClassBody(parts[0], searchRoot),
+        };
+        Match value = Regex.Match(
+            owner ?? string.Empty,
+            $@"\bconst\s+string\s+{Regex.Escape(parts[^1])}\s*=\s*""(?<value>[^""]*)"""
+        );
+        return value.Success switch
+        {
+            true => value.Groups["value"].Value,
+            false => constant,
+        };
     }
 }
 
@@ -342,12 +393,15 @@ internal static class PipelineActionParameterSurfaceScanner
 /// </summary>
 public sealed class PipelineActionFieldSchemaGuardTests
 {
-    // Ids an external service issues (a Spotify playlist id, a Twitch message id). They never carry our ULID wire form,
-    // so declaring them ResourceId would make the save-time owned-id check reject every real value.
-    private static readonly HashSet<string> ExternalIdFields =
+    // Ids of Spotify or Twitch, and ids a run hands over in a variable (a purchase number, a speech line). None has our
+    // ULID wire form, so declaring them ResourceId would make the save-time owned-id check reject every real value.
+    private static readonly HashSet<string> TypedIdFields =
     [
-        "playlist_add.playlist_id",
-        "delete_message.message_id",
+        "playlist_id",
+        "message_id",
+        "redemption_id",
+        "purchase_id",
+        "line_id",
     ];
 
     private static readonly Regex IdShaped = new(@"(^id$|_id$)", RegexOptions.IgnoreCase);
@@ -397,7 +451,7 @@ public sealed class PipelineActionFieldSchemaGuardTests
             if (field.Kind != PipelineActionFieldKind.Text)
                 continue;
 
-            if (ExternalIdFields.Contains($"{action.ActionType}.{field.Name}"))
+            if (TypedIdFields.Contains(field.Name))
                 continue;
 
             if (IdShaped.IsMatch(field.Name))
@@ -486,6 +540,21 @@ public sealed class PipelineActionFieldSchemaGuardTests
             .Should()
             .Contain(v =>
                 v.Contains("surprise_key") && v.Contains("does not declare a Fields entry")
+            );
+    }
+
+    [Fact]
+    public void Structural_scanner_flags_an_undeclared_parameter_that_is_named_by_a_constant()
+    {
+        List<string> violations = PipelineActionParameterSurfaceScanner.ComputeViolations(
+            new UndeclaredConstantFixtureAction(),
+            "tests/NomNomzBot.Infrastructure.Tests"
+        );
+
+        violations
+            .Should()
+            .Equal(
+                "guard_fixture_undeclared_constant reads 'hidden_key' but does not declare a Fields entry for it"
             );
     }
 
