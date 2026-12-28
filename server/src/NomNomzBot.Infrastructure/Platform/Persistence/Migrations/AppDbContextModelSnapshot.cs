@@ -4940,6 +4940,10 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<DateTime?>("LastHandshakeAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("LastSendFailure")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("TrustState")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -4973,6 +4977,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsAwaitingAcceptance")
                         .HasColumnType("boolean");
 
                     b.Property<string>("KeyId")

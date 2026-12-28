@@ -21,10 +21,13 @@ namespace NomNomzBot.Infrastructure.Platform.Http;
 /// </summary>
 internal static class AppUserAgent
 {
-    /// <summary>The product token, e.g. <c>NomNomzBot/1.4.0</c> (build metadata such as <c>+&lt;gitsha&gt;</c> trimmed off).</summary>
-    public static readonly string Value = Build();
+    /// <summary>The version of this build, e.g. <c>1.4.0</c> (build metadata such as <c>+&lt;gitsha&gt;</c> trimmed off).</summary>
+    public static readonly string Version = ReadVersion();
 
-    private static string Build()
+    /// <summary>The product token, e.g. <c>NomNomzBot/1.4.0</c>.</summary>
+    public static readonly string Value = $"NomNomzBot/{Version}";
+
+    private static string ReadVersion()
     {
         Assembly assembly = typeof(AppUserAgent).Assembly;
         string version =
@@ -39,6 +42,6 @@ internal static class AppUserAgent
         if (plus >= 0)
             version = version[..plus];
 
-        return $"NomNomzBot/{version}";
+        return version;
     }
 }

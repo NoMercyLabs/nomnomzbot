@@ -22,8 +22,9 @@ const viteConfig: string = readFileSync(resolve(process.cwd(), 'vite.config.ts')
 
 const ROUTE_ATTRIBUTE: RegExp = /\[Route\("\/?([^"/[{]+)[^"]*"\)\]/g;
 const MAPPED_PATH: RegExp = /\.Map(?:Get|Post|Put|Delete|Hub<[\w.]+>|Fallback)?\(\s*"\/([^"/{]+)/g;
-// A folder of static files served under a path: RequestPath = "/editor", or the constant that holds it.
-const STATIC_PATH: RegExp = /(?:RequestPath|EditorPath)\s*=\s*"\/([^"/{]+)/g;
+// A path held in a constant: a folder of static files (RequestPath = "/editor"), or the public page of a server's
+// own key (Descriptor = "/.well-known/...").
+const STATIC_PATH: RegExp = /(?:RequestPath|EditorPath|Descriptor)\s*=\s*"\/([^"/{]+)/g;
 
 // Build output and migrations hold no route. A folder with one of these names is not entered at all: a listing of
 // the whole tree reads tens of thousands of build files, and a server build running beside the gate makes that

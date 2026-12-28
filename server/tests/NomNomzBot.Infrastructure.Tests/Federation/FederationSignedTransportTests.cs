@@ -275,6 +275,32 @@ public sealed class FederationSignedTransportTests
     }
 
     [Fact]
+    public async Task The_reason_of_a_failed_send_is_kept_until_a_send_succeeds()
+    {
+        Link link = await BuildAsync();
+        Queue<HttpResponseMessage> answers = new([
+            FederationHttp.Status(HttpStatusCode.Forbidden, """{"reason":"peer_untrusted"}"""),
+            FederationHttp.Status(HttpStatusCode.Forbidden, """{"reason":"text we do not know"}"""),
+            FederationHttp.Status(HttpStatusCode.Accepted, "{}"),
+        ]);
+        FederationOutboundSender sender = new(
+            link.DbOnA,
+            new FederationEventSigner(link.DbOnA, link.KeyA.Provider(), link.Clock),
+            new SingleClientFactory(
+                new RoutingHttpHandler((_, _) => Task.FromResult(answers.Dequeue()))
+            )
+        );
+        FederationPeer peer = (await link.DbOnA.FederationPeers.FindAsync(link.PeerBOnA))!;
+
+        await sender.SendAsync(link.PeerBOnA, Envelope(Now));
+        peer.LastSendFailure.Should().Be("peer_untrusted");
+        await sender.SendAsync(link.PeerBOnA, Envelope(Now));
+        peer.LastSendFailure.Should().Be("UPSTREAM_ERROR");
+        await sender.SendAsync(link.PeerBOnA, Envelope(Now));
+        peer.LastSendFailure.Should().BeNull();
+    }
+
+    [Fact]
     public async Task An_unsigned_request_is_refused_and_nothing_is_stored()
     {
         Link link = await BuildAsync();

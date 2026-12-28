@@ -10,32 +10,25 @@
 // -----------------------------------------------------------------------------
 
 using System.Net.Http.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Federation;
-using NomNomzBot.Application.DTOs.Federation;
-using NomNomzBot.Domain.Federation.Entities;
 
 namespace NomNomzBot.Infrastructure.Federation;
 
 /// <summary>
 /// Server A and server B's calls to the handshake origin (config <c>Federation:HandshakeOrigin</c>, default the
-/// hosted server; empty means no origin). The other server's descriptor is checked again here, then stored as a
-/// Pending peer with its key. Trust is never set by the handshake: both owners compare fingerprints first.
+/// hosted server; empty means no origin). The other server's descriptor goes to the intake, which checks it
+/// again and stores the server as Pending.
 /// </summary>
 public sealed class FederationHandshakeClient(
     IHttpClientFactory httpClientFactory,
     IConfiguration configuration,
     IFederationDescriptorSigner descriptors,
-    IFederationPeerService peers,
-    IApplicationDbContext db,
-    TimeProvider clock
+    IFederationPeerIntake intake
 ) : IFederationHandshakeClient
 {
     private const string DefaultOrigin = "https://nomnomz.bot";
-    private static readonly TimeSpan PeerDescriptorMaxAge = TimeSpan.FromMinutes(10);
 
     public async Task<Result<FederationHandshakeStarted>> StartAsync(
         CancellationToken cancellationToken = default
@@ -80,7 +73,7 @@ public sealed class FederationHandshakeClient(
                 initiator.ErrorMessage,
                 initiator.ErrorCode
             );
-        return await StorePendingPeerAsync(initiator.Value, cancellationToken);
+        return await intake.StoreAsync(initiator.Value, cancellationToken);
     }
 
     public async Task<Result<FederationHandshakeProgress>> PollAsync(
@@ -104,7 +97,7 @@ public sealed class FederationHandshakeClient(
                 new FederationHandshakeProgress(FederationHandshakeStatus.Pending, Peer: null)
             );
 
-        Result<FederationHandshakePeer> stored = await StorePendingPeerAsync(
+        Result<FederationHandshakePeer> stored = await intake.StoreAsync(
             acceptor,
             cancellationToken
         );
@@ -118,70 +111,12 @@ public sealed class FederationHandshakeClient(
         );
     }
 
-    private async Task<Result<FederationHandshakePeer>> StorePendingPeerAsync(
-        SignedFederationDescriptor signed,
-        CancellationToken cancellationToken
-    )
-    {
-        Result verified = descriptors.Verify(signed, PeerDescriptorMaxAge);
-        if (verified.IsFailure)
-            return Result.Failure<FederationHandshakePeer>(
-                verified.ErrorMessage,
-                verified.ErrorCode
-            );
-
-        FederationDescriptor descriptor = signed.Descriptor;
-        Result<FederationPeerDto> registered = await peers.RegisterPeerAsync(
-            new(
-                descriptor.InstanceId,
-                descriptor.DisplayName,
-                descriptor.BaseUrl,
-                descriptor.DeploymentMode,
-                descriptor.PublicKeyPem,
-                descriptor.KeyId,
-                descriptor.Algorithm
-            ),
-            cancellationToken
-        );
-        if (registered.IsFailure)
-            return Result.Failure<FederationHandshakePeer>(
-                registered.ErrorMessage,
-                registered.ErrorCode
-            );
-
-        // A known server with a different key is a rotation: it waits for the owner, never auto-trusted.
-        bool sameKey = await db.FederationPeerKeys.AnyAsync(
-            key => key.PeerId == registered.Value.Id && key.PublicKey == descriptor.PublicKeyPem,
-            cancellationToken
-        );
-        if (!sameKey)
-            return Result.Failure<FederationHandshakePeer>(
-                "This server is already known with another key. Revoke it, then connect again.",
-                "ALREADY_EXISTS"
-            );
-
-        FederationPeer peer = await db.FederationPeers.SingleAsync(
-            stored => stored.Id == registered.Value.Id,
-            cancellationToken
-        );
-        peer.LastHandshakeAt = clock.GetUtcNow().UtcDateTime;
-        await db.SaveChangesAsync(cancellationToken);
-        return Result.Success(
-            new FederationHandshakePeer(
-                registered.Value with
-                {
-                    LastHandshakeAt = peer.LastHandshakeAt,
-                },
-                FederationKeyFingerprint.Of(descriptor.PublicKeyPem)
-            )
-        );
-    }
-
     private async Task<Result<T>> PostAsync<T>(
         string route,
         object body,
         CancellationToken cancellationToken
     )
+        where T : class
     {
         string origin = configuration["Federation:HandshakeOrigin"] ?? DefaultOrigin;
         if (string.IsNullOrWhiteSpace(origin))
@@ -190,28 +125,29 @@ public sealed class FederationHandshakeClient(
                 "SERVICE_UNAVAILABLE"
             );
 
-        HttpClient client = httpClientFactory.CreateClient(FederationWire.HttpClientName);
-        using HttpResponseMessage response = await client.PostAsJsonAsync(
-            new Uri(new Uri(origin), route),
-            body,
-            FederationWire.Json,
+        using HttpRequestMessage request = new(HttpMethod.Post, new Uri(new Uri(origin), route));
+        request.Content = JsonContent.Create(body, body.GetType(), options: FederationWire.Json);
+        Result<HttpResponseMessage> sent = await FederationWire.SendAsync(
+            httpClientFactory.CreateClient(FederationWire.HttpClientName),
+            request,
             cancellationToken
         );
+        if (sent.IsFailure)
+            return Result.Failure<T>(sent.ErrorMessage, sent.ErrorCode);
+
+        using HttpResponseMessage response = sent.Value;
         if (!response.IsSuccessStatusCode)
             return Result.Failure<T>(
                 $"The handshake origin refused the call ({(int)response.StatusCode}).",
                 await FederationWire.ReadReasonAsync(response, cancellationToken)
             );
 
-        T? value = await response.Content.ReadFromJsonAsync<T>(
-            FederationWire.Json,
-            cancellationToken
-        );
+        T? value = await FederationWire.ReadAsync<T>(response, cancellationToken);
         return value switch
         {
             null => Result.Failure<T>(
-                "The handshake origin sent an empty answer.",
-                "UPSTREAM_ERROR"
+                "The handshake origin sent an answer this server cannot read.",
+                FederationWire.UpstreamError
             ),
             { } found => Result.Success(found),
         };

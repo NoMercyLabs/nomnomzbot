@@ -73,14 +73,26 @@ internal sealed class MissingSigningKeyProvider : IFederationSigningKeyProvider
 }
 
 /// <summary>Dictionary-backed cache; exposes its keys so a test can prove what the origin keeps.</summary>
-internal sealed class DictionaryCache : ICacheService
+internal sealed class DictionaryCache(TimeProvider clock) : ICacheService
 {
-    private readonly Dictionary<string, object> _store = [];
+    private readonly Dictionary<string, (object Value, DateTimeOffset EndsAt)> _store = [];
 
     public IReadOnlyCollection<string> Keys => _store.Keys;
 
-    public Task<T?> GetAsync<T>(string key, CancellationToken ct = default) =>
-        Task.FromResult(_store.TryGetValue(key, out object? value) ? (T?)value : default);
+    /// <summary>Plays a second reader that got its answer just before the entry was removed.</summary>
+    public bool KeepsRemovedEntries { get; set; }
+
+    public Task<T?> GetAsync<T>(string key, CancellationToken ct = default)
+    {
+        bool found = _store.TryGetValue(key, out (object Value, DateTimeOffset EndsAt) entry);
+        return Task.FromResult(
+            (found && entry.EndsAt > clock.GetUtcNow()) switch
+            {
+                true => (T?)entry.Value,
+                false => default,
+            }
+        );
+    }
 
     public Task SetAsync<T>(
         string key,
@@ -89,13 +101,19 @@ internal sealed class DictionaryCache : ICacheService
         CancellationToken ct = default
     )
     {
-        _store[key] = value!;
+        DateTimeOffset endsAt = expiry switch
+        {
+            null => DateTimeOffset.MaxValue,
+            { } lifetime => clock.GetUtcNow() + lifetime,
+        };
+        _store[key] = (value!, endsAt);
         return Task.CompletedTask;
     }
 
     public Task RemoveAsync(string key, CancellationToken ct = default)
     {
-        _store.Remove(key);
+        if (!KeepsRemovedEntries)
+            _store.Remove(key);
         return Task.CompletedTask;
     }
 

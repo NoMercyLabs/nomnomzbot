@@ -27,6 +27,11 @@ export const crudExceptions = {
       'Server-to-server: a federation peer posts its signed events here (WP-XTR-12); no person calls it ' +
       'from the dashboard.',
   },
+  'federation/peers/import': {
+    'POST /federation/peers/import':
+      'Adds a server by address or pasted text, for servers that cannot use a code. People connect with a ' +
+      'code (api/federationPeers.ts); the call comes with a screen for the other way.',
+  },
   'integrations/spotify/credentials': {
     'DELETE /channels/{channelId}/integrations/spotify/credentials':
       'Spotify has no shared app to fall back on (owner 2026-12-07), so a channel without its own app cannot ' +

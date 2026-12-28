@@ -22,6 +22,13 @@ public interface IFederationDescriptorSigner
     Result Verify(SignedFederationDescriptor signed, TimeSpan maxAge);
 }
 
+/// <summary>What this server shows about itself to everyone: public data only.</summary>
+public interface IFederationDescriptorPublisher
+{
+    /// <summary>A freshly signed descriptor; fails when this server has no instance id or no signing key.</summary>
+    Result<PublishedFederationDescriptor> Publish();
+}
+
 /// <summary>
 /// The hosted origin: it only passes two signed descriptors between servers, through the cache, for at most
 /// 10 minutes. Every call answers <c>NOT_FOUND</c> on a server that is not the hosted one.
@@ -42,6 +49,27 @@ public interface IFederationHandshakeOriginService
 
     Task<Result<FederationHandshakePollResponse>> PollAsync(
         string handshakeCode,
+        CancellationToken cancellationToken = default
+    );
+}
+
+/// <summary>
+/// The one door for another server's descriptor: checks it, then stores the server as Pending. A new key of a
+/// known server is stored as awaiting acceptance; it never becomes active here.
+/// </summary>
+public interface IFederationPeerIntake
+{
+    Task<Result<FederationHandshakePeer>> StoreAsync(
+        SignedFederationDescriptor signed,
+        CancellationToken cancellationToken = default
+    );
+}
+
+/// <summary>Connects a server without the origin: by its address, or by its pasted descriptor.</summary>
+public interface IFederationPeerImporter
+{
+    Task<Result<FederationHandshakePeer>> ImportAsync(
+        ImportFederationPeerRequest request,
         CancellationToken cancellationToken = default
     );
 }

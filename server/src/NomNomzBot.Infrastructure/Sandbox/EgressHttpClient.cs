@@ -73,7 +73,17 @@ public static class EgressHttpClient
 
 /// <summary>The host resolves to an address the egress guard does not connect to.</summary>
 public sealed class NonPublicAddressException()
-    : HttpRequestException("Egress to a non-public address is blocked.");
+    : HttpRequestException("Egress to a non-public address is blocked.")
+{
+    /// <summary>True when a dial failed on the address rule: the HTTP client and the web socket wrap the cause.</summary>
+    public static bool IsCauseOf(Exception? failure)
+    {
+        for (Exception? cause = failure; cause is not null; cause = cause.InnerException)
+            if (cause is NonPublicAddressException)
+                return true;
+        return false;
+    }
+}
 
 /// <summary>Defense-in-depth scheme gate — egress is <c>https</c> only (reject http/ws/file/...).</summary>
 public sealed class EgressSchemeHandler : DelegatingHandler

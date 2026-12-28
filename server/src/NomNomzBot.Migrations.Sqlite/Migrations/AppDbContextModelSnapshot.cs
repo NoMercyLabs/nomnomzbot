@@ -5172,6 +5172,10 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<DateTime?>("LastHandshakeAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("LastSendFailure")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("TrustState")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -5206,6 +5210,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsAwaitingAcceptance")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("KeyId")

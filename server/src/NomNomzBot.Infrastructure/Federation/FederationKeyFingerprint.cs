@@ -22,6 +22,23 @@ public static class FederationKeyFingerprint
     private const int Groups = 8;
     private const int GroupLength = 4;
 
+    /// <summary>Null for a stored key that is not an RSA public key, for example an ed25519 key.</summary>
+    public static string? TryOf(string publicKeyPem)
+    {
+        try
+        {
+            return Of(publicKeyPem);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+        catch (CryptographicException)
+        {
+            return null;
+        }
+    }
+
     public static string Of(string publicKeyPem)
     {
         using RSA rsa = RSA.Create();

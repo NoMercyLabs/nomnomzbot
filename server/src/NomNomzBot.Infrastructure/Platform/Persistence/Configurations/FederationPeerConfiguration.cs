@@ -26,6 +26,7 @@ public class FederationPeerConfiguration : IEntityTypeConfiguration<FederationPe
         builder.Property(e => e.BaseUrl).HasMaxLength(2048);
         builder.Property(e => e.DeploymentMode).IsRequired().HasMaxLength(20);
         builder.Property(e => e.TrustState).IsRequired().HasMaxLength(20);
+        builder.Property(e => e.LastSendFailure).HasMaxLength(40);
 
         builder.HasIndex(e => e.InstanceId).IsUnique(); // the peer's stable global identity
         builder.HasIndex(e => e.TrustState);

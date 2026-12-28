@@ -28,6 +28,78 @@
             "description": "Spaarpotten die bijdragen van andere kanalen aannemen."
           }
         },
+        "servers": {
+          "title": "Verbonden servers",
+          "description": "Verbind deze botserver met een andere. Verbinden deelt alleen de naam, het adres en de openbare sleutel van de server. Bans, lijsten en spaarpotten blijven hier tot jij de server vertrouwt en een streamer delen aanzet.",
+          "loadFailed": "De verbonden servers konden niet worden geladen.",
+          "emptyTitle": "Geen verbonden servers",
+          "emptyText": "Een server die je verbindt, komt hier te staan.",
+          "notSetUp": "Deze server heeft nog geen eigen sleutel. Voeg eerst de Federation-instellingen toe aan de server.",
+          "noFingerprint": "Geen vingerafdruk om te tonen",
+          "ownFingerprint": "Vingerafdruk van deze server",
+          "otherFingerprint": "Vingerafdruk van de andere server",
+          "notTrustedThere": "{name} vertrouwt deze server nog niet en weigert dus wat je deelt. Vraag de beheerder om daar deze pagina te openen en jouw server te vertrouwen.",
+          "sendFailed": "Het laatste bericht aan {name} kwam niet aan. Vraag de beheerder of die server werkt.",
+          "state": {
+            "pending": "Nog niet vertrouwd",
+            "trusted": "Vertrouwd",
+            "revoked": "Niet meer vertrouwd",
+            "blocked": "Geblokkeerd"
+          },
+          "connect": {
+            "open": "Server verbinden",
+            "title": "Server verbinden",
+            "description": "Geef deze code aan de beheerder van de andere server. Die kiest daar op dezelfde pagina \"Meedoen met een code\".",
+            "making": "Code wordt gemaakt",
+            "once": "Werkt één keer. Nog geldig:",
+            "timeLeft": "Resterende tijd voor de code",
+            "copy": "Code kopiëren",
+            "waiting": "Wachten op de andere server. Blijf op deze pagina.",
+            "over": "Deze code is te oud of al gebruikt.",
+            "again": "Nieuwe code maken"
+          },
+          "join": {
+            "open": "Meedoen met een code",
+            "title": "Meedoen met een code",
+            "description": "Typ de code die je van de beheerder van de andere server hebt gekregen.",
+            "code": "Code",
+            "action": "Meedoen"
+          },
+          "trust": {
+            "open": "Vergelijken en vertrouwen",
+            "title": "Vertrouw je {name}?",
+            "description": "Bel de beheerder van de andere server. Lees elkaar beide vingerafdrukken voor. Vertrouw de server alleen als ze op beide schermen hetzelfde zijn. De ander moet jouw server ook vertrouwen.",
+            "action": "Ze kloppen, vertrouwen",
+            "later": "Niet nu"
+          },
+          "revoke": {
+            "open": "Niet meer vertrouwen",
+            "title": "{name} niet meer vertrouwen?",
+            "effect": "Er wordt niets meer gedeeld met {name}, in beide richtingen. Wat die server al heeft, blijft daar staan.",
+            "action": "Niet meer vertrouwen"
+          },
+          "newKey": {
+            "title": "Een nieuwe sleutel wacht op je antwoord",
+            "description": "Deze server stuurde een nieuwe sleutel. De sleutel die je kent blijft werken tot jij kiest. Bel de beheerder en vergelijk de nieuwe vingerafdruk.",
+            "known": "Sleutel die je kent",
+            "waiting": "Nieuwe sleutel",
+            "accept": "Accepteren",
+            "refuse": "Weigeren",
+            "acceptTitle": "De nieuwe sleutel van {name} accepteren?",
+            "acceptEffect": "Vanaf dan gelden berichten met deze sleutel als echt. Accepteer hem alleen als de ander dezelfde vingerafdruk voorleest.",
+            "acceptAction": "Nieuwe sleutel accepteren",
+            "refuseTitle": "De nieuwe sleutel van {name} weigeren?",
+            "refuseEffect": "Berichten met de nieuwe sleutel blijven geweigerd. De sleutel die je kent blijft werken.",
+            "refuseAction": "Nieuwe sleutel weigeren"
+          },
+          "error": {
+            "code": "Deze code is fout, te oud of al gebruikt. Vraag de ander om een nieuwe.",
+            "pair": "Deze twee servers kunnen niet verbinden. Gebruik een code van een andere server en controleer of beide een openbaar https-adres hebben.",
+            "blocked": "Deze server is hier geblokkeerd en kan dus niet verbinden.",
+            "keyClash": "De andere server stuurde een sleutel die niet past bij de sleutel die je kent. Vraag het de beheerder.",
+            "unavailable": "De dienst die de codes doorgeeft, gaf geen bruikbaar antwoord. Probeer het over een paar minuten opnieuw."
+          }
+        },
         "peers": {
           "title": "Keuzes voor een enkele bot",
           "description": "Deze keuzes noemen één bot-installatie in plaats van alle vertrouwde.",

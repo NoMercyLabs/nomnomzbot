@@ -92,6 +92,9 @@ const allowedPollers = [
   'useMassBanChannels',
   // The bans and lifts run in the background and send no event.
   'useMassBanBatches',
+  // Another bot server changes without an event: its new keys, and the moment it used a connection code.
+  'useFederationServers',
+  'useServerConnectionProgress',
   // Numbers the server counts without an event, read only while their page is open.
   'useActionRequired',
   'useAdScheduler',

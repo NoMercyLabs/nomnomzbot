@@ -64,9 +64,13 @@ public sealed class FederationHandshakeTests
                 new SingleClientFactory(Wire),
                 key.Configuration(instanceId, baseUrl),
                 signer,
-                new FederationPeerService(db, new CapturingEventBus(), Clock),
-                db,
-                Clock
+                new FederationPeerIntake(
+                    signer,
+                    new FederationPeerService(db, new CapturingEventBus(), Clock),
+                    db,
+                    key.Configuration(instanceId, baseUrl),
+                    Clock
+                )
             );
             return new()
             {
@@ -81,7 +85,7 @@ public sealed class FederationHandshakeTests
     private static World BuildWorld(DeploymentMode originMode = DeploymentMode.Saas)
     {
         FakeTimeProvider clock = new(Now);
-        DictionaryCache cache = new();
+        DictionaryCache cache = new(clock);
         FederationTestKey originKey = new("origin-key");
         FederationHandshakeOriginService origin = new(
             cache,
@@ -225,6 +229,68 @@ public sealed class FederationHandshakeTests
 
         second.IsFailure.Should().BeTrue();
         (await serverC.Db.FederationPeers.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Two_joins_that_both_still_read_the_code_give_one_winner()
+    {
+        World world = BuildWorld();
+        Server serverA = world.NewServer("server-a", "https://a.example");
+        Server serverB = world.NewServer("server-b", "https://b.example");
+        Server serverC = world.NewServer("server-c", "https://c.example");
+        Result<FederationHandshakeStarted> started = await serverA.Client.StartAsync();
+        world.OriginCache.KeepsRemovedEntries = true;
+
+        Result<FederationHandshakePeer> first = await serverB.Client.JoinAsync(
+            started.Value.UserCode
+        );
+        Result<FederationHandshakePeer> second = await serverC.Client.JoinAsync(
+            started.Value.UserCode
+        );
+
+        first.IsSuccess.Should().BeTrue(first.ErrorMessage);
+        second.ErrorCode.Should().Be("HANDSHAKE_CODE_INVALID");
+        Result<FederationHandshakeProgress> done = await serverA.Client.PollAsync(
+            started.Value.HandshakeCode
+        );
+        done.Value.Peer!.Peer.InstanceId.Should().Be("server-b");
+    }
+
+    [Fact]
+    public async Task A_code_older_than_ten_minutes_connects_nothing()
+    {
+        World world = BuildWorld();
+        Server serverA = world.NewServer("server-a", "https://a.example");
+        Server serverB = world.NewServer("server-b", "https://b.example");
+        Result<FederationHandshakeStarted> started = await serverA.Client.StartAsync();
+        world.Clock.Advance(TimeSpan.FromMinutes(11));
+
+        Result<FederationHandshakePeer> late = await serverB.Client.JoinAsync(
+            started.Value.UserCode
+        );
+
+        late.ErrorCode.Should().Be("HANDSHAKE_CODE_INVALID");
+        (await serverB.Db.FederationPeers.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task After_five_wrong_codes_in_a_minute_the_right_code_is_refused_too()
+    {
+        World world = BuildWorld();
+        Server serverA = world.NewServer("server-a", "https://a.example");
+        Server serverB = world.NewServer("server-b", "https://b.example");
+        Result<FederationHandshakeStarted> started = await serverA.Client.StartAsync();
+        for (int attempt = 0; attempt < 5; attempt++)
+            (await serverB.Client.JoinAsync("WRONG"))
+                .ErrorCode.Should()
+                .Be("HANDSHAKE_CODE_INVALID");
+
+        Result<FederationHandshakePeer> blocked = await serverB.Client.JoinAsync(
+            started.Value.UserCode
+        );
+
+        blocked.ErrorCode.Should().Be("RATE_LIMITED");
+        (await serverB.Db.FederationPeers.CountAsync()).Should().Be(0);
     }
 
     [Fact]

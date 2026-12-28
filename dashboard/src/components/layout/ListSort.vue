@@ -13,6 +13,7 @@
 // menu holds the keys, then the flip of the direction. It never looks like the view tabs, which change what the
 // list holds. With zero or one row there is nothing to sort, so it is not there.
 // It pairs with useListSort; the list panel takes it in its actions slot.
+import type { AcceptableValue } from 'reka-ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -28,7 +29,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { SortDirection } from '@/composables/useTableSort';
-import { oneOf } from '@/lib/array';
 import IconArrowDown from '~icons/nnz/arrow-down';
 import IconArrowUp from '~icons/nnz/arrow-up';
 import IconChevronDown from '~icons/nnz/chevron-down';
@@ -56,8 +56,8 @@ const flipLabel = computed<string>(() =>
     ? t('listSort.toDescending')
     : t('listSort.toAscending'));
 
-function choose(value: string): void {
-  const next = oneOf(props.options.map((option) => option.value), value);
+function choose(value: AcceptableValue): void {
+  const next = props.options.find((option) => option.value === value)?.value;
 
   if (next !== undefined) {
     key.value = next;

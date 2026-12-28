@@ -102,6 +102,11 @@ public sealed class PlatformIamPolicyCoverageTests
     [InlineData(nameof(FederationController.RevokePeer), IamPermissionKeys.IamManage)]
     [InlineData(nameof(FederationController.AddPeerKey), IamPermissionKeys.IamManage)]
     [InlineData(nameof(FederationController.DeactivatePeerKey), IamPermissionKeys.IamManage)]
+    [InlineData(nameof(FederationController.AcceptPeerKey), IamPermissionKeys.IamManage)]
+    [InlineData(nameof(FederationController.StartHandshake), IamPermissionKeys.IamManage)]
+    [InlineData(nameof(FederationController.JoinHandshake), IamPermissionKeys.IamManage)]
+    [InlineData(nameof(FederationController.PollHandshake), IamPermissionKeys.IamManage)]
+    [InlineData(nameof(FederationController.ImportPeer), IamPermissionKeys.IamManage)]
     public void FederationController_action_carries_the_expected_iam_policy(
         string methodName,
         string expectedKey

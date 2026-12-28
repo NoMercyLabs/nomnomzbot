@@ -19,6 +19,9 @@ public static class FederationHandshakeRoutes
     public const string Init = "/federation/v1/handshake/init";
     public const string Accept = "/federation/v1/handshake/accept";
     public const string Poll = "/federation/v1/handshake/poll";
+
+    /// <summary>Where every server publishes its own descriptor.</summary>
+    public const string Descriptor = "/.well-known/federation-descriptor";
 }
 
 public static class FederationHandshakeStatus
@@ -51,6 +54,14 @@ public sealed record FederationHandshakeStarted(
 
 /// <summary>The other server, stored as a Pending peer, with the fingerprint both owners compare.</summary>
 public sealed record FederationHandshakePeer(FederationPeerDto Peer, string Fingerprint);
+
+public sealed record JoinFederationHandshakeRequest(string UserCode);
+
+/// <summary>The other server by its <c>https</c> address, or by its pasted descriptor; exactly one of the two.</summary>
+public sealed record ImportFederationPeerRequest(
+    string? Address,
+    SignedFederationDescriptor? Descriptor
+);
 
 public sealed record FederationHandshakeProgress(string Status, FederationHandshakePeer? Peer);
 

@@ -22,7 +22,9 @@ public sealed record FederationPeerDto(
     string TrustState,
     DateTime FirstSeenAt,
     DateTime? LastHandshakeAt,
-    IReadOnlyList<FederationPeerKeyDto> ActiveKeys
+    IReadOnlyList<FederationPeerKeyDto> ActiveKeys,
+    IReadOnlyList<FederationPeerKeyDto> AwaitingKeys,
+    string? LastSendFailure
 );
 
 public sealed record FederationPeerKeyDto(
@@ -33,7 +35,8 @@ public sealed record FederationPeerKeyDto(
     string PublicKey,
     DateTime ValidFrom,
     DateTime? ValidTo,
-    bool IsActive
+    bool IsActive,
+    string? Fingerprint
 );
 
 public sealed record RegisterFederationPeerRequest(

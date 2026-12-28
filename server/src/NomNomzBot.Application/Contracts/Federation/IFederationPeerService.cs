@@ -60,6 +60,13 @@ public interface IFederationPeerService
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>Makes a key active that a known server sent and that waits for a person. The older key stays active.</summary>
+    Task<Result<FederationPeerKeyDto>> AcceptPeerKeyAsync(
+        Guid peerId,
+        string keyId,
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>Retires a peer key (IsActive=false) — rotation or compromise; inbound verification stops using it.</summary>
     Task<Result> DeactivatePeerKeyAsync(
         Guid peerId,

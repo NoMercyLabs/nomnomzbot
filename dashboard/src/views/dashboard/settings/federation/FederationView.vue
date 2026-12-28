@@ -31,17 +31,20 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { usePlatformCan } from '@/composables/usePlatformCan';
 import { errorText } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 import FederationChoiceRow, { type FederationChoice } from './components/FederationChoiceRow.vue';
 import FederationPeerRow from './components/FederationPeerRow.vue';
+import FederationServersCard from './components/FederationServersCard.vue';
 import MassBanOptInCard from './components/MassBanOptInCard.vue';
 import NetworkBlockOptInCard from './components/NetworkBlockOptInCard.vue';
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
+const { can: canOnPlatform } = usePlatformCan();
 const optIns = useFederationOptIns(channelId);
 const save = useSaveFederationOptIn(channelId);
 const disable = useDisableFederationOptIn(channelId);
@@ -189,6 +192,12 @@ function confirmTurnOff(): void {
       :action="$t('dashboard.settings.federation.peers.askAction')"
       :pending="disable.isPending.value"
       @confirm="confirmTurnOff"
+    />
+
+    <!-- The other servers are a matter of the person who runs this one; a streamer does not see them. -->
+    <FederationServersCard
+      v-if="canOnPlatform('audit:read')"
+      :can-manage="canOnPlatform('iam:manage')"
     />
 
     <!-- Only the broadcaster may make these two choices, so nobody else sees them (Stoney 2026-11-18). -->
