@@ -20,6 +20,7 @@ using NomNomzBot.Domain.Engagement.Entities;
 using NomNomzBot.Domain.Engagement.Events;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Engagement;
 
@@ -36,13 +37,16 @@ public sealed class EngagementService : IEngagementService
     private readonly IApplicationDbContext _db;
     private readonly IEventBus _eventBus;
     private readonly ICooldownManager _cooldowns;
+    private readonly IChannelRegistry? _channels;
 
     public EngagementService(
         IApplicationDbContext db,
         IEventBus eventBus,
-        ICooldownManager cooldowns
+        ICooldownManager cooldowns,
+        IChannelRegistry? channels = null
     )
     {
+        _channels = channels;
         _db = db;
         _eventBus = eventBus;
         _cooldowns = cooldowns;
@@ -54,8 +58,10 @@ public sealed class EngagementService : IEngagementService
         CancellationToken ct = default
     )
     {
+        // The choices are the streamer's, saved on the main channel (D1); the viewer's history is this chat's.
+        Guid mainId = await ConfigOwner.ResolveAsync(_channels, _db, broadcasterId, ct);
         EngagementConfig? config = await _db.EngagementConfigs.FirstOrDefaultAsync(
-            c => c.BroadcasterId == broadcasterId,
+            c => c.BroadcasterId == mainId,
             ct
         );
         // Default-deny: no config or every trigger off → nothing to do (the enabled-flags fast-path).

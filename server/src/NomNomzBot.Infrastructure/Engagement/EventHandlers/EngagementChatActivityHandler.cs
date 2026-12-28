@@ -19,6 +19,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Engagement.EventHandlers;
 
@@ -57,9 +58,15 @@ public sealed class EngagementChatActivityHandler(
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
         // Fast path (default-deny): a channel with no engagement trigger enabled does no further work.
+        Guid mainId = await ConfigOwner.ResolveAsync(
+            registry,
+            db,
+            @event.BroadcasterId,
+            cancellationToken
+        );
         bool anyEnabled = await db
             .EngagementConfigs.AsNoTracking()
-            .Where(c => c.BroadcasterId == @event.BroadcasterId)
+            .Where(c => c.BroadcasterId == mainId)
             .AnyAsync(
                 c => c.FirstTimeChatterEnabled || c.ReturningChatterEnabled || c.WatchStreakEnabled,
                 cancellationToken
