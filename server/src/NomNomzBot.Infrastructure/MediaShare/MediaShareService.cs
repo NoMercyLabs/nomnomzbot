@@ -84,12 +84,6 @@ public sealed class MediaShareService : IMediaShareService
             return Result.Failure<MediaShareRequestDto>(resolved.ErrorMessage!, resolved.ErrorCode);
 
         ResolvedMedia media = resolved.Value;
-        if (media.DurationSeconds > config.MaxDurationSeconds)
-            return Result.Failure<MediaShareRequestDto>(
-                $"That clip is {media.DurationSeconds}s — the limit is {config.MaxDurationSeconds}s.",
-                "DURATION_EXCEEDED"
-            );
-
         Result eligibility = await CheckEligibilityAsync(
             broadcasterId,
             requesterUserId,
@@ -103,70 +97,10 @@ public sealed class MediaShareService : IMediaShareService
             );
 
         DateTime now = _clock.GetUtcNow().UtcDateTime;
-        if (config.PerUserCooldownSeconds > 0)
-        {
-            DateTime? lastAt = await _db
-                .MediaShareRequests.AsNoTracking()
-                .Where(r =>
-                    r.BroadcasterId == broadcasterId && r.RequesterUserId == requesterUserId
-                )
-                .OrderByDescending(r => r.RequestedAt)
-                .Select(r => (DateTime?)r.RequestedAt)
-                .FirstOrDefaultAsync(ct);
-            if (lastAt is { } last && (now - last).TotalSeconds < config.PerUserCooldownSeconds)
-                return Result.Failure<MediaShareRequestDto>(
-                    "You're submitting too fast — wait a moment before the next one.",
-                    "COOLDOWN"
-                );
-        }
-
-        int liveCount = await _db.MediaShareRequests.CountAsync(
-            r =>
-                r.BroadcasterId == broadcasterId
-                && (
-                    r.Status == MediaShareStatus.Pending
-                    || r.Status == MediaShareStatus.Approved
-                    || r.Status == MediaShareStatus.Playing
-                ),
-            ct
-        );
-        if (liveCount >= config.MaxQueueLength)
-            return Result.Failure<MediaShareRequestDto>(
-                "The media queue is full — try again after some items play.",
-                "QUEUE_FULL"
-            );
-
         bool autoApproved = !config.RequireApproval || request.ApproveWithoutReview;
-        Guid requestId = Guid.CreateVersion7();
-
-        // Debit the entry cost up front against the pre-allocated request id, so a failed debit needs no
-        // compensation (nothing is persisted yet). The refund on reject/skip references the same id.
-        long? costLedgerEntryId = null;
-        if (config.EntryCost is > 0)
-        {
-            Result<CurrencyLedgerEntryDto> debit = await _accounts.PostLedgerEntryAsync(
-                broadcasterId,
-                new(
-                    requesterUserId,
-                    -config.EntryCost.Value,
-                    nameof(CurrencyEntryType.SpendMedia),
-                    nameof(CurrencyLedgerSourceType.MediaShare),
-                    SourceId: requestId,
-                    EventId: null,
-                    Reason: "Media share entry",
-                    ActorUserId: null,
-                    IdempotencyKey: $"media-entry:{requestId}"
-                ),
-                ct
-            );
-            if (debit.IsFailure)
-                return Result.Failure<MediaShareRequestDto>(debit.ErrorMessage!, debit.ErrorCode);
-            costLedgerEntryId = debit.Value.Id;
-        }
-
         MediaShareRequest entity = new()
         {
-            Id = requestId,
+            Id = Guid.CreateVersion7(),
             BroadcasterId = broadcasterId,
             RequesterUserId = requesterUserId,
             RequesterTwitchUserId = HashViewer(requesterUserId),
@@ -178,13 +112,15 @@ public sealed class MediaShareService : IMediaShareService
             DurationSeconds = media.DurationSeconds,
             ThumbnailUrl = media.ThumbnailUrl,
             Status = autoApproved ? MediaShareStatus.Approved : MediaShareStatus.Pending,
-            QueuePosition = autoApproved ? await NextQueuePositionAsync(broadcasterId, ct) : null,
-            EntryCostLedgerEntryId = costLedgerEntryId,
             RequestedAt = now,
             DecidedAt = autoApproved ? now : null,
         };
-        await _db.MediaShareRequests.AddAsync(entity, ct);
-        await _db.SaveChangesAsync(ct);
+        Result<MediaShareRequest> queued = await _accounts.InOneStepAsync(
+            token => PayAndQueueAsync(entity, token),
+            ct
+        );
+        if (queued.IsFailure)
+            return Result.Failure<MediaShareRequestDto>(queued.ErrorMessage, queued.ErrorCode);
 
         await _eventBus.PublishAsync(
             new MediaShareSubmittedEvent
@@ -208,6 +144,109 @@ public sealed class MediaShareService : IMediaShareService
             );
 
         return Result.Success(await ToDtoAsync(entity, ct));
+    }
+
+    /// <summary>
+    /// The debit and the request, inside one points step. The settings row is taken first, so the limits see
+    /// every request made before this one.
+    /// </summary>
+    private async Task<Result<MediaShareRequest>> PayAndQueueAsync(
+        MediaShareRequest entity,
+        CancellationToken ct
+    )
+    {
+        int taken = await _db
+            .MediaShareConfigs.Where(c => c.BroadcasterId == entity.BroadcasterId && c.IsEnabled)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsEnabled, true), ct);
+        if (taken == 0)
+            return Result.Failure<MediaShareRequest>(
+                "Media share is not enabled on this channel.",
+                "DISABLED"
+            );
+
+        MediaShareConfig config = await _db
+            .MediaShareConfigs.AsNoTracking()
+            .FirstAsync(c => c.BroadcasterId == entity.BroadcasterId, ct);
+        Result limits = await CheckLimitsAsync(config, entity, ct);
+        if (limits.IsFailure)
+            return Result.Failure<MediaShareRequest>(limits.ErrorMessage, limits.ErrorCode);
+
+        if (config.EntryCost is > 0)
+        {
+            // The refund on reject or skip names the same request id.
+            Result<CurrencyLedgerEntryDto> debit = await _accounts.PostLedgerEntryAsync(
+                entity.BroadcasterId,
+                new(
+                    entity.RequesterUserId,
+                    -config.EntryCost.Value,
+                    nameof(CurrencyEntryType.SpendMedia),
+                    nameof(CurrencyLedgerSourceType.MediaShare),
+                    SourceId: entity.Id,
+                    EventId: null,
+                    Reason: "Media share entry",
+                    ActorUserId: null,
+                    IdempotencyKey: $"media-entry:{entity.Id}"
+                ),
+                ct
+            );
+            if (debit.IsFailure)
+                return Result.Failure<MediaShareRequest>(debit.ErrorMessage, debit.ErrorCode);
+            entity.EntryCostLedgerEntryId = debit.Value.Id;
+        }
+
+        if (entity.Status == MediaShareStatus.Approved)
+            entity.QueuePosition = await NextQueuePositionAsync(entity.BroadcasterId, ct);
+        _db.MediaShareRequests.Add(entity);
+        await _db.SaveChangesAsync(ct);
+        return Result.Success(entity);
+    }
+
+    /// <summary>The longest clip, the wait between two requests of one viewer, and the length of the queue.</summary>
+    private async Task<Result> CheckLimitsAsync(
+        MediaShareConfig config,
+        MediaShareRequest entity,
+        CancellationToken ct
+    )
+    {
+        if (entity.DurationSeconds > config.MaxDurationSeconds)
+            return Result.Failure(
+                $"That clip is {entity.DurationSeconds}s — the limit is {config.MaxDurationSeconds}s.",
+                "DURATION_EXCEEDED"
+            );
+
+        IQueryable<MediaShareRequest> requests = _db
+            .MediaShareRequests.AsNoTracking()
+            .Where(r => r.BroadcasterId == entity.BroadcasterId);
+        if (config.PerUserCooldownSeconds > 0)
+        {
+            DateTime? lastAt = await requests
+                .Where(r => r.RequesterUserId == entity.RequesterUserId)
+                .MaxAsync(r => (DateTime?)r.RequestedAt, ct);
+            if (
+                lastAt is { } last
+                && (entity.RequestedAt - last).TotalSeconds < config.PerUserCooldownSeconds
+            )
+                return Result.Failure(
+                    "You're submitting too fast — wait a moment before the next one.",
+                    "COOLDOWN"
+                );
+        }
+
+        int liveCount = await requests.CountAsync(
+            r =>
+                r.Status == MediaShareStatus.Pending
+                || r.Status == MediaShareStatus.Approved
+                || r.Status == MediaShareStatus.Playing,
+            ct
+        );
+        return (liveCount >= config.MaxQueueLength) switch
+        {
+            true => Result.Failure(
+                "The media queue is full — try again after some items play.",
+                "QUEUE_FULL"
+            ),
+            false => Result.Success(),
+        };
     }
 
     public async Task<Result<MediaShareRequestDto>> ApproveAsync(
@@ -255,13 +294,15 @@ public sealed class MediaShareService : IMediaShareService
 
         // A played item was delivered. A skipped one still holding its reference is owed a refund.
         DateTime now = _clock.GetUtcNow().UtcDateTime;
-        if (entity.Status != MediaShareStatus.Played)
-            await RefundIfChargedAsync(broadcasterId, entity, ct);
+        bool wasDelivered = entity.Status == MediaShareStatus.Played;
         entity.Status = MediaShareStatus.Rejected;
         entity.QueuePosition = null;
         entity.DecidedAt = now;
         entity.DecidedByUserId = moderatorUserId;
-        await _db.SaveChangesAsync(ct);
+        if (wasDelivered)
+            await _db.SaveChangesAsync(ct);
+        else
+            await SaveAndRefundAsync(entity, ct);
         return Result.Success(await ToDtoAsync(entity, ct));
     }
 
@@ -281,10 +322,9 @@ public sealed class MediaShareService : IMediaShareService
             );
 
         DateTime now = _clock.GetUtcNow().UtcDateTime;
-        await RefundIfChargedAsync(broadcasterId, entity, ct);
         entity.Status = MediaShareStatus.Skipped;
         entity.QueuePosition = null;
-        await _db.SaveChangesAsync(ct);
+        await SaveAndRefundAsync(entity, ct);
 
         await PublishPlaybackAsync(broadcasterId, entity.Id, MediaShareStatus.Skipped, now, ct);
         return Result.Success(await ToDtoAsync(entity, ct));
@@ -575,62 +615,81 @@ public sealed class MediaShareService : IMediaShareService
     }
 
     /// <summary>
-    /// Pays back what the viewer's ledger entry took. The reference is cleared only once the refund is in the
-    /// ledger; a failed one keeps it, so a later remove retries, and is reported to the streamer. A refund never
-    /// blocks the moderation action.
+    /// Saves a removed request and pays back what the viewer's ledger entry took, together. The reference is
+    /// cleared only with the refund; a failed one keeps it, so a later remove retries, and is reported to the
+    /// streamer. A refund never blocks the moderation action.
     /// </summary>
-    private async Task RefundIfChargedAsync(
-        Guid broadcasterId,
-        MediaShareRequest entity,
-        CancellationToken ct
-    )
+    private async Task SaveAndRefundAsync(MediaShareRequest entity, CancellationToken ct)
     {
-        if (entity.EntryCostLedgerEntryId is null)
+        if (entity.EntryCostLedgerEntryId is not { } costEntryId)
+        {
+            await _db.SaveChangesAsync(ct);
             return;
+        }
 
         long paid = await _db
             .CurrencyLedgerEntries.AsNoTracking()
-            .Where(e =>
-                e.BroadcasterId == broadcasterId && e.Id == entity.EntryCostLedgerEntryId.Value
-            )
+            .Where(e => e.BroadcasterId == entity.BroadcasterId && e.Id == costEntryId)
             .Select(e => -e.Amount)
             .FirstOrDefaultAsync(ct);
-
         if (paid > 0)
         {
-            Result<CurrencyLedgerEntryDto> refund = await _accounts.PostLedgerEntryAsync(
-                broadcasterId,
-                new(
-                    entity.RequesterUserId,
-                    paid,
-                    nameof(CurrencyEntryType.RefundMedia),
-                    nameof(CurrencyLedgerSourceType.MediaShare),
-                    SourceId: entity.Id,
-                    // The ledger is unique on the event id, so two removes at once pay one refund.
-                    EventId: entity.Id,
-                    Reason: "Media share refund",
-                    ActorUserId: null,
-                    IdempotencyKey: $"media-refund:{entity.Id}"
-                ),
+            Result<MediaShareRequest> refunded = await _accounts.InOneStepAsync(
+                token => RefundAndSaveAsync(entity, paid, token),
                 ct
             );
-            if (refund.IsSuccess)
-            {
-                entity.EntryCostLedgerEntryId = null;
+            if (refunded.IsSuccess)
                 return;
-            }
         }
 
+        await SaveWholeRowAsync(entity, ct);
         await _eventBus.PublishAsync(
             new MediaRefundFailedEvent
             {
-                BroadcasterId = broadcasterId,
+                BroadcasterId = entity.BroadcasterId,
                 OccurredAt = _clock.GetUtcNow(),
                 RequestId = entity.Id,
                 Amount = paid,
             },
             ct
         );
+    }
+
+    private async Task<Result<MediaShareRequest>> RefundAndSaveAsync(
+        MediaShareRequest entity,
+        long paid,
+        CancellationToken ct
+    )
+    {
+        Result<CurrencyLedgerEntryDto> refund = await _accounts.PostLedgerEntryAsync(
+            entity.BroadcasterId,
+            new(
+                entity.RequesterUserId,
+                paid,
+                nameof(CurrencyEntryType.RefundMedia),
+                nameof(CurrencyLedgerSourceType.MediaShare),
+                SourceId: entity.Id,
+                // The ledger is unique on the event id, so two removes at once pay one refund.
+                EventId: entity.Id,
+                Reason: "Media share refund",
+                ActorUserId: null,
+                IdempotencyKey: $"media-refund:{entity.Id}"
+            ),
+            ct
+        );
+        if (refund.IsFailure)
+            return Result.Failure<MediaShareRequest>(refund.ErrorMessage, refund.ErrorCode);
+
+        entity.EntryCostLedgerEntryId = null;
+        await SaveWholeRowAsync(entity, ct);
+        return Result.Success(entity);
+    }
+
+    // After an undone or repeated step the context thinks the changes are saved, so every column is written.
+    private async Task SaveWholeRowAsync(MediaShareRequest entity, CancellationToken ct)
+    {
+        _db.MediaShareRequests.Update(entity);
+        await _db.SaveChangesAsync(ct);
     }
 
     /// <summary>

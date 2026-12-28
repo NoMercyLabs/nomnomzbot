@@ -34,6 +34,7 @@ using NomNomzBot.Infrastructure.Analytics;
 using NomNomzBot.Infrastructure.Giveaways;
 using NomNomzBot.Infrastructure.Giveaways.EventHandlers;
 using NomNomzBot.Infrastructure.Giveaways.PipelineActions;
+using NomNomzBot.Infrastructure.Tests.Economy;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Persistence;
 using NSubstitute;
@@ -106,7 +107,7 @@ public sealed class GiveawayEntryRulesTests
             db,
             new PassThroughUnitOfWork(),
             new RecordingEventBus(),
-            Substitute.For<ICurrencyAccountService>(),
+            Substitute.For<ICurrencyAccountService>().RunningSteps<GiveawayEntry>(),
             ReservingFulfillment(),
             _ageConsent,
             _clock,

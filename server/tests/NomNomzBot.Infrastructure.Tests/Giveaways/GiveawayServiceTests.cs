@@ -25,6 +25,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Giveaways;
+using NomNomzBot.Infrastructure.Tests.Economy;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Persistence;
 using NSubstitute;
@@ -75,7 +76,9 @@ public sealed class GiveawayServiceTests
         );
         db.SaveChanges();
 
-        ICurrencyAccountService accounts = Substitute.For<ICurrencyAccountService>();
+        ICurrencyAccountService accounts = Substitute
+            .For<ICurrencyAccountService>()
+            .RunningSteps<GiveawayEntry>();
         accounts
             .PostLedgerEntryAsync(
                 Arg.Any<Guid>(),
