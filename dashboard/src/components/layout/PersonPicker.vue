@@ -24,7 +24,7 @@ import { Spinner } from '@/components/ui/spinner';
 import type { PanelState } from '@/composables/usePanelState';
 import { personKey, type PersonChoice } from '@/lib/person';
 
-defineProps<{
+const props = defineProps<{
   picked: Person | null;
   people: readonly Person[];
   state: PanelState;
@@ -32,7 +32,11 @@ defineProps<{
   // The name of the field for a screen reader, when no FieldLabel points at inputId.
   label?: string;
   inputId?: string;
+  // What the list holds: its words say "person" or "channel".
+  subject?: 'person' | 'channel';
 }>();
+
+const words = computed(() => `common.${props.subject ?? 'person'}Picker`);
 
 const emit = defineEmits<{ pick: [person: Person | null]; retry: [] }>();
 
@@ -76,7 +80,7 @@ function moveFocus(step: 1 | -1): void {
         variant="ghost"
         size="icon"
         data-person-clear
-        :aria-label="$t('common.personPicker.clear')"
+        :aria-label="$t(`${words}.clear`)"
         @click="pick(null)"
       >
         <Cross class="size-5" />
@@ -91,7 +95,7 @@ function moveFocus(step: 1 | -1): void {
           data-person-search
           autocomplete="off"
           :aria-label="label"
-          :placeholder="$t('common.personPicker.placeholder')"
+          :placeholder="$t(`${words}.placeholder`)"
           @keydown.down.prevent="moveFocus(1)"
         />
       </PopoverAnchor>
@@ -128,7 +132,7 @@ function moveFocus(step: 1 | -1): void {
             data-person-none
             class="px-2 py-1.5 text-sm text-muted-foreground"
           >
-            {{ $t('common.personPicker.none') }}
+            {{ $t(`${words}.none`) }}
           </p>
           <button
             v-for="person in people"

@@ -411,6 +411,11 @@
         }
       }
     },
+    "channelPicker": {
+      "placeholder": "Search a channel",
+      "clear": "Pick another channel",
+      "none": "No channel found with this name."
+    },
     "personPicker": {
       "placeholder": "Search a person",
       "clear": "Pick someone else",

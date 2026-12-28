@@ -43,11 +43,11 @@ import { Input } from '@/components/ui/input';
 import { merge } from '@/lib/array';
 import { claimError } from '@/lib/errors';
 import { newestFirst } from '@/lib/order';
+import type { PersonChoice } from '@/lib/person';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
-import AuditFilterPicker, { type AuditPickerOption } from './components/AuditFilterPicker.vue';
-import { useChannelPickSearch } from './components/channelPickSearch';
+import AdminChannelPicker from './components/AdminChannelPicker.vue';
 
 const allTypes = 'all';
 
@@ -55,7 +55,6 @@ const { t } = useI18n();
 const { can } = usePlatformCan();
 
 const projectionName = useLocalStorage<string>('nnz.adminEventReplay.projection', '');
-const broadcasterId = ref('');
 const eventType = ref(allTypes);
 const from = ref('');
 const to = ref('');
@@ -67,14 +66,7 @@ const counted = ref<{ key: string; count: number } | null>(null);
 const projections = useReplayableProjections();
 
 // Replay runs on one channel, found by name; the request sends the id and the dialog names it.
-const channelSearch = ref('');
-const channelName = ref('');
-const { options: channelOptions, settled: channelsSettled } = useChannelPickSearch(channelSearch);
-
-function pickChannel(option: AuditPickerOption | null): void {
-  broadcasterId.value = option?.id ?? '';
-  channelName.value = option?.name ?? '';
-}
+const channel = ref<PersonChoice | null>(null);
 
 const history = useReplayHistory();
 // The newest replay first.
@@ -113,7 +105,7 @@ watch(projectionName, () => {
 
 const scope = computed(() => {
   if (
-    broadcasterId.value === '' ||
+    channel.value === null ||
     projectionName.value === '' ||
     from.value === '' ||
     to.value === ''
@@ -121,7 +113,7 @@ const scope = computed(() => {
     return null;
 
   return {
-    broadcasterId: broadcasterId.value,
+    broadcasterId: channel.value.id,
     projectionName: projectionName.value,
     fromUtc: new Date(from.value).toISOString(),
     toUtc: new Date(to.value).toISOString(),
@@ -156,7 +148,7 @@ const consequence = computed(() =>
   t('dashboard.admin.eventReplay.confirm.consequence', {
     count: confirmedCount.value ?? 0,
     projection: projectionName.value,
-    channel: channelName.value,
+    channel: channel.value?.label ?? '',
     from: from.value,
     to: to.value,
   }),
@@ -234,18 +226,12 @@ async function submit(): Promise<void> {
           <FieldLabel for="replay-tenant">
             {{ $t("dashboard.admin.eventReplay.scope.channel") }}
           </FieldLabel>
-          <AuditFilterPicker
-            v-model:search="channelSearch"
+          <AdminChannelPicker
             input-id="replay-tenant"
             data-tenant
             class="w-full"
-            :picked="channelName"
-            :options="channelOptions"
-            :settled="channelsSettled"
-            :placeholder="$t('dashboard.admin.audit.filters.tenantHint')"
-            :clear-label="$t('dashboard.admin.audit.filters.tenantClear')"
-            :none-text="$t('dashboard.admin.audit.filters.tenantNone')"
-            @pick="pickChannel"
+            :picked="channel"
+            @pick="channel = $event"
           />
         </Field>
         <Field>

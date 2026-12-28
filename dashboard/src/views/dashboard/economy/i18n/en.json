@@ -132,9 +132,9 @@
           "open": "Invite a channel",
           "title": "Invite a channel to {name}",
           "description": "The other channel has to accept before it can use the jar.",
-          "target": "Channel ID",
-          "targetHelp": "The ID of the channel you invite.",
-          "targetRequired": "Enter the channel to invite.",
+          "target": "Channel",
+          "targetHelp": "Only channels that use this bot are in the list.",
+          "targetRequired": "Pick the channel to invite.",
           "role": "Role",
           "roles": {
             "Partner": "Partner",

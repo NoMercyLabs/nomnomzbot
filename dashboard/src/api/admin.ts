@@ -101,8 +101,10 @@ function listQuery({
 
 export function useAdminTenants(
   params: MaybeRefOrGetter<AdminTenantsParams>,
+  enabled: MaybeRefOrGetter<boolean> = true,
 ): UseQueryReturnType<AdminTenantsPage, Error> {
   return useQuery({
+    enabled: computed(() => toValue(enabled)),
     queryKey: computed(() => adminTenantsKey(toValue(params))),
     queryFn: async (): Promise<AdminTenantsPage> => {
       const { data, error, response } = await client.GET('/api/v{version}/admin/tenants', {

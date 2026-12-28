@@ -13,7 +13,6 @@
 // founders-badge grants. A gift gives any tier (a hidden one too) for N months or forever; it reads the
 // changed limits first, names the end date it will store, and sends the counted number back. The tier and
 // length fields are shared with the invite form (TierLengthFields).
-import { refDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -42,16 +41,18 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { merge } from '@/lib/array';
 import { centsAsMoney } from '@/lib/number';
+import type { PersonChoice } from '@/lib/person';
 import { addMonths } from '@/lib/time';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useSaveFailure } from '@/composables/useSaveFailure';
 import { useTime } from '@/composables/useTime';
 
+import AdminChannelPicker from './AdminChannelPicker.vue';
 import TierLengthFields from './TierLengthFields.vue';
 import { useTierLength } from './tierLength';
 
-// A channel console passes its channel, which fixes the id; the Billing page leaves it out and types one.
+// A channel console passes its channel, which fixes the id; the Billing page leaves it out and picks one by name.
 const props = defineProps<{ channel?: string }>();
 
 const { t, locale } = useI18n();
@@ -59,8 +60,8 @@ const { failure, clear, attempt } = useSaveFailure();
 const { can } = usePlatformCan();
 const time = useTime();
 
-const typed = ref(props.channel ?? '');
-const channelId = refDebounced(typed, 300);
+const picked = ref<PersonChoice | null>(null);
+const channelId = computed<string>(() => props.channel ?? picked.value?.id ?? '');
 const invoices = useBillingInvoices(channelId);
 const grants = useBillingGrants(channelId);
 const {
@@ -281,13 +282,13 @@ async function confirmAction(): Promise<void> {
     @retry="reload"
   >
     <template #actions>
-      <Input
+      <AdminChannelPicker
         v-if="channel === undefined"
-        v-model="typed"
-        data-channel-id
-        class="w-56"
-        :aria-label="t('dashboard.admin.billing.channel.id')"
-        :placeholder="t('dashboard.admin.billing.channel.id')"
+        data-billing-channel
+        class="w-64 max-w-full"
+        :label="t('dashboard.admin.billing.channel.search')"
+        :picked="picked"
+        @pick="picked = $event"
       />
     </template>
     <div class="grid gap-3">
