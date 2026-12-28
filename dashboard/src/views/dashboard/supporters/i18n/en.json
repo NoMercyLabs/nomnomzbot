@@ -33,7 +33,9 @@
         "empty": "No cheers in the recent activity.",
         "error": "The cheers could not be loaded.",
         "cheerMark": "Cheer",
-        "bits": "{count} bit | {count} bits"
+        "bits": "{count} bit | {count} bits",
+        "kicks": "{count} Kick | {count} Kicks",
+        "superChat": "Super Chat"
       },
       "top": {
         "title": "Top supporters",

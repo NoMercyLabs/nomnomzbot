@@ -1011,6 +1011,27 @@ public sealed class ScriptHostBridgeTests
         seen!.BitsAmount.Should().Be(500);
     }
 
+    [Theory]
+    [InlineData("twitch", false)]
+    [InlineData("youtube", true)]
+    [InlineData("kick", true)]
+    public void Tts_speak_marks_an_amount_from_another_platform_as_money(
+        string platform,
+        bool paidInMoney
+    )
+    {
+        ITtsDispatchService tts = Substitute.For<ITtsDispatchService>();
+        TtsSpeakRequest? seen = null;
+        tts.RequestSpeakAsync(Arg.Do<TtsSpeakRequest>(r => seen = r), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<TtsDispatchOutcome>("TTS is disabled.", "FORBIDDEN"));
+
+        Build(tts: tts, triggeringPlatform: platform, triggeringBits: 550)
+            .Resolve("tts.speak")("tts.speak", ["hello"], CancellationToken.None);
+
+        seen.Should().NotBeNull();
+        seen?.PaidInMoney.Should().Be(paidInMoney);
+    }
+
     [Fact]
     public void Tts_speak_returns_null_when_the_gate_refuses()
     {

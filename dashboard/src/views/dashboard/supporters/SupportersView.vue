@@ -180,6 +180,18 @@ function when(timestamp: string): string {
   return time.dateTime(timestamp);
 }
 
+// A Kick gift and a Super Chat are listed as a cheer. A Super Chat amount is in cents of an unkept currency.
+function cheerDetail(row: CheerRow): string {
+  switch (row.person.platform) {
+    case 'kick':
+      return t('dashboard.supporters.cheers.kicks', { count: row.bits });
+    case 'youtube':
+      return t('dashboard.supporters.cheers.superChat');
+    default:
+      return t('dashboard.supporters.cheers.bits', { count: row.bits });
+  }
+}
+
 function subscriptionDetail(row: SubscriptionRow): string {
   const tier = row.tier ?? '1';
 
@@ -357,7 +369,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
             v-for="row in shownCheers.visible.value"
             :key="row.id"
             :title="row.person.name ?? ''"
-            :detail="t('dashboard.supporters.cheers.bits', { count: row.bits })"
+            :detail="cheerDetail(row)"
             :meta="when(row.timestamp)"
           >
             <template #leading>

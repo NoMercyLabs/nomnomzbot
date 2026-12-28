@@ -200,7 +200,7 @@ public sealed class ChannelAnalyticsServiceTests
             EventRowWithProvider("e-cheer-tw", "channel.cheer", "twitch", day, bits: 100)
         );
 
-        // Kick: 1 message from 1 (different) chatter, 1 follow, 50 bits-equivalent.
+        // Kick: 1 message from 1 (different) chatter, 1 follow, a gift of 50 Kicks, which are not bits.
         db.ChatMessages.Add(ChatMessageOnProvider("k-1", "kick", "viewer-b", day));
         db.ChannelEvents.AddRange(
             EventRowWithProvider("e-follow-kick", "channel.follow", "kick", day),
@@ -225,7 +225,7 @@ public sealed class ChannelAnalyticsServiceTests
         kick.UniqueChatters.Should().Be(1);
         kick.NewFollowers.Should().Be(1);
         kick.NewSubscribers.Should().Be(0);
-        kick.BitsCheered.Should().Be(50);
+        kick.BitsCheered.Should().Be(0);
     }
 
     [Fact]

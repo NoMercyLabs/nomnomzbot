@@ -69,6 +69,7 @@ const twoCurrencies = [
 ];
 
 let shownTips: object[] = tips;
+let shownFeed: object[] = feed;
 
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({
@@ -94,7 +95,7 @@ vi.mock('@/api/client', () => ({
       if (path.includes('/supporters/events')) {
         data = shownTips;
       } else if (path.includes('/activity')) {
-        data = feed;
+        data = shownFeed;
       }
 
       return { data: { data }, response: { status: 200, ok: true } };
@@ -139,6 +140,7 @@ afterEach(() => {
   document.body.innerHTML = '';
   localStorage.clear();
   shownTips = tips;
+  shownFeed = feed;
 });
 
 describe('the subscriptions sort', () => {
@@ -166,6 +168,35 @@ describe('the cheers sort', () => {
 
   it('sorts by the newest first', async () => {
     expect(await order('supporters-cheers', 1, { key: 'created', direction: 'desc' })).toEqual(['Amy', 'Cat', 'Bob']);
+  });
+});
+
+describe('the cheers amount', () => {
+  it('names bits, Kicks and a Super Chat each by what it is', async () => {
+    shownFeed = [
+      activity('c1', 'channel.cheer', 'Bob', '2026-10-15T12:00:00Z', { bits: 100 }),
+      {
+        ...activity('c2', 'channel.cheer', 'Amy', '2026-10-15T11:00:00Z', { bits: 250 }),
+        platform: 'kick',
+      },
+      {
+        ...activity('c3', 'channel.cheer', 'Cat', '2026-10-15T10:00:00Z', { bits: 550 }),
+        platform: 'youtube',
+      },
+    ];
+
+    await order('supporters-cheers', 1, null);
+
+    const details = mounted
+      ?.findAll('[data-slot="panel-card"]')[1]
+      ?.findAll('[data-slot="summary-row-body"]')
+      .map((row) => row.text());
+
+    expect(details).toEqual([
+      expect.stringContaining('100 bits'),
+      expect.stringContaining('250 Kicks'),
+      expect.stringContaining('Super Chat'),
+    ]);
   });
 });
 

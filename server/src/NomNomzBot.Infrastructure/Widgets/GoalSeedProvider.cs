@@ -130,11 +130,7 @@ public sealed class GoalSeedProvider(ITwitchGoalsApi goals, IApplicationDbContex
             if (!EventVariables.IsBits(root))
                 return (0, null);
 
-            int bits =
-                root.TryGetProperty("bits", out JsonElement bitsElement)
-                && bitsElement.TryGetInt32(out int parsed)
-                    ? parsed
-                    : 0;
+            int bits = EventVariables.ReadInt(root, "bits");
             DateTimeOffset? occurredAt =
                 root.TryGetProperty("occurredAt", out JsonElement atElement)
                 && atElement.TryGetDateTimeOffset(out DateTimeOffset at)

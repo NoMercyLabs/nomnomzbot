@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ActivityEvent } from '@/api/home';
 
-import { cheerRows, subscriptionRows, topCheerers, topGifters } from '../supporterRows';
+import { cheerRows, subscriptionRows, topCheerers, topGifters, totalBits } from '../supporterRows';
 
 function event(id: string, type: string, username: string | null, data: object): ActivityEvent {
   return {
@@ -293,17 +293,28 @@ describe('cheers and top supporters', () => {
   });
 
   it('keeps a Twitch and a Kick supporter with the same number apart', () => {
-    const twitch = event('1', 'channel.cheer', 'ann', { bits: 10 });
+    const twitch = event('1', 'channel.subscription.gift', 'ann', { giftCount: 1 });
     const kick = {
-      ...event('2', 'channel.cheer', 'ann', { bits: 20 }),
+      ...event('2', 'channel.subscription.gift', 'ann', { giftCount: 2 }),
       platform: 'kick',
     };
-    const top = topCheerers(cheerRows([twitch, kick]));
+    const top = topGifters(subscriptionRows([twitch, kick]));
 
     expect(top.map((entry) => [entry.person.platform, entry.total])).toEqual([
-      ['kick', 20],
-      ['twitch', 10],
+      ['kick', 2],
+      ['twitch', 1],
     ]);
+  });
+
+  it('counts Twitch bits only, not Kicks or Super Chat cents', () => {
+    const rows = cheerRows([
+      event('1', 'channel.cheer', 'ann', { bits: 100 }),
+      { ...event('2', 'channel.cheer', 'kim', { bits: 100 }), platform: 'kick' },
+      { ...event('3', 'channel.cheer', 'yui', { bits: 550 }), platform: 'youtube' },
+    ]);
+
+    expect(totalBits(rows)).toBe(100);
+    expect(topCheerers(rows).map((entry) => entry.person.name)).toEqual(['ann']);
   });
 
   it('counts gifted subs per gifter', () => {

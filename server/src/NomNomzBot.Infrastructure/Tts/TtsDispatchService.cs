@@ -430,8 +430,10 @@ public sealed class TtsDispatchService : ITtsDispatchService
 
         // Bits gate (P.1 MinBitsToTts): when set, only messages carrying at least that many bits are read.
         // A request paid elsewhere (a channel point redemption) skips this and the role floor below.
+        // A Super Chat or a Kick gift carries money, not bits, so only the bits gate is skipped.
         if (
             !request.AlreadyPaid
+            && !request.PaidInMoney
             && config.MinBitsToTts is { } minBits
             && request.BitsAmount < minBits
         )

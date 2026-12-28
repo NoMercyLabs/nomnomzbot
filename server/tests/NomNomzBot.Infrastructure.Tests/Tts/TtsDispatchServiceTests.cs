@@ -1099,6 +1099,23 @@ public sealed partial class TtsDispatchServiceTests
     }
 
     [Fact]
+    public async Task A_line_paid_in_money_is_spoken_below_the_minimum_bits()
+    {
+        Harness h = Build(minBitsToTts: 100);
+
+        Result<TtsDispatchOutcome> paid = await h.Service.RequestSpeakAsync(
+            Speak("hello") with
+            {
+                BitsAmount = 40,
+                PaidInMoney = true,
+            }
+        );
+
+        paid.IsSuccess.Should().BeTrue(paid.ErrorMessage);
+        paid.Value.Disposition.Should().Be(TtsDispatchDisposition.Dispatched);
+    }
+
+    [Fact]
     public async Task RequestSpeakAsync_BitsGate_RejectsBelowAndSpeaksAtOrAbove()
     {
         Harness h = Build(minBitsToTts: 100);

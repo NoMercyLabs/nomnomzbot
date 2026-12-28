@@ -193,6 +193,9 @@ public sealed record TtsQueueEntryDto(
 /// <param name="RequesterPlatform">
 /// The chat platform the requester id and the speaker ids of the <paramref name="Segments"/> belong to.
 /// </param>
+/// <param name="PaidInMoney">
+/// The line speaks for a Super Chat or a Kick gift. The channel's minimum bits holds for bits only.
+/// </param>
 public sealed record TtsSpeakRequest(
     Guid BroadcasterId,
     Guid RequestedByUserId,
@@ -217,7 +220,8 @@ public sealed record TtsSpeakRequest(
     string? ProviderOverride = null,
     string? BudgetShare = null,
     TtsRequestSource? Source = null,
-    string RequesterPlatform = AuthEnums.Platform.Twitch
+    string RequesterPlatform = AuthEnums.Platform.Twitch,
+    bool PaidInMoney = false
 );
 
 /// <summary>

@@ -41,6 +41,7 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Sandbox;
@@ -751,6 +752,7 @@ public sealed partial class ScriptHostBridge(
             Text: args[0],
             VoiceIdOverride: voiceOverride,
             BitsAmount: triggeringBits,
+            PaidInMoney: ViewerStandingClaims.PaidInMoney(triggeringBits, triggeringPlatform),
             CommunityStanding: StandingOf(voiceOwner, ct),
             SourceMessageId: null,
             StreamId: null,
@@ -795,6 +797,7 @@ public sealed partial class ScriptHostBridge(
             Text: string.Empty,
             VoiceIdOverride: null,
             BitsAmount: triggeringBits,
+            PaidInMoney: ViewerStandingClaims.PaidInMoney(triggeringBits, triggeringPlatform),
             CommunityStanding: StandingOf(new(triggeringUserId, triggeringPlatform), ct),
             SourceMessageId: null,
             StreamId: null,

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using System.Text.Json;
 using NomNomzBot.Domain.Identity.Enums;
 
@@ -29,6 +30,19 @@ internal static class EventVariables
                 _ => null,
             },
             false => null,
+        };
+
+    /// <summary>A whole number kept as a number or as text; 0 when the key holds neither.</summary>
+    public static int ReadInt(JsonElement root, string key) =>
+        int.TryParse(
+            ReadString(root, key),
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out int value
+        ) switch
+        {
+            true => value,
+            false => 0,
         };
 
     /// <summary>

@@ -283,6 +283,33 @@ public sealed class StreamStatsServiceTests
                     isAnonymous = false,
                 }
             ),
+            // A Super Chat and a Kick gift are stored as a cheer too; their numbers are not bits.
+            Fact(
+                Broadcaster,
+                "channel.cheer",
+                inside,
+                new
+                {
+                    userId = "y1",
+                    userDisplayName = "SuperChatter",
+                    bits = 550,
+                    isAnonymous = false,
+                    provider = "youtube",
+                }
+            ),
+            Fact(
+                Broadcaster,
+                "channel.cheer",
+                inside,
+                new
+                {
+                    userId = "k1",
+                    userDisplayName = "Kicker",
+                    bits = 100,
+                    isAnonymous = false,
+                    provider = "kick",
+                }
+            ),
             Fact(
                 Broadcaster,
                 "channel.raid",
