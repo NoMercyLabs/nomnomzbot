@@ -3105,6 +3105,7 @@
     <string name="pipelines_block_unwhitelist">Remove from allow list</string>
     <string name="pipelines_block_set_pronoun">Set pronoun</string>
     <string name="pipelines_block_media_playback">Control media share</string>
+    <string name="pipelines_block_media_review">Approve or reject media</string>
     <string name="pipelines_block_submit_media">Submit media</string>
     <string name="pipelines_block_play_track_once">Play track once</string>
     <string name="pipelines_block_song_clear_requester">Clear a viewer\'s song requests</string>
@@ -3392,6 +3393,7 @@
     <string name="pipelines_block_require_tier">Require tier</string>
     <string name="pipelines_block_run_code">Run script</string>
     <string name="pipelines_block_run_pipeline">Run pipeline</string>
+    <string name="pipelines_field_media_item">Media item</string>
     <string name="pipelines_field_message">Message</string>
     <string name="pipelines_field_title">Title</string>
     <string name="pipelines_field_category">Category</string>
@@ -6542,6 +6544,9 @@
     <string name="pipeline_stop_sound_description">Stop currently playing sound clips</string>
     <string name="pipeline_submit_media_description">Submit a media item for the media-share queue</string>
     <string name="pipeline_media_playback_description">Control the media-share player</string>
+    <string name="pipeline_media_review_description">Approve or reject a media item that waits for review</string>
+    <string name="pipeline_media_review_decision_help">Approve adds the item to the play list. Reject removes it and gives the viewer the points back.</string>
+    <string name="pipeline_media_review_media_item_help">The place in the waiting list, such as 1, or the item id. Empty takes the item that waits the longest.</string>
     <string name="pipeline_media_playback_command_help">What the media-share player does: play, pause, stop, skip, seek, volume, replay or play_now.</string>
     <string name="pipeline_media_playback_value_help">The number for seek (seconds) or volume (0 to 100), or the item id for play_now and replay. Copy that id with the copy button of the item on the Media share page. Supports template variables.</string>
     <string name="pipeline_timeout_description">Time out a viewer in chat</string>

@@ -31,6 +31,7 @@ public sealed class MediaShareStepsTests : IDisposable
     {
         services.AddSingleton(Substitute.For<IMediaSourceResolver>());
         services.AddSingleton(Substitute.For<IChannelRegistry>());
+        services.AddSingleton(Substitute.For<IMediaSharePlaybackService>());
         services.AddScoped<IMediaShareService, MediaShareService>();
     });
 
@@ -61,6 +62,56 @@ public sealed class MediaShareStepsTests : IDisposable
         saved.MaxDurationSeconds.Should().Be(90);
         saved.MaxQueueLength.Should().Be(7);
         saved.EligibilityJson.Should().Be("""{"minRole":"subscriber"}""");
+    }
+
+    [Fact]
+    public async Task Approving_twice_for_one_message_approves_only_the_oldest_waiting_item()
+    {
+        Guid older = await AddItemAsync("Older", MediaShareStatus.Pending, minute: 1);
+        Guid newer = await AddItemAsync("Newer", MediaShareStatus.Pending, minute: 2);
+
+        ActionResult first = await RunAsync<MediaReviewAction>(
+            "message-1",
+            ("decision", "approve")
+        );
+        ActionResult repeat = await RunAsync<MediaReviewAction>(
+            "message-1",
+            ("decision", "approve")
+        );
+
+        first.Succeeded.Should().BeTrue(first.ErrorMessage);
+        repeat.ErrorCode.Should().Be("ALREADY_RECORDED");
+        Item(older).Status.Should().Be(MediaShareStatus.Approved);
+        Item(newer).Status.Should().Be(MediaShareStatus.Pending);
+    }
+
+    private MediaShareRequest Item(Guid id) =>
+        _fixture.Db.MediaShareRequests.AsNoTracking().Single(item => item.Id == id);
+
+    private async Task<Guid> AddItemAsync(
+        string title,
+        string status,
+        int minute,
+        int? position = null
+    )
+    {
+        MediaShareRequest item = new()
+        {
+            Id = Guid.CreateVersion7(),
+            BroadcasterId = MoneyHistoryFixture.Channel,
+            RequesterUserId = Guid.CreateVersion7(),
+            RequesterTwitchUserId = "1001",
+            SourceType = MediaShareSourceType.YouTube,
+            SourceUrl = "https://youtube.example.com/watch?v=sample",
+            MediaRef = "sample",
+            Title = title,
+            Status = status,
+            QueuePosition = position,
+            RequestedAt = MoneyHistoryFixture.Now.AddMinutes(minute),
+        };
+        _fixture.Db.MediaShareRequests.Add(item);
+        await _fixture.Db.SaveChangesAsync();
+        return item.Id;
     }
 
     // Each call is a new run in a new scope, as when the same trigger is delivered again.

@@ -216,6 +216,7 @@ internal static class BundleConventions
         ("set_chat_color", "changes your chat color"),
         ("set_auto_shoutout", "turns automatic shoutouts on or off"),
         ("switch_media_share", "turns media share on or off"),
+        ("media_review", "approves or rejects shared media"),
         ("add_quote", "changes your quotes"),
         ("edit_quote", "changes your quotes"),
         ("delete_quote", "changes your quotes"),

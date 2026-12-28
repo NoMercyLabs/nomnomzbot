@@ -575,6 +575,7 @@
             "song_request": "song request, queue song, add song, sr",
             "song_skip": "next song, skip track",
             "song_move": "reorder queue, change song order",
+            "media_review": "approve clip, reject clip, approve video, moderate media",
             "song_promote": "bump song, song to top, play next",
             "song_remove": "delete song, remove request, drop song from queue",
             "song_unban": "unblock song, allow song again, lift song ban",

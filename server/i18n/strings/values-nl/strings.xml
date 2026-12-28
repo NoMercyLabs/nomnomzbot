@@ -3100,6 +3100,7 @@
     <string name="pipelines_block_unwhitelist">Van toegestane lijst halen</string>
     <string name="pipelines_block_set_pronoun">Voornaamwoord instellen</string>
     <string name="pipelines_block_media_playback">Media delen bedienen</string>
+    <string name="pipelines_block_media_review">Media goedkeuren of afwijzen</string>
     <string name="pipelines_block_submit_media">Media insturen</string>
     <string name="pipelines_block_play_track_once">Nummer één keer afspelen</string>
     <string name="pipelines_block_song_clear_requester">Verzoeken van een kijker wissen</string>
@@ -3387,6 +3388,7 @@
     <string name="pipelines_block_require_tier">Tier vereisen</string>
     <string name="pipelines_block_run_code">Script uitvoeren</string>
     <string name="pipelines_block_run_pipeline">Pipeline uitvoeren</string>
+    <string name="pipelines_field_media_item">Media-item</string>
     <string name="pipelines_field_message">Bericht</string>
     <string name="pipelines_field_title">Titel</string>
     <string name="pipelines_field_category">Categorie</string>
@@ -6526,6 +6528,9 @@
     <string name="pipeline_stop_sound_description">Stop momenteel afspelende geluidsclips</string>
     <string name="pipeline_submit_media_description">Dien een media-item in voor de media-deelwachtrij</string>
     <string name="pipeline_media_playback_description">Bestuur de media-deelspeler</string>
+    <string name="pipeline_media_review_description">Keur een media-item dat wacht goed of wijs het af</string>
+    <string name="pipeline_media_review_decision_help">Goedkeuren zet het item in de afspeellijst. Afwijzen haalt het weg en geeft de kijker de punten terug.</string>
+    <string name="pipeline_media_review_media_item_help">De plek in de wachtlijst, zoals 1, of het item-id. Leeg pakt het item dat het langst wacht.</string>
     <string name="pipeline_media_playback_command_help">Wat de media-speler doet: play, pause, stop, skip, seek, volume, replay of play_now.</string>
     <string name="pipeline_media_playback_value_help">Het getal voor seek (seconden) of volume (0 tot 100), of het item-id voor play_now en replay. Kopieer dat id met de kopieerknop van het item op de pagina Media delen. Ondersteunt sjabloonvariabelen.</string>
     <string name="pipeline_timeout_description">Zet een kijker tijdelijk in de timeout</string>

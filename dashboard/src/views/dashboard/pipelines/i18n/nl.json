@@ -575,6 +575,7 @@
             "song_request": "verzoeknummer, nummer in de wachtrij, nummer toevoegen, sr",
             "song_skip": "volgend nummer, nummer overslaan",
             "song_move": "volgorde wachtrij, nummer verschuiven",
+            "media_review": "clip goedkeuren, clip afwijzen, video goedkeuren, media modereren",
             "song_promote": "nummer bovenaan, nummer naar voren, hierna spelen",
             "song_remove": "nummer verwijderen, verzoek weghalen, nummer uit wachtrij",
             "song_unban": "nummer deblokkeren, nummer weer toelaten, ban opheffen",
