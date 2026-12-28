@@ -111,6 +111,10 @@
     "signOut": "Sign out",
     "language": "Language",
     "close": "Close",
+    "loading": "Loading",
+    "notifications": "Notifications",
+    "breadcrumb": "Path to this page",
+    "toggleMenu": "Open or close the menu",
     "back": "Back",
     "cancel": "Cancel",
     "rename": {
@@ -356,7 +360,8 @@
     "list": {
       "newBelow": "Paused · {count} new message | Paused · {count} new messages",
       "paused": "Paused",
-      "toNewest": "Paused, go to the newest"
+      "toNewest": "Paused, go to the newest",
+      "arrived": "{count} new message | {count} new messages"
     },
     "liveChannel": {
       "viewers": "{amount} viewer | {amount} viewers"

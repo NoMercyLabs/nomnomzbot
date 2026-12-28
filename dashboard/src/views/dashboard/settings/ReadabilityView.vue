@@ -244,7 +244,7 @@ function setSize(next: number[] | undefined): void {
               :min="readabilitySizeMin"
               :max="readabilitySizeMax"
               :step="1"
-              :aria-label="$t('dashboard.settings.readability.size.title')"
+              :label="$t('dashboard.settings.readability.size.title')"
               @update:model-value="setSize"
             />
             <span class="min-w-11 text-right text-sm tabular-nums">{{

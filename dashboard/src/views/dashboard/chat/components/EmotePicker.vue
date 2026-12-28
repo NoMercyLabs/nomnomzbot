@@ -573,7 +573,7 @@ function closeTones(isOpen: boolean): void {
         aria-live="polite"
       >
         <span v-if="shown" class="flex min-w-0 items-center gap-2">
-          <StarFilled v-if="isFavorite(shown)" class="size-4 flex-none" :aria-label="$t('dashboard.chat.picker.favorites')" />
+          <StarFilled v-if="isFavorite(shown)" class="size-4 flex-none" role="img" :aria-label="$t('dashboard.chat.picker.favorites')" />
           <span class="truncate font-medium">{{ shown.label }}</span>
           <span class="shrink-0 text-xs text-muted-foreground">{{
             shown.provider

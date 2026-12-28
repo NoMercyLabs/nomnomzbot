@@ -268,7 +268,7 @@ watchEffect(() => {
             <span class="font-medium">{{ choice.title }}</span>
             <span class="text-muted-foreground">{{ tally(choice.votes) }}</span>
           </div>
-          <Progress :model-value="share(choice.votes)" />
+          <Progress :model-value="share(choice.votes)" :label="choice.title" />
         </div>
       </div>
 

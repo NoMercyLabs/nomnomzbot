@@ -20,6 +20,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem } from '@/components/ui/select';
 import { useBackCloses } from '@/composables/useBackCloses';
+import { i18n } from '@/i18n';
 
 let router: Router;
 let wrapper: VueWrapper | undefined;
@@ -86,7 +87,7 @@ async function mountPage() {
         ];
       },
     }),
-    { attachTo: document.body, global: { plugins: [router] } },
+    { attachTo: document.body, global: { plugins: [router, i18n] } },
   );
 
   await router.isReady();

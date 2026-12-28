@@ -187,7 +187,7 @@ const nextRepeat = computed<RepeatMode>(() => {
             :max="Math.max(durationMs, 1)"
             :step="1000"
             :disabled="!track.canSeek || !can('music:remote:control')"
-            :aria-label="$t('dashboard.music.now.seek')"
+            :label="$t('dashboard.music.now.seek')"
             @update:model-value="seeking = $event ?? null"
             @value-commit="commitSeek"
           />
@@ -292,7 +292,7 @@ const nextRepeat = computed<RepeatMode>(() => {
               class="w-28"
               :max="100"
               :step="1"
-              :aria-label="$t('dashboard.music.now.volume')"
+              :label="$t('dashboard.music.now.volume')"
               @value-commit="commitVolume"
             />
           </div>

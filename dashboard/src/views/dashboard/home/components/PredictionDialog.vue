@@ -287,7 +287,7 @@ watchEffect(() => {
               {{ tally(outcome.channelPoints, outcome.users) }}
             </span>
           </div>
-          <Progress :model-value="share(outcome.channelPoints)" />
+          <Progress :model-value="share(outcome.channelPoints)" :label="outcome.title" />
         </div>
       </RadioGroup>
 

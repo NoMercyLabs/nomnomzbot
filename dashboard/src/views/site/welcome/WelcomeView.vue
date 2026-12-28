@@ -352,6 +352,7 @@ const title = computed<string>(() =>
                 :title="$t('site.welcome.setUp')"
                 :detail="$t('site.welcome.setUpDetail')"
                 :chevron="busy !== 'set-up'"
+                :aria-busy="busy === 'set-up'"
                 :disabled="locked"
                 @click="run('set-up', () => makeChannel(false))"
               >
@@ -374,6 +375,7 @@ const title = computed<string>(() =>
                 :title="$t('site.welcome.watch')"
                 :detail="$t('site.welcome.watchDetail')"
                 :chevron="busy !== 'watch'"
+                :aria-busy="busy === 'watch'"
                 :disabled="locked"
                 @click="run('watch', watchOnly)"
               >

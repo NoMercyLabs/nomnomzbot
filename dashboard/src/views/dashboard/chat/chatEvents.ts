@@ -466,3 +466,13 @@ export function chatEventOf(line: ChatLine): ChatEvent | null {
 export function isChatMessage(line: ChatLine): boolean {
   return isCheerMessage(line) || chatEventOf(line) === null;
 }
+
+// What a screen reader hears of a new line: who said what. A line without words of its own is only counted, and
+// so is one that is held or removed: nobody has to listen to what the chat may not see.
+export function spokenLine(line: ChatLine): string | null {
+  const withheld = line.attention ?? line.heldStatus ?? line.removed;
+
+  return withheld || line.message === ''
+    ? null
+    : `${line.displayName}: ${line.message}`;
+}

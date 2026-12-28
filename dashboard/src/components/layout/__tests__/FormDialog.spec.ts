@@ -109,7 +109,7 @@ describe('the form dialog', () => {
     const wrapper: VueWrapper = await dialog({ pending: true });
 
     expect(primary().disabled).toBe(true);
-    expect(primary().querySelector('[role="status"]')).not.toBeNull();
+    expect(primary().querySelector('[data-slot="button-spinner"]')).not.toBeNull();
     primary().click();
     press(field('name'), 'Enter');
     await flushPromises();

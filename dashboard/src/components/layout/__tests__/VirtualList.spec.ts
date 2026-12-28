@@ -173,6 +173,42 @@ async function scrollTo(wrapper: VueWrapper, top: number): Promise<void> {
 
 const BOTTOM_OF = (count: number): number => count * ROW_HEIGHT - VIEWPORT_HEIGHT;
 
+describe('what a screen reader hears of new rows', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function heardAfter(items: Row[], later: Row[] = items): Promise<string> {
+    const wrapper = list(rows(5), {
+      stick: true,
+      spoken: (row: Row) => `line ${row.id}`,
+    });
+
+    await wrapper.setProps({ items });
+    await wrapper.setProps({ items: later });
+    await vi.advanceTimersByTimeAsync(5000);
+
+    const heard = wrapper.get('[data-arrivals]').text();
+
+    wrapper.unmount();
+
+    return heard;
+  }
+
+  it('reads a few new rows in full, and only counts them in a busy list', async () => {
+    expect(await heardAfter(rows(7))).toBe('line 5\nline 6');
+    expect(await heardAfter(rows(25))).toBe('20 new messages');
+  });
+
+  it('never reads a row that was removed before its turn', async () => {
+    expect(await heardAfter(rows(7), rows(6))).toBe('line 5');
+  });
+});
+
 describe('the virtual list window', () => {
   it('keeps only a window of 5,000 rows in the DOM, each with its item and index', async () => {
     const wrapper = list(rows(5000));

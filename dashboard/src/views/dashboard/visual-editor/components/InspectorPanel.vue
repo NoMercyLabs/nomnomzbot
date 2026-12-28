@@ -466,7 +466,7 @@ function playTest(eventType: string): void {
               :data-ve-filter-off="!filter.enabled || undefined"
             >
               <span class="min-w-0 flex-1 truncate">{{ filter.name }}</span>
-              <ClosedEye v-if="!filter.enabled" class="size-4 shrink-0" :aria-label="$t(`${base}.obs.filterOff`)" />
+              <ClosedEye v-if="!filter.enabled" class="size-4 shrink-0" role="img" :aria-label="$t(`${base}.obs.filterOff`)" />
               <span class="shrink-0 text-xs text-muted-foreground">{{ filter.kind }}</span>
             </li>
           </ul>

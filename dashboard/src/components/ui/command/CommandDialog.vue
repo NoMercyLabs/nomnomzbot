@@ -7,13 +7,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import Command from './Command.vue'
 
 const props = withDefaults(defineProps<DialogRootProps & {
-  title?: string
-  description?: string
+  title: string
+  description: string
   class?: HTMLAttributes['class']
   showCloseButton?: boolean
 }>(), {
-  title: 'Command Palette',
-  description: 'Search for a command to run...',
   showCloseButton: false,
 })
 const emits = defineEmits<DialogRootEmits>()

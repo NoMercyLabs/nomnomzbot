@@ -111,6 +111,10 @@
     "signOut": "Afmelden",
     "language": "Taal",
     "close": "Sluiten",
+    "loading": "Laden",
+    "notifications": "Meldingen",
+    "breadcrumb": "Pad naar deze pagina",
+    "toggleMenu": "Menu openen of sluiten",
     "back": "Terug",
     "cancel": "Annuleren",
     "rename": {
@@ -356,7 +360,8 @@
     "list": {
       "newBelow": "Gepauzeerd · {count} nieuw bericht | Gepauzeerd · {count} nieuwe berichten",
       "paused": "Gepauzeerd",
-      "toNewest": "Gepauzeerd, naar het nieuwste"
+      "toNewest": "Gepauzeerd, naar het nieuwste",
+      "arrived": "{count} nieuw bericht | {count} nieuwe berichten"
     },
     "liveChannel": {
       "viewers": "{amount} kijker | {amount} kijkers"

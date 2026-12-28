@@ -18,10 +18,10 @@ defineProps<{ state: RegrantState }>();
 </script>
 
 <template>
-  <p v-if="state === 'waiting'" class="m-0 text-sm text-muted-foreground" data-slot="regrant-status">
+  <p v-if="state === 'waiting'" role="status" class="m-0 text-sm text-muted-foreground" data-slot="regrant-status">
     {{ $t('common.regrant.waiting') }}
   </p>
-  <p v-else-if="state === 'approved'" class="m-0 text-sm" data-slot="regrant-status">
+  <p v-else-if="state === 'approved'" role="status" class="m-0 text-sm" data-slot="regrant-status">
     {{ $t('common.regrant.approved') }}
   </p>
   <InlineNotice v-else-if="state !== 'idle'" tone="error" compact data-slot="regrant-status">

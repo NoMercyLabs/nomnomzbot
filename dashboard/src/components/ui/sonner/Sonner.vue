@@ -15,7 +15,7 @@ import 'vue-sonner/style.css'
 import { cn } from '@/lib/utils'
 
 const props = defineProps<ToasterProps>()
-const delegatedProps = reactiveOmit(props, 'class', 'toastOptions', 'offset')
+const delegatedProps = reactiveOmit(props, 'class', 'toastOptions', 'offset', 'containerAriaLabel')
 
 // The page body pads 24px (PageBody p-6) and its panels pad 24px more; the toast sits on that inner edge,
 // in line with the page content, instead of on the panel's own border (Stoney, 2026-12-15).
@@ -39,6 +39,7 @@ const pageInset = '48px'
       '--gray12': 'var(--popover-foreground)',
     }"
     :offset="props.offset ?? pageInset"
+    :container-aria-label="props.containerAriaLabel ?? $t('common.notifications')"
     :toast-options="props.toastOptions ?? {
       closeButtonAriaLabel: $t('common.close'),
       classes: {

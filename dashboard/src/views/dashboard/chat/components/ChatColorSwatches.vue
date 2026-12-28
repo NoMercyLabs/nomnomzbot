@@ -50,6 +50,7 @@ function spoken(name: string): string {
       :aria-checked="isCurrent(named.hex)"
       :aria-label="spoken(named.name)"
       :title="spoken(named.name)"
+      :aria-busy="busy === named.name"
       :disabled="disabled"
       class="grid size-11 place-items-center rounded-full border border-border outline-offset-4! transition-shadow disabled:opacity-50"
       :class="isCurrent(named.hex) && 'ring-2 ring-foreground ring-offset-2 ring-offset-card'"
