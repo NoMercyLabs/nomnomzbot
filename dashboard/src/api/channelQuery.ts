@@ -13,6 +13,7 @@ import {
   useInfiniteQuery,
   useQuery,
   type InfiniteData,
+  type QueryKey,
   type UseInfiniteQueryReturnType,
   type UseQueryReturnType,
 } from '@tanstack/vue-query';
@@ -59,6 +60,21 @@ export function channelQuery<T>(
       refetchInterval: toValue(refetchInterval),
     };
   }));
+}
+
+// The placeholderData of a channel list: its old rows stay while a new search, order or page loads, and never after
+// a switch to another channel. Every channel key holds the channel id in its second place.
+// Per channel it is another function on purpose: the query library reuses the rows on screen without asking while
+// the function stays the same, so one shared function would carry them into the next channel.
+export function keepChannelRows(channelId: MaybeRefOrGetter<string | null>) {
+  return computed(() => {
+    const id = toValue(channelId);
+
+    return <T>(rows: T | undefined, query: { queryKey: QueryKey } | undefined): T | undefined =>
+      id !== null && query?.queryKey[1] === id
+        ? rows
+        : undefined;
+  });
 }
 
 // One page of a list the bot pages and searches.
@@ -120,6 +136,7 @@ export function channelPages<T>(
         ? all.length + 1
         : undefined,
     enabled: computed(() => toValue(channelId) !== null),
+    placeholderData: keepChannelRows(channelId),
     refetchInterval,
   });
 }

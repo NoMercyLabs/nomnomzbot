@@ -207,6 +207,7 @@ const yDomain = computed(() =>
     :empty-text="emptyText"
     :error-text="errorText"
     :error="error"
+    skeleton="chart"
     pad
     @retry="$emit('retry')"
   >

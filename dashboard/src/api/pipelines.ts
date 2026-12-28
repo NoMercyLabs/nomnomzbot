@@ -11,7 +11,6 @@
 
 import type { JsonObject, JsonValue } from '@/lib/json';
 import {
-  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -23,7 +22,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
 import { useMissingSources } from '@/composables/useMissingSources';
 
-import { channelOptions, channelQuery, failed, refusal } from './channelQuery';
+import { channelOptions, channelQuery, failed, keepChannelRows, refusal } from './channelQuery';
 import { client } from './client';
 import { pipelineRunsKey } from './pipelineRuns';
 import { queryClient } from './queryClient';
@@ -539,7 +538,7 @@ export function usePipelineOptions(
         context: toValue(context),
       }),
     enabled: computed(() => toValue(channelId) !== null),
-    placeholderData: keepPreviousData,
+    placeholderData: keepChannelRows(channelId),
     staleTime: 60_000,
   });
 }

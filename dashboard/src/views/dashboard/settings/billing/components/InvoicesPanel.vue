@@ -17,11 +17,11 @@ import Receipt from '~icons/nnz/receipt';
 
 import { useInvoices, type ChannelInvoice } from '@/api/billing';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import type { PanelState } from '@/composables/usePanelState';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePanelState } from '@/composables/usePanelState';
 import { centsAsMoney } from '@/lib/money';
 
 const { t, te, d, locale } = useI18n();
@@ -33,17 +33,7 @@ const invoices = useInvoices(channelId, page);
 const rows = computed(() => invoices.data.value?.invoices ?? []);
 const hasMore = computed(() => invoices.data.value?.hasMore ?? false);
 
-const state = computed<PanelState>(() => {
-  if (invoices.isError.value)
-    return 'error';
-
-  if (invoices.isPending.value)
-    return 'loading';
-
-  return rows.value.length === 0
-    ? 'empty'
-    : 'ready';
-});
+const state = usePanelState(invoices, () => rows.value.length === 0);
 
 function dateOf(value: string): string {
   return d(new Date(value), { dateStyle: 'medium' });
@@ -91,6 +81,7 @@ function detailsOf(invoice: ChannelInvoice): string {
     :title="$t('dashboard.settings.billing.invoices.title')"
     :description="$t('dashboard.settings.billing.invoices.description')"
     :state="state"
+    :refreshing="invoices.isPlaceholderData.value"
     :empty-text="$t('dashboard.settings.billing.invoices.empty')"
     :error-text="$t('dashboard.settings.billing.invoices.error')"
     :error="invoices.error.value"
@@ -139,7 +130,7 @@ function detailsOf(invoice: ChannelInvoice): string {
           data-action="next"
           size="sm"
           variant="outline"
-          :disabled="!hasMore"
+          :disabled="!hasMore || invoices.isPlaceholderData.value"
           @click="page += 1"
         >
           {{ $t('dashboard.settings.billing.invoices.next') }}

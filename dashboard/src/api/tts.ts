@@ -23,7 +23,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
 import { personKey, type PersonRef } from '@/lib/person';
 
-import { channelOptions, channelQuery, failed, refusal } from './channelQuery';
+import { channelOptions, channelQuery, failed, keepChannelRows, refusal } from './channelQuery';
 import { client } from './client';
 import type { components } from './schema';
 import { oneOf, type KeyParts } from '@/lib/array';
@@ -176,6 +176,7 @@ export function useTtsVoices(
         ? (last.nextPage ?? all.length + 1)
         : undefined,
     enabled: computed(() => toValue(channelId) !== null),
+    placeholderData: keepChannelRows(channelId),
   });
 }
 

@@ -11,12 +11,9 @@
 <script setup lang="ts">
 // The one wait line of a public task (sign in, accept an invite, first-run setup): the spinner beside what the
 // page is waiting for, announced once as a status. A long step never reads as a frozen page.
-import { Spinner } from '@/components/ui/spinner';
+import LoadingLine from '@/components/layout/LoadingLine.vue';
 </script>
 
 <template>
-  <p role="status" class="flex items-center gap-2 text-sm text-muted-foreground">
-    <Spinner role="presentation" aria-hidden="true" class="flex-none" />
-    <span class="text-balance"><slot /></span>
-  </p>
+  <LoadingLine><slot /></LoadingLine>
 </template>

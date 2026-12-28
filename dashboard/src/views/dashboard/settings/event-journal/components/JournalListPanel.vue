@@ -200,6 +200,7 @@ function clear(): void {
     :title="$t('dashboard.settings.eventJournal.list.title')"
     :description="$t('dashboard.settings.eventJournal.list.description', { count: $n(total) })"
     :state="panelState"
+    :refreshing="journal.isPlaceholderData.value"
     :empty-text="$t('dashboard.settings.eventJournal.list.empty')"
     :error-text="$t('dashboard.settings.eventJournal.list.error')"
     :error="journal.error.value"

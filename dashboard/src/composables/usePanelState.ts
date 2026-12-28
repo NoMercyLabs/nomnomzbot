@@ -15,6 +15,8 @@ type PanelQuery<T> = {
   data: Ref<T | undefined>;
   isPending: Ref<boolean>;
   isError: Ref<boolean>;
+  // The rows on screen answer the question before this one (see keepChannelRows).
+  isPlaceholderData?: Ref<boolean>;
 };
 
 // The state a panel shows; it comes from the literals the function below returns.
@@ -32,8 +34,12 @@ export function usePanelState<const T>(
     if (query.isPending.value || query.data.value === undefined)
       return 'loading' as const;
 
-    return isEmpty(query.data.value)
-      ? ('empty' as const)
-      : ('ready' as const);
+    if (!isEmpty(query.data.value))
+      return 'ready' as const;
+
+    // An old answer without rows says nothing about the new question: that one is still loading.
+    return query.isPlaceholderData?.value === true
+      ? ('loading' as const)
+      : ('empty' as const);
   });
 }

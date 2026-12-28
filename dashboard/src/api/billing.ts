@@ -21,7 +21,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import type { KeyParts } from '@/lib/array';
 
-import { channelQuery, failed, refusal } from './channelQuery';
+import { channelQuery, failed, keepChannelRows, refusal } from './channelQuery';
 import { client } from './client';
 import type { components } from './schema';
 
@@ -174,6 +174,7 @@ export function useInvoices(
     queryKey: computed(() => invoicesKey(toValue(channelId), toValue(page))),
     queryFn: () => readInvoices(toValue(channelId) as string, toValue(page)),
     enabled: computed(() => toValue(channelId) !== null),
+    placeholderData: keepChannelRows(channelId),
   });
 }
 

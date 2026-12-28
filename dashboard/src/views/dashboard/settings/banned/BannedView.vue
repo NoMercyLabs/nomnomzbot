@@ -85,6 +85,7 @@ function unban(ban: BannedUser): void {
       :placeholder="$t('dashboard.settings.banned.search')"
       :count="$t('dashboard.settings.banned.count', { count: total })"
       :state="state"
+      :refreshing="bans.isPlaceholderData.value"
       :searched="typed"
       :empty-title="$t('dashboard.settings.banned.emptyTitle')"
       :empty-text="$t('dashboard.settings.banned.empty')"

@@ -20,7 +20,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { merge, type KeyParts } from '@/lib/array';
 
-import { refusal } from './channelQuery';
+import { keepChannelRows, refusal } from './channelQuery';
 import { client } from './client';
 import type { components } from './schema';
 
@@ -241,5 +241,6 @@ export function useJournalPage(
       return page;
     },
     enabled: computed(() => toValue(channelId) !== null),
+    placeholderData: keepChannelRows(channelId),
   });
 }
