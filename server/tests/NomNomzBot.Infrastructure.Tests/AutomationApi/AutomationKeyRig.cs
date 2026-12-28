@@ -35,6 +35,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.AutomationApi;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Auth;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -96,6 +97,7 @@ internal sealed class AutomationKeyRig : IDisposable
                 )
                 .Invoker
         );
+        services.AddSingleton<DetachedWork>();
         services.AddScoped<IAutomationCommandService, AutomationCommandService>();
         services.AddScoped<IAutomationStepOptionService, AutomationStepOptionService>();
         _services = services.BuildServiceProvider();
