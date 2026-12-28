@@ -198,7 +198,7 @@ function screenScale(element: HTMLElement): number {
     : 1;
 }
 
-/** Makes the card as wide as it can be with a 16:9 video, its title, its margins and its shadow in view. */
+/** Makes the card as wide as it can be with a 16:9 video and its title in view, at the place the style part gives it. */
 function fitCard(): void {
   const source = card.value?.parentElement;
 
@@ -206,17 +206,16 @@ function fitCard(): void {
 
   const style = getComputedStyle(card.value);
   const cardScale = screenScale(card.value);
-  const sourceScale = screenScale(source);
   const box = card.value.getBoundingClientRect();
   const video = frame.value.getBoundingClientRect();
   const room = source.getBoundingClientRect();
-  const marginX = (pixels(style, '--nnz-ml') + pixels(style, '--nnz-mr')) * sourceScale;
-  const marginY = (pixels(style, '--nnz-mt') + pixels(style, '--nnz-mb')) * sourceScale;
-  const shadow = 2 * pixels(style, '--nnz-shadow-reach') * cardScale;
+  // The reach is written in rem but read here as a bare number, so it is a hair under 2px.
+  // Reading it right would shrink the centered card that streamers have on screen now.
+  const hair = 2 * pixels(style, '--nnz-shadow-reach') * cardScale;
   const aroundX = box.width - video.width;
   const aroundY = box.height - video.height;
-  const roomX = room.width - marginX - shadow - aroundX;
-  const roomY = room.height - marginY - shadow - aroundY;
+  const roomX = Math.min(room.width - hair, pixels(style, '--room-width')) - aroundX;
+  const roomY = Math.min(room.height - hair, pixels(style, '--room-height')) - aroundY;
   const videoWidth = Math.max(0, Math.min(roomX, roomY * VIDEO_RATIO));
 
   cardWidth.value = `${Math.floor((videoWidth + aroundX) / cardScale)}px`;
@@ -587,13 +586,36 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+/* The most room the card has at its place. Registered as lengths, so fitCard reads them in pixels. */
+@property --room-width {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --room-height {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 /* Starts at the full browser source width less the edge offset; fitCard then narrows it so the 16:9 video
    and the card's padding, border and title fit the height too. */
 .nnz-mediashare {
+  /* In the middle of a side, two different margins move the card, and that shift is taken off. */
+  --room-width: calc(100vw - max(var(--nnz-ml) - var(--nnz-mr), var(--nnz-mr) - var(--nnz-ml)));
+  --room-height: calc(100vh - max(var(--nnz-mt) - var(--nnz-mb), var(--nnz-mb) - var(--nnz-mt)));
   width: calc(100vw - var(--nnz-inset-left) - var(--nnz-inset-right));
   display: flex;
   flex-direction: column;
   gap: 0.725rem;
+}
+/* Against an edge, the card keeps its distance on both sides. */
+.nnz-mediashare[data-anchor$='left'],
+.nnz-mediashare[data-anchor$='right'] {
+  --room-width: calc(100vw - var(--nnz-inset-left) - var(--nnz-inset-right));
+}
+.nnz-mediashare[data-anchor^='top'],
+.nnz-mediashare[data-anchor^='bottom'] {
+  --room-height: calc(100vh - var(--nnz-inset-top) - var(--nnz-inset-bottom));
 }
 /* Hidden, not display:none, so a YouTube iframe still loads and plays while the frame is not shown. */
 .is-hidden {

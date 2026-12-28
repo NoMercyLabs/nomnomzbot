@@ -356,6 +356,87 @@
     return Promise.resolve(String(template));
   }
 
+  // The preview loads no video: a sample clip without a picture runs on a clock instead. It plays, pauses, seeks and
+  // ends like a real clip, and a stopped clip reports nothing, as in the live clip controller.
+  var SAMPLE_CLIP_SECONDS = 30;
+  function sampleClipClock(onEnd) {
+    var position = 0;
+    var startedAt = null;
+    var endTimer = 0;
+    function seconds() {
+      return startedAt === null ? position : position + (Date.now() - startedAt) / 1000;
+    }
+    function halt() {
+      position = Math.min(seconds(), SAMPLE_CLIP_SECONDS);
+      startedAt = null;
+      clearTimeout(endTimer);
+    }
+    function run() {
+      startedAt = Date.now();
+      endTimer = setTimeout(function () { halt(); onEnd(); }, (SAMPLE_CLIP_SECONDS - position) * 1000);
+    }
+    function seek(target) {
+      var wasRunning = startedAt !== null;
+      halt();
+      position = Math.min(Math.max(0, target), SAMPLE_CLIP_SECONDS);
+      if (wasRunning) run();
+    }
+    return { seconds: seconds, halt: halt, run: run, seek: seek, isRunning: function () { return startedAt !== null; } };
+  }
+  function sampleClipPlayer(clock, handlers) {
+    var level = 100;
+    return {
+      play: function () {
+        if (!clock.isRunning()) {
+          clock.run();
+          handlers.onPlaying();
+        }
+        return Promise.resolve();
+      },
+      pause: function () {
+        if (clock.isRunning()) {
+          clock.halt();
+          if (handlers.onPause) handlers.onPause();
+        }
+        return Promise.resolve();
+      },
+      time: function (target) {
+        if (target === undefined) return clock.seconds();
+        clock.seek(target);
+        return Promise.resolve();
+      },
+      duration: function () { return SAMPLE_CLIP_SECONDS; },
+      volume: function (next) {
+        if (next === undefined) return level;
+        level = next;
+        return Promise.resolve();
+      },
+    };
+  }
+  function createClipController(containerId, handlers) {
+    var clock = sampleClipClock(handlers.onEnded);
+    var player;
+    function stop() {
+      clock.halt();
+      clock.seek(0);
+      player = undefined;
+    }
+    return {
+      player: function () { return player; },
+      play: function (request) {
+        stop();
+        player = sampleClipPlayer(clock, handlers);
+        player.volume(request.volume);
+        return player.play();
+      },
+      stop: stop,
+    };
+  }
+  function loadClipPlayer() {
+    tell({ kind: "data", what: "loadClipPlayer", key: null });
+    return Promise.resolve({ createClipController: createClipController });
+  }
+
   // Same helper as /overlay/sdk.js.
   function asset(path) {
     var name = String(path).replace(/^(\.?\/)+/, "");
@@ -418,10 +499,7 @@
     reportError: report,
     reportYouTubePlayerState: reportYouTubePlayerState,
     reportMediaSharePlayerState: reportMediaSharePlayerState,
-    // The preview has no bot to serve the clip player, so a clip widget has nothing to play there.
-    loadClipPlayer: function () {
-      return Promise.reject(new Error("The clip player is not available in the preview"));
-    },
+    loadClipPlayer: loadClipPlayer,
     actions: {
       invoke: invokeAction,
       claim: claim,
