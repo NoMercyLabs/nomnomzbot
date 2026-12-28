@@ -40,7 +40,12 @@ public sealed class AudioMixControllerTests
         return new(
             mix,
             tenant,
-            new OverlayLookService(mix, widgets, Substitute.For<IOverlaySettingsNotifier>())
+            new OverlayLookService(
+                mix,
+                Substitute.For<IOverlayThemeColorService>(),
+                widgets,
+                Substitute.For<IOverlaySettingsNotifier>()
+            )
         );
     }
 

@@ -20,7 +20,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 11;
+    public const int MissingStepCeiling = 10;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -385,7 +385,7 @@ public static class ActionReachBaseline
             { "POST obs/studio-mode", By("obs_request") },
             { "POST obs/studio-mode/transition", By("obs_transition") },
             { "POST obs/virtual-cam", By("obs_virtual_cam") },
-            { "PUT overlay-theme-color", Missing },
+            { "PUT overlay-theme-color", By("set_overlay_color") },
             { "POST overlay-token/rotate", Setup },
             { "POST permissions", Setup },
             { "DELETE permissions/{}", Setup },

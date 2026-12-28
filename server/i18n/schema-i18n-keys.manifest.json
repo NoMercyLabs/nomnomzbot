@@ -1285,6 +1285,8 @@
     "pipeline.set_chat_mode.mode.help",
     "pipeline.set_chat_mode.slow_seconds.help",
     "pipeline.set_chat_mode.state.help",
+    "pipeline.set_overlay_color.color.help",
+    "pipeline.set_overlay_color.description",
     "pipeline.set_counter.description",
     "pipeline.set_counter.key.help",
     "pipeline.set_counter.value.help",

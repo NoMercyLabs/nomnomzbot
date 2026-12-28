@@ -3260,6 +3260,9 @@
     <string name="pipeline_set_audio_mix_tts_volume_help">The volume of spoken text, from 0 to 100. Leave empty to keep it.</string>
     <string name="pipeline_set_audio_mix_music_duck_percent_help">How far the music dips while text is spoken, from 0 to 100. Leave empty to keep it.</string>
     <string name="pipeline_set_audio_mix_muted_help">On, off, or the other way. Leave empty to keep it.</string>
+    <string name="pipelines_block_set_overlay_color">Set overlay color</string>
+    <string name="pipeline_set_overlay_color_description">Set the one theme color of all your overlays</string>
+    <string name="pipeline_set_overlay_color_color_help">A color like #ff8800. Leave empty to give each overlay its own color back.</string>
     <string name="pipelines_field_master_volume">Master volume</string>
     <string name="pipelines_field_tts_volume">Speech volume</string>
     <string name="pipelines_field_music_duck_percent">Music dip</string>

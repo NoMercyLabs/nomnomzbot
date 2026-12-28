@@ -3255,6 +3255,9 @@
     <string name="pipeline_set_audio_mix_tts_volume_help">Het volume van uitgesproken tekst, van 0 tot 100. Laat leeg om het zo te houden.</string>
     <string name="pipeline_set_audio_mix_music_duck_percent_help">Hoeveel de muziek zachter gaat terwijl er tekst wordt uitgesproken, van 0 tot 100. Laat leeg om het zo te houden.</string>
     <string name="pipeline_set_audio_mix_muted_help">Aan, uit, of andersom. Laat leeg om het zo te houden.</string>
+    <string name="pipelines_block_set_overlay_color">Overlaykleur instellen</string>
+    <string name="pipeline_set_overlay_color_description">Stel de ene themakleur van al je overlays in</string>
+    <string name="pipeline_set_overlay_color_color_help">Een kleur zoals #ff8800. Laat leeg om elke overlay weer zijn eigen kleur te geven.</string>
     <string name="pipelines_field_master_volume">Hoofdvolume</string>
     <string name="pipelines_field_tts_volume">Spraakvolume</string>
     <string name="pipelines_field_music_duck_percent">Muziek zachter</string>

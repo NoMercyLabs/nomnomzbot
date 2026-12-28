@@ -11,12 +11,14 @@
 
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 
 namespace NomNomzBot.Infrastructure.Widgets;
 
 public sealed class OverlayLookService(
     IChannelAudioMixService audioMix,
+    IOverlayThemeColorService themeColor,
     IWidgetService widgets,
     IOverlaySettingsNotifier overlays
 ) : IOverlayLookService
@@ -35,6 +37,24 @@ public sealed class OverlayLookService(
         await PushAsync(
             broadcasterId,
             await widgets.GetChannelVolumeWidgetSettingsAsync(broadcasterId, ct),
+            ct
+        );
+        return saved;
+    }
+
+    public async Task<Result<OverlayThemeColor>> SetThemeColorAsync(
+        Guid broadcasterId,
+        UpdateOverlayThemeColorRequest request,
+        CancellationToken ct = default
+    )
+    {
+        Result<OverlayThemeColor> saved = await themeColor.SetAsync(broadcasterId, request, ct);
+        if (saved.IsFailure)
+            return saved;
+
+        await PushAsync(
+            broadcasterId,
+            await widgets.GetChannelColorWidgetSettingsAsync(broadcasterId, ct),
             ct
         );
         return saved;

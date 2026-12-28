@@ -617,6 +617,7 @@
             "switch_greetings": "welcome message, greet viewers, first time chatter, turn on, turn off",
             "switch_sound": "turn on sound, turn off sound, enable, disable, sound clip",
             "set_audio_mix": "volume, master volume, mute, unmute, music dip, speech volume",
+            "set_overlay_color": "theme color, overlay theme, accent color, recolor overlays",
             "close_giveaway": "stop entries, end giveaway, raffle",
             "redraw_giveaway": "new winner, reroll, no-show, raffle",
             "delete_viewer_data": "remove saved value, reset viewer, forget value",

@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Application.Widgets.Dtos;
 
 namespace NomNomzBot.Application.Widgets.Services;
 
@@ -20,6 +21,12 @@ public interface IOverlayLookService
     Task<Result<ChannelAudioMixDto>> SetAudioMixAsync(
         Guid broadcasterId,
         UpdateChannelAudioMixRequest request,
+        CancellationToken ct = default
+    );
+
+    Task<Result<OverlayThemeColor>> SetThemeColorAsync(
+        Guid broadcasterId,
+        UpdateOverlayThemeColorRequest request,
         CancellationToken ct = default
     );
 }
