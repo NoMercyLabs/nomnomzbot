@@ -38,12 +38,12 @@
         },
         "massBan": {
           "title": "Moderator mass bans",
-          "description": "A moderator can ban a list of accounts in their own channel and restrict them in the channels they moderate. This decides whether that also reaches your channel.",
+          "description": "A moderator can act in several channels at once: a mass ban (a list of accounts), a network nuke (one account) or a blocked term sweep (one word). This decides whether that also reaches your channel.",
           "loadFailed": "The mass ban choice could not be loaded.",
           "label": "Accept moderator mass bans",
-          "hint": "When on, a mass ban from one of your moderators also restricts its accounts in this channel. Only you can change this.",
+          "hint": "When on, a mass ban or network nuke from one of your moderators also restricts its accounts in this channel. A blocked term sweep changes your blocked words, also while you are live. Only you can change this.",
           "switch": "Accept",
-          "privacy": "Privacy: for each account in a mass ban that reaches this channel, the bot keeps the Twitch ID, the reason and the result, with no fixed end date. This channel does not see the reason."
+          "privacy": "Privacy: the bot keeps the Twitch ID of each account and the result here, and deletes the list 90 days after it ended. A restriction stays until a moderator lifts it. This channel does not get the reason."
         },
         "networkBlock": {
           "title": "Network blocks",

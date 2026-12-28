@@ -38,12 +38,12 @@
         },
         "massBan": {
           "title": "Massabans van moderators",
-          "description": "Een moderator kan een lijst accounts bannen in het eigen kanaal en beperken in de kanalen waar diegene modereert. Hier bepaal je of dat ook jouw kanaal bereikt.",
+          "description": "Een moderator kan in meerdere kanalen tegelijk ingrijpen: met een massaban (een lijst accounts), een netwerk-nuke (één account) of een woordblokkade in alle kanalen (één woord). Hier bepaal je of dat ook jouw kanaal bereikt.",
           "loadFailed": "De keuze voor massabans kon niet worden geladen.",
           "label": "Massabans van moderators accepteren",
-          "hint": "Staat dit aan, dan beperkt een massaban van een van je moderators die accounts in dit kanaal. Alleen jij kunt dit veranderen.",
+          "hint": "Staat dit aan, dan beperkt een massaban of netwerk-nuke van een van je moderators die accounts ook in dit kanaal. Een woordblokkade verandert je geblokkeerde woorden, ook terwijl je live bent. Alleen jij kunt dit veranderen.",
           "switch": "Accepteren",
-          "privacy": "Privacy: van elk account in een massaban die dit kanaal bereikt, bewaart de bot het Twitch-ID, de reden en het resultaat, zonder vaste einddatum. Dit kanaal krijgt de reden niet te zien."
+          "privacy": "Privacy: de bot bewaart van elk account het Twitch-ID en het resultaat hier, en verwijdert de lijst 90 dagen nadat die is afgelopen. Een beperking blijft tot een moderator die opheft. Dit kanaal krijgt de reden niet."
         },
         "networkBlock": {
           "title": "Netwerkblokkades",

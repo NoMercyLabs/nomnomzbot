@@ -408,6 +408,18 @@ describe('Moderator mass ban opt-in card', () => {
     expect(cardSwitch().getAttribute('data-state')).toBe('checked');
   });
 
+  it('names all three tools the switch lets in, and when a list is deleted', async () => {
+    held = [...held, 'moderation:massban:optout'];
+    await open();
+
+    const text = card().textContent ?? '';
+
+    expect(text).toContain('network nuke');
+    expect(text).toContain('A blocked term sweep changes your blocked words, also while you are live');
+    expect(text).toContain('deletes the list 90 days after it ended');
+    expect(text).not.toContain('no fixed end date');
+  });
+
   it('shows no card and reads nothing without the broadcaster key', async () => {
     await open();
 

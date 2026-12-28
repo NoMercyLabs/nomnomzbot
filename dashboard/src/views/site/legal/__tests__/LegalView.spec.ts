@@ -98,6 +98,16 @@ describe('the legal pages', () => {
     }
   });
 
+  // Stoney 2026-12-28: "90 days is fine, and yes update the privacy policy".
+  it('say in the Privacy Policy when a shared ban list goes, and that an erasure leaves something', async () => {
+    const text = (await open('privacy')).text();
+
+    expect(text).toContain('we delete a mass ban list 90 days after it ended');
+    expect(text).toContain('Some things stay after an erasure');
+    expect(text).not.toContain('nothing can be recovered');
+    expect(text).not.toContain('until it is erased');
+  });
+
   // Google's app review asks for these by name.
   it('say in the Privacy Policy what the bot does with Google and YouTube data', async () => {
     const text = (await open('privacy')).text();
@@ -129,7 +139,7 @@ describe('the legal pages', () => {
         expect(view.text()).toContain(legalFacts.company);
         expect(view.text()).not.toMatch(/\{\w+\}/);
         expect(view.text()).not.toContain('the Netherlands');
-        expect(view.text()).toContain('9\u00A0nov\u00A02026');
+        expect(view.text()).toContain('28\u00A0dec\u00A02026');
         expect(view.text()).toContain('geldt de Engelse tekst');
       } finally {
         i18n.global.locale.value = 'en';

@@ -34,7 +34,7 @@
               "Wie Google-gebruikersgegevens ontvangt: de streamer en de moderators die de streamer toelaat; Cloudflare, dat ons webverkeer doorgeeft; en, alleen als de streamer tekst-naar-spraak aanzet, de spraakdienst die de streamer kiest (Microsoft of ElevenLabs), die de tekst van het voor te lezen bericht ontvangt. Ook geven wij ze aan een instantie als de wet dat vereist. Niemand anders ontvangt ze.",
               "Wat wij er nooit mee doen: wij verkopen ze niet, gebruiken of verstrekken ze niet voor advertenties, geven ze niet aan datahandelaren, gebruiken ze niet om over krediet of leningen te beslissen, en gebruiken ze niet om kunstmatige intelligentie of machine-learningmodellen te ontwikkelen, te verbeteren of te trainen.",
               "Hoe lang wij Google-gebruikersgegevens bewaren: inloggegevens blijven tot je je account wist. Chatberichten en moderatiegegevens blijven zolang het kanaal de dienst gebruikt, tot ze zijn gewist. Toegangstokens van Google verlopen vanzelf. Als je YouTube in het dashboard ontkoppelt, trekken wij de opgeslagen tokens meteen in, gebruiken wij ze niet meer en verzamelen wij geen gegevens meer van je kanaal.",
-              "Google-gebruikersgegevens verwijderen: je kunt onze toegang altijd intrekken in je Google-account: https://security.google.com/settings/security/permissions. Om gegevens te laten wissen die wij al hebben, gebruik je de gegevenspagina in het dashboard of schrijf je naar {email}. Wij antwoorden binnen een maand. Daarna verwijderen wij je chatberichten, trekken wij je koppelingen in en anonimiseren wij je profiel, zodat niets meer te herstellen is.",
+              "Google-gebruikersgegevens verwijderen: je kunt onze toegang altijd intrekken in je Google-account: https://security.google.com/settings/security/permissions. Om gegevens te laten wissen die wij al hebben, gebruik je de gegevenspagina in het dashboard of schrijf je naar {email}. Wij antwoorden binnen een maand. Daarna verwijderen wij je chatberichten, trekken wij je koppelingen in en anonimiseren wij je profiel. Dat kan niet ongedaan worden gemaakt. Sommige gegevens blijven, zoals een ban in een kanaal en het gebeurtenissenlogboek van een kanaal: bij \"Jouw rechten\" staat welke.",
               "Ons gebruik en onze overdracht van informatie die wij van Google-API's ontvangen, volgt de Google API Services User Data Policy, inclusief de Limited Use-eisen: https://developers.google.com/terms/api-services-user-data-policy",
               "NomNomzBot gebruikt YouTube API Services. Door YouTube te koppelen ga je akkoord met de YouTube-servicevoorwaarden: https://www.youtube.com/t/terms. Ook het privacybeleid van Google is van toepassing: https://policies.google.com/privacy"
             ]
@@ -74,7 +74,28 @@
           {
             "title": "Hoe lang wij het bewaren",
             "p": [
-              "Wij bewaren gegevens totdat ze worden gewist, behalve inlogsessies en tokens, die vanzelf verlopen. Om gegevens te laten verwijderen, doe je een verzoek tot wissing (zie \"Jouw rechten\")."
+              "Inlogsessies en tokens verlopen vanzelf. Gedeelde banlijsten verwijderen wij 90 dagen nadat ze zijn afgelopen (zie \"Bans in meerdere kanalen\").",
+              "De meeste andere gegevens hebben geen vaste einddatum. Wil je je gegevens laten verwijderen, doe dan een verzoek tot wissing. Bij \"Jouw rechten\" staat wat wij dan wissen en wat blijft."
+            ]
+          },
+          {
+            "title": "Bans in meerdere kanalen",
+            "p": [
+              "Op Twitch kan een moderator in meerdere kanalen tegelijk ingrijpen, bijvoorbeeld bij een aanval met veel nepaccounts. Dat kan met een lijst accounts (een massaban) of met één account (een netwerk-nuke). In één kanaal worden de accounts verbannen: het eigen kanaal van de moderator, of het kanaal waar de netwerk-nuke begon. In elk ander kanaal worden ze alleen beperkt. Twitch verbergt hun berichten dan in de chat tot een moderator iets doet.",
+              "Het kanaal van een andere streamer doet alleen mee als die streamer dit heeft aangezet. Voor een streamer die zich nooit voor de bot heeft aangemeld, kan een moderator noteren dat de streamer akkoord is.",
+              "Een moderator kan ook een geblokkeerd woord in al deze kanalen tegelijk toevoegen. Daarvoor bewaren wij geen lijst met accounts."
+            ],
+            "list": [
+              "Wat wij over een account bewaren: het Twitch-ID en, per kanaal, wat er is gedaan en wanneer. Bij een massaban bewaren wij ook of het lukte, de laatste fout en het aantal pogingen. Bij een netwerk-nuke bewaren wij ook de naam van het account, als wij die kennen.",
+              "De reden: een moderator kan een reden opgeven. Wij bewaren die alleen bij het kanaal waar het account wordt verbannen. De andere kanalen krijgen de reden niet.",
+              "Wat wij over anderen bewaren: wie het startte, wie het toestond of weigerde, welke kanalen het bereikte, en de notitie van een moderator over een streamer die akkoord is.",
+              "Waarom: om chats te beschermen tegen aanvallen en misbruik. Dit is het gerechtvaardigd belang dat bij \"Waarom wij het gebruiken\" staat. Je kunt bezwaar maken.",
+              "Wie het ziet: Twitch krijgt het Twitch-ID en de actie, en alleen bij een ban ook de reden. De moderator die een massaban startte, ziet het resultaat per kanaal. Een streamer ziet wie de massaban startte, de aantallen voor het eigen kanaal, en de Twitch-ID's van accounts die daar niet door de lijst zijn verbannen of beperkt, bijvoorbeeld omdat de actie mislukte. Een netwerk-nuke, met de reden, is zichtbaar voor de streamer en de hoofdmoderators van het kanaal waar die begon. De chat kan de naam van de moderator en het aantal accounts tonen, maar niet welke accounts.",
+              "Hoe lang: wij verwijderen de lijst van een massaban 90 dagen nadat die is afgelopen, en een netwerk-nuke 90 dagen nadat die is gemaakt. Daarna kan dit niet meer met één knop worden teruggedraaid.",
+              "Wat blijft: een ban of beperking op Twitch blijft tot een moderator die opheft. Elk kanaal houdt ook eigen gegevens bij over bans en beperkingen, met de reden van een ban. Heeft een moderator jouw beperking met de hand opgeheven, dan bewaren wij dat feit met je Twitch-ID, zodat een latere lijst je in dat kanaal niet opnieuw beperkt. De notitie over een streamer die akkoord is, blijft tot de moderator die verwijdert of het eigen account laat wissen.",
+              "Als je bent verbannen of beperkt: de bot vertelt je dat niet. Je kunt een moderator van dat kanaal vragen om het op te heffen. Wil je zien wat wij over je bewaren, gebruik dan de gegevenspagina in het dashboard of schrijf naar {email}. Je kunt ons ook schrijven om bezwaar te maken.",
+              "Als je om wissing vraagt: wij halen de reden en je naam uit deze lijsten en verwijderen regels waar geen ban of beperking meer bij hoort. Een regel waarvan de ban of beperking nog geldt of nog wacht, houdt je Twitch-ID tot de lijst wordt verwijderd. Een wissing heft een ban of beperking niet op.",
+              "Als je streamer bent: je kunt dit altijd uitzetten op de pagina Federatie bij de instellingen. Lijsten die nog op jouw antwoord wachten, stoppen dan. Een lijst die je al hebt toegestaan, gaat door, en beperkingen die er al zijn, blijven. Heb je je nooit aangemeld en heeft een moderator genoteerd dat je akkoord bent? Vraag die moderator dan om de notitie te verwijderen, of schrijf naar {email}."
             ]
           },
           {
@@ -82,7 +103,8 @@
             "p": [
               "Je kunt vragen om je gegevens in te zien en een kopie te krijgen, om ze te corrigeren, te laten wissen, bezwaar te maken tegen het gebruik, het gebruik te beperken en je toestemming in te trekken. Je kunt een klacht indienen bij je nationale toezichthouder. In Nederland is dat de Autoriteit Persoonsgegevens.",
               "Ingelogde mensen kunnen de gegevenspagina in het dashboard gebruiken. Iedereen kan ook schrijven naar {email}. Wij antwoorden binnen een maand.",
-              "Als wij een persoon wissen, anonimiseren wij de gegevens onomkeerbaar, zodat niets kan worden hersteld."
+              "Als wij een persoon wissen, verwijderen of anonimiseren wij het profiel, de berichten en andere gegevens van die persoon. Dat kan niet ongedaan worden gemaakt.",
+              "Sommige dingen blijven na een wissing. Een ban of een strike in een kanaal blijft met je account-ID, maar zonder je naam en de reden, zodat een wissing die niet ongedaan maakt. Wij bewaren ook bewijs van je privacyverzoeken en je keuzes. Het gebeurtenissenlogboek van een kanaal, een technisch verslag van wat daar gebeurde, wordt nog niet leeggemaakt door een wissing. Daarin kunnen je account-ID, je naam en je berichten nog staan, tot het kanaal uit de bot is verwijderd."
             ]
           },
           {
