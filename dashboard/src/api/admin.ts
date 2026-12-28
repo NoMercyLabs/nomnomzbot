@@ -126,7 +126,7 @@ type ChoiceRequest = { params: { path: { version: string }; query: { search: str
 
 // The bot checks the key of the page that asks, so every admin page with a channel picker has its own route.
 const channelChoicesOf = {
-  'billing': (request: ChoiceRequest) =>
+  billing: (request: ChoiceRequest) =>
     client.GET('/api/v{version}/admin/channel-choices/billing', request),
   'event-replay': (request: ChoiceRequest) =>
     client.GET('/api/v{version}/admin/channel-choices/event-replay', request),
@@ -161,7 +161,7 @@ export function useAdminChannelChoices(
 }
 
 export function useAdminTenant(
-  id:MaybeRefOrGetter<string | null>,
+  id: MaybeRefOrGetter<string | null>,
 ): UseQueryReturnType<AdminTenantDetail | null, Error> {
   return useQuery({
     queryKey: computed(() => adminTenantKey(toValue(id))),

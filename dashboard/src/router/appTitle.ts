@@ -12,6 +12,7 @@
 import type { RouteLocationNormalizedLoaded, Router } from 'vue-router';
 
 import { navByMode } from '@/layouts/dashboard/navModes';
+import { merge } from '@/lib/array';
 import { viewerNavEntries } from '@/views/viewer/nav/viewerNavigation';
 
 import { pageName } from './channelRoutes';
@@ -35,14 +36,19 @@ function menuKeys(): ReadonlyMap<string, string> {
     .filter((entry) => !entry.back && !entry.opens);
 
   return new Map(
-    [...entries, ...viewerNavEntries].map((entry) => [entry.route, `frame.nav.${entry.label}`]),
+    merge(entries, viewerNavEntries).map((entry) => [entry.route, `frame.nav.${entry.label}`]),
   );
 }
 
 function sectionOf(name: string, route: RouteLocationNormalizedLoaded): PageTitle['section'] {
-  if (name.startsWith('dashboard-admin')) return 'admin';
-  if (route.matched[0]?.path === '/me') return 'viewer';
-  if (route.matched[0]?.path === '/popout') return 'popout';
+  if (name.startsWith('dashboard-admin'))
+    return 'admin';
+
+  if (route.matched[0]?.path === '/me')
+    return 'viewer';
+
+  if (route.matched[0]?.path === '/popout')
+    return 'popout';
 
   return undefined;
 }
@@ -55,7 +61,8 @@ export function followAppTitle(router: Router): void {
     const name = pageName(String(route.name));
     const publicTitle = publicTitles.get(name);
 
-    if (publicTitle) return publicTitle;
+    if (publicTitle)
+      return publicTitle;
 
     keys ??= menuKeys();
     const key = ownKeys.get(name) ?? route.meta.titleKey ?? keys.get(name);

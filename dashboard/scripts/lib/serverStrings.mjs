@@ -12,11 +12,15 @@
 // Reads the server word files (server/i18n/strings). Shared by scripts/gen-schema-words.mjs and
 // the guard src/i18n/__tests__/retiredWords.spec.ts.
 import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { XMLParser } from 'fast-xml-parser';
 
-const i18nRoot = fileURLToPath(new URL('../../../server/i18n/', import.meta.url));
+// Not `new URL(…, import.meta.url)`: Vite reads that form as an asset address, and the guard spec
+// that imports this file then gets a web address instead of a folder.
+const here = dirname(fileURLToPath(import.meta.url));
+const i18nRoot = join(here, '../../../server/i18n/');
 
 export const stringFolders = { en: 'values', nl: 'values-nl' };
 

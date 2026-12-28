@@ -90,7 +90,13 @@ export function codeSentences(file: string, source: string): VisibleText[] {
 const skippedFolders = /[\\/](?:bin|obj|Migrations)[\\/]/;
 
 export function serverCodeTexts(serverSource: string): VisibleText[] {
+  const sentencesOf = (file: string): VisibleText[] => {
+    const source = readFileSync(join(serverSource, file), 'utf8');
+
+    return codeSentences(file, source);
+  };
+
   return readdirSync(serverSource, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.cs') && !skippedFolders.test(file))
-    .flatMap((file) => codeSentences(file, readFileSync(join(serverSource, file), 'utf8')));
+    .flatMap(sentencesOf);
 }

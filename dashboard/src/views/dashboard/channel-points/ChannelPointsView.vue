@@ -93,7 +93,12 @@ const sort = useListSortControl<RewardSort>('rewards', () => [
     </template>
   </PageHeader>
   <RewardCreateDialog v-model:open="creating" />
-  <InlineNotice v-if="unavailable" tone="gated" data-channel-points-unavailable>
+  <InlineNotice
+    v-if="unavailable"
+    class="mx-6 mt-4 max-md:mx-4"
+    tone="gated"
+    data-channel-points-unavailable
+  >
     {{ $t('dashboard.channelPoints.unavailable') }}
   </InlineNotice>
   <RewardSync v-else-if="view === 'rewards'" />

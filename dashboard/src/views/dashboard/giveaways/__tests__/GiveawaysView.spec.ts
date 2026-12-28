@@ -654,8 +654,10 @@ describe('GiveawaysView', () => {
 
     expect(posts).toEqual([]);
 
-    expect(document.body.textContent).toContain(
-      en.dashboard.giveaways.dialog.problem.ticketsInvalid,
+    const field = document.querySelector('[data-giveaway-field="subT2"]')?.closest('[data-slot="field"]');
+
+    expect(field?.querySelector('[data-slot="field-error"]')?.textContent?.trim()).toBe(
+      'Use 1 or more.',
     );
   });
 

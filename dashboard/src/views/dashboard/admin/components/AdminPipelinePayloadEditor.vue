@@ -205,62 +205,62 @@ const payloadDraft = usePayloadDraft({ json: currentJson, keep: props.keep });
     @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
     @close="emit('close')"
   >
-      <div class="flex flex-col gap-3">
-        <ol
-          v-if="tree.length > 0"
-          v-lane-drag="{ parentId: null, branch: null, enabled: true, onMove: moveTo }"
-          class="flex flex-col gap-2"
-        >
-          <StepCard
-            v-for="node in tree"
-            :key="node.key"
-            :node="node"
-            :selected-key="selectedKey"
-            :descriptors="descriptors"
-            :read-only="false"
-            :marks="null"
-            @select="pick"
-            @add-to="addTo"
-            @move="moveTo"
-            @nudge="nudge"
-          />
-        </ol>
-        <p v-else class="text-sm text-muted-foreground">
-          {{ $t(`${page}.empty`) }}
-        </p>
-        <Button
-          data-steps-add
-          type="button"
-          variant="outline"
-          size="sm"
-          class="w-fit"
-          @click="adding = !adding"
-        >
-          <Add aria-hidden="true" />
-          {{ $t(`${page}.palette.addEnd`) }}
-        </Button>
-        <StepPalette
-          v-if="adding"
-          class="h-80"
-          :actions="catalog.data.value?.actions ?? []"
+    <div class="flex flex-col gap-3">
+      <ol
+        v-if="tree.length > 0"
+        v-lane-drag="{ parentId: null, branch: null, enabled: true, onMove: moveTo }"
+        class="flex flex-col gap-2"
+      >
+        <StepCard
+          v-for="node in tree"
+          :key="node.key"
+          :node="node"
+          :selected-key="selectedKey"
+          :descriptors="descriptors"
           :read-only="false"
-          :target="target?.label ?? null"
-          @action="addAction"
-          @block="addBlock"
-          @release="target = null"
+          :marks="null"
+          @select="pick"
+          @add-to="addTo"
+          @move="moveTo"
+          @nudge="nudge"
         />
-        <StepInspector
-          v-if="selected"
-          :step="selected.step"
-          :number="selected.number"
-          :descriptor="descriptors.get(selected.step.action.type)"
-          :read-only="false"
-          :earlier="earlier"
-          :variables="variables"
-          @duplicate="duplicate"
-          @remove="remove"
-          @patch="patch"
-        />
-      </div>
+      </ol>
+      <p v-else class="text-sm text-muted-foreground">
+        {{ $t(`${page}.empty`) }}
+      </p>
+      <Button
+        data-steps-add
+        type="button"
+        variant="outline"
+        size="sm"
+        class="w-fit"
+        @click="adding = !adding"
+      >
+        <Add aria-hidden="true" />
+        {{ $t(`${page}.palette.addEnd`) }}
+      </Button>
+      <StepPalette
+        v-if="adding"
+        class="h-80"
+        :actions="catalog.data.value?.actions ?? []"
+        :read-only="false"
+        :target="target?.label ?? null"
+        @action="addAction"
+        @block="addBlock"
+        @release="target = null"
+      />
+      <StepInspector
+        v-if="selected"
+        :step="selected.step"
+        :number="selected.number"
+        :descriptor="descriptors.get(selected.step.action.type)"
+        :read-only="false"
+        :earlier="earlier"
+        :variables="variables"
+        @duplicate="duplicate"
+        @remove="remove"
+        @patch="patch"
+      />
+    </div>
   </AdminPayloadDialog>
 </template>

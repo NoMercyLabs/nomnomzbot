@@ -117,6 +117,7 @@ describe('useTouched', () => {
       required,
       i18n.global.t('common.wrong.between', { min: 1, max: 10 }),
     ]);
+
     expect(document.activeElement).toBe(box('name'));
     expect(sent.value).toBe(0);
 

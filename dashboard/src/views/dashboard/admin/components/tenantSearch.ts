@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import type { QueryObserverResult } from '@tanstack/vue-query';
 import { computed, type Ref } from 'vue';
 
 import {
@@ -31,7 +32,7 @@ type PickQuery<Answer> = {
   isError: Ref<boolean>;
   isPlaceholderData: Ref<boolean>;
   error: Ref<Error | null>;
-  refetch: () => Promise<unknown>;
+  refetch: () => Promise<QueryObserverResult<Answer, Error>>;
 };
 
 function usePickAnswer<Answer>(
@@ -83,20 +84,21 @@ export function useTenantSearch(
   return { search, ...answer } as const;
 }
 
-const toChoice = (channel: ChannelChoice): PersonChoice => ({
+const toChoice = (channel: ChannelChoice) => ({
   platform: channel.provider,
   id: channel.id,
   label: channel.displayName,
   subLabel: channel.login,
   imageUrl: channel.profileImageUrl ?? null,
-});
+}) as const satisfies PersonChoice;
 
 const toChoices = (channels: ChannelChoice[]): PersonChoice[] => channels.map(toChoice);
 
 // Finds channels by name, suspended ones too, behind the key of the page that asks.
 export function useChannelChoiceSearch(page: () => AdminChannelPage) {
   const { search, asked, waiting } = usePickerSearch();
-  const found = useAdminChannelChoices(page, () => asked.value.trim());
+  const found = useAdminChannelChoices(page, () =>
+    asked.value.trim());
   const answer = usePickAnswer(waiting, found, toChoices);
 
   return { search, ...answer } as const;

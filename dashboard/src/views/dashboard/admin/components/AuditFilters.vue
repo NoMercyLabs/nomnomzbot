@@ -85,7 +85,7 @@ function changeOutcome(value: AcceptableValue): void {
 </script>
 
 <template>
-  <Collapsible class="flex flex-col gap-3">
+  <Collapsible data-page-inset class="flex flex-col gap-3">
     <CollapsibleTrigger as-child>
       <Button variant="outline" data-filters-toggle class="w-full justify-between md:hidden">
         <span class="flex items-center gap-2">

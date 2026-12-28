@@ -33,14 +33,13 @@ const role = defineModel<string>({ default: '' });
 const labelOr = useLabelOr();
 const wordOf = (name: string): string => labelOr(`common.whoMay.${name}`, name);
 
-const options = computed(() =>
-  withStoredChoice(
-    rungNames
-      .slice(Math.max(0, rungNames.indexOf(props.lowest)))
-      .map((name) => ({ value: name, label: wordOf(name) })),
-    role.value,
-    wordOf(role.value),
-  ));
+const options = computed(() => {
+  const lowestAt = rungNames.indexOf(props.lowest);
+  const allowed = rungNames.slice(Math.max(0, lowestAt));
+  const choices = allowed.map((name) => ({ value: name, label: wordOf(name) }));
+
+  return withStoredChoice(choices, role.value, wordOf(role.value));
+});
 </script>
 
 <template>

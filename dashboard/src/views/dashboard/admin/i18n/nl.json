@@ -542,7 +542,7 @@
         "list": {
           "title": "Bereikt Twitch elk kanaal?",
           "description": "Elk kanaal laat zien of het werkt en wat er kapot is",
-          "emptyTitle": "Geen abonnementen",
+          "emptyTitle": "Geen Twitch-abonnementen",
           "empty": "Geen enkel kanaal heeft een EventSub-abonnement.",
           "error": "De EventSub-gezondheid kon niet laden.",
           "forbidden": "Je mag de EventSub-gezondheid niet zien."

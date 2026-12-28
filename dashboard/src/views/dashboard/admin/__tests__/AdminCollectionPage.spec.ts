@@ -45,6 +45,7 @@ async function open(width: number, count: string | null = '42 entries'): Promise
       pages: 5,
       state: 'ready',
       listTitle: 'Entries',
+      emptyTitle: 'No entries',
     },
     slots: {
       filters: () => h('div', { 'data-test': 'filters' }, 'Filters'),
@@ -130,6 +131,7 @@ describe('the admin collection page', () => {
         pages: 1,
         state: 'ready',
         listTitle: 'People',
+        emptyTitle: 'No people',
         searchPlaceholder: 'Find a tenant',
       },
       slots: {
@@ -172,6 +174,7 @@ describe('the admin collection page', () => {
         pages: 1,
         state: 'error',
         listTitle: 'Entries',
+        emptyTitle: 'No entries',
         errorText: 'Could not load',
       },
       global: { plugins: [i18n] },

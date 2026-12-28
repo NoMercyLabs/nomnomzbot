@@ -542,7 +542,7 @@
         "list": {
           "title": "Is Twitch reaching each channel?",
           "description": "Each channel shows whether it works and what is broken",
-          "emptyTitle": "No subscriptions",
+          "emptyTitle": "No Twitch subscriptions",
           "empty": "No channel has a Twitch EventSub subscription.",
           "error": "The EventSub health could not load.",
           "forbidden": "You may not see the EventSub health."

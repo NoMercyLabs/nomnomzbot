@@ -17,8 +17,8 @@ export function withStoredChoice(
   listed: readonly Choice[],
   stored: string,
   label: string = stored,
-): readonly Choice[] {
+) {
   return stored === '' || listed.some((choice) => choice.value === stored)
     ? listed
-    : [...listed, { value: stored, label }];
+    : [...listed, { value: stored, label }] as const satisfies readonly Choice[];
 }

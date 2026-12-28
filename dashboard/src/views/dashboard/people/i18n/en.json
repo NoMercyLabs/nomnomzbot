@@ -33,7 +33,7 @@
         "label": "People",
         "title": "People",
         "emptyTitle": "Nobody yet",
-        "noSubscribersTitle": "No subscribers",
+        "noSubscribersTitle": "No Twitch subscribers",
         "noRegularsTitle": "No regulars",
         "empty": "The bot has not seen anyone in this list yet.",
         "error": "The people list could not load.",

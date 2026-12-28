@@ -104,9 +104,11 @@ function refusalsOf(batch: MassBanBatch): MassBanRefusal[] {
 const byChannel = byText((refusal: MassBanRefusal) => refusal.channel);
 const byAccount = byText((refusal: MassBanRefusal) => refusal.account);
 
-function listOf(key: string, first: MassBanBatch, batches: readonly MassBanBatch[]): MassBanList {
-  const held = sumOf(batches, (batch) => Number(batch.banned));
-  const waiting = sumOf(batches, (batch) => Number(batch.waiting) + Number(batch.retrying));
+function listOf(key: string, first: MassBanBatch, batches: readonly MassBanBatch[]) {
+  const held = sumOf(batches, (batch) =>
+    Number(batch.banned));
+  const waiting = sumOf(batches, (batch) =>
+    Number(batch.waiting) + Number(batch.retrying));
   const channels = batches.map((batch) => batch.channelLogin);
 
   return {
@@ -119,11 +121,12 @@ function listOf(key: string, first: MassBanBatch, batches: readonly MassBanBatch
     state: stateOf(batches, held + waiting),
     held,
     waiting,
-    total: sumOf(batches, (batch) => Number(batch.total)),
+    total: sumOf(batches, (batch) =>
+      Number(batch.total)),
     refusals: batches
       .flatMap(refusalsOf)
       .sort((left, right) => byChannel(left, right) || byAccount(left, right)),
-  };
+  } as const satisfies MassBanList;
 }
 
 // One request gives every batch the same moment, so the moment and the moderator together name the list.

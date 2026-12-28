@@ -38,13 +38,13 @@ const state = computed(() =>
     ? answer.value
     : 'loading');
 
-function choiceOf(person: SupportPerson): PersonChoice & SupportPerson {
+function choiceOf(person: SupportPerson) {
   return {
     ...person,
     id: person.userId,
     label: person.displayName,
     subLabel: person.username,
-  };
+  } as const satisfies PersonChoice & SupportPerson;
 }
 
 const people = computed(() =>

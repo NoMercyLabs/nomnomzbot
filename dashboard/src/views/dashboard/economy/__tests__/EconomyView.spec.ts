@@ -18,7 +18,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { chooseOption } from '@/__tests__/chooseOption';
 import { pickPerson } from '@/__tests__/choosePerson';
-import { currencyConfigKey,earningRulesKey } from '@/api/economy';
+import { currencyConfigKey, earningRulesKey } from '@/api/economy';
 import { i18n } from '@/i18n';
 
 import { chooseTarget, openTargetPicker } from '@/components/layout/__tests__/targetPickerDom';

@@ -59,7 +59,8 @@ function leave(): void {
 provide(closeDetailKey, leave);
 
 const route = useRoute();
-const listAddress = computed<RouteLocationRaw>(() => ({ query: withoutOpenPanes(route.query) }));
+const listAddress = computed(() =>
+  ({ query: withoutOpenPanes(route.query) }) as const satisfies RouteLocationRaw);
 
 // What is open over the page takes the Escape first: a dialog, a menu, a list, or the code editor window.
 const OVER_THE_PAGE = [

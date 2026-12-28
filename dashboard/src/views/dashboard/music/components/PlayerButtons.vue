@@ -128,6 +128,7 @@ const pressedId = ref<PlayerButton['id'] | null>(null);
 
 function press(button: PlayerButton): void {
   pressedId.value = button.id;
+
   run.mutate(
     {
       actionType: button.actionType,

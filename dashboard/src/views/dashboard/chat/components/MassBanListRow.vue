@@ -49,7 +49,7 @@ const canGoBack = computed(() =>
 </script>
 
 <template>
-  <li :data-mass-ban-list="list.batchId" :data-state="list.state" class="grid gap-2 py-3">
+  <li :data-mass-ban-list="list.batchId" :data-state="list.state" class="grid gap-2">
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <DateTime :value="list.requestedAt" class="text-sm font-medium" />
       <StatusBadge

@@ -90,7 +90,11 @@ function change(next: Partial<RunsView>): void {
 const filtered = computed(() => view.value.failuresOnly || view.value.pipelineId !== '');
 
 function clearFilters(): void {
-  change({ failuresOnly: false, pipelineId: '', page: 1 });
+  change({
+    failuresOnly: false,
+    pipelineId: '',
+    page: 1,
+  });
 }
 
 // The run sheet is a layer, so the pane and the layer share one step.

@@ -88,7 +88,11 @@ function empty(): void {
 }
 
 const askingSave = ref(false);
-const { subject: removing, asking: askingRemove, ask: askRemove } = useQuestion<FeatureFlagOverride>();
+const {
+  subject: removing,
+  asking: askingRemove,
+  ask: askRemove,
+} = useQuestion<FeatureFlagOverride>();
 
 // The override the picked channel already has on this flag; saving replaces it.
 const replaced = computed(() =>

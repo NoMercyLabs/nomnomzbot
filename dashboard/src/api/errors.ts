@@ -66,6 +66,7 @@ export const apiOperations = {
   'action-required-dismiss': 'actionRequired',
   'admin tenants': 'admin',
   'admin tenant': 'admin',
+  'admin channel choices': 'admin',
   'admin channel diagnostics': 'admin',
   'admin channel run': 'admin',
   'admin stats': 'admin',

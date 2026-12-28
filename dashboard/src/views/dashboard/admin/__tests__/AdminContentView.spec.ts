@@ -407,7 +407,10 @@ vi.mock('@/api/client', () => ({
         };
 
       if (path.endsWith('/versions') && draftRefusal !== null)
-        return { error: { status: 422, detail: draftRefusal }, response: { status: 422, ok: false } };
+        return {
+          error: { status: 422, detail: draftRefusal },
+          response: { status: 422, ok: false },
+        };
 
       return { data: { data: {} }, response: { status: 200, ok: true } };
     },

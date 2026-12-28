@@ -96,8 +96,7 @@ function resetAll(): void {
 }
 
 function submitChecked(): void {
-  if (!check())
-    return;
+  if (!check()) return;
 
   submit();
 }

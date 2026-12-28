@@ -155,8 +155,7 @@ function canSend(): boolean {
 }
 
 function submitChecked(): void {
-  if (!check())
-    return;
+  if (!check()) return;
 
   submit();
 }

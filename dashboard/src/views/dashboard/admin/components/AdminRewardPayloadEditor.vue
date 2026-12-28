@@ -111,129 +111,129 @@ const payloadDraft = usePayloadDraft({
     @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
     @close="emit('close')"
   >
-      <div class="flex flex-col gap-5">
-        <div class="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-3">
-          <Field class="md:col-span-2">
-            <div class="flex items-center gap-1.5">
-              <FieldLabel for="reward-title">{{
-                $t("dashboard.channelPoints.rewards.dialog.fields.title")
-              }}</FieldLabel>
-              <FieldInfo>{{ $t("dashboard.channelPoints.rewards.dialog.hints.title") }}</FieldInfo>
-              <FieldCount :value="draft.title" :max="rewardLimits.titleMax" />
-            </div>
-            <Input
-              id="reward-title"
-              v-model="draft.title"
-              required
-              :maxlength="rewardLimits.titleMax"
-              autocomplete="off"
-            />
-          </Field>
+    <div class="flex flex-col gap-5">
+      <div class="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-3">
+        <Field class="md:col-span-2">
+          <div class="flex items-center gap-1.5">
+            <FieldLabel for="reward-title">{{
+              $t("dashboard.channelPoints.rewards.dialog.fields.title")
+            }}</FieldLabel>
+            <FieldInfo>{{ $t("dashboard.channelPoints.rewards.dialog.hints.title") }}</FieldInfo>
+            <FieldCount :value="draft.title" :max="rewardLimits.titleMax" />
+          </div>
+          <Input
+            id="reward-title"
+            v-model="draft.title"
+            required
+            :maxlength="rewardLimits.titleMax"
+            autocomplete="off"
+          />
+        </Field>
 
-          <Field>
+        <Field>
+          <div class="flex items-center gap-1.5">
+            <FieldLabel for="reward-cost">{{
+              $t("dashboard.channelPoints.rewards.dialog.fields.cost")
+            }}</FieldLabel>
+            <FieldInfo>{{ $t("dashboard.channelPoints.rewards.dialog.hints.cost") }}</FieldInfo>
+          </div>
+          <NumberInput
+            id="reward-cost"
+            v-model="draft.cost"
+            as-text
+            required
+            :min="1"
+          />
+        </Field>
+
+        <Field class="md:col-span-3">
+          <div class="flex items-center gap-1.5">
+            <FieldLabel for="reward-prompt">{{
+              $t("dashboard.channelPoints.rewards.dialog.fields.prompt")
+            }}</FieldLabel>
+            <FieldInfo>{{ $t("dashboard.channelPoints.rewards.dialog.hints.prompt") }}</FieldInfo>
+            <FieldCount :value="draft.prompt" :max="rewardLimits.promptMax" />
+          </div>
+          <Textarea
+            id="reward-prompt"
+            v-model="draft.prompt"
+            :maxlength="rewardLimits.promptMax"
+            rows="2"
+            class="min-h-0"
+          />
+        </Field>
+
+        <Field :error="colorProblem">
+          <div class="flex items-center gap-1.5">
+            <FieldLabel for="reward-backgroundColor">{{
+              $t("dashboard.channelPoints.rewards.dialog.fields.backgroundColor")
+            }}</FieldLabel>
+            <FieldInfo>{{
+              $t("dashboard.channelPoints.rewards.dialog.hints.backgroundColor")
+            }}</FieldInfo>
+          </div>
+          <ColorPicker
+            id="reward-backgroundColor"
+            v-model="draft.backgroundColor"
+            placeholder="#9146FF"
+            :label="$t('dashboard.channelPoints.rewards.dialog.fields.backgroundColor')"
+          />
+        </Field>
+
+        <div class="md:col-span-2">
+          <TemplateField
+            id="reward-response"
+            v-model="draft.response"
+            context="eventResponse"
+            event-type="channel.channel_points_custom_reward_redemption.add"
+            :rows="1"
+            :panel="false"
+            :label="$t('dashboard.channelPoints.rewards.dialog.fields.response')"
+            :help="$t('dashboard.channelPoints.rewards.dialog.hints.response')"
+          />
+        </div>
+      </div>
+
+      <div class="grid gap-3">
+        <p class="text-sm font-medium">{{ $t("dashboard.admin.content.rewardEditor.limits") }}</p>
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
+          <Field v-for="key in limitKeys" :key="key">
             <div class="flex items-center gap-1.5">
-              <FieldLabel for="reward-cost">{{
-                $t("dashboard.channelPoints.rewards.dialog.fields.cost")
+              <FieldLabel :for="`reward-${key}`">{{
+                $t(`dashboard.channelPoints.rewards.dialog.fields.${key}`)
               }}</FieldLabel>
-              <FieldInfo>{{ $t("dashboard.channelPoints.rewards.dialog.hints.cost") }}</FieldInfo>
+              <FieldInfo>{{ $t(`dashboard.channelPoints.rewards.dialog.hints.${key}`) }}</FieldInfo>
             </div>
             <NumberInput
-              id="reward-cost"
-              v-model="draft.cost"
+              :id="`reward-${key}`"
+              v-model="draft[key]"
               as-text
-              required
+              optional
               :min="1"
+              :max="limitMaximum[key]"
             />
           </Field>
-
-          <Field class="md:col-span-3">
-            <div class="flex items-center gap-1.5">
-              <FieldLabel for="reward-prompt">{{
-                $t("dashboard.channelPoints.rewards.dialog.fields.prompt")
-              }}</FieldLabel>
-              <FieldInfo>{{ $t("dashboard.channelPoints.rewards.dialog.hints.prompt") }}</FieldInfo>
-              <FieldCount :value="draft.prompt" :max="rewardLimits.promptMax" />
-            </div>
-            <Textarea
-              id="reward-prompt"
-              v-model="draft.prompt"
-              :maxlength="rewardLimits.promptMax"
-              rows="2"
-              class="min-h-0"
-            />
-          </Field>
-
-          <Field :error="colorProblem">
-            <div class="flex items-center gap-1.5">
-              <FieldLabel for="reward-backgroundColor">{{
-                $t("dashboard.channelPoints.rewards.dialog.fields.backgroundColor")
-              }}</FieldLabel>
-              <FieldInfo>{{
-                $t("dashboard.channelPoints.rewards.dialog.hints.backgroundColor")
-              }}</FieldInfo>
-            </div>
-            <ColorPicker
-              id="reward-backgroundColor"
-              v-model="draft.backgroundColor"
-              placeholder="#9146FF"
-              :label="$t('dashboard.channelPoints.rewards.dialog.fields.backgroundColor')"
-            />
-          </Field>
-
-          <div class="md:col-span-2">
-            <TemplateField
-              id="reward-response"
-              v-model="draft.response"
-              context="eventResponse"
-              event-type="channel.channel_points_custom_reward_redemption.add"
-              :rows="1"
-              :panel="false"
-              :label="$t('dashboard.channelPoints.rewards.dialog.fields.response')"
-              :help="$t('dashboard.channelPoints.rewards.dialog.hints.response')"
-            />
-          </div>
         </div>
-
-        <div class="grid gap-3">
-          <p class="text-sm font-medium">{{ $t("dashboard.admin.content.rewardEditor.limits") }}</p>
-          <div class="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
-            <Field v-for="key in limitKeys" :key="key">
-              <div class="flex items-center gap-1.5">
-                <FieldLabel :for="`reward-${key}`">{{
-                  $t(`dashboard.channelPoints.rewards.dialog.fields.${key}`)
-                }}</FieldLabel>
-                <FieldInfo>{{ $t(`dashboard.channelPoints.rewards.dialog.hints.${key}`) }}</FieldInfo>
-              </div>
-              <NumberInput
-                :id="`reward-${key}`"
-                v-model="draft[key]"
-                as-text
-                optional
-                :min="1"
-                :max="limitMaximum[key]"
-              />
-            </Field>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap gap-x-8 gap-y-3">
-          <LabeledSwitch
-            v-model="draft.isUserInputRequired"
-            waits
-            :label="$t('dashboard.channelPoints.rewards.dialog.fields.isUserInputRequired')"
-            :help="$t('dashboard.channelPoints.rewards.dialog.hints.isUserInputRequired')"
-          />
-          <LabeledSwitch
-            v-model="draft.speaksViaTts"
-            waits
-            :label="$t('dashboard.admin.content.rewardEditor.speaksViaTts')"
-            :help="$t('dashboard.admin.content.rewardEditor.speaksViaTtsHelp')"
-          />
-        </div>
-
-        <InlineNotice v-if="problemText" data-reward-problem tone="error" compact>
-          {{ problemText }}
-        </InlineNotice>
       </div>
+
+      <div class="flex flex-wrap gap-x-8 gap-y-3">
+        <LabeledSwitch
+          v-model="draft.isUserInputRequired"
+          waits
+          :label="$t('dashboard.channelPoints.rewards.dialog.fields.isUserInputRequired')"
+          :help="$t('dashboard.channelPoints.rewards.dialog.hints.isUserInputRequired')"
+        />
+        <LabeledSwitch
+          v-model="draft.speaksViaTts"
+          waits
+          :label="$t('dashboard.admin.content.rewardEditor.speaksViaTts')"
+          :help="$t('dashboard.admin.content.rewardEditor.speaksViaTtsHelp')"
+        />
+      </div>
+
+      <InlineNotice v-if="problemText" data-reward-problem tone="error" compact>
+        {{ problemText }}
+      </InlineNotice>
+    </div>
   </AdminPayloadDialog>
 </template>

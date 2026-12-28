@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import type { BillingTier } from '@/api/adminBilling';
+import { merge } from '@/lib/array';
 
 type TierLimit = BillingTier['limits'][number];
 
@@ -20,9 +21,22 @@ export type LimitRow = {
 };
 
 export type LimitChange =
-  | { kind: 'added'; limitKey: string; to: number } |
-  { kind: 'changed'; limitKey: string; from: number; to: number } |
-  { kind: 'removed'; limitKey: string; from: number };
+  | {
+    kind: 'added';
+    limitKey: string;
+    to: number;
+  } |
+  {
+    kind: 'changed';
+    limitKey: string;
+    from: number;
+    to: number;
+  } |
+  {
+    kind: 'removed';
+    limitKey: string;
+    from: number;
+  };
 
 // The server reads -1 as "no limit".
 export const NO_LIMIT = -1;
@@ -57,24 +71,40 @@ export function limitsOf(rows: readonly LimitRow[]) {
 }
 
 // What a save does to the limits of a tier: the changed and new ones, then the removed ones.
-export function limitChanges(before: readonly TierLimit[], after: readonly TierLimit[]): LimitChange[] {
+export function limitChanges(
+  before: readonly TierLimit[],
+  after: readonly TierLimit[],
+): readonly LimitChange[] {
   const old = new Map(before.map((limit) => [limit.limitKey, Number(limit.limitValue)]));
   const kept = new Set(after.map((limit) => limit.limitKey));
 
-  const written = after.flatMap(({ limitKey, limitValue }): LimitChange[] => {
+  const written = after.flatMap<LimitChange>(({ limitKey, limitValue }) => {
     const from = old.get(limitKey);
     const to = Number(limitValue);
 
     if (from === undefined)
-      return [{ kind: 'added', limitKey, to }];
+      return [{
+        kind: 'added',
+        limitKey,
+        to,
+      }] as const satisfies readonly LimitChange[];
 
     return from === to
-      ? []
-      : [{ kind: 'changed', limitKey, from, to }];
+      ? [] as const satisfies readonly LimitChange[]
+      : [{
+        kind: 'changed',
+        limitKey,
+        from,
+        to,
+      }] as const satisfies readonly LimitChange[];
   });
   const removed = [...old]
     .filter(([limitKey]) => !kept.has(limitKey))
-    .map(([limitKey, from]): LimitChange => ({ kind: 'removed', limitKey, from }));
+    .map(([limitKey, from]) => ({
+      kind: 'removed',
+      limitKey,
+      from,
+    }) as const satisfies LimitChange);
 
-  return [...written, ...removed];
+  return merge(written, removed);
 }

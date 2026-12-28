@@ -136,6 +136,7 @@ async function askDelete(): Promise<void> {
   if (busy.value) return;
 
   asking.value = 'delete';
+
   await run(async () => {
     preview.value = await fetchChannelDeletePreview(channelId.value as string);
     deleteOpen.value = true;
@@ -167,6 +168,7 @@ async function askReset(): Promise<void> {
   if (busy.value) return;
 
   asking.value = 'reset';
+
   await run(async () => {
     resetPreview.value = await fetchChannelResetPreview(channelId.value as string);
     resetOpen.value = true;

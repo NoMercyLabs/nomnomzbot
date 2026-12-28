@@ -30,13 +30,13 @@ type VueFile = {
 const files = ['components', 'layouts', 'views'].flatMap((folder) =>
   readdirSync(join(src, folder), { recursive: true, encoding: 'utf8' })
     .filter((name) => name.endsWith('.vue'))
-    .map((name): VueFile => {
+    .map((name) => {
       const path = join(src, folder, name);
 
       return {
         path: relative(src, path).replaceAll('\\', '/'),
         text: readFileSync(path, 'utf8'),
-      };
+      } as const satisfies VueFile;
     }));
 
 describe('the empty state of a screen', () => {

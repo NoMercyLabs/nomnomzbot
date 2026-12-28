@@ -83,7 +83,12 @@ const standingChoices = computed(() => {
 <template>
   <Field>
     <FieldLabel for="giveaway-title">{{ $t("dashboard.giveaways.dialog.title") }}</FieldLabel>
-    <Input id="giveaway-title" v-model="form.title" required data-giveaway-title autocomplete="off" />
+    <Input id="giveaway-title"
+           v-model="form.title"
+           required
+           data-giveaway-title
+           autocomplete="off"
+    />
   </Field>
 
   <FieldSet class="gap-3">

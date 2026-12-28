@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { useProviderName } from '@/composables/useProviderName';
+import { merge } from '@/lib/array';
 import { claimError } from '@/lib/errors';
 
 const props = defineProps<{
@@ -65,7 +66,9 @@ const typedId = computed<ViewerOption[]>(() => {
     ? /^UC[\w-]{22}$/
     : /^\d+$/;
 
-  if (!props.allowId || !shape.test(name.value) || hits.value.some((person) => person.id === name.value))
+  const isHit = hits.value.some((person) => person.id === name.value);
+
+  if (!props.allowId || !shape.test(name.value) || isHit)
     return [];
 
   return [{
@@ -76,7 +79,7 @@ const typedId = computed<ViewerOption[]>(() => {
     platform,
   }];
 });
-const people = computed<ViewerOption[]>(() => [...hits.value, ...typedId.value]);
+const people = computed(() => merge(hits.value, typedId.value));
 
 const login = computed<string>(() => name.value.toLowerCase());
 const canLookUp = computed<boolean>(() =>
@@ -134,7 +137,7 @@ async function lookUp(): Promise<void> {
         variant="ghost"
         size="sm"
         data-person-lookup
-        class="w-full justify-start px-2"
+        class="w-full justify-start px-2!"
         :loading="lookup.isPending.value"
         @click="lookUp"
       >
