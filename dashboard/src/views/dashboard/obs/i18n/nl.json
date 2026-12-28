@@ -403,7 +403,7 @@
             "picture": {
               "title": "Wanneer raken je handen elkaar?",
               "text": "De video staat stil waar je de klap hoort. Ga terug of vooruit naar het eerste beeldje waarop je handen elkaar raken.",
-              "keys": "De pijltjestoetsen links en rechts werken ook. Met Shift erbij ga je 10 beeldjes verder.",
+              "keys": "De pijltjestoetsen links en rechts werken ook. Met Shift erbij ga je 10 beeldjes tegelijk.",
               "number": "Beeldje {number}",
               "back": "{count} beeldje terug | {count} beeldjes terug",
               "forward": "{count} beeldje vooruit | {count} beeldjes vooruit",

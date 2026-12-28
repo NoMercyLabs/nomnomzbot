@@ -159,7 +159,8 @@ const field = useNumberField({
               </span>
             </Button>
           </div>
-          <div class="flex items-end gap-2">
+          <!-- On a phone an off button shows its reason under itself, and that needs the whole width. -->
+          <div class="flex items-end gap-2 max-md:flex-col max-md:items-stretch">
             <Field class="min-w-0 flex-1">
               <FieldLabel :for="fieldId">{{ $t('dashboard.obs.audio.delay.field') }}</FieldLabel>
               <NumberInput

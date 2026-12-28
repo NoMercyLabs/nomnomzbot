@@ -182,10 +182,10 @@ watch(step, async () => {
         </ol>
       </template>
 
-      <template v-else-if="step === 'askLive'">
+      <div v-else-if="step === 'askLive'" class="flex flex-col gap-2">
         <p class="text-xl font-semibold">{{ $t(`${words}.askLive.title`) }}</p>
         <p>{{ $t(`${words}.askLive.text`) }}</p>
-      </template>
+      </div>
 
       <ClapCountdown v-else-if="step === 'recording'" />
 
@@ -236,12 +236,12 @@ watch(step, async () => {
         :delay-ms="recording.delayMs"
       />
 
-      <template v-else-if="step === 'set'">
+      <div v-else-if="step === 'set'" class="flex flex-col gap-2">
         <p class="text-xl font-semibold tabular-nums">
           {{ $t(`${words}.set.title`, { value: delayToSet }) }}
         </p>
         <p>{{ $t(`${words}.set.text`) }}</p>
-      </template>
+      </div>
     </div>
   </FormDialog>
 </template>

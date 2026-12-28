@@ -111,14 +111,14 @@ function stepByKey(event: KeyboardEvent): void {
     tabindex="0"
     data-step-focus
     :aria-label="$t('dashboard.obs.audio.delay.clap.picture.title')"
-    class="flex flex-col gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring
-      focus-visible:ring-offset-4 focus-visible:ring-offset-popover"
+    class="group/pictures flex flex-col gap-3 outline-none"
     @keydown="stepByKey"
   >
     <video
       ref="player"
       data-clap-video
-      class="aspect-video w-full rounded-sm bg-muted object-contain"
+      class="aspect-video w-full rounded-sm bg-muted object-contain ring-ring
+        group-focus-visible/pictures:ring-2"
       :src="clip.url"
       muted
       playsinline
