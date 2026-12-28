@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Moderation.Entities;
@@ -24,8 +23,6 @@ namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 /// </summary>
 internal static class SharedBanListRetention
 {
-    internal const string RestrictLegMark = $"\"Action\":\"{NetworkNukeService.RestrictAction}\"";
-
     /// <summary>Deletes what ended at or before <paramref name="endedBefore"/>; returns how many lists went.</summary>
     public static async Task<int> TrimAsync(
         IApplicationDbContext db,
@@ -142,7 +139,37 @@ internal static class SharedBanListRetention
         );
         foreach (MassBanBatchTarget target in later)
             target.TakeOver(ended.Placed[target.TwitchUserId]);
-        return [.. placed.Except(heldElsewhere.Select(target => target.TwitchUserId))];
+        List<string> onNoList =
+        [
+            .. placed.Except(heldElsewhere.Select(target => target.TwitchUserId)),
+        ];
+        HashSet<string> onNuke = await HandToNukesAsync(db, ended, onNoList, ct);
+        return [.. onNoList.Except(onNuke)];
+    }
+
+    // Returns the accounts that another nuke holds, now that it took over what the ended request placed.
+    private static async Task<HashSet<string>> HandToNukesAsync(
+        IApplicationDbContext db,
+        EndedRequest ended,
+        List<string> twitchUserIds,
+        CancellationToken ct
+    )
+    {
+        List<NetworkNukeLeg> found = await NetworkNukeLegs.FindAsync(
+            db,
+            ended.ChannelTwitchId,
+            ended.Action,
+            twitchUserIds,
+            ct
+        );
+        List<NetworkNukeLeg> others = [.. found.Where(leg => leg.Nuke.Id != ended.Id)];
+        foreach (NetworkNukeLeg leg in others)
+        {
+            DateTime placedAt = ended.Placed[leg.Data.TargetUserId];
+            if (leg.CanTakeOver(placedAt))
+                leg.TakeOver(placedAt);
+        }
+        return [.. others.Where(leg => leg.StillHolds).Select(leg => leg.Data.TargetUserId)];
     }
 
     // The restriction outlives its list, so the flag itself has to say where it came from. An account that another
@@ -187,9 +214,9 @@ internal static class SharedBanListRetention
                 .Where(record =>
                     record.RecordType == ModerationActionRecord.RecordType
                     && record.Data.Contains(nukeMark)
-                    && record.Data.Contains(RestrictLegMark)
+                    && record.Data.Contains(NetworkNukeLegs.RestrictMark)
                 );
-            await KeepNukedAsync(db, nuke, legs, ct);
+            await KeepNukedAsync(db, nuke, ct);
             await legs.ExecuteDeleteAsync(ct);
             await db
                 .NetworkNukeBatches.IgnoreQueryFilters()
@@ -202,16 +229,12 @@ internal static class SharedBanListRetention
     private static async Task KeepNukedAsync(
         IApplicationDbContext db,
         NetworkNukeBatch nuke,
-        IQueryable<Record> legs,
         CancellationToken ct
     )
     {
-        List<string> records = await legs.Select(record => record.Data).ToListAsync(ct);
-        foreach (string data in records)
+        foreach (NetworkNukeLeg leg in await NetworkNukeLegs.OfNukeAsync(db, nuke, ct))
         {
-            NetworkNukeService.NukeActionData? leg =
-                JsonSerializer.Deserialize<NetworkNukeService.NukeActionData>(data);
-            if (leg is not { ChannelTwitchId: { } channelTwitchId } || !leg.StillHolds(nuke.Status))
+            if (leg.Data.ChannelTwitchId is not { } channelTwitchId || !leg.StillHolds)
                 continue;
             if (await FindChannelAsync(db, channelTwitchId, ct) is not { } channelId)
                 continue;
@@ -221,7 +244,7 @@ internal static class SharedBanListRetention
                 channelTwitchId,
                 MassBanAction.Restrict,
                 nuke.CreatedAt,
-                Placed: new() { [leg.TargetUserId] = nuke.CreatedAt }
+                Placed: new() { [leg.Data.TargetUserId] = leg.PlacedAt }
             );
             List<string> last = await HandOverAsync(db, ended, ct);
             await MarkStandingRestrictionsAsync(db, channelId, last, ct);

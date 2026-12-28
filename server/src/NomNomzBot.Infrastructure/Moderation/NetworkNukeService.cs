@@ -49,7 +49,7 @@ public sealed class NetworkNukeService(
 {
     private const string ActionRecordType = ModerationActionRecord.RecordType;
     private const string ConfirmationKeyPrefix = "moderation:nuke:confirmation:";
-    private const string BanAction = "nuke";
+    internal const string BanAction = "nuke";
     internal const string RestrictAction = "restrict";
 
     // The nuke reaches the origin channel only, so a confirmation always states one channel.
@@ -157,7 +157,9 @@ public sealed class NetworkNukeService(
             ct
         );
         int actioned = 0;
-        if (banned.IsFailure)
+        bool bannedBefore = GuardedBan.IsAlreadyBanned(banned);
+        bool banFailed = banned.IsFailure && !bannedBefore;
+        if (banFailed)
             logger.LogWarning(
                 "Network nuke {BatchId}: leg failed in {ChannelId}: {Error}",
                 batch.Id,
@@ -176,6 +178,7 @@ public sealed class NetworkNukeService(
                         Action = BanAction,
                         TargetUserId = request.TargetTwitchUserId,
                         Reason = request.Reason,
+                        HeldBefore = bannedBefore,
                     }
                 )
             );
@@ -191,7 +194,7 @@ public sealed class NetworkNukeService(
         );
 
         batch.ChannelCount = actioned + restricted.Succeeded;
-        batch.Status = (banned.IsFailure || restricted.AnyFailed) switch
+        batch.Status = (banFailed || restricted.AnyFailed) switch
         {
             true => NetworkNukeStatus.Partial,
             false => NetworkNukeStatus.Active,
@@ -259,6 +262,13 @@ public sealed class NetworkNukeService(
             if (liftedByHand.Count > 0)
                 continue;
 
+            // Read before the call: after it the flag can be the nuke's own.
+            HashSet<string> restrictedBefore = await MassBanAccountFacts.RestrictedNowAsync(
+                db,
+                channel.ServedChannel?.Id,
+                [targetTwitchUserId],
+                ct
+            );
             Result<TwitchSuspiciousUserStatus> restricted =
                 await twitchModeration.RestrictAsOperatorUnlessProtectedAsync(
                     db,
@@ -288,6 +298,7 @@ public sealed class NetworkNukeService(
                         Action = RestrictAction,
                         TargetUserId = targetTwitchUserId,
                         ChannelTwitchId = channelTwitchId,
+                        HeldBefore = restrictedBefore.Count > 0,
                     }
                 )
             );
@@ -322,31 +333,8 @@ public sealed class NetworkNukeService(
         if (floor.IsFailure)
             return floor.WithValue<NetworkNukeBatchDto>(null!);
 
-        // The legs ARE the records carrying this batch id — cross-tenant by nature, so the tenant
-        // filter is lifted and the soft-delete guard re-applied explicitly.
-        string batchMarker = batch.Id.ToString();
-        List<RecordEntity> legs = await db
-            .Records.IgnoreQueryFilters()
-            .Where(r =>
-                r.RecordType == ActionRecordType
-                && r.DeletedAt == null
-                && r.Data.Contains(batchMarker)
-            )
-            .ToListAsync(ct);
-
-        foreach (RecordEntity leg in legs)
-        {
-            Result undone = await UndoLegAsync(batch, leg, actorUserId, ct);
-            if (undone.IsSuccess)
-                continue;
-            MarkTakeBackFailed(leg);
-            logger.LogWarning(
-                "Network un-nuke {BatchId}: leg failed in {ChannelId}: {Error}",
-                batch.Id,
-                leg.BroadcasterId,
-                undone.ErrorMessage
-            );
-        }
+        foreach (NetworkNukeLeg leg in await NetworkNukeLegs.OfNukeAsync(db, batch, ct))
+            await TakeLegBackAsync(leg, actorUserId, ct);
 
         batch.Status = NetworkNukeStatus.Reverted;
         batch.RevertedByUserId = actorUserId;
@@ -355,30 +343,91 @@ public sealed class NetworkNukeService(
         return Result.Success(ToDto(batch));
     }
 
-    // The caller saves, so the mark and the end of the nuke land together.
-    private static void MarkTakeBackFailed(RecordEntity leg)
+    private async Task TakeLegBackAsync(NetworkNukeLeg leg, Guid actorUserId, CancellationToken ct)
     {
-        if (JsonSerializer.Deserialize<NukeActionData>(leg.Data) is not { } data)
+        bool stays = await IsChannelsOwnAsync(leg, ct) || await HandOverAsync(leg, ct);
+        // Saved before the call: Twitch reports the lift at once, and that report is not a lift by hand.
+        leg.MarkTakenBack();
+        await db.SaveChangesAsync(ct);
+        if (stays)
             return;
-        data.TakeBackFailed = true;
-        leg.Data = JsonSerializer.Serialize(data);
+
+        if (leg.Data is { Action: RestrictAction, HeldBefore: null })
+            logger.LogInformation(
+                "Network un-nuke {BatchId}: an old record does not say whether the account was restricted before the nuke; the restriction is lifted",
+                leg.Nuke.Id
+            );
+        Result undone = await UndoLegAsync(leg, actorUserId, ct);
+        if (undone.IsSuccess)
+            return;
+        leg.MarkTakeBackFailed();
+        logger.LogWarning(
+            "Network un-nuke {BatchId}: leg failed in {ChannelId}: {Error}",
+            leg.Nuke.Id,
+            leg.Nuke.OriginBroadcasterId,
+            undone.ErrorMessage
+        );
+    }
+
+    // The channel banned or restricted the account before the nuke came, or freed it and did it again since.
+    private async Task<bool> IsChannelsOwnAsync(NetworkNukeLeg leg, CancellationToken ct)
+    {
+        if (leg.Data.HeldBefore == true)
+            return true;
+
+        string target = leg.Data.TargetUserId;
+        if (leg.Data is { Action: RestrictAction, ChannelTwitchId: { } channelTwitchId })
+            return (
+                await MassBanLiftedAccounts.FindAsync(db, channelTwitchId, [target], ct)
+            ).Contains(target);
+
+        Dictionary<string, DateTime> bannedAt = await MassBanAccountFacts.LastBannedAtAsync(
+            db,
+            leg.Nuke.OriginBroadcasterId,
+            [target],
+            ct
+        );
+        return bannedAt.TryGetValue(target, out DateTime at)
+            && at > leg.PlacedAt + MassBanAccountFacts.OwnBanReportDelay;
+    }
+
+    // Another nuke or list that still stands holds the account too: it takes over, so taking that one back frees it.
+    private async Task<bool> HandOverAsync(NetworkNukeLeg leg, CancellationToken ct)
+    {
+        string? channelTwitchId =
+            leg.Data.ChannelTwitchId
+            ?? await db
+                .Channels.Where(channel => channel.Id == leg.Nuke.OriginBroadcasterId)
+                .Select(channel => channel.TwitchChannelId)
+                .FirstOrDefaultAsync(ct);
+        if (string.IsNullOrEmpty(channelTwitchId))
+            return false;
+
+        string action = (leg.Data.Action == RestrictAction) switch
+        {
+            true => MassBanAction.Restrict,
+            false => MassBanAction.Ban,
+        };
+        return await MassBanHandOver.ToStandingRequestAsync(
+            db,
+            new(leg.Nuke.Id, channelTwitchId, action, leg.Data.TargetUserId, leg.PlacedAt),
+            ct
+        );
     }
 
     // A restrict leg is lifted with the token of the moderator who placed it; the origin leg is unbanned.
     private async Task<Result> UndoLegAsync(
-        NetworkNukeBatch batch,
-        RecordEntity leg,
+        NetworkNukeLeg leg,
         Guid actorUserId,
         CancellationToken ct
     )
     {
-        string target = batch.TargetTwitchUserId ?? "";
-        NukeActionData? data = JsonSerializer.Deserialize<NukeActionData>(leg.Data);
-        if (data is not { Action: RestrictAction, ChannelTwitchId: { } channelTwitchId })
-            return await twitchModeration.UnbanUserAsync(leg.BroadcasterId, target, ct);
+        string target = leg.Data.TargetUserId;
+        if (leg.Data is not { Action: RestrictAction, ChannelTwitchId: { } channelTwitchId })
+            return await twitchModeration.UnbanUserAsync(leg.Nuke.OriginBroadcasterId, target, ct);
 
         return await twitchModeration.RemoveSuspiciousStatusAsOperatorAsync(
-            batch.InitiatedByUserId ?? actorUserId,
+            leg.Nuke.InitiatedByUserId ?? actorUserId,
             channelTwitchId,
             target,
             ct
@@ -451,7 +500,7 @@ public sealed class NetworkNukeService(
     }
 
     // Every leg is recorded on the origin channel; a restrict leg names the channel it acted in.
-    private static RecordEntity LegRecord(
+    private RecordEntity LegRecord(
         Guid originBroadcasterId,
         Guid actorUserId,
         Guid batchId,
@@ -461,6 +510,7 @@ public sealed class NetworkNukeService(
         leg.Origin = "network_nuke";
         leg.OriginChannelId = originBroadcasterId;
         leg.NetworkNukeBatchId = batchId;
+        leg.PlacedAt = clock.GetUtcNow().UtcDateTime;
         return new()
         {
             BroadcasterId = originBroadcasterId,
@@ -493,15 +543,29 @@ public sealed class NetworkNukeService(
         /// <summary>The Twitch channel a restrict leg acted in; null on the origin ban leg.</summary>
         public string? ChannelTwitchId { get; set; }
 
+        /// <summary>
+        /// The account was already banned or restricted here when the nuke came, so a take-back leaves it. Null on a
+        /// record from before 2026-12-28: the bot did not look.
+        /// </summary>
+        public bool? HeldBefore { get; set; }
+
+        /// <summary>When the nuke came, or when the ban or restriction it took over was placed.</summary>
+        public DateTime? PlacedAt { get; set; }
+
+        /// <summary>The nuke let go of the account here.</summary>
+        public bool TakenBack { get; set; }
+
         /// <summary>The nuke was taken back, but Twitch refused to free the account here.</summary>
         public bool TakeBackFailed { get; set; }
 
         /// <summary>
-        /// Whether the nuke still answers for this account. After a take-back only a known refusal does: any other
-        /// ban or restriction is the channel's own.
+        /// Whether the nuke answers for this account. One that was held before is the channel's own or another
+        /// request's. After a take-back only a known refusal still counts.
         /// </summary>
         public bool StillHolds(string nukeStatus) =>
-            nukeStatus != NetworkNukeStatus.Reverted || TakeBackFailed;
+            HeldBefore != true
+            && !TakenBack
+            && (nukeStatus != NetworkNukeStatus.Reverted || TakeBackFailed);
     }
 
     private static NetworkNukeBatchDto ToDto(NetworkNukeBatch b) =>

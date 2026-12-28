@@ -22,6 +22,9 @@ namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 /// </summary>
 internal static class MassBanAccountFacts
 {
+    /// <summary>Twitch reports a ban a moment after it was made; a later one is somebody else's.</summary>
+    public static readonly TimeSpan OwnBanReportDelay = TimeSpan.FromMinutes(5);
+
     /// <summary>
     /// The accounts whose restriction a moderator of this channel lifted by hand: marked on a list that is still
     /// kept, or remembered from one that is gone.

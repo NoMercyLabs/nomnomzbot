@@ -54,6 +54,7 @@ With no answer, it runs when the stream ends.
 - **About a noted permission:** the moderator, the streamer's Twitch ID and name, the note and the time.
 - **About a network nuke:** the account's Twitch ID and name, the reason, who started it, and one record per channel.
   All of it is stored with the channel where it started. The records of the other channels hold no reason.
+  Each record also says when, and whether the account was already banned or restricted there.
 - **About an account that was freed by hand:** its Twitch ID and the channel, so no later list restricts it there again.
 - **About a restriction that a list placed:** a mark on the channel's own record of who is restricted.
 

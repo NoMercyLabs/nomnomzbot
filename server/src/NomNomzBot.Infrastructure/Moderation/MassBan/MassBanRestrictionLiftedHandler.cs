@@ -18,8 +18,8 @@ using NomNomzBot.Domain.Platform.Interfaces;
 namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 
 /// <summary>
-/// Remembers that a moderator lifted the restriction a shared ban list put on an account, so the next list leaves
-/// that account alone in that channel. An account whose list is being taken back is not lifted by hand.
+/// Remembers that a moderator lifted the restriction a shared ban list or a network nuke put on an account, so the
+/// next list leaves that account alone in that channel. A take-back is not a lift by hand.
 /// </summary>
 public sealed class MassBanRestrictionLiftedHandler(IApplicationDbContext db)
     : IEventHandler<SuspiciousUserUpdatedEvent>,
@@ -39,6 +39,20 @@ public sealed class MassBanRestrictionLiftedHandler(IApplicationDbContext db)
             return;
 
         await MassBanLiftMarks.MarkAsync(db, channelTwitchId, @event.UserId, ct);
+        List<NetworkNukeLeg> nuked = await NetworkNukeLegs.FindAsync(
+            db,
+            channelTwitchId,
+            MassBanAction.Restrict,
+            [@event.UserId],
+            ct
+        );
+        if (nuked.Exists(leg => leg.StillHolds))
+            await MassBanLiftedAccounts.RememberAsync(
+                db,
+                @event.BroadcasterId,
+                [@event.UserId],
+                ct
+            );
         await db.SaveChangesAsync(ct);
     }
 }

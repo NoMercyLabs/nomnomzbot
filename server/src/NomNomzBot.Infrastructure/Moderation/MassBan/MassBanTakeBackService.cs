@@ -37,9 +37,6 @@ public sealed class MassBanTakeBackService(
 {
     private const int MaxErrorLength = 500;
 
-    // Twitch reports a ban a moment after it was made; a later one is somebody else's.
-    private static readonly TimeSpan OwnBanReportDelay = TimeSpan.FromMinutes(5);
-
     public async Task<Result<MassBanTakeBackDto>> RequestAsync(
         Guid operatorUserId,
         Guid batchId,
@@ -68,14 +65,15 @@ public sealed class MassBanTakeBackService(
                 "VALIDATION_FAILED"
             );
 
+        int letGo = await LetGoOfOthersAsync(list, ct);
         MassBanTakeBackDto queued = Queue(list, clock.GetUtcNow().UtcDateTime);
-        if (queued.Lifting + queued.Stopped == 0)
+        if (queued.Lifting + queued.Stopped + letGo == 0)
             return Result.Failure<MassBanTakeBackDto>(
                 "There is nothing left to take back from this list.",
                 "VALIDATION_FAILED"
             );
         await db.SaveChangesAsync(ct);
-        return Result.Success(queued);
+        return Result.Success(queued with { Kept = queued.Kept + letGo });
     }
 
     public async Task<int> RunAsync(int maxAccounts, CancellationToken ct = default)
@@ -107,7 +105,7 @@ public sealed class MassBanTakeBackService(
                     || bannedByOthers.Contains(target.TwitchUserId)
                 )
                     Settle(target, stillHeld: true, MassBanTargetMark.HeldBefore);
-                else if (await HandToOtherListAsync(batch, target, ct))
+                else if (await HandOverAsync(batch, target, ct))
                     Settle(target, stillHeld: false, MassBanTargetMark.OnAnotherList);
                 else
                     await LiftAsync(batch, target, ct);
@@ -188,7 +186,7 @@ public sealed class MassBanTakeBackService(
                     bannedAt.TryGetValue(target.TwitchUserId, out DateTime at)
                     && (
                         at < EarliestOwnBan(batch, target)
-                        || at > target.ProcessedAt + OwnBanReportDelay
+                        || at > target.ProcessedAt + MassBanAccountFacts.OwnBanReportDelay
                     )
                 )
                 .Select(target => target.TwitchUserId),
@@ -199,35 +197,59 @@ public sealed class MassBanTakeBackService(
     private static DateTime EarliestOwnBan(MassBanBatch batch, MassBanBatchTarget target) =>
         target.ProcessedAt switch
         {
-            { } placedAt when placedAt < batch.RequestedAt => placedAt - OwnBanReportDelay,
+            { } placedAt when placedAt < batch.RequestedAt => placedAt
+                - MassBanAccountFacts.OwnBanReportDelay,
             _ => batch.RequestedAt,
         };
 
-    // Another list that still stands holds the account too: it takes over, so taking that one back frees it.
-    private async Task<bool> HandToOtherListAsync(
+    // Another list or nuke that still stands holds the account too: it takes over, so taking that one back frees it.
+    private Task<bool> HandOverAsync(
         MassBanBatch batch,
         MassBanBatchTarget target,
         CancellationToken ct
-    )
+    ) =>
+        MassBanHandOver.ToStandingRequestAsync(
+            db,
+            new(
+                batch.Id,
+                batch.ChannelTwitchId,
+                batch.Action,
+                target.TwitchUserId,
+                PlacedAt: target.ProcessedAt ?? batch.RequestedAt
+            ),
+            ct
+        );
+
+    // An account that another request placed is let go here at once. Otherwise that request would later hand it to
+    // this list, which nobody takes back again. Returns how many were let go.
+    private async Task<int> LetGoOfOthersAsync(List<MassBanBatch> list, CancellationToken ct)
     {
-        MassBanBatchTarget? other = await db
-            .MassBanBatches.Where(row =>
-                row.Id != batch.Id
-                && row.ChannelTwitchId == batch.ChannelTwitchId
-                && row.Action == batch.Action
-            )
-            .SelectMany(row => row.Targets)
-            .FirstOrDefaultAsync(
-                held =>
-                    held.TwitchUserId == target.TwitchUserId
-                    && held.Banned
-                    && held.NextAttemptAt == null,
+        int letGo = 0;
+        foreach (MassBanBatch batch in list)
+        {
+            List<MassBanBatchTarget> met =
+            [
+                .. batch.Targets.Where(target =>
+                    target is { Banned: true, Error: MassBanTargetMark.HeldBefore }
+                ),
+            ];
+            if (met.Count == 0)
+                continue;
+            HashSet<string> placed = await MassBanHandOver.FindPlacedByOthersAsync(
+                db,
+                batch,
+                [.. met.Select(target => target.TwitchUserId)],
                 ct
             );
-        if (other is null)
-            return false;
-        other.TakeOver(target.ProcessedAt ?? batch.RequestedAt);
-        return true;
+            foreach (
+                MassBanBatchTarget target in met.Where(held => placed.Contains(held.TwitchUserId))
+            )
+            {
+                Settle(target, stillHeld: false, MassBanTargetMark.OnAnotherList);
+                letGo++;
+            }
+        }
+        return letGo;
     }
 
     private async Task LiftAsync(

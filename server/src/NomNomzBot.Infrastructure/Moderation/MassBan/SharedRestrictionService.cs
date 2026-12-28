@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
@@ -127,9 +126,7 @@ public sealed class SharedRestrictionService(
         List<Restriction> found =
         [
             .. await FromListsAsync(channelTwitchId, ct),
-            .. (await FromNukesAsync(channelTwitchId, ct)).Where(nuked =>
-                flagged.Contains(nuked.TwitchUserId)
-            ),
+            .. await FromNukesAsync(channelTwitchId, flagged, ct),
             .. flags
                 .Where(flag => flag.PlacedBySharedList)
                 .Select(flag => new Restriction(flag.TwitchUserId, By: null, At: null)),
@@ -173,39 +170,22 @@ public sealed class SharedRestrictionService(
             )
             .ToListAsync(ct);
 
-    // A nuke keeps its records in the channel where it started, so this read crosses channels.
     private async Task<List<Restriction>> FromNukesAsync(
         string channelTwitchId,
+        HashSet<string> flagged,
         CancellationToken ct
     )
     {
-        List<NetworkNukeBatch> nukes = await db
-            .NetworkNukeBatches.IgnoreQueryFilters()
-            .AsNoTracking()
-            .Where(nuke => nuke.DeletedAt == null)
-            .ToListAsync(ct);
-        if (nukes.Count == 0)
-            return [];
-
-        List<Guid> origins = [.. nukes.Select(nuke => nuke.OriginBroadcasterId).Distinct()];
-        List<string> records = await db
-            .Records.IgnoreQueryFilters()
-            .Where(record =>
-                origins.Contains(record.BroadcasterId)
-                && record.RecordType == ModerationActionRecord.RecordType
-                && record.DeletedAt == null
-                && record.Data.Contains(SharedBanListRetention.RestrictLegMark)
-            )
-            .Select(record => record.Data)
-            .ToListAsync(ct);
-        ILookup<Guid?, NetworkNukeService.NukeActionData> here = records
-            .Select(data => JsonSerializer.Deserialize<NetworkNukeService.NukeActionData>(data))
-            .OfType<NetworkNukeService.NukeActionData>()
-            .Where(leg => leg.ChannelTwitchId == channelTwitchId)
-            .ToLookup(leg => leg.NetworkNukeBatchId);
+        List<NetworkNukeLeg> legs = await NetworkNukeLegs.FindAsync(
+            db,
+            channelTwitchId,
+            MassBanAction.Restrict,
+            flagged,
+            ct
+        );
         List<NetworkNukeBatch> reached =
         [
-            .. nukes.Where(nuke => here[nuke.Id].Any(leg => leg.StillHolds(nuke.Status))),
+            .. legs.Where(leg => leg.StillHolds).Select(leg => leg.Nuke),
         ];
         List<Guid?> askers = [.. reached.Select(nuke => nuke.InitiatedByUserId)];
         Dictionary<Guid, string> names = await db

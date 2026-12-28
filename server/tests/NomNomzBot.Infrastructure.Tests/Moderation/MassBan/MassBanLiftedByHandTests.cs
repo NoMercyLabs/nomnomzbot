@@ -12,8 +12,6 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Domain.Moderation.Entities;
-using NomNomzBot.Domain.Moderation.Events;
-using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Moderation.MassBan;
@@ -36,18 +34,7 @@ public sealed class MassBanLiftedByHandTests
         Guid channelId = world.ServedChannel(Channel, "opted_in");
         await world.RunListAsync(Lifted, Other);
 
-        await new MassBanRestrictionLiftedHandler(world.Db).HandleAsync(
-            new SuspiciousUserUpdatedEvent
-            {
-                BroadcasterId = channelId,
-                UserId = Lifted,
-                UserDisplayName = "Lifted",
-                UserLogin = "lifted",
-                ModeratorId = "8001",
-                ModeratorDisplayName = "Mod",
-                LowTrustStatus = "none",
-            }
-        );
+        await world.ReportLiftAsync(channelId, Lifted);
         world.Moderation.ClearReceivedCalls();
         world.Clock.Advance(TimeSpan.FromHours(1));
         await world.RunListAsync(Lifted, Other);

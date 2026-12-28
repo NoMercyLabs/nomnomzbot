@@ -9,11 +9,16 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Moderation.Entities;
 
 namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 
-/// <summary>Moves a ban or restriction to another list that holds the account, when its own list goes.</summary>
+/// <summary>
+/// Moves a ban or restriction to another shared ban list or network nuke that holds the account, when its own
+/// request goes. The caller saves.
+/// </summary>
 internal static class MassBanHandOver
 {
     /// <summary>
@@ -25,4 +30,108 @@ internal static class MassBanHandOver
         holder.Error = null;
         holder.ProcessedAt = placedAt;
     }
+
+    /// <summary>
+    /// Gives the account to a request that still stands; false when there is none, so the account can go free. A
+    /// list that met the account before this ban or restriction met one of the channel itself.
+    /// </summary>
+    public static async Task<bool> ToStandingRequestAsync(
+        IApplicationDbContext db,
+        PlacedHold hold,
+        CancellationToken ct
+    )
+    {
+        MassBanBatchTarget? list = await HeldByOtherLists(
+                db,
+                hold.RequestId,
+                hold.ChannelTwitchId,
+                hold.Action
+            )
+            .Where(held => held.TwitchUserId == hold.TwitchUserId && held.NextAttemptAt == null)
+            .FirstOrDefaultAsync(
+                held =>
+                    held.Error == null
+                    || (
+                        held.Error == MassBanTargetMark.HeldBefore
+                        && held.ProcessedAt >= hold.PlacedAt
+                    ),
+                ct
+            );
+        if (list is not null)
+        {
+            list.TakeOver(hold.PlacedAt);
+            return true;
+        }
+
+        List<NetworkNukeLeg> nuked = await NetworkNukeLegs.FindAsync(
+            db,
+            hold.ChannelTwitchId,
+            hold.Action,
+            [hold.TwitchUserId],
+            ct
+        );
+        NetworkNukeLeg? leg = nuked.Find(other =>
+            other.Nuke.Id != hold.RequestId && other.CanTakeOver(hold.PlacedAt)
+        );
+        leg?.TakeOver(hold.PlacedAt);
+        return leg is not null;
+    }
+
+    /// <summary>Which of these accounts another list or nuke banned or restricted in the channel of this list.</summary>
+    public static async Task<HashSet<string>> FindPlacedByOthersAsync(
+        IApplicationDbContext db,
+        MassBanBatch batch,
+        IReadOnlyCollection<string> twitchUserIds,
+        CancellationToken ct
+    )
+    {
+        HashSet<string> placed = await HeldByOtherLists(
+                db,
+                batch.Id,
+                batch.ChannelTwitchId,
+                batch.Action
+            )
+            .Where(held =>
+                twitchUserIds.Contains(held.TwitchUserId)
+                && (held.Error == null || held.Error != MassBanTargetMark.HeldBefore)
+            )
+            .Select(held => held.TwitchUserId)
+            .ToHashSetAsync(ct);
+        List<NetworkNukeLeg> nuked = await NetworkNukeLegs.FindAsync(
+            db,
+            batch.ChannelTwitchId,
+            batch.Action,
+            twitchUserIds,
+            ct
+        );
+        placed.UnionWith(nuked.Where(leg => leg.StillHolds).Select(leg => leg.Data.TargetUserId));
+        return placed;
+    }
+
+    private static IQueryable<MassBanBatchTarget> HeldByOtherLists(
+        IApplicationDbContext db,
+        Guid requestId,
+        string channelTwitchId,
+        string action
+    ) =>
+        db
+            .MassBanBatches.Where(other =>
+                other.Id != requestId
+                && other.ChannelTwitchId == channelTwitchId
+                && other.Action == action
+            )
+            .SelectMany(other => other.Targets)
+            .Where(target => target.Banned);
 }
+
+/// <summary>
+/// One account that a list or nuke banned or restricted in a channel, and when. <see cref="Action"/> is a
+/// <see cref="MassBanAction"/>.
+/// </summary>
+internal sealed record PlacedHold(
+    Guid RequestId,
+    string ChannelTwitchId,
+    string Action,
+    string TwitchUserId,
+    DateTime PlacedAt
+);

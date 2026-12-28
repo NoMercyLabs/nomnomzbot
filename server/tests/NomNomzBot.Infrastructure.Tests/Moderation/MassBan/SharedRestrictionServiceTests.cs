@@ -213,6 +213,48 @@ public sealed class SharedRestrictionServiceTests : IDisposable
             .Equal(new SharedRestrictionDto(Nuked, "Troll", null, null));
     }
 
+    [Fact]
+    public async Task An_account_the_channel_restricted_before_a_nuke_came_does_not_show()
+    {
+        await RestrictedOnTwitchAsync(_channelId, Nuked);
+
+        await NukeAsync();
+
+        (await RowsAsync(_channelId)).Should().BeEmpty();
+        await _world.TrimAfterAsync(days: 91);
+        (await _world.Db.NetworkNukeBatches.CountAsync()).Should().Be(0);
+        (await FlaggedAsync()).Should().Equal(Nuked);
+        (await RowsAsync(_channelId)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_restriction_by_hand_after_the_channel_lifted_the_one_of_a_nuke_stays_its_own(
+        bool takeBackWasRefused
+    )
+    {
+        NetworkNukeService nuke = _world.Nuke();
+        Result<NetworkNukeBatchDto> nuked = await _world.RunNukeAsync(nuke, Nuked);
+        await RestrictedOnTwitchAsync(_channelId, Nuked);
+        if (takeBackWasRefused)
+        {
+            RefuseLift(Nuked);
+            await nuke.RevertAsync(MassBanTestWorld.Operator, nuked.Value.Id);
+        }
+        (await RowsAsync(_channelId)).Should().ContainSingle();
+
+        await _world.ReportLiftAsync(_channelId, Nuked);
+        await RestrictedOnTwitchAsync(_channelId, Nuked);
+
+        (await RowsAsync(_channelId)).Should().BeEmpty();
+        (await RememberedAsync()).Should().Equal(Nuked);
+        if (takeBackWasRefused)
+            return;
+        await nuke.RevertAsync(MassBanTestWorld.Operator, nuked.Value.Id);
+        await LiftCallsAsync(Nuked, times: 0);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -363,19 +405,8 @@ public sealed class SharedRestrictionServiceTests : IDisposable
         await RestrictedOnTwitchAsync(_channelId, Nuked);
     }
 
-    // Twitch reports every restriction with an event; this is what the bot keeps of it.
-    private async Task RestrictedOnTwitchAsync(Guid channelId, string account)
-    {
-        await _world
-            .Flags()
-            .ApplyAsync(
-                channelId,
-                account,
-                LowTrustStatuses.Restricted,
-                banEvasionEvaluation: null
-            );
-        _world.Db.ChangeTracker.Clear();
-    }
+    private Task RestrictedOnTwitchAsync(Guid channelId, string account) =>
+        _world.ReportRestrictionAsync(channelId, account);
 
     private void RefuseLift(string account) =>
         _world
