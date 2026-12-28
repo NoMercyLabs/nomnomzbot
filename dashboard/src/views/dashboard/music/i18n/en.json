@@ -154,8 +154,6 @@
         "perPersonSection": "Per person",
         "byRole": "By role",
         "bangerPlaylist": "Playlist",
-        "save": "Save",
-        "discard": "Discard",
         "reset": {
           "button": "Reset to default",
           "title": "Reset the request rules to their defaults?",

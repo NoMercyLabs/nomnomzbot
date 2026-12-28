@@ -54,8 +54,6 @@
       "config": {
         "title": "Settings",
         "error": "The media share settings could not load.",
-        "save": "Save settings",
-        "discard": "Discard",
         "isEnabled": "Accept media from viewers",
         "requireApproval": "Approve each item before it plays",
         "allowTwitchClips": "Allow Twitch clips",

@@ -53,8 +53,6 @@
           "MatureGame": "Game voor volwassenen",
           "MatureGameHint": "Twitch bepaalt dit aan de hand van je categorie."
         },
-        "save": "Wijzigingen opslaan",
-        "discard": "Weggooien",
         "saved": "Opgeslagen"
       },
       "platforms": {
@@ -224,7 +222,6 @@
         "addKeyword": "Trefwoord toevoegen",
         "addBand": "Groep toevoegen",
         "addStep": "Stap toevoegen",
-        "save": "Regels opslaan",
         "problems": {
           "weight-out-of-range": "Punten moeten tussen -{limit} en {limit} blijven. Nu: {value}.",
           "category-no-name": "Kies een categorie voor deze regel.",
