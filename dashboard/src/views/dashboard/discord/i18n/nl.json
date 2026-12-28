@@ -202,8 +202,7 @@
         "fieldValue": "Veldwaarde",
         "addField": "Veld toevoegen",
         "removeField": "Veld verwijderen",
-        "preview": "Opslaan en testwaarden tonen",
-        "save": "Opslaan"
+        "preview": "Opslaan en testwaarden tonen"
       }
     }
   }

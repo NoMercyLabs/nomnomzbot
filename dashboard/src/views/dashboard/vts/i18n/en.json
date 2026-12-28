@@ -48,7 +48,6 @@
           "ModelOutlineEvent": "Model outline (high volume)",
           "ModelAnimationEvent": "Model animation (high volume)"
         },
-        "save": "Save",
         "authorize": "Authorize",
         "waiting": "Waiting for approval",
         "waitingHelp": "Click Allow in VTube Studio. This waits up to a minute."

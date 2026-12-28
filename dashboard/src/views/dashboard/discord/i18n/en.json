@@ -202,8 +202,7 @@
         "fieldValue": "Field value",
         "addField": "Add field",
         "removeField": "Remove field",
-        "preview": "Save and show sample values",
-        "save": "Save"
+        "preview": "Save and show sample values"
       }
     }
   }
