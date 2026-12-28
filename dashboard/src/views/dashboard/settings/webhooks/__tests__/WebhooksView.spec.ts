@@ -228,7 +228,11 @@ vi.mock('@/api/client', () => {
         const name = isInbound
           ? 'Shop hook'
           : 'Backup server';
-        const second = { ...first, id: 'second', name };
+        const second = {
+          ...first,
+          id: 'second',
+          name,
+        };
 
         return ok(held.several
           ? [first, second]
