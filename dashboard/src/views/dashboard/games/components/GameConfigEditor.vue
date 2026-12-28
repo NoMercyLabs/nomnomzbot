@@ -17,9 +17,9 @@ import { useSaveGameConfig, useSetGameEnabled, type GameConfig } from '@/api/gam
 import { gameStandings } from '@/api/vocabulary';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import ResourceEditor from '@/components/layout/ResourceEditor.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -36,6 +36,7 @@ import {
   formOfConfig,
   hasStandardValue,
   limitFieldsFor,
+  stepOf,
   type GameConfigForm,
 } from '../gameConfigForm';
 
@@ -91,13 +92,14 @@ async function flip(enabled: boolean): Promise<void> {
             </span>
           </FieldInfo>
         </FieldLabel>
-        <Input
+        <NumberInput
           :id="`game-${field}`"
           v-model="form[field]"
           :data-game-field="field"
-          type="number"
-          min="0"
-          step="any"
+          as-text
+          optional
+          :min="0"
+          :step="stepOf(field)"
         />
       </Field>
       <Field>

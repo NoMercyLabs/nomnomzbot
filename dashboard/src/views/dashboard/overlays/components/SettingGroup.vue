@@ -21,6 +21,7 @@ import AssetPicker from '@/components/layout/AssetPicker.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Switch } from '@/components/ui/switch';
@@ -240,9 +241,9 @@ function shownNumber(value: JsonValue | undefined, seconds: boolean): string {
           {{ $t('dashboard.overlays.detail.settings.seconds') }}
         </InputGroupAddon>
       </InputGroup>
-      <Input
+      <NumberInput
         v-else-if="entry.kind === 'number'"
-        type="number"
+        :step="0.1"
         class="w-full"
         :model-value="shownNumber(entry.value, false)"
         :aria-label="entry.label"

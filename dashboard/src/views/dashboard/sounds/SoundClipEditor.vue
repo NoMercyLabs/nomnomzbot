@@ -19,6 +19,7 @@ import { rungNames } from '@/api/permissions';
 import { fetchSoundClipBlastRadius, useSaveSoundClip, type SoundClip } from '@/api/soundClips';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import RenameControl from '@/components/layout/RenameControl.vue';
 import ResourceEditor from '@/components/layout/ResourceEditor.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
@@ -135,13 +136,11 @@ async function countConsequences(): Promise<string[]> {
         <FieldLabel for="sound-edit-volume">
           {{ $t("dashboard.sounds.dialog.volume", { max: maxVolume }) }}
         </FieldLabel>
-        <Input id="sound-edit-volume"
-               v-model.number="form.defaultVolume"
-               data-sound-volume
-               type="number"
-               min="0"
-               :max="maxVolume"
-               step="1"
+        <NumberInput id="sound-edit-volume"
+                     v-model="form.defaultVolume"
+                     data-sound-volume
+                     :min="0"
+                     :max="maxVolume"
         />
       </Field>
       <Field>
@@ -172,7 +171,11 @@ async function countConsequences(): Promise<string[]> {
           </SelectContent>
         </Select>
       </Field>
-      <Field>
+      <Field
+        :error="/\s/.test(form.triggerWord.trim())
+          ? $t('dashboard.sounds.dialog.problem.triggerHasSpace')
+          : undefined"
+      >
         <div class="flex items-center gap-1.5">
           <FieldLabel for="sound-edit-trigger">{{ $t("dashboard.sounds.dialog.trigger") }}</FieldLabel>
           <FieldInfo>{{ $t("dashboard.sounds.dialog.triggerHelp") }}</FieldInfo>

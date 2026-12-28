@@ -66,10 +66,14 @@ const { channelId } = useCurrentChannel();
 const text = useLocalizedText();
 const page = 'dashboard.music.now.buttons.editor';
 
-const problems = computed(() =>
-  props.checked
-    ? buttonProblems(props.button)
-    : {});
+// The field itself keeps this quiet until the person leaves it or saves.
+const labelProblem = computed<string | undefined>(() => {
+  const key = buttonProblems(props.button).label;
+
+  return key === undefined
+    ? undefined
+    : t(key, { max: MAX_BUTTON_LABEL });
+});
 
 // The fields speak with the pipeline editor's words, which the music page does not load itself. The
 // lookup does not notify a render, so their arrival flips this flag and the fields redraw.
@@ -148,7 +152,7 @@ function setting(row: FieldRow, value: JsonValue | undefined): void {
 
 <template>
   <FieldGroup data-player-button-fields class="gap-4">
-    <Field>
+    <Field :error="labelProblem">
       <FieldLabel for="player-button-label">{{ $t(`${page}.label`) }}</FieldLabel>
       <div class="flex items-start gap-2">
         <Popover>
@@ -189,14 +193,10 @@ function setting(row: FieldRow, value: JsonValue | undefined): void {
           data-button-label
           :model-value="button.label"
           :maxlength="MAX_BUTTON_LABEL + 20"
-          :aria-invalid="problems.label !== undefined"
           :placeholder="$t(`${page}.labelPlaceholder`)"
           @update:model-value="patch({ label: String($event) })"
         />
       </div>
-      <FieldError v-if="problems.label" data-problem="label">
-        {{ $t(problems.label, { max: MAX_BUTTON_LABEL }) }}
-      </FieldError>
     </Field>
     <Field v-if="deviceRow" data-step-field="deviceId">
       <FieldLabel for="player-button-device">{{ $t(`${page}.device`) }}</FieldLabel>

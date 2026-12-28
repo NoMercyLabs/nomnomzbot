@@ -13,8 +13,8 @@
 // The edits live in the parent's draft; this tab only shows and changes it.
 import DurationInput from '@/components/layout/DurationInput.vue';
 import GatedSwitch from '@/components/layout/GatedSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
-import { Input } from '@/components/ui/input';
 import { musicRoleRungs } from '@/api/vocabulary';
 import { useCan } from '@/composables/useCan';
 
@@ -29,8 +29,6 @@ import {
   type RuleDraft,
 } from './requestRules';
 
-defineProps<{ valid: boolean }>();
-
 const draft = defineModel<RuleDraft>({ required: true });
 const { can } = useCan();
 </script>
@@ -41,14 +39,11 @@ const { can } = useCan();
       <RuleSection :title="$t('dashboard.music.rules.queue')">
         <RowGroup>
           <RuleRow :title="$t('dashboard.music.rules.queueSize')">
-            <Input
-              v-model.number="draft.maxQueueSize"
+            <NumberInput
+              v-model="draft.maxQueueSize"
               name="queue-size"
-              type="number"
               :min="queueLimits.min"
               :max="queueLimits.max"
-              step="1"
-              :aria-invalid="!valid || undefined"
               class="w-20"
             />
           </RuleRow>
@@ -65,14 +60,11 @@ const { can } = useCan();
             :title="$t('dashboard.music.rules.awayMinutes')"
             :description="$t('dashboard.music.rules.awayMinutesHelp')"
           >
-            <Input
-              v-model.number="draft.removeAfterAwayMinutes"
+            <NumberInput
+              v-model="draft.removeAfterAwayMinutes"
               name="away-minutes"
-              type="number"
               :min="awayMinutesLimits.min"
               :max="awayMinutesLimits.max"
-              step="1"
-              :aria-invalid="!valid || undefined"
               class="w-20"
             />
           </RuleRow>
@@ -91,14 +83,11 @@ const { can } = useCan();
             :title="$t('dashboard.music.rules.perPerson')"
             :description="$t('dashboard.music.rules.perPersonHelp')"
           >
-            <Input
-              v-model.number="draft.perPerson"
+            <NumberInput
+              v-model="draft.perPerson"
               name="songs-per-person"
-              type="number"
               :min="requestLimits.min"
               :max="requestLimits.max"
-              step="1"
-              :aria-invalid="!valid || undefined"
               class="w-20"
             />
           </RuleRow>
@@ -106,14 +95,11 @@ const { can } = useCan();
             :title="$t('dashboard.music.rules.perStream')"
             :description="$t('dashboard.music.rules.perStreamHelp')"
           >
-            <Input
-              v-model.number="draft.perStreamLimit"
+            <NumberInput
+              v-model="draft.perStreamLimit"
               name="per-stream-limit"
-              type="number"
               :min="perStreamLimits.min"
               :max="perStreamLimits.max"
-              step="1"
-              :aria-invalid="!valid || undefined"
               class="w-20"
             />
           </RuleRow>
@@ -129,15 +115,13 @@ const { can } = useCan();
             :key="rung"
             :title="$t(`dashboard.music.rules.roles.${rung}`)"
           >
-            <Input
+            <NumberInput
               v-model="draft.roleCaps[rung]"
               :name="`songs-role-${rung}`"
-              type="number"
               :min="requestLimits.min"
               :max="requestLimits.max"
-              step="1"
+              optional
               :placeholder="$t('dashboard.music.rules.sameAsPerPerson')"
-              :aria-invalid="!valid || undefined"
               class="w-20"
             />
           </RuleRow>

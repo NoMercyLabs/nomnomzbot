@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // Without a running poll this is the form to start one on Twitch; with one it shows each choice with
 // its votes and share, refreshed every few seconds, and the End control. Start is the only primary
-// action; End is the destructive one and asks first. Nothing is sent until the form is valid.
+// action; End is the destructive one and asks first. Start with a wrong value sends nothing and names it.
 import { useQueryClient } from '@tanstack/vue-query';
 import { useIntervalFn } from '@vueuse/core';
 import { computed, ref, watchEffect } from 'vue';
@@ -25,6 +25,7 @@ import {
   type Poll,
 } from '@/api/liveOps';
 import Countdown from '@/components/layout/Countdown.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -39,6 +40,7 @@ import { Progress } from '@/components/ui/progress';
 import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useTouched } from '@/composables/useTouched';
 import Plus from '~icons/nnz/add';
 import Cross from '~icons/nnz/cross';
 
@@ -60,6 +62,7 @@ const PERCENT = 100;
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
+const { check } = useTouched();
 const queries = useQueryClient();
 const broadcasterOnly = computed(
   () => !can('live-ops:polls:read') && !can('live-ops:polls:write'),
@@ -80,25 +83,6 @@ const filledChoices = computed(() =>
 const minutesValue = computed(() => Number(minutes.value));
 const pointsValue = computed(() => Number(pointsPerVote.value));
 const enoughChoices = computed(() => filledChoices.value.length >= MIN_CHOICES);
-const durationOk = computed(
-  () =>
-    Number.isInteger(minutesValue.value) &&
-    minutesValue.value >= 1 &&
-    minutesValue.value <= MAX_MINUTES,
-);
-const pointsOk = computed(
-  () => !pointsOn.value || (Number.isInteger(pointsValue.value) && pointsValue.value >= 1),
-);
-const valid = computed(
-  () => title.value.trim() !== '' && enoughChoices.value && durationOk.value && pointsOk.value,
-);
-const startOff = computed<string | undefined>(() => {
-  if (valid.value) return undefined;
-
-  return title.value.trim() !== '' && enoughChoices.value
-    ? t('common.off.fixFields')
-    : t('common.off.fillIn');
-});
 
 const ended = computed(() => props.poll !== null && !isPollRunning(props.poll));
 
@@ -127,7 +111,7 @@ function reset(): void {
 }
 
 function submit(): void {
-  if (!valid.value) return;
+  if (!check()) return;
 
   const poll: NewPoll = {
     title: title.value.trim(),
@@ -189,6 +173,7 @@ watchEffect(() => {
           <Input
             id="poll-title"
             v-model="title"
+            required
             data-poll-field="title"
             maxlength="60"
             :disabled="!canWrite"
@@ -196,7 +181,13 @@ watchEffect(() => {
           />
         </Field>
 
-        <Field>
+        <Field
+          :error="
+            enoughChoices
+              ? undefined
+              : t('dashboard.home.quick.pollNeedChoices')
+          "
+        >
           <FieldTitle>{{ t("dashboard.home.quick.pollChoices") }}</FieldTitle>
           <div v-for="(_text, index) in choices" :key="index" class="flex items-center gap-2">
             <Input
@@ -217,9 +208,6 @@ watchEffect(() => {
               <Cross class="size-5" />
             </Button>
           </div>
-          <p v-if="!enoughChoices" class="text-sm text-muted-foreground">
-            {{ t("dashboard.home.quick.pollNeedChoices") }}
-          </p>
           <div v-if="choices.length < MAX_CHOICES && can('live-ops:polls:write')">
             <Button variant="ghost" size="sm" class="h-(--btn-h-sm)!" @click="addChoice">
               <Plus />
@@ -230,12 +218,12 @@ watchEffect(() => {
 
         <Field>
           <FieldLabel for="poll-minutes">{{ t("dashboard.home.quick.pollMinutes") }}</FieldLabel>
-          <Input
+          <NumberInput
             id="poll-minutes"
             v-model="minutes"
             data-poll-field="minutes"
-            type="number"
-            min="1"
+            as-text
+            :min="1"
             :max="MAX_MINUTES"
             :disabled="!canWrite"
             class="w-24!"
@@ -248,12 +236,12 @@ watchEffect(() => {
         </div>
         <Field v-if="pointsOn">
           <FieldLabel for="poll-points-price">{{ t("dashboard.home.quick.pollPointsPrice") }}</FieldLabel>
-          <Input
+          <NumberInput
             id="poll-points-price"
             v-model="pointsPerVote"
             data-poll-field="pointsPerVote"
-            type="number"
-            min="1"
+            as-text
+            :min="1"
             :disabled="!canWrite"
             class="w-32!"
           />
@@ -295,7 +283,6 @@ watchEffect(() => {
         <Button
           v-if="poll === null && can('live-ops:polls:write')"
           :loading="start.isPending.value"
-          :disabled-reason="startOff"
           @click="submit"
         >
           {{ t("dashboard.home.quick.pollStartGo") }}

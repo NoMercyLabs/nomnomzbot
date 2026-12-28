@@ -22,6 +22,7 @@ import type { PickerKind } from '@/api/pipelines';
 import type { WidgetSettingsField } from '@/api/widgets';
 import AssetPicker from '@/components/layout/AssetPicker.vue';
 import MultiChoice from '@/components/layout/MultiChoice.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
@@ -36,6 +37,7 @@ import {
 } from '@/components/ui/select';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 import { ensureWords } from '@/i18n';
+import { numberOrNull } from '@/lib/number';
 import { humanize } from '@/lib/text';
 import StepPicker from '@/views/dashboard/pipelines/components/StepPicker.vue';
 
@@ -166,6 +168,8 @@ function onNumber(event: Event): void {
   const next = clampNumber(box.value, props.field, props.value);
 
   box.value = String(next);
+  // The box keeps its own text, so it hears the held number the same way it hears a typed one.
+  box.dispatchEvent(new Event('input'));
   emit('update', next);
 }
 </script>
@@ -245,13 +249,14 @@ function onNumber(event: Event): void {
       class="flex min-w-0 items-center gap-1"
       :class="controlWidth"
     >
-      <Input
+      <!-- A field whose default is empty can be cleared again; every other empty box goes back to its number. -->
+      <NumberInput
         v-if="field.type === 'number'"
-        type="number"
         class="min-w-0 flex-1"
-        :min="field.min ?? undefined"
-        :max="field.max ?? undefined"
-        :step="field.step ?? undefined"
+        :min="numberOrNull(field.min) ?? undefined"
+        :max="numberOrNull(field.max) ?? undefined"
+        :step="numberOrNull(field.step) ?? 1"
+        :optional="field.default === ''"
         :model-value="shown"
         :aria-labelledby="titleId"
         @change="onNumber"

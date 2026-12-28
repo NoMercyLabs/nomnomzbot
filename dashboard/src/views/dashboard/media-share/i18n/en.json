@@ -52,7 +52,6 @@
         "historyDescription": "It is marked as rejected, so nobody can play it again."
       },
       "config": {
-        "tooLow": "Enter a whole number of {min} or more.",
         "title": "Settings",
         "error": "The media share settings could not load.",
         "save": "Save settings",

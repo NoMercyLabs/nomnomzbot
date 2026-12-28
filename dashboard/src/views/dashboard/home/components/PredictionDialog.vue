@@ -26,6 +26,7 @@ import {
   type Prediction,
 } from '@/api/liveOps';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -40,6 +41,7 @@ import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useTouched } from '@/composables/useTouched';
 import Plus from '~icons/nnz/add';
 import Cross from '~icons/nnz/cross';
 
@@ -59,6 +61,7 @@ const PERCENT = 100;
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
+const { check } = useTouched();
 const queries = useQueryClient();
 const start = useStartPrediction(channelId);
 const resolve = useResolvePrediction(channelId);
@@ -80,22 +83,6 @@ const filledOutcomes = computed(() =>
 );
 const minutesValue = computed(() => Number(minutes.value));
 const enoughOutcomes = computed(() => filledOutcomes.value.length >= MIN_OUTCOMES);
-const durationOk = computed(
-  () =>
-    Number.isInteger(minutesValue.value) &&
-    minutesValue.value >= 1 &&
-    minutesValue.value <= MAX_MINUTES,
-);
-const valid = computed(
-  () => title.value.trim() !== '' && enoughOutcomes.value && durationOk.value,
-);
-const startOff = computed<string | undefined>(() => {
-  if (valid.value) return undefined;
-
-  return title.value.trim() !== '' && enoughOutcomes.value
-    ? t('common.off.fixFields')
-    : t('common.off.fillIn');
-});
 
 const isLocked = computed(() => props.prediction?.status.toUpperCase() === 'LOCKED');
 const winningOutcome = computed(() =>
@@ -143,7 +130,7 @@ function reset(): void {
 }
 
 function submit(): void {
-  if (!valid.value) return;
+  if (!check()) return;
 
   const prediction: NewPrediction = {
     title: title.value.trim(),
@@ -219,13 +206,20 @@ watchEffect(() => {
           <Input
             id="prediction-title"
             v-model="title"
+            required
             data-prediction-field="title"
             maxlength="45"
             :placeholder="t('dashboard.home.quick.predictionQuestionHint')"
           />
         </Field>
 
-        <Field>
+        <Field
+          :error="
+            enoughOutcomes
+              ? undefined
+              : t('dashboard.home.quick.predictionNeedOutcomes')
+          "
+        >
           <FieldTitle>{{ t('dashboard.home.quick.predictionOutcomes') }}</FieldTitle>
           <div v-for="(_text, index) in outcomes" :key="index" class="flex items-center gap-2">
             <Input
@@ -245,9 +239,6 @@ watchEffect(() => {
               <Cross class="size-5" />
             </Button>
           </div>
-          <p v-if="!enoughOutcomes" class="text-sm text-muted-foreground">
-            {{ t('dashboard.home.quick.predictionNeedOutcomes') }}
-          </p>
           <div v-if="outcomes.length < MAX_OUTCOMES && can('live-ops:predictions:write')">
             <Button variant="ghost" size="sm" class="h-(--btn-h-sm)!" @click="addOutcome">
               <Plus />
@@ -258,12 +249,12 @@ watchEffect(() => {
 
         <Field>
           <FieldLabel for="prediction-minutes">{{ t('dashboard.home.quick.predictionMinutes') }}</FieldLabel>
-          <Input
+          <NumberInput
             id="prediction-minutes"
             v-model="minutes"
             data-prediction-field="minutes"
-            type="number"
-            min="1"
+            as-text
+            :min="1"
             :max="MAX_MINUTES"
             class="w-24!"
           />
@@ -311,7 +302,6 @@ watchEffect(() => {
         <Button
           v-if="prediction === null && can('live-ops:predictions:write')"
           :loading="start.isPending.value"
-          :disabled-reason="startOff"
           @click="submit"
         >
           {{ t('dashboard.home.quick.predictionStartGo') }}

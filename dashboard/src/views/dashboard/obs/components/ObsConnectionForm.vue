@@ -21,6 +21,7 @@ import EventKindMask from '@/components/layout/EventKindMask.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
 import { FieldInfo } from '@/components/ui/field';
@@ -152,13 +153,13 @@ function submit(): void {
       </Field>
       <Field>
         <FieldLabel for="obs-port">{{ $t('dashboard.obs.connectionForm.port') }}</FieldLabel>
-        <Input
+        <NumberInput
           id="obs-port"
           v-model="port"
+          as-text
           data-obs-port
-          type="number"
-          min="1"
-          max="65535"
+          :min="1"
+          :max="65535"
         />
       </Field>
     </div>

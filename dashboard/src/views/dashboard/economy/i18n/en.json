@@ -33,7 +33,6 @@
         "maxHelp": "Leave empty for no limit.",
         "decimals": "Decimal places",
         "save": "Save currency",
-        "nameRequired": "Give the currency a name.",
         "icon": "Currency icon URL"
       },
       "rules": {

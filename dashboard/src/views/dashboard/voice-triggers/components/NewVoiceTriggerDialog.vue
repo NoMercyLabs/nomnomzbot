@@ -16,6 +16,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useCreateVoiceTrigger } from '@/api/voiceTriggers';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -47,12 +48,6 @@ watch(open, (isOpen: boolean): void => {
 });
 
 async function submit(): Promise<void> {
-  if (word.value.trim() === '') {
-    error.value = t('dashboard.voiceTriggers.dialog.wordRequired');
-
-    return;
-  }
-
   error.value = undefined;
 
   try {
@@ -91,6 +86,7 @@ async function submit(): Promise<void> {
         v-model="word"
         autocomplete="off"
         maxlength="200"
+        required
         :aria-label="$t('dashboard.voiceTriggers.editor.word')"
       />
     </Field>
@@ -100,12 +96,10 @@ async function submit(): Promise<void> {
           <FieldLabel for="new-voice-start">{{ $t('dashboard.voiceTriggers.dialog.startingCount') }}</FieldLabel>
           <FieldInfo>{{ $t('dashboard.voiceTriggers.dialog.startingCountHelp') }}</FieldInfo>
         </div>
-        <Input
+        <NumberInput
           id="new-voice-start"
-          v-model.number="startingCount"
-          type="number"
-          min="0"
-          step="1"
+          v-model="startingCount"
+          :min="0"
           :aria-label="$t('dashboard.voiceTriggers.dialog.startingCount')"
         />
       </Field>
@@ -114,13 +108,11 @@ async function submit(): Promise<void> {
           <FieldLabel for="new-voice-cooldown">{{ $t('dashboard.voiceTriggers.editor.cooldown') }}</FieldLabel>
           <FieldInfo>{{ $t('dashboard.voiceTriggers.editor.cooldownHelp') }}</FieldInfo>
         </div>
-        <Input
+        <NumberInput
           id="new-voice-cooldown"
-          v-model.number="cooldownSeconds"
-          type="number"
-          min="0"
-          max="3600"
-          step="1"
+          v-model="cooldownSeconds"
+          :min="0"
+          :max="3600"
           :aria-label="$t('dashboard.voiceTriggers.editor.cooldown')"
         />
       </Field>

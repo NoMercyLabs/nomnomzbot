@@ -16,7 +16,7 @@ import { useI18n } from 'vue-i18n';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import { Button } from '@/components/ui/button';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
 const { t } = useI18n();
@@ -41,19 +41,11 @@ function confirmDelete(): void {
 const formOpen = ref(false);
 const formPending = ref(false);
 const formName = ref('');
-const formNameError = ref<string | undefined>(undefined);
 const formServerError = ref<string | undefined>(undefined);
 const formCreated = ref<string[]>([]);
 
 function submitForm(): void {
   formServerError.value = undefined;
-
-  formNameError.value =
-    formName.value.trim() === ''
-      ? t('dashboard.catalog.form.nameMissing')
-      : undefined;
-
-  if (formNameError.value) return;
 
   formPending.value = true;
 
@@ -110,17 +102,16 @@ function submitForm(): void {
       :error="formServerError"
       @submit="submitForm"
     >
-      <Field :data-invalid="formNameError ? true : undefined">
+      <Field>
         <FieldLabel for="catalog-command-name">{{
           t('dashboard.catalog.form.name')
         }}</FieldLabel>
         <Input
           id="catalog-command-name"
           v-model="formName"
-          :aria-invalid="formNameError ? true : undefined"
+          required
           :placeholder="t('dashboard.catalog.form.namePlaceholder')"
         />
-        <FieldError v-if="formNameError">{{ formNameError }}</FieldError>
       </Field>
     </FormDialog>
   </section>

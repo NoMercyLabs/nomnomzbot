@@ -17,8 +17,8 @@ import { useI18n } from 'vue-i18n';
 import { useInviteJarChannel, type SavingsJar } from '@/api/economy';
 import ChannelPicker from '@/components/layout/ChannelPicker.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -143,12 +143,11 @@ async function submit(): Promise<void> {
           }}</FieldLabel>
           <FieldInfo>{{ $t('dashboard.economy.jars.invite.capHelp') }}</FieldInfo>
         </div>
-        <Input
+        <NumberInput
           id="invite-contribution"
-          v-model.number="contributionCap"
-          type="number"
-          min="1"
-          step="1"
+          v-model="contributionCap"
+          optional
+          :min="1"
           :aria-label="$t('dashboard.economy.jars.invite.contributionCap')"
         />
       </Field>
@@ -159,12 +158,11 @@ async function submit(): Promise<void> {
           }}</FieldLabel>
           <FieldInfo>{{ $t('dashboard.economy.jars.invite.capHelp') }}</FieldInfo>
         </div>
-        <Input
+        <NumberInput
           id="invite-withdrawal"
-          v-model.number="withdrawalCap"
-          type="number"
-          min="1"
-          step="1"
+          v-model="withdrawalCap"
+          optional
+          :min="1"
           :aria-label="$t('dashboard.economy.jars.invite.withdrawalCap')"
         />
       </Field>

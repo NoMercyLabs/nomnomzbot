@@ -15,8 +15,9 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Field } from '@/components/ui/field';
 import Plus from '~icons/nnz/add';
 import Minus from '~icons/nnz/remove';
 
@@ -88,17 +89,18 @@ function nudge(direction: 1 | -1): void {
     >
       <Minus class="size-5" />
     </Button>
-    <Input
-      :id="props.id"
-      type="number"
-      data-points
-      class="w-20 text-center"
-      :model-value="points"
-      :min="-LIMIT"
-      :max="LIMIT"
-      :aria-label="props.label"
-      @update:model-value="change"
-    />
+    <Field class="w-20">
+      <NumberInput
+        :id="props.id"
+        data-points
+        class="text-center"
+        :model-value="points"
+        :min="-LIMIT"
+        :max="LIMIT"
+        :aria-label="props.label"
+        @update:model-value="change"
+      />
+    </Field>
     <Button
       v-if="props.canEdit"
       type="button"

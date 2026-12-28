@@ -38,8 +38,8 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import OwnPermissionNotice from '@/components/layout/OwnPermissionNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
-import { FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import NumberInput from '@/components/layout/NumberInput.vue';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { errorText, ownPermissionOf } from '@/lib/errors';
 
@@ -195,6 +195,13 @@ async function setDuration(mode: DurationMode, event: Event): Promise<void> {
 
   if (!field) return;
 
+  // An empty box is not 0: nothing is sent, and leaving the box shows the last number again.
+  if (input.value.trim() === '') {
+    rangeError.value = null;
+
+    return;
+  }
+
   const value = Number(input.value);
   const valid = Number.isInteger(value) && inRange(mode, value);
 
@@ -272,7 +279,8 @@ async function confirm(): Promise<void> {
           <div
             v-for="mode in modeKeys"
             :key="mode"
-            class="grid grid-cols-[minmax(0,1fr)_4.5rem_auto] items-center gap-x-3 gap-y-1"
+            class="grid grid-cols-[minmax(0,1fr)_4.5rem_auto] items-center gap-x-3 gap-y-1
+              [&_[data-slot=field-error]]:order-last [&_[data-slot=field-error]]:col-span-3"
           >
             <div class="min-w-0">
               <FieldLabel :for="`mode-${mode}`">
@@ -282,18 +290,25 @@ async function confirm(): Promise<void> {
                 {{ $t(`dashboard.chat.modTools.hint.${mode}`, { value: lengthOf(mode, settings.data.value) }) }}
               </p>
             </div>
-            <Input
+            <Field
               v-if="mode === 'slowMode' || mode === 'followersOnly' || mode === 'nonModeratorChatDelay'"
-              :data-duration="mode"
-              type="number"
-              :min="mode === 'followersOnly' ? 0 : 1"
-              class="col-start-2 w-full"
-              :aria-invalid="rangeError === mode"
-              :aria-label="$t(`dashboard.chat.modTools.duration.${mode}`)"
-              :model-value="lengthOf(mode, settings.data.value)"
-              :disabled="!canWrite || save.isPending.value"
-              @change="setDuration(mode, $event)"
-            />
+              :error="
+                rangeError === mode
+                  ? $t(`dashboard.chat.modTools.range.${mode}`)
+                  : undefined
+              "
+              class="contents"
+            >
+              <NumberInput
+                :data-duration="mode"
+                :min="mode === 'followersOnly' ? 0 : 1"
+                class="col-start-2 w-full"
+                :aria-label="$t(`dashboard.chat.modTools.duration.${mode}`)"
+                :model-value="lengthOf(mode, settings.data.value) ?? 0"
+                :disabled="!canWrite || save.isPending.value"
+                @change="setDuration(mode, $event)"
+              />
+            </Field>
             <Switch
               :id="`mode-${mode}`"
               :data-mode="mode"
@@ -302,14 +317,6 @@ async function confirm(): Promise<void> {
               :disabled="!canWrite || save.isPending.value"
               @update:model-value="toggle(mode, $event)"
             />
-            <p
-              v-if="rangeError === mode"
-              role="alert"
-              :data-duration-error="mode"
-              class="col-span-3 text-xs text-destructive"
-            >
-              {{ $t(`dashboard.chat.modTools.range.${mode}`) }}
-            </p>
           </div>
         </template>
         <InlineNotice v-if="shield.data.value === true" data-mod-tools-shield tone="error" compact>

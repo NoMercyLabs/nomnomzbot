@@ -26,8 +26,8 @@ import {
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -37,6 +37,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useTouched } from '@/composables/useTouched';
 import { sortedByText } from '@/lib/order';
 
 import { toastObsError } from '../obsToast';
@@ -66,6 +67,7 @@ const previewScene = ref<string>('');
 
 // The streamer types seconds; OBS takes milliseconds. An empty box keeps the transition's own length.
 const seconds = ref<string>('');
+const { check } = useTouched();
 
 function fail(error: Error): void {
   toastObsError(error);
@@ -93,6 +95,8 @@ function pickTransition(name: string): void {
 }
 
 function runTransition(): void {
+  if (!check()) return;
+
   const value = Number.parseFloat(seconds.value);
 
   cut.mutate(Number.isNaN(value)
@@ -155,13 +159,14 @@ function runTransition(): void {
         <div class="flex items-end gap-3">
           <Field class="w-auto">
             <FieldLabel for="obs-duration">{{ $t('dashboard.obs.studio.duration') }}</FieldLabel>
-            <Input
+            <NumberInput
               id="obs-duration"
               v-model="seconds"
+              as-text
+              optional
               data-obs-duration
-              type="number"
-              min="0"
-              step="0.1"
+              :min="0"
+              :step="0.1"
               class="w-28!"
             />
           </Field>

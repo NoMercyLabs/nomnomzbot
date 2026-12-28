@@ -18,6 +18,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useUploadSoundClip } from '@/api/soundClips';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -83,7 +84,11 @@ async function submit(): Promise<void> {
     :error="error"
     @submit="submit"
   >
-    <Field>
+    <Field
+      :error="form.file === null
+        ? $t('dashboard.sounds.dialog.problem.fileRequired')
+        : undefined"
+    >
       <div class="flex items-center gap-1.5">
         <FieldLabel for="sound-file">{{ $t("dashboard.sounds.dialog.file") }}</FieldLabel>
         <FieldInfo>{{ $t("dashboard.sounds.dialog.fileHelp") }}</FieldInfo>
@@ -121,7 +126,7 @@ async function submit(): Promise<void> {
           <FieldLabel for="sound-name">{{ $t("dashboard.sounds.dialog.name") }}</FieldLabel>
           <FieldInfo>{{ $t("dashboard.sounds.dialog.nameHelp") }}</FieldInfo>
         </div>
-        <Input id="sound-name" v-model="form.name" data-sound-name autocomplete="off" />
+        <Input id="sound-name" v-model="form.name" data-sound-name autocomplete="off" required />
       </Field>
       <Field>
         <FieldLabel for="sound-display-name">{{ $t("dashboard.sounds.dialog.displayName") }}</FieldLabel>
@@ -129,18 +134,17 @@ async function submit(): Promise<void> {
                v-model="form.displayName"
                data-sound-display-name
                autocomplete="off"
+               required
         />
       </Field>
     </div>
     <Field>
       <FieldLabel for="sound-volume">{{ $t("dashboard.sounds.dialog.volume", { max: maxVolume }) }}</FieldLabel>
-      <Input id="sound-volume"
-             v-model.number="form.defaultVolume"
-             data-sound-volume
-             type="number"
-             min="0"
-             :max="maxVolume"
-             step="1"
+      <NumberInput id="sound-volume"
+                   v-model="form.defaultVolume"
+                   data-sound-volume
+                   :min="0"
+                   :max="maxVolume"
       />
     </Field>
   </FormDialog>

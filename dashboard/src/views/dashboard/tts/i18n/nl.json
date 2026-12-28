@@ -12,6 +12,8 @@
         "usage": "Gebruikt {used} · over {left}",
         "defaultShare": "Standaardaandeel: {count} tekens",
         "shareName": "Naam van aandeel",
+        "shareNameTaken": "Gebruik een naam die geen ander aandeel heeft. De naam default is al bezet.",
+        "sharesTooHigh": "De aandelen zijn samen meer dan dit budget.",
         "addShare": "Aandeel toevoegen",
         "addProvider": "Budget voor {provider} toevoegen",
         "fallback": "Volgorde bij uitval",

@@ -29,6 +29,7 @@ import {
 } from '@/api/commands';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
@@ -36,7 +37,6 @@ import TemplateField from '@/components/layout/TemplateField.vue';
 import { braced } from '@/components/layout/templatePlaceholders';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -47,6 +47,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useLocalizedText } from '@/composables/useLocalizedText';
+import { useTouched } from '@/composables/useTouched';
 import { errorText } from '@/lib/errors';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import RotateLeft from '~icons/nnz/rotate-left';
@@ -65,6 +66,7 @@ type Draft = {
 
 const { t } = useI18n();
 const textOf = useLocalizedText();
+const { check } = useTouched();
 const { channelId } = useCurrentChannel();
 const toggle = useToggleBuiltin(channelId);
 const updateSettings = useUpdateBuiltinSettings(channelId);
@@ -217,14 +219,6 @@ const settingsBody = (change: Partial<Record<'cooldown' | 'userCooldown' | 'leve
     : (props.builtin.minPermissionLevelOverride ?? null),
 });
 
-function setNumber(key: 'cooldown' | 'userCooldown', value: string | number): void {
-  const parsed = Number(value);
-
-  draft.value[key] = Number.isFinite(parsed)
-    ? Math.max(0, Math.trunc(parsed))
-    : 0;
-}
-
 function backToDefault(key: 'cooldown' | 'userCooldown' | 'level'): void {
   draft.value[key] = defaults.value[key] as never;
   updateSettings.mutate(settingsBody({ [key]: true }));
@@ -274,6 +268,8 @@ function backToDefaultTts(): void {
 }
 
 function save(): void {
+  if (!check()) return;
+
   if (settingsDirty.value) {
     updateSettings.mutate({
       builtinKey: props.builtin.builtinKey,
@@ -444,14 +440,11 @@ const unsaved = computed<string>(() =>
 
       <Field>
         <FieldLabel>{{ $t("dashboard.commands.builtin.globalCooldown") }}</FieldLabel>
-        <Input
-          type="number"
-          min="0"
-          step="1"
+        <NumberInput
+          v-model="draft.cooldown"
+          :min="0"
           :disabled="!editable"
           :aria-label="$t('dashboard.commands.builtin.globalCooldown')"
-          :model-value="draft.cooldown"
-          @update:model-value="setNumber('cooldown', $event)"
         />
         <div class="flex min-h-9 items-center justify-between gap-2">
           <span class="text-sm text-muted-foreground">{{
@@ -475,14 +468,11 @@ const unsaved = computed<string>(() =>
 
       <Field>
         <FieldLabel>{{ $t("dashboard.commands.builtin.userCooldown") }}</FieldLabel>
-        <Input
-          type="number"
-          min="0"
-          step="1"
+        <NumberInput
+          v-model="draft.userCooldown"
+          :min="0"
           :disabled="!editable"
           :aria-label="$t('dashboard.commands.builtin.userCooldown')"
-          :model-value="draft.userCooldown"
-          @update:model-value="setNumber('userCooldown', $event)"
         />
         <div class="flex min-h-9 items-center justify-between gap-2">
           <span class="text-sm text-muted-foreground">{{

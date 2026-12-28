@@ -28,6 +28,7 @@ import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
@@ -40,6 +41,7 @@ import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { providePendingSaves } from '@/composables/usePendingSaves';
+import { useTouched } from '@/composables/useTouched';
 import { lookup } from '@/lib/array';
 import { errorText } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
@@ -50,7 +52,6 @@ import {
   defaultChatLines,
   defaultMinutes,
   draftOf,
-  problemOf,
   sameDraft,
   timerLimits,
   type TimerDraft,
@@ -112,25 +113,7 @@ const unsaved = computed<string>(() =>
     : t('dashboard.timers.editor.unsaved', { count: dirtyCount.value }),
 );
 
-const problem = computed(() =>
-  draft.value === null
-    ? null
-    : problemOf(draft.value));
-const problemText = computed<string>(() => {
-  if (problem.value === 'interval')
-    return t('dashboard.timers.editor.intervalProblem', timerLimits);
-
-  if (problem.value === 'activity')
-    return t('dashboard.timers.editor.activityProblem', timerLimits);
-
-  return '';
-});
-
-function setNumber(key: 'intervalMinutes' | 'minChatActivity', value: string | number): void {
-  if (draft.value !== null) {
-    draft.value[key] = Number(value);
-  }
-}
+const { check } = useTouched();
 
 // A refusal speaks about the reaction it saw; another pick makes it stale.
 watch([() => draft.value?.mode, () => draft.value?.target], (): void => {
@@ -140,7 +123,7 @@ watch([() => draft.value?.mode, () => draft.value?.target], (): void => {
 async function save(): Promise<void> {
   if (draft.value === null || timer.data.value === undefined || dirtyCount.value === 0) return;
 
-  if (problem.value !== null) return;
+  if (!check()) return;
 
   const empty = emptyReaction(draft.value.mode, draft.value.target);
 
@@ -326,16 +309,12 @@ function restoreDefault(): void {
               $t("dashboard.timers.editor.intervalHelp", { minutes: defaultMinutes })
             }}</FieldInfo>
           </div>
-          <Input
+          <NumberInput
             id="timer-interval"
-            type="number"
+            v-model="draft.intervalMinutes"
             :min="timerLimits.minMinutes"
             :max="timerLimits.maxMinutes"
-            step="1"
-            :aria-invalid="problem === 'interval'"
             :aria-label="$t('dashboard.timers.editor.interval')"
-            :model-value="draft.intervalMinutes"
-            @update:model-value="setNumber('intervalMinutes', $event)"
           />
         </Field>
 
@@ -346,16 +325,12 @@ function restoreDefault(): void {
             }}</FieldLabel>
             <FieldInfo>{{ $t("dashboard.timers.editor.activityHelp", { lines: defaultChatLines }) }}</FieldInfo>
           </div>
-          <Input
+          <NumberInput
             id="timer-activity"
-            type="number"
-            min="0"
+            v-model="draft.minChatActivity"
+            :min="0"
             :max="timerLimits.maxActivity"
-            step="1"
-            :aria-invalid="problem === 'activity'"
             :aria-label="$t('dashboard.timers.editor.activity')"
-            :model-value="draft.minChatActivity"
-            @update:model-value="setNumber('minChatActivity', $event)"
           />
         </Field>
       </div>
@@ -375,10 +350,7 @@ function restoreDefault(): void {
         />
       </div>
 
-      <InlineNotice v-if="problemText" data-timer-problem tone="error" compact>
-        {{ problemText }}
-      </InlineNotice>
-      <InlineNotice v-else-if="failure" tone="error" compact>{{ failure }}</InlineNotice>
+      <InlineNotice v-if="failure" tone="error" compact>{{ failure }}</InlineNotice>
     </div>
     <template #footer>
       <EditorFooter
@@ -387,8 +359,7 @@ function restoreDefault(): void {
         :discard-label="$t('dashboard.timers.editor.discard')"
         :save-label="$t('dashboard.timers.editor.save')"
         :unsaved="unsaved"
-        :can-save="dirtyCount > 0 && problem === null"
-        :save-reason="dirtyCount > 0 ? $t('common.off.fixFields') : undefined"
+        :can-save="dirtyCount > 0"
         :saving="update.isPending.value"
         :confirm-title="$t('dashboard.timers.editor.confirmTitle', { name: row.name })"
         :confirm-description="$t('dashboard.timers.editor.confirmBody')"

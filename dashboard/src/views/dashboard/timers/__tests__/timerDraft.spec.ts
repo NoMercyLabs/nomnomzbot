@@ -18,42 +18,11 @@ import {
   changeOf,
   defaultMinutes,
   draftOf,
-  problemOf,
-  timerLimits,
   withCategory,
   withoutCategory,
 } from '../components/timerDraft';
 
-const fine = {
-  mode: 'simple' as const,
-  name: 'Follow',
-  messages: 'Hello',
-  intervalMinutes: 30,
-  minChatActivity: 0,
-  fireOnce: false,
-  speakWithTts: false,
-  replyDelivery: { target: 'chat' as const, html: false },
-  target: null,
-  categories: [],
-};
-
-describe('problemOf', () => {
-  it('accepts a draft inside the bot limits', () => {
-    expect(problemOf(fine)).toBeNull();
-  });
-
-  it('names the interval when it is below 1, above 1440, empty or not whole', () => {
-    expect(problemOf({ ...fine, intervalMinutes: 0 })).toBe('interval');
-    expect(problemOf({ ...fine, intervalMinutes: timerLimits.maxMinutes + 1 })).toBe('interval');
-    expect(problemOf({ ...fine, intervalMinutes: Number.NaN })).toBe('interval');
-    expect(problemOf({ ...fine, intervalMinutes: 2.5 })).toBe('interval');
-  });
-
-  it('names the chat lines when they are negative or above 10000', () => {
-    expect(problemOf({ ...fine, minChatActivity: -1 })).toBe('activity');
-    expect(problemOf({ ...fine, minChatActivity: timerLimits.maxActivity + 1 })).toBe('activity');
-  });
-
+describe('a new timer', () => {
   it('starts a new timer at the bot default of 30 minutes', () => {
     expect(defaultMinutes).toBe(30);
   });

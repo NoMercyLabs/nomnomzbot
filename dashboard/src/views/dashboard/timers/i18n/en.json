@@ -87,8 +87,6 @@
         "messagesPlaceholder": "Time to hydrate and stretch, chat!",
         "interval": "Minutes between posts",
         "intervalHelp": "Default {minutes}. The timer waits this long between posts.",
-        "intervalProblem": "Use a whole number from {minMinutes} to {maxMinutes} minutes.",
-        "activityProblem": "Use a whole number from 0 to {maxActivity} chat lines.",
         "activity": "Chat lines needed",
         "activityHelp": "Default {lines}. The timer waits until chat has this many new lines since its last post.",
         "once": "Post once",
@@ -122,7 +120,6 @@
         "title": "New timer",
         "description": "Pick a name, what the timer says and how often it posts.",
         "namePlaceholder": "Follow reminder",
-        "nameRequired": "Give the timer a name.",
         "messageRequired": "Write at least one message.",
         "targetRequired": "Pick the command, action or pipeline the timer runs.",
         "create": "Create timer"

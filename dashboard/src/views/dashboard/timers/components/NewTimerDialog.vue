@@ -16,6 +16,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useCreateTimer, type TimerCategory } from '@/api/timers';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
 import {
@@ -74,12 +75,6 @@ async function submit(): Promise<void> {
     ? messagesOf(messages.value)
     : [];
 
-  if (name.value.trim() === '') {
-    error.value = t('dashboard.timers.dialog.nameRequired');
-
-    return;
-  }
-
   if (simple && lines.length === 0) {
     error.value = t('dashboard.timers.dialog.messageRequired');
 
@@ -96,16 +91,6 @@ async function submit(): Promise<void> {
 
   if (empty !== null) {
     error.value = t(empty);
-
-    return;
-  }
-
-  if (
-    !Number.isInteger(minutes.value) ||
-    minutes.value < timerLimits.minMinutes ||
-    minutes.value > timerLimits.maxMinutes
-  ) {
-    error.value = t('dashboard.timers.editor.intervalProblem', timerLimits);
 
     return;
   }
@@ -153,6 +138,7 @@ async function submit(): Promise<void> {
         id="new-timer-name"
         v-model="name"
         autocomplete="off"
+        required
         :aria-label="$t('dashboard.timers.editor.name')"
         :placeholder="$t('dashboard.timers.dialog.namePlaceholder')"
       />
@@ -174,13 +160,11 @@ async function submit(): Promise<void> {
     </ReplyModeField>
     <Field>
       <FieldLabel for="new-timer-interval">{{ $t("dashboard.timers.editor.interval") }}</FieldLabel>
-      <Input
+      <NumberInput
         id="new-timer-interval"
-        v-model.number="minutes"
-        type="number"
+        v-model="minutes"
         :min="timerLimits.minMinutes"
         :max="timerLimits.maxMinutes"
-        step="1"
         :aria-label="$t('dashboard.timers.editor.interval')"
       />
       <FieldInfo>{{

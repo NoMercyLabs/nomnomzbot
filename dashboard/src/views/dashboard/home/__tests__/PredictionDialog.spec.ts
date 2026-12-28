@@ -348,22 +348,21 @@ describe('prediction dialog', () => {
     await type(field('title'), 'Will it build?');
     await type(outcomeInput(0), 'Yes');
 
-    const start = buttonIn(dialog(), 'Start prediction') as HTMLButtonElement;
+    await pressDialog('Start prediction');
 
-    expect(start.disabled).toBe(true);
     expect(dialog().textContent).toContain('Give at least 2 outcomes.');
-
-    await click(start);
-
     expect(posts()).toHaveLength(0);
   });
 
-  it('blocks Start without a title', async () => {
+  it('sends nothing without a title and says so under the field', async () => {
     await openForm();
     await type(outcomeInput(0), 'Yes');
     await type(outcomeInput(1), 'No');
 
-    expect((buttonIn(dialog(), 'Start prediction') as HTMLButtonElement).disabled).toBe(true);
+    await pressDialog('Start prediction');
+
+    expect(dialog().querySelector('[data-slot="field-error"]')?.textContent.trim()).toBe('Fill this in.');
+    expect(posts()).toHaveLength(0);
   });
 
   it('shows the new prediction at once: the row names it and the dialog turns into its outcomes', async () => {

@@ -20,10 +20,10 @@ import EmptyState from '@/components/layout/EmptyState.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useLocalizedText } from '@/composables/useLocalizedText';
@@ -310,10 +310,10 @@ function playTest(eventType: string): void {
           <div class="grid grid-cols-2 gap-2">
             <Field v-for="name in FIELDS" :key="name" class="gap-1">
               <FieldLabel :for="`ve-${name}`" class="text-xs">{{ $t(`${base}.fields.${name}`) }}</FieldLabel>
-              <Input
+              <NumberInput
                 :id="`ve-${name}`"
-                type="number"
                 class="h-8"
+                :step="0.1"
                 :model-value="toTenths(placement[name])"
                 :data-ve-field="name"
                 @update:model-value="setField(name, $event)"
@@ -328,10 +328,9 @@ function playTest(eventType: string): void {
           <div class="grid grid-cols-4 gap-2">
             <Field v-for="side in SIDES" :key="side" class="gap-1">
               <FieldLabel :for="`ve-pad-${side}`" class="text-xs">{{ $t(`${base}.sides.${side}`) }}</FieldLabel>
-              <Input
+              <NumberInput
                 :id="`ve-pad-${side}`"
-                type="number"
-                min="0"
+                :min="0"
                 class="h-8"
                 :model-value="placement.padding[side]"
                 :data-ve-padding-side="side"
@@ -347,10 +346,9 @@ function playTest(eventType: string): void {
           <div class="grid grid-cols-4 gap-2">
             <Field v-for="side in SIDES" :key="side" class="gap-1">
               <FieldLabel :for="`ve-crop-${side}`" class="text-xs">{{ $t(`${base}.sides.${side}`) }}</FieldLabel>
-              <Input
+              <NumberInput
                 :id="`ve-crop-${side}`"
-                type="number"
-                min="0"
+                :min="0"
                 class="h-8"
                 :model-value="placement.crop[side]"
                 :data-ve-crop-side="side"
@@ -368,10 +366,9 @@ function playTest(eventType: string): void {
           />
           <Field class="gap-1">
             <FieldLabel for="ve-blur" class="text-xs">{{ $t(`${base}.blur`) }}</FieldLabel>
-            <Input
+            <NumberInput
               id="ve-blur"
-              type="number"
-              min="0"
+              :min="0"
               class="h-8 w-24!"
               :model-value="placement.blur"
               data-ve-blur

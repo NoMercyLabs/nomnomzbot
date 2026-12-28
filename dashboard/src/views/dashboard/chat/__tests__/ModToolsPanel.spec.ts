@@ -250,10 +250,11 @@ describe('Mod tools', () => {
 
     await input.setValue('500');
     await input.trigger('change');
+    await input.trigger('focusout');
     await flushPromises();
 
     expect(http.PUT).not.toHaveBeenCalled();
-    expect(wrapper.find('[data-duration-error="slowMode"]').text()).toBe('Enter 3 to 120 seconds.');
+    expect(wrapper.find('[data-slot="field-error"]').text()).toBe('Enter 3 to 120 seconds.');
     wrapper.unmount();
   });
 

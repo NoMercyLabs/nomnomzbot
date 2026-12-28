@@ -17,12 +17,12 @@ import { useI18n } from 'vue-i18n';
 
 import { useTtsConfig } from '@/api/tts';
 import { useSetTtsRules, useTtsDefaults, useTtsOptions, type TtsRulesChange } from '@/api/ttsRules';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
-import { FieldError } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Field, FieldError } from '@/components/ui/field';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useNumberField } from '@/composables/useNumberField';
@@ -234,17 +234,20 @@ const cooldownHint = computed(() =>
         :description="$t('dashboard.tts.speaking.maxCharacters.description')"
         :hint="charactersHint"
       >
-        <Input
-          v-model="characters.text.value"
-          type="number"
-          :min="FEWEST_CHARACTERS"
-          :max="mostCharacters"
-          class="w-24"
-          :disabled="!writable"
-          :aria-label="$t('dashboard.tts.speaking.maxCharacters.title')"
-          @blur="characters.save"
-          @keydown.enter="characters.save"
-        />
+        <Field class="contents">
+          <NumberInput
+            v-model="characters.text.value"
+            as-text
+            optional
+            :min="FEWEST_CHARACTERS"
+            :max="mostCharacters"
+            class="w-24"
+            :disabled="!writable"
+            :aria-label="$t('dashboard.tts.speaking.maxCharacters.title')"
+            @blur="characters.save"
+            @keydown.enter="characters.save"
+          />
+        </Field>
         <FieldError v-for="line in linesFor('maxCharacters')" :key="line" data-problem="maxCharacters">
           {{ line }}
         </FieldError>
@@ -254,17 +257,20 @@ const cooldownHint = computed(() =>
         :description="$t('dashboard.tts.speaking.cooldown.description')"
         :hint="cooldownHint"
       >
-        <Input
-          v-model="cooldown.text.value"
-          type="number"
-          min="0"
-          :max="mostCooldown"
-          class="w-24"
-          :disabled="!writable"
-          :aria-label="$t('dashboard.tts.speaking.cooldown.title')"
-          @blur="cooldown.save"
-          @keydown.enter="cooldown.save"
-        />
+        <Field class="contents">
+          <NumberInput
+            v-model="cooldown.text.value"
+            as-text
+            optional
+            :min="0"
+            :max="mostCooldown"
+            class="w-24"
+            :disabled="!writable"
+            :aria-label="$t('dashboard.tts.speaking.cooldown.title')"
+            @blur="cooldown.save"
+            @keydown.enter="cooldown.save"
+          />
+        </Field>
         <FieldError v-for="line in linesFor('cooldownSeconds')" :key="line" data-problem="cooldownSeconds">
           {{ line }}
         </FieldError>

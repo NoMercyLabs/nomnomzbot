@@ -29,6 +29,13 @@ export function hasStandardValue(field: LimitField): boolean {
   return field === 'winChancePercent' || field === 'payoutMultiplier';
 }
 
+// The odds and the payout take a part of a number; bets and plays are whole.
+export function stepOf(field: LimitField): number {
+  return field === 'winChancePercent' || field === 'payoutMultiplier'
+    ? 0.01
+    : 1;
+}
+
 // The house edge is stored but no game reads it, so no game offers it.
 const readByBetGames = [
   'minBet',

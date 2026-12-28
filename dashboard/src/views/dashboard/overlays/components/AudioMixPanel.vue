@@ -20,7 +20,7 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Slider } from '@/components/ui/slider';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -257,16 +257,15 @@ const failure = computed(() => {
             @update:model-value="slide(row.field, $event)"
             @value-commit="commit(row.field)"
           />
-          <Input
+          <NumberInput
             :model-value="draft[row.field]"
-            type="number"
             :min="lowestOf(row.field)"
             :max="highestOf(row.field)"
             class="w-20"
             :data-audio-mix="row.field"
             :disabled="!writable"
             :aria-label="$t(`dashboard.overlays.audioMix.${row.text}.title`)"
-            @update:model-value="draft[row.field] = Number($event)"
+            @update:model-value="draft[row.field] = $event"
             @blur="commit(row.field)"
             @keydown.enter="commit(row.field)"
           />

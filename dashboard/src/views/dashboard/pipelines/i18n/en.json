@@ -116,6 +116,7 @@
         "ttsBlocks": {
           "editBlocks": "Edit blocks",
           "editJson": "Edit JSON or template",
+          "wrongJson": "This is not a list of blocks. Fix the JSON to edit it as blocks.",
           "block": "Block {number}",
           "remove": "Remove",
           "pause": "Pause (ms)",
@@ -384,6 +385,7 @@
           "default": "Default value",
           "defaultHelp": "Optional inputs can have a default. Enter JSON for number, boolean, list, and object values.",
           "runHelp": "Enter JSON for number, boolean, list, and object values.",
+          "wrongType": "This does not match the type. Enter JSON, like 5, true or [1, 2].",
           "types": { "text": "Text", "number": "Number", "boolean": "Boolean", "list": "List", "object": "Object" }
         },
         "save": "Save",

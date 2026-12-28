@@ -16,8 +16,8 @@ import { useI18n } from 'vue-i18n';
 
 import { ruleChange, useSaveEarningRule, type EarningRule, type EarningRuleChange } from '@/api/economy';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
@@ -76,13 +76,11 @@ const { form, failure, dirtyCount, attempt, submit, discard } = useEditorForm({
     <div class="grid gap-4 md:grid-cols-2">
       <Field>
         <FieldLabel for="rule-edit-rate">{{ $t('dashboard.economy.rules.dialog.rate') }}</FieldLabel>
-        <Input
+        <NumberInput
           id="rule-edit-rate"
-          v-model.number="form.rate"
+          v-model="form.rate"
           data-rule-rate
-          type="number"
-          min="0"
-          step="1"
+          :min="0"
         />
       </Field>
       <Field>
@@ -90,13 +88,12 @@ const { form, failure, dirtyCount, attempt, submit, discard } = useEditorForm({
           <FieldLabel for="rule-edit-window">{{ $t('dashboard.economy.rules.dialog.window') }}</FieldLabel>
           <FieldInfo>{{ $t('dashboard.economy.rules.dialog.windowHelp') }}</FieldInfo>
         </div>
-        <Input
+        <NumberInput
           id="rule-edit-window"
-          v-model.number="form.pause"
+          v-model="form.pause"
           data-rule-window
-          type="number"
-          min="0"
-          step="1"
+          optional
+          :min="0"
         />
       </Field>
     </div>

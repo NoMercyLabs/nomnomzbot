@@ -19,11 +19,12 @@ import { useI18n } from 'vue-i18n';
 import type { CheckRule, PipelineCheckGroup } from '@/api/pipelines';
 import { testRunRoles } from '@/api/vocabulary';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { merge } from '@/lib/array';
 
 import {
@@ -191,18 +192,17 @@ function fieldId(index: number, name: string): string {
               :aria-label="$t('dashboard.pipelines.workbench.check.operatorLabel')"
               @update:model-value="setField(index, rule, field.name, $event)"
             />
-            <Input
-              v-else-if="field.input === 'percent'"
-              :id="fieldId(index, field.name)"
-              data-check-percent
-              class="w-24"
-              type="number"
-              min="1"
-              max="100"
-              :model-value="Number(fieldValue(rule, field.name))"
-              :aria-label="$t('dashboard.pipelines.workbench.check.percentLabel')"
-              @update:model-value="setField(index, rule, field.name, Number($event))"
-            />
+            <Field v-else-if="field.input === 'percent'" class="w-24">
+              <NumberInput
+                :id="fieldId(index, field.name)"
+                data-check-percent
+                :min="1"
+                :max="100"
+                :model-value="Number(fieldValue(rule, field.name))"
+                :aria-label="$t('dashboard.pipelines.workbench.check.percentLabel')"
+                @update:model-value="setField(index, rule, field.name, $event)"
+              />
+            </Field>
             <Input
               v-else-if="field.input === 'text'"
               :id="fieldId(index, field.name)"

@@ -52,7 +52,6 @@
         "historyDescription": "Het wordt gemarkeerd als afgewezen, zodat niemand het nog kan afspelen."
       },
       "config": {
-        "tooLow": "Vul een heel getal van {min} of meer in.",
         "title": "Instellingen",
         "error": "De instellingen voor media delen konden niet laden.",
         "save": "Instellingen opslaan",
