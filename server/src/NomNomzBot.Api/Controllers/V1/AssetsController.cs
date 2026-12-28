@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Abstractions.Auth;
@@ -63,6 +64,7 @@ public sealed class AssetsController : BaseController
 
     /// <summary>List all media assets for the channel, paginated.</summary>
     [HttpGet]
+    [StreamerSettings]
     [RequireAction("sounds:read")]
     [ProducesResponseType<PaginatedResponse<ChannelAssetDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List(
@@ -97,6 +99,7 @@ public sealed class AssetsController : BaseController
 
     /// <summary>Retrieve a media asset's metadata by ID.</summary>
     [HttpGet("{id:guid}")]
+    [StreamerSettings]
     [RequireAction("sounds:read")]
     [ProducesResponseType<StatusResponseDto<ChannelAssetDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -117,6 +120,7 @@ public sealed class AssetsController : BaseController
 
     /// <summary>Upload a media asset (multipart, max 8 MB). An existing asset with the same name is replaced.</summary>
     [HttpPost]
+    [StreamerSettings]
     [RequireAction("sounds:write")]
     [EnableRateLimiting(RateLimitPolicyNames.WriteExpensive)]
     [RequestSizeLimit(26 * 1024 * 1024)] // 26 MB envelope (25 MB video ceiling + headers); the service applies the per-kind cap
@@ -166,6 +170,7 @@ public sealed class AssetsController : BaseController
     /// </summary>
     [DestructiveAction(HasCountedBlastRadius = true)]
     [HttpGet("{id:guid}/blast-radius")]
+    [StreamerSettings]
     [RequireAction("sounds:write")]
     [ProducesResponseType<StatusResponseDto<BlastRadiusDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -190,6 +195,7 @@ public sealed class AssetsController : BaseController
     /// <see cref="GetDeleteBlastRadius"/> first and shows the counted dependents before this runs.</summary>
     [DestructiveAction(HasCountedBlastRadius = true)]
     [HttpDelete("{id:guid}")]
+    [StreamerSettings]
     [RequireAction("sounds:write")]
     [ProducesResponseType<StatusResponseDto<bool>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Consequences;
@@ -32,6 +33,7 @@ namespace NomNomzBot.Api.Controllers.V1;
 [Route("api/v{version:apiVersion}/giveaways")]
 [Authorize]
 [Tags("Giveaways")]
+[StreamerSettings]
 public class GiveawaysController : BaseController
 {
     private readonly IGiveawayService _giveaways;

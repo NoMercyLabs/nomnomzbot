@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Abstractions.Pipeline;
@@ -62,6 +63,7 @@ public class PipelinesController : BaseController
     /// step count against the default's, or that the step settings go back. 409 NOT_PLATFORM_CONTENT for a
     /// pipeline the channel built itself.
     /// </summary>
+    [StreamerSettings]
     [RequireAction("pipelines:read")]
     [HttpGet("{id:guid}/platform-default")]
     [ProducesResponseType<StatusResponseDto<PlatformDefaultPreviewDto>>(StatusCodes.Status200OK)]
@@ -79,6 +81,7 @@ public class PipelinesController : BaseController
     }
 
     /// <summary>Put a platform-seeded pipeline back on the platform default's current version.</summary>
+    [StreamerSettings]
     [RequireAction("pipelines:write")]
     [NotDestructive(
         "Replaces one Pipeline's steps with the platform default through the editor's own save; the pipeline, its id and everything bound to it stay."
@@ -99,6 +102,7 @@ public class PipelinesController : BaseController
     }
 
     /// <summary>List the channel's pipelines, paginated.</summary>
+    [StreamerSettings]
     [RequireAction("pipelines:read")]
     [HttpGet]
     [ProducesResponseType<PaginatedResponse<PipelineListItemDto>>(StatusCodes.Status200OK)]
@@ -120,6 +124,7 @@ public class PipelinesController : BaseController
     }
 
     /// <summary>Get a single pipeline by id, including its action graph.</summary>
+    [StreamerSettings]
     [RequireAction("pipelines:read")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<StatusResponseDto<PipelineDto>>(StatusCodes.Status200OK)]
@@ -134,6 +139,7 @@ public class PipelinesController : BaseController
     /// (grouped by category) and <see cref="ICommandCondition"/>. Sourced from the backend registry so the builder
     /// never drifts out of sync with the ~66 available blocks.
     /// </summary>
+    [StreamerSettings]
     [RequireAction("pipelines:read")]
     [HttpGet("actions")]
     [ProducesResponseType<StatusResponseDto<PipelineCatalogueDto>>(StatusCodes.Status200OK)]
@@ -152,6 +158,7 @@ public class PipelinesController : BaseController
     }
 
     /// <summary>Create a new pipeline for the channel.</summary>
+    [StreamerSettings]
     [RequireAction("pipelines:write")]
     [HttpPost]
     [ProducesResponseType<StatusResponseDto<PipelineDto>>(StatusCodes.Status201Created)]
@@ -177,6 +184,7 @@ public class PipelinesController : BaseController
     }
 
     /// <summary>Update an existing pipeline's name, settings, or action graph.</summary>
+    [StreamerSettings]
     [RequireAction("pipelines:write")]
     [HttpPut("{id:guid}")]
     [ProducesResponseType<StatusResponseDto<PipelineDto>>(StatusCodes.Status200OK)]
@@ -199,6 +207,7 @@ public class PipelinesController : BaseController
     /// result before letting the delete confirm proceed (S-CONSEQ).
     /// </summary>
     [DestructiveAction(HasCountedBlastRadius = true)]
+    [StreamerSettings]
     [RequireAction("pipelines:write")]
     [HttpGet("{id:guid}/blast-radius")]
     [ProducesResponseType<StatusResponseDto<PipelineBlastRadiusDto>>(StatusCodes.Status200OK)]
@@ -223,6 +232,7 @@ public class PipelinesController : BaseController
     /// <see cref="GetPipelineBlastRadius"/> first and shows the counted dependents before this runs.
     /// </summary>
     [DestructiveAction(HasCountedBlastRadius = true)]
+    [StreamerSettings]
     [RequireAction("pipelines:write")]
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -265,6 +275,7 @@ public class PipelinesController : BaseController
     /// Validates a pipeline graph without persisting it. Returns a <see cref="PipelineValidationResult"/>
     /// so the editor can surface errors inline before the user hits Save.
     /// </summary>
+    [StreamerSettings]
     [RequireAction("pipelines:validate")]
     [HttpPost("validate")]
     [ProducesResponseType<StatusResponseDto<PipelineValidationResult>>(StatusCodes.Status200OK)]

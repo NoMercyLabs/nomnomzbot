@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Abstractions.Auth;
@@ -37,6 +38,7 @@ namespace NomNomzBot.Api.Controllers.V1;
 [Authorize]
 [RequireAction("code:script:author")]
 [Tags("Custom Code")]
+[StreamerSettings]
 public class CodeScriptsController(
     ICodeScriptService scripts,
     ILibraryRebuildService libraryRebuilds,

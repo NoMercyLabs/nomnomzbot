@@ -18,6 +18,7 @@ using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Extensions;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Identifiers;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Common.Consequences;
@@ -37,6 +38,7 @@ namespace NomNomzBot.Api.Controllers.V1;
 [Route("api/v{version:apiVersion}/channels/{channelId}/widgets")]
 [Authorize]
 [Tags("Widgets")]
+[StreamerSettings]
 public class WidgetsController : BaseController
 {
     private readonly IWidgetService _widgetService;

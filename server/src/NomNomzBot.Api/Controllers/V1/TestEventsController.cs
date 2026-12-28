@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
@@ -32,6 +33,7 @@ namespace NomNomzBot.Api.Controllers.V1;
 [Authorize]
 [RequireAction("code:script:author")]
 [Tags("Custom Code")]
+[StreamerSettings]
 public class TestEventsController(
     ITestEventLibrary library,
     IFeatureService featureService,

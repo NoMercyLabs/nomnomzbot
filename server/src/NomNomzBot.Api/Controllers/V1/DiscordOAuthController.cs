@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Extensions;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
@@ -78,6 +79,7 @@ public class DiscordOAuthController : BaseController
     /// then redirects there with a success/error marker so the listener completes. The web/SPA client omits it
     /// and gets the frontend redirect instead.
     /// </summary>
+    [StreamerSettings]
     [HttpGet("channels/{channelId}/integrations/discord/callback/start")]
     [AllowAnonymous]
     public async Task<IActionResult> StartDiscordOAuth(
