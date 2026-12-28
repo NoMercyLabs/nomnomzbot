@@ -67,6 +67,9 @@ internal static class NewOwnedChannel
             .ToList();
         db.Subscriptions.RemoveRange(plans);
         db.EntitlementGrants.RemoveRange(gifts);
+        db.PlatformConnections.RemoveRange(
+            db.PlatformConnections.Local.AsQueryable().OfChannelRow(channel.Id).ToList()
+        );
         db.Channels.Remove(channel);
     }
 

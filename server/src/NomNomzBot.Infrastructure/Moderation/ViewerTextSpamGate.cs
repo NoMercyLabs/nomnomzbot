@@ -186,10 +186,10 @@ public sealed class ViewerTextSpamGate : IViewerTextSpamGate
 
         bool isConnectedChannel = await _db
             .PlatformConnections.AsNoTracking()
+            .OfChannelRow(entry.BroadcasterId)
             .AnyAsync(
                 connection =>
-                    connection.ChannelId == entry.BroadcasterId
-                    && connection.Provider == provider
+                    connection.Provider == provider
                     && connection.ExternalChannelId == entry.PlatformUserId,
                 ct
             );

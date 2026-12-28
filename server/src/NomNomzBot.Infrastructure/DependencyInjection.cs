@@ -92,6 +92,7 @@ public static class DependencyInjection
         services.AddHostedService<SongRequestQueueRestoreHostedService>();
 
         // Interceptors (scoped so they can resolve scoped services like ICurrentTenantService)
+        services.AddScoped<PlatformConnectionInterceptor>();
         services.AddScoped<AuditableEntityInterceptor>();
         services.AddScoped<SoftDeleteInterceptor>();
         services.AddScoped<TenantStampInterceptor>();
@@ -198,6 +199,8 @@ public static class DependencyInjection
                 }
 
                 options.AddInterceptors(
+                    // First, so the rows it adds or deletes get the stamps of the ones below.
+                    serviceProvider.GetRequiredService<PlatformConnectionInterceptor>(),
                     serviceProvider.GetRequiredService<AuditableEntityInterceptor>(),
                     serviceProvider.GetRequiredService<SoftDeleteInterceptor>(),
                     serviceProvider.GetRequiredService<TenantStampInterceptor>(),

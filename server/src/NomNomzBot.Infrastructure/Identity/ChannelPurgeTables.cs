@@ -89,6 +89,8 @@ internal static class ChannelPurgeTables
         ["MassBanBatches.ChannelTwitchId"] = "The Twitch id next to the ChannelId of the same row.",
         ["PlatformConnections.ExternalChannelId"] =
             "The platform id next to the ChannelId of the same row.",
+        ["PlatformConnections.FormerChannelId"] =
+            "The linked channel this platform was; the purge first gives that channel its row back.",
         ["RenderedAlertCaptures.ChannelEventId"] = "The id of an event.",
         ["SavingsJarMemberships.InvitedByBroadcasterId"] =
             "The channel that sent the invite; the membership is the invited channel's.",

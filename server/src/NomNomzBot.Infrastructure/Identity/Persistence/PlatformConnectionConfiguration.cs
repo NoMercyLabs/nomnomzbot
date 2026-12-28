@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Identity.Persistence;
 
@@ -32,9 +33,25 @@ public class PlatformConnectionConfiguration : IEntityTypeConfiguration<Platform
         builder
             .HasIndex(e => new { e.Provider, e.ExternalChannelId })
             .IsUnique()
+            .HasFilter("\"DeletedAt\" IS NULL")
             .HasDatabaseName("IX_PlatformConnection_Provider_ExternalChannelId");
 
         builder.HasIndex(e => e.ChannelId).HasDatabaseName("IX_PlatformConnection_ChannelId");
+
+        builder
+            .HasIndex(e => new { e.ChannelId, e.Provider })
+            .IsUnique()
+            .HasFilter("\"DeletedAt\" IS NULL")
+            .HasDatabaseName("IX_PlatformConnection_ChannelId_Provider");
+
+        // The previous version adds rows without these columns while both run, so each has a default.
+        builder.Property(e => e.Login).HasDefaultValue("");
+        builder.Property(e => e.State).HasDefaultValue(AuthEnums.PlatformConnectionState.Connected);
+        builder.Property(e => e.Tags).HasColumnType("jsonb").HasDefaultValueSql("'[]'::jsonb");
+        builder
+            .Property(e => e.ContentLabels)
+            .HasColumnType("jsonb")
+            .HasDefaultValueSql("'[]'::jsonb");
 
         builder.Property(e => e.DisplayName).IsRequired().HasMaxLength(255);
 

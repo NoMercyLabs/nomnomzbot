@@ -19,6 +19,7 @@ using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation;
@@ -111,7 +112,8 @@ public sealed class ProtectionStatusService(
     {
         List<string> connected = await db
             .PlatformConnections.IgnoreQueryFilters()
-            .Where(p => p.ChannelId == channelId && p.DeletedAt == null)
+            .OfChannelRow(channelId)
+            .Where(p => p.DeletedAt == null)
             .Select(p => p.Provider)
             .Distinct()
             .ToListAsync(ct);
