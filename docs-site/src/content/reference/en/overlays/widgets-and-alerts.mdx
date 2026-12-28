@@ -172,7 +172,7 @@ Shows a card for each event, one at a time, as [How the alerts behave](#how-the-
 | **Text template** | Your own text for the cards. Leave it blank to give each event its own text. | Blank |
 | **On-screen time (ms)** | How long a card without a sticker stays. | 6000 |
 | **Sticker on-screen time (ms)** | How long a card with a sticker stays: a voice trigger with a sticker, or a YouTube Super Sticker. | 6000 |
-| **Minimum bits** | A cheer with fewer bits gets no card. | 0 |
+| **Minimum bits** | A Twitch cheer with fewer bits gets no card. A Super Chat and a Kick gift always get one. | 0 |
 | **Minimum gift count** | A gift of fewer subs gets no card. | 0 |
 | **Minimum supporter amount** | A tip, membership, merch order or charity donation below this amount gets no card. Above 0, one without an amount gets no card either. | 0 |
 
@@ -222,6 +222,8 @@ Shows your chat on stream, with emotes, badges and name colors.
 Fills up toward your follower, sub or bits goal.
 For followers and subs, a goal that is active on Twitch sets both the current number and the target.
 Your own **Target** counts when there is no such goal.
+New Kick subs and YouTube members count toward a sub goal too.
+A bits goal counts Twitch bits only, so a Super Chat or a Kick gift does not move it.
 
 | Setting | What it does | Default |
 | --- | --- | --- |

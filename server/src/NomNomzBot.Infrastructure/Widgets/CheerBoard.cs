@@ -90,6 +90,9 @@ internal static class CheerBoard
         {
             using JsonDocument document = JsonDocument.Parse(row.Data);
             JsonElement root = document.RootElement;
+            if (!EventVariables.IsBits(root))
+                return null;
+
             DateTimeOffset when =
                 root.TryGetProperty("occurredAt", out JsonElement atElement)
                 && atElement.TryGetDateTimeOffset(out DateTimeOffset at)

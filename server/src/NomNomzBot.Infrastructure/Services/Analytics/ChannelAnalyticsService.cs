@@ -434,7 +434,8 @@ public sealed class ChannelAnalyticsService(IApplicationDbContext db, TimeProvid
                     current.Subscribes + 1,
                     current.Bits
                 ),
-                PlatformEventKind.Cheer => (
+                // Kicks and Super Chats are stored as a cheer too, but they are not bits.
+                PlatformEventKind.Cheer when provider == AuthEnums.Platform.Twitch => (
                     current.Follows,
                     current.Subscribes,
                     current.Bits + ExtractBits(data)

@@ -121,6 +121,9 @@ public record CheerAlertDto(
 
     /// <summary>The viewer opted out of the leaderboards. A widget that ranks viewers leaves this cheer out.</summary>
     public bool LeaderboardHidden { get; init; }
+
+    /// <summary>What a YouTube Super Chat or Super Sticker cost, as YouTube shows it ("$5.00"). Null for bits and Kicks.</summary>
+    public string? AmountDisplay { get; init; }
 }
 
 public record RaidAlertDto(

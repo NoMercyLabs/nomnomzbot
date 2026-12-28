@@ -219,7 +219,10 @@ function onGift(gift: NnzWidgetEventMap['gift'], _type: string, meta?: NnzEventM
   }
 }
 
+/** A Kick gift and a Super Chat come in as a cheer too, but they are not bits. No platform means Twitch. */
 function onCheer(cheer: NnzWidgetEventMap['cheer'], _type: string, meta?: NnzEventMeta): void {
+  if ((cheer.provider || 'twitch') !== 'twitch') return;
+
   if (meta?.test || settings.label !== 'top_cheerer' || !cheer.displayName) return;
 
   if (cheer.leaderboardHidden) {

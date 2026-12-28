@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.Json;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Widgets;
 
@@ -29,4 +30,11 @@ internal static class EventVariables
             },
             false => null,
         };
+
+    /// <summary>
+    /// Whether a stored cheer holds Twitch bits. A Kick gift and a Super Chat are stored as a cheer too. A row
+    /// without a platform is a Twitch row.
+    /// </summary>
+    public static bool IsBits(JsonElement root) =>
+        ReadString(root, "provider") is null or AuthEnums.Platform.Twitch;
 }

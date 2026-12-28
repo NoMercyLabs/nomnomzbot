@@ -152,6 +152,8 @@ interface NnzCheerAlertDto {
   amount: number;
   /** The viewer opted out of the leaderboards. A widget that ranks viewers leaves this cheer out. */
   leaderboardHidden: boolean;
+  /** What a YouTube Super Chat or Super Sticker cost, as YouTube shows it ("$5.00"). Null for bits and Kicks. */
+  amountDisplay?: string | null;
 }
 
 interface NnzRaidAlertDto {

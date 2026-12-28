@@ -127,6 +127,9 @@ public sealed class GoalSeedProvider(ITwitchGoalsApi goals, IApplicationDbContex
         {
             using JsonDocument document = JsonDocument.Parse(data);
             JsonElement root = document.RootElement;
+            if (!EventVariables.IsBits(root))
+                return (0, null);
+
             int bits =
                 root.TryGetProperty("bits", out JsonElement bitsElement)
                 && bitsElement.TryGetInt32(out int parsed)

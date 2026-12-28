@@ -295,8 +295,17 @@ function ranked(entries: readonly { person: Person; amount: number }[]): TopEntr
   return [...totals.values()].sort((a, b) => b.total - a.total).slice(0, topLimit);
 }
 
+// A Kick gift and a Super Chat are listed as a cheer too, but they are not bits.
+function bitsOnly(rows: readonly CheerRow[]): CheerRow[] {
+  return rows.filter((row) => row.person.platform === 'twitch');
+}
+
+export function totalBits(rows: readonly CheerRow[]): number {
+  return bitsOnly(rows).reduce((sum, row) => sum + row.bits, 0);
+}
+
 export function topCheerers(rows: readonly CheerRow[]): TopEntry[] {
-  return ranked(rows.map((row) => ({ person: row.person, amount: row.bits })));
+  return ranked(bitsOnly(rows).map((row) => ({ person: row.person, amount: row.bits })));
 }
 
 export function topGifters(rows: readonly SubscriptionRow[]): TopEntry[] {
