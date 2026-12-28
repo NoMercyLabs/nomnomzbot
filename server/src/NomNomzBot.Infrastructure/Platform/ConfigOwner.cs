@@ -59,6 +59,24 @@ public static class ConfigOwner
         return main == Guid.Empty ? broadcasterId : main;
     }
 
+    /// <summary>
+    /// The channel itself and the main channel whose config it runs: the only channels whose pipelines and
+    /// commands may be bound to it. One id when they are the same channel.
+    /// </summary>
+    public static async Task<List<Guid>> OwnAndConfigAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        Guid configChannelId = await ResolveAsync(db, broadcasterId, ct);
+        return (configChannelId == broadcasterId) switch
+        {
+            true => [broadcasterId],
+            false => [broadcasterId, configChannelId],
+        };
+    }
+
     /// <summary>The channel itself, plus every other channel of the streamer that runs its config.</summary>
     public static async Task<List<Guid>> ChannelsRunningAsync(
         IApplicationDbContext db,

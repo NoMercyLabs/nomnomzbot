@@ -281,10 +281,16 @@ public sealed class RewardRedeemedHandler
         // PipelineJson / Response fallbacks. A binding whose graph is missing/deleted degrades to those.
         if (reward?.PipelineId is { } boundPipelineId)
         {
+            List<Guid> channels = await ConfigOwner.OwnAndConfigAsync(
+                db,
+                broadcasterId,
+                cancellationToken
+            );
             string? graphJson = await db
-                .Pipelines.Where(p =>
+                .Pipelines.IgnoreQueryFilters()
+                .Where(p =>
                     p.Id == boundPipelineId
-                    && p.BroadcasterId == broadcasterId
+                    && channels.Contains(p.BroadcasterId)
                     && p.DeletedAt == null
                 )
                 .Select(p => p.GraphJsonCache)

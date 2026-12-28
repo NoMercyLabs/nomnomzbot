@@ -254,11 +254,16 @@ internal sealed class BroadcastGuardRig : IDisposable
 
     /// <summary>One column of the only row of the table.</summary>
     public string Column(Type entity, string column) =>
-        Read(
-                $"SELECT \"{column}\" FROM \"{TableOf(entity)}\"",
-                row => Convert.ToString(row.GetValue(0))!
-            )
-            .Single();
+        Only($"SELECT \"{column}\" FROM \"{TableOf(entity)}\"");
+
+    /// <summary>One column of the row of <see cref="Channel"/>, next to the other channels of the rig.</summary>
+    public string ChannelColumn(string column) =>
+        Only(
+            $"SELECT \"{column}\" FROM \"{TableOf(typeof(Channel))}\" WHERE \"Id\" = '{Channel}' COLLATE NOCASE"
+        );
+
+    private string Only(string query) =>
+        Read(query, row => Convert.ToString(row.GetValue(0))!).Single();
 
     private void Seed(Action<AppDbContext> add)
     {

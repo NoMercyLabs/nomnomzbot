@@ -15,7 +15,6 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
-using NomNomzBot.Domain.Identity.Entities;
 
 namespace NomNomzBot.Infrastructure.Tests.Obs;
 
@@ -44,7 +43,7 @@ public sealed class BroadcastPipelineShoutoutTests : IDisposable
             .GetRequiredService<IShoutoutMessageService>()
             .SaveTemplateAsync(BroadcastGuardRig.Channel, template, target);
 
-    private string Stored(string column) => _rig.Column(typeof(Channel), column);
+    private string Stored(string column) => _rig.ChannelColumn(column);
 
     private string StoredPipeline() => Stored("ShoutoutPipelineId");
 
