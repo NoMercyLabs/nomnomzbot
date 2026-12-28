@@ -65,7 +65,7 @@ public sealed class CatalogServiceTests
             accounts,
             bus,
             Clock,
-            Substitute.For<ICommandInvoker>(),
+            new(Substitute.For<ICommandInvoker>()),
             new OutboundSanctionAccessor(),
             NullLogger<CatalogService>.Instance
         );

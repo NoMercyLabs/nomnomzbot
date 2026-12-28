@@ -137,7 +137,7 @@ public sealed class CatalogPipelinePurchaseTests
             accounts,
             bus,
             Clock,
-            invoker,
+            new(invoker),
             new OutboundSanctionAccessor(),
             log
         );

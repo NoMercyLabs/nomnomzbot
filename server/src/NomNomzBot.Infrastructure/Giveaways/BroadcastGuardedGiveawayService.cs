@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
@@ -23,7 +24,7 @@ namespace NomNomzBot.Infrastructure.Giveaways;
 /// start what was set by somebody who may.
 /// </summary>
 public sealed class BroadcastGuardedGiveawayService(
-    IGiveawayService inner,
+    [FromKeyedServices(BroadcastPipelineGuard.Unguarded)] IGiveawayService inner,
     BroadcastPipelineGuard guard,
     IApplicationDbContext db
 ) : IGiveawayService

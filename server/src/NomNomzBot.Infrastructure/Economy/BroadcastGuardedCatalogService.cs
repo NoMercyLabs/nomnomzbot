@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
@@ -20,7 +21,7 @@ namespace NomNomzBot.Infrastructure.Economy;
 
 /// <summary>Every store item save passes here: see <see cref="BroadcastPipelineGuard"/>.</summary>
 public sealed class BroadcastGuardedCatalogService(
-    ICatalogService inner,
+    [FromKeyedServices(BroadcastPipelineGuard.Unguarded)] ICatalogService inner,
     BroadcastPipelineGuard guard,
     IApplicationDbContext db
 ) : ICatalogService

@@ -46,7 +46,8 @@ public sealed class CatalogService(
     ICurrencyAccountService accounts,
     IEventBus eventBus,
     TimeProvider clock,
-    ICommandInvoker invoker,
+    // On first use: the invoker needs every step, and the steps that buy and refund need this service.
+    Lazy<ICommandInvoker> invoker,
     IOutboundSanctionAccessor sanctions,
     ILogger<CatalogService> logger
 ) : ICatalogService
@@ -557,7 +558,7 @@ public sealed class CatalogService(
             using IDisposable sanction = sanctions.Begin(
                 OutboundSanction.ChannelConfiguration($"catalog_item:{item.Id}")
             );
-            Result<InvocationOutcome> run = await invoker.InvokeAsync(
+            Result<InvocationOutcome> run = await invoker.Value.InvokeAsync(
                 broadcasterId,
                 target,
                 new(

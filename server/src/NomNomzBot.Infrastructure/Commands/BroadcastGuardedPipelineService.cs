@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
@@ -22,7 +23,7 @@ namespace NomNomzBot.Infrastructure.Commands;
 /// pipeline that reaches the stream or a recording.
 /// </summary>
 public sealed class BroadcastGuardedPipelineService(
-    IPipelineService inner,
+    [FromKeyedServices(BroadcastPipelineGuard.Unguarded)] IPipelineService inner,
     BroadcastPipelineGuard guard
 ) : IPipelineService
 {

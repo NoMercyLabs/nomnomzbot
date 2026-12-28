@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.AutomationApi.Dtos;
 using NomNomzBot.Application.AutomationApi.Services;
@@ -26,7 +27,7 @@ namespace NomNomzBot.Infrastructure.AutomationApi;
 /// without a list of targets stays free to make, because each call checks the right of the person who made it.
 /// </summary>
 public sealed class BroadcastGuardedAutomationApiTokenService(
-    IAutomationApiTokenService inner,
+    [FromKeyedServices(BroadcastPipelineGuard.Unguarded)] IAutomationApiTokenService inner,
     BroadcastPipelineGuard guard,
     IApplicationDbContext db
 ) : IAutomationApiTokenService

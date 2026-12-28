@@ -660,7 +660,7 @@ public sealed class BroadcastStepInEventResponseTests
             accounts,
             new RecordingEventBus(),
             Clock,
-            InvokerOver(rig),
+            new(InvokerOver(rig)),
             Sanctions,
             NullLogger<CatalogService>.Instance
         );

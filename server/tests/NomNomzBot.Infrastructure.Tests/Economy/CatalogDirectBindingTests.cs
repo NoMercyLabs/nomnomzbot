@@ -128,7 +128,7 @@ public sealed class CatalogDirectBindingTests
             accounts,
             bus,
             TimeProvider.System,
-            invoker,
+            new(invoker),
             new OutboundSanctionAccessor(),
             NullLogger<CatalogService>.Instance
         );

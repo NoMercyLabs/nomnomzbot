@@ -27,6 +27,9 @@ namespace NomNomzBot.Infrastructure.Obs;
 /// </summary>
 public sealed class BroadcastPipelineGuard(IApplicationDbContext db, ObsBroadcastRight broadcast)
 {
+    /// <summary>The key of the service behind a guard. Only that guard asks for it.</summary>
+    public const string Unguarded = "unguarded";
+
     /// <summary>The channel of a text id. An id that is no channel gets its refusal from the service itself.</summary>
     public static Guid ChannelOf(string broadcasterId) =>
         Guid.TryParse(broadcasterId, out Guid channel) switch

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
@@ -19,7 +20,7 @@ namespace NomNomzBot.Infrastructure.Moderation;
 
 /// <summary>Every chat filter save passes here: see <see cref="BroadcastPipelineGuard"/>.</summary>
 public sealed class BroadcastGuardedChatFilterService(
-    IChatFilterService inner,
+    [FromKeyedServices(BroadcastPipelineGuard.Unguarded)] IChatFilterService inner,
     BroadcastPipelineGuard guard,
     IApplicationDbContext db
 ) : IChatFilterService

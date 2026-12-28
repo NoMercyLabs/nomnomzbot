@@ -55,7 +55,7 @@ public sealed class CatalogEndpointTests
             accounts,
             Substitute.For<IEventBus>(),
             TimeProvider.System,
-            Substitute.For<ICommandInvoker>(),
+            new(Substitute.For<ICommandInvoker>()),
             new OutboundSanctionAccessor(),
             NullLogger<CatalogService>.Instance
         );

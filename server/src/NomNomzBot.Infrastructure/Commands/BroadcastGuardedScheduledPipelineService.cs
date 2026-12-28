@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
@@ -23,7 +24,7 @@ namespace NomNomzBot.Infrastructure.Commands;
 /// schedules the next one has no person behind it and passes.
 /// </summary>
 public sealed class BroadcastGuardedScheduledPipelineService(
-    IScheduledPipelineService inner,
+    [FromKeyedServices(BroadcastPipelineGuard.Unguarded)] IScheduledPipelineService inner,
     BroadcastPipelineGuard guard
 ) : IScheduledPipelineService
 {

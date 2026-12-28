@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
@@ -23,7 +24,7 @@ namespace NomNomzBot.Infrastructure.Webhooks;
 
 /// <summary>Every inbound webhook save passes here: see <see cref="BroadcastPipelineGuard"/>.</summary>
 public sealed class BroadcastGuardedInboundWebhookEndpointService(
-    IInboundWebhookEndpointService inner,
+    [FromKeyedServices(BroadcastPipelineGuard.Unguarded)] IInboundWebhookEndpointService inner,
     BroadcastPipelineGuard guard,
     IApplicationDbContext db
 ) : IInboundWebhookEndpointService
