@@ -92,17 +92,18 @@ describe('the form dialog', () => {
     expect(wrapper.emitted('submit')).toHaveLength(1);
   });
 
-  it('names the action on the primary button and puts Cancel before it', async () => {
-    await dialog();
+  // Cancel after the work is done reads as undoing it, so the owner can name the way out Close or leave it out.
+  it.each([
+    [undefined, ['Cancel', 'Create command']],
+    ['close', ['Close', 'Create command']],
+    ['none', ['Create command']],
+  ])('with dismiss %s the footer reads %j', async (dismiss, words) => {
+    await dialog({ dismiss });
 
-    const buttons: HTMLButtonElement[] = Array.from(
-      document.body.querySelectorAll('[data-slot="dialog-footer"] button'),
-    );
+    const buttons = document.body.querySelectorAll('[data-slot="dialog-footer"] button');
 
-    expect(buttons.map((b) => b.textContent?.trim())).toEqual([
-      'Cancel',
-      'Create command',
-    ]);
+    expect(Array.from(buttons, (button) =>
+      button.textContent?.trim())).toEqual(words);
   });
 
   it('blocks a second submit while pending, from Enter and from the button', async () => {

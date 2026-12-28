@@ -57,9 +57,12 @@ const props = withDefaults(
     error?: string;
     // A confirm that takes something away (deactivate, revoke) gets the destructive treatment, not the lead one.
     destructive?: boolean;
+    // The button beside the primary: close where nothing is left to cancel, none where the primary itself closes.
+    dismiss?: 'cancel' | 'close' | 'none';
   }>(),
   {
     destructive: false,
+    dismiss: 'cancel',
     description: undefined,
     pending: false,
     disabled: false,
@@ -267,13 +270,14 @@ function focusFirstField(event: Event): void {
             <slot name="footer-start" />
           </div>
           <Button
+            v-if="dismiss !== 'none'"
             data-form-cancel
             type="button"
             variant="outline"
             :disabled="pending"
             @click="setOpen(false)"
           >
-            {{ $t("common.cancel") }}
+            {{ $t(dismiss === 'close' ? 'common.close' : 'common.cancel') }}
           </Button>
           <Button
             data-form-action
