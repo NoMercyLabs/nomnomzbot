@@ -96,11 +96,7 @@
         },
         "timezone": {
           "title": "Tijdzone",
-          "description": "Wordt gebruikt voor schema's en voor tijden in antwoorden.",
-          "placeholder": "Niet ingesteld (UTC)",
-          "detected": "Gedetecteerd: {zone}",
-          "search": "Zoek tijdzones",
-          "empty": "Geen tijdzone gevonden."
+          "description": "Wordt gebruikt voor schema's en voor tijden in antwoorden."
         },
         "autoJoin": {
           "title": "Automatisch in de chat komen",

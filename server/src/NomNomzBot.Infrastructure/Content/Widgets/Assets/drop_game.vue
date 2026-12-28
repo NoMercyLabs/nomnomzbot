@@ -47,7 +47,7 @@ const settings = NomNomz.defineSettings({
     max: 100,
     step: 5,
   }),
-  accentColor:field.color('#ff2d6f', {
+  accentColor: field.color('#ff2d6f', {
     label: 'Accent color',
     section: 'Appearance',
   }),
@@ -630,9 +630,11 @@ onMounted(() => {
 
   rescale();
   useSettings();
+
   NomNomz.onSettings(({ channelMasterVolume }) => {
     channelVolume = Number(channelMasterVolume ?? 100);
   });
+
   GAME_EVENTS.forEach((type) => NomNomz.on(type, onFrame));
 });
 

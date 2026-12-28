@@ -29,6 +29,7 @@ const bot = vi.hoisted(() => ({
 vi.mock('@/api/assets', () => ({
   useAssets: () => ({
     data: ref(bot.assets),
+    error: ref(null),
     isPending: ref(false),
     isError: ref(false),
   }),

@@ -39,6 +39,7 @@ vi.mock('@/api/adminBilling', () => ({
 vi.mock('@/api/adminTenants', () => ({
   useTenantMembers: () => ({
     data: ref({ data: feeds.members }),
+    error: ref(null),
     isPending: ref(false),
     isError: ref(false),
     refetch: vi.fn<() => void>(),
@@ -48,6 +49,7 @@ vi.mock('@/api/adminTenants', () => ({
 vi.mock('@/api/adminFeatureFlags', () => ({
   useAdminFeatureFlagOverrides: () => ({
     data: ref(feeds.overrides),
+    error: ref(null),
     isPending: ref(false),
     isError: ref(false),
     refetch: vi.fn<() => void>(),
@@ -59,6 +61,7 @@ vi.mock('@/api/adminFeatureFlags', () => ({
 vi.mock('@/api/adminContent', () => ({
   useAudioAssets: () => ({
     data: ref(feeds.audio),
+    error: ref(null),
     isPending: ref(false),
     isError: ref(false),
     refetch: vi.fn<() => void>(),

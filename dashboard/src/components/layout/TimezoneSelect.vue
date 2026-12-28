@@ -56,7 +56,7 @@ const options = computed(() =>
     Intl.supportedValuesOf('timeZone'),
     detected,
     model.value,
-    (zone) => t('dashboard.settings.basics.timezone.detected', { zone }),
+    (zone) => t('common.timezone.detected', { zone }),
   ));
 </script>
 
@@ -67,9 +67,9 @@ const options = computed(() =>
     class="w-56"
     :options="options"
     :disabled="disabled"
-    :placeholder="t('dashboard.settings.basics.timezone.placeholder')"
-    :search-placeholder="t('dashboard.settings.basics.timezone.search')"
-    :empty-text="t('dashboard.settings.basics.timezone.empty')"
-    :aria-label="t('dashboard.settings.basics.timezone.title')"
+    :placeholder="t('common.timezone.placeholder')"
+    :search-placeholder="t('common.timezone.search')"
+    :empty-text="t('common.timezone.empty')"
+    :aria-label="t('common.timezone.title')"
   />
 </template>

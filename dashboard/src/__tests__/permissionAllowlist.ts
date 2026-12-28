@@ -36,6 +36,7 @@ export const permissionAllowlist = [
       'admin/components/ChannelConsoleHeader.vue': 1,
       'admin/components/ChannelRunsTable.vue': 1,
       'admin/components/PlatformDefaultPreview.vue': 2,
+      'admin/components/ReasonGate.vue': 1,
       'admin/components/RunDetailSheet.vue': 2,
       'admin/components/RunStepTimeline.vue': 1,
       'commands/components/CodeScriptPicker.vue': 1,

@@ -169,6 +169,13 @@
       "atMost": "Gebruik {max} of minder.",
       "whole": "Gebruik een heel getal, zonder komma.",
       "length": "Typ minuten en seconden, zoals 4:30."
+    "readOnly": "Je kunt dit bekijken, maar je rol kan het niet wijzigen.",
+    "timezone": {
+      "title": "Tijdzone",
+      "placeholder": "Niet ingesteld (UTC)",
+      "detected": "Gedetecteerd: {zone}",
+      "search": "Zoek tijdzones",
+      "empty": "Geen tijdzone gevonden."
     },
     "missingSources": {
       "titleOne": "Er ontbreekt één ding",

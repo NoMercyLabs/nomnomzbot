@@ -52,6 +52,7 @@ const entries = [
 vi.mock('@/api/tts', () => ({
   useTtsHistory: () => ({
     data: ref({ pages: [{ items: entries }] }),
+    error: ref(null),
     isError: ref(false),
     isPending: ref(false),
     hasNextPage: ref(false),

@@ -169,6 +169,13 @@
       "atMost": "Use {max} or less.",
       "whole": "Use a whole number, without a decimal point.",
       "length": "Type minutes and seconds, like 4:30."
+    "readOnly": "You can view this, but your role cannot change it.",
+    "timezone": {
+      "title": "Timezone",
+      "placeholder": "Not set (UTC)",
+      "detected": "Detected: {zone}",
+      "search": "Search timezones",
+      "empty": "No timezone matches."
     },
     "missingSources": {
       "titleOne": "One thing is missing",

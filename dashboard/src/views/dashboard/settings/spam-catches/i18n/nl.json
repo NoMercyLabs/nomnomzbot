@@ -9,6 +9,7 @@
         },
         "messages": {
           "title": "Gevangen berichten",
+          "count": "{count} bericht | {count} berichten",
           "explain": "Elk bericht dat de spamverdediging beoordeelde, met de reden. Had de bot het mis, maak het dan hier ongedaan.",
           "emptyTitle": "Geen berichten gevangen",
           "empty": "De spamverdediging heeft nog geen bericht gevangen.",

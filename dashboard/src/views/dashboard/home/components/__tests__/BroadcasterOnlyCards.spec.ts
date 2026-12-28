@@ -56,6 +56,7 @@ vi.mock('@/api/access', () => ({
 function query<T>(data: T) {
   return {
     data: ref(data),
+    error: ref(null),
     isPending: ref(false),
     isError: ref(false),
   };
