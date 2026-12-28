@@ -17,6 +17,7 @@ using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Eventing;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Stream.Clips;
 
 namespace NomNomzBot.Infrastructure.Community.PipelineActions;
@@ -32,7 +33,6 @@ public sealed class ClipToYouTubeAction(
 ) : ICommandAction
 {
     private const string ClaimScope = "clip-to-youtube";
-    private static readonly TimeSpan ClaimKept = TimeSpan.FromDays(1);
 
     public string ActionType => "clip_to_youtube";
 
@@ -82,7 +82,12 @@ public sealed class ClipToYouTubeAction(
             return Refused("fill in the link or the id of a Twitch clip", "VALIDATION_FAILED");
 
         Guid channel = await ConfigOwner.ResolveAsync(db, ctx.BroadcasterId, ctx.CancellationToken);
-        IdempotencyKey claim = Claim(channel, $"{ctx.TriggerId}:{clipId}");
+        IdempotencyKey claim = OncePerTrigger.Claim(
+            clock,
+            ClaimScope,
+            channel,
+            $"{ctx.TriggerId}:{clipId}"
+        );
         if (!await db.TryClaimAsync(claim, ctx.CancellationToken))
             return Refused("this trigger already sent this clip to YouTube", "ALREADY_RECORDED");
 
@@ -121,19 +126,6 @@ public sealed class ClipToYouTubeAction(
             action.GetString("video_description"),
             string.IsNullOrWhiteSpace(privacy) ? YouTubeVideoPrivacy.Private : privacy.Trim()
         );
-    }
-
-    private IdempotencyKey Claim(Guid channel, string key)
-    {
-        DateTime now = clock.GetUtcNow().UtcDateTime;
-        return new()
-        {
-            Scope = ClaimScope,
-            Key = key,
-            BroadcasterId = channel,
-            CreatedAt = now,
-            ExpiresAt = now + ClaimKept,
-        };
     }
 
     private static string ReasonFor(string outcome) =>

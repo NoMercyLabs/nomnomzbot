@@ -52,6 +52,7 @@
             "reset_moderation": "moderation settings (clean-up after a timeout)",
             "reset_music": "music settings (song requests, player buttons, blocked title words)",
             "reset_raids": "raid settings (how raid suggestions are scored)",
+            "reset_obs": "OBS settings (the sound delays saved per scene)",
             "reset_overlays": "overlay settings (the theme color)"
           },
           "external": {

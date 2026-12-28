@@ -355,7 +355,17 @@
           "sooner": "Speel {step} ms eerder",
           "field": "Vertraging in milliseconden",
           "reset": "Terug naar 0",
-          "changed": "De geluidsvertraging van {name} is nu {value} ms."
+          "changed": "De geluidsvertraging van {name} is nu {value} ms.",
+          "scenes": {
+            "save": "Bewaar voor scene {scene}",
+            "saveLive": "Bewaar voor de live scene",
+            "noScene": "OBS gaf niet door welke scene live is.",
+            "help": "Deze vertraging komt terug als de scene live gaat. Een scene zonder bewaarde vertraging houdt de vertraging die nu speelt.",
+            "list": "Scenes met een bewaarde vertraging",
+            "forget": "Vergeet de vertraging voor scene {scene}",
+            "forgotten": "De bewaarde vertraging voor scene {scene} is weg.",
+            "loadError": "De bewaarde vertragingen konden niet laden."
+          }
         }
       },
       "stats": {

@@ -101,6 +101,8 @@ public sealed class PickerFieldKindsTests
     public static TheoryData<string, string, PipelineActionFieldKind> TemplatedPickerFields =>
         new()
         {
+            { "delete_quote", "number", PipelineActionFieldKind.Quote },
+            { "edit_quote", "number", PipelineActionFieldKind.Quote },
             { "send_whisper", "recipient", PipelineActionFieldKind.TwitchUser },
             { "play_tts", "as", PipelineActionFieldKind.TtsSpeaker },
             { "playlist_add", "track_uri", PipelineActionFieldKind.MusicTrack },

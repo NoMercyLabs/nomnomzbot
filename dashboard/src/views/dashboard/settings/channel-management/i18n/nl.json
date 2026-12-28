@@ -52,6 +52,7 @@
             "reset_moderation": "moderatie-instellingen (opruimen na een time-out)",
             "reset_music": "muziekinstellingen (verzoeknummers, spelerknoppen, geblokkeerde titelwoorden)",
             "reset_raids": "raidinstellingen (hoe raidsuggesties punten krijgen)",
+            "reset_obs": "OBS-instellingen (de geluidsvertragingen per scene)",
             "reset_overlays": "overlayinstellingen (de themakleur)"
           },
           "external": {

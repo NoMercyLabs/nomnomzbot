@@ -17,6 +17,7 @@ using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Music;
+using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Stream.RaidSuggestions;
 
 namespace NomNomzBot.Infrastructure.Identity;
@@ -40,6 +41,7 @@ public static class ChannelResetScope
             ]
         ),
         (BlastRadiusCategoryKeys.ResetRaids, [RaidScoringRulesStore.ConfigKey]),
+        (BlastRadiusCategoryKeys.ResetObs, [ObsSceneSoundDelayStore.ConfigKey]),
         (
             BlastRadiusCategoryKeys.ResetOverlays,
             [IOverlayThemeColorService.ConfigKey, IChannelAudioMixService.MutedConfigKey]

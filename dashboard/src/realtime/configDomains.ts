@@ -30,6 +30,7 @@ import { massBanChannelsKey, massBanOptInKey } from '@/api/massBanOptIn';
 import { suspiciousFlagKey } from '@/api/moderation';
 import { musicConfigKey, musicQueueKey } from '@/api/music';
 import { networkBlockOptInKey } from '@/api/networkBlockOptIn';
+import { obsSceneSoundDelaysKey } from '@/api/obsSceneSoundDelays';
 import { communityListsKey, viewerProfilesKey } from '@/api/people';
 import { actionMatrixKey, membersKey, personGrantsKey } from '@/api/permissions';
 import { personalityKey } from '@/api/personalitySettings';
@@ -89,6 +90,7 @@ export const configDomainKeys: Record<string, readonly QueryKeyBuilder[]> = {
   pipelines: [pipelinesKey],
   'music-config': [musicConfigKey, musicQueueKey],
   'sr-config': [musicConfigKey, musicQueueKey],
+  'obs-scene-sound-delays': [obsSceneSoundDelaysKey],
   engagement: [engagementConfigKey],
   'network-blocks': [networkBlockOptInKey],
   'mass-bans': [massBanOptInKey, massBanChannelsKey, massBanListsKey],

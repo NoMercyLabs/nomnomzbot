@@ -21,6 +21,7 @@ import {
 } from '@/api/discord';
 import { escalationPolicyKey } from '@/api/escalationPolicy';
 import { networkBlockOptInKey } from '@/api/networkBlockOptIn';
+import { obsSceneSoundDelaysKey } from '@/api/obsSceneSoundDelays';
 import { spamDefensePolicyKey } from '@/api/spamDefensePolicy';
 
 import { FakeHubConnection, fakeSignalR } from './fakeSignalR';
@@ -90,6 +91,18 @@ describe('settings pages live sync', () => {
     connection.receive('ConfigChanged', change('spam-defense', 'updated'));
 
     expect(stale(queries, spamDefensePolicyKey('c1'))).toBe(true);
+    expect(stale(queries, commandsKey('c1'))).toBe(false);
+  });
+
+  it('a saved scene sound delay marks the saved delays stale and leaves the command list alone', async () => {
+    const [queries, connection] = await started();
+
+    queries.setQueryData(obsSceneSoundDelaysKey('c1'), []);
+    queries.setQueryData(commandsKey('c1'), []);
+
+    connection.receive('ConfigChanged', change('obs-scene-sound-delays', 'updated'));
+
+    expect(stale(queries, obsSceneSoundDelaysKey('c1'))).toBe(true);
     expect(stale(queries, commandsKey('c1'))).toBe(false);
   });
 

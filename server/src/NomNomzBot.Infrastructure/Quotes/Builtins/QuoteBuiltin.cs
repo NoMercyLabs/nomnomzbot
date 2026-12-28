@@ -323,16 +323,12 @@ public sealed class QuoteBuiltin : IBuiltinCommand
                 ct
             );
 
-        // EditAsync replaces the whole record, so carry the existing attribution forward — a chat edit changes
-        // only the wording.
-        Result<QuoteDto> existing = await _quotes.GetAsync(context.BroadcasterId, number.Value, ct);
-        if (existing.IsFailure)
-            return await NotFoundAsync(context, number.Value, ct);
-
-        Result<QuoteDto> edited = await _quotes.EditAsync(
+        // A chat edit changes only the wording; the attribution stays.
+        Result<QuoteDto> edited = await _quotes.RewordAsync(
             context.BroadcasterId,
             number.Value,
-            new(text.Trim(), existing.Value.QuotedDisplayName, existing.Value.ContextGame),
+            text.Trim(),
+            person: null,
             ct
         );
 
@@ -345,10 +341,11 @@ public sealed class QuoteBuiltin : IBuiltinCommand
                 ct
             );
 
-        return (edited.ErrorCode == "VALIDATION_FAILED") switch
+        return edited.ErrorCode switch
         {
-            true => await InvalidTextAsync(context, ct),
-            false => await ReplyAsync(
+            "NOT_FOUND" => await NotFoundAsync(context, number.Value, ct),
+            "VALIDATION_FAILED" => await InvalidTextAsync(context, ct),
+            _ => await ReplyAsync(
                 context,
                 BuiltinResponseSlots.Quote.EditFailed,
                 "I couldn't update that quote.",
