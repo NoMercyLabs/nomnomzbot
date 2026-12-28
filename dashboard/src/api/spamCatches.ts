@@ -50,14 +50,14 @@ export const followBotBlocksKey = (channelId: string | null): KeyParts => [
 ];
 
 // These lists carry no total: a full page means there can be another one.
-function pageOf<T>(rows: readonly T[] | null | undefined, pageSize: number): ChannelPage<T> {
+function pageOf<T>(rows: readonly T[] | null | undefined, pageSize: number) {
   const loaded = [...(rows ?? [])];
 
   return {
     rows: loaded,
     total: loaded.length,
     hasMore: loaded.length === pageSize,
-  };
+  } as const satisfies ChannelPage<T>;
 }
 
 async function readDetections(
@@ -146,6 +146,10 @@ export function useRestoreFollowBots(channelId: MaybeRefOrGetter<string | null>)
 
       return data.data;
     },
-    onSuccess: () => queries.invalidateQueries({ queryKey: followBotBlocksKey(toValue(channelId)) }),
+    onSuccess: () => {
+      const queryKey = followBotBlocksKey(toValue(channelId));
+
+      return queries.invalidateQueries({ queryKey });
+    },
   });
 }

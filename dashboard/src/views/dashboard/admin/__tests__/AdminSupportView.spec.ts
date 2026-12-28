@@ -381,9 +381,11 @@ describe('AdminSupportView', () => {
     const pane = mounted!.findComponent(DetailEditorPane);
 
     expect(pane.props('open')).toBe(false);
+
     expect(pane.props('idleText')).toBe(
       'Give a reason first and press Open. Every lookup is kept in the audit log.',
     );
+
     expect(pane.text()).toContain('Give a reason first and press Open.');
     expect(pane.find('[data-detail-back]').exists()).toBe(false);
   });

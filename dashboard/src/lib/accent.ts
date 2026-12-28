@@ -178,8 +178,7 @@ let paintedAccent = defaultAccent;
 export function applyAccent(hex: string): void {
   const tokens = Object.entries(accentTokens(hex, shownTheme.value));
 
-  if (tokens.length === 0)
-    return;
+  if (tokens.length === 0) return;
 
   paintedAccent = hex;
 

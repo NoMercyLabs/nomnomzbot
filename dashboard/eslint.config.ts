@@ -61,8 +61,6 @@ const rawErrorMessages = {
   'src/views/dashboard/admin/components/PlatformEventResponseDefaults.vue': 1,
   'src/views/dashboard/admin/components/PlatformTtsVoiceDefault.vue': 1,
   'src/views/dashboard/admin/components/ProviderCredentialRow.vue': 2,
-  'src/views/dashboard/admin/components/TenantActions.vue': 1,
-  'src/views/dashboard/admin/components/TenantLimitsPanel.vue': 1,
   'src/views/dashboard/analytics/RecapPreview.vue': 1,
   'src/views/dashboard/chat/components/ChatIdentityPanel.vue': 1,
   'src/views/dashboard/overlays/components/useDraftSchema.ts': 1,
@@ -78,6 +76,7 @@ const rawErrorMessages = {
 const allowedPollers = [
   // They pass the interval of their caller on.
   'channelQuery',
+  'channelPages',
   'useBotSetup',
   // The person finishes a sign-in in another window or on another device.
   'deviceApprovalQuery',
@@ -92,6 +91,8 @@ const allowedPollers = [
   // A program or a tab on the streamer's side that can close without a word: OBS and the voice listener.
   'useObsProbe',
   'useVoiceListenerState',
+  // The switch and the stream of another channel send nothing to this one.
+  'useMassBanChannels',
   // Numbers the server counts without an event, read only while their page is open.
   'useActionRequired',
   'useAdScheduler',

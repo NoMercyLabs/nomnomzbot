@@ -89,7 +89,11 @@ const massBanChannels = [
   massBanChannel('zoe', { optIn: 'owner' }),
   massBanChannel('never_asked', { status: 'not_opted_in' }),
   massBanChannel('no_bot', { status: 'not_opted_in', usesBot: false }),
-  massBanChannel('live_one', { status: 'awaiting_approval', optIn: 'owner', isLive: true }),
+  massBanChannel('live_one', {
+    status: 'awaiting_approval',
+    optIn: 'owner',
+    isLive: true,
+  }),
   massBanChannel('mine', { optIn: 'own', isOwnChannel: true }),
 ];
 

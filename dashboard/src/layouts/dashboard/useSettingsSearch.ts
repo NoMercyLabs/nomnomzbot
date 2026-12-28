@@ -77,5 +77,10 @@ export function useSettingsSearch() {
     query.value = '';
   });
 
-  return { query, available, searching, found } as const;
+  return {
+    query,
+    available,
+    searching,
+    found,
+  } as const;
 }

@@ -22,7 +22,10 @@ export type FollowBotGroup = {
 export type FollowBotGroupState = 'watched' | 'blocked' | 'mixed' | 'restored';
 
 // Groups the loaded rows by spike, in the order of the list.
-export function groupBySpike(blocks: readonly FollowBotBlock[], hasMore: boolean): FollowBotGroup[] {
+export function groupBySpike(
+  blocks: readonly FollowBotBlock[],
+  hasMore: boolean,
+): FollowBotGroup[] {
   const groups = new Map<string, FollowBotGroup>();
 
   for (const block of blocks) {
@@ -30,8 +33,7 @@ export function groupBySpike(blocks: readonly FollowBotBlock[], hasMore: boolean
 
     if (group) {
       group.accounts.push(block);
-    }
-    else {
+    } else {
       groups.set(block.batchId, {
         batchId: block.batchId,
         accounts: [block],

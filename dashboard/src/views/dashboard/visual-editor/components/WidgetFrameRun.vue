@@ -17,7 +17,7 @@ import { useEventListener } from '@vueuse/core';
 import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue';
 
 import { useChannelVolume } from '@/api/audioMix';
-import { fetchWidgetBuild,type WidgetProject } from '@/api/widgetCode';
+import { fetchWidgetBuild, type WidgetProject } from '@/api/widgetCode';
 import type { Widget } from '@/api/widgets';
 import { splitSampleFiles } from '@/components/code-editor/fire/event-sample-files';
 import { widgetSampleOf } from '@/components/code-editor/fire/fire-sample';

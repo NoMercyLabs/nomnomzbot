@@ -158,10 +158,12 @@ beforeEach(() => {
   calls.length = 0;
   server.refuses = false;
   server.stuck = [];
+
   server.detections = [
     detection('d1'),
     detection('d2', { outcome: 'None', wasDryRun: true }),
   ];
+
   server.blocks = [block('b1', 'bot_one'), block('b1', 'bot_two'), block('b2', 'bot_three')];
 });
 

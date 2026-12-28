@@ -28,7 +28,8 @@ defineProps<{ tier: 'lead' | 'quiet' }>();
 
 const { channelId } = useCurrentChannel();
 const limits = useResourceLimits(channelId);
-const panelState = usePanelState(limits, (items) => items.length === 0);
+const panelState = usePanelState(limits, (items) =>
+  items.length === 0);
 const groups = computed(() => groupLimits(limits.data.value ?? []));
 </script>
 
