@@ -13,6 +13,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -70,6 +71,7 @@ public sealed class MusicLineKindTests
         _services.AddSingleton(_chat);
         _services.AddSingleton<IBotMessageTagLedger>(_ledger);
         _services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        _services.AddSingleton(TestSongRequestChat.NothingKnown());
     }
 
     [Fact]
@@ -238,7 +240,7 @@ public sealed class MusicLineKindTests
                 .Select(parameter => parameter.ParameterType)
                 .Where(type => type.IsClass && type.Namespace == typeof(MusicService).Namespace)
         )
-            _services.AddSingleton(dependency);
+            _services.TryAddSingleton(dependency);
 
         return ActivatorUtilities.CreateInstance<T>(_services.BuildServiceProvider());
     }
