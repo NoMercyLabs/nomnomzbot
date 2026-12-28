@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.Identity.Enums;
+
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.People;
 
 /// <summary>Which person of a render a <c>user.*</c> or <c>target.*</c> row reads.</summary>
@@ -29,7 +31,8 @@ internal enum ViewerSides
 
 /// <summary>
 /// One person of a render. <see cref="UserId"/> is the platform user's key in this database (null when the
-/// person has no record); <see cref="PlatformUserId"/> is the id on the provider (the Twitch id), null when unknown.
+/// person has no record); <see cref="PlatformUserId"/> is the id on the provider, null when unknown;
+/// <see cref="TwitchUserId"/> is their known Twitch account, null when the bot knows none.
 /// </summary>
 internal sealed record ViewerRef(
     Guid? UserId,
@@ -37,4 +40,8 @@ internal sealed record ViewerRef(
     string Login,
     string Display,
     string Provider
-);
+)
+{
+    public string? TwitchUserId { get; init; } =
+        Provider == AuthEnums.Platform.Twitch ? PlatformUserId : null;
+}

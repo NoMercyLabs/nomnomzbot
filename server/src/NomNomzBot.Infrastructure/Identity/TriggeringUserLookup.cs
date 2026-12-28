@@ -117,15 +117,45 @@ internal static class TriggeringUserLookup
         this PipelineExecutionContext run,
         string field,
         string filledIn
-    ) =>
-        field.Trim('{', '}').Split('.')[0] switch
+    )
+    {
+        string bare = field.Trim().TrimStart('@');
+        string subject = bare.StartsWith('{') switch
         {
-            "user" when field.StartsWith('{') => run.PlatformOfTriggeringUser(),
-            "target" when field.StartsWith('{') => run.PlatformOfTarget(
-                run.Variables.GetValueOrDefault("target.id") ?? filledIn
-            ),
-            _ => run.PlatformOfTarget(filledIn),
+            true => bare.Trim('{', '}', ' ').Split('.')[0].ToLowerInvariant(),
+            false => string.Empty,
         };
+        string name = subject switch
+        {
+            "target" => run.Variables.GetValueOrDefault("target.name") ?? filledIn,
+            _ => filledIn,
+        };
+        if (subject == "user" || run.IsNameOfTriggeringUser(name))
+            return run.PlatformOfTriggeringUser();
+
+        return run.PlatformOfTarget(
+            subject switch
+            {
+                "target" => run.Variables.GetValueOrDefault("target.id") ?? filledIn,
+                _ => filledIn,
+            }
+        );
+    }
+
+    /// <summary>True when the text is the login or the shown name of the person who started the run.</summary>
+    public static bool IsNameOfTriggeringUser(this PipelineExecutionContext run, string text)
+    {
+        string name = text.Trim().TrimStart('@');
+        return name.Length > 0
+            && (
+                string.Equals(name, run.TriggeredByDisplayName, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(
+                    name,
+                    run.Variables.GetValueOrDefault("user.name"),
+                    StringComparison.OrdinalIgnoreCase
+                )
+            );
+    }
 
     /// <summary>The Twitch id of the person who started the run, or null when the bot knows none.</summary>
     public static Task<string?> TwitchIdOfTriggeringUserAsync(

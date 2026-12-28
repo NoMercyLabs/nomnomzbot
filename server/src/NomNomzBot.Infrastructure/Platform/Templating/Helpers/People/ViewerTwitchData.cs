@@ -46,7 +46,7 @@ internal sealed class ViewerTwitchData
 
     private static async Task<TwitchUser?> LoadUserAsync(IServiceScopeFactory scopes, ViewerRef who)
     {
-        if (who.PlatformUserId is not { } id)
+        if (who.TwitchUserId is not { } id)
             return null;
 
         using IServiceScope scope = scopes.CreateScope();
@@ -57,7 +57,7 @@ internal sealed class ViewerTwitchData
 
     private static async Task<string?> LoadColorAsync(IServiceScopeFactory scopes, ViewerRef who)
     {
-        if (who.PlatformUserId is not { } id)
+        if (who.TwitchUserId is not { } id)
             return null;
 
         using IServiceScope scope = scopes.CreateScope();
@@ -72,7 +72,7 @@ internal sealed class ViewerTwitchData
         ViewerRef who
     )
     {
-        if (who.PlatformUserId is not { } id)
+        if (who.TwitchUserId is not { } id)
             return null;
 
         using IServiceScope scope = scopes.CreateScope();
@@ -88,7 +88,7 @@ internal sealed class ViewerTwitchData
         ViewerRef who
     )
     {
-        if (who.PlatformUserId is not { } id)
+        if (who.TwitchUserId is not { } id)
             return null;
 
         using IServiceScope scope = scopes.CreateScope();
