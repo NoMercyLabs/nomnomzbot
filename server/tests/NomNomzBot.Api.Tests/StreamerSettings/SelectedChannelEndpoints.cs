@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.StreamerSettings;
 internal static class SelectedChannelEndpoints
 {
     private const string Channel = "channels/{channelId}";
-    private const string OneForAllPlatformsLater = "see WP-DOC-227";
+    private const string OneForAllPlatformsLater = "see WP-DOC-235";
     private const string RightsPerChannel = "roles and rights are given per channel";
     private const string PlatformThing = "it lives on the platform of that channel";
     private const string OneChat = "it is about the people and messages of one chat";
