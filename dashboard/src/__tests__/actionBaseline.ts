@@ -160,14 +160,20 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'moderation/nuke': ['GET /channels/{channelId}/moderation/nuke'],
   'moderation/nuke/confirmation': ['POST /channels/{channelId}/moderation/nuke/confirmation'],
   'moderation/nuke/revert': ['POST /channels/{channelId}/moderation/nuke/{batchId}/revert'],
+  // The review screen of a raid wave calls both: WP-XTR-15, in work since 2026-12-28. Until then a moderator frees a
+  // person by clearing the Twitch flag on the profile.
+  'moderation/raid-waves/members/release': [
+    'POST /channels/{channelId}/moderation/raid-waves/{waveId}/members/{platformUserId}/release',
+  ],
+  'moderation/raid-waves/release': [
+    'POST /channels/{channelId}/moderation/raid-waves/{waveId}/release',
+  ],
   'moderation/rules': ['GET /channels/{channelId}/moderation/rules'],
   'moderation/shared-bans': ['GET /channels/{channelId}/moderation/shared-bans'],
   'moderation/shoutout-overrides': ['GET /channels/{channelId}/moderation/shoutout-overrides'],
   'moderation/stats': ['GET /channels/{channelId}/moderation/stats'],
   'music/now-playing': ['GET /channels/{channelId}/music/now-playing'],
   'music/play-context': ['POST /channels/{channelId}/music/play-context'],
-  'music/previous': ['POST /channels/{channelId}/music/previous'],
-  'music/seek': ['POST /channels/{channelId}/music/seek'],
   'music/sr-page-token': ['GET /channels/{channelId}/music/sr-page-token'],
   'music/sr-page-token/rotate': ['POST /channels/{channelId}/music/sr-page-token/rotate'],
   'obs/inputs/media': ['POST /channels/{channelId}/obs/inputs/media'],
