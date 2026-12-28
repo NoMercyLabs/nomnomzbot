@@ -21,6 +21,7 @@ import { i18n } from '@/i18n';
 import { merge } from '@/lib/array';
 
 import MusicView from '../MusicView.vue';
+import NowPlayingCard from '../components/NowPlayingCard.vue';
 import en from '../i18n/en.json';
 import overlaysEn from '../../overlays/i18n/en.json';
 
@@ -260,6 +261,7 @@ vi.mock('@/api/client', () => ({
     POST: async (path: string, options?: Options) => write('POST', path, options),
     DELETE: async (path: string, options?: Options) => write('DELETE', path, options),
     PUT: async (path: string, options?: Options) => write('PUT', path, options),
+    PATCH: async (path: string, options?: Options) => write('PATCH', path, options),
   },
 }));
 
@@ -456,6 +458,37 @@ describe('MusicView', () => {
     expect(writes()).toHaveLength(1);
     expect(writes()[0]!.method).toBe('POST');
     expect(writes()[0]!.path.endsWith('/music/skip')).toBe(true);
+  });
+
+  it('sends every remote control of the player to the bot', async () => {
+    heldActionKeys = ['music:queue:moderate', 'music:remote:control', 'music:config:read'];
+    nowPlaying = playing({
+      canSetShuffle: true,
+      canSetRepeat: true,
+      canSkipPrevious: true,
+      canSeek: true,
+      shuffleState: false,
+      repeatState: 'off',
+    });
+    await open();
+
+    const card = mounted!.findComponent(NowPlayingCard);
+
+    buttonIn(panel('Now playing'), 'Previous song').click();
+    buttonIn(panel('Now playing'), 'Shuffle').click();
+    buttonIn(panel('Now playing'), 'Repeat off').click();
+    card.vm.$emit('seek', 90_000);
+    card.vm.$emit('volume', 35);
+    await settle();
+
+    const sent = writes().map(({ method, path, body }) => [method, path.split('/music/')[1], body]);
+
+    expect(sent).toHaveLength(5);
+    expect(sent).toContainEqual(['POST', 'previous', undefined]);
+    expect(sent).toContainEqual(['PATCH', 'shuffle', { enabled: true }]);
+    expect(sent).toContainEqual(['PATCH', 'repeat', { mode: 'context' }]);
+    expect(sent).toContainEqual(['POST', 'seek', { positionMs: 90_000 }]);
+    expect(sent).toContainEqual(['PUT', 'volume', { percent: 35 }]);
   });
 
   it('closes the queue with a PUT, then shows it closed and offers to open it', async () => {

@@ -229,7 +229,7 @@ function renumbered(original: QueueItem[], rows: QueueItem[]): QueueItem[] {
   }) as const satisfies QueueItem);
 }
 
-function withPlaying(current: MusicQueue | undefined, isPlaying: boolean) {
+function withPlayer(current: MusicQueue | undefined, change: Partial<NowPlaying>) {
   if (current === undefined)
     return undefined;
 
@@ -237,55 +237,123 @@ function withPlaying(current: MusicQueue | undefined, isPlaying: boolean) {
     ...current,
     nowPlaying: current.nowPlaying === null
       ? null
-      : { ...current.nowPlaying, isPlaying },
+      : { ...current.nowPlaying, ...change },
   } as const satisfies MusicQueue;
 }
 
-function transportKey(isPlaying: boolean | null): 'skipSong' | 'resumeSong' | 'pauseSong' {
-  if (isPlaying === null)
-    return 'skipSong';
+type PlayerAnswer = {
+  error?: Parameters<typeof failed>[2];
+  response: Response;
+};
 
-  if (isPlaying)
-    return 'resumeSong';
+type PlayerControl<TInput> = {
+  // The words of the action in the error inbox.
+  key: string;
+  send: (channelId: string, input: TInput) => Promise<PlayerAnswer>;
+  // What the card shows at once, before the player confirms it. The next song is not known, so a skip shows nothing.
+  shows: (input: TInput) => Partial<NowPlaying>;
+};
 
-  return 'pauseSong';
-}
-
-function transport(
+function playerControl<TInput>(
   channelId: MaybeRefOrGetter<string | null>,
-  path:
-    | '/api/v{version}/channels/{channelId}/music/pause' |
-    '/api/v{version}/channels/{channelId}/music/resume' |
-    '/api/v{version}/channels/{channelId}/music/skip',
-  isPlaying: boolean | null,
-): QueueMutation {
-  return useOptimisticSave<MusicQueue, void>({
-    describe: () => ({ key: transportKey(isPlaying) }),
+  control: PlayerControl<TInput>,
+): RowMutation<TInput> {
+  return useOptimisticSave<MusicQueue, TInput>({
+    describe: () => ({ key: control.key }),
     queryKey: () => musicQueueKey(toValue(channelId)),
-    mutationFn: async (): Promise<MusicQueue> => {
+    mutationFn: async (input: TInput): Promise<MusicQueue> => {
       const id = toValue(channelId) as string;
-      const { error, response } = await client.POST(path, {
-        params: { path: { version, channelId: id } },
-      });
+      const { error, response } = await control.send(id, input);
 
       if (error !== undefined)
         throw failed('music control', response.status, error);
 
       return readQueue(id);
     },
-    apply: (current: MusicQueue | undefined): MusicQueue | undefined =>
-      isPlaying === null
-        ? current
-        : withPlaying(current, isPlaying),
+    apply: (current: MusicQueue | undefined, input: TInput) =>
+      withPlayer(current, control.shows(input)),
   });
 }
 
+function playerParams(channelId: string) {
+  return { path: { version, channelId } } as const;
+}
+
 export function usePauseMusic(channelId: MaybeRefOrGetter<string | null>): QueueMutation {
-  return transport(channelId, '/api/v{version}/channels/{channelId}/music/pause', false);
+  return playerControl<void>(channelId, {
+    key: 'pauseSong',
+    send: (id) => client.POST(
+      '/api/v{version}/channels/{channelId}/music/pause',
+      { params: playerParams(id) },
+    ),
+    shows: () => ({ isPlaying: false }),
+  });
 }
 
 export function useResumeMusic(channelId: MaybeRefOrGetter<string | null>): QueueMutation {
-  return transport(channelId, '/api/v{version}/channels/{channelId}/music/resume', true);
+  return playerControl<void>(channelId, {
+    key: 'resumeSong',
+    send: (id) => client.POST(
+      '/api/v{version}/channels/{channelId}/music/resume',
+      { params: playerParams(id) },
+    ),
+    shows: () => ({ isPlaying: true }),
+  });
+}
+
+export function usePreviousMusic(channelId: MaybeRefOrGetter<string | null>): QueueMutation {
+  return playerControl<void>(channelId, {
+    key: 'previousSong',
+    send: (id) => client.POST(
+      '/api/v{version}/channels/{channelId}/music/previous',
+      { params: playerParams(id) },
+    ),
+    shows: () => ({}),
+  });
+}
+
+export function useSeekMusic(channelId: MaybeRefOrGetter<string | null>): RowMutation<number> {
+  return playerControl<number>(channelId, {
+    key: 'seekSong',
+    send: (id, positionMs) => client.POST(
+      '/api/v{version}/channels/{channelId}/music/seek',
+      { params: playerParams(id), body: { positionMs } },
+    ),
+    shows: (progressMs) => ({ progressMs }),
+  });
+}
+
+export function useShuffleMusic(channelId: MaybeRefOrGetter<string | null>): RowMutation<boolean> {
+  return playerControl<boolean>(channelId, {
+    key: 'shuffleSongs',
+    send: (id, enabled) => client.PATCH(
+      '/api/v{version}/channels/{channelId}/music/shuffle',
+      { params: playerParams(id), body: { enabled } },
+    ),
+    shows: (shuffleState) => ({ shuffleState }),
+  });
+}
+
+export function useRepeatMusic(channelId: MaybeRefOrGetter<string | null>): RowMutation<string> {
+  return playerControl<string>(channelId, {
+    key: 'repeatSongs',
+    send: (id, mode) => client.PATCH(
+      '/api/v{version}/channels/{channelId}/music/repeat',
+      { params: playerParams(id), body: { mode } },
+    ),
+    shows: (repeatState) => ({ repeatState }),
+  });
+}
+
+export function useMusicVolume(channelId: MaybeRefOrGetter<string | null>): RowMutation<number> {
+  return playerControl<number>(channelId, {
+    key: 'musicVolume',
+    send: (id, percent) => client.PUT(
+      '/api/v{version}/channels/{channelId}/music/volume',
+      { params: playerParams(id), body: { percent } },
+    ),
+    shows: (volume) => ({ volume }),
+  });
 }
 
 // Closing or opening the queue flips the badge at once; a refused change puts it back and reaches the error inbox.
@@ -321,7 +389,14 @@ export function useSetRequestsOpen(
 
 // A skip changes the track only when the bot answers, so nothing moves before then.
 export function useSkipMusic(channelId: MaybeRefOrGetter<string | null>): QueueMutation {
-  return transport(channelId, '/api/v{version}/channels/{channelId}/music/skip', null);
+  return playerControl<void>(channelId, {
+    key: 'skipSong',
+    send: (id) => client.POST(
+      '/api/v{version}/channels/{channelId}/music/skip',
+      { params: playerParams(id) },
+    ),
+    shows: () => ({}),
+  });
 }
 
 export function usePromoteQueueItem(channelId: MaybeRefOrGetter<string | null>): RowMutation {

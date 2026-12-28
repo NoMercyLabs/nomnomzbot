@@ -307,7 +307,11 @@ describe('the player buttons under the now playing card', () => {
 
   it('says the button did not run when the bot answers 200 with success false', async () => {
     held.post.mockResolvedValue({
-      data: { data: { success: false, error: 'No player is active.', variables: {} } },
+      data: { data: {
+        success: false,
+        error: 'No player is active.',
+        variables: {},
+      } },
       error: undefined,
       response: { status: 200 },
     });
@@ -322,6 +326,7 @@ describe('the player buttons under the now playing card', () => {
       'Thank them did not run.',
       expect.objectContaining({ description: expect.stringContaining('No player is active.') }),
     );
+
     expect(invalidate).not.toHaveBeenCalled();
   });
 
