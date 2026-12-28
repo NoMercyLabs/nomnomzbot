@@ -3052,6 +3052,13 @@
     <string name="pipelines_block_song_clear_requester">Verzoeken van een kijker wissen</string>
     <string name="pipelines_block_song_move">Nummer in de wachtrij verplaatsen</string>
     <string name="pipelines_block_song_promote">Nummer als volgende afspelen</string>
+    <string name="pipelines_block_song_remove">Nummer uit de wachtrij halen</string>
+    <string name="pipeline_song_remove_description">Haal één nummer uit de wachtrij</string>
+    <string name="pipeline_song_remove_song_help">De code van het nummer, of het getal dat !queue toont. De punten van een betaald nummer gaan terug naar de kijker. Ondersteunt sjabloonvariabelen (bijv. {args.1}).</string>
+    <string name="pipelines_block_song_unban">Nummer weer toestaan</string>
+    <string name="pipeline_song_unban_description">Hef de ban van een nummer op, zodat kijkers het weer kunnen aanvragen</string>
+    <string name="pipeline_song_unban_song_help">Een link naar het nummer, of een deel van de titel. Leeg heft de nieuwste ban op. Ondersteunt sjabloonvariabelen (bijv. {args}).</string>
+    <string name="pipeline_song_ban_song_help">De code van het nummer, het getal dat !queue toont, of een link naar het nummer. Leeg verbant het nummer dat nu speelt en slaat het over. Een verbannen nummer gaat uit de wachtrij, en de punten van een betaald nummer gaan terug naar de kijker. Ondersteunt sjabloonvariabelen (bijv. {args.1}).</string>
     <string name="pipelines_block_song_restore">Verwijderde nummers terugzetten</string>
     <string name="pipelines_field_song">Nummer</string>
     <string name="pipelines_field_position">Nieuwe plek</string>
@@ -3068,6 +3075,9 @@
     <string name="pipelines_block_music_play">Muziek: afspelen</string>
     <string name="pipelines_block_music_pause">Muziek: pauzeren</string>
     <string name="pipelines_block_music_play_pause">Muziek: afspelen of pauzeren</string>
+    <string name="pipelines_block_music_play_playlist">Muziek: afspeellijst starten</string>
+    <string name="pipeline_music_play_playlist_description">Start een Spotify-afspeellijst</string>
+    <string name="pipeline_music_play_playlist_playlistId_help">De afspeellijst die start, of een link naar een Spotify-afspeellijst of -album. Vereist Spotify Premium en een geopende Spotify-speler. Ondersteunt sjabloonvariabelen (bijv. {args.1}).</string>
     <string name="pipelines_block_music_next">Muziek: volgend nummer</string>
     <string name="pipelines_block_music_previous">Muziek: vorig nummer</string>
     <string name="pipelines_block_music_seek">Muziek: naar een tijd springen</string>
@@ -6373,7 +6383,7 @@
     <string name="pipeline_set_viewer_data_description">Stel een opgeslagen waarde in op het profiel van een kijker</string>
     <string name="pipeline_shoutout_description">Geef een shoutout aan een ander kanaal</string>
     <string name="pipeline_show_raid_recap_description">Toon het streamoverzicht op de raid-recap-widget</string>
-    <string name="pipeline_song_ban_description">Blokkeer het nu afgespeelde nummer voor verzoeken en sla het over</string>
+    <string name="pipeline_song_ban_description">Blokkeer het nummer dat speelt, een nummer uit de wachtrij of een nummer via een link voor verzoeken</string>
     <string name="pipeline_song_clear_requester_description">Verwijder elk in de wachtrij staand nummer dat door één naam is aangevraagd</string>
     <string name="pipeline_song_current_description">Toon het nu afgespeelde nummer</string>
     <string name="pipeline_song_pause_description">Pauzeer het afspelen van muziek</string>

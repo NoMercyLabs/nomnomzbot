@@ -3057,6 +3057,13 @@
     <string name="pipelines_block_song_clear_requester">Clear a viewer\'s song requests</string>
     <string name="pipelines_block_song_move">Move a queued song</string>
     <string name="pipelines_block_song_promote">Play a queued song next</string>
+    <string name="pipelines_block_song_remove">Take a song out of the queue</string>
+    <string name="pipeline_song_remove_description">Take one song out of the song queue</string>
+    <string name="pipeline_song_remove_song_help">The song code, or the number !queue shows. The points of a paid song go back to the viewer. Supports template variables (e.g. {args.1}).</string>
+    <string name="pipelines_block_song_unban">Unban song</string>
+    <string name="pipeline_song_unban_description">Lift the ban of a song, so viewers can request it again</string>
+    <string name="pipeline_song_unban_song_help">A link to the song, or a part of its title. Blank lifts the newest ban. Supports template variables (e.g. {args}).</string>
+    <string name="pipeline_song_ban_song_help">The song code, the number !queue shows, or a link to the song. Blank bans the playing song and skips it. A banned song leaves the queue, and the points of a paid song go back to the viewer. Supports template variables (e.g. {args.1}).</string>
     <string name="pipelines_block_song_restore">Put removed songs back</string>
     <string name="pipelines_field_song">Song</string>
     <string name="pipelines_field_position">New place</string>
@@ -3073,6 +3080,9 @@
     <string name="pipelines_block_music_play">Music: play</string>
     <string name="pipelines_block_music_pause">Music: pause</string>
     <string name="pipelines_block_music_play_pause">Music: play or pause</string>
+    <string name="pipelines_block_music_play_playlist">Music: start a playlist</string>
+    <string name="pipeline_music_play_playlist_description">Start a Spotify playlist</string>
+    <string name="pipeline_music_play_playlist_playlistId_help">The playlist that starts, or a link to a Spotify playlist or album. Needs Spotify Premium and an open Spotify player. Supports template variables (e.g. {args.1}).</string>
     <string name="pipelines_block_music_next">Music: next track</string>
     <string name="pipelines_block_music_previous">Music: previous track</string>
     <string name="pipelines_block_music_seek">Music: jump to a time</string>
@@ -6389,7 +6399,7 @@
     <string name="pipeline_set_viewer_data_description">Set a stored value on a viewer&apos;s profile</string>
     <string name="pipeline_shoutout_description">Give another channel a shoutout</string>
     <string name="pipeline_show_raid_recap_description">Show the stream recap on the raid recap widget</string>
-    <string name="pipeline_song_ban_description">Block the currently playing track from requests and skip it</string>
+    <string name="pipeline_song_ban_description">Block the playing song, a song in the queue or a linked song from requests</string>
     <string name="pipeline_song_clear_requester_description">Remove every queued song requested by one name</string>
     <string name="pipeline_song_current_description">Show the currently playing track</string>
     <string name="pipeline_song_pause_description">Pause music playback</string>

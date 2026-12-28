@@ -1760,6 +1760,7 @@ public sealed class MusicPipelineActionsTests
         SongBanAction action = new(
             music,
             blocks,
+            Substitute.For<ISongRequestQueueEditor>(),
             TestMusicChat.Over(chat),
             NullLogger<SongBanAction>.Instance
         );
@@ -1805,6 +1806,7 @@ public sealed class MusicPipelineActionsTests
         SongBanAction action = new(
             music,
             blocks,
+            Substitute.For<ISongRequestQueueEditor>(),
             TestMusicChat.Over(chat),
             NullLogger<SongBanAction>.Instance
         );

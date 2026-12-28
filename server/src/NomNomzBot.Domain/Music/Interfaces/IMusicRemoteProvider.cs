@@ -29,8 +29,11 @@ public interface IMusicRemoteProvider
         CancellationToken cancellationToken = default
     );
 
-    /// <summary>Starts playback of a playlist or context URI. Gated on <see cref="MusicProviderCapabilities.PlaybackControl"/>.</summary>
-    Task PlayContextAsync(
+    /// <summary>
+    /// Starts playback of a playlist or context URI; false when the provider did not accept it, for example with
+    /// no open player. Gated on <see cref="MusicProviderCapabilities.PlaybackControl"/>.
+    /// </summary>
+    Task<bool> PlayContextAsync(
         Guid broadcasterId,
         string contextUri,
         CancellationToken cancellationToken = default

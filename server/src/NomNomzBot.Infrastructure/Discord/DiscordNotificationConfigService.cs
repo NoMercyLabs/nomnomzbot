@@ -46,15 +46,18 @@ public sealed class DiscordNotificationConfigService : IDiscordNotificationConfi
     private readonly ITemplateResolver _templateResolver;
     private readonly ITemplateHelperValidator _templateHelperValidator;
     private readonly IEventBus _eventBus;
+    private readonly IDiscordBotGateway _gateway;
 
     public DiscordNotificationConfigService(
         IApplicationDbContext db,
         IUnitOfWork unitOfWork,
         ITemplateResolver templateResolver,
         ITemplateHelperValidator templateHelperValidator,
-        IEventBus eventBus
+        IEventBus eventBus,
+        IDiscordBotGateway gateway
     )
     {
+        _gateway = gateway;
         _eventBus = eventBus;
         _db = db;
         _unitOfWork = unitOfWork;
@@ -145,6 +148,20 @@ public sealed class DiscordNotificationConfigService : IDiscordNotificationConfi
                 "ALREADY_EXISTS"
             );
 
+        Result onOwnServer = await DiscordServerMembership.RequireChannelAsync(
+            _db,
+            _gateway,
+            broadcasterId,
+            connectionId,
+            request.TargetChannelId,
+            ct
+        );
+        if (onOwnServer.IsFailure)
+            return Result.Failure<DiscordNotificationConfigDto>(
+                onOwnServer.ErrorMessage,
+                onOwnServer.ErrorCode
+            );
+
         // A go-live rule made with no message starts with the ready go-live message, and the ready embed
         // when it brings none. A rule that brings its own message is stored as sent.
         bool readyGoLive =
@@ -225,8 +242,28 @@ public sealed class DiscordNotificationConfigService : IDiscordNotificationConfi
                 validation.ErrorCode
             );
 
+        // An unchanged channel is not asked again, so a rule can be switched off while Discord is down. The
+        // dispatcher checks the channel at every post, so an old rule cannot slip through here.
+        string targetChannelId = request.TargetChannelId.Trim();
+        if (targetChannelId != config.TargetChannelId)
+        {
+            Result onOwnServer = await DiscordServerMembership.RequireChannelAsync(
+                _db,
+                _gateway,
+                broadcasterId,
+                config.GuildConnectionId,
+                targetChannelId,
+                ct
+            );
+            if (onOwnServer.IsFailure)
+                return Result.Failure<DiscordNotificationConfigDto>(
+                    onOwnServer.ErrorMessage,
+                    onOwnServer.ErrorCode
+                );
+        }
+
         config.Enabled = request.Enabled;
-        config.TargetChannelId = request.TargetChannelId.Trim();
+        config.TargetChannelId = targetChannelId;
         config.PingRoleId = request.PingRoleId;
         config.MessageTemplate = request.MessageTemplate;
         config.EmbedConfig = DiscordEmbedMapper.ToDomain(request.EmbedConfig);

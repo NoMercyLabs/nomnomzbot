@@ -110,7 +110,8 @@ public sealed class DiscordTemplateEngineUnificationTests
                 new DiscordTestUnitOfWork(db),
                 DiscordTemplateTestSupport.CreateResolver(),
                 DiscordTemplateTestSupport.CreateValidator(),
-                Substitute.For<IEventBus>()
+                Substitute.For<IEventBus>(),
+                new RecordingGateway()
             );
             Result<DiscordNotificationConfigDto> created = await configService.CreateConfigAsync(
                 channel,
@@ -131,7 +132,8 @@ public sealed class DiscordTemplateEngineUnificationTests
                 new DiscordTestUnitOfWork(db),
                 DiscordTemplateTestSupport.CreateResolver(),
                 DiscordTemplateTestSupport.CreateValidator(),
-                Substitute.For<IEventBus>()
+                Substitute.For<IEventBus>(),
+                new RecordingGateway()
             );
             Result<DiscordNotificationPreviewDto> preview = await configService.PreviewAsync(
                 channel,

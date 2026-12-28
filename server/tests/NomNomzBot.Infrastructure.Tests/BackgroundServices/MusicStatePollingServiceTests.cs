@@ -1725,6 +1725,13 @@ public sealed partial class MusicStatePollingServiceTests
             string broadcasterId,
             int position,
             string? blockedByUserId = null,
+            string? reason = null,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<Result<MusicTrack>> FindTrackByLinkAsync(
+            string broadcasterId,
+            string link,
             CancellationToken cancellationToken = default
         ) => throw new NotSupportedException();
 

@@ -198,7 +198,17 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
             false => await ResolveDiscordRoleIdAsync(config.PingRoleId.Value, ct),
         };
 
-        if (request.LiveProvider is { } liveProvider)
+        // A rule saved before the channel check existed can still point at someone else's server.
+        Result onOwnServer = await DiscordServerMembership.RequireChannelAsync(
+            _db,
+            _gateway,
+            request.BroadcasterId,
+            config.GuildConnectionId,
+            config.TargetChannelId,
+            ct
+        );
+
+        if (onOwnServer.IsSuccess && request.LiveProvider is { } liveProvider)
         {
             DiscordNotificationDispatch? running = await DiscordLivePosts.FindRunningAsync(
                 _db,
@@ -234,12 +244,16 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
             ),
         };
 
-        Result<string> posted = await _gateway.PostMessageAsync(
-            request.BroadcasterId,
-            config.TargetChannelId,
-            new(content, renderedEmbed, pingRoleId, new DateTimeOffset(now, TimeSpan.Zero)),
-            ct
-        );
+        Result<string> posted = onOwnServer.IsSuccess switch
+        {
+            true => await _gateway.PostMessageAsync(
+                request.BroadcasterId,
+                config.TargetChannelId,
+                new(content, renderedEmbed, pingRoleId, new DateTimeOffset(now, TimeSpan.Zero)),
+                ct
+            ),
+            false => Result.Failure<string>(onOwnServer.ErrorMessage, onOwnServer.ErrorCode),
+        };
 
         // 4. Persist the outcome on the SAME appended row.
         if (posted.IsSuccess)
