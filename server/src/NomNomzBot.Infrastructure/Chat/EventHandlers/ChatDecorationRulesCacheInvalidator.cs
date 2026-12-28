@@ -9,8 +9,10 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 
@@ -28,23 +30,32 @@ namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 public sealed class ChatDecorationRulesCacheInvalidator : IEventHandler<ChannelConfigChangedEvent>
 {
     private readonly ChatSharedSetCache _sets;
+    private readonly IApplicationDbContext _db;
 
-    public ChatDecorationRulesCacheInvalidator(ChatSharedSetCache sets)
+    public ChatDecorationRulesCacheInvalidator(ChatSharedSetCache sets, IApplicationDbContext db)
     {
         _sets = sets;
+        _db = db;
     }
 
-    public Task HandleAsync(
+    public async Task HandleAsync(
         ChannelConfigChangedEvent @event,
         CancellationToken cancellationToken = default
     )
     {
         if (@event.BroadcasterId == Guid.Empty || @event.Domain != "features")
-            return Task.CompletedTask;
+            return;
 
-        return _sets.RemoveAsync(
-            ChatDecorationRulesCacheKeys.Channel(@event.BroadcasterId),
+        // Every linked chat keeps its own copy of the main channel's switches.
+        List<Guid> channels = await ConfigOwner.ChannelsRunningAsync(
+            _db,
+            @event.BroadcasterId,
             cancellationToken
         );
+        foreach (Guid channel in channels)
+            await _sets.RemoveAsync(
+                ChatDecorationRulesCacheKeys.Channel(channel),
+                cancellationToken
+            );
     }
 }

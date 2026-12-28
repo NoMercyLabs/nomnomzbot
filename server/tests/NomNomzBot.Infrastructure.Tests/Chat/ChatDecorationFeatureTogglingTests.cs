@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Caching;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Platform;
 using NomNomzBot.Application.Chat.Decoration;
 using NomNomzBot.Application.Chat.Services;
@@ -72,7 +73,7 @@ public sealed class ChatDecorationFeatureTogglingTests
         // One shared block for the bus and the decorator, as in the running app: the eviction must reach the copy
         // the decorator holds.
         ChatSharedSetCache sets = ChatTestSets.Over(cache);
-        EventBus eventBus = BuildEventBus(sets);
+        EventBus eventBus = BuildEventBus(sets, db);
         FeatureService features = new(db, TimeProvider.System, eventBus, UngatedFlags());
         ChatMessageDecorator decorator = new(
             EmoteChain(cache),
@@ -125,7 +126,7 @@ public sealed class ChatDecorationFeatureTogglingTests
         FeatureService features = new(
             db,
             TimeProvider.System,
-            BuildEventBus(ChatTestSets.Over(cache)),
+            BuildEventBus(ChatTestSets.Over(cache), db),
             UngatedFlags()
         );
         ILinkPreviewService previews = Substitute.For<ILinkPreviewService>();
@@ -171,7 +172,7 @@ public sealed class ChatDecorationFeatureTogglingTests
         FeatureService features = new(
             db,
             TimeProvider.System,
-            BuildEventBus(ChatTestSets.Over(cache)),
+            BuildEventBus(ChatTestSets.Over(cache), db),
             UngatedFlags()
         );
 
@@ -215,10 +216,11 @@ public sealed class ChatDecorationFeatureTogglingTests
     // The real EventBus (Infrastructure.Platform.Eventing), wired with ONLY ChatDecorationRulesCacheInvalidator as
     // its IEventHandler<ChannelConfigChangedEvent> — the exact production seam FeatureService.ToggleFeatureAsync
     // publishes through.
-    private static EventBus BuildEventBus(ChatSharedSetCache sets)
+    private static EventBus BuildEventBus(ChatSharedSetCache sets, IApplicationDbContext db)
     {
         ServiceCollection services = new();
         services.AddSingleton(sets);
+        services.AddSingleton(db);
         services.AddScoped<
             IEventHandler<ChannelConfigChangedEvent>,
             ChatDecorationRulesCacheInvalidator

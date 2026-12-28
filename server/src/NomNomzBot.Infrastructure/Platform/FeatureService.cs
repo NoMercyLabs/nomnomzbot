@@ -126,14 +126,13 @@ public class FeatureService : IFeatureService
             return Result.Success(new List<FeatureStatusDto>());
 
         // Index existing opt-in rows so we can left-join the catalogue.
+        Guid mainId = await ConfigOwner.ResolveAsync(_db, broadcasterId, cancellationToken);
         Dictionary<string, ChannelFeature> existing = (
-            await _db
-                .ChannelFeatures.Where(f => f.BroadcasterId == broadcasterId)
-                .ToListAsync(cancellationToken)
+            await SwitchesOf(mainId).ToListAsync(cancellationToken)
         ).ToDictionary(f => f.FeatureKey, StringComparer.Ordinal);
 
-        // Compose the two axes for every catalogue entry: the channel's OWN opt-in state (its row, else the key's
-        // own default) AND the platform entitlement gate (tier / deployment / staged-rollout flag). "Visible" is
+        // Compose the two axes for every catalogue entry: the streamer's opt-in state (the main channel's row, else
+        // the key's own default) AND the platform entitlement gate (tier / deployment / staged-rollout flag). "Visible" is
         // never "entitled" — a not-entitled key still reports its opt-in state so the client can show "Upgrade to
         // unlock" instead of a live toggle. Evaluated sequentially: the shared DbContext forbids concurrent EF
         // queries, and the catalogue is tiny.
@@ -176,12 +175,16 @@ public class FeatureService : IFeatureService
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return false;
 
-        ChannelFeature? row = await _db.ChannelFeatures.FirstOrDefaultAsync(
-            f => f.BroadcasterId == broadcasterId && f.FeatureKey == featureKey,
-            cancellationToken
-        );
+        Guid mainId = await ConfigOwner.ResolveAsync(_db, broadcasterId, cancellationToken);
+        ChannelFeature? row = await SwitchesOf(mainId)
+            .FirstOrDefaultAsync(f => f.FeatureKey == featureKey, cancellationToken);
         return row?.IsEnabled ?? DefaultOnFor(featureKey);
     }
+
+    // A streamer has one set of switches (D1). Past the tenant filter: the request of a linked channel hides the
+    // main channel's rows.
+    private IQueryable<ChannelFeature> SwitchesOf(Guid mainId) =>
+        _db.ChannelFeatures.IgnoreQueryFilters().Where(f => f.BroadcasterId == mainId);
 
     public async Task<Result<FeatureStatusDto>> ToggleFeatureAsync(
         string channelId,
@@ -206,10 +209,9 @@ public class FeatureService : IFeatureService
                 "INVALID_CHANNEL_ID"
             );
 
-        ChannelFeature? feature = await _db.ChannelFeatures.FirstOrDefaultAsync(
-            f => f.BroadcasterId == broadcasterId && f.FeatureKey == featureKey,
-            cancellationToken
-        );
+        Guid mainId = await ConfigOwner.ResolveAsync(_db, broadcasterId, cancellationToken);
+        ChannelFeature? feature = await SwitchesOf(mainId)
+            .FirstOrDefaultAsync(f => f.FeatureKey == featureKey, cancellationToken);
 
         // The entitlement gate is authoritative over opt-in: you cannot turn ON a feature the channel's tier /
         // deployment / platform flag does not include. Turning OFF is always allowed (an over-privileged row can
@@ -225,7 +227,7 @@ public class FeatureService : IFeatureService
 
         if (feature is null)
         {
-            feature = new() { BroadcasterId = broadcasterId, FeatureKey = featureKey };
+            feature = new() { BroadcasterId = mainId, FeatureKey = featureKey };
             _db.ChannelFeatures.Add(feature);
         }
 
@@ -236,7 +238,7 @@ public class FeatureService : IFeatureService
         await _eventBus.PublishAsync(
             new ChannelConfigChangedEvent
             {
-                BroadcasterId = broadcasterId,
+                BroadcasterId = mainId,
                 Domain = "features",
                 EntityId = feature.FeatureKey,
                 Action = "toggled",
@@ -246,7 +248,7 @@ public class FeatureService : IFeatureService
         await _eventBus.PublishAsync(
             new FeatureToggledEvent
             {
-                BroadcasterId = broadcasterId,
+                BroadcasterId = mainId,
                 FeatureKey = feature.FeatureKey,
                 Enabled = feature.IsEnabled,
             },
