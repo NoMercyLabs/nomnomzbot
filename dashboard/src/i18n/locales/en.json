@@ -1449,7 +1449,8 @@
       "searchFailed": "The search failed.",
       "noAccess": {
         "title": "No access to {name}",
-        "description": "You do not manage this channel. Pick one of your channels in the switcher, or ask the streamer to make you a moderator."
+        "description": "You do not manage this channel. To get in, ask the streamer to make you a moderator.",
+        "open": "Go to my dashboard"
       },
       "suspended": {
         "title": "{name} is suspended",
@@ -1535,7 +1536,9 @@
       "for": "Shield mode for {channel}",
       "allow": "Allow Shield mode",
       "on": "Shield on",
-      "off": "Shield off",
+      "off": "Turn shield on",
+      "retry": "Retry shield status",
+      "unread": "The Shield mode status did not load. Press to try again.",
       "confirmOn": "Turn Shield mode on for {channel}?",
       "confirmOff": "Turn Shield mode off for {channel}?",
       "effectOn": "Twitch applies your Shield mode settings to the live channel at once.",

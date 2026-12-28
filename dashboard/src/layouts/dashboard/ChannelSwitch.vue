@@ -144,10 +144,10 @@ async function pick(row: ChannelChoice): Promise<void> {
       <button
         type="button"
         data-slot="channel-switch"
-        :aria-label="t('frame.channel.switch')"
         class="group flex min-h-11 w-full min-w-0 items-center gap-2 rounded-md p-2 text-left -outline-offset-2! hover:bg-sidebar-accent"
       >
-        <Avatar class="size-8 rounded-lg">
+        <!-- The spoken name is the visible text, then what the button is for. -->
+        <Avatar class="size-8 rounded-lg" aria-hidden="true">
           <AvatarImage v-if="current?.profileImageUrl" :src="current.profileImageUrl" :alt="''" />
           <AvatarFallback class="rounded-lg">{{
             current ? initials(current.displayName) : ''
@@ -170,6 +170,7 @@ async function pick(row: ChannelChoice): Promise<void> {
             {{ stateWord(current) }}
           </span>
         </span>
+        <span class="sr-only">{{ t('frame.channel.switch') }}</span>
         <ChevronDown
           class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
           aria-hidden="true"

@@ -13,7 +13,7 @@
 // the "?" list always names exactly the shortcuts the page has. Stoney 2026-10-14: "shortcuts for the chat
 // input and other important ones too like search is /".
 import { useEventListener } from '@vueuse/core';
-import { onScopeDispose, shallowRef } from 'vue';
+import { onScopeDispose, ref, shallowRef } from 'vue';
 
 export interface Shortcut {
   // The key as KeyboardEvent.key reports it: '/', '?', 'e', 'Escape'.
@@ -33,6 +33,9 @@ const active = shallowRef<readonly Shortcut[]>([]);
 export function useShortcutList(): Readonly<typeof active> {
   return active;
 }
+
+// Whether the list of shortcuts is shown. "?" and the profile menu both open the one dialog of the frame.
+export const shortcutListOpen = ref(false);
 
 // A code editor takes keys through its own element (Monaco: no input, textarea or contenteditable), and a window
 // marked data-own-keys (the code editor) keeps every key typed inside it (owner 2026-12-06: "all keybinds should be

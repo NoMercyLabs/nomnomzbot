@@ -17,8 +17,14 @@ import { i18n } from '@/i18n';
 
 import ShieldToggle from '../ShieldToggle.vue';
 
-const { mutate, narrow, held } = vi.hoisted(() => ({
+const { mutate, refetch, narrow, held, read } = vi.hoisted(() => ({
   mutate: vi.fn<(on: boolean) => void>(),
+  refetch: vi.fn<() => void>(),
+  // What the status read answered: the state, or the failure.
+  read: {
+    on: false as boolean | undefined,
+    error: null as Error | null,
+  },
   narrow: { value: false },
   held: { keys: ['moderation:shieldmode:read', 'moderation:shieldmode:write'] },
 }));
@@ -31,7 +37,11 @@ vi.mock('@/api/access', () => ({
 }));
 
 vi.mock('@/api/shield', () => ({
-  useShieldMode: () => ({ data: ref(false), error: ref(null) }),
+  useShieldMode: () => ({
+    data: ref(read.on),
+    error: ref(read.error),
+    refetch,
+  }),
   useSetShieldMode: () => ({ mutate, isPending: ref(false) }),
 }));
 
@@ -44,6 +54,11 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 // Every toggle listens for the shortcut, so one left mounted would answer it a second time.
 enableAutoUnmount(afterEach);
 
+afterEach(() => {
+  read.on = false;
+  read.error = null;
+});
+
 describe('the Shield Mode toggle', () => {
   // A moderator below lead may not switch it; the toggle would only answer with a refusal.
   it('is not shown without moderation:shieldmode:write', () => {
@@ -54,6 +69,39 @@ describe('the Shield Mode toggle', () => {
     held.keys = ['moderation:shieldmode:read', 'moderation:shieldmode:write'];
 
     expect(wrapper.find('[data-slot="shield-toggle"]').exists()).toBe(false);
+  });
+
+  it('says what a press does while the shield is off', () => {
+    const toggle = mount(ShieldToggle, { global: { plugins: [i18n] } }).get(
+      '[data-slot="shield-toggle"]',
+    );
+
+    expect(toggle.text()).toBe('Turn shield on');
+    expect(toggle.attributes('aria-label')).toBeUndefined();
+  });
+
+  it('keeps its place, unseen and unusable, until the state is known', () => {
+    read.on = undefined;
+
+    const toggle = mount(ShieldToggle, { global: { plugins: [i18n] } }).get(
+      '[data-slot="shield-toggle"]',
+    );
+
+    expect(toggle.classes()).toContain('invisible');
+    expect(toggle.attributes('disabled')).toBeDefined();
+  });
+
+  it('offers to read the status again when it did not load', async () => {
+    read.on = undefined;
+    read.error = new Error('offline');
+    refetch.mockClear();
+    const wrapper = mount(ShieldToggle, { global: { plugins: [i18n] } });
+
+    await wrapper.get('[data-shield-retry]').trigger('click');
+
+    expect(wrapper.find('[data-slot="shield-toggle"]').exists()).toBe(false);
+    expect(wrapper.get('[data-shield-retry]').text()).toBe('Retry shield status');
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('is a 36px control (h-9), not the 32px small one', () => {
