@@ -42,7 +42,7 @@ const dotState = computed<HealthDot>(() => overlayHealth(props.widget));
 </script>
 
 <template>
-  <div data-overlay-row class="px-1 py-0.5">
+  <div data-overlay-row class="py-0.5">
     <SummaryRow
       pick
       truncate

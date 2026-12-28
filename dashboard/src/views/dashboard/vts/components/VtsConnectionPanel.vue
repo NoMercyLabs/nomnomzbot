@@ -20,6 +20,7 @@ import DateTime from '@/components/layout/DateTime.vue';
 import EventKindMask from '@/components/layout/EventKindMask.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
+import RowGroup from '@/components/layout/RowGroup.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
@@ -174,7 +175,7 @@ function authorizeNow(): void {
     @retry="$emit('retry')"
   >
     <div data-vts-connection>
-      <ObsLegacyAddressNotice v-if="legacyDeadline" :allowed-until="legacyDeadline" class="m-2">
+      <ObsLegacyAddressNotice v-if="legacyDeadline" :allowed-until="legacyDeadline" class="mb-2">
         <template #action>
           <Button as-child variant="outline" size="sm">
             <RouterLink data-obs-legacy-open :to="{ name: 'dashboard-obs' }">
@@ -185,42 +186,44 @@ function authorizeNow(): void {
       </ObsLegacyAddressNotice>
       <DirectAddressNotice
         v-if="refusedAddress"
-        class="m-2"
+        class="mb-2"
         app="VTube Studio"
         :address="refusedAddress"
         :pending="save.isPending.value"
         :may-fix="can('vts:config:write')"
         @bridge="moveToBridge"
       />
-      <SummaryRow
-        :title="$t('dashboard.vts.connection.link')"
-        :detail="$t(`dashboard.vts.status.${health.reason}`)"
-      >
-        <template #detail-lead>
-          <span data-vts-dot class="dot" :class="health.dot" aria-hidden="true" />
-        </template>
-      </SummaryRow>
-      <SummaryRow
-        v-if="connection?.lastConnectedAt"
-        data-vts-last-connected
-        :title="$t('dashboard.vts.connection.lastConnected')"
-      >
-        <template #detail-lead>
-          <DateTime :value="connection.lastConnectedAt" variant="relative" />
-        </template>
-      </SummaryRow>
-      <SummaryRow :title="$t('dashboard.vts.connection.token')" :detail="tokenText">
-        <template #detail-lead>
-          <span
-            data-vts-token-dot
-            class="dot"
-            :class="approval === 'none' ? 'warn' : 'ok'"
-            aria-hidden="true"
-          />
-        </template>
-      </SummaryRow>
+      <RowGroup>
+        <SummaryRow
+          :title="$t('dashboard.vts.connection.link')"
+          :detail="$t(`dashboard.vts.status.${health.reason}`)"
+        >
+          <template #detail-lead>
+            <span data-vts-dot class="dot" :class="health.dot" aria-hidden="true" />
+          </template>
+        </SummaryRow>
+        <SummaryRow
+          v-if="connection?.lastConnectedAt"
+          data-vts-last-connected
+          :title="$t('dashboard.vts.connection.lastConnected')"
+        >
+          <template #detail-lead>
+            <DateTime :value="connection.lastConnectedAt" variant="relative" />
+          </template>
+        </SummaryRow>
+        <SummaryRow :title="$t('dashboard.vts.connection.token')" :detail="tokenText">
+          <template #detail-lead>
+            <span
+              data-vts-token-dot
+              class="dot"
+              :class="approval === 'none' ? 'warn' : 'ok'"
+              aria-hidden="true"
+            />
+          </template>
+        </SummaryRow>
+      </RowGroup>
     </div>
-    <form v-if="connection && can('vts:config:write')" class="grid gap-3 p-3" @submit.prevent="submit">
+    <form v-if="connection && can('vts:config:write')" class="grid gap-3 pt-3" @submit.prevent="submit">
       <fieldset class="grid gap-3">
         <label class="flex items-center justify-between gap-3 text-sm font-medium">
           {{ $t("dashboard.vts.connection.enabled") }}

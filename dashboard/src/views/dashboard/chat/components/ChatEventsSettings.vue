@@ -35,7 +35,7 @@ function setGroup(group: EventGroup, shown: boolean): void {
 
 <template>
   <section data-event-settings class="grid gap-1">
-    <h3 class="px-1 text-sm font-medium text-muted-foreground">
+    <h3 class="text-sm font-medium text-muted-foreground">
       {{ $t('dashboard.chat.event.settings.title') }}
     </h3>
     <RowGroup>

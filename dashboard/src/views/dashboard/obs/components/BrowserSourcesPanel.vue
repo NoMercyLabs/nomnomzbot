@@ -54,7 +54,7 @@ const state = computed<PanelState>(() =>
     :error="error"
     @retry="$emit('retry')"
   >
-    <div class="px-1 py-0.5">
+    <div class="py-0.5">
       <SummaryRow
         v-for="widget in widgets"
         :key="widget.id"

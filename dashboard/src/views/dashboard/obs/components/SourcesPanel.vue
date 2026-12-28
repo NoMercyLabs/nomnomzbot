@@ -97,7 +97,7 @@ const state = computed<PanelState>(() => {
     :error="items.error.value"
     @retry="items.refetch()"
   >
-    <div class="px-1 py-0.5">
+    <div class="py-0.5">
       <!-- list-order: scene items are layers in the order OBS stacks them -->
       <template v-for="item in items.data.value" :key="item.sceneItemId">
         <SummaryRow

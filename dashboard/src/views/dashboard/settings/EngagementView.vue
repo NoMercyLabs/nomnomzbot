@@ -196,7 +196,7 @@ async function send(form: EngagementConfig): Promise<void> {
   >
     <form id="engagement-form" class="grid gap-6" novalidate @submit.prevent="submitChecked">
       <section class="grid gap-2" aria-labelledby="eg-moments">
-        <div class="px-3">
+        <div>
           <h3 id="eg-moments" class="text-sm font-semibold">
             {{ $t("dashboard.settings.engagement.moments.title") }}
           </h3>
@@ -224,7 +224,7 @@ async function send(form: EngagementConfig): Promise<void> {
       </section>
 
       <section class="grid gap-2" aria-labelledby="eg-cooldown">
-        <div class="px-3">
+        <div>
           <h3 id="eg-cooldown" class="text-sm font-semibold">
             {{ $t("dashboard.settings.engagement.cooldown.section") }}
           </h3>
@@ -248,7 +248,7 @@ async function send(form: EngagementConfig): Promise<void> {
       </section>
 
       <section class="grid gap-2" aria-labelledby="eg-milestones">
-        <div class="px-3">
+        <div>
           <h3 id="eg-milestones" class="text-sm font-semibold">
             {{ $t("dashboard.settings.engagement.milestones.title") }}
           </h3>
@@ -291,11 +291,11 @@ async function send(form: EngagementConfig): Promise<void> {
               <Trash class="size-5" />
             </Button>
           </ActionRow>
-          <p v-if="draft.streakMilestones.length === 0" class="px-3 py-2 text-sm text-muted-foreground">
+          <p v-if="draft.streakMilestones.length === 0" class="px-(--row-pad-x) py-2 text-sm text-muted-foreground">
             {{ $t("dashboard.settings.engagement.milestones.empty") }}
           </p>
         </RowGroup>
-        <div v-if="can('engagement:write')" class="px-3">
+        <div v-if="can('engagement:write')">
           <Button
             type="button"
             variant="outline"
@@ -309,7 +309,7 @@ async function send(form: EngagementConfig): Promise<void> {
         </div>
       </section>
 
-      <InlineNotice v-if="error" tone="error" compact class="px-3">{{ error }}</InlineNotice>
+      <InlineNotice v-if="error" tone="error" compact>{{ error }}</InlineNotice>
     </form>
     <template v-if="can('engagement:write')" #footer>
       <Button

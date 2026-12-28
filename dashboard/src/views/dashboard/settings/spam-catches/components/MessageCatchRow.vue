@@ -91,7 +91,7 @@ const undoLabel = computed<string>(() =>
       compact
       tone="error"
       data-catch-refusal
-      class="px-3 pb-2"
+      class="px-(--row-pad-x) pb-2"
     >
       {{ refusal }}
     </InlineNotice>

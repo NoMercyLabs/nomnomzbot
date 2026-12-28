@@ -129,7 +129,7 @@ function apply(): void {
     :error-text="listError"
     @retry="current.refetch()"
   >
-    <div v-if="current.data.value" data-voice-current class="flex items-center gap-4 px-4 py-3">
+    <div v-if="current.data.value" data-voice-current class="flex items-center gap-4 px-(--row-pad-x) py-3">
       <div class="min-w-0 flex-1">
         <p class="text-sm font-medium">
           {{ current.data.value.displayName }}

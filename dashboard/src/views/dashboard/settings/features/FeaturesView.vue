@@ -127,7 +127,7 @@ async function flip(feature: ChannelFeature): Promise<void> {
     >
       <div class="flex flex-col gap-4">
         <section v-for="area in areas" :key="area.id" :data-area="area.id" class="flex flex-col gap-2">
-          <h3 class="px-1 text-sm font-medium">{{ $t(`dashboard.settings.features.areas.${area.id}`) }}</h3>
+          <h3 class="text-sm font-medium">{{ $t(`dashboard.settings.features.areas.${area.id}`) }}</h3>
           <RowGroup>
             <SummaryRow
               v-for="feature in area.features"
@@ -166,7 +166,7 @@ async function flip(feature: ChannelFeature): Promise<void> {
           </RowGroup>
         </section>
       </div>
-      <InlineNotice v-if="error" tone="error" compact class="px-3 pt-3">{{ error }}</InlineNotice>
+      <InlineNotice v-if="error" tone="error" compact class="pt-3">{{ error }}</InlineNotice>
     </PanelCard>
   </SettingsPageFrame>
 </template>

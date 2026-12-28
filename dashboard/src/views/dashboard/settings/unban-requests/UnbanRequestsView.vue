@@ -113,7 +113,7 @@ function settle(): void {
           :detail="detailOf(request)"
         >
           <template v-if="can('moderation:unbanrequest:resolve')" #trailing>
-            <div class="w-64 max-sm:w-full max-sm:pl-3">
+            <div class="w-64 max-sm:w-full max-sm:pl-(--row-pad-x)">
               <Input
                 v-model="reasons[request.id]"
                 class="bg-background"

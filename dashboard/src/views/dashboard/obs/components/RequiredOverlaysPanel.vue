@@ -115,7 +115,7 @@ const legacyDeadline = useObsLegacyAddressDeadline();
     :error="error"
     @retry="$emit('retry')"
   >
-    <div class="px-1 py-0.5">
+    <div class="py-0.5">
       <ObsLegacyAddressNotice v-if="legacyDeadline" :allowed-until="legacyDeadline" class="m-2">
         <template v-if="canCopyBridge" #action>
           <Button variant="outline" data-obs-rotate @click="confirming = true">

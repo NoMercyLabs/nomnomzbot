@@ -108,7 +108,7 @@ function toggle(id: string, isOpen: boolean): void {
     :error="runs.error.value"
     @retry="runs.refetch()"
   >
-    <ul class="grid gap-2 p-4">
+    <ul class="grid gap-2 p-2">
       <li v-for="run in list" :key="String(run.id)">
         <Collapsible
           data-run

@@ -20,6 +20,7 @@ import AssetPicker from '@/components/layout/AssetPicker.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import RowGroup from '@/components/layout/RowGroup.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import { Button } from '@/components/ui/button';
@@ -134,12 +135,14 @@ async function submit(): Promise<void> {
     @retry="currency.refetch()"
   >
     <form class="flex flex-col gap-4" data-currency-form @submit.prevent="submit">
-      <SettingRow
-        :readonly="!can('economy:config:write')"
-        v-model="draft.enabled"
-        :title="$t('dashboard.economy.currency.enabled')"
-        :description="$t('dashboard.economy.currency.enabledHelp')"
-      />
+      <RowGroup>
+        <SettingRow
+          :readonly="!can('economy:config:write')"
+          v-model="draft.enabled"
+          :title="$t('dashboard.economy.currency.enabled')"
+          :description="$t('dashboard.economy.currency.enabledHelp')"
+        />
+      </RowGroup>
       <div class="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel for="currency-name">{{ $t("dashboard.economy.currency.name") }}</FieldLabel>

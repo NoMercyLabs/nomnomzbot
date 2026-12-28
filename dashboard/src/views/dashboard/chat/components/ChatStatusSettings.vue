@@ -56,7 +56,7 @@ function setKind(kind: StatusKind, shown: boolean | 'indeterminate'): void {
             <ChevronDown class="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
           </Button>
         </CollapsibleTrigger>
-        <CollapsibleContent class="grid gap-0.5 px-3 pb-2">
+        <CollapsibleContent class="grid gap-0.5 px-(--row-pad-x) pb-2">
           <label
             v-for="kind in switchableKinds"
             :key="kind"

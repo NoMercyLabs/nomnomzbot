@@ -51,6 +51,7 @@ function run(): void {
 <template>
   <PanelCard
     v-if="can('live-ops:ads:write')"
+    pad
     :title="t('dashboard.stream.ads.title')"
     :description="t('dashboard.stream.ads.description')"
   >

@@ -25,6 +25,7 @@ import {
   type DiscordRole,
 } from '@/api/discord';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -156,7 +157,7 @@ function removeRule(): void {
       {{ t('dashboard.discord.liveRole.owner') }}
     </p>
 
-    <div class="rounded-lg border border-border p-1">
+    <RowGroup>
       <SettingRow
         v-model="draft.enabled"
         data-field="live-enabled"
@@ -164,7 +165,7 @@ function removeRule(): void {
         :description="applied ? t('dashboard.discord.liveRole.appliedHelp') : t('dashboard.discord.liveRole.enabledHelp')"
         :disabled="!writable"
       />
-    </div>
+    </RowGroup>
 
     <InlineNotice v-if="failure" tone="error" compact data-live-error>
       {{ errorText(failure, t) }}

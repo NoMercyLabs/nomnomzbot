@@ -424,7 +424,7 @@ async function confirmRevokeAll(): Promise<void> {
           class="flex flex-col gap-2"
           :data-integration-group="group.id"
         >
-          <h3 class="px-1 text-sm font-medium text-muted-foreground">
+          <h3 class="text-sm font-medium text-muted-foreground">
             {{ $t(`dashboard.settings.integrations.groups.${group.id}`) }}
           </h3>
           <RowGroup>
@@ -519,7 +519,7 @@ async function confirmRevokeAll(): Promise<void> {
           </Button>
         </section>
       </div>
-      <InlineNotice v-if="error" tone="error" compact class="px-3 pt-3">{{ error }}</InlineNotice>
+      <InlineNotice v-if="error" tone="error" compact class="pt-3">{{ error }}</InlineNotice>
     </PanelCard>
     <AccessLeftNotice v-if="accessLeft" :left="accessLeft" />
 

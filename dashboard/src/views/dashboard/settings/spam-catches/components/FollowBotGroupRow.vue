@@ -116,7 +116,7 @@ function accountLine(account: FollowBotBlock): string {
         </Button>
       </template>
     </SummaryRow>
-    <div class="flex flex-col gap-2 px-3 pb-3">
+    <div class="flex flex-col gap-2 px-(--row-pad-x) pb-3">
       <InlineNotice
         v-if="refusal"
         compact

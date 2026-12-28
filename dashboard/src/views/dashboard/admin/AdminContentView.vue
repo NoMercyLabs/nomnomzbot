@@ -389,7 +389,7 @@ async function submit(): Promise<void> {
       </RowGroup>
       <AdminContentPublishPanel
         v-if="publishable && pickedId && pickedVersionId && can('content:publish')"
-        class="mt-4"
+        class="mt-4 px-(--row-pad-x) pb-2"
         :definition-id="pickedId"
         :version-id="pickedVersionId"
       />

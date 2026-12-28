@@ -122,6 +122,7 @@ function cancelRunning(): void {
   <PageBody>
     <PanelCard
       tier="lead"
+      pad
       :title="t('dashboard.games.active.title')"
       :state="activeState"
       :empty-text="t('dashboard.games.active.empty')"
@@ -146,6 +147,7 @@ function cancelRunning(): void {
     </PanelCard>
 
     <PanelCard
+      pad
       :title="t('dashboard.games.catalog.title')"
       :state="catalogState"
       :empty-text="t('dashboard.games.catalog.empty')"
@@ -184,6 +186,7 @@ function cancelRunning(): void {
 
     <PanelCard
       tier="quiet"
+      pad
       :title="t('dashboard.games.history.title')"
       :state="historyState"
       :empty-text="t('dashboard.games.history.empty')"
