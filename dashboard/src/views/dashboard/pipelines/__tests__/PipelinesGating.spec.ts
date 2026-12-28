@@ -46,6 +46,7 @@ vi.mock('@/api/pipelines', async (original) => ({
   ...(await original<typeof import('@/api/pipelines')>()),
   usePipelines: () => ({
     data: ref([row]),
+    error: ref(null),
     isPending: ref(false),
     isError: ref(false),
     refetch: () => undefined,

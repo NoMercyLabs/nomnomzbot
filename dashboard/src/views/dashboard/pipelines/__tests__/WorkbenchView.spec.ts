@@ -196,11 +196,13 @@ const radius = {
 function query<T>(data: T) {
   return {
     data: ref(data) as Ref<T>,
+    error: ref(null),
     isPending: ref(false),
     isError: ref(false),
     refetch: vi.fn<() => void>(),
   } as const satisfies {
     data: Ref<T>;
+    error: Ref<null>;
     isPending: Ref<boolean>;
     isError: Ref<boolean>;
     refetch: () => void;
@@ -404,6 +406,7 @@ vi.mock('@/api/pipelineRuns', () => ({
           },
         ],
       }),
+      error: ref(null),
       isPending: ref(false),
       isError: ref(false),
       hasNextPage: ref(false),
@@ -418,6 +421,7 @@ vi.mock('@/api/pipelineRuns', () => ({
         ? { ...stored.runs[0], stepLogs: stored.steps }
         : undefined,
     ),
+    error: ref(null),
     isPending: ref(false),
     isError: ref(false),
   }),
