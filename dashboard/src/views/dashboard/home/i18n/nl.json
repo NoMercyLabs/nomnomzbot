@@ -254,7 +254,6 @@
           "gifted": "Gaf {count} Twitch-abonnement cadeau · Tier {tier} | Gaf {count} Twitch-abonnementen cadeau · Tier {tier}",
           "giftSubEnded": "Twitch-cadeau-abonnement afgelopen · Tier {tier}",
           "subEnded": "Twitch-abonnement afgelopen · Tier {tier}",
-          "cheered": "Cheerde {count} bit | Cheerde {count} bits",
           "viewerCount": "{count} kijker | {count} kijkers",
           "person": "{name}",
           "youRaided": "Jij raidde",

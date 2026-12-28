@@ -64,6 +64,9 @@ export type ChatLineEvent = {
     title: string | null;
     tier: string | null;
     months: number | null;
+    // A YouTube Super Chat's price, and whether it came with a Super Sticker's picture.
+    amountDisplay?: string | null;
+    sticker?: boolean;
   };
 };
 

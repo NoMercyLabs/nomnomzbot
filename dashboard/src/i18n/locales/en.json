@@ -1,4 +1,32 @@
 {
+  "cheer": {
+    "label": {
+      "bits": "Cheer",
+      "kicks": "Kicks",
+      "superChat": "Super Chat",
+      "superSticker": "Super Sticker"
+    },
+    "verb": {
+      "bits": "cheered",
+      "kicks": "sent",
+      "superChat": "sent a Super Chat of",
+      "superChatUnpriced": "sent a Super Chat",
+      "superSticker": "sent a Super Sticker of",
+      "superStickerUnpriced": "sent a Super Sticker"
+    },
+    "amount": {
+      "bits": "{count} Bit | {count} Bits",
+      "kicks": "{count} Kick | {count} Kicks"
+    },
+    "row": {
+      "bits": "Cheered {count} Bit | Cheered {count} Bits",
+      "kicks": "Sent {count} Kick | Sent {count} Kicks",
+      "superChat": "Sent a Super Chat of {amount}",
+      "superChatUnpriced": "Sent a Super Chat",
+      "superSticker": "Sent a Super Sticker of {amount}",
+      "superStickerUnpriced": "Sent a Super Sticker"
+    }
+  },
   "liveGame": {
     "startBlocked": {
       "OVERLAY_NOT_CONNECTED": "{game} did not start: its overlay is not connected. Add the overlay to OBS and make sure it is open.",

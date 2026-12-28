@@ -11,6 +11,7 @@
 
 import type { ActivityEvent } from '@/api/home';
 import { lookup } from '@/lib/array';
+import { cheerWords, isMoney, type CheerWords } from '@/lib/cheer';
 import { personKey } from '@/lib/person';
 import {
   parseActivityData,
@@ -47,7 +48,9 @@ export type SubscriptionRow = {
 export type CheerRow = {
   id: string;
   person: Person;
+  // The raw count the server stores: Bits, Kicks, or a Super Chat's cents.
   bits: number;
+  words: CheerWords;
   timestamp: string;
 };
 
@@ -260,6 +263,12 @@ export function cheerRows(events: readonly ActivityEvent[]): CheerRow[] {
         id: event.id,
         person: personOf(event, data),
         bits,
+        words: cheerWords({
+          platform: event.platform,
+          count: bits,
+          price: pickText(data, 'amountDisplay'),
+          sticker: pickText(data, 'imageUrl') !== null,
+        }),
         timestamp: event.timestamp,
       });
     }
@@ -296,7 +305,17 @@ function ranked(entries: readonly { person: Person; amount: number }[]): TopEntr
 }
 
 export function topCheerers(rows: readonly CheerRow[]): TopEntry[] {
-  return ranked(rows.map((row) => ({ person: row.person, amount: row.bits })));
+  // A Super Chat's cents are money in some currency: no count to rank beside Bits and Kicks.
+  const counted = rows.filter((row) => !isMoney(row.words.kind));
+
+  return ranked(counted.map((row) => ({ person: row.person, amount: row.bits })));
+}
+
+// Only Twitch cheers are Bits.
+export function bitsCheered(rows: readonly CheerRow[]): number {
+  const bits = rows.filter((row) => row.words.kind === 'bits');
+
+  return bits.reduce((sum, row) => sum + row.bits, 0);
 }
 
 export function topGifters(rows: readonly SubscriptionRow[]): TopEntry[] {

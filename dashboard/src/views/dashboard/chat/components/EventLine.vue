@@ -50,12 +50,9 @@ const reward = computed(() =>
   rewards.data.value?.find((item) =>
     item.title === props.line.redemption?.title) ?? null);
 
-const verbKey = computed<string>(() =>
-  `dashboard.chat.event.verb.${props.event.kind}`);
-
 // Twitch's own words carry the amounts of the notices the bot gets no fields for (a bits badge, a charity gift).
 const systemWords = computed<string | null>(() =>
-  props.event.amounts.length === 0 && !te(verbKey.value)
+  props.event.amounts.length === 0 && !te(props.event.verbKey)
     ? (props.line.systemText ?? null)
     : null);
 
@@ -66,7 +63,7 @@ const named = computed<boolean>(() =>
 
 // The first word of the line is a capital, also when an amount leads it.
 const amounts = computed<string[]>(() => {
-  const amountLeads = !named.value && !props.event.title && !te(verbKey.value);
+  const amountLeads = !named.value && !props.event.title && !te(props.event.verbKey);
 
   return props.event.amounts.map((amount, index) => {
     const words = amountWords(amount);
@@ -115,7 +112,7 @@ const messageStyle = computed(() =>
       <component :is="event.icon" v-else :class="event.level === 'loud' ? 'size-5' : 'size-4'" />
     </template>
     <template #label>
-      {{ $t(`dashboard.chat.event.kind.${event.kind}`) }}
+      {{ $t(event.labelKey) }}
     </template>
     <p class="wrap-anywhere">
       <span data-event-words class="block text-pretty">
@@ -128,7 +125,7 @@ const messageStyle = computed(() =>
         <template v-else>
           <EventPerson v-if="named" :line="line" :display="display" />
           <!-- The spaces are real text: a line may only break where it has one. -->
-          {{ ' ' }}<span v-if="te(verbKey)" data-event-verb :class="lineMutedText">{{ $t(verbKey) }}</span>
+          {{ ' ' }}<span v-if="te(event.verbKey)" data-event-verb :class="lineMutedText">{{ $t(event.verbKey) }}</span>
           {{ ' ' }}<strong v-if="event.recipient" data-event-recipient class="font-medium">{{ event.recipient }}</strong>
           {{ ' ' }}<strong v-if="event.title" data-event-title class="font-medium">{{ event.title }}</strong>{{ titleEnd }}
         </template>

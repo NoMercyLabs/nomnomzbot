@@ -478,7 +478,6 @@
           "resub": "Twitch-abonnement verlengd",
           "upgrade": "Twitch-sub-upgrade",
           "payItForward": "Doorgeven",
-          "cheer": "Cheer",
           "bitsBadge": "Bits-badge",
           "charity": "Donatie aan een goed doel",
           "redemption": "Beloning ingewisseld",
@@ -507,7 +506,6 @@
           "subGift": "gaf een Twitch-sub aan",
           "sub": "abonneerde op Twitch",
           "resub": "verlengde het abonnement op Twitch",
-          "cheer": "cheerde",
           "follow": "volgt nu",
           "shoutoutReceived": "gaf jou een shoutout naar",
           "shoutoutSent": "kreeg jouw shoutout",
@@ -518,7 +516,6 @@
         },
         "amount": {
           "viewers": "{count} kijker | {count} kijkers",
-          "bits": "{count} Bit | {count} Bits",
           "gifts": "{count} Twitch-sub | {count} Twitch-subs",
           "months": "{count} maand | {count} maanden",
           "level": "niveau {count} | niveau {count}",

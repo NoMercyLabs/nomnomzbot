@@ -12,6 +12,7 @@
 import type { Component } from 'vue';
 
 import type { ActivityEvent } from '@/api/home';
+import { cheerWords } from '@/lib/cheer';
 
 import BirthdayCake from '~icons/nnz/birthday-cake';
 import ChatBubble from '~icons/nnz/chat-bubble';
@@ -60,7 +61,7 @@ export type ActivityRowView = {
   detail: ActivityRowText;
 };
 
-type Describe = (data: ActivityData) => {
+type Describe = (data: ActivityData, platform: string) => {
   lead?: ActivityRowText;
   title?: ActivityRowText;
   detail: ActivityRowText;
@@ -165,12 +166,17 @@ const KINDS: Record<string, ActivityKind> = {
   'channel.cheer': {
     icon: Diamond,
     label: 'channel_cheer',
-    describe: (data: ActivityData) => {
-      const count = pickCount(data, 'bits');
+    describe: (data: ActivityData, platform: string) => {
+      const words = cheerWords({
+        platform,
+        count: pickCount(data, 'bits'),
+        price: pickText(data, 'amountDisplay'),
+        sticker: pickText(data, 'imageUrl') !== null,
+      });
 
-      return count === null
+      return words.rowKey === null
         ? null
-        : { detail: detail('cheered', { count }) };
+        : { detail: { key: words.rowKey, params: words.params } };
     },
   },
   'channel.raid': {
@@ -340,7 +346,7 @@ export function activityIcon(type: string): Component {
 export function describeActivity(event: ActivityEvent) {
   const kind = KINDS[event.type] ?? OTHER;
   const data = parseActivityData(event.data);
-  const described: ReturnType<Describe> = kind.describe?.(data) ?? null;
+  const described: ReturnType<Describe> = kind.describe?.(data, event.platform) ?? null;
 
   return {
     icon: kind.icon,

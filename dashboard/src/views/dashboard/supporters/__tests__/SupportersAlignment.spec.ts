@@ -35,6 +35,8 @@ function event(id: string, type: string, username: string, data: object) {
 
 // What the member count read answers; null is "the bot cannot read the YouTube members".
 let memberCount: number | null = null;
+// The Super Chats a test adds to the recent activity.
+let superChats: object[] = [];
 
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({
@@ -62,6 +64,7 @@ vi.mock('@/api/client', () => ({
               event('1', 'channel.subscribe', 'plain', { tier: '1000' }),
               event('2', 'channel.subscribe', 'gifted', { tier: '1000', isGift: true }),
               event('3', 'channel.cheer', 'cheerer', { bits: 200 }),
+              ...superChats,
             ],
       },
       response: { status: 200, ok: true },
@@ -74,6 +77,40 @@ let mounted: VueWrapper | null = null;
 beforeEach(() => {
   setActivePinia(createPinia());
   i18n.global.mergeLocaleMessage('en', en);
+});
+
+describe('a Super Chat among the cheers', () => {
+  afterEach(() => {
+    superChats = [];
+  });
+
+  it('shows its price and adds no cents to the Bits cheered', async () => {
+    superChats = [
+      {
+        ...event('4', 'channel.cheer', 'fan', { bits: 550, amountDisplay: '$5.50' }),
+        platform: 'youtube',
+      },
+    ];
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    mounted = mount(SupportersView, {
+      attachTo: document.body,
+      global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+    });
+
+    await flushPromises();
+
+    const bitsTile = mounted
+      .findAll('[data-slot="stat-tile"]')
+      .find((tile) => tile.text().includes('Bits cheered'));
+
+    expect(bitsTile?.text()).toContain('200');
+    expect(bitsTile?.text()).not.toContain('750');
+    expect(mounted.text()).toContain('Sent a Super Chat of $5.50');
+    expect(mounted.text()).not.toContain('550');
+    expect(mounted.findAll('[role="img"][aria-label="Super Chat"]')).toHaveLength(1);
+  });
 });
 
 afterEach(() => {

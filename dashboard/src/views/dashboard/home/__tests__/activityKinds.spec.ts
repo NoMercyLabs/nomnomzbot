@@ -11,7 +11,11 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { createI18n } from 'vue-i18n';
+
 import type { ActivityEvent } from '@/api/home';
+import appWords from '@/i18n/locales/en.json';
+import appWordsNl from '@/i18n/locales/nl.json';
 
 import {
   describeActivity,
@@ -118,6 +122,41 @@ describe('describeActivity', () => {
         params: { count: 6 },
       });
     }
+  });
+
+  it.each([
+    [
+      'youtube',
+      { bits: 550, amountDisplay: '$5.50' },
+      'Sent a Super Chat of $5.50',
+      'Stuurde een Super Chat van $5.50',
+    ],
+    [
+      'youtube',
+      {
+        bits: 550,
+        amountDisplay: '$5.50',
+        imageUrl: 'https://i.ytimg.com/s.png',
+      },
+      'Sent a Super Sticker of $5.50',
+      'Stuurde een Super Sticker van $5.50',
+    ],
+    ['youtube', { bits: 550 }, 'Sent a Super Chat', 'Stuurde een Super Chat'],
+    ['kick', { bits: 100 }, 'Sent 100 Kicks', 'Stuurde 100 Kicks'],
+    ['kick', { bits: 1 }, 'Sent 1 Kick', 'Stuurde 1 Kick'],
+    ['twitch', { bits: 250 }, 'Cheered 250 Bits', 'Cheerde 250 Bits'],
+  ])('names a %s cheer %o the way that platform does', (platform, data, english, dutch) => {
+    const words = createI18n({
+      legacy: false,
+      locale: 'en',
+      messages: { en: appWords, nl: appWordsNl },
+    });
+    const row = describeActivity({ ...event('channel.cheer', data), platform });
+    const detail = detailOf(row);
+
+    expect(words.global.t(detail.key, detail.params ?? {})).toBe(english);
+    words.global.locale.value = 'nl';
+    expect(words.global.t(detail.key, detail.params ?? {})).toBe(dutch);
   });
 
   it('reads bits, gift counts and months from the data', () => {

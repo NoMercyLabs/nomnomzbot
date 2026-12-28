@@ -478,7 +478,6 @@
           "resub": "Twitch resubscription",
           "upgrade": "Twitch sub upgrade",
           "payItForward": "Pay it forward",
-          "cheer": "Cheer",
           "bitsBadge": "Bits badge",
           "charity": "Charity donation",
           "redemption": "Reward redeemed",
@@ -507,7 +506,6 @@
           "subGift": "gifted a Twitch sub to",
           "sub": "subscribed on Twitch",
           "resub": "resubscribed on Twitch",
-          "cheer": "cheered",
           "follow": "followed",
           "shoutoutReceived": "shouted you out to",
           "shoutoutSent": "got your shoutout",
@@ -518,7 +516,6 @@
         },
         "amount": {
           "viewers": "{count} viewer | {count} viewers",
-          "bits": "{count} Bit | {count} Bits",
           "gifts": "{count} Twitch sub | {count} Twitch subs",
           "months": "{count} month | {count} months",
           "level": "level {count} | level {count}",

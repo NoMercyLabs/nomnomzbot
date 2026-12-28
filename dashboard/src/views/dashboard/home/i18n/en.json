@@ -254,7 +254,6 @@
           "gifted": "Gifted {count} Twitch sub · Tier {tier} | Gifted {count} Twitch subs · Tier {tier}",
           "giftSubEnded": "Twitch gift sub ended · Tier {tier}",
           "subEnded": "Twitch sub ended · Tier {tier}",
-          "cheered": "Cheered {count} bit | Cheered {count} bits",
           "viewerCount": "{count} viewer | {count} viewers",
           "person": "{name}",
           "youRaided": "You raided",
