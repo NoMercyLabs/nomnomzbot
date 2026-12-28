@@ -60,7 +60,7 @@ describe('the timezone picker', () => {
     const i18n = createI18n({
       legacy: false,
       locale: 'en',
-      messages: { en: { dashboard: { settings: { basics: { timezone } } } } },
+      messages: { en: { common: { timezone } } },
     });
     const wrapper = mount(TimezoneSelect, {
       attachTo: document.body,

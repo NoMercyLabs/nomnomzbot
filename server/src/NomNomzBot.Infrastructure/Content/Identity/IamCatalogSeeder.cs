@@ -176,7 +176,7 @@ public sealed class IamCatalogSeeder : ISeeder
             IamPermissionKeys.TenantRemigrate,
             IamCategory.Tenant,
             true,
-            "Run the waiting database updates of a channel again."
+            "Run the waiting database updates again, for the whole installation."
         ),
         // The most destructive tenant operation in the product — deliberately its own key, never bundled
         // implicitly with tenant:suspend or tenant:access.

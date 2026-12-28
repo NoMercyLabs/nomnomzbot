@@ -231,6 +231,9 @@ public static class ActionReachBaseline
             { "POST moderation/nuke", Many },
             { "POST moderation/nuke/confirmation", Many },
             { "POST moderation/nuke/{}/revert", Many },
+            // A person looks at who is held back before they let a raid wave go.
+            { "POST moderation/raid-waves/{}/members/{}/release", ReadFirst },
+            { "POST moderation/raid-waves/{}/release", ReadFirst },
             { "POST moderation/reports", By("report_viewer") },
             { "PATCH moderation/reports/{}", ReadFirst },
             { "POST moderation/rules", Content },

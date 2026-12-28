@@ -163,6 +163,8 @@ export const ownerActionKeys = [
   'setup:write',
   'sounds:read',
   'sounds:write',
+  'spam:detections:manage',
+  'spam:detections:read',
   'spam:lockdown:manage',
   'spam:lockdown:read',
   'spam:policy:manage',

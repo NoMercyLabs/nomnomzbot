@@ -205,6 +205,15 @@ public sealed class SpamDefenseControllerIdWireTests : IDisposable
         _twitchUsers
             .UnblockUserAsync(Channel, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
+        _moderation
+            .UnbanAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(new ModerationActionResult(true, "unbanned")));
 
         using AppDbContext db = NewDbContext();
         IActionResult response = await BuildController(db)

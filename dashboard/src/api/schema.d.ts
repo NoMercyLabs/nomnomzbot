@@ -100270,7 +100270,6 @@ export interface components {
             timeZone: string;
             cells: components["schemas"]["ChatHourCell"][];
         };
-        /** @description One clip in the list a streamer chooses from. */
         /**
          * @description One channel in a platform operator's picker. The operator may lack `tenant:read`, so it carries only what
          *     names the channel: never its status, plan or live state.
@@ -100286,6 +100285,7 @@ export interface components {
             profileImageUrl?: null | string;
             provider: string;
         };
+        /** @description One clip in the list a streamer chooses from. */
         ChannelClip: {
             id: string;
             title: string;

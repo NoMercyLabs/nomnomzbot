@@ -831,7 +831,7 @@
           "label": "Bad quote text"
         },
         "noaddpermission": {
-          "description": "A viewer without the right tries to add a quote.",
+          "description": "A viewer without the right tries to create a quote.",
           "label": "May not add"
         },
         "nodeletepermission": {
@@ -3345,7 +3345,7 @@
       "random_number": "A random whole number from 1 up to N (e.g. {'{'}random.number.100{'}'})",
       "random_number_range": "A random whole number between a minimum and a maximum, with an optional step (e.g. {'{'}random.number.50.990.10{'}'})",
       "random_pick": "A random pick from a dot-separated list (e.g. {'{'}random.pick.a.b.c{'}'})",
-      "random_user": "A random chatter currently in the channel",
+      "random_user": "A random viewer currently in the channel",
       "raw_message": "The raw triggering chat message (Discord pipeline seed alias)",
       "reason": "The moderation action's reason, if one was given",
       "redemption_id": "The redemption's unique ID",
@@ -3751,7 +3751,7 @@
         "name": "Custom Data"
       },
       "drop_game": {
-        "description": "Chatters type !drop and try to land on the target.",
+        "description": "Viewers type !drop and try to land on the target.",
         "name": "Drop Game"
       },
       "emote_wall": {
@@ -4110,7 +4110,7 @@
           "selfSubs": "Self subscribers",
           "songRequesters": "Song requesters",
           "subs": "Subscription counts",
-          "topChatters": "Top chatters"
+          "topChatters": "Most active viewers"
         }
       },
       "roll": {
@@ -4125,7 +4125,7 @@
         "label": "Show bits"
       },
       "showChatters": {
-        "label": "Show top chatters"
+        "label": "Show most active viewers"
       },
       "showFollowers": {
         "label": "Show new followers"

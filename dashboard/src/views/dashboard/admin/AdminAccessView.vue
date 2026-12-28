@@ -269,7 +269,7 @@ function canDeactivate(principal: IamPrincipal): boolean {
 
 // The own row on a self-hosted bot has nothing to press: no role to assign and no Deactivate.
 function hasActions(principal: IamPrincipal): boolean {
-  return!selfHosted.value || !principal.isActive || canDeactivate(principal);
+  return !selfHosted.value || !principal.isActive || canDeactivate(principal);
 }
 
 function shownRoles(principal: IamPrincipal): HeldGroup[] {

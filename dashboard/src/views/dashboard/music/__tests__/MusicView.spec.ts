@@ -462,6 +462,7 @@ describe('MusicView', () => {
 
   it('sends every remote control of the player to the bot', async () => {
     heldActionKeys = ['music:queue:moderate', 'music:remote:control', 'music:config:read'];
+
     nowPlaying = playing({
       canSetShuffle: true,
       canSetRepeat: true,
@@ -470,6 +471,7 @@ describe('MusicView', () => {
       shuffleState: false,
       repeatState: 'off',
     });
+
     await open();
 
     const card = mounted!.findComponent(NowPlayingCard);
