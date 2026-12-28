@@ -4,8 +4,6 @@
       "trustPolicy": {
         "crumb": "Toegang",
         "default": "Standaard {value}",
-        "save": "Opslaan",
-        "saving": "Opslaan...",
         "weightSum": "Totaal {sum} van 1",
         "loadError": "Het vertrouwensbeleid kon niet worden geladen.",
         "saveError": "Het vertrouwensbeleid kon niet worden opgeslagen.",

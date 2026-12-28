@@ -4,8 +4,6 @@
       "trustPolicy": {
         "crumb": "Access",
         "default": "Default {value}",
-        "save": "Save",
-        "saving": "Saving...",
         "weightSum": "Total {sum} of 1",
         "loadError": "The trust policy could not be loaded.",
         "saveError": "The trust policy could not be saved.",

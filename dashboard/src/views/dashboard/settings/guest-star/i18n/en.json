@@ -26,7 +26,6 @@
           "regenerateTitle": "Make new browser source links?",
           "regenerateDescription": "The old links stop working at once. Put the new links in OBS.",
           "regenerated": "The new links are ready. Put them in OBS.",
-          "save": "Save settings",
           "layouts": {
             "TILED_LAYOUT": "Tiled",
             "SCREENSHARE_LAYOUT": "Screen share",

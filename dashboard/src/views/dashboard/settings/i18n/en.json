@@ -34,7 +34,6 @@
         "title": "Greetings and streaks",
         "description": "Choose which moments the bot greets, how long it waits between greetings, and which watch streaks it celebrates.",
         "error": "Could not load the greeting settings.",
-        "save": "Save changes",
         "moments": {
           "title": "Moments"
         },
@@ -77,8 +76,6 @@
         "loadFailed": "The basics could not be loaded.",
         "saved": "Basics saved.",
         "saveFailed": "The basics could not be saved.",
-        "save": "Save",
-        "discard": "Discard changes",
         "prefix": {
           "title": "Command prefix",
           "description": "The first characters of a command, such as !. One to five characters, no spaces.",

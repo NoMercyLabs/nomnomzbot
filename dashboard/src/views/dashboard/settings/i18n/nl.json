@@ -34,7 +34,6 @@
         "title": "Begroetingen en reeksen",
         "description": "Kies welke momenten de bot begroet, hoe lang hij wacht tussen begroetingen en welke kijkreeksen hij viert.",
         "error": "De begroetingsinstellingen konden niet worden geladen.",
-        "save": "Wijzigingen opslaan",
         "moments": {
           "title": "Momenten"
         },
@@ -77,8 +76,6 @@
         "loadFailed": "De basisinstellingen konden niet worden geladen.",
         "saved": "Basisinstellingen opgeslagen.",
         "saveFailed": "De basisinstellingen konden niet worden opgeslagen.",
-        "save": "Opslaan",
-        "discard": "Wijzigingen weggooien",
         "prefix": {
           "title": "Commandovoorvoegsel",
           "description": "De eerste tekens van een commando, zoals !. Een tot vijf tekens, geen spaties.",

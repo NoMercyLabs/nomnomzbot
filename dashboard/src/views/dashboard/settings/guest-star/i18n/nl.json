@@ -26,7 +26,6 @@
           "regenerateTitle": "Nieuwe browserbron-links maken?",
           "regenerateDescription": "De oude links werken meteen niet meer. Zet de nieuwe links in OBS.",
           "regenerated": "De nieuwe links zijn klaar. Zet ze in OBS.",
-          "save": "Instellingen opslaan",
           "layouts": {
             "TILED_LAYOUT": "Tegels",
             "SCREENSHARE_LAYOUT": "Scherm delen",

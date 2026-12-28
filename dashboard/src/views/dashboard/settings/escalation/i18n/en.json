@@ -5,7 +5,6 @@
         "crumb": "Moderation",
         "default": "Default {value}",
         "defaultState": "Default {state}",
-        "save": "Save",
         "loadError": "The escalation policy could not be loaded.",
         "saveError": "The escalation policy could not be saved.",
         "contentPurge": {
