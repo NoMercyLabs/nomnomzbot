@@ -134,7 +134,11 @@ public sealed class LockdownOpenOverlayTests : IDisposable
     public async Task A_dropped_sound_takes_no_place_in_the_audio_lane()
     {
         OverlayAudioLane lane = new(_time);
-        SoundClipOverlayNotifierAdapter sounds = new(_notifier, lane);
+        SoundClipOverlayNotifierAdapter sounds = new(
+            _notifier,
+            lane,
+            Substitute.For<IChannelRegistry>()
+        );
         await EngageAsync();
 
         await sounds.PlaySoundAsync(

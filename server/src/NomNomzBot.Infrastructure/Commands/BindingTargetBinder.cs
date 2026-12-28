@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Commands;
 
@@ -25,8 +26,8 @@ namespace NomNomzBot.Infrastructure.Commands;
 public static class BindingTargetBinder
 {
     /// <summary>
-    /// A command target must name a command of this channel, a pipeline target a pipeline of this channel,
-    /// and an action target needs its action type. A null target and a pipeline target without an id
+    /// A command target must name a command of this channel or its main channel, a pipeline target a pipeline
+    /// of one of those two, and an action target needs its action type. A null target and a pipeline target without an id
     /// (meaning "no binding") are valid.
     /// </summary>
     public static async Task<Result> ValidateAsync(
@@ -44,10 +45,7 @@ public static class BindingTargetBinder
             case BindingTargetKind.Command:
                 if (
                     !Guid.TryParse(target.Id, out Guid commandId)
-                    || !await db.Commands.AnyAsync(
-                        c => c.Id == commandId && c.BroadcasterId == broadcasterId,
-                        ct
-                    )
+                    || !await IsCommandInChannelAsync(db, broadcasterId, commandId, ct)
                 )
                     return Result.Failure(
                         "That command does not exist in this channel.",
@@ -77,6 +75,25 @@ public static class BindingTargetBinder
                     },
                 };
         }
+    }
+
+    private static async Task<bool> IsCommandInChannelAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        Guid commandId,
+        CancellationToken ct
+    )
+    {
+        List<Guid> channels = await ConfigOwner.OwnAndConfigAsync(db, broadcasterId, ct);
+        return await db
+            .Commands.IgnoreQueryFilters()
+            .AnyAsync(
+                command =>
+                    command.Id == commandId
+                    && channels.Contains(command.BroadcasterId)
+                    && command.DeletedAt == null,
+                ct
+            );
     }
 
     /// <summary>

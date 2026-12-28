@@ -13,6 +13,8 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Sound.PipelineActions;
 
@@ -29,6 +31,7 @@ public sealed class PlaySoundAction : ICommandAction
     private readonly ISoundClipService _clips;
     private readonly ISoundClipOverlayNotifier _overlay;
     private readonly IOverlayAudioLane _lane;
+    private readonly IChannelRegistry _channels;
 
     public const string ActionName = "play_sound";
 
@@ -70,12 +73,14 @@ public sealed class PlaySoundAction : ICommandAction
     public PlaySoundAction(
         ISoundClipService clips,
         ISoundClipOverlayNotifier overlay,
-        IOverlayAudioLane lane
+        IOverlayAudioLane lane,
+        IChannelRegistry channels
     )
     {
         _clips = clips;
         _overlay = overlay;
         _lane = lane;
+        _channels = channels;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -116,7 +121,10 @@ public sealed class PlaySoundAction : ICommandAction
         // A lane clip starts only after what is queued before it, so wait for the lane, not just the clip.
         int endsInMs = (playback.Handle is null && !playback.Synced) switch
         {
-            true => Math.Max(playback.DurationMs, _lane.ClipRemainingMs(ctx.BroadcasterId)),
+            true => Math.Max(
+                playback.DurationMs,
+                _lane.ClipRemainingMs(PipelineConfigChannel.Of(_channels, ctx))
+            ),
             false => playback.DurationMs,
         };
         int waitMs = Math.Min(endsInMs, MaxWaitMs);

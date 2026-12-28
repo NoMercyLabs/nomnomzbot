@@ -14,6 +14,8 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.PickLists.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.PickLists.PipelineActions;
 
@@ -32,11 +34,17 @@ public sealed class PickFromListAction : ICommandAction
 {
     private readonly IPickListService _lists;
     private readonly ITemplateResolver _resolver;
+    private readonly IChannelRegistry _channels;
 
-    public PickFromListAction(IPickListService lists, ITemplateResolver resolver)
+    public PickFromListAction(
+        IPickListService lists,
+        ITemplateResolver resolver,
+        IChannelRegistry channels
+    )
     {
         _lists = lists;
         _resolver = resolver;
+        _channels = channels;
     }
 
     public string ActionType => "pick_from_list";
@@ -80,7 +88,7 @@ public sealed class PickFromListAction : ICommandAction
                 : "pick";
 
         Result<string> picked = await _lists.PickRandomAsync(
-            ctx.BroadcasterId,
+            PipelineConfigChannel.Of(_channels, ctx),
             list.Trim(),
             ctx.CancellationToken
         );

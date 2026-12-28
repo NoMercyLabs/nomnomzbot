@@ -2132,6 +2132,7 @@ public class ModerationController : BaseController
     /// resolved via the normal template-variable engine, alongside every native Twitch shoutout) and the target
     /// it runs instead, if one is set. Null/empty means the built-in default is used.
     /// </summary>
+    [StreamerSettings]
     [RequireAction("moderation:read")]
     [HttpGet("shoutout-template")]
     [ProducesResponseType<StatusResponseDto<ShoutoutTemplateDto>>(StatusCodes.Status200OK)]
@@ -2157,6 +2158,7 @@ public class ModerationController : BaseController
     /// Whether this channel gives a known streamer an automatic shoutout on their first chat of a stream
     /// (after the stream is 10 minutes old). Off by default.
     /// </summary>
+    [StreamerSettings]
     [RequireAction("moderation:read")]
     [HttpGet("auto-shoutout")]
     [ProducesResponseType<StatusResponseDto<AutoShoutoutDto>>(StatusCodes.Status200OK)]
@@ -2174,6 +2176,7 @@ public class ModerationController : BaseController
     }
 
     /// <summary>Turns this channel's automatic shoutouts on or off.</summary>
+    [StreamerSettings]
     [RequireAction("moderation:shoutout")]
     [HttpPut("auto-shoutout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -2305,6 +2308,7 @@ public class ModerationController : BaseController
     }
 
     /// <summary>Sets (or clears, with a null/empty template) the channel's custom shoutout announcement template.</summary>
+    [StreamerSettings]
     [RequireAction("moderation:shoutout")]
     [HttpPut("shoutout-template")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -104,7 +104,7 @@ public sealed class CommandAudioActionFiresTests
         PipelineEngine engine = new(
             steps,
             registry,
-            [new PlaySoundAction(clips, overlay, lane)],
+            [new PlaySoundAction(clips, overlay, lane, registry)],
             [],
             templates,
             NullLogger<PipelineEngine>.Instance,

@@ -18,65 +18,38 @@ using NomNomzBot.Api.Tests.Hosting;
 namespace NomNomzBot.Api.Tests.StreamerSettings;
 
 /// <summary>
-/// Every endpoint for a streamer's shared safety settings goes through the one mechanism that finds the main
-/// channel. A new endpoint without it would save where the bot never reads, or trust a right on the wrong channel.
+/// Every endpoint of a channel has a verdict: it is served on the streamer's main channel, where the bot reads
+/// its settings, or it stands in <see cref="SelectedChannelEndpoints"/> with the reason it does not.
 /// </summary>
 public sealed class StreamerSettingsCoverageTests
 {
-    private static readonly string[] SettingsKeys =
-    [
-        "spam:policy:read",
-        "spam:policy:manage",
-        "moderation:filter:read",
-        "moderation:filter:write",
-        "moderation:automod:read",
-        "moderation:automod:write",
-        "moderation:escalation:read",
-        "moderation:escalation:write",
-    ];
-
-    private static readonly string[] SettingsRoutes =
-    [
-        "/spam-defense/policy",
-        "/spam-defense/defaults",
-        "/moderation/chat-filters",
-        "/moderation/rules",
-        "/moderation/content-purge",
-        "/moderation/escalation",
-    ];
-
-    /// <summary>Endpoints with a settings key that act on the selected channel, with the reason.</summary>
-    private static readonly Dictionary<string, string> SelectedChannelActions = new()
-    {
-        ["/moderation/escalation/users/{userId:guid}/reset"] =
-            "the offense count of a viewer belongs to one chat",
-        ["/moderation/blocked-terms"] =
-            "the blocked words are kept by the platform of that channel",
-    };
+    private const string VersionPrefix = "api/v{version:apiVersion}/";
 
     [Fact]
-    public void Every_safety_setting_endpoint_uses_the_main_channel_of_the_streamer()
+    public void Every_channel_endpoint_uses_the_main_channel_or_says_why_not()
     {
-        List<string> skipped =
-        [
-            .. ApiEndpointSurface
-                .All.Where(endpoint => IsSetting(endpoint) && !IsMarked(endpoint))
-                .Select(Describe),
-        ];
+        List<RouteEndpoint> ofChannel = [.. ApiEndpointSurface.All.Where(IsOfChannel)];
 
-        skipped.Should().BeEmpty("each of these needs [StreamerSettings]");
+        ofChannel.Should().NotBeEmpty();
+        ofChannel
+            .Where(endpoint =>
+                !IsMarked(endpoint) && !IsCovered(endpoint, SelectedChannelEndpoints.Reasons)
+            )
+            .Select(Describe)
+            .Should()
+            .BeEmpty("each of these needs [StreamerSettings] or a reason");
     }
 
     [Fact]
-    public void Every_marked_endpoint_names_a_channel_and_checks_a_right_on_it()
+    public void Every_marked_endpoint_checks_a_right_or_says_why_not()
     {
         List<RouteEndpoint> marked = [.. ApiEndpointSurface.All.Where(IsMarked)];
 
         marked.Should().NotBeEmpty();
         marked
             .Where(endpoint =>
-                endpoint.RoutePattern.GetParameter("channelId") is null
-                || endpoint.Metadata.GetMetadata<RequireActionAttribute>() is null
+                !ChecksRight(endpoint)
+                && !IsCovered(endpoint, SelectedChannelEndpoints.MarkedWithoutRight)
             )
             .Select(Describe)
             .Should()
@@ -84,27 +57,73 @@ public sealed class StreamerSettingsCoverageTests
     }
 
     [Fact]
-    public void Every_exception_still_exists()
+    public void No_endpoint_has_two_verdicts()
     {
-        foreach (string route in SelectedChannelActions.Keys)
-            ApiEndpointSurface
-                .All.Should()
-                .Contain(endpoint => endpoint.RoutePattern.RawText!.EndsWith(route));
+        ApiEndpointSurface
+            .All.Where(endpoint =>
+                IsMarked(endpoint) && IsCovered(endpoint, SelectedChannelEndpoints.Reasons)
+            )
+            .Select(Describe)
+            .Should()
+            .BeEmpty("a marked endpoint is served on the main channel, so its reason is wrong");
     }
 
-    private static bool IsSetting(RouteEndpoint endpoint)
+    [Fact]
+    public void Every_reason_still_covers_an_endpoint()
     {
-        string route = endpoint.RoutePattern.RawText ?? string.Empty;
-        if (!route.Contains("{channelId") || SelectedChannelActions.Keys.Any(route.EndsWith))
-            return false;
+        List<RouteEndpoint> selected = [.. ApiEndpointSurface.All.Where(row => !IsMarked(row))];
+        List<RouteEndpoint> openMarked =
+        [
+            .. ApiEndpointSurface.All.Where(row => IsMarked(row) && !ChecksRight(row)),
+        ];
 
-        string? key = endpoint.Metadata.GetMetadata<RequireActionAttribute>()?.ActionKey;
-        return SettingsKeys.Contains(key) || SettingsRoutes.Any(route.Contains);
+        Unused(SelectedChannelEndpoints.Reasons, selected).Should().BeEmpty();
+        Unused(SelectedChannelEndpoints.MarkedWithoutRight, openMarked).Should().BeEmpty();
+    }
+
+    // The operator pages name their channel themselves and never use the selected one.
+    private static bool IsOfChannel(RouteEndpoint endpoint)
+    {
+        bool isOperatorPage =
+            endpoint.Metadata.GetMetadata<PlatformPlaneAttribute>() is not null
+            || PathOf(endpoint).StartsWith("admin/", StringComparison.Ordinal);
+        return !isOperatorPage
+            && (
+                endpoint.RoutePattern.GetParameter("channelId") is not null || ChecksRight(endpoint)
+            );
     }
 
     private static bool IsMarked(RouteEndpoint endpoint) =>
         endpoint.Metadata.GetMetadata<StreamerSettingsAttribute>() is not null;
 
+    private static bool ChecksRight(RouteEndpoint endpoint) =>
+        endpoint.Metadata.GetMetadata<RequireActionAttribute>() is not null;
+
+    private static bool IsCovered(
+        RouteEndpoint endpoint,
+        IReadOnlyDictionary<string, string> reasons
+    ) => reasons.Keys.Any(key => Covers(key, endpoint));
+
+    private static List<string> Unused(
+        IReadOnlyDictionary<string, string> reasons,
+        List<RouteEndpoint> endpoints
+    ) => [.. reasons.Keys.Where(key => !endpoints.Any(endpoint => Covers(key, endpoint)))];
+
+    private static bool Covers(string key, RouteEndpoint endpoint) =>
+        SelectedChannelEndpoints.Covers(key, MethodOf(endpoint), PathOf(endpoint));
+
+    private static string MethodOf(RouteEndpoint endpoint) =>
+        endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods[0] ?? string.Empty;
+
+    /// <summary>The route without the version in front and without the types of its parameters.</summary>
+    private static string PathOf(RouteEndpoint endpoint)
+    {
+        string route = (endpoint.RoutePattern.RawText ?? string.Empty).TrimStart('/');
+        if (route.StartsWith(VersionPrefix, StringComparison.Ordinal))
+            route = route[VersionPrefix.Length..];
+        return route.Replace(":guid}", "}").Replace(":int}", "}").Replace(":long}", "}");
+    }
+
     private static string Describe(RouteEndpoint endpoint) =>
-        endpoint.DisplayName ?? endpoint.RoutePattern.RawText ?? string.Empty;
+        $"{MethodOf(endpoint)} {PathOf(endpoint)}";
 }

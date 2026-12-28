@@ -32,6 +32,8 @@ using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Giveaways.Entities;
+using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Giveaways;
@@ -52,6 +54,14 @@ internal sealed class BroadcastGuardRig : IDisposable
 
     public static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000d160");
     public static readonly Guid Helper = Guid.Parse("0192a000-0000-7000-8000-00000000d161");
+
+    /// <summary>The Kick channel of the same streamer; <see cref="Channel"/> holds its settings.</summary>
+    public static readonly Guid Kick = Guid.Parse("0192a000-0000-7000-8000-00000000d162");
+
+    /// <summary>The Twitch channel of somebody else.</summary>
+    public static readonly Guid Stranger = Guid.Parse("0192a000-0000-7000-8000-00000000d163");
+
+    private static readonly Guid Streamer = Guid.Parse("0192a000-0000-7000-8000-00000000d164");
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     private readonly ServiceProvider _provider;
@@ -76,8 +86,9 @@ internal sealed class BroadcastGuardRig : IDisposable
         services.AddApplication();
         services.AddInfrastructure(configuration);
 
-        services.AddScoped(_ => new AppDbContext(
-            new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options
+        services.AddScoped(sp => new AppDbContext(
+            new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options,
+            sp.GetRequiredService<ICurrentTenantService>()
         ));
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IUnitOfWork, UnitOfWork>();
@@ -110,19 +121,30 @@ internal sealed class BroadcastGuardRig : IDisposable
         AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         db.Database.EnsureCreated();
         db.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF;");
-        db.Channels.Add(
-            new()
-            {
-                Id = Channel,
-                OwnerUserId = Guid.CreateVersion7(),
-                TwitchChannelId = "tw-160",
-                ExternalChannelId = "tw-160",
-                Name = "streamer",
-                NameNormalized = "streamer",
-            }
+        db.Channels.AddRange(
+            NewChannel(Channel, Streamer, AuthEnums.Platform.Twitch, "streamer"),
+            NewChannel(Kick, Streamer, AuthEnums.Platform.Kick, "streamer_on_kick"),
+            NewChannel(Stranger, Guid.CreateVersion7(), AuthEnums.Platform.Twitch, "stranger")
         );
         db.SaveChanges();
     }
+
+    private static Channel NewChannel(Guid id, Guid owner, string provider, string name) =>
+        new()
+        {
+            Id = id,
+            OwnerUserId = owner,
+            Provider = provider,
+            TwitchChannelId = provider switch
+            {
+                AuthEnums.Platform.Twitch => $"tw-{name}",
+                _ => null,
+            },
+            ExternalChannelId = $"id-{name}",
+            Name = name,
+            NameNormalized = name,
+            OverlayToken = id.ToString("N"),
+        };
 
     /// <summary>Whether the helper holds <c>obs:control:broadcast</c>.</summary>
     public bool MayBroadcast { get; set; }
@@ -151,8 +173,22 @@ internal sealed class BroadcastGuardRig : IDisposable
         return await RunAsync(request);
     }
 
+    /// <summary>The request of a page with the Kick channel open: it sees only the rows of that channel.</summary>
+    public static Func<IServiceProvider, Task<TResult>> WithKickOpen<TResult>(
+        Func<IServiceProvider, Task<TResult>> request
+    ) =>
+        services =>
+        {
+            services.GetRequiredService<ICurrentTenantService>().SetTenant(Kick);
+            return request(services);
+        };
+
     /// <summary>A pipeline the streamer saved earlier, with its steps as rows.</summary>
-    public Guid AddPipeline(string name, params string[] steps)
+    public Guid AddPipeline(string name, params string[] steps) =>
+        AddPipelineOn(Channel, name, steps);
+
+    /// <summary>The same, on a channel of choice.</summary>
+    public Guid AddPipelineOn(Guid channel, string name, params string[] steps)
     {
         Guid id = Guid.CreateVersion7();
         Seed(db =>
@@ -161,18 +197,27 @@ internal sealed class BroadcastGuardRig : IDisposable
                 new()
                 {
                     Id = id,
-                    BroadcasterId = Channel,
+                    BroadcasterId = channel,
                     Name = name,
                     IsEnabled = true,
                 }
             );
-            db.PipelineSteps.AddRange(steps.Select((step, index) => StepRow(id, step, index)));
+            db.PipelineSteps.AddRange(
+                steps.Select((step, index) => StepRow(channel, id, step, index))
+            );
         });
         return id;
     }
 
+    /// <summary>Removes a saved pipeline the way the dashboard does: the row stays, marked as deleted.</summary>
+    public void DeletePipeline(Guid pipelineId) =>
+        Seed(db => db.Pipelines.Single(row => row.Id == pipelineId).DeletedAt = DateTime.UtcNow);
+
     /// <summary>A command the streamer saved earlier, bound to <paramref name="pipelineId"/>.</summary>
-    public Guid AddCommand(string name, Guid pipelineId)
+    public Guid AddCommand(string name, Guid pipelineId) => AddCommandOn(Channel, name, pipelineId);
+
+    /// <summary>The same, on a channel of choice.</summary>
+    public Guid AddCommandOn(Guid channel, string name, Guid pipelineId)
     {
         Guid id = Guid.CreateVersion7();
         Seed(db =>
@@ -180,7 +225,7 @@ internal sealed class BroadcastGuardRig : IDisposable
                 new()
                 {
                     Id = id,
-                    BroadcasterId = Channel,
+                    BroadcasterId = channel,
                     Name = name,
                     NameNormalized = name,
                     Tier = "pipeline",
@@ -209,11 +254,16 @@ internal sealed class BroadcastGuardRig : IDisposable
 
     /// <summary>One column of the only row of the table.</summary>
     public string Column(Type entity, string column) =>
-        Read(
-                $"SELECT \"{column}\" FROM \"{TableOf(entity)}\"",
-                row => Convert.ToString(row.GetValue(0))!
-            )
-            .Single();
+        Only($"SELECT \"{column}\" FROM \"{TableOf(entity)}\"");
+
+    /// <summary>One column of the row of <see cref="Channel"/>, next to the other channels of the rig.</summary>
+    public string ChannelColumn(string column) =>
+        Only(
+            $"SELECT \"{column}\" FROM \"{TableOf(typeof(Channel))}\" WHERE \"Id\" = '{Channel}' COLLATE NOCASE"
+        );
+
+    private string Only(string query) =>
+        Read(query, row => Convert.ToString(row.GetValue(0))!).Single();
 
     private void Seed(Action<AppDbContext> add)
     {
@@ -223,12 +273,12 @@ internal sealed class BroadcastGuardRig : IDisposable
         db.SaveChanges();
     }
 
-    private static PipelineStep StepRow(Guid pipelineId, string step, int order) =>
+    private static PipelineStep StepRow(Guid channel, Guid pipelineId, string step, int order) =>
         new()
         {
             Id = Guid.CreateVersion7(),
             PipelineId = pipelineId,
-            BroadcasterId = Channel,
+            BroadcasterId = channel,
             Order = order,
             ActionType = JsonSerializer
                 .Deserialize<JsonElement>(step)
@@ -261,7 +311,7 @@ internal sealed class BroadcastGuardRig : IDisposable
         authorization
             .AuthorizeActionAsync(
                 Helper,
-                Channel,
+                Arg.Is<Guid>(channel => channel == Channel || channel == Kick),
                 "obs:control:broadcast",
                 Arg.Any<CancellationToken>()
             )

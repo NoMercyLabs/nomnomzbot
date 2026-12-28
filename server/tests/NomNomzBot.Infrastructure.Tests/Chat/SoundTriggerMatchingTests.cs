@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Pipeline;
@@ -20,9 +21,12 @@ using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat.EventHandlers;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Platform.RateLimiting;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Commands.Builtins;
+using NomNomzBot.Infrastructure.Tests.Platform;
+using NomNomzBot.Infrastructure.Tests.Sound;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat;
@@ -78,11 +82,12 @@ public sealed class SoundTriggerMatchingTests
     private static CachedSoundTrigger SoundTrigger(
         string word = "airhorn",
         int cooldownSeconds = 0,
-        int minLevel = 0
+        int minLevel = 0,
+        Guid? clip = null
     ) =>
         new()
         {
-            ClipId = ClipId,
+            ClipId = clip ?? ClipId,
             TriggerWord = word,
             CooldownSeconds = cooldownSeconds,
             MinPermissionLevel = minLevel,
@@ -95,9 +100,6 @@ public sealed class SoundTriggerMatchingTests
         IInboundOriginChatSender Chat
     ) Build(ChannelContext ctx, bool resolveSucceeds = true)
     {
-        IChannelRegistry registry = Substitute.For<IChannelRegistry>();
-        registry.Get(Broadcaster).Returns(ctx);
-
         ISoundClipService clips = Substitute.For<ISoundClipService>();
         clips
             .ResolveForPlaybackAsync(
@@ -118,7 +120,18 @@ public sealed class SoundTriggerMatchingTests
                     ),
                 }
             );
+        return Build(ctx, clips);
+    }
 
+    private static (
+        ChatMessageHandler Sut,
+        ISoundClipService Clips,
+        ISoundClipOverlayNotifier Overlay,
+        IInboundOriginChatSender Chat
+    ) Build(ChannelContext ctx, ISoundClipService clips)
+    {
+        IChannelRegistry registry = Substitute.For<IChannelRegistry>();
+        registry.Get(ctx.BroadcasterId).Returns(ctx);
         ISoundClipOverlayNotifier overlay = Substitute.For<ISoundClipOverlayNotifier>();
 
         // The handler resolves the (scoped) sound services from a fresh scope on the hot path.
@@ -154,11 +167,12 @@ public sealed class SoundTriggerMatchingTests
     private static ChatMessageReceivedEvent Line(
         string message,
         bool isModerator = false,
-        string userId = "tw-viewer-1"
+        string userId = "tw-viewer-1",
+        Guid? channel = null
     ) =>
         new()
         {
-            BroadcasterId = Broadcaster,
+            BroadcasterId = channel ?? Broadcaster,
             MessageId = "msg-1",
             TwitchBroadcasterId = "tw-1",
             UserId = userId,
@@ -190,6 +204,36 @@ public sealed class SoundTriggerMatchingTests
                 Arg.Is<SoundPlaybackDto>(p => p.ClipId == ClipId && p.Volume == 80),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task The_trigger_word_in_a_linked_chat_plays_the_clip_of_the_main_channel()
+    {
+        using LinkedChannelsDatabase database = new();
+        Guid clip = await LinkedChannelSounds.SaveClipAsync(
+            database,
+            LinkedChannelsDatabase.Twitch
+        );
+        await using AppDbContext db = database.NewContext();
+        ChannelContext ctx = LinkedChannelsDatabase.YouTubeInMemory();
+        ctx.SoundTriggers["airhorn"] = SoundTrigger(clip: clip);
+        (ChatMessageHandler sut, _, ISoundClipOverlayNotifier overlay, _) = Build(
+            ctx,
+            LinkedChannelSounds.Service(db)
+        );
+
+        await sut.HandleAsync(
+            Line("airhorn", channel: LinkedChannelsDatabase.YouTube),
+            CancellationToken.None
+        );
+
+        overlay
+            .ReceivedCalls()
+            .SelectMany(call => call.GetArguments())
+            .OfType<SoundPlaybackDto>()
+            .Select(playback => (playback.ClipId, playback.Volume))
+            .Should()
+            .Equal((clip, 40));
     }
 
     [Fact]

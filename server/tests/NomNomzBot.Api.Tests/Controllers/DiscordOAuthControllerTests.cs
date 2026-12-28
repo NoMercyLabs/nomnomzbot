@@ -18,10 +18,15 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Primitives;
 using NomNomzBot.Api.Controllers.V1;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
+using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Infrastructure.Platform.Auth;
+using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Tests.Platform;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -89,6 +94,39 @@ public sealed class DiscordOAuthControllerTests
                 ),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    // The dashboard opens the start as a plain link, so the request carries no sign-in.
+    [Fact]
+    public async Task Start_WithALinkedChannelOpen_ConnectsDiscordToTheMainChannel()
+    {
+        using LinkedChannelsDatabase database = new();
+        CurrentTenantService tenant = new();
+        await using AppDbContext db = database.NewRequestContext(tenant);
+        (DiscordOAuthController controller, _, IDiscordOAuthStateService state) = Build();
+        DefaultHttpContext context = new();
+        context.Request.RouteValues["channelId"] = LinkedChannelsDatabase.YouTube.ToString();
+        context.SetEndpoint(
+            new(requestDelegate: null, new(new StreamerSettingsAttribute()), "discord start")
+        );
+        TenantResolutionMiddleware middleware = new(async request =>
+            await controller.StartDiscordOAuth(
+                request.Request.RouteValues["channelId"]!.ToString()!,
+                redirect_uri: null,
+                default
+            )
+        );
+
+        await middleware.InvokeAsync(context, tenant, Substitute.For<IChannelAccessService>(), db);
+
+        state
+            .ReceivedCalls()
+            .SelectMany(call => call.GetArguments())
+            .OfType<DiscordOAuthFlowState>()
+            .Single()
+            .ChannelId.Should()
+            .Be(LinkedChannelsDatabase.Twitch.ToString());
+        tenant.BroadcasterId.Should().Be(LinkedChannelsDatabase.Twitch);
     }
 
     // ─── callback: the app credentials sent to Discord ─────────────────────────

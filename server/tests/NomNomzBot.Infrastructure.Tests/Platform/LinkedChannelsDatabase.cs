@@ -13,6 +13,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 
@@ -64,6 +65,16 @@ internal sealed class LinkedChannelsDatabase : IDisposable
 
     /// <summary>The same, for a service that must share the request's tenant with the context.</summary>
     public AppDbContext NewRequestContext(CurrentTenantService tenant) => new(Options([]), tenant);
+
+    /// <summary>The YouTube channel as the running bot holds it in memory, with the Twitch channel's settings.</summary>
+    public static ChannelContext YouTubeInMemory() =>
+        new()
+        {
+            BroadcasterId = YouTube,
+            TwitchChannelId = string.Empty,
+            ChannelName = "streamer",
+            ConfigBroadcasterId = Twitch,
+        };
 
     public void Dispose() => _connection.Dispose();
 

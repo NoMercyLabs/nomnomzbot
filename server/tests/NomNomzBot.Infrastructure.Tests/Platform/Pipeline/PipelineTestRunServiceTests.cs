@@ -13,6 +13,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Commands.Services;
@@ -44,7 +45,7 @@ public sealed class PipelineTestRunServiceTests
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-0000000000d1");
     private static readonly Guid PipelineId = Guid.Parse("0192a000-0000-7000-8000-0000000000d2");
 
-    private sealed record Harness(
+    internal sealed record Harness(
         PipelineTestRunService Sut,
         IChatProvider Chat,
         IPipelineModerationService Moderation,
@@ -77,7 +78,16 @@ public sealed class PipelineTestRunServiceTests
     {
         ICurrentTenantService tenant = Substitute.For<ICurrentTenantService>();
         tenant.BroadcasterId.Returns(Channel);
+        return Build(db, tenant, pipelines);
+    }
 
+    /// <summary>The service as a request of that tenant gets it, over the same database.</summary>
+    internal static Harness Build(
+        IApplicationDbContext db,
+        ICurrentTenantService tenant,
+        IPipelineService? pipelines = null
+    )
+    {
         IChatProvider chat = Substitute.For<IChatProvider>();
         ITtsDispatchService tts = Substitute.For<ITtsDispatchService>();
 

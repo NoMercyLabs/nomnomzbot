@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Infrastructure.Platform;
 using PipelineEntity = NomNomzBot.Domain.Commands.Entities.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Obs;
@@ -23,7 +24,7 @@ namespace NomNomzBot.Infrastructure.Obs;
 /// <summary>
 /// The one answer to "does this reach a step that can start, stop or pause the stream or a recording, and may
 /// this person decide about that?". Every save that points at a pipeline, command or action asks it. It loads
-/// the pipelines of the channel once per question, and only for a person without the right.
+/// the pipelines of the channel and of its main channel once per question, and only for a person without the right.
 /// </summary>
 public sealed class BroadcastPipelineGuard(IApplicationDbContext db, ObsBroadcastRight broadcast)
 {
@@ -161,17 +162,23 @@ public sealed class BroadcastPipelineGuard(IApplicationDbContext db, ObsBroadcas
 
     private async Task<BroadcastSearch> LoadAsync(Guid channel, CancellationToken ct)
     {
+        List<Guid> channels = await ConfigOwner.OwnAndConfigAsync(db, channel, ct);
         List<PipelineEntity> pipelines = await db
             .Pipelines.AsNoTracking()
-            .Where(pipeline => pipeline.BroadcasterId == channel)
+            .IgnoreQueryFilters()
+            .Where(pipeline =>
+                channels.Contains(pipeline.BroadcasterId) && pipeline.DeletedAt == null
+            )
             .ToListAsync(ct);
         List<PipelineStep> rows = await db
             .PipelineSteps.AsNoTracking()
-            .Where(step => step.BroadcasterId == channel)
+            .IgnoreQueryFilters()
+            .Where(step => channels.Contains(step.BroadcasterId))
             .ToListAsync(ct);
         List<Command> commands = await db
             .Commands.AsNoTracking()
-            .Where(command => command.BroadcasterId == channel)
+            .IgnoreQueryFilters()
+            .Where(command => channels.Contains(command.BroadcasterId) && command.DeletedAt == null)
             .ToListAsync(ct);
         return new(pipelines, rows.ToLookup(step => step.PipelineId), commands);
     }

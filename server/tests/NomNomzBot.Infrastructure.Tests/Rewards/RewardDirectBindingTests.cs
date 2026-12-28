@@ -28,10 +28,12 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Platform.Templating;
 using NomNomzBot.Infrastructure.Rewards;
 using NomNomzBot.Infrastructure.Rewards.EventHandlers;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Platform;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Rewards;
@@ -48,10 +50,10 @@ public sealed class RewardDirectBindingTests
     private static readonly Guid CommandId = Guid.Parse("0192a000-0000-7000-8000-00000000f103");
     private static readonly Guid PipelineId = Guid.Parse("0192a000-0000-7000-8000-00000000f104");
 
-    private static RewardRedeemedEvent Redemption() =>
+    private static RewardRedeemedEvent Redemption(Guid? channel = null) =>
         new()
         {
-            BroadcasterId = Channel,
+            BroadcasterId = channel ?? Channel,
             RewardId = "tw-reward-1",
             RewardTitle = "Hydrate",
             RedemptionId = "redemption-1",
@@ -69,6 +71,17 @@ public sealed class RewardDirectBindingTests
     ) BuildHandler()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
+        (RewardRedeemedHandler handler, IPipelineEngine engine, ICommandInvoker invoker) =
+            HandlerOver(db);
+        return (handler, db, engine, invoker);
+    }
+
+    private static (
+        RewardRedeemedHandler Handler,
+        IPipelineEngine Engine,
+        ICommandInvoker Invoker
+    ) HandlerOver(IApplicationDbContext db)
+    {
         IPipelineEngine engine = Substitute.For<IPipelineEngine>();
         engine
             .ExecuteAsync(Arg.Any<PipelineRequest>(), Arg.Any<CancellationToken>())
@@ -109,7 +122,74 @@ public sealed class RewardDirectBindingTests
             new RecordingEventBus(),
             NullLogger<RewardRedeemedHandler>.Instance
         );
-        return (handler, db, engine, invoker);
+        return (handler, engine, invoker);
+    }
+
+    [Fact]
+    public async Task A_reward_of_a_linked_channel_runs_the_pipeline_of_the_main_channel()
+    {
+        PipelineRequest run = (await RedeemOnYouTubeAsync(LinkedChannelsDatabase.Twitch))
+            .Should()
+            .ContainSingle()
+            .Subject;
+
+        run.PipelineId.Should().Be(PipelineId);
+        run.PipelineJson.Should().Be(HelloGraph);
+        run.BroadcasterId.Should().Be(LinkedChannelsDatabase.YouTube);
+    }
+
+    [Fact]
+    public async Task A_reward_of_a_linked_channel_still_runs_a_pipeline_of_that_channel() =>
+        (await RedeemOnYouTubeAsync(LinkedChannelsDatabase.YouTube))
+            .Should()
+            .ContainSingle()
+            .Which.PipelineId.Should()
+            .Be(PipelineId);
+
+    [Fact]
+    public async Task A_reward_never_runs_the_pipeline_of_another_streamer() =>
+        (await RedeemOnYouTubeAsync(LinkedChannelsDatabase.UnlinkedYouTube)).Should().BeEmpty();
+
+    private const string HelloGraph = """{"steps":[{"action":{"type":"send_message"}}]}""";
+
+    /// <summary>Redeems a YouTube reward that is bound to a pipeline of <paramref name="holder"/>.</summary>
+    private static async Task<List<PipelineRequest>> RedeemOnYouTubeAsync(Guid holder)
+    {
+        using LinkedChannelsDatabase database = new();
+        await using AppDbContext db = database.NewContext();
+        db.Pipelines.Add(
+            new()
+            {
+                Id = PipelineId,
+                BroadcasterId = holder,
+                Name = "hello",
+                IsEnabled = true,
+                GraphJsonCache = HelloGraph,
+            }
+        );
+        db.Rewards.Add(
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = LinkedChannelsDatabase.YouTube,
+                Title = "Hydrate",
+                TwitchRewardId = "tw-reward-1",
+                PipelineId = PipelineId,
+                IsEnabled = true,
+            }
+        );
+        await db.SaveChangesAsync();
+        (RewardRedeemedHandler handler, IPipelineEngine engine, _) = HandlerOver(db);
+
+        await handler.HandleAsync(Redemption(LinkedChannelsDatabase.YouTube));
+
+        return
+        [
+            .. engine
+                .ReceivedCalls()
+                .SelectMany(call => call.GetArguments())
+                .OfType<PipelineRequest>(),
+        ];
     }
 
     [Fact]

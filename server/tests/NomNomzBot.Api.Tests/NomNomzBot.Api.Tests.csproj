@@ -38,6 +38,10 @@
       Include="..\NomNomzBot.Infrastructure.Tests\Platform\LinkedChannelsDatabase.cs"
       Link="Shared\LinkedChannelsDatabase.cs"
     />
+    <Compile
+      Include="..\NomNomzBot.Infrastructure.Tests\Sound\LinkedChannelSounds.cs"
+      Link="Shared\LinkedChannelSounds.cs"
+    />
   </ItemGroup>
 
   <ItemGroup>

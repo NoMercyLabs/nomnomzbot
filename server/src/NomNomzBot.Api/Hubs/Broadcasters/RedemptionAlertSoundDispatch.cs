@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
@@ -29,6 +30,7 @@ namespace NomNomzBot.Api.Hubs.Broadcasters;
 internal static class RedemptionAlertSoundDispatch
 {
     private const string SoundSettingKey = "soundClipId";
+    private const string RedemptionEvent = "reward_redeemed";
 
     public static async Task PlayConfiguredSoundAsync(
         IApplicationDbContext db,
@@ -41,15 +43,27 @@ internal static class RedemptionAlertSoundDispatch
         if (broadcasterId == Guid.Empty)
             return;
 
+        Guid overlayChannelId = await ConfigOwner.ResolveAsync(
+            db,
+            broadcasterId,
+            cancellationToken
+        );
+        // A lockdown of the overlays' own channel is held back by the notifier; one of the linked chat is not.
+        if (
+            overlayChannelId != broadcasterId
+            && await notifier.IsSilencedAsync(broadcasterId, RedemptionEvent, cancellationToken)
+        )
+            return;
+
         // EventSubscriptions is a JSON-converted column — the enabled/channel filter runs server-side; the
         // subscription membership check runs client-side over that already-narrow result set (matches
         // GoalWidgetEventHandler's read for the same reason: List<string>.Contains cannot translate to SQL).
         List<Widget> candidates = await db
             .Widgets.AsNoTracking()
-            .Where(w => w.BroadcasterId == broadcasterId && w.IsEnabled)
+            .Where(w => w.BroadcasterId == overlayChannelId && w.IsEnabled)
             .ToListAsync(cancellationToken);
 
-        foreach (Widget widget in candidates.Where(w => w.Wants("reward_redeemed")))
+        foreach (Widget widget in candidates.Where(w => w.Wants(RedemptionEvent)))
         {
             if (
                 !widget.Settings.TryGetValue(SoundSettingKey, out object? rawClipRef)
@@ -59,7 +73,7 @@ internal static class RedemptionAlertSoundDispatch
                 continue;
 
             Result<SoundPlaybackDto> resolved = await soundClips.ResolveForPlaybackAsync(
-                broadcasterId,
+                overlayChannelId,
                 clipRef,
                 volumeOverride: null,
                 cancellationToken
@@ -68,7 +82,7 @@ internal static class RedemptionAlertSoundDispatch
                 continue;
 
             await notifier.PlaySoundAsync(
-                broadcasterId.ToString(),
+                overlayChannelId.ToString(),
                 new PlaySoundPayload(resolved.Value.PlaybackUrl, resolved.Value.Volume, null),
                 cancellationToken
             );

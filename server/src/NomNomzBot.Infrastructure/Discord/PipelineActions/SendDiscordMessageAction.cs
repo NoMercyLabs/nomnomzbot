@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Domain.Discord.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Discord.PipelineActions;
 
@@ -113,8 +114,14 @@ public sealed class SendDiscordMessageAction : ICommandAction
                 "send_discord_message needs a server, a channel and a message."
             );
 
-        Result<DiscordPostableChannelDto> target = await ResolveTargetAsync(
+        // The Discord server is linked once, on the main channel; the text is about the chat that runs the step.
+        Guid configChannelId = await ConfigOwner.ResolveAsync(
+            _db,
             ctx.BroadcasterId,
+            ctx.CancellationToken
+        );
+        Result<DiscordPostableChannelDto> target = await ResolveTargetAsync(
+            configChannelId,
             guildId,
             channelId,
             ctx.CancellationToken
@@ -126,7 +133,7 @@ public sealed class SendDiscordMessageAction : ICommandAction
         DiscordEmbedDto? embed = await BuildEmbedAsync(action, ctx);
 
         Result<string> posted = await _gateway.PostMessageAsync(
-            ctx.BroadcasterId,
+            configChannelId,
             channelId,
             new DiscordOutboundMessage(content, embed, PingRoleId: null),
             ctx.CancellationToken
