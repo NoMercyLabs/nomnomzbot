@@ -105,7 +105,7 @@ public sealed class SharedRestrictionService(
     private Task<string?> ChannelTwitchIdAsync(Guid channelId, CancellationToken ct) =>
         db
             .Channels.Where(channel => channel.Id == channelId)
-            .Select(channel => (string?)channel.TwitchChannelId)
+            .Select(channel => channel.TwitchChannelId)
             .FirstOrDefaultAsync(ct);
 
     // One entry per account: the newest request that holds it, else the mark a deleted list left on the flag.

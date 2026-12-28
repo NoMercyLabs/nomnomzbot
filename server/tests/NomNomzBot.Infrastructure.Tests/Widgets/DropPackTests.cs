@@ -38,7 +38,7 @@ public sealed class DropPackTests
         {
             foreach (JsonProperty property in node.EnumerateObject())
             {
-                if (property.Name == "src" && property.Value.ValueKind == JsonValueKind.String)
+                if (property is { Name: "src", Value.ValueKind: JsonValueKind.String })
                     yield return property.Value.GetString()!;
                 foreach (string nested in Sources(property.Value))
                     yield return nested;
@@ -203,7 +203,7 @@ public sealed class DropPackTests
             byte[]? file = FirstPartyDropPacks.ReadFile("parachute", src);
             file.Should().NotBeNull($"pack.json names '{src}', so the pack must serve it");
             src.Should().EndWith(".svg", "the widget inlines the art so the theme can color it");
-            string svg = Encoding.UTF8.GetString(file!);
+            string svg = Encoding.UTF8.GetString(file);
 
             // The license sits after </svg>: a comment above the root breaks inlining and editors.
             svg.Should().StartWith("<svg", src);
