@@ -70,15 +70,40 @@ if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$lock" ]; then
 fi
 
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}"
-npm --prefix "$gate/dashboard" run lint || { echo "pre-push: lint failed, push blocked"; exit 1; }
+if [ -z "$lane" ]; then
+  npm --prefix "$gate/dashboard" run lint || { echo "pre-push: lint failed, push blocked"; exit 1; }
+  # A push to master carries a commit that CI already proved.
+  exit 0
+fi
 
-# A push to master carries a commit that CI already proved. A lane is new to CI, so the types and the guard specs,
-# which read the whole tree, run here first.
-[ -z "$lane" ] && exit 0
-npm --prefix "$gate/dashboard" run type-check || { echo "pre-push: types failed, push blocked"; exit 1; }
-(cd "$gate/dashboard" && npx vitest run src/__tests__ src/i18n --maxWorkers=3) || {
-  echo "pre-push: a guard spec failed, push blocked"
-  exit 1
-}
+# A lane is new to CI, so the types and the guard specs, which read the whole tree, run here too. ESLint reads only the
+# files the lane changed: CI reads them all, and the whole tree took 20 minutes on a busy PC (2026-12-28). The four
+# checks run side by side and every one reports, so one push names all that is wrong.
+cd "$gate/dashboard" || exit 1
+out=$(mktemp -d)
+git -C "$gate" diff --name-only --diff-filter=AMR "origin/master...$pushed" -- dashboard |
+  grep -E '\.(ts|vue|mjs)$' | sed 's#^dashboard/##' > "$out/files"
+(tr '\n' '\0' < "$out/files" | xargs -0 -r -n 100 node node_modules/eslint/bin/eslint.js --quiet) > "$out/eslint" 2>&1 &
+eslint=$!
+(npm run lint:oxlint && npm run lint:spelling) > "$out/words" 2>&1 &
+words=$!
+npm run type-check > "$out/types" 2>&1 &
+types=$!
+npx vitest run src/__tests__ src/i18n --maxWorkers=3 > "$out/guards" 2>&1 &
+guards=$!
+
+red=""
+wait "$eslint" || red="$red eslint"
+wait "$words" || red="$red words"
+wait "$types" || red="$red types"
+wait "$guards" || red="$red guards"
+
+for check in $red; do
+  echo "pre-push: $check failed"
+  tail -n 200 "$out/$check"
+done
+
+rm -r "$out"
+[ -z "$red" ] || { echo "pre-push: blocked by$red"; exit 1; }
 
 exit 0
