@@ -584,6 +584,9 @@ public sealed class NetworkNukeService(
         /// </summary>
         public bool? HeldBefore { get; set; }
 
+        /// <summary>The nuke only noted the account and answers now for a ban or restriction it did not place.</summary>
+        public bool TookOver { get; set; }
+
         /// <summary>When the nuke came, or when the ban or restriction it took over was placed.</summary>
         public DateTime? PlacedAt { get; set; }
 

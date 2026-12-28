@@ -57,6 +57,8 @@ internal sealed class NetworkNukeLeg(
 
     public void TakeOver(DateTime placedAt)
     {
+        // Only a note: a leg that acted itself has to stay in the action log.
+        data.TookOver |= data.HeldBefore == true;
         data.HeldBefore = false;
         data.PlacedAt = placedAt;
         Store();
