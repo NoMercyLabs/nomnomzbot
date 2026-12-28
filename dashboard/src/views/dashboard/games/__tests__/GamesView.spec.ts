@@ -45,9 +45,67 @@ const config = {
   cooldownSeconds: 600,
   cooldownFloorSeconds: 300,
   permission: 'Everyone',
+  config: null,
+  settings: [],
 };
 
+const roundSeconds = {
+  key: 'round_s',
+  minimum: 1,
+  maximum: 3600,
+  default: 90,
+  isSeconds: true,
+};
+
+const dropGame = {
+  ...config,
+  id: 'g2',
+  gameType: 'drop_game',
+  category: 'Minigame',
+  config: { round_s: 60, sound: 'pop' },
+  settings: [
+    roundSeconds,
+    {
+      key: 'restart_cooldown_s',
+      minimum: 0,
+      maximum: 3600,
+      default: 30,
+      isSeconds: true,
+    },
+    {
+      key: 'win_radius',
+      minimum: 1,
+      maximum: 100,
+      default: 10,
+      isSeconds: false,
+    },
+    {
+      key: 'spread',
+      minimum: 10,
+      maximum: 100,
+      default: 50,
+      isSeconds: false,
+    },
+  ],
+};
+
+const raffle = {
+  ...config,
+  id: 'g3',
+  gameType: 'raffle',
+  settings: [roundSeconds],
+};
+
+const betFields = [
+  'minBet',
+  'maxBet',
+  'winChancePercent',
+  'payoutMultiplier',
+  'maxPlaysPerStream',
+];
+
 const state = vi.hoisted(() => ({
+  configs: [] as unknown[],
   active: null as null | Record<string, unknown>,
   calls: [] as {
     method: string;
@@ -69,7 +127,7 @@ vi.mock('@/api/client', () => ({
         return ok(state.active);
 
       if (path.endsWith('/economy/games'))
-        return ok([config]);
+        return ok(state.configs);
 
       return ok([]);
     },
@@ -127,6 +185,7 @@ beforeEach(() => {
   localStorage.clear();
   setActivePinia(createPinia());
   i18n.global.mergeLocaleMessage('en', en);
+  state.configs = [config];
   state.active = null;
   state.calls = [];
 });
@@ -355,12 +414,115 @@ describe('GamesView', () => {
       minBet: null,
       maxBet: 500,
       winChancePercent: 45.5,
-      houseEdgePercent: null,
       payoutMultiplier: null,
       maxPlaysPerStream: null,
     });
 
     expect(call?.body).not.toHaveProperty('id');
+    expect(call?.body).not.toHaveProperty('settings');
+  });
+
+  const shownFields = (): (string | null)[] =>
+    [...document.querySelectorAll('[data-game-field]')].map((element) =>
+      element.getAttribute('data-game-field'));
+
+  const openGame = async (game: { id: string }): Promise<void> => {
+    state.configs = [game];
+    await open(`${miniGames}&game=${game.id}`);
+  };
+
+  const type = async (name: string, typed: string): Promise<void> => {
+    const box = document.querySelector(`[data-game-field="${name}"]`) as HTMLInputElement;
+
+    box.value = typed;
+    box.dispatchEvent(new Event('input'));
+    await flushPromises();
+  };
+
+  const pressSave = async (): Promise<void> => {
+    button('[data-editor-save]').click();
+    await flushPromises();
+  };
+
+  it.each([
+    [config, [...betFields, 'cooldownSeconds']],
+    [raffle, ['minBet', 'maxBet', 'maxPlaysPerStream', 'round_s', 'cooldownSeconds']],
+    [
+      dropGame,
+      [
+        'maxPlaysPerStream',
+        'round_s',
+        'restart_cooldown_s',
+        'win_radius',
+        'spread',
+        'cooldownSeconds',
+      ],
+    ],
+  ])('shows $gameType exactly its own fields', async (game, fields) => {
+    await openGame(game);
+
+    expect(shownFields()).toEqual(fields);
+  });
+
+  it('shows the saved time, and the default in an empty box', async () => {
+    await openGame(dropGame);
+
+    const box = (name: string): HTMLInputElement =>
+      document.querySelector(`[data-game-field="${name}"]`) as HTMLInputElement;
+
+    expect(box('round_s').value).toBe('1:00');
+    expect(box('restart_cooldown_s').placeholder).toBe('0:30');
+
+    expect(document.querySelector('[data-game-next-round]')?.textContent?.trim()).toBe(
+      en.dashboard.games.configs.nextRound,
+    );
+  });
+
+  it('sends a changed time and keeps what it does not know in the document', async () => {
+    await openGame(dropGame);
+    await type('round_s', '2:00');
+    await type('spread', '25.5');
+    await pressSave();
+
+    expect(state.calls[0]?.body).toMatchObject({
+      config: {
+        round_s: 120,
+        spread: 25.5,
+        sound: 'pop',
+      },
+    });
+  });
+
+  it('drops an emptied setting from the document, which brings the default back', async () => {
+    await openGame(dropGame);
+    await type('round_s', '');
+    await pressSave();
+
+    expect(state.calls[0]?.body).toHaveProperty('config', { sound: 'pop' });
+  });
+
+  it.each([
+    ['round_s', '2:00:00', 'Use a value from 0:01 to 60:00'],
+    ['win_radius', '101', 'Use a value from 1 to 100'],
+    ['spread', '5', 'Use a value from 10 to 100'],
+  ])('says why %s cannot be %s, and sends nothing', async (name, typed, reason) => {
+    await openGame(dropGame);
+    await type(name, typed);
+    await pressSave();
+
+    const field = document.querySelector(`[data-game-field="${name}"]`)!.closest('[role="group"]');
+
+    expect(field?.querySelector('[role="alert"]')?.textContent).toContain(reason);
+    expect(state.calls).toEqual([]);
+  });
+
+  it('refuses a lowest bet above the highest one', async () => {
+    await openGame(config);
+    await type('maxBet', '5');
+    await pressSave();
+
+    expect(document.body.textContent).toContain(en.dashboard.games.configs.betOrder);
+    expect(state.calls).toEqual([]);
   });
 
   it('edits the cooldown and the permission, and shows the floor the server enforces', async () => {

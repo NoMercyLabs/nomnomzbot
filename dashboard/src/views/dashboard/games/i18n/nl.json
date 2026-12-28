@@ -3,6 +3,14 @@
     "games": {
       "title": "Spellen",
       "play": "Chatspellen",
+      "names": {
+        "coinflip": "Kop of munt",
+        "dice": "Dobbelen",
+        "slots": "Gokkast",
+        "duel": "Duel",
+        "drop_game": "Dropspel",
+        "raffle": "Loterij"
+      },
       "active": {
         "title": "Nu bezig",
         "empty": "Er loopt geen spel. Start er hieronder een.",
@@ -57,9 +65,17 @@
           "winChancePercent": "Winkans (%)",
           "payoutMultiplier": "Uitbetalingsfactor",
           "maxPlaysPerStream": "Spellen per stream",
-          "cooldownSeconds": "Wachttijd per kijker (seconden)",
+          "cooldownSeconds": "Wachttijd per kijker",
           "permission": "Wie mag meespelen"
         },
+        "settings": {
+          "round_s": "Duur van een ronde",
+          "restart_cooldown_s": "Pauze tussen rondes",
+          "win_radius": "Winstafstand tot het doel",
+          "spread": "Hoe ver drops uitwaaieren"
+        },
+        "betOrder": "De maximale inzet moet minstens de minimale inzet zijn.",
+        "nextRound": "Een opgeslagen tijd geldt vanaf de volgende ronde.",
         "standings": {
           "Everyone": "Iedereen",
           "Subscriber": "Abonnees en hoger",

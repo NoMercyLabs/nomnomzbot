@@ -67,6 +67,46 @@ const games = [
   },
 ] as const satisfies readonly Game[];
 
+// What the live games read from their own settings, as the bot reports them.
+const roundSeconds = {
+  key: 'round_s',
+  minimum: 1,
+  maximum: 3600,
+  default: 90,
+  isSeconds: true,
+} as const;
+
+const settingsOf = new Map<string, readonly object[]>([
+  [
+    'drop_game',
+    [
+      roundSeconds,
+      {
+        key: 'restart_cooldown_s',
+        minimum: 0,
+        maximum: 3600,
+        default: 30,
+        isSeconds: true,
+      },
+      {
+        key: 'win_radius',
+        minimum: 1,
+        maximum: 100,
+        default: 10,
+        isSeconds: false,
+      },
+      {
+        key: 'spread',
+        minimum: 10,
+        maximum: 100,
+        default: 50,
+        isSeconds: false,
+      },
+    ],
+  ],
+  ['raffle', [roundSeconds]],
+]);
+
 const configs = games.map((game) => {
   const floor = game.category === 'Gambling'
     ? gamblingCooldownFloorSeconds
@@ -83,6 +123,7 @@ const configs = games.map((game) => {
     cooldownFloorSeconds: floor,
     permission: 'Everyone',
     config: null,
+    settings: settingsOf.get(game.gameType) ?? [],
   };
 });
 

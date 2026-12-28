@@ -28,7 +28,7 @@ import GameConfigEditor from './GameConfigEditor.vue';
 
 defineProps<{ sort: ListSortWithControl<GameConfigSort> }>();
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const configs = useGameConfigs(channelId);
@@ -39,7 +39,7 @@ const state = usePanelState(configs, (rows) =>
 const actionError = ref<string | undefined>(undefined);
 
 function nameOf(config: GameConfig): string {
-  return gameName(catalog.data.value, config.gameType);
+  return gameName({ t, te }, catalog.data.value, config.gameType);
 }
 
 function detailOf(config: GameConfig): string {

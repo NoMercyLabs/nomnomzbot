@@ -9,14 +9,26 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import type { Composer } from 'vue-i18n';
+
 import type { GameCatalogEntry, GameSession } from '@/api/games';
 import type { StatusTone } from '@/components/layout/StatusBadge.vue';
+import { humanize } from '@/lib/text';
 
+// The name in the reader's language; a game without one shows the bot's name for it, or its key as words.
 export function gameName(
+  { t, te }: Pick<Composer, 't' | 'te'>,
   catalog: readonly GameCatalogEntry[] | undefined,
   gameType: string,
 ): string {
-  return catalog?.find((entry) => entry.gameKey === gameType)?.displayName ?? gameType;
+  const key = `dashboard.games.names.${gameType}`;
+
+  if (te(key))
+    return t(key);
+
+  const listed = catalog?.find((entry) => entry.gameKey === gameType);
+
+  return listed?.displayName ?? humanize(gameType);
 }
 
 // A settled game keeps the chat names of its winners in its outcome; older games have none.

@@ -3,6 +3,14 @@
     "games": {
       "title": "Games",
       "play": "Chat games",
+      "names": {
+        "coinflip": "Coin flip",
+        "dice": "Dice",
+        "slots": "Slots",
+        "duel": "Duel",
+        "drop_game": "Drop game",
+        "raffle": "Raffle"
+      },
       "active": {
         "title": "Running now",
         "empty": "No game is running. Start one below.",
@@ -57,9 +65,17 @@
           "winChancePercent": "Win chance (%)",
           "payoutMultiplier": "Payout multiplier",
           "maxPlaysPerStream": "Plays per stream",
-          "cooldownSeconds": "Cooldown per viewer (seconds)",
+          "cooldownSeconds": "Cooldown per viewer",
           "permission": "Who can play"
         },
+        "settings": {
+          "round_s": "Round length",
+          "restart_cooldown_s": "Break between rounds",
+          "win_radius": "Winning distance from the target",
+          "spread": "How far drops scatter"
+        },
+        "betOrder": "The maximum bet must be at least the minimum bet.",
+        "nextRound": "A saved time counts from the next round.",
         "standings": {
           "Everyone": "Everyone",
           "Subscriber": "Twitch subscribers and up",
