@@ -416,13 +416,13 @@ describe('AdminFeatureFlagsView', () => {
     await open();
 
     expect(document.body.textContent).toContain('The feature flags could not load.');
-    expect(document.body.textContent).not.toContain('No flag exists yet.');
+    expect(document.body.textContent).not.toContain('No flags yet');
 
     mounted?.unmount();
     flagsRead = { data: { status: 'ok', data: [] }, response: { status: 200, ok: true } };
     await open();
 
-    expect(document.body.textContent).toContain('No flag exists yet.');
+    expect(document.body.textContent).toContain('No flags yet');
     expect(document.body.textContent).not.toContain('The feature flags could not load.');
   });
 

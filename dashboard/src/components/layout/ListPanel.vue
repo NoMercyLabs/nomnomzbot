@@ -12,13 +12,17 @@
 // The panel of a list page: a PanelCard whose head carries the list's search, in the same spot on every page
 // (owner 2026-10-26: "the search baked into the list header like pipeline and overlay"). Extra head actions
 // (a sort, a filter) go in the actions slot and sit left of the search, so the search keeps the right edge.
+// An empty list with a search in it is always "no results for that search" with a way to clear it; the page only
+// says that its list is empty.
+import { computed, useTemplateRef } from 'vue';
+
 import EmptyState from '@/components/layout/EmptyState.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import SearchField from '@/components/layout/SearchField.vue';
 import { Button } from '@/components/ui/button';
 import type { PanelState } from '@/composables/usePanelState';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string;
     // Absent: the panel keeps its head without a search (a page that searches elsewhere or has no search).
@@ -28,6 +32,13 @@ withDefaults(
     count?: string;
     description?: string;
     state?: PanelState;
+    // How many rows the search and the filter leave: a loaded list with 0 of them shows its empty state. A page
+    // whose state already says so leaves it out.
+    rowCount?: number;
+    // The search the shown rows answer, for a page that waits until the typing stops. Absent: the text in the box.
+    searched?: string;
+    // The headline of a list with nothing in it, and the sentence under it.
+    emptyTitle?: string;
     emptyText?: string;
     emptyKind?: InstanceType<typeof PanelCard>['$props']['emptyKind'];
     errorText?: string;
@@ -35,6 +46,10 @@ withDefaults(
     error?: Error | null;
     // An empty list offers the first one to a person who may make it, as on Commands.
     canCreate?: boolean;
+    // What that button says ("Make the first timer").
+    createLabel?: string;
+    // The page can take its filter away (see clearFilters), so a filter that hides every row offers it.
+    canClearFilters?: boolean;
     // A phone list with no head: the page then puts its own search above the card.
     headless?: boolean;
   }>(),
@@ -43,11 +58,16 @@ withDefaults(
     count: undefined,
     description: undefined,
     state: 'ready',
+    rowCount: undefined,
+    searched: undefined,
+    emptyTitle: undefined,
     emptyText: undefined,
     emptyKind: 'none',
     errorText: undefined,
     error: undefined,
     canCreate: false,
+    createLabel: undefined,
+    canClearFilters: false,
     headless: false,
   },
 );
@@ -57,16 +77,29 @@ defineEmits<{
   retry: [];
   enter: [];
   create: [];
+  clearFilters: [];
 }>();
 
 const search = defineModel<string>({ default: '' });
+const field = useTemplateRef<InstanceType<typeof SearchField>>('field');
+const query = computed<string>(() => (props.searched ?? search.value).trim());
+const shownState = computed<PanelState>(() =>
+  props.state === 'ready' && props.rowCount === 0
+    ? 'empty'
+    : props.state);
+
+// The button leaves with the empty state, so the keyboard goes to the search box instead of the top of the page.
+function clearSearch(): void {
+  search.value = '';
+  field.value?.focus();
+}
 </script>
 
 <template>
   <PanelCard
     :title="title"
-    :description="[state === 'ready' ? count : undefined, description].filter(Boolean).join(' · ') || undefined"
-    :state="state"
+    :description="[shownState === 'ready' ? count : undefined, description].filter(Boolean).join(' · ') || undefined"
+    :state="shownState"
     :empty-text="emptyText"
     :empty-kind="emptyKind"
     :error-text="errorText"
@@ -81,6 +114,7 @@ const search = defineModel<string>({ default: '' });
            narrower than its 9rem: alone in the row it shrank to 12 pixels beside the title. -->
       <SearchField
         v-if="placeholder !== undefined"
+        ref="field"
         v-model="search"
         class="w-52 rounded-xl max-md:w-auto max-md:min-w-36 max-md:flex-[1_1_9rem] md:-mr-2"
         :placeholder="placeholder"
@@ -89,8 +123,25 @@ const search = defineModel<string>({ default: '' });
     </template>
     <slot />
     <template #empty>
-      <slot name="empty">
-        <EmptyState :kind="emptyKind" :description="emptyText ?? $t('common.panel.empty')">
+      <EmptyState
+        v-if="query !== ''"
+        kind="noMatch"
+        :query="query"
+        clearable
+        @clear="clearSearch"
+      >
+        <template v-if="$slots.noMatchAction" #action>
+          <slot name="noMatchAction" />
+        </template>
+      </EmptyState>
+      <slot v-else name="empty">
+        <EmptyState
+          :kind="emptyKind"
+          :title="emptyTitle"
+          :description="emptyText ?? $t('common.panel.empty')"
+          :clearable="canClearFilters && emptyKind === 'filtered'"
+          @clear="$emit('clearFilters')"
+        >
           <template v-if="canCreate && emptyKind === 'none'" #action>
             <Button type="button"
                     size="sm"
@@ -98,7 +149,7 @@ const search = defineModel<string>({ default: '' });
                     data-make-first
                     @click="$emit('create')"
             >
-              {{ $t('common.makeFirst') }}
+              {{ createLabel ?? $t('common.makeFirst') }}
             </Button>
           </template>
         </EmptyState>

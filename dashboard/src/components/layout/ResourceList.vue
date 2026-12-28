@@ -15,7 +15,6 @@
 import { computed } from 'vue';
 
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
-import EmptyState from '@/components/layout/EmptyState.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ListDetail from '@/components/layout/ListDetail.vue';
 import ListPanel from '@/components/layout/ListPanel.vue';
@@ -29,9 +28,11 @@ import { useQueryPane } from '@/composables/useQueryPane';
 import { useShowMore } from '@/composables/useShowMore';
 
 const props = defineProps<{
-  // The block of words of this list (dashboard.economy.jars): title, search, count, empty, error, noMatch,
-  // pickTitle and pick.
+  // The block of words of this list (dashboard.economy.jars): title, search, count, emptyTitle, empty, error,
+  // pickTitle and pick, and makeFirst when a person can make a row here.
   words: string;
+  // The search the rows answer, for a page that asks the server once the typing stops (see ListPanel).
+  searched?: string;
   // Names the open row in the address, and the rows for a test (data-jar-row).
   paneKey: string;
   rows: readonly Row[];
@@ -98,12 +99,6 @@ function marks(row: Row): Record<string, string> {
     [`data-${props.paneKey}-name`]: (props.tagOf ?? props.nameOf)(row),
   };
 }
-
-// A search that finds nothing is not an empty list, so it keeps the search field and says so.
-const listState = computed<PanelState>(() =>
-  props.state === 'empty' && search.value.trim() !== ''
-    ? 'ready'
-    : props.state);
 </script>
 
 <template>
@@ -116,25 +111,23 @@ const listState = computed<PanelState>(() =>
         :title="$t(`${words}.title`)"
         :placeholder="$t(`${words}.search`)"
         :count="$t(`${words}.count`, { count: found.length })"
-        :state="listState"
+        :state="state"
+        :row-count="found.length"
+        :searched="searched"
+        :empty-title="$t(`${words}.emptyTitle`)"
         :empty-text="$t(`${words}.empty`)"
         :error-text="loadError ?? $t(`${words}.error`)"
         :error="error"
         :can-create="canCreate"
+        :create-label="canCreate ? $t(`${words}.makeFirst`) : undefined"
         @retry="$emit('retry')"
         @create="$emit('create')"
       >
         <template v-if="sortInHead" #actions>
           <ListSort v-bind="sort.control.value" />
         </template>
-        <EmptyState
-          v-if="found.length === 0"
-          kind="noMatch"
-          :description="$t(`${words}.noMatch`)"
-        />
         <SummaryRow
           v-for="row in shown.visible.value"
-          v-else
           :key="row.id"
           pick
           :selected="row.id === pane.id.value"

@@ -31,11 +31,14 @@ const query = defineModel<string>({ default: '' });
 const input = useTemplateRef<{ $el: HTMLInputElement }>('input');
 const shortcut = { key: '/', label: 'common.shortcuts.search' } as const;
 
-if (!props.keyless) {
-  useShortcut(shortcut, () => {
-    input.value?.$el.focus();
-  });
+function focus(): void {
+  input.value?.$el.focus();
 }
+
+defineExpose({ focus });
+
+if (!props.keyless)
+  useShortcut(shortcut, focus);
 </script>
 
 <template>

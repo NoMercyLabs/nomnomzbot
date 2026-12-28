@@ -109,7 +109,7 @@ function confirm(): void {
       :title="$t('dashboard.settings.reports.listTitle')"
       :state="state"
       :empty-text="$t(`dashboard.settings.reports.empty.${status}`)"
-      :empty-kind="status === 'open' ? 'none' : 'filtered'"
+      :empty-kind="status === 'open' ? 'done' : 'filtered'"
       :error-text="$t('dashboard.settings.reports.loadError')"
       :error="reports.error.value"
       @retry="reports.refetch()"

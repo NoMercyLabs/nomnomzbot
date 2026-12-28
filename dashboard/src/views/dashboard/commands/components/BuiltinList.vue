@@ -98,17 +98,14 @@ const state = usePanelState(builtins, (data: BuiltinCommand[]): boolean =>
     :placeholder="$t('dashboard.commands.list.search')"
     :count="$t('dashboard.commands.list.count', { count: rows.length })"
     :state="state"
+    :row-count="rows.length"
     :empty-text="$t('dashboard.commands.builtin.empty')"
     :error-text="$t('dashboard.commands.builtin.error')"
     :error="builtins.error.value"
     @retry="builtins.refetch()"
   >
-    <p v-if="rows.length === 0" class="p-4 text-center text-sm text-muted-foreground">
-      {{ $t("dashboard.commands.list.noMatch") }}
-    </p>
     <SummaryRow
       v-for="row in rows"
-      v-else
       :key="row.builtinKey"
       pick
       chevron

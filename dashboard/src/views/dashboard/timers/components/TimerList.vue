@@ -72,6 +72,7 @@ function detailOf(row: Timer): string {
       :placeholder="$t('dashboard.timers.list.search')"
       :count="$t('dashboard.timers.list.count', { count: rows.length })"
       :state="panel"
+      :row-count="rows.length"
       :error-text="$t('dashboard.timers.list.error')"
       :error="timers.error.value"
       @retry="timers.refetch()"
@@ -88,11 +89,6 @@ function detailOf(row: Timer): string {
           </template>
         </EmptyState>
       </template>
-      <EmptyState
-        v-if="rows.length === 0"
-        kind="noMatch"
-        :description="$t('dashboard.timers.list.noMatch')"
-      />
       <SummaryRow
         v-for="row in rows"
         :key="row.id"

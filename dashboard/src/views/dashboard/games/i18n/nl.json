@@ -40,11 +40,11 @@
       },
       "configs": {
         "title": "Minispellen",
-        "empty": "Er zijn geen minispellen ingesteld.",
+        "empty": "De bot heeft voor dit kanaal geen minispellen ingesteld.",
         "error": "De minispellen konden niet worden geladen.",
         "search": "Zoek minispellen",
         "count": "{count} minispel | {count} minispellen",
-        "noMatch": "Geen minispel past bij je zoekopdracht.",
+        "emptyTitle": "Hier zijn geen minispellen",
         "pickTitle": "Geen minispel open",
         "pick": "Kies een minispel om het te bewerken.",
         "age": "18+",

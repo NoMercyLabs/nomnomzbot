@@ -363,6 +363,10 @@
     },
     "panel": {
       "empty": "Nothing here yet.",
+      "noMatch": "No results for \"{query}\"",
+      "done": "All done",
+      "clearSearch": "Clear search",
+      "clearFilters": "Clear filters",
       "error": "This panel could not load.",
       "retry": "Try again"
     },

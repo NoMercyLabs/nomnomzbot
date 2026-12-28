@@ -205,10 +205,20 @@ function detailOf(row: CommandListItem): string {
       :count="$t('dashboard.commands.list.count', { count: rows.length })"
       :headless="!tablet"
       :state="panel"
+      :row-count="rows.length"
       :error-text="$t('dashboard.commands.list.error')"
       :error="commands.error.value"
       @retry="commands.refetch()"
     >
+      <template v-if="can('commands:write')" #noMatchAction>
+        <Button
+          data-create-from-search
+          type="button"
+          size="sm"
+          variant="ghost"
+          @click="emit('create')"
+        >{{ $t("dashboard.commands.list.createFromSearch") }}</Button>
+      </template>
       <template #empty>
         <EmptyState kind="none" :description="$t('dashboard.commands.list.empty')">
           <template v-if="can('commands:write')" #action>
@@ -237,21 +247,6 @@ function detailOf(row: CommandListItem): string {
           {{ $t("dashboard.commands.list.moveCopies") }}
         </Button>
       </div>
-      <EmptyState
-        v-if="rows.length === 0"
-        kind="noMatch"
-        :description="$t('dashboard.commands.list.noMatch')"
-      >
-        <template v-if="can('commands:write')" #action>
-          <Button
-            data-create-from-search
-            type="button"
-            size="sm"
-            variant="outline"
-            @click="emit('create')"
-          >{{ $t("dashboard.commands.list.createFromSearch") }}</Button>
-        </template>
-      </EmptyState>
       <SummaryRow
         v-for="row in rows"
         :key="row.id"
