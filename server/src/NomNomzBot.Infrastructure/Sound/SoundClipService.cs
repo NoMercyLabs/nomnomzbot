@@ -24,6 +24,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Sound.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Sound.Audio;
 using NomNomzBot.Infrastructure.Sound.PipelineActions;
 
@@ -398,14 +399,16 @@ internal sealed class SoundClipService : ISoundClipService
         CancellationToken ct = default
     )
     {
+        // A linked chat plays the clips of the main channel, at the main channel's volume.
+        Guid configChannelId = await ConfigOwner.ResolveAsync(_db, broadcasterId, ct);
         SoundClip? clip = OwnedIdCodec.TryDecode(clipRef, out Guid clipId) switch
         {
             true => await _db.SoundClips.FirstOrDefaultAsync(
-                c => c.BroadcasterId == broadcasterId && c.Id == clipId && c.IsEnabled,
+                c => c.BroadcasterId == configChannelId && c.Id == clipId && c.IsEnabled,
                 ct
             ),
             false => await _db.SoundClips.FirstOrDefaultAsync(
-                c => c.BroadcasterId == broadcasterId && c.Name == clipRef && c.IsEnabled,
+                c => c.BroadcasterId == configChannelId && c.Name == clipRef && c.IsEnabled,
                 ct
             ),
         };
@@ -420,7 +423,7 @@ internal sealed class SoundClipService : ISoundClipService
         if (!urlResult.IsSuccess)
             return Result<SoundPlaybackDto>.Failure(urlResult.ErrorMessage, urlResult.ErrorCode);
 
-        Result<ChannelAudioMixDto> mixResult = await _mix.GetAsync(broadcasterId, ct);
+        Result<ChannelAudioMixDto> mixResult = await _mix.GetAsync(configChannelId, ct);
         if (!mixResult.IsSuccess)
             return Result<SoundPlaybackDto>.Failure(mixResult.ErrorMessage, mixResult.ErrorCode);
 
