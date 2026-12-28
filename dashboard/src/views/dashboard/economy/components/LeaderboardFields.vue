@@ -16,7 +16,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useSavingsJars } from '@/api/economy';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import {
   Select,
   SelectContent,
@@ -94,13 +94,11 @@ const sortedJars = computed(() =>
     </Field>
     <Field>
       <FieldLabel :for="`${id}-top`">{{ $t('dashboard.economy.leaderboards.dialog.topN') }}</FieldLabel>
-      <Input
+      <NumberInput
         :id="`${id}-top`"
-        v-model.number="form.topN"
-        type="number"
-        min="1"
-        max="100"
-        step="1"
+        v-model="form.topN"
+        :min="1"
+        :max="100"
         :aria-label="$t('dashboard.economy.leaderboards.dialog.topN')"
       />
     </Field>

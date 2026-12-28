@@ -33,6 +33,7 @@ import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
@@ -52,6 +53,7 @@ import {
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { providePendingSaves } from '@/composables/usePendingSaves';
+import { useTouched } from '@/composables/useTouched';
 import PipelineDryRunButton from '@/views/dashboard/pipelines/components/PipelineDryRunButton.vue';
 import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
 import { errorText } from '@/lib/errors';
@@ -104,6 +106,7 @@ watch(
 const change = computed<CommandChange>(() => changeOf(draft.value, props.row));
 // The steps of a picked pipeline save with this Save and count as one change.
 const parts = providePendingSaves();
+const { check } = useTouched();
 const ownCount = computed<number>(() => Object.keys(change.value).length);
 const dirtyCount = computed<number>(() =>
   ownCount.value + Number(parts.dirty.value));
@@ -189,12 +192,8 @@ const replyCount = computed<number>(
   () => draft.value.replies.filter((line): boolean => line.trim() !== '').length,
 );
 
-function setNumber(key: 'cooldownSeconds' | 'userCooldownSeconds', value: string | number): void {
-  draft.value[key] = Number(value);
-}
-
 async function save(): Promise<void> {
-  if (dirtyCount.value === 0) return;
+  if (dirtyCount.value === 0 || !check()) return;
 
   failure.value = null;
 
@@ -466,14 +465,11 @@ function remove(): void {
               }}</FieldLabel>
               <FieldInfo>{{ $t("dashboard.commands.editor.chatCooldownHelp") }}</FieldInfo>
             </div>
-            <Input
+            <NumberInput
               id="command-chat-cooldown"
-              type="number"
-              min="0"
-              step="1"
+              v-model="draft.cooldownSeconds"
+              :min="0"
               :aria-label="$t('dashboard.commands.editor.chatCooldown')"
-              :model-value="draft.cooldownSeconds"
-              @update:model-value="setNumber('cooldownSeconds', $event)"
             />
           </Field>
           <Field>
@@ -483,14 +479,11 @@ function remove(): void {
               }}</FieldLabel>
               <FieldInfo>{{ $t("dashboard.commands.editor.personCooldownHelp") }}</FieldInfo>
             </div>
-            <Input
+            <NumberInput
               id="command-person-cooldown"
-              type="number"
-              min="0"
-              step="1"
+              v-model="draft.userCooldownSeconds"
+              :min="0"
               :aria-label="$t('dashboard.commands.editor.personCooldown')"
-              :model-value="draft.userCooldownSeconds"
-              @update:model-value="setNumber('userCooldownSeconds', $event)"
             />
           </Field>
         </CollapsibleContent>

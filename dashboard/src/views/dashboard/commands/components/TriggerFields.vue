@@ -54,7 +54,7 @@ const matchOptions = computed<{ value: MatchMode; label: string }[]>(() =>
           v-model="customPrefix"
           autocomplete="off"
           :aria-label="$t('dashboard.commands.trigger.customPrefix')"
-          :aria-invalid="customPrefix === ''"
+          required
           :placeholder="$t('dashboard.commands.trigger.customPrefix')"
         />
       </div>
@@ -75,7 +75,7 @@ const matchOptions = computed<{ value: MatchMode; label: string }[]>(() =>
           v-model="matchPattern"
           autocomplete="off"
           :aria-label="$t('dashboard.commands.trigger.matchPattern')"
-          :aria-invalid="matchPattern === ''"
+          required
           :placeholder="$t('dashboard.commands.trigger.matchPattern')"
         />
       </div>

@@ -546,13 +546,16 @@ describe('ChannelPointsView', () => {
       await typeInto('#reward-cost', '0');
       await submit();
 
-      expect(document.body.querySelector('[data-form-error]')?.textContent).toContain('Give the reward a name.');
+      const messages = [...document.body.querySelectorAll('[data-slot="field-error"]')]
+        .map((message) => message.textContent.trim());
+
+      expect(messages).toEqual(['Fill this in.', 'Use 1 or more.']);
 
       await typeInto('#reward-title', 'Stretch');
       document.body.querySelector<HTMLButtonElement>('[data-form-action]')!.click();
       await flushPromises();
 
-      expect(document.body.querySelector('[data-form-error]')?.textContent).toContain('at least 1 point');
+      expect(document.body.querySelector('[data-slot="field-error"]')?.textContent.trim()).toBe('Use 1 or more.');
       expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
     });
 

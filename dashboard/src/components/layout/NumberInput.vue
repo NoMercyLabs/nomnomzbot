@@ -8,7 +8,7 @@
 
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
-<script setup lang="ts" generic="Value extends number | ''">
+<script setup lang="ts" generic="Value extends number | string">
 // The one number box. The model never becomes 0 by accident: while the box is empty the model keeps its last
 // number, and leaving the box shows that number again. With optional an empty box is a real choice and sends ''.
 // Inside a Field (or a NumberRow) it names its own range under the field when the number is outside min and max.
@@ -22,33 +22,34 @@ const props = withDefaults(defineProps<{
   max?: number;
   step?: number;
   optional?: boolean;
+  // The form keeps this number as text, so the box sends text.
+  asText?: boolean;
 }>(), {
   min: undefined,
   max: undefined,
   step: 1,
   optional: false,
+  asText: false,
 });
 
 const value = defineModel<Value>({ required: true });
 const text = ref<string>(shown(value.value));
 
-function shown(current: number | ''): string {
-  return Number.isFinite(current)
-    ? String(current)
-    : '';
-}
+function parsed(raw: number | string): number | '' {
+  const next = Number(raw);
 
-function parsed(typed: string): number | '' {
-  const next = Number(typed);
-
-  return typed.trim() === '' || !Number.isFinite(next)
+  return String(raw).trim() === '' || !Number.isFinite(next)
     ? ''
     : next;
 }
 
+function shown(current: number | string): string {
+  return String(parsed(current));
+}
+
 // The box keeps what the person is typing; a value that arrives from outside rewrites it.
 watch(value, (next) => {
-  if (parsed(text.value) !== next) {
+  if (parsed(text.value) !== parsed(next)) {
     text.value = shown(next);
   }
 });
@@ -60,7 +61,9 @@ function type(typed: string | number): void {
 
   if (next === '' && !props.optional) return;
 
-  value.value = next as Value;
+  value.value = (props.asText
+    ? String(next)
+    : next) as Value;
 }
 
 function restore(): void {
@@ -92,9 +95,9 @@ function rangeProblem(current: number): FieldProblem | undefined {
 }
 
 useFieldControl(() => {
-  const current: number | '' = value.value;
+  const current = parsed(value.value);
 
-  if (current === '' || !Number.isFinite(current)) return undefined;
+  if (current === '') return undefined;
 
   if (props.step === 1 && !Number.isInteger(current)) return { key: 'common.wrong.whole' };
 

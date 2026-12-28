@@ -13,6 +13,7 @@
 import { useId } from 'vue';
 
 import { rungNames } from '@/api/permissions';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import TargetPicker from '@/components/layout/TargetPicker.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
@@ -72,12 +73,10 @@ const id = useId();
     </Field>
     <Field>
       <FieldLabel :for="`${id}-cost`">{{ $t('dashboard.economy.catalog.dialog.cost') }}</FieldLabel>
-      <Input
+      <NumberInput
         :id="`${id}-cost`"
-        v-model.number="form.cost"
-        type="number"
-        min="0"
-        step="1"
+        v-model="form.cost"
+        :min="0"
         :aria-label="$t('dashboard.economy.catalog.dialog.cost')"
       />
     </Field>
@@ -106,12 +105,10 @@ const id = useId();
     </Field>
     <Field>
       <FieldLabel :for="`${id}-cooldown`">{{ $t('dashboard.economy.catalog.dialog.cooldown') }}</FieldLabel>
-      <Input
+      <NumberInput
         :id="`${id}-cooldown`"
-        v-model.number="form.cooldown"
-        type="number"
-        min="0"
-        step="1"
+        v-model="form.cooldown"
+        :min="0"
         :aria-label="$t('dashboard.economy.catalog.dialog.cooldown')"
       />
     </Field>
@@ -120,12 +117,11 @@ const id = useId();
         <FieldLabel :for="`${id}-stock`">{{ $t('dashboard.economy.catalog.dialog.stock') }}</FieldLabel>
         <FieldInfo>{{ $t('dashboard.economy.catalog.dialog.stockHelp') }}</FieldInfo>
       </div>
-      <Input
+      <NumberInput
         :id="`${id}-stock`"
-        v-model.number="form.stockLimit"
-        type="number"
-        min="0"
-        step="1"
+        v-model="form.stockLimit"
+        optional
+        :min="0"
         :aria-label="$t('dashboard.economy.catalog.dialog.stock')"
       />
     </Field>
@@ -134,22 +130,19 @@ const id = useId();
         <FieldLabel :for="`${id}-per-stream`">{{ $t('dashboard.economy.catalog.dialog.perStream') }}</FieldLabel>
         <FieldInfo>{{ $t('dashboard.economy.catalog.dialog.perStreamHelp') }}</FieldInfo>
       </div>
-      <Input
+      <NumberInput
         :id="`${id}-per-stream`"
-        v-model.number="form.perStream"
-        type="number"
-        min="0"
-        step="1"
+        v-model="form.perStream"
+        optional
+        :min="0"
         :aria-label="$t('dashboard.economy.catalog.dialog.perStream')"
       />
     </Field>
     <Field>
       <FieldLabel :for="`${id}-order`">{{ $t('dashboard.economy.catalog.dialog.order') }}</FieldLabel>
-      <Input
+      <NumberInput
         :id="`${id}-order`"
-        v-model.number="form.sortOrder"
-        type="number"
-        step="1"
+        v-model="form.sortOrder"
         :aria-label="$t('dashboard.economy.catalog.dialog.order')"
       />
     </Field>

@@ -14,8 +14,8 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import FoldedSection from '@/components/layout/FoldedSection.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 
 import { limitKeys, numberOf, type LimitKey, type RewardForm } from '../rewardForm';
 
@@ -58,12 +58,12 @@ const summary = computed<string>(() => {
           </FieldLabel>
           <FieldInfo>{{ $t(`dashboard.channelPoints.rewards.dialog.hints.${key}`) }}</FieldInfo>
         </div>
-        <Input
+        <NumberInput
           :id="`reward-${key}`"
           v-model="form[key]"
-          type="number"
-          min="0"
-          inputmode="numeric"
+          as-text
+          optional
+          :min="0"
           :data-field="key"
         />
       </Field>
