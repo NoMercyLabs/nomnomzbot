@@ -27,8 +27,7 @@ const NAMES = ['!so', '!hug', '!lurk'] as const;
 
 // A page the way the six list pages use it: the search model filters the rows the slot shows.
 const Page = defineComponent({
-  props: { headless: Boolean },
-  setup: (props) => {
+  setup: () => {
     const search = ref('');
     const rows = computed(() => NAMES.filter((name) => name.includes(search.value.trim())));
 
@@ -42,7 +41,6 @@ const Page = defineComponent({
         title: 'Commands',
         placeholder: 'Search commands',
         rowCount: rows.value.length,
-        headless: props.headless,
       },
       {
         default: () => rows.value.map((name) => h('p', { 'data-row': '' }, name)),
@@ -138,16 +136,5 @@ describe('the list panel', () => {
     }));
 
     expect(document.activeElement).toBe(mounted.get('input[type="search"]').element);
-  });
-
-  it('shows no head, so no search box, when the page asks for a headless list', () => {
-    mounted = mount(Page, {
-      props: { headless: true },
-      attachTo: document.body,
-      global: { plugins: [i18n] },
-    });
-
-    expect(mounted.find('[data-slot="search-field"]').exists()).toBe(false);
-    expect(rows()).toEqual(['!so', '!hug', '!lurk']);
   });
 });

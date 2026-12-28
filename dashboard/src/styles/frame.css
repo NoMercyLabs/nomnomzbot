@@ -365,6 +365,12 @@ a:not([data-slot]):hover {
     margin-inline: 1rem;
     width: auto;
   }
+  /* An open item on a phone covers its list, so what belongs to the list leaves with it: the page's tabs and
+     filters, and the New button, which outshone the item's own Save. */
+  [data-slot='frame']:has([data-detail-open]) [data-slot='page-bar'],
+  [data-slot='frame']:has([data-detail-open]) [data-slot='page-action-footer']:has([data-slot='page-create']) {
+    display: none;
+  }
   /* A finger needs 36px: tabs and segments never shrink below it on a phone, and the track grows with them
      (owner 2026-10-19 audit: tab strip 30px). */
   [data-slot='tabs-list'] {

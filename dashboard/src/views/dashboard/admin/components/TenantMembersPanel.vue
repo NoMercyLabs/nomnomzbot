@@ -52,6 +52,7 @@ const state = usePanelState(members, (page) =>
 <template>
   <ListPanel
     v-model="search"
+    one-of-several
     :title="t('dashboard.admin.tenants.members.title')"
     :placeholder="t('dashboard.admin.tenants.members.search')"
     :state="state"

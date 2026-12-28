@@ -8,9 +8,10 @@
 //
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
-import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { chooseSort, flipSort, sortKeys } from '@/__tests__/listSortMenu';
 import ListSort from '@/components/layout/ListSort.vue';
 import { i18n } from '@/i18n';
 
@@ -25,46 +26,64 @@ const FOUR = [
   { value: 'uses', label: 'Most used' },
 ] as const;
 
-function mountSort(options: readonly { value: string; label: string }[]) {
-  return mount(ListSort, {
+let view: VueWrapper | undefined;
+
+function mountSort(options: readonly { value: string; label: string }[], rowCount = 5): VueWrapper {
+  view = mount(ListSort, {
     props: {
       label: 'Sort by',
       options,
       direction: 'asc',
+      rowCount,
       modelValue: 'name',
     },
+    attachTo: document.body,
     global: { plugins: [i18n] },
   });
+
+  return view;
 }
+
+afterEach(() => {
+  view?.unmount();
+  document.body.innerHTML = '';
+});
 
 // Stoney 2026-12-06, on the Pipelines sort (a dropdown) beside the segmented sorts on the other pages: "there is a
 // 100th version of this component?" A sort looks the same on every list, whatever the number of keys.
 describe('ListSort', () => {
-  it('shows the keys as one segmented control and one flip button for two keys and for four', () => {
-    for (const options of [TWO, FOUR]) {
-      const view = mountSort(options);
+  it.each([
+    { options: TWO },
+    { options: FOUR },
+  ])('is one button that names the open key and opens a menu with every key', async ({ options }) => {
+    mountSort(options);
 
-      expect(view.findAll('[data-segmented] button').map((button) => button.text()))
-        .toEqual(options.map((option) => option.label));
+    const trigger = document.body.querySelector('[data-list-sort]')!;
 
-      expect(view.find('[data-list-sort-select]').exists()).toBe(false);
-      expect(view.findAll('[data-list-sort-flip]')).toHaveLength(1);
-    }
+    expect(trigger.getAttribute('aria-label')).toBe('Sort by: A to Z');
+    expect(document.body.querySelector('[data-segmented]')).toBeNull();
+    expect(await sortKeys()).toEqual(options.map((option) => option.label));
   });
 
   it('switches the key when a person picks another one', async () => {
-    const view = mountSort(FOUR);
+    const wrapper = mountSort(FOUR);
 
-    await view.findAll('[data-segmented] button')[3]?.trigger('click');
+    await chooseSort('Most used');
 
-    expect(view.emitted('update:modelValue')).toEqual([['uses']]);
+    expect(wrapper.emitted('update:modelValue')).toEqual([['uses']]);
   });
 
-  it('flips the direction from its arrow button', async () => {
-    const view = mountSort(TWO);
+  it('flips the direction from the last item of its menu', async () => {
+    const wrapper = mountSort(TWO);
 
-    await view.find('[data-list-sort-flip]').trigger('click');
+    await flipSort();
 
-    expect(view.emitted('flip')).toHaveLength(1);
+    expect(wrapper.emitted('flip')).toHaveLength(1);
+  });
+
+  it.each([0, 1])('is not there for a list of %i rows', (rowCount) => {
+    mountSort(TWO, rowCount);
+
+    expect(document.body.querySelector('[data-list-sort]')).toBeNull();
   });
 });

@@ -682,21 +682,21 @@ const listPages = (): string[] =>
     .filter((path) => /<(ListPanel|ListDetail|ResourceList)\b/.test(pageWithParts(path)));
 
 // Stoney 2026-12-06, after list pages each placed (or lacked) a sort their own way: "dude.... CONSISTENCY!!!!!!".
-// Every list page is laid out like Commands (owner 2026-10-17): the sort leads the bar over the list, the
-// tabs follow it, and the list panel's head holds the search.
+// Every list page is laid out like Commands (WP-UI-62): the bar holds the tabs, and the list's own head holds its
+// sort and its search.
 describe('list pages', () => {
-  it('lead the bar with a sort on every list page', () => {
-    const barOf = (path: string): string =>
-      /<template\b[^>]*#bar\b[^>]*>([\s\S]*?)<\/template>/.exec(readFileSync(path, 'utf8'))?.[1] ?? '';
-
-    // A page with tabs wraps one sort per tab in a template of its own.
-    const sortLeads = /^\s*(<!--[\s\S]*?-->\s*)?(<template\b[^>]*>\s*)?<ListSort\b/;
+  it('keep the sort in the list head, never in the bar', () => {
+    const sortInBar = /<template\b[^>]*#bar\b[^>]*>(?:(?!<\/PageHeader>|<PageTabs\b|<List(?:Panel|Detail)\b)[\s\S])*?<ListSort\b/;
     const pages = listPages();
+    const inBar = pages
+      .filter((path) => sortInBar.test(readFileSync(path, 'utf8')))
+      .map((path) => relative(src, path).replace(/\\/g, '/'));
     const unsorted = pages
-      .filter((path) => !sortLeads.test(barOf(path)))
+      .filter((path) => !/<(ListSort|ResourceList)\b/.test(pageWithParts(path)))
       .map((path) => relative(src, path).replace(/\\/g, '/'));
 
     expect(pages.length).toBeGreaterThan(10);
+    expect(inBar).toEqual([]);
     expect(unsorted).toEqual([]);
   });
 

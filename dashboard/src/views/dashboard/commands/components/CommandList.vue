@@ -27,7 +27,6 @@ import { Switch } from '@/components/ui/switch';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import ListPanel from '@/components/layout/ListPanel.vue';
 import EmptyState from '@/components/layout/EmptyState.vue';
-import SearchField from '@/components/layout/SearchField.vue';
 import ListSort from '@/components/layout/ListSort.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -44,8 +43,6 @@ import CommandStarterCards from './CommandStarterCards.vue';
 
 export type CommandSort = 'uses' | 'name';
 
-// From the tablet width the sort sits in the page control bar and the search in the panel header, so the list
-// panel lines up with the detail panel. On a phone the panel has no header: the sort and the search share one row.
 const props = defineProps<{
   selected: string | null;
   sort: ListSortOf<CommandSort>;
@@ -184,32 +181,27 @@ function detailOf(row: CommandListItem): string {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-3">
-    <div v-if="!tablet" data-command-controls class="flex items-center gap-2 px-4">
-      <SearchField
-        v-model="search"
-        class="min-w-0 flex-1"
-        :placeholder="$t('dashboard.commands.list.search')"
-      />
-      <ListSort
-        v-model="sortKey"
-        :direction="sortDirection"
-        :label="$t('dashboard.commands.list.sort')"
-        :options="sortOptions"
-        @flip="flipSort"
-      />
-    </div>
     <ListPanel
       v-model="search"
       :title="$t('dashboard.commands.list.title')"
       :placeholder="$t('dashboard.commands.list.search')"
       :count="$t('dashboard.commands.list.count', { count: rows.length })"
-      :headless="!tablet"
       :state="panel"
       :row-count="rows.length"
       :error-text="$t('dashboard.commands.list.error')"
       :error="commands.error.value"
       @retry="commands.refetch()"
     >
+      <template #actions>
+        <ListSort
+          v-model="sortKey"
+          :direction="sortDirection"
+          :label="$t('dashboard.commands.list.sort')"
+          :options="sortOptions"
+          :row-count="rows.length"
+          @flip="flipSort"
+        />
+      </template>
       <template v-if="can('commands:write')" #noMatchAction>
         <Button
           data-create-from-search

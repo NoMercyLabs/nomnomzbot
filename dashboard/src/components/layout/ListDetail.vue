@@ -61,6 +61,7 @@ function columnClass(): string {
   <section
     data-slot="list-detail"
     data-page-body
+    :data-detail-open="detailShown() ? '' : undefined"
     class="grid min-h-0 flex-1 gap-4 px-6 pt-4 pb-6 max-md:overflow-y-auto"
     :class="columnClass()"
   >

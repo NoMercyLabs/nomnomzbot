@@ -47,6 +47,9 @@ const props = withDefaults(
     cutTitle?: boolean;
     // On a phone the actions come after the description, as a row's action comes after its text.
     actionsLastOnPhone?: boolean;
+    // The head of a list on a phone: the count and the sort share one row, and the search has the whole row under
+    // it. untitled: the page's own header already names the list, so the title is for a screen reader only.
+    phoneListHead?: 'titled' | 'untitled';
     state?: PanelState;
     // What the panel is loading: rows, a chart or stat tiles, and how many of them.
     skeleton?: SkeletonShape;
@@ -76,6 +79,7 @@ const props = withDefaults(
     still: false,
     cutTitle: false,
     actionsLastOnPhone: false,
+    phoneListHead: undefined,
     state: 'ready',
     skeleton: 'list',
     skeletonCount: 3,
@@ -120,6 +124,25 @@ const rootClass = computed<string | string[]>(() => {
   return ['overflow-clip', props.flush
     ? 'h-full'
     : 'rounded-lg border border-border bg-card'];
+});
+
+const titleOnPhone = computed<string>(() => {
+  if (props.phoneListHead === undefined)
+    return '';
+
+  return props.phoneListHead === 'titled'
+    ? 'max-md:order-first max-md:basis-full'
+    : 'max-md:sr-only';
+});
+
+const actionsOnPhone = computed<string>(() => {
+  // The actions become parts of the head itself, so the search can take a row of its own.
+  if (props.phoneListHead !== undefined)
+    return 'max-md:contents';
+
+  return props.actionsLastOnPhone
+    ? 'max-sm:order-last max-sm:basis-full max-sm:pt-1'
+    : '';
 });
 
 const bodyPad = computed<string>(() => {
@@ -193,7 +216,11 @@ const dimmed = useDelayedBusy(() => props.refreshing && props.state === 'ready')
     <header
       v-if="!headless"
       class="flex flex-none flex-wrap content-center items-center gap-x-2 gap-y-1"
-      :class="[bare ? '' : 'min-h-13 px-4 py-2', !bare && bodyShown() ? 'border-b border-border' : '']"
+      :class="[
+        bare ? '' : 'min-h-13 px-4 py-2',
+        !bare && bodyShown() ? 'border-b border-border' : '',
+        phoneListHead ? 'max-md:relative max-md:min-h-0' : '',
+      ]"
     >
       <component
         :is="heading"
@@ -203,6 +230,7 @@ const dimmed = useDelayedBusy(() => props.refreshing && props.state === 'ready')
           cutTitle ? 'min-w-0 flex-[1_1_8rem] truncate' : 'flex-[1_0_auto]',
           bare ? 'text-sm' : 'text-base',
           tier === 'quiet' ? 'font-medium text-muted-foreground' : 'font-semibold',
+          titleOnPhone,
         ]"
       >
         {{ title }}
@@ -211,7 +239,7 @@ const dimmed = useDelayedBusy(() => props.refreshing && props.state === 'ready')
         v-if="$slots.actions || drawerClose.shown.value"
         data-slot="panel-actions"
         class="flex max-w-full min-w-0 grow-[0.001] flex-wrap items-center gap-2"
-        :class="actionsLastOnPhone ? 'max-sm:order-last max-sm:basis-full max-sm:pt-1' : ''"
+        :class="actionsOnPhone"
       >
         <slot name="actions" />
         <Button
@@ -226,7 +254,11 @@ const dimmed = useDelayedBusy(() => props.refreshing && props.state === 'ready')
         </Button>
       </div>
       <!-- The line keeps its own row; only its text stops at a readable width, or it would move up beside the title. -->
-      <p v-if="description" class="basis-full text-sm text-balance text-muted-foreground">
+      <p
+        v-if="description"
+        class="basis-full text-sm text-balance text-muted-foreground"
+        :class="phoneListHead ? 'max-md:order-first max-md:grow max-md:basis-40' : ''"
+      >
         <span class="block max-w-prose">{{ description }}</span>
       </p>
     </header>

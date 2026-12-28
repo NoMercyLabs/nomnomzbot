@@ -124,7 +124,7 @@ function marks(row: Row): Record<string, string> {
         @create="$emit('create')"
       >
         <template v-if="sortInHead" #actions>
-          <ListSort v-bind="sort.control.value" />
+          <ListSort v-bind="sort.control.value" :row-count="found.length" />
         </template>
         <SummaryRow
           v-for="row in shown.visible.value"

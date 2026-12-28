@@ -480,41 +480,24 @@ describe('CommandsView list', () => {
     expect(rowNames()).toEqual(['hello', 'pipe', 'socials']);
   });
 
-  // Owner 2026-10-17: the sort leads the bar over the list column, the search sits in the list panel's header,
-  // so the list and detail panels start on one line.
-  it('puts the sort first in the control bar and the search in the list panel header', async () => {
+  // WP-UI-62: the bar holds the tabs only, so a sort never looks like a tab. The sort and the search belong to the
+  // list and stand in its head.
+  it('puts the tabs alone in the control bar, and the sort and the search in the list head', async () => {
     await open();
+
     const bar = document.body.querySelector('[data-slot="page-bar"]')!;
+    const head = document.body.querySelector('[data-slot="list-detail-list"] [data-slot="panel-card"] header')!;
 
-    expect(bar.querySelector('[data-segmented]')?.textContent).toContain('A to Z');
+    expect(bar.querySelector('[role="tablist"]')).not.toBeNull();
+    expect(bar.querySelector('[data-list-sort]')).toBeNull();
+    expect(head.querySelector('[data-list-sort]')).not.toBeNull();
+    expect(head.querySelector('[data-slot="search-field"]')).not.toBeNull();
+  });
 
-    expect(
-      bar
-        .querySelector('[data-segmented]')!
-        .compareDocumentPosition(bar.querySelector('[role="tablist"]')!),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-
-    expect(bar.querySelector('[data-slot="search-field"]')).toBeNull();
-
-    expect(
-      document.body.querySelector(
-        '[data-slot="list-detail-list"] [data-slot="panel-card"] header [data-slot="search-field"]',
-      ),
-    ).not.toBeNull();
-
-    mounted!.unmount();
-    mounted = null;
-    document.body.innerHTML = '';
-
-    // The built-in list is always A to Z, so a sort control there would do nothing: it is hidden and out of
-    // reach, but it keeps its room, so the tabs do not move when the tab changes.
+  it('offers no sort on the built-in list, which is always A to Z', async () => {
     await open('/app/commands?view=builtin');
 
-    const hidden = document.body.querySelector<HTMLElement>('[data-slot="page-bar"] [data-list-sort]');
-
-    expect(hidden).not.toBeNull();
-    expect(hidden!.classList.contains('invisible')).toBe(true);
-    expect(hidden!.hasAttribute('inert')).toBe(true);
+    expect(document.body.querySelector('[data-list-sort]')).toBeNull();
   });
 
   it('lists the system commands A to Z, whatever order the bot sends them in', async () => {
@@ -1134,19 +1117,16 @@ describe('CommandsView editor', () => {
     expect(missingDesktopHeight).toEqual([]);
   });
 
-  it('hides the sort and tabs bar on a phone while a command is open, and keeps it on the list', async () => {
+  // frame.css hides the tabs and the New button of a phone by this mark.
+  it('marks the page while a command is open, and drops the mark on the list', async () => {
     await open('/app/commands?command=hello');
 
-    const bar = document.body.querySelector('[data-slot="page-bar"]')!;
-
-    expect(bar.classList.contains('max-md:hidden')).toBe(true);
+    expect(document.body.querySelector('[data-detail-open]')).not.toBeNull();
 
     await router.push('/app/commands');
     await settle();
 
-    expect(
-      document.body.querySelector('[data-slot="page-bar"]')!.classList.contains('max-md:hidden'),
-    ).toBe(false);
+    expect(document.body.querySelector('[data-detail-open]')).toBeNull();
   });
 
   it('resets to the preset only after the confirm, naming what changes, then reads the list again', async () => {
@@ -1951,17 +1931,6 @@ describe('CommandsView switches in the All list', () => {
 
       expect(rowOf('permit').querySelector('[data-slot="summary-row-meta"]')).toBeNull();
       expect(rowOf('permit').querySelector('[data-system-duplicate]')).not.toBeNull();
-    });
-
-    it('holds the sort and the search in one control row above the list, leaving only the scope tabs in the bar', async () => {
-      await open();
-
-      const controls = document.body.querySelector('[data-command-controls]')!;
-
-      expect(controls.querySelector('[data-segmented]')).not.toBeNull();
-      expect(controls.querySelector('[data-slot="search-field"] input')).not.toBeNull();
-      expect(document.body.querySelector('[data-slot="page-bar"] [data-segmented]')).toBeNull();
-      expect(document.body.querySelector('[data-slot="page-bar"] [role="tab"]')).not.toBeNull();
     });
 
     it('moves New command, the one primary action, into the sticky action footer', async () => {

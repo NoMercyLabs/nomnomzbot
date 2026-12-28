@@ -50,8 +50,9 @@ const props = withDefaults(
     createLabel?: string;
     // The page can take its filter away (see clearFilters), so a filter that hides every row offers it.
     canClearFilters?: boolean;
-    // A phone list with no head: the page then puts its own search above the card.
-    headless?: boolean;
+    // One card of several on its page: it keeps its title on a phone. A page that is this one list says its name
+    // in the page header already.
+    oneOfSeveral?: boolean;
   }>(),
   {
     placeholder: undefined,
@@ -68,7 +69,7 @@ const props = withDefaults(
     canCreate: false,
     createLabel: undefined,
     canClearFilters: false,
-    headless: false,
+    oneOfSeveral: false,
   },
 );
 
@@ -104,7 +105,7 @@ function clearSearch(): void {
     :empty-kind="emptyKind"
     :error-text="errorText"
     :error="error"
-    :headless="headless"
+    :phone-list-head="oneOfSeveral ? 'titled' : 'untitled'"
     skeleton="list"
     :skeleton-count="6"
     @retry="$emit('retry')"
@@ -112,13 +113,12 @@ function clearSearch(): void {
     <template #actions>
       <slot name="actions" />
       <!-- Concentric with the panel corner: 8px from the top and the right, so a 20 - 8 = 12px radius.
-           A phone fills the controls row with it: beside a sort when both fit, else the whole row. It never gets
-           narrower than its 9rem: alone in the row it shrank to 12 pixels beside the title. -->
+           On a phone it has the last row of the head to itself, over the full width. -->
       <SearchField
         v-if="placeholder !== undefined"
         ref="field"
         v-model="search"
-        class="w-52 rounded-xl max-md:w-auto max-md:min-w-36 max-md:flex-[1_1_9rem] md:-mr-2"
+        class="w-52 rounded-xl max-md:order-last max-md:w-full md:-mr-2"
         :placeholder="placeholder"
         @keydown.enter="$emit('enter')"
       />
