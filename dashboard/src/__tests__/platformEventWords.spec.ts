@@ -50,7 +50,13 @@ function open(widget: typeof Alerts | typeof EventTicker): VueWrapper {
 }
 
 async function send(type: string, fields: Fields): Promise<void> {
-  handlers[type]!({ userId: 'u1', displayName: 'Ana', ...fields }, type);
+  const event = {
+    userId: 'u1',
+    displayName: 'Ana',
+    ...fields,
+  };
+
+  handlers[type]!(event, type);
   await vi.advanceTimersByTimeAsync(50);
 }
 
