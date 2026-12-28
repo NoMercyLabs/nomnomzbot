@@ -28,16 +28,6 @@
           "starts_with": "Begint met de woorden",
           "regex": "Past bij een patroon"
         },
-        "roles": {
-          "Everyone": "Iedereen",
-          "Subscriber": "Twitch-abonnees",
-          "Vip": "VIP's",
-          "Artist": "Artiesten",
-          "Moderator": "Moderators",
-          "LeadModerator": "Hoofdmoderators",
-          "Editor": "Editors",
-          "Broadcaster": "Streamer"
-        },
         "editor": {
           "enabled": "Aan",
           "enabledHelp": "Een trigger die uit staat blijft in de lijst en antwoordt niet.",

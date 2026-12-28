@@ -135,16 +135,6 @@
           "script": "Link to a script (removed)"
         }
       },
-      "roles": {
-        "Everyone": "Everyone",
-        "Subscriber": "Twitch subscribers",
-        "Vip": "VIPs",
-        "Artist": "Artists",
-        "Moderator": "Moderators",
-        "LeadModerator": "Lead moderators",
-        "Editor": "Editors",
-        "Broadcaster": "Only you"
-      },
       "dialog": {
         "title": "New command",
         "description": "Pick a name. Chat types it with the prefix, for example !hello.",

@@ -13,23 +13,16 @@
 import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { rungNames } from '@/api/permissions';
 import { storeEffectKinds } from '@/api/vocabulary';
 import AssetPicker from '@/components/layout/AssetPicker.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
+import RoleSelect from '@/components/layout/RoleSelect.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import { withStoredChoice } from '@/components/layout/storedChoice';
 import TargetPicker from '@/components/layout/TargetPicker.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 
 import type { CatalogForm } from '../economyForms';
 
@@ -99,16 +92,10 @@ const effectChoices = computed(() => {
     </Field>
     <Field>
       <FieldLabel>{{ $t('dashboard.economy.catalog.dialog.permission') }}</FieldLabel>
-      <Select v-model="form.permission">
-        <SelectTrigger :aria-label="$t('dashboard.economy.catalog.dialog.permission')" class="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem v-for="level in rungNames" :key="level" :value="level">
-            {{ level }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
+      <RoleSelect
+        v-model="form.permission"
+        :aria-label="$t('dashboard.economy.catalog.dialog.permission')"
+      />
     </Field>
     <Field>
       <FieldLabel>{{ $t('dashboard.economy.catalog.dialog.pipeline') }}</FieldLabel>

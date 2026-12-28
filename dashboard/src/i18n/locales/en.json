@@ -337,6 +337,16 @@
       "azure": "Azure",
       "elevenlabs": "ElevenLabs"
     },
+    "whoMay": {
+      "Everyone": "Everyone",
+      "Subscriber": "Twitch subscribers",
+      "Vip": "VIPs",
+      "Artist": "Artists",
+      "Moderator": "Moderators",
+      "LeadModerator": "Lead moderators",
+      "Editor": "Editors",
+      "Broadcaster": "Broadcaster"
+    },
     "confirm": {
       "whatHappens": "What happens"
     },
@@ -1271,7 +1281,7 @@
         "featureFlags": "Feature flags",
         "providers": "Providers",
         "content": "System content",
-        "access": "Access (IAM)",
+        "access": "Access",
         "platformBot": "Platform bot",
         "platformDefaults": "Platform defaults"
       },

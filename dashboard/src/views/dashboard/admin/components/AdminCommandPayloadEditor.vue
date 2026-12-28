@@ -19,20 +19,13 @@ import { computed, ref, type ComputedRef, type Ref, type WritableComputedRef } f
 import { useI18n } from 'vue-i18n';
 
 import { useBuiltinReplies, useBuiltins, type BuiltinReply } from '@/api/commands';
-import { rungNames } from '@/api/permissions';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import { typedLength } from '@/lib/time';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import RoleSelect from '@/components/layout/RoleSelect.vue';
 import { braced } from '@/components/layout/templatePlaceholders';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Field, FieldLabel } from '@/components/ui/field';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useLocalizedText } from '@/composables/useLocalizedText';
@@ -114,11 +107,8 @@ const clock = (seconds: number): string | undefined =>
 const defaultLevel = computed(() => builtin.value?.defaultMinPermissionLevel);
 const defaultRole = computed(() =>
   defaultLevel.value
-    ? roleLabel(defaultLevel.value)
+    ? t(`common.whoMay.${defaultLevel.value}`)
     : undefined);
-const floor = computed<number>(() => Math.max(0, rungNames.indexOf(defaultLevel.value ?? '')));
-const levels = computed<readonly string[]>(() => rungNames.slice(floor.value));
-const roleLabel = (name: string): string => t(`dashboard.commands.roles.${name}`);
 
 function hintOf(current: boolean, shown: string | undefined): string {
   if (shown === undefined)
@@ -245,16 +235,12 @@ const payloadDraft = usePayloadDraft({
 
         <Field>
           <FieldLabel>{{ $t("dashboard.commands.builtin.role") }}</FieldLabel>
-          <Select v-model="level">
-            <SelectTrigger :aria-label="$t('dashboard.commands.builtin.role')" class="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="name in levels" :key="name" :value="name">
-                {{ roleLabel(name) }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          <RoleSelect
+            :model-value="level ?? ''"
+            :lowest="defaultLevel"
+            :aria-label="$t('dashboard.commands.builtin.role')"
+            @update:model-value="level = $event"
+          />
           <AdminCommandFieldHint
             :hint="hintOf(level !== null, defaultRole)"
             :field="$t('dashboard.commands.builtin.role')"

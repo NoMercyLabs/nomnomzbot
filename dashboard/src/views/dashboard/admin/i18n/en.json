@@ -1565,16 +1565,6 @@
         "explain": "The values a channel follows until it sets its own. A change here reaches every channel that has no setting of its own.",
         "forbidden": "You may not see the platform defaults.",
         "loadError": "The platform defaults could not load.",
-        "levels": {
-          "0": "Everyone",
-          "1": "Twitch subscribers",
-          "2": "VIPs",
-          "3": "Artists",
-          "4": "Moderators",
-          "5": "Lead moderators",
-          "6": "Editors",
-          "7": "The broadcaster"
-        },
         "preview": {
           "channels": "{n} channel | {n} channels",
           "counting": "Counting the channels this reaches...",

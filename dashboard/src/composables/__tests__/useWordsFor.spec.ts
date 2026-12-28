@@ -32,7 +32,11 @@ describe('useWordsFor', () => {
     expect(wordsFor('Dead Letter!x')).toBe('Gave up');
   });
 
-  it('shows a value without words as the server sent it', () => {
-    expect(useWordsFor('status')('Brand New State')).toBe('Brand New State');
+  it('shows a value without words in a readable form, never as a code', () => {
+    const wordsFor = useWordsFor('status');
+
+    expect(wordsFor('past_due')).toBe('Past due');
+    expect(wordsFor('LeadModerator')).toBe('Lead moderator');
+    expect(wordsFor('quotes:write')).toBe('Quotes write');
   });
 });
