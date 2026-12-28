@@ -76,13 +76,13 @@ type NotifyRoleForm = {
   dmEnabled: boolean;
 };
 
-function savedForm(): NotifyRoleForm {
+function savedForm() {
   return {
     discordRoleId: props.role?.discordRoleId ?? '',
     roleName: props.role?.roleName ?? '',
     selfAssignEnabled: props.role?.selfAssignEnabled ?? true,
     dmEnabled: props.role?.dmEnabled ?? false,
-  };
+  } as const satisfies NotifyRoleForm;
 }
 
 // Belongs to "Post button", not to Save.

@@ -1405,6 +1405,10 @@ public static class DependencyInjection
         services.AddScoped<IPipelineStepReferenceScanner, PipelineStepReferenceScanner>();
         // The one runner behind every binding surface (commands-pipelines.md section 12). Not an I<X>Service.
         services.AddScoped<ICommandInvoker, CommandInvoker>();
+        // For a service that a pipeline step uses too: the invoker needs every step, so it is made on first use.
+        services.AddScoped(provider => new Lazy<ICommandInvoker>(
+            provider.GetRequiredService<ICommandInvoker>
+        ));
         // The blast-radius check behind command delete and disable; it gathers every registered
         // IBindingUsageSource (one per binding surface, registered beside that surface).
         services.AddScoped<ICommandBindingGuard, CommandBindingGuard>();
@@ -2579,18 +2583,14 @@ public static class DependencyInjection
         >();
     }
 
-    private static void AddGuarded<TService, TInner, TGuard>(this IServiceCollection services)
+    // No factory: the container cannot look inside one, so a service that needs itself would hang the start.
+    internal static void AddGuarded<TService, TInner, TGuard>(this IServiceCollection services)
         where TService : class
         where TInner : class, TService
         where TGuard : class, TService
     {
-        services.AddScoped<TInner>();
-        services.AddScoped<TService>(provider =>
-            ActivatorUtilities.CreateInstance<TGuard>(
-                provider,
-                provider.GetRequiredService<TInner>()
-            )
-        );
+        services.AddKeyedScoped<TService, TInner>(Obs.BroadcastPipelineGuard.Unguarded);
+        services.AddScoped<TService, TGuard>();
     }
 
     /// <summary>

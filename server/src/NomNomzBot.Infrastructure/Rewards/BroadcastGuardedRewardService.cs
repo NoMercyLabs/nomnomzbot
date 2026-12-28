@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
@@ -22,7 +23,7 @@ namespace NomNomzBot.Infrastructure.Rewards;
 /// Every reward save passes here before Twitch hears of it: see <see cref="BroadcastPipelineGuard"/>.
 /// </summary>
 public sealed class BroadcastGuardedRewardService(
-    IRewardService inner,
+    [FromKeyedServices(BroadcastPipelineGuard.Unguarded)] IRewardService inner,
     BroadcastPipelineGuard guard,
     IApplicationDbContext db
 ) : IRewardService

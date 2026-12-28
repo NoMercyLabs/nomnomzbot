@@ -473,6 +473,7 @@ public class AppDbContext : DbContext, IApplicationDbContext
 
         // The shared binding-target columns (TargetKind default pipeline) on every IBindingTargetHolder entity.
         modelBuilder.ApplyBindingTargetColumns();
+        modelBuilder.KeepChosenZeros();
 
         // One provider-agnostic model, two providers (deployment-profile). The model is authored Postgres-first;
         // on SQLite (the lite profile) the Npgsql-native column shapes (jsonb / hstore / text[]) and CLR

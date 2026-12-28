@@ -63,7 +63,9 @@ const { subject: replaying, asking, ask } = useQuestion<AdminWebhookDelivery>();
 
 const question = computed<string>(() =>
   t('dashboard.admin.webhookDeliveries.replayTitle', {
-    event: replaying.value ? eventName(replaying.value.eventType) : '',
+    event: replaying.value
+      ? eventName(replaying.value.eventType)
+      : '',
     endpoint: replaying.value?.endpointName ?? '',
   }));
 

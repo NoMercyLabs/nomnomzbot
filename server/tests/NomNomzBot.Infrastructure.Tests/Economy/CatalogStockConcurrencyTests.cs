@@ -93,7 +93,7 @@ public sealed class CatalogStockConcurrencyTests : IDisposable
             accounts,
             new NoOpEventBus(),
             Clock,
-            Substitute.For<ICommandInvoker>(),
+            new(Substitute.For<ICommandInvoker>()),
             new OutboundSanctionAccessor(),
             NullLogger<CatalogService>.Instance
         );

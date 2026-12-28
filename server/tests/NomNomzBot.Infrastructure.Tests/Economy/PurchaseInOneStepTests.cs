@@ -56,7 +56,7 @@ public sealed class PurchaseInOneStepTests : IDisposable
         _money = new(services =>
         {
             services.AddSingleton(roles);
-            services.AddSingleton(Substitute.For<ICommandInvoker>());
+            services.AddSingleton(new Lazy<ICommandInvoker>(Substitute.For<ICommandInvoker>()));
             services.AddSingleton<IOutboundSanctionAccessor, OutboundSanctionAccessor>();
             services.AddSingleton<ILogger<CatalogService>>(NullLogger<CatalogService>.Instance);
             services.AddScoped<ICatalogService, CatalogService>();

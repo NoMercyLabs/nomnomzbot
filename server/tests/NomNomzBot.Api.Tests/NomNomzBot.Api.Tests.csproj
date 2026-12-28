@@ -28,8 +28,12 @@
     <Using Include="Microsoft.AspNetCore.Http" />
   </ItemGroup>
 
-  <!-- One fixture for "a streamer with a Twitch and a YouTube channel", shared with the Infrastructure tests. -->
+  <!-- Shared with the Infrastructure tests: a streamer with a Twitch and a YouTube channel, and a wallet stand-in. -->
   <ItemGroup>
+    <Compile
+      Include="..\NomNomzBot.Infrastructure.Tests\Economy\PointsStepStub.cs"
+      Link="Shared\PointsStepStub.cs"
+    />
     <Compile
       Include="..\NomNomzBot.Infrastructure.Tests\Platform\LinkedChannelsDatabase.cs"
       Link="Shared\LinkedChannelsDatabase.cs"

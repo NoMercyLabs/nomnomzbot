@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
@@ -22,7 +23,7 @@ namespace NomNomzBot.Infrastructure.Commands;
 
 /// <summary>Every event response save passes here: see <see cref="BroadcastPipelineGuard"/>.</summary>
 public sealed class BroadcastGuardedEventResponseService(
-    IEventResponseService inner,
+    [FromKeyedServices(BroadcastPipelineGuard.Unguarded)] IEventResponseService inner,
     BroadcastPipelineGuard guard,
     IApplicationDbContext db
 ) : IEventResponseService

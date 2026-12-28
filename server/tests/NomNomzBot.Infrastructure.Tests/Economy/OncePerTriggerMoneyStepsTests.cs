@@ -85,7 +85,7 @@ public sealed class OncePerTriggerMoneyStepsTests : IDisposable
             services.AddSingleton(Substitute.For<IModerationListService>());
             services.AddSingleton(Substitute.For<IMentionTargetResolver>());
             services.AddSingleton(Substitute.For<IActingModeratorResolverService>());
-            services.AddSingleton(Substitute.For<ICommandInvoker>());
+            services.AddSingleton(new Lazy<ICommandInvoker>(Substitute.For<ICommandInvoker>()));
             services.AddSingleton<IOutboundSanctionAccessor, OutboundSanctionAccessor>();
             services.AddSingleton<ILogger<CatalogService>>(NullLogger<CatalogService>.Instance);
             services.AddScoped<IPipelinePersonService, PipelinePersonService>();

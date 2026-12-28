@@ -39,11 +39,18 @@ const files = ['components', 'layouts', 'views'].flatMap((folder) =>
       } as const satisfies VueFile;
     }));
 
+// The files that count when there are more than the limit, so a red test names them.
+function overLimit(paths: string[], limit: number): string[] {
+  return paths.length > limit
+    ? paths
+    : [];
+}
+
 describe('the empty state of a screen', () => {
   it('is drawn by the shared part in no fewer files than before', () => {
     const own = files.filter((file) => ownEmptyBlock.test(file.text)).map((file) => file.path);
 
-    expect(own.length, own.join('\n')).toBeLessThanOrEqual(FILES_WITH_OWN_EMPTY_BLOCK);
+    expect(overLimit(own, FILES_WITH_OWN_EMPTY_BLOCK)).toEqual([]);
   });
 
   it('carries the title of its own screen in no fewer lists than before', () => {
@@ -52,6 +59,6 @@ describe('the empty state of a screen', () => {
       .filter((file) => !ownTitle.test(file.text))
       .map((file) => file.path);
 
-    expect(untitled.length, untitled.join('\n')).toBeLessThanOrEqual(LISTS_WITHOUT_OWN_TITLE);
+    expect(overLimit(untitled, LISTS_WITHOUT_OWN_TITLE)).toEqual([]);
   });
 });

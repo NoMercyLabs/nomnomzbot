@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { computed, defineComponent, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { phoneWidth, setWidth } from '@/__tests__/viewport';
 import { onTheWire } from '@/api/__tests__/wire';
 import kickLogo from '@/assets/brands/kick.svg';
 import twitchLogo from '@/assets/brands/twitch.svg';
@@ -1892,14 +1893,25 @@ describe('the profile dialog', () => {
 
   it('locks the standing change for a caller without the standing right', async () => {
     held = held.filter((key) => key !== 'moderation:suspicioususer:write');
+
+    // A phone has no hover, so the reason is text there; a desktop keeps it in a tooltip.
+    const { matchMedia, innerWidth } = window;
+
+    onTestFinished(() => {
+      window.matchMedia = matchMedia;
+      window.innerWidth = innerWidth;
+    });
+
+    setWidth(phoneWidth);
     await openPage();
     await openUser('u1');
     await openTab('Moderation');
 
     const change = button('[data-profile-standing-change]');
+    const reason = change.parentElement!.querySelector('[data-slot="off-reason-text"]');
 
     expect(change.disabled).toBe(true);
-    expect(change.title).toBe('Your role cannot change the bot standing.');
+    expect(reason?.textContent?.trim()).toBe('Your role cannot change the bot standing.');
   });
 
   it('locks the note box when the caller may read notes but not write them', async () => {

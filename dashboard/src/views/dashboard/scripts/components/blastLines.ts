@@ -24,7 +24,7 @@ function categoryLabel(key: string, t: Say, te: Has): string {
 
   return te(own)
     ? t(own)
-    : humanize(key.split('.').pop() ?? key);
+    : humanize(key.split('.').pop() ?? key).toLowerCase();
 }
 
 // The line of one kind: "2 pipelines: Raid flow, Hype", or "5 saved versions" when the bot names none.

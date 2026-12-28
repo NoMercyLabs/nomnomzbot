@@ -21,7 +21,8 @@ import { i18n } from '@/i18n';
 function markAround(props: Record<string, boolean>): string | null {
   const wrapper = mount(PanelCard, {
     props: { title: 'Timers', ...props },
-    slots: { default: () => h(RowGroup, { 'data-group': '' }, () => h('p', 'a row')) },
+    slots: { default: () => h(RowGroup, { 'data-group': '' }, () =>
+      h('p', 'a row')) },
     global: { plugins: [i18n] },
   });
   const panel = wrapper.get('[data-group]').element.closest('[data-panel-rows]');

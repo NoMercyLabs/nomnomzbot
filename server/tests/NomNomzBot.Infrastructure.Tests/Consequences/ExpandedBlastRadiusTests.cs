@@ -591,7 +591,7 @@ public class ExpandedBlastRadiusTests
             Substitute.For<ICurrencyAccountService>(),
             Substitute.For<IEventBus>(),
             Clock,
-            Substitute.For<ICommandInvoker>(),
+            new(Substitute.For<ICommandInvoker>()),
             new OutboundSanctionAccessor(),
             NullLogger<CatalogService>.Instance
         );

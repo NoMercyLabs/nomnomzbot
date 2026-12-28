@@ -66,6 +66,7 @@ public sealed class MediaRequestInOneStepTests : IDisposable
                 MaxDurationSeconds = 180,
                 EntryCost = 40,
                 MaxQueueLength = 1,
+                PerUserCooldownSeconds = 0,
             }
         );
         _money.Db.SaveChanges();

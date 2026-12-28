@@ -215,6 +215,7 @@ internal static class PipelineActionParameterSurfaceScanner
             @"\bModerationStep\.ReadChoice\s*\(\s*action\s*,\s*" + FieldName,
             @"\bWalletStep\.PositiveNumber\s*\(\s*action\s*,\s*" + FieldName,
             @"\bLiveOpsStep\.Options\s*\(\s*action\s*,\s*" + FieldName,
+            @"\bVolume\s*\(\s*action\s*,\s*" + FieldName,
             // SwitchActionBase reads the field its step names here.
             @"\bstring\s+TargetField\s*=>\s*" + FieldName,
             @"\.Parameters\??\.TryGetValue\s*\(\s*" + FieldName
@@ -252,6 +253,7 @@ internal static class PipelineActionParameterSurfaceScanner
         (new Regex(@"\bHeldAnswerStep\.RunAsync\s*\("), "user_id"),
         (new Regex(@"\bRedemptionStep\.(?:SettleAsync|ReadRedemptionId)\s*\("), "redemption_id"),
         (new Regex(@"\bRedemptionStep\.SettleAsync\s*\("), "viewer"),
+        (new Regex(@"\bQuoteStep\.ReadNumber\s*\("), "number"),
         // SwitchActionBase reads the state for every step that names a target field.
         (new Regex(@"\bstring\s+TargetField\s*=>"), "state"),
     ];

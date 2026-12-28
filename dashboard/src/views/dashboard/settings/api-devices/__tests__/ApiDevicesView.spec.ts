@@ -416,6 +416,7 @@ describe('API and devices', () => {
       scopes: [],
       allowedSteps: ['music_play', 'obs_set_scene'],
     });
+
     expect(q('[data-pair-code]').textContent).toContain('ABCD-1234');
   });
 });
@@ -567,22 +568,25 @@ describe('the steps a key may run', () => {
   const mintForm = '[data-panel="pairing"] form';
   const shownDevice = '[data-device]';
   const startSteps = ['music_play', 'obs_set_scene'];
-  const noRight = "You may not run the step 'music_play' yourself.";
+  const noRight = 'You may not run the step \'music_play\' yourself.';
 
   const unfold = (scope: string): Promise<void> =>
     click(q(`${scope} [data-key-steps-trigger]`));
   const group = (scope: string, name: string): string =>
     `${scope} [data-step-group="pipeline.category.${name}"]`;
+
   const openGroup = (scope: string, name: string): Promise<void> => {
     const header = `${group(scope, name)} button:not([data-group-tick])`;
 
     return click(q(header));
   };
+
   const tickGroup = (scope: string, name: string): Promise<void> => {
     const box = `${group(scope, name)} [data-group-tick]`;
 
     return click(q(box));
   };
+
   const tick = (scope: string, stepType: string): Promise<void> =>
     click(q(`${scope} [data-step="${stepType}"]`));
   const search = (scope: string, words: string): Promise<void> =>
@@ -750,7 +754,7 @@ describe('the steps a key may run', () => {
   });
 
   it('shows a refused save in the dialog and keeps the ticks', async () => {
-    const refusal = "You may not run the step 'send_reply' yourself.";
+    const refusal = 'You may not run the step \'send_reply\' yourself.';
 
     stepsAnswer = refusedWith(403, 'FORBIDDEN', refusal);
     tokens = [token('t1', 'Deck', { allowedSteps: [] })];

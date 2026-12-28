@@ -240,7 +240,7 @@ describe('settingReadouts', () => {
         key: 'colors.text',
         label: 'Colors › Text',
         look: 'text',
-        text: '-',
+        text: '–',
       },
       {
         key: 'tags',

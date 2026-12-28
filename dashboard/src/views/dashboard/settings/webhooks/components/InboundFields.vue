@@ -98,7 +98,9 @@ const signatureFields = [
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem v-for="kind in adapters" :key="kind" :value="kind">{{ providerName(kind) }}</SelectItem>
+        <SelectItem v-for="kind in adapters" :key="kind" :value="kind">
+          {{ providerName(kind) }}
+        </SelectItem>
       </SelectContent>
     </Select>
   </Field>

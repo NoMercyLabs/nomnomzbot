@@ -5955,9 +5955,23 @@ type NnzOpenSettingValue = string | number | boolean | null | string[] | { [key:
 
 /** The parameters of every pipeline action, keyed by action type. */
 interface NnzActionParams {
+  'add_quote': {
+    quote_text: string;
+    quoted_person?: string;
+  };
+  'add_viewer_note': {
+    user_id: string;
+    note: string;
+  };
   'adjust_counter': {
     key: string;
     delta?: number;
+  };
+  'adjust_currency': {
+    user_id: string;
+    direction: 'give' | 'take';
+    amount: number;
+    reason?: string;
   };
   'adjust_viewer_data': {
     key: string;
@@ -5967,6 +5981,15 @@ interface NnzActionParams {
   'announce': {
     message: string;
     color?: 'primary' | 'purple' | 'blue' | 'green' | 'orange';
+  };
+  'answer_held_message': {
+    user_id: string;
+    answer: 'approve' | 'deny';
+  };
+  'answer_unban_request': {
+    user_id: string;
+    answer: 'approve' | 'deny';
+    note?: string;
   };
   'ban': {
     user_id?: string;
@@ -5978,6 +6001,11 @@ interface NnzActionParams {
   };
   'cancel_raid': {
   };
+  'change_pick_list': {
+    list: string;
+    change: 'add' | 'remove';
+    entry: string;
+  };
   'check_balance': {
     set_var?: string;
     min?: number;
@@ -5986,6 +6014,15 @@ interface NnzActionParams {
   };
   'clear_viewer_data': {
     key: string;
+  };
+  'clip_to_youtube': {
+    clip: string;
+    title: string;
+    video_description?: string;
+    privacy?: 'private' | 'unlisted' | 'public';
+  };
+  'close_giveaway': {
+    giveaway_id?: string;
   };
   'continue': {
   };
@@ -6001,8 +6038,34 @@ interface NnzActionParams {
   'delete_message': {
     message_id?: string;
   };
+  'delete_quote': {
+    number: string;
+  };
+  'delete_viewer_data': {
+    key: string;
+    target?: string;
+  };
+  'discord_role': {
+    change: 'give' | 'take';
+    server: string;
+    role: string;
+    member: string;
+  };
+  'discord_role_button': {
+    server: string;
+    role: string;
+    channel: string;
+  };
+  'dismiss_shoutout_suggestion': {
+    user_id: string;
+  };
   'draw_giveaway': {
     giveaway_id?: string;
+  };
+  'edit_quote': {
+    number: string;
+    quote_text?: string;
+    quoted_person?: string;
   };
   'end_chat_poll': {
   };
@@ -6018,20 +6081,68 @@ interface NnzActionParams {
   'enter_giveaway': {
     giveaway_id?: string;
   };
+  'extend_lockdown': {
+  };
+  'freeze_wallet': {
+    user_id: string;
+    state: 'freeze' | 'unfreeze';
+  };
   'grant_currency': {
     amount: number;
     reason?: string;
+  };
+  'guest_star_invite': {
+    command: 'invite' | 'take_back';
+    user_id: string;
+  };
+  'guest_star_session': {
+    command: 'start' | 'stop';
+  };
+  'guest_star_settings': {
+    group_layout?: 'TILED_LAYOUT' | 'SCREENSHARE_LAYOUT' | 'HORIZONTAL_LAYOUT' | 'VERTICAL_LAYOUT';
+    slot_count?: number;
+    moderator_send_live?: 'on' | 'off';
+    browser_audio?: 'on' | 'off';
+  };
+  'guest_star_slot': {
+    command: 'assign' | 'move' | 'remove';
+    user_id: string;
+    slot?: number;
+    reinvite?: boolean;
+  };
+  'guest_star_slot_settings': {
+    user_id: string;
+    live?: 'on' | 'off';
+    audio?: 'on' | 'off';
+    video?: 'on' | 'off';
+    volume?: number;
   };
   'jar_contribute': {
     jar_id: string;
     amount: number;
   };
+  'jar_withdraw': {
+    jar_id: string;
+    user_id: string;
+    amount: number;
+  };
   'lookup_user': {
     user: string;
+  };
+  'media_move': {
+    media_item: string;
+    position: number;
   };
   'media_playback': {
     command: 'play' | 'pause' | 'stop' | 'skip' | 'seek' | 'volume' | 'replay' | 'play_now';
     value?: string;
+  };
+  'media_remove': {
+    media_item: string;
+  };
+  'media_review': {
+    decision: 'approve' | 'reject';
+    media_item?: string;
   };
   'music_add_to_playlist': {
     playlistId: string;
@@ -6048,6 +6159,9 @@ interface NnzActionParams {
   'music_play': {
   };
   'music_play_pause': {
+  };
+  'music_play_playlist': {
+    playlistId: string;
   };
   'music_previous': {
   };
@@ -6231,13 +6345,45 @@ interface NnzActionParams {
   'post_quote': {
     number?: string;
   };
+  'purchase_item': {
+    item_id: string;
+    input_args?: string;
+  };
   'redemption_fulfill': {
+    viewer?: string;
+    redemption_id?: string;
   };
   'redemption_refund': {
+    viewer?: string;
+    redemption_id?: string;
+  };
+  'redemption_timer': {
+    command: 'pause' | 'resume' | 'complete' | 'stop';
+    viewer?: string;
+    redemption_id?: string;
+  };
+  'redraw_giveaway': {
+    giveaway_id?: string;
+    target?: string;
+  };
+  'refund_purchase': {
+    purchase_id?: string;
+    reason?: string;
+  };
+  'replay_activity': {
+  };
+  'report_viewer': {
+    user_id: string;
+    reason: string;
   };
   'require_tier': {
     min_tier: 'free' | 'base' | 'pro' | 'premium';
     denied_message?: string;
+  };
+  'reset_escalation': {
+    user_id: string;
+  };
+  'restore_follow_bots': {
   };
   'return_value': {
     value?: string;
@@ -6309,9 +6455,24 @@ interface NnzActionParams {
     recipient: string;
     message: string;
   };
+  'set_audio_mix': {
+    master_volume?: number;
+    tts_volume?: number;
+    music_duck_percent?: number;
+    muted?: 'on' | 'off' | 'toggle';
+  };
+  'set_auto_shoutout': {
+    state: 'on' | 'off';
+  };
+  'set_automod_level': {
+    automod_level: number;
+  };
   'set_blocked_term': {
     term: string;
     change: 'add' | 'remove';
+  };
+  'set_chat_color': {
+    color: string;
   };
   'set_chat_mode': {
     mode: 'slow' | 'followers' | 'subscribers' | 'emotes';
@@ -6327,12 +6488,20 @@ interface NnzActionParams {
     user_id: string;
     state: 'on' | 'off';
   };
+  'set_overlay_color': {
+    color?: string;
+  };
   'set_pronoun': {
     username: string;
     pronoun: string;
   };
   'set_shield_mode': {
     state: 'on' | 'off';
+  };
+  'set_standing': {
+    user_id: string;
+    standing: 'muted' | 'shadowbanned' | 'blacklisted' | 'clear';
+    reason?: string;
   };
   'set_stream_info': {
     title?: string;
@@ -6342,6 +6511,14 @@ interface NnzActionParams {
     labels_on?: ('DebatedSocialIssuesAndPolitics' | 'DrugsIntoxication' | 'SexualThemes' | 'ViolentGraphic' | 'Gambling' | 'ProfanityVulgarity')[];
     labels_off?: ('DebatedSocialIssuesAndPolitics' | 'DrugsIntoxication' | 'SexualThemes' | 'ViolentGraphic' | 'Gambling' | 'ProfanityVulgarity')[];
     branded_content?: 'on' | 'off';
+  };
+  'set_suspicious': {
+    user_id: string;
+    mark: 'monitor' | 'restrict' | 'clear';
+  };
+  'set_trust': {
+    user_id: string;
+    level: 'viewer' | 'subscriber' | 'vip' | 'moderator';
   };
   'set_variable': {
     name: string;
@@ -6355,6 +6532,11 @@ interface NnzActionParams {
   'set_vip': {
     user_id: string;
     state: 'on' | 'off';
+  };
+  'set_widget_setting': {
+    widget_id: string;
+    setting: string;
+    value?: string;
   };
   'shoutout': {
     user_id: string;
@@ -6382,6 +6564,7 @@ interface NnzActionParams {
   'snooze_ad': {
   };
   'song_ban': {
+    song?: string;
     reason?: string;
   };
   'song_clear_requester': {
@@ -6407,6 +6590,9 @@ interface NnzActionParams {
   };
   'song_queue_open': {
   };
+  'song_remove': {
+    song: string;
+  };
   'song_request': {
     query: string;
   };
@@ -6419,6 +6605,9 @@ interface NnzActionParams {
   'song_resume': {
   };
   'song_skip': {
+  };
+  'song_unban': {
+    song?: string;
   };
   'song_volume': {
     volume: number;
@@ -6486,8 +6675,31 @@ interface NnzActionParams {
     feature: string;
     state: 'on' | 'off' | 'toggle';
   };
+  'switch_game': {
+    game_type: string;
+    state: 'on' | 'off' | 'toggle';
+  };
+  'switch_greetings': {
+    greeting: 'first_time' | 'returning' | 'watch_streak';
+    state: 'on' | 'off' | 'toggle';
+  };
+  'switch_media_share': {
+    state: 'on' | 'off';
+  };
+  'switch_sound': {
+    clip: string;
+    state: 'on' | 'off' | 'toggle';
+  };
   'switch_timer': {
     timer: string;
+    state: 'on' | 'off' | 'toggle';
+  };
+  'switch_voice_trigger': {
+    voice_trigger: string;
+    state: 'on' | 'off' | 'toggle';
+  };
+  'switch_widget': {
+    widget_id: string;
     state: 'on' | 'off' | 'toggle';
   };
   'timeout': {
@@ -6495,11 +6707,22 @@ interface NnzActionParams {
     duration: number;
     reason?: string;
   };
+  'transfer_currency': {
+    from_user_id: string;
+    to_user_id: string;
+    amount: number;
+    reason?: string;
+  };
   'tts_clear_voice': {
     target_variable?: string;
   };
   'tts_playback': {
     command: 'pause' | 'resume' | 'skip' | 'clear';
+  };
+  'tts_review': {
+    decision: 'approve' | 'reject';
+    viewer?: string;
+    line_id?: string;
   };
   'tts_set_voice': {
     voice_id: string;
@@ -6514,6 +6737,10 @@ interface NnzActionParams {
   };
   'unban': {
     user_id: string;
+  };
+  'undo_spam_catch': {
+    catch: 'last' | 'viewer';
+    user_id?: string;
   };
   'unpermit': {
     target_variable?: string;
@@ -7109,7 +7336,7 @@ interface NnzApi {
 }
 
 /** What field.pick can list: things this channel has. */
-type NnzSettingPicker = 'discord_channel' | 'discord_role' | 'twitch_user' | 'reward' | 'widget' | 'voice' | 'sound_clip' | 'pick_list' | 'asset' | 'script' | 'music_playlist' | 'twitch_reward' | 'obs_audio_input' | 'obs_scene' | 'obs_nested_scene' | 'obs_scene_item' | 'obs_filter' | 'obs_transition' | 'obs_input' | 'obs_hotkey' | 'vts_model' | 'vts_hotkey' | 'vts_expression' | 'game_type' | 'live_game_type' | 'pronoun' | 'music_device' | 'music_track' | 'pipeline' | 'pipeline_name' | 'command_name' | 'timer' | 'chat_trigger' | 'builtin_command' | 'feature' | 'action_type' | 'savings_jar' | 'giveaway' | 'quote' | 'webhook_endpoint' | 'counter_key' | 'viewer_data_key' | 'permit_token' | 'event_name' | 'widget_event_type' | 'webhook_event_type' | 'vts_request_type' | 'vts_art_mesh_tag' | 'tts_speaker' | 'discord_user' | 'stream_category' | 'stream_language' | 'discord_server';
+type NnzSettingPicker = 'discord_channel' | 'discord_role' | 'twitch_user' | 'reward' | 'widget' | 'voice' | 'sound_clip' | 'pick_list' | 'asset' | 'script' | 'music_playlist' | 'twitch_reward' | 'obs_audio_input' | 'obs_scene' | 'obs_nested_scene' | 'obs_scene_item' | 'obs_filter' | 'obs_transition' | 'obs_input' | 'obs_hotkey' | 'vts_model' | 'vts_hotkey' | 'vts_expression' | 'game_type' | 'live_game_type' | 'pronoun' | 'music_device' | 'music_track' | 'pipeline' | 'pipeline_name' | 'command_name' | 'timer' | 'chat_trigger' | 'voice_trigger' | 'builtin_command' | 'feature' | 'action_type' | 'savings_jar' | 'giveaway' | 'quote' | 'webhook_endpoint' | 'counter_key' | 'viewer_data_key' | 'permit_token' | 'event_name' | 'widget_event_type' | 'widget_setting' | 'webhook_event_type' | 'vts_request_type' | 'vts_art_mesh_tag' | 'tts_speaker' | 'discord_user' | 'stream_category' | 'stream_language' | 'discord_server' | 'store_item';
 
 /** A plain value inside a group of settings. */
 type NnzSettingPlain = boolean | number | string | readonly NnzSettingPlain[] | NnzSettingGroup;

@@ -56,11 +56,12 @@ const flipLabel = computed<string>(() =>
     ? t('listSort.toDescending')
     : t('listSort.toAscending'));
 
+// The radio group hands back any value it can hold; only one of the offered keys is taken.
 function choose(value: AcceptableValue): void {
-  const next = props.options.find((option) => option.value === value)?.value;
+  const picked = props.options.find((option) => option.value === value);
 
-  if (next !== undefined) {
-    key.value = next;
+  if (picked !== undefined) {
+    key.value = picked.value;
   }
 }
 </script>

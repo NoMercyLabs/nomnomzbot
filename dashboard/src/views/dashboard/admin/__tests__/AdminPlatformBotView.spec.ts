@@ -199,12 +199,14 @@ describe('AdminPlatformBotView', () => {
   it('needs a reason before it previews, then shows the counted channels', async () => {
     await open();
 
-    const preview = document.body.querySelector<HTMLButtonElement>('[data-action-preview]')!;
+    // An off button sits in a wrapper that says why, so it is a new element once it turns on.
+    const preview = (): HTMLButtonElement =>
+      document.body.querySelector<HTMLButtonElement>('[data-action-preview]')!;
 
-    expect(preview.disabled).toBe(true);
+    expect(preview().disabled).toBe(true);
 
     await type('[data-field-reason]', 'rotate the credential');
-    preview.click();
+    preview().click();
     await settle();
 
     const call = calls.find((entry) => entry.path.endsWith('/reconnect/preview'))!;

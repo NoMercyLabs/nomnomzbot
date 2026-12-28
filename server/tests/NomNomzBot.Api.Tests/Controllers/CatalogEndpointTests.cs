@@ -27,6 +27,7 @@ using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.Platform.Security;
+using NomNomzBot.Infrastructure.Tests.Economy;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -52,10 +53,10 @@ public sealed class CatalogEndpointTests
             .Returns(Result.Success(LedgerEntry()));
         CatalogService service = new(
             db,
-            accounts,
+            accounts.RunningSteps<CatalogPurchase>(),
             Substitute.For<IEventBus>(),
             TimeProvider.System,
-            Substitute.For<ICommandInvoker>(),
+            new(Substitute.For<ICommandInvoker>()),
             new OutboundSanctionAccessor(),
             NullLogger<CatalogService>.Instance
         );

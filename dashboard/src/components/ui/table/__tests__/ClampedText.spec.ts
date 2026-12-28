@@ -11,13 +11,13 @@
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Table, TableBody, TableCell, TableRow } from '..'
 
 const reason = 'The same link was posted by four new accounts within one minute of each other.'
 
 function render() {
-  const rowClicked = vi.fn()
+  const rowClicked = vi.fn<() => void>()
   const Host = defineComponent(() => () => h(Table, () => h(TableBody, () => h(
     TableRow,
     { onClick: rowClicked },
@@ -37,7 +37,17 @@ function cutText() {
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(40)
 }
 
+// The open tooltip places itself by measured sizes, and jsdom has no observer for that.
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  })
+})
+
 afterEach(() => {
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   document.body.innerHTML = ''
 })

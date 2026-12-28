@@ -3429,7 +3429,7 @@
     <string name="pipelines_option_take">Take</string>
     <string name="pipelines_option_freeze">Freeze</string>
     <string name="pipelines_option_unfreeze">Unfreeze</string>
-    <string name="pipelines_block_add_quote">Add quote</string>
+    <string name="pipelines_block_add_quote">Create quote</string>
     <string name="pipelines_block_delete_quote">Delete quote</string>
     <string name="pipelines_block_edit_quote">Edit quote</string>
     <string name="pipelines_block_post_quote">Post quote</string>

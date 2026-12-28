@@ -72,8 +72,7 @@ public sealed class ChangePickListAction(IChannelRegistry channels, IPickListSer
             );
 
         string entry = action.GetText("entry");
-        // Words nobody typed after the command stay as written; they would end up in the list.
-        if (entry.Length == 0 || entry.Contains("{args"))
+        if (entry.Length == 0 || UnfilledWords.In(entry))
             return ActionResult.Failure(
                 "No entry was typed after the command.",
                 "VALIDATION_FAILED"

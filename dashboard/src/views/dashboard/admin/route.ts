@@ -94,6 +94,10 @@ export const dashboardAdminChannelConsoleRoute = {
     loadPage(
       () => import('./AdminChannelConsoleView.vue'),
       (locale) => import(`./i18n/${locale}.json`),
+      // Event types read their plain names from the event responses page's words.
+      (locale) => import(`../event-responses/i18n/${locale}.json`),
+      // Spam signs read their names from the spam catches page's words.
+      (locale) => import(`../settings/spam-catches/i18n/${locale}.json`),
     ),
 } as const satisfies RouteRecordRaw;
 
@@ -106,6 +110,8 @@ export const dashboardAdminWebhookDeliveriesRoute = {
     loadPage(
       () => import('./AdminWebhookDeliveriesView.vue'),
       (locale) => import(`./i18n/${locale}.json`),
+      // Event types read their plain names from the event responses page's words.
+      (locale) => import(`../event-responses/i18n/${locale}.json`),
     ),
 } as const satisfies RouteRecordRaw;
 
@@ -166,6 +172,8 @@ export const dashboardAdminSupportRoute = {
     loadPage(
       () => import('./AdminSupportView.vue'),
       (locale) => import(`./i18n/${locale}.json`),
+      // Event types read their plain names from the event responses page's words.
+      (locale) => import(`../event-responses/i18n/${locale}.json`),
     ),
 } as const satisfies RouteRecordRaw;
 
@@ -312,5 +320,7 @@ export const dashboardAdminPlatformDefaultsRoute = {
       (locale) => import(`./i18n/${locale}.json`),
       // The action rows read their plain names from the permissions page's words.
       (locale) => import(`../settings/permissions/i18n/${locale}.json`),
+      // Event types read their plain names from the event responses page's words.
+      (locale) => import(`../event-responses/i18n/${locale}.json`),
     ),
 } as const satisfies RouteRecordRaw;

@@ -264,14 +264,17 @@ beforeEach(() => {
   i18n.global.mergeLocaleMessage('en', en);
 
   // jsdom has no layout: the virtual list gets a viewport and a row height, as in VirtualList.spec.ts.
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe(): void {}
-      unobserve(): void {}
-      disconnect(): void {}
-    },
-  );
+  // The open sort menu has a size then, so its placing also watches the screen.
+  for (const observer of ['ResizeObserver', 'IntersectionObserver']) {
+    vi.stubGlobal(
+      observer,
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+  }
 
   const sizeOf = (element: Element): number =>
     element.hasAttribute('data-virtual-scroll')
@@ -655,7 +658,7 @@ describe('PeopleView', () => {
       'she/her · they/them',
     );
 
-    expect(detail.textContent).toMatch(/Other platforms\s*kick: AliceOnKick/);
+    expect(detail.textContent).toMatch(/Other platforms\s*Kick: AliceOnKick/);
     expect(detail.textContent).toMatch(/Manages the channel as\s*Lead moderator/);
     expect(detail.textContent).toMatch(/Best watch streak\s*11 streams in a row/);
 

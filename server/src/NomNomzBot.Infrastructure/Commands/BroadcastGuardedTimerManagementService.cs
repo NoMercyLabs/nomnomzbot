@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
@@ -19,7 +20,7 @@ namespace NomNomzBot.Infrastructure.Commands;
 
 /// <summary>Every timer save passes here: see <see cref="BroadcastPipelineGuard"/>.</summary>
 public sealed class BroadcastGuardedTimerManagementService(
-    ITimerManagementService inner,
+    [FromKeyedServices(BroadcastPipelineGuard.Unguarded)] ITimerManagementService inner,
     BroadcastPipelineGuard guard,
     IApplicationDbContext db
 ) : ITimerManagementService

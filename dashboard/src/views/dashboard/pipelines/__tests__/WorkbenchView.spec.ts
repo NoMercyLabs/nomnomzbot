@@ -846,6 +846,7 @@ describe('changing the steps', () => {
     await press('[data-input-add]');
 
     expect(saveButton().dataset.variant).toBe('default');
+
     expect(document.body.querySelector('header [data-unsaved]')?.textContent).toBe(
       'Unsaved changes',
     );

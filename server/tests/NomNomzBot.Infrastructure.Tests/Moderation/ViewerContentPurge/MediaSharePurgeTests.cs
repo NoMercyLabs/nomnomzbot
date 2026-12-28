@@ -22,6 +22,7 @@ using NomNomzBot.Domain.MediaShare.Events;
 using NomNomzBot.Infrastructure.MediaShare;
 using NomNomzBot.Infrastructure.MediaShare.Playback;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
+using NomNomzBot.Infrastructure.Tests.Economy;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.MediaShare;
 using NSubstitute;
@@ -117,7 +118,7 @@ public sealed class MediaSharePurgeTests
         MediaShareService service = new(
             db,
             resolver,
-            Substitute.For<ICurrencyAccountService>(),
+            Substitute.For<ICurrencyAccountService>().RunningSteps<MediaShareRequest>(),
             bus,
             clock
         );

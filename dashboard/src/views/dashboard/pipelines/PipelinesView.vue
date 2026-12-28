@@ -48,7 +48,6 @@ const panel = usePanelState(pipelines, (data: PipelineListItem[]) =>
 
 type PipelineSort = RecordSortKey | 'uses';
 
-
 const sort = useListSortControl<PipelineSort>('pipelines', () => [
   { value: 'name', label: t('listSort.keys.name') },
   {
