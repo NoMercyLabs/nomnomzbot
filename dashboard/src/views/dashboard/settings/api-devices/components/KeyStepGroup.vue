@@ -11,6 +11,7 @@
 <script setup lang="ts">
 // One group of steps: a tick for the group and one per step. The tick and the count in the head are about the
 // steps the group shows, so during a search the tick never picks a step that is not on screen.
+// list-sort-exempt: ticks of a form, not a list to browse; stepGroups.ts sorts the groups and their steps by name.
 import { computed, useId } from 'vue';
 import Check from '~icons/nnz/check';
 import ChevronDown from '~icons/nnz/chevron-down';
