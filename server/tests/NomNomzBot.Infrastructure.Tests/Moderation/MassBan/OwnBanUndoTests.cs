@@ -288,6 +288,7 @@ public sealed class OwnBanUndoTests : IDisposable
     public async Task A_catch_on_another_platform_is_undone_there()
     {
         Guid ours = await PlaceOwnBanAsync(Place.SpamCatch);
+        _world.Clock.Advance(TimeSpan.FromHours(1));
         await PlaceBanRequestAsync(isNuke: false);
         Channel channel = await _world.Db.Channels.SingleAsync(row => row.Id == _contestedId);
         channel.Provider = AuthEnums.Platform.Kick;

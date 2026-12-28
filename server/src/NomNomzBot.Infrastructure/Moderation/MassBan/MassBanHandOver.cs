@@ -57,6 +57,45 @@ internal static class MassBanHandOver
     }
 
     /// <summary>
+    /// Finds the list or nuke that still bans the account of <paramref name="ban"/>, as a
+    /// <see cref="MassBanHolders"/>; null when there is none. One that only noted the account takes the ban over.
+    /// One that banned it by itself keeps its own moment: the take-back tells its ban from one by hand with it.
+    /// </summary>
+    public static async Task<string?> KeepBanAsync(
+        IApplicationDbContext db,
+        PlacedHold ban,
+        CancellationToken ct
+    )
+    {
+        List<MassBanBatchTarget> lists = await StandingOnLists(db, ban, MassBanAction.Ban)
+            .ToListAsync(ct);
+        if (lists.Count > 0)
+        {
+            if (!lists.Exists(held => held.Error is null))
+                lists[0].TakeOver(ban.PlacedAt);
+            return MassBanHolders.List;
+        }
+
+        List<NetworkNukeLeg> nuked = await NetworkNukeLegs.FindAsync(
+            db,
+            ban.ChannelTwitchId,
+            MassBanAction.Ban,
+            [ban.TwitchUserId],
+            ct
+        );
+        foreach (NetworkNukeLeg leg in nuked.OrderByDescending(leg => leg.StillHolds))
+        {
+            bool answers = leg.StillHolds || leg.CanTakeOver(ban.PlacedAt);
+            if (!answers || await IsUnbannedSinceAsync(db, leg, ct))
+                continue;
+            if (!leg.StillHolds)
+                leg.TakeOver(ban.PlacedAt);
+            return MassBanHolders.Nuke;
+        }
+        return null;
+    }
+
+    /// <summary>
     /// This account on every other list that still stands and does <paramref name="action"/> in the channel of the
     /// hold.
     /// </summary>

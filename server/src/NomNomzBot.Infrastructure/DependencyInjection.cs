@@ -1527,6 +1527,7 @@ public static class DependencyInjection
         services.AddScoped<Moderation.MassBan.MassBanLiveChannels>();
         services.AddScoped<Moderation.MassBan.MassBanChannelPlanner>();
         services.AddScoped<Moderation.MassBan.StandingRestriction>();
+        services.AddScoped<Moderation.MassBan.OwnBanUndo>();
         services.AddScoped<Moderation.MassBan.MassBanExecutor>();
 
         // Personality tone renderer for built-in responses (override → tone → neutral, then template-resolve).
