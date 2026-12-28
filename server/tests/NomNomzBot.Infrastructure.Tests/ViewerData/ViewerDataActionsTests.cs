@@ -337,6 +337,27 @@ public sealed class ViewerDataActionsTests
     }
 
     [Fact]
+    public async Task DeleteViewerData_RemovesThatValueForThatViewerOnly()
+    {
+        await _service.SetAsync(Channel, Alice, "deaths", "3");
+        await _service.SetAsync(Channel, Alice, "lurking", "1");
+        await _service.SetAsync(Channel, Bob, "deaths", "7");
+        DeleteViewerDataAction sut = new(_service, _users, _db, new MentionTargetResolver(_db));
+        PipelineExecutionContext ctx = Context();
+
+        ActionResult result = await sut.ExecuteAsync(
+            ctx,
+            Action("delete_viewer_data", ("key", "deaths"))
+        );
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        ctx.Variables["viewer.data.deaths"].Should().BeEmpty();
+        (await _service.GetAsync(Channel, Alice, "deaths")).Value.Should().BeNull();
+        (await _service.GetAsync(Channel, Alice, "lurking")).Value.Should().Be("1");
+        (await _service.GetAsync(Channel, Bob, "deaths")).Value.Should().Be("7");
+    }
+
+    [Fact]
     public async Task ClearViewerData_MissingKey_FailsWithoutTouchingAnyRow()
     {
         await _service.SetAsync(Channel, Alice, "lurking", "1");
