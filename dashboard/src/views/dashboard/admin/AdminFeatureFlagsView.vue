@@ -93,6 +93,7 @@ function detailOf(flag: FeatureFlag): string {
     pane-key="flag"
     :rows="rows"
     :state="state"
+    :error="flags.error.value"
     :sort="sort"
     :sort-in-head="!tablet"
     :name-of="(flag) => flag.key"

@@ -77,6 +77,7 @@ const count = computed<string | undefined>(() =>
     :page="page"
     :pages="pages"
     :state="panelState"
+    :error="log.error.value"
     :list-title="$t('dashboard.admin.audit.list.title')"
     :description="$t('dashboard.admin.audit.list.newestFirst')"
     :empty-title="$t('dashboard.admin.audit.list.emptyTitle')"

@@ -438,6 +438,7 @@ async function lookUp(): Promise<void> {
         :count="count"
         :description="hint"
         :state="listState"
+        :error="searching ? found.error.value : activeQuery.error.value"
         :refreshing="!searching && activeQuery.isRefetching.value"
         :empty-title="emptyTitle"
         :empty-text="emptyText"

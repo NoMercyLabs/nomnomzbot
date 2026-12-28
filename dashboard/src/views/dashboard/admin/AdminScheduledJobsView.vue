@@ -85,6 +85,7 @@ function confirmRetry(): void {
     :page="page"
     :pages="pages"
     :state="panelState"
+    :error="queue.error.value"
     :list-title="$t('dashboard.admin.scheduledJobs.list.title')"
     :description="$t('dashboard.admin.scheduledJobs.list.newestFirst')"
     :empty-title="$t('dashboard.admin.scheduledJobs.list.emptyTitle')"

@@ -153,6 +153,7 @@ function metaOf(row: SupportPerson): string {
           :placeholder="t('dashboard.admin.support.search')"
           :count="t('dashboard.admin.support.list.count', { count: rows.length })"
           :state="listState"
+          :error="people.error.value"
           :searched="ready ? typed : ''"
           :empty-title="emptyTitle"
           :empty-text="emptyText"

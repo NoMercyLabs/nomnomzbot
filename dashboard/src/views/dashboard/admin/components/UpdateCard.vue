@@ -37,6 +37,7 @@ const result = computed(() => check.data.value);
     :title="t('dashboard.admin.system.update.title')"
     :description="t('dashboard.admin.system.update.description')"
     :state="state"
+    :error="check.error.value"
     :error-text="t('dashboard.admin.system.update.failed')"
     @retry="check.refetch()"
   >

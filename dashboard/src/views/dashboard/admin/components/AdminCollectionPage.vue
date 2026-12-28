@@ -38,6 +38,8 @@ defineProps<{
   // The page's filters hide every row: the empty state then offers to take them away.
   filtered?: boolean;
   errorText?: string;
+  // The failed load behind state="error": its cause and error ID show under the error text.
+  error?: Error | null;
   // Set: the lead panel carries a search field, bound to v-model:search.
   searchPlaceholder?: string;
   // The search the shown rows answer, for a page that waits until the typing stops.
@@ -84,6 +86,7 @@ const tablet = useScreenFrom('tablet');
         :empty-kind="filtered ? 'filtered' : 'none'"
         can-clear-filters
         :error-text="errorText"
+        :error="error"
         @retry="$emit('retry')"
         @clear-filters="$emit('clearFilters')"
       >

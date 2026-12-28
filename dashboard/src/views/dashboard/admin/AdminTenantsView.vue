@@ -149,6 +149,7 @@ function open({ userId, channel }: AdminTenant): void {
     :page="page"
     :pages="pages"
     :state="panelState"
+    :error="tenants.error.value"
     :list-title="$t('dashboard.admin.tenants.list.title')"
     :search-placeholder="$t('dashboard.admin.tenants.search')"
     :description="$t('dashboard.admin.tenants.list.newestFirst')"

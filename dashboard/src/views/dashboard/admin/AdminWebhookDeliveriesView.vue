@@ -85,6 +85,7 @@ function confirmReplay(): void {
     :page="page"
     :pages="pages"
     :state="panelState"
+    :error="log.error.value"
     :list-title="$t('dashboard.admin.webhookDeliveries.list.title')"
     :description="$t('dashboard.admin.webhookDeliveries.list.newestFirst')"
     :empty-title="$t('dashboard.admin.webhookDeliveries.list.emptyTitle')"

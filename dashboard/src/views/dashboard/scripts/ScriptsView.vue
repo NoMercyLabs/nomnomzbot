@@ -31,7 +31,6 @@ import { useCan } from '@/composables/useCan';
 import { useFilteredResourceList } from '@/composables/useFilteredResourceList';
 import { useScreenFrom } from '@/composables/useLayout';
 import { recordSortValue, useRecordSort } from '@/composables/useListSort';
-import { errorText } from '@/lib/errors';
 import { dashboardReturn } from '@/router/returnTarget';
 
 import FailedRunDialog from './components/FailedRunDialog.vue';
@@ -99,13 +98,6 @@ const emptyTitle = computed<string>(() =>
   empty.value.kind === 'filtered'
     ? t('dashboard.scripts.list.emptyTabTitle')
     : t('dashboard.scripts.list.emptyTitle'));
-const listError = computed<string>(
-  () =>
-    scripts.error.value
-      ? errorText(scripts.error.value, t)
-      : t('dashboard.scripts.list.error'),
-);
-
 const hint = computed<string>(() => t(`dashboard.scripts.hints.${view.value}`));
 const count = computed<string | undefined>(() =>
   shown.value === undefined
@@ -194,7 +186,8 @@ function opened(id: string | null): void {
         :create-label="$t('dashboard.scripts.list.makeFirst')"
         can-clear-filters
         @clear-filters="clearFilters"
-        :error-text="listError"
+        :error-text="$t('dashboard.scripts.list.error')"
+        :error="scripts.error.value"
         :can-create="can('code:script:author') && !planGate.blocked.value"
         @create="newOpen = true"
         @retry="scripts.refetch()"

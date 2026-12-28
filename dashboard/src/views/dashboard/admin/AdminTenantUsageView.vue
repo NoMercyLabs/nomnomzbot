@@ -56,6 +56,7 @@ const count = computed<string | undefined>(() =>
     :page="page"
     :pages="pages"
     :state="panelState"
+    :error="usage.error.value"
     :list-title="$t('dashboard.admin.tenantUsage.list.title')"
     :description="$t('dashboard.admin.tenantUsage.list.latestPeriod')"
     :empty-title="$t('dashboard.admin.tenantUsage.list.emptyTitle')"

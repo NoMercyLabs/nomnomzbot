@@ -74,6 +74,7 @@ const listError = computed<string>(() =>
     :page="page"
     :pages="pages"
     :state="panelState"
+    :error="budgets.error.value"
     :list-title="$t('dashboard.admin.errorBudget.list.title')"
     :description="windowText"
     :empty-title="$t('dashboard.admin.errorBudget.list.emptyTitle')"

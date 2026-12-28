@@ -54,6 +54,7 @@ const state = usePanelState(members, (page) =>
     :title="t('dashboard.admin.tenants.members.title')"
     :placeholder="t('dashboard.admin.tenants.members.search')"
     :state="state"
+    :error="members.error.value"
     :searched="typed"
     :empty-title="t('dashboard.admin.tenants.members.emptyTitle')"
     :empty-text="t('dashboard.admin.tenants.members.empty')"
