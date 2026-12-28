@@ -662,7 +662,6 @@ In build order. One lane is built from top to bottom.
 
 - **WP-UI-56** Short rules stand under the field, not behind an icon. Size M. Needs: WP-UI-17, WP-UI-55. Done when: BasicsView shows its format rules as text; the check counts the 115 FieldInfo uses in 61 files and fails when the number grows, and each page visit lowers it. Rows: UI-24a. Files: dashboard/src/components/ui/field (FieldInfo and FieldDescription and FieldCount), dashboard/src/__tests__ (a check that lists the FieldInfo uses left), dashboard/src/views/dashboard/settings/BasicsView.vue (proof).
 - **WP-UI-70** The kit catalog shows every control in every state. Size M. Needs: WP-UI-51, WP-UI-52, WP-UI-53, WP-UI-54, WP-UI-55, WP-UI-58, WP-UI-59. Done when: The Controls tab shows all used kit families with rest, focus, error, off and busy; a test fails when a used family is missing. Rows: UI-35a. Files: dashboard/src/views/dashboard/catalog.
-- **WP-SHR-31** Long text in tables wraps or truncates with a tooltip instead of stretching the row. Size M. Needs: none. Done when: TableCell has a text variant, and a table with a 300 character cell keeps its width (screenshot). Rows: L93 **S-UI-TABLE-LONG-TEXT**. Files: dashboard/src/components/ui/table/TableCell.vue.
 
 #### Step 5, lane "menu and words"
 
