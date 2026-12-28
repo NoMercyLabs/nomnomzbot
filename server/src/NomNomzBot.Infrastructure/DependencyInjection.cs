@@ -1820,12 +1820,12 @@ public static class DependencyInjection
             provider => new Obs.Transport.BroadcastGuardedObsTransport(
                 new Obs.Transport.MainChannelObsTransport(
                     provider.GetRequiredService<Obs.Transport.ObsTransportRouter>(),
-                    provider.GetRequiredService<Platform.MainChannelLookup>()
+                    provider.GetRequiredService<MainChannelLookup>()
                 ),
                 provider.GetRequiredService<Obs.ObsBroadcastRight>()
             )
         );
-        services.AddSingleton<Platform.MainChannelLookup>();
+        services.AddSingleton<MainChannelLookup>();
         services.AddSingleton<Obs.ObsBroadcastRight>();
         services.AddBroadcastGuardedSaves();
         services.AddSingleton<
@@ -1856,7 +1856,7 @@ public static class DependencyInjection
         services.AddSingleton<Application.Vts.Services.IVtsTransport>(
             provider => new Vts.Transport.MainChannelVtsTransport(
                 provider.GetRequiredService<Vts.Transport.VtsTransportRouter>(),
-                provider.GetRequiredService<Platform.MainChannelLookup>()
+                provider.GetRequiredService<MainChannelLookup>()
             )
         );
         services.AddScoped<

@@ -277,28 +277,22 @@ public sealed class MassBanAgainstRestrictTests : IDisposable
     private void TwitchRemembers()
     {
         _world
-            .Moderation.BanAsOperatorAsync(default, default!, default!, default, default)
+            .Moderation.BanAsOperatorAsync(default, default!, default!, default)
             .ReturnsForAnyArgs(call => Ban(call.ArgAt<string>(1)));
         _world
-            .Moderation.BanUserAsync(default, default!, default, default)
+            .Moderation.BanUserAsync(default, default!, default)
             .ReturnsForAnyArgs(call => Ban(TwitchId(call.ArgAt<Guid>(0))));
         _world
-            .Moderation.UnbanAsOperatorAsync(default, default!, default!, default)
+            .Moderation.UnbanAsOperatorAsync(default, default!, default!)
             .ReturnsForAnyArgs(call => Unban(call.ArgAt<string>(1)));
         _world
-            .Moderation.UnbanUserAsync(default, default!, default)
+            .Moderation.UnbanUserAsync(default, default!)
             .ReturnsForAnyArgs(call => Unban(TwitchId(call.ArgAt<Guid>(0))));
         _world
-            .Moderation.AddSuspiciousStatusAsOperatorAsync(
-                default,
-                default!,
-                default!,
-                default!,
-                default
-            )
+            .Moderation.AddSuspiciousStatusAsOperatorAsync(default, default!, default!, default!)
             .ReturnsForAnyArgs(call => Restrict(call.ArgAt<string>(1)));
         _world
-            .Moderation.RemoveSuspiciousStatusAsOperatorAsync(default, default!, default!, default)
+            .Moderation.RemoveSuspiciousStatusAsOperatorAsync(default, default!, default!)
             .ReturnsForAnyArgs(call =>
             {
                 _restricted.Remove(call.ArgAt<string>(1));

@@ -55,7 +55,7 @@ public sealed class NetworkNukeNoteReadersTests : IDisposable
         await NoteAsync(takenOver);
 
         Result<PagedList<ModerationActionLog>> log = await Moderation()
-            .GetActionsAsync(_ownId.ToString(), new PaginationParams(1, 25));
+            .GetActionsAsync(_ownId.ToString(), new PaginationParams());
 
         log.Value.Items.Select(action => action.Action).Should().Equal("nuke");
         log.Value.TotalCount.Should().Be(1);

@@ -149,7 +149,7 @@ public sealed class LinkedChannelLiveUpdateTests
         sent.Should()
             .BeEquivalentTo(
                 new[] { main.ToString(), kick.ToString() }.SelectMany(channel =>
-                    new (string, string, string)[]
+                    new[]
                     {
                         (nameof(IDashboardNotifier.SendObsBridgeStateAsync), channel, channel),
                         (nameof(IDashboardNotifier.SendObsLiveStateAsync), channel, channel),
