@@ -98,11 +98,14 @@ public sealed class FederationPeerIntake(
     }
 
     private static bool FitsColumns(FederationDescriptor descriptor) =>
-        descriptor.InstanceId.Length <= MaxInstanceIdLength
-        && descriptor.KeyId.Length <= MaxKeyIdLength
-        && descriptor.DeploymentMode is { Length: > 0 and <= MaxDeploymentModeLength }
-        && descriptor.DisplayName is null or { Length: <= MaxDisplayNameLength }
-        && descriptor.BaseUrl is null or { Length: <= MaxAddressLength };
+        descriptor
+            is {
+                InstanceId.Length: <= MaxInstanceIdLength,
+                KeyId.Length: <= MaxKeyIdLength,
+                DeploymentMode.Length: > 0 and <= MaxDeploymentModeLength,
+                DisplayName: null or { Length: <= MaxDisplayNameLength },
+                BaseUrl: null or { Length: <= MaxAddressLength }
+            };
 
     /// <summary>The server's address; a server without one sends an empty text or nothing.</summary>
     private static string? AddressOf(FederationDescriptor descriptor) =>

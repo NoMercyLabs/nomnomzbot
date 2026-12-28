@@ -68,7 +68,7 @@ public sealed class LinkedChannelMediaTests : IDisposable
         _money = new(services =>
         {
             services.AddSingleton(sources);
-            services.AddSingleton<IBuiltinResponseComposer>(TestBuiltinComposer.Create());
+            services.AddSingleton(TestBuiltinComposer.Create());
             services.AddScoped<IMediaShareService, MediaShareService>();
         });
         _money.EnableCurrency(startingBalance: 100);

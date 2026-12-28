@@ -104,7 +104,7 @@ public sealed class RewardDirectBindingTests
             .Returns(Result.Success(new InvocationOutcome(true, "drink water", null)));
 
         ServiceProvider provider = new ServiceCollection()
-            .AddSingleton<IApplicationDbContext>(db)
+            .AddSingleton(db)
             .AddSingleton(invoker)
             .AddSingleton(Substitute.For<IEventResponseExecutor>())
             .AddSingleton(Substitute.For<IRedemptionTimerService>())

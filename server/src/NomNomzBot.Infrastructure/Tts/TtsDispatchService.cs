@@ -432,8 +432,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
         // A request paid elsewhere (a channel point redemption) skips this and the role floor below.
         // A Super Chat or a Kick gift carries money, not bits, so only the bits gate is skipped.
         if (
-            !request.AlreadyPaid
-            && !request.PaidInMoney
+            request is { AlreadyPaid: false, PaidInMoney: false }
             && config.MinBitsToTts is { } minBits
             && request.BitsAmount < minBits
         )

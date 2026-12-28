@@ -42,7 +42,7 @@ public sealed class HeldAccessTokenTests
             .ValidateAccessTokenAsync(HandSignedJwt.Sign(payload));
 
         principal.Should().NotBeNull("a release signs nobody out");
-        principal!.Identity!.IsAuthenticated.Should().BeTrue();
+        principal.Identity!.IsAuthenticated.Should().BeTrue();
         principal.Identity.Name.Should().Be("alice");
         principal.IsInRole("admin").Should().BeTrue();
         principal.FindFirstValue(ClaimTypes.NameIdentifier).Should().Be("user-1");

@@ -75,11 +75,10 @@ public class AdSchedulerController : BaseController
             ct
         );
         if (
-            result.IsFailure
-            && result.ErrorCode is not null
-            && result.ErrorCode.StartsWith("ad_scheduler.")
+            result is { IsFailure: true, ErrorCode: { } errorCode }
+            && errorCode.StartsWith("ad_scheduler.")
         )
-            return BadRequestResponse(result.ErrorMessage, result.ErrorCode);
+            return BadRequestResponse(result.ErrorMessage, errorCode);
 
         return ResultResponse(result);
     }
