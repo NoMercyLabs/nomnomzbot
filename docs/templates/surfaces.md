@@ -7,7 +7,7 @@ This page is generated from the helper registry by `TemplateSurfaceAvailability.
 | Helper | Commands | Event responses | Timers | Pipelines | Discord notifications | Webhooks | Viewer text |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `also_said` | N | Y | N | Y | N | N | V |
-| `amount` | N | Y | N | Y | N | N | V |
+| `amount` | N | Y | N | Y | Y | N | V |
 | `anonymous` | N | Y | N | Y | N | N | V |
 | `args` | Y | A | A | Y | A | A | A |
 | `bits` | N | Y | N | Y | Y | N | V |
