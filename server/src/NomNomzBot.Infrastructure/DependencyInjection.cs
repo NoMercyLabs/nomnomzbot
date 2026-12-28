@@ -1526,6 +1526,7 @@ public static class DependencyInjection
         // and the execution worker, so convention scanning does not reach them.
         services.AddScoped<Moderation.MassBan.MassBanLiveChannels>();
         services.AddScoped<Moderation.MassBan.MassBanChannelPlanner>();
+        services.AddScoped<Moderation.MassBan.StandingRestriction>();
         services.AddScoped<Moderation.MassBan.MassBanExecutor>();
 
         // Personality tone renderer for built-in responses (override → tone → neutral, then template-resolve).

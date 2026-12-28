@@ -105,7 +105,7 @@ public sealed class MassBanExecutor
 
         KnownAccounts known = bansHere switch
         {
-            true => new([], []),
+            true => new([], [], []),
             false => await LoadKnownAccountsAsync(batch, slice, ct),
         };
 
@@ -119,6 +119,8 @@ public sealed class MassBanExecutor
             {
                 if (known.LiftedByHand.Contains(target.TwitchUserId))
                     LeaveFree(target);
+                else if (known.HeldByOthers.Contains(target.TwitchUserId))
+                    target.NoteAsHeld(now);
                 else
                     await BanAsync(batch, target, bansHere, known, ct);
                 await _db.SaveChangesAsync(ct);
@@ -140,7 +142,14 @@ public sealed class MassBanExecutor
         List<string> userIds = [.. slice.Select(target => target.TwitchUserId)];
         return new(
             await MassBanAccountFacts.LiftedByHandAsync(_db, batch.ChannelTwitchId, userIds, ct),
-            await MassBanAccountFacts.RestrictedNowAsync(_db, batch.ChannelId, userIds, ct)
+            await MassBanAccountFacts.RestrictedNowAsync(_db, batch.ChannelId, userIds, ct),
+            await MassBanHandOver.FindPlacedByOthersAsync(
+                _db,
+                batch.Id,
+                (batch.ChannelTwitchId, MassBanAction.Restrict),
+                userIds,
+                ct
+            )
         );
     }
 
@@ -152,8 +161,15 @@ public sealed class MassBanExecutor
         target.ProcessedAt = _clock.GetUtcNow().UtcDateTime;
     }
 
-    /// <summary>What was known in the channel before the list came.</summary>
-    private sealed record KnownAccounts(HashSet<string> LiftedByHand, HashSet<string> Restricted);
+    /// <summary>
+    /// What was known in the channel before the list came. <see cref="HeldByOthers"/> are the accounts another list
+    /// or nuke bans or restricts there.
+    /// </summary>
+    private sealed record KnownAccounts(
+        HashSet<string> LiftedByHand,
+        HashSet<string> Restricted,
+        HashSet<string> HeldByOthers
+    );
 
     // A target waiting out its retry backoff is not due yet.
     private static bool IsDue(MassBanBatchTarget target, DateTime now) =>

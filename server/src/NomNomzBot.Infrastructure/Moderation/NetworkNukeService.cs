@@ -43,6 +43,7 @@ public sealed class NetworkNukeService(
     IEventBus eventBus,
     ICacheService cache,
     MassBanChannelPlanner planner,
+    StandingRestriction standing,
     TimeProvider clock,
     ILogger<NetworkNukeService> logger
 ) : INetworkNukeService
@@ -271,7 +272,10 @@ public sealed class NetworkNukeService(
             succeeded++;
         }
         foreach (
-            MassBanChannelPlan channel in plan.Value.Where(p => RestrictsNow(p, originTwitchId))
+            MassBanChannelPlan channel in plan.Value.Where(p =>
+                RestrictsNow(p, originTwitchId)
+                && !IsHeldByUs(p, originTwitchId, targetTwitchUserId)
+            )
         )
         {
             string channelTwitchId = channel.Channel.BroadcasterId;
@@ -333,15 +337,14 @@ public sealed class NetworkNukeService(
         channel.Status == MassBanChannelStatus.Banning
         && channel.Channel.BroadcasterId != originTwitchId;
 
-    // Another list or nuke already restricts the account there. The nuke only notes it, so it takes over when that
-    // one goes. A ban in the moderator's own channel is no restriction to take over.
+    // Another list or nuke already bans or restricts the account there. The nuke only notes it, so the account is
+    // still restricted when that one goes.
     private static bool IsHeldByUs(
         MassBanChannelPlan channel,
         string? originTwitchId,
         string targetTwitchUserId
     ) =>
-        channel.Action == MassBanAction.Restrict
-        && channel.Channel.BroadcasterId != originTwitchId
+        channel.Channel.BroadcasterId != originTwitchId
         && channel.HeldByUs.Contains(targetTwitchUserId);
 
     public async Task<Result<NetworkNukeBatchDto>> RevertAsync(
@@ -425,17 +428,18 @@ public sealed class NetworkNukeService(
     }
 
     // Another nuke or list that still stands holds the account too: it takes over, so taking that one back frees it.
-    private async Task<bool> HandOverAsync(NetworkNukeLeg leg, CancellationToken ct)
+    private async Task<bool> HandOverAsync(NetworkNukeLeg leg, CancellationToken ct) =>
+        await HoldOfAsync(leg, ct) is { } hold
+        && await MassBanHandOver.ToStandingRequestAsync(db, hold, ct);
+
+    // Null when the bot does not know the Twitch id of the channel.
+    private async Task<PlacedHold?> HoldOfAsync(NetworkNukeLeg leg, CancellationToken ct)
     {
         string? channelTwitchId = await NetworkNukeLegs.ChannelTwitchIdAsync(db, leg, ct);
         if (string.IsNullOrEmpty(channelTwitchId))
-            return false;
+            return null;
 
-        return await MassBanHandOver.ToStandingRequestAsync(
-            db,
-            new(leg.Nuke.Id, channelTwitchId, leg.Action, leg.Data.TargetUserId, leg.PlacedAt),
-            ct
-        );
+        return new(leg.Nuke.Id, channelTwitchId, leg.Action, leg.Data.TargetUserId, leg.PlacedAt);
     }
 
     // A restrict leg is lifted with the token of the moderator who placed it; the origin leg is unbanned.
@@ -447,7 +451,15 @@ public sealed class NetworkNukeService(
     {
         string target = leg.Data.TargetUserId;
         if (leg.Data is not { Action: RestrictAction, ChannelTwitchId: { } channelTwitchId })
+        {
+            if (await HoldOfAsync(leg, ct) is { } ban)
+            {
+                Result placed = await standing.PlaceAsync(ban, ct);
+                if (placed.IsFailure)
+                    return placed;
+            }
             return await twitchModeration.UnbanUserAsync(leg.Nuke.OriginBroadcasterId, target, ct);
+        }
 
         return await twitchModeration.RemoveSuspiciousStatusAsOperatorAsync(
             leg.Nuke.InitiatedByUserId ?? actorUserId,
