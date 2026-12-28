@@ -116,7 +116,7 @@ public sealed partial class MusicStatePollingService
         TimeSpan dueIn = armed.Basis.EndsAt - _timeProvider.GetUtcNow();
         _armedForecasts[channelId] = armed;
         _forecastTimers[channelId] = _timeProvider.CreateTimer(
-            _ => _ = _detached.RunNow(stopping => PublishForecastAsync(channelId, armed, stopping)),
+            _ => _detached.RunNow(stopping => PublishForecastAsync(channelId, armed, stopping)),
             null,
             dueIn > TimeSpan.Zero ? dueIn : TimeSpan.Zero,
             Timeout.InfiniteTimeSpan

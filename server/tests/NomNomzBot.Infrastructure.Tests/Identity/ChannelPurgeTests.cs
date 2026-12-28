@@ -191,10 +191,7 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedStore>, ID
             .PlatformConnections.Where(connection => connection.Id == linked)
             .ExecuteUpdateAsync(row =>
                 row.SetProperty(connection => connection.ChannelId, ChannelIdOf(Gone))
-                    .SetProperty(
-                        connection => connection.FormerChannelId,
-                        (Guid?)ChannelIdOf(Sibling)
-                    )
+                    .SetProperty(connection => connection.FormerChannelId, ChannelIdOf(Sibling))
                     .SetProperty(connection => connection.IsPrimary, false)
             );
         // Only the channel row changes, as that version does it.

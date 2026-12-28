@@ -72,10 +72,10 @@ public sealed class OwnBanUndoTests : IDisposable
             .ResolveAsync(_contestedId, Arg.Any<CancellationToken>())
             .Returns(Result.Success(new ActingModerator(Banner, Contested)));
         _twitchUsers
-            .UnblockUserAsync(default, default!, default)
+            .UnblockUserAsync(default, default!)
             .ReturnsForAnyArgs(Result.Success());
         _otherPlatforms
-            .UnbanAsync(default, default!, default!, default)
+            .UnbanAsync(default, default!, default!)
             .ReturnsForAnyArgs(Result.Success());
     }
 
@@ -179,13 +179,7 @@ public sealed class OwnBanUndoTests : IDisposable
         await _world.PlaceRequestAsync(Restricter, _theirsId, isNuke: false, Target);
         Guid ours = await PlaceOwnBanAsync(Place.SpamCatch);
         _world
-            .Moderation.AddSuspiciousStatusAsOperatorAsync(
-                default,
-                default!,
-                default!,
-                default!,
-                default
-            )
+            .Moderation.AddSuspiciousStatusAsOperatorAsync(default, default!, default!, default!)
             .ReturnsForAnyArgs(
                 Result.Failure<TwitchSuspiciousUserStatus>(
                     "Twitch request failed (403).",

@@ -51,7 +51,7 @@ internal sealed class PlaybackDeadlineTimer : IDisposable
             false => ExecutionContext.SuppressFlow(),
         };
         _timer = time.CreateTimer(
-            _ => _ = detached.RunNow(TickAsync),
+            _ => detached.RunNow(TickAsync),
             null,
             TickInterval,
             TickInterval

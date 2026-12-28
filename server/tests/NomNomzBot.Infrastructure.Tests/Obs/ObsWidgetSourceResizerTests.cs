@@ -440,7 +440,7 @@ public sealed class ObsWidgetSourceResizerTests
     [Fact]
     public async Task A_grouped_item_is_not_cut_off_at_the_canvas_edge()
     {
-        Rig rig = new(new()) { Groups = new() { ["Overlays"] = TransformJson(0, 0, 1) } };
+        Rig rig = new(new()) { Groups = new() { ["Overlays"] = TransformJson(0, 0) } };
 
         await rig.RunAsync();
 
