@@ -12,7 +12,54 @@
         "rows": "Rijen en editors",
         "pages": "Paginarecepten",
         "guide": "Gids",
-        "locked": "Vergrendeld tabblad"
+        "locked": "Vergrendeld tabblad",
+        "controls": "Bediening"
+      },
+      "controls": {
+        "leftOut": "{states}: {reason}",
+        "job": {
+          "action": "Acties",
+          "choice": "Keuzes",
+          "display": "Weergave",
+          "entry": "Tekst invullen",
+          "feedback": "Voortgang en terugmelding",
+          "navigation": "Menu's en navigatie",
+          "overlay": "Boven de pagina"
+        },
+        "state": {
+          "rest": "Rust",
+          "focus": "Focus",
+          "error": "Fout",
+          "off": "Uit",
+          "busy": "Bezig"
+        },
+        "reason": {
+          "caret": "Het zoekveld krijgt de focus als de lijst opengaat, en de cursor laat dat zien.",
+          "comesAndGoes": "Een melding komt en gaat vanzelf. Ze krijgt nooit focus en gaat niet uit.",
+          "noOff": "Dit wordt nooit uitgezet.",
+          "noValue": "Er staat geen getypte of gekozen waarde in, dus die kan niet fout zijn.",
+          "noWait": "Hiermee wordt niets verstuurd, dus er is niets om op te wachten.",
+          "onlyBusy": "Dit is zelf de stand bezig.",
+          "onlyOff": "Dit zit om een bediening die uit staat en zegt waarom.",
+          "opens": "De knop die het opent heeft deze standen. Wat opengaat staat in rust.",
+          "savesNow": "Een schakelaar slaat meteen op. Een mislukte opslag komt terug als melding.",
+          "shows": "Dit laat alleen iets zien. Je doet er niets mee."
+        },
+        "demo": {
+          "action": "Opslaan",
+          "offReason": "Koppel eerst Twitch.",
+          "choice": "Voorbeeldkeuze",
+          "first": "Eerste",
+          "second": "Tweede",
+          "label": "Kanaalnaam",
+          "value": "NomNomz",
+          "wrong": "Deze naam is al in gebruik.",
+          "title": "Voorbeeldtitel",
+          "text": "Voorbeeldtekst.",
+          "open": "Openen",
+          "hover": "Wijs hier aan",
+          "show": "Toon een melding"
+        }
       },
       "lockedReason": "Een tabblad met slot: het gaat niet open, en dit is de reden.",
       "width": {

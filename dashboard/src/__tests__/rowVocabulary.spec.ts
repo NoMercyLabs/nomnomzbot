@@ -25,6 +25,8 @@ const sectionTrigger = 'a collapsible section trigger, not a row';
 const statusBar = 'a status bar, not a row';
 
 const allowlist = {
+  'views/dashboard/catalog/components/CatalogControls.vue':
+    'a reference page: each row is one kit family with its states, not a row of data',
   'views/dashboard/admin/components/RunStepTimeline.vue':
     'a run timeline: host calls nest in a step card, where a 12px RowGroup breaks concentric radius',
   'views/dashboard/admin/components/TenantsTable.vue': domainRow,

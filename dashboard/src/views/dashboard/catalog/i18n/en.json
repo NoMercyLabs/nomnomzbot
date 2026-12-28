@@ -12,7 +12,54 @@
         "rows": "Rows and editors",
         "pages": "Page recipes",
         "guide": "Guide",
-        "locked": "Locked tab"
+        "locked": "Locked tab",
+        "controls": "Controls"
+      },
+      "controls": {
+        "leftOut": "{states}: {reason}",
+        "job": {
+          "action": "Actions",
+          "choice": "Choices",
+          "display": "Display",
+          "entry": "Text entry",
+          "feedback": "Progress and feedback",
+          "navigation": "Menus and navigation",
+          "overlay": "Above the page"
+        },
+        "state": {
+          "rest": "Rest",
+          "focus": "Focus",
+          "error": "Error",
+          "off": "Off",
+          "busy": "Busy"
+        },
+        "reason": {
+          "caret": "The search box takes the focus as the list opens, and its caret shows it.",
+          "comesAndGoes": "A toast comes and goes by itself. It is never focused or switched off.",
+          "noOff": "This is never switched off.",
+          "noValue": "It holds no typed or picked value, so it cannot be wrong.",
+          "noWait": "Nothing is sent from it, so it has no wait to show.",
+          "onlyBusy": "This is itself the busy state.",
+          "onlyOff": "This wraps a control that is off and says why.",
+          "opens": "The button that opens it carries these states. What opens is drawn at rest.",
+          "savesNow": "A switch saves at once. A failed save comes back as a notice.",
+          "shows": "This only shows something. A person does not act on it."
+        },
+        "demo": {
+          "action": "Save",
+          "offReason": "Connect Twitch first.",
+          "choice": "Demo choice",
+          "first": "First",
+          "second": "Second",
+          "label": "Channel name",
+          "value": "NomNomz",
+          "wrong": "This name is taken.",
+          "title": "Demo title",
+          "text": "Demo text.",
+          "open": "Open",
+          "hover": "Point here",
+          "show": "Show a toast"
+        }
       },
       "lockedReason": "A tab with a lock: it cannot open, and this is its reason.",
       "width": {

@@ -130,7 +130,8 @@
    keeps outlines. The kit parts and the plain buttons carry no focus classes of their own; one in a box that would
    cut the line sets only its offset (-outline-offset-2!).
    No list options here: a shadcn list item shows focus with its own background, and a ring is clipped by the list.
-   An input group and a color chip draw the line for the bare field inside them. */
+   An input group and a color chip draw the line for the bare field inside them.
+   data-focus-shown keeps the line on: the kit catalog draws a focused control with it. */
 :where(
   a,
   button,
@@ -150,14 +151,19 @@
   [role='radio'],
   [role='slider'],
   [role='tab']
-):focus-visible,
-[data-slot='input-group']:has([data-slot='input-group-control']:focus-visible),
-[data-color-chip]:has(:focus-visible) {
+):is(:focus-visible, [data-focus-shown]),
+[data-focus-shown] [role='slider'],
+[data-focus-shown] [data-segment][data-state='on'],
+[data-slot='input-group']:has([data-slot='input-group-control']:is(:focus-visible, [data-focus-shown])),
+[data-color-chip]:has(:focus-visible, [data-focus-shown]) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 /* These fill a strip or a scroll box that would cut a line outside them. */
-:is([data-slot='tabs-trigger'], [data-slot='tabs-content'], [data-sidebar]):focus-visible {
+:is([data-slot='tabs-trigger'], [data-slot='tabs-content'], [data-sidebar]):is(
+  :focus-visible,
+  [data-focus-shown]
+) {
   outline-offset: -2px;
 }
 /* A focus stop with a look of its own (the split handle) still gets a line in high contrast mode. */

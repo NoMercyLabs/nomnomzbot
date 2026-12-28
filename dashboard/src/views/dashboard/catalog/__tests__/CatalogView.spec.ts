@@ -12,9 +12,10 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
+import { defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { i18n } from '@/i18n';
 
 import FilterBar from '@/components/layout/FilterBar.vue';
@@ -58,6 +59,13 @@ let pinia: Pinia;
 let router: Router;
 
 beforeEach(() => {
+  // The slider on the controls tab measures its thumb, and jsdom has no observer for that.
+  vi.stubGlobal('ResizeObserver', class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  });
+
   localStorage.clear();
   pinia = createPinia();
   setActivePinia(pinia);
@@ -68,6 +76,7 @@ afterEach(() => {
   mounted?.unmount();
   mounted = null;
   document.body.innerHTML = '';
+  vi.unstubAllGlobals();
 });
 
 async function open(): Promise<void> {
@@ -86,7 +95,11 @@ async function open(): Promise<void> {
 
   await router.push('/app/catalog?view=blocks');
 
-  mounted = mount(CatalogView, {
+  // The frame mounts the one TooltipProvider; the tooltip on the controls tab needs it.
+  const host = defineComponent(() => () => h(TooltipProvider, () =>
+    h(CatalogView)));
+
+  mounted = mount(host, {
     attachTo: document.body,
     global: {
       plugins: [i18n, pinia, router],
@@ -120,7 +133,7 @@ describe('CatalogView on a phone', () => {
   it('keeps the page in one scroll below md: the body box scrolls only from md up', async () => {
     await open();
 
-    const body = mounted!.element.lastElementChild as HTMLElement;
+    const body = mounted!.findComponent(CatalogView).element.lastElementChild as HTMLElement;
 
     expect(body.classList.contains('overflow-y-auto')).toBe(false);
     expect(body.classList.contains('md:overflow-y-auto')).toBe(true);
@@ -139,6 +152,7 @@ describe('CatalogView on a phone', () => {
 
 const SECTIONS_BY_VIEW = {
   blocks: ['stats', 'filters', 'dialogs', 'code-editor', 'flows', 'charts', 'template', 'lists'],
+  controls: ['controls'],
   states: ['panel-states'],
   layouts: ['layouts'],
   feedback: ['empty-states', 'notices', 'connections'],

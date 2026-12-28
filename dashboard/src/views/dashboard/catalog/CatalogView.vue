@@ -23,6 +23,7 @@ import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 import CatalogCharts from './components/CatalogCharts.vue';
 import CatalogCodeEditor from './components/CatalogCodeEditor.vue';
 import CatalogConnections from './components/CatalogConnections.vue';
+import CatalogControls from './components/CatalogControls.vue';
 import CatalogDialogs from './components/CatalogDialogs.vue';
 import CatalogEditors from './components/CatalogEditors.vue';
 import CatalogFeedback from './components/CatalogFeedback.vue';
@@ -39,7 +40,17 @@ import CatalogTemplate from './components/CatalogTemplate.vue';
 
 const { t } = useI18n();
 
-const VIEWS = ['blocks', 'states', 'layouts', 'feedback', 'rows', 'pages', 'guide', 'locked'] as const;
+const VIEWS = [
+  'blocks',
+  'controls',
+  'states',
+  'layouts',
+  'feedback',
+  'rows',
+  'pages',
+  'guide',
+  'locked',
+] as const;
 
 type CatalogTab = (typeof VIEWS)[number];
 
@@ -47,6 +58,10 @@ const specs = () => [
   {
     value: 'blocks',
     label: t('dashboard.catalog.tabs.blocks'),
+  },
+  {
+    value: 'controls',
+    label: t('dashboard.catalog.tabs.controls'),
   },
   {
     value: 'states',
@@ -112,6 +127,7 @@ const { tabs, view } = useTabbedPage(VIEWS, specs);
           <CatalogTemplate />
           <CatalogLists />
         </template>
+        <CatalogControls v-else-if="view === 'controls'" />
         <CatalogPanelStates v-else-if="view === 'states'" />
         <CatalogLayouts v-else-if="view === 'layouts'" />
         <template v-else-if="view === 'feedback'">
