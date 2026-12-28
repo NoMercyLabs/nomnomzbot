@@ -92,6 +92,7 @@ internal sealed class TtsTestDbContext : DbContext, IApplicationDbContext
     }
 
     public DbSet<UserTtsVoice> UserTtsVoices => Set<UserTtsVoice>();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<TtsUsageRecord> TtsUsageRecords => Set<TtsUsageRecord>();
     public DbSet<NomNomzBot.Domain.Vts.Entities.VtsConnection> VtsConnections =>
         Set<NomNomzBot.Domain.Vts.Entities.VtsConnection>();
@@ -112,6 +113,15 @@ internal sealed class TtsTestDbContext : DbContext, IApplicationDbContext
             e.HasKey(v => v.Id);
             e.HasIndex(v => new { v.BroadcasterId, v.UserId }).IsUnique();
         });
+        b.Entity<Channel>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Ignore(c => c.User);
+            e.Ignore(c => c.Moderators);
+            e.Ignore(c => c.Streams);
+            e.Ignore(c => c.Events);
+            e.Ignore(c => c.PlatformConnections);
+        });
         b.Entity<TtsLexiconEntry>(e => e.HasKey(l => l.Id));
         b.Entity<UserIdentity>(e =>
         {
@@ -129,12 +139,12 @@ internal sealed class TtsTestDbContext : DbContext, IApplicationDbContext
         b.Entity<TtsApprovalQueueEntry>(e =>
         {
             e.HasKey(q => q.Id);
-            e.Ignore(q => q.Channel); // no Channels table in this focused context
+            e.Ignore(q => q.Channel); // Channel is mapped on its own, without navigations
         });
         b.Entity<TtsConfig>(e =>
         {
             e.HasKey(c => c.Id);
-            e.Ignore(c => c.Channel); // no Channels / CryptoKeys tables in this focused context
+            e.Ignore(c => c.Channel); // no CryptoKeys table in this focused context
             e.Ignore(c => c.SubjectKey);
         });
 
@@ -148,6 +158,7 @@ internal sealed class TtsTestDbContext : DbContext, IApplicationDbContext
 
     private static readonly HashSet<Type> Mapped =
     [
+        typeof(Channel),
         typeof(UserTtsVoice),
         typeof(TtsUsageRecord),
         typeof(TtsVoice),
@@ -174,7 +185,6 @@ internal sealed class TtsTestDbContext : DbContext, IApplicationDbContext
 
     // ── Unused IApplicationDbContext surface — never reached by these tests ──
     public DbSet<TtsCacheEntry> TtsCacheEntries => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();

@@ -12,7 +12,11 @@
 namespace NomNomzBot.Infrastructure.Tts;
 
 /// <summary>
-/// Who asked for a spoken line. The id is a person only together with its platform, because two platforms can
-/// hand out the same number.
+/// Who asked for a spoken line, and in which chat. The id is a person only together with its platform, because
+/// two platforms can hand out the same number. No chat means the channel that speaks the line.
 /// </summary>
-internal readonly record struct TtsRequester(string UserId, string Platform);
+internal readonly record struct TtsRequester(
+    string UserId,
+    string Platform,
+    Guid? OriginChannelId = null
+);

@@ -10,34 +10,37 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Api.Hubs;
 
 /// <summary>
 /// Adapts the Application-layer <see cref="IOverlayRetractionNotifier"/> abstraction to the
 /// <see cref="IWidgetNotifier"/> SignalR hub — bridges the Infrastructure→API dependency boundary so
-/// <c>OverlayModerationRetractionHandler</c> never takes a direct reference to the SignalR layer.
+/// <c>OverlayModerationRetractionHandler</c> never takes a direct reference to the SignalR layer. What a linked
+/// Kick or YouTube chat shows or says is on the pages of the main channel, so a removal goes there too.
 /// </summary>
-internal sealed class OverlayRetractionNotifierAdapter : IOverlayRetractionNotifier
+internal sealed class OverlayRetractionNotifierAdapter(
+    IWidgetNotifier notifier,
+    IChannelRegistry channels
+) : IOverlayRetractionNotifier
 {
-    private readonly IWidgetNotifier _notifier;
-
-    public OverlayRetractionNotifierAdapter(IWidgetNotifier notifier)
-    {
-        _notifier = notifier;
-    }
-
-    public Task RetractAsync(
+    public async Task RetractAsync(
         Guid broadcasterId,
         string? sourceMessageId,
         string? authorPlatform,
         string? authorUserId,
         string reason,
         CancellationToken ct = default
-    ) =>
-        _notifier.RetractAsync(
-            broadcasterId.ToString(),
-            new(broadcasterId, sourceMessageId, authorUserId, reason, authorPlatform),
-            ct
-        );
+    )
+    {
+        Guid mainChannelId = channels.Get(broadcasterId)?.ConfigBroadcasterId ?? broadcasterId;
+        HashSet<Guid> pageOwners = [broadcasterId, mainChannelId];
+        foreach (Guid pageOwner in pageOwners)
+            await notifier.RetractAsync(
+                pageOwner.ToString(),
+                new(pageOwner, sourceMessageId, authorUserId, reason, authorPlatform),
+                ct
+            );
+    }
 }
