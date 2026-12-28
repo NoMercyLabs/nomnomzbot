@@ -26,6 +26,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.EventStore;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -145,6 +146,9 @@ public sealed class ErasureService : IErasureService
     private const string SessionsCategoryKey = "gdpr_erasure_category_sessions";
     private const string ConsentsCategoryKey = "gdpr_erasure_category_consents";
     private const string KeysCategoryKey = "gdpr_erasure_category_keys";
+    private const string EventLogCategoryKey = "gdpr_erasure_category_event_log";
+
+    private const string JournalTable = "EventJournals";
 
     private const string LiveWorkFailure =
         "What this person still has running in the bot could not be stopped, so no stored data was erased. "
@@ -153,6 +157,21 @@ public sealed class ErasureService : IErasureService
     // The model is only reachable on a real DbContext; the interface exposes sets, not the model.
     private PersonTableEraser EraserFor(User user, IReadOnlyList<PersonAccount> accounts) =>
         new((DbContext)_db, user.Id, accounts);
+
+    private Task<JournalPersonRows> JournalOfAsync(
+        User user,
+        IReadOnlyList<PersonAccount> accounts,
+        IReadOnlyList<Guid> ownKeys,
+        CancellationToken cancellationToken
+    ) =>
+        JournalPersonRows.LoadAsync(
+            (DbContext)_db,
+            user,
+            accounts,
+            new EventPayloadProtector(_subjectKeys),
+            ownKeys,
+            cancellationToken
+        );
 
     public async Task<Result<ErasurePreviewDto>> PreviewErasureAsync(
         PreviewErasureRequest request,
@@ -219,6 +238,13 @@ public sealed class ErasureService : IErasureService
         );
         if (resolvedKeys.IsFailure)
             return resolvedKeys.ToTyped<ErasurePreviewDto>();
+        JournalPersonRows journal = await JournalOfAsync(
+            user,
+            accounts,
+            resolvedKeys.Value,
+            cancellationToken
+        );
+        int logEntries = await journal.CountAsync(cancellationToken);
 
         List<ErasurePreviewCategoryDto> categories = [];
         AddCategory(
@@ -230,6 +256,7 @@ public sealed class ErasureService : IErasureService
         AddCategory(categories, ChatMessagesCategoryKey, chatMessages);
         AddCategory(categories, SpokenPhrasesCategoryKey, spokenPhrases);
         AddCategory(categories, ChannelEventsCategoryKey, channelEvents.Count);
+        AddCategory(categories, EventLogCategoryKey, logEntries);
         AddCategory(categories, RecordsCategoryKey, records);
         AddCategory(categories, ViewerDataCategoryKey, viewerData);
         AddCategory(categories, ServicesCategoryKey, services);
@@ -442,6 +469,14 @@ public sealed class ErasureService : IErasureService
                 user.Id,
                 cancellationToken
             );
+            // Before the transaction: the log can be long, and each part it cleans is saved at once, so a run
+            // that stops halfway goes on from there.
+            JournalPersonRows journal = await LoadJournalAsync(
+                user,
+                subjectIdHash,
+                cancellationToken
+            );
+            JournalSweep sweep = await journal.EraseAsync(from: 0, cancellationToken);
             // Retriable unit — a bare Begin/Commit is rejected by Npgsql's retrying execution strategy.
             // The completion event and the log line fire only after it commits.
             Result<ErasurePipelineOutcome> pipeline = await _unitOfWork.ExecuteInTransactionAsync(
@@ -452,6 +487,8 @@ public sealed class ErasureService : IErasureService
                         subjectIdHash,
                         attemptedBy,
                         stopped,
+                        journal,
+                        sweep,
                         token
                     ),
                 cancellationToken,
@@ -514,9 +551,31 @@ public sealed class ErasureService : IErasureService
                 attemptedBy,
                 requestTypeForAudit: "erasure",
                 exception.Message,
-                cancellationToken
+                // Also when the caller left: a request that stays on "running" cannot be run again.
+                CancellationToken.None
             );
         }
+    }
+
+    private async Task<JournalPersonRows> LoadJournalAsync(
+        User user,
+        string subjectIdHash,
+        CancellationToken cancellationToken
+    )
+    {
+        IReadOnlyList<PersonAccount> accounts = await PersonAccount.AllOfAsync(
+            _db,
+            user,
+            cancellationToken
+        );
+        Result<IReadOnlyList<Guid>> ownKeys = await _subjectKeys.ResolveSubjectKeysAsync(
+            user.Id,
+            subjectIdHash,
+            cancellationToken
+        );
+        if (ownKeys.IsFailure)
+            throw new InvalidOperationException(ownKeys.ErrorMessage);
+        return await JournalOfAsync(user, accounts, ownKeys.Value, cancellationToken);
     }
 
     /// <summary>Outside the transaction, because a rollback cannot bring back what the running bot let go.</summary>
@@ -549,6 +608,8 @@ public sealed class ErasureService : IErasureService
         string subjectIdHash,
         string attemptedBy,
         IReadOnlyList<(string Table, int Rows)> stopped,
+        JournalPersonRows journal,
+        JournalSweep sweep,
         CancellationToken cancellationToken
     )
     {
@@ -725,6 +786,10 @@ public sealed class ErasureService : IErasureService
         }
         int keysShredded = resolvedKeys.Value.Count;
         CountStep(tablesAffected, ref rowsAffected, "CryptoKeys", keysShredded);
+
+        // 9a. The event log again, for what was written since the first sweep. Last, so it sees the most.
+        JournalSweep tail = await journal.EraseAsync(sweep.Through, cancellationToken);
+        CountStep(tablesAffected, ref rowsAffected, JournalTable, sweep.Rows + tail.Rows);
 
         // 10. Complete the request + append the audit row — inside the same transaction, so a completed
         //     status can never exist without its audit trail (and vice versa).
@@ -1681,7 +1746,9 @@ public sealed class ErasureService : IErasureService
     {
         if (count <= 0)
             return;
-        tablesAffected.Add(table);
+        // Two steps can clean the same table: the spoken phrases and the rest of the event log.
+        if (!tablesAffected.Contains(table))
+            tablesAffected.Add(table);
         rowsAffected += count;
     }
 

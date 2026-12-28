@@ -95,6 +95,10 @@ internal static class JournalField
     public static bool IsText(string name) =>
         TextMarks.Any(mark => name.Contains(mark, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Free text of someone, where a number is only a number.</summary>
+    public static bool IsSpoken(string name) =>
+        IsText(name) && !name.EndsWith("Id", StringComparison.Ordinal);
+
     /// <summary>Whose id the field holds, or null when it is not the id of a person.</summary>
     public static string? IdGroupOf(string name) =>
         name.EndsWith("ModeratorId", StringComparison.Ordinal) switch

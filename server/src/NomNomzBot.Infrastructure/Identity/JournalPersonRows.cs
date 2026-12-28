@@ -57,18 +57,21 @@ internal sealed class JournalPersonRows
     private readonly DbContext _db;
     private readonly JournalPerson _person;
     private readonly IEventPayloadProtector _protector;
+    private readonly HashSet<Guid> _ownKeys;
     private readonly Dictionary<Guid, string> _providers;
 
     private JournalPersonRows(
         DbContext db,
         JournalPerson person,
         IEventPayloadProtector protector,
+        HashSet<Guid> ownKeys,
         Dictionary<Guid, string> providers
     )
     {
         _db = db;
         _person = person;
         _protector = protector;
+        _ownKeys = ownKeys;
         _providers = providers;
     }
 
@@ -78,6 +81,7 @@ internal sealed class JournalPersonRows
         User user,
         IReadOnlyList<PersonAccount> accounts,
         IEventPayloadProtector protector,
+        IReadOnlyList<Guid> ownKeys,
         CancellationToken cancellationToken
     )
     {
@@ -94,14 +98,11 @@ internal sealed class JournalPersonRows
         ];
         if (ErasureService.HoldsProfile(user))
             names.AddRange([user.Username, user.DisplayName, user.NickName]);
-        names.RemoveAll(name =>
-            name is PersonTableEraser.ErasedId or PersonTableEraser.ErasedDisplayName
-        );
         Dictionary<Guid, string> providers = await db.Set<Channel>()
             .IgnoreQueryFilters()
             .Select(channel => new { channel.Id, channel.Provider })
             .ToDictionaryAsync(row => row.Id, row => row.Provider, cancellationToken);
-        return new(db, new(user.Id, accounts, names), protector, providers);
+        return new(db, new(user.Id, accounts, names), protector, [.. ownKeys], providers);
     }
 
     /// <summary>How many entries an erasure would change.</summary>
@@ -196,8 +197,9 @@ internal sealed class JournalPersonRows
 
     private async Task<bool> EraseAsync(EventJournal row, CancellationToken cancellationToken)
     {
-        // The payload under the person's own key dies with that key.
-        bool isOwnSealed = row.PayloadIsEncrypted && row.ActorUserId == _person.UserId;
+        // The payload under the person's own key dies with that key. Told by the key: an earlier sweep already
+        // took the actor out, and opening the row then would store it as plain text.
+        bool isOwnSealed = row.SubjectKeyId is { } keyId && _ownKeys.Contains(keyId);
         bool changed = !isOwnSealed && await ErasePayloadAsync(row, cancellationToken);
         if (row.ActorUserId == _person.UserId)
         {

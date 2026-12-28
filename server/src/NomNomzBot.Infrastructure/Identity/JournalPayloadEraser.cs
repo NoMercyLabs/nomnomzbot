@@ -21,7 +21,17 @@ namespace NomNomzBot.Infrastructure.Identity;
 internal sealed partial class JournalPayloadEraser(JournalPerson person, JournalMoment moment)
 {
     private const string EmptyPayload = "null";
-    private const string ErasedMention = "@deleted";
+    private const string ErasedWord = "deleted";
+    private const string ErasedMention = $"@{ErasedWord}";
+
+    private static readonly string[] ProfileHosts =
+    [
+        "twitch.tv",
+        "kick.com",
+        "youtube.com",
+        "x.com",
+        "twitter.com",
+    ];
 
     private static readonly string[] Platforms =
     [
@@ -107,11 +117,11 @@ internal sealed partial class JournalPayloadEraser(JournalPerson person, Journal
         string text = value.ToString();
         if (text.Length == 0)
             return;
-        if (text[0] is '{' or '[' && Read(text) is JContainer embedded)
+        if (text[0] is '{' or '[' && Read(text) is JContainer embedded && !IsWords(embedded, field))
         {
             bool before = _changed;
             _changed = false;
-            Visit(embedded, field.Inside);
+            VisitValue(embedded, field);
             if (_changed)
                 value.Value = embedded.ToString(Formatting.None);
             _changed |= before;
@@ -125,7 +135,7 @@ internal sealed partial class JournalPayloadEraser(JournalPerson person, Journal
 
     private void LearnFrom(string text, Field field)
     {
-        if (!field.People.HasPerson || field.IsOfOther || JournalField.IsFact(field.Name))
+        if (!field.People.HasPersonById || field.IsOfOther || JournalField.IsFact(field.Name))
             return;
         if (field.Name == JournalField.MessageId && field.Leads)
             person.LearnMessage(text);
@@ -139,19 +149,22 @@ internal sealed partial class JournalPayloadEraser(JournalPerson person, Journal
     {
         if (JournalField.IsFact(field.Name))
             return null;
-        if (field.Ids.Contains(text))
-            return Guid.TryParse(text, out _) ? Guid.Empty.ToString() : "";
-        if (!text.Any(char.IsWhiteSpace) && field.Ids.Any(id => HoldsToken(text, id)))
-            return "";
+        if (field.People.CanHoldId(field.Name, isInteger: false))
+        {
+            if (field.Ids.Contains(text))
+                return Guid.TryParse(text, out _) ? Guid.Empty.ToString() : "";
+            if (!text.Any(char.IsWhiteSpace) && field.Ids.Any(id => HoldsToken(text, id)))
+                return "";
+        }
         if (field.IsOfOther)
-            return WithoutMention(text);
+            return WithoutPerson(text, field);
         if (field.IsOwn || field.Leads || (IsReason(field) && field.People.HasPerson))
             return IsMachineValue(text) || IsId(field) ? null : "";
         if (JournalField.IsText(field.Name))
             return (field.People.HasNobody && person.Said(moment.ChannelId, text)) switch
             {
                 true => "",
-                false => WithoutMention(text),
+                false => WithoutPerson(text, field),
             };
         return person.IsName(text) || IsLinkToPerson(text) ? "" : null;
     }
@@ -162,18 +175,42 @@ internal sealed partial class JournalPayloadEraser(JournalPerson person, Journal
         _changed = true;
     }
 
+    // Only the page of the person: a login can be a word that is part of many addresses, like "images".
     private bool IsLinkToPerson(string text) =>
-        text.StartsWith("http", StringComparison.OrdinalIgnoreCase)
-        && person.Names.Any(name => HoldsToken(text, name));
+        Uri.TryCreate(text, UriKind.Absolute, out Uri? link)
+        && Array.Exists(
+            ProfileHosts,
+            host =>
+                link.Host.Equals(host, StringComparison.OrdinalIgnoreCase)
+                || link.Host.EndsWith($".{host}", StringComparison.OrdinalIgnoreCase)
+        )
+        && link.Segments.Length > 1
+        && person.IsName(Uri.UnescapeDataString(link.Segments[1].TrimEnd('/')));
 
-    // Only an explicit mention: a plain word that equals a login belongs to the other person's text.
-    private string WithoutMention(string text) =>
-        Mention().Replace(text, match => person.IsName(match.Value) ? ErasedMention : match.Value);
+    // Only an explicit mention or an id that is no number: a plain word that equals a login, or a number that
+    // equals an id, belongs to the other person's text.
+    private string WithoutPerson(string text, Field field) =>
+        field
+            .Ids.Where(id => !JournalPerson.IsNumber(id))
+            .Aggregate(
+                Mention()
+                    .Replace(
+                        text,
+                        match => person.IsName(match.Value) ? ErasedMention : match.Value
+                    ),
+                (rest, id) => rest.Replace(id, ErasedWord, StringComparison.OrdinalIgnoreCase)
+            );
 
     private bool IsOwnNumber(JValue number, Field field) =>
         !_learns
         && field.Ids.Contains(number.ToString())
-        && field.Name.EndsWith("Id", StringComparison.Ordinal);
+        && field.People.CanHoldId(field.Name, isInteger: true);
+
+    // A chat line like "[1]" is words, although it reads as JSON.
+    private static bool IsWords(JContainer embedded, Field field) =>
+        embedded is JArray list
+        && JournalField.IsSpoken(field.Name)
+        && !list.Children<JObject>().Any();
 
     private static bool IsReason(Field field) => field.Name == JournalField.Reason;
 

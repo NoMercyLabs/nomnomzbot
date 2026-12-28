@@ -19,6 +19,8 @@ namespace NomNomzBot.Infrastructure.Identity;
 /// </summary>
 internal sealed class JournalPeople
 {
+    private const string BareId = "Id";
+
     // Who an event is about, in this order; else the first who did not just act on someone.
     private static readonly string[] LeadGroups =
     [
@@ -36,19 +38,26 @@ internal sealed class JournalPeople
     private readonly HashSet<string> _own = [];
     private readonly HashSet<string> _others = [];
 
+    private readonly bool _holdsName;
+
     public JournalPeople(JObject data, IReadOnlySet<string> ids, JournalPerson person)
     {
-        List<(string Name, string Text)> fields =
+        List<Entry> fields =
         [
             .. data.Properties()
                 .Where(entry => !IsEnvelope(entry))
-                .Select(entry => (JournalField.NameOf(entry.Name), TextOf(entry.Value) ?? ""))
-                .Where(field => field.Item2.Length > 0 && !JournalField.IsFact(field.Item1)),
+                .Select(entry => new Entry(
+                    JournalField.NameOf(entry.Name),
+                    TextOf(entry.Value) ?? "",
+                    entry.Value.Type == JTokenType.Integer
+                ))
+                .Where(field => field.Text.Length > 0 && !JournalField.IsFact(field.Name)),
         ];
-        foreach ((string name, string text) in fields)
-            AddId(name, text, ids, person, fields);
+        _holdsName = fields.Exists(field => JournalField.NameGroupOf(field.Name) is not null);
+        foreach (Entry field in fields)
+            AddId(field, ids, person, fields);
         _others.ExceptWith(_own);
-        foreach ((string name, string text) in fields)
+        foreach ((string name, string text, _) in fields)
             if (
                 JournalField.NameGroupOf(name) is { } group
                 && person.IsName(text)
@@ -59,13 +68,20 @@ internal sealed class JournalPeople
         HoldsOwnMessage =
             _own.Count == 0
             && !_present.Exists(group => !IsBystander(group))
-            && person.Sent(TextOf(data[JournalField.MessageId]) ?? "");
+            && fields.Exists(field =>
+                field.Name == JournalField.MessageId && person.Sent(field.Text)
+            );
         string? lead =
             LeadGroups.FirstOrDefault(_present.Contains)
             ?? _present.Find(group => !IsBystander(group));
         Leads = HoldsOwnMessage || (_own.Count > 0 && (lead is null || _own.Contains(lead)));
-        // A nested part with its own id is a thing or a person of its own.
-        StandsAlone = _own.Count == 0 && (_others.Count > 0 || data.ContainsKey("Id"));
+        // A nested part with its own id is a thing or a person of its own. Raw platform payloads write "id".
+        StandsAlone =
+            _own.Count == 0
+            && (
+                _others.Count > 0
+                || data.Properties().Any(entry => JournalField.NameOf(entry.Name) == BareId)
+            );
     }
 
     public bool Leads { get; }
@@ -73,6 +89,9 @@ internal sealed class JournalPeople
     public bool StandsAlone { get; }
 
     public bool HasPerson => _own.Count > 0;
+
+    /// <summary>True when an id proves the person, not only a name that someone else can have by now.</summary>
+    public bool HasPersonById { get; private set; }
 
     public bool HasNobody => _present.Count == 0;
 
@@ -86,6 +105,17 @@ internal sealed class JournalPeople
     public static bool IsEnvelope(JProperty entry) =>
         entry.Name is "BroadcasterId" or "EventId" && Guid.TryParse(TextOf(entry.Value), out _);
 
+    /// <summary>
+    /// Whether a value in this field can be a person's id. A price, a count or a chat line can be the same number
+    /// as a short platform id.
+    /// </summary>
+    public bool CanHoldId(string name, bool isInteger) =>
+        isInteger switch
+        {
+            true => JournalField.IdGroupOf(name) is not null || (name == BareId && _holdsName),
+            false => !JournalField.IsSpoken(name),
+        };
+
     public static bool IsBystander(string group) =>
         group is "Moderator" or "Actor" or "Operator"
         || group.EndsWith("By", StringComparison.Ordinal);
@@ -98,17 +128,20 @@ internal sealed class JournalPeople
         };
 
     private void AddId(
-        string name,
-        string text,
+        Entry field,
         IReadOnlySet<string> ids,
         JournalPerson person,
-        List<(string Name, string Text)> fields
+        List<Entry> fields
     )
     {
+        (string name, string text, bool isInteger) = field;
         string? group = JournalField.IdGroupOf(name);
-        if (ids.Contains(text))
+        if (ids.Contains(text) && CanHoldId(name, isInteger))
+        {
+            HasPersonById = true;
             Add(_own, group ?? BareGroupOf(name));
-        else if (group is not null && person.IsName(text))
+        }
+        else if (group is not null && person.IsName(text) && !JournalPerson.IsNumber(text))
             Add(_own, group);
         else if (group is not null && !IsNobody(text) && !IsAlsoTheName(group, text, fields))
             Add(_others, group);
@@ -124,7 +157,7 @@ internal sealed class JournalPeople
     private static string BareGroupOf(string name) =>
         name switch
         {
-            "Id" => JournalField.ViewerGroup,
+            BareId => JournalField.ViewerGroup,
             _ when name.EndsWith("Id", StringComparison.Ordinal) => name[..^2],
             _ => name,
         };
@@ -133,10 +166,8 @@ internal sealed class JournalPeople
         text == "anonymous" || (Guid.TryParse(text, out Guid id) && id == Guid.Empty);
 
     // Older song requests hold a display name in the id field.
-    private static bool IsAlsoTheName(
-        string group,
-        string text,
-        List<(string Name, string Text)> fields
-    ) =>
+    private static bool IsAlsoTheName(string group, string text, List<Entry> fields) =>
         fields.Exists(field => JournalField.NameGroupOf(field.Name) == group && field.Text == text);
+
+    private sealed record Entry(string Name, string Text, bool IsInteger);
 }

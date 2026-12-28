@@ -21,8 +21,9 @@ internal sealed class JournalPerson(
     IEnumerable<string?> names
 )
 {
+    // A user made from an id alone has that id as a name; as a name it would match on every platform.
     private readonly HashSet<string> _names = new(
-        names.OfType<string>().Where(name => !string.IsNullOrWhiteSpace(name)),
+        names.OfType<string>().Where(name => IsUsable(name) && !IsIdOf(accounts, name)),
         StringComparer.OrdinalIgnoreCase
     );
     private readonly HashSet<string> _messageIds = new(StringComparer.Ordinal);
@@ -48,7 +49,7 @@ internal sealed class JournalPerson(
                         account.Provider.Equals(
                             namedProvider ?? moment.ChannelProvider,
                             StringComparison.OrdinalIgnoreCase
-                        ) || (namedProvider is null && !account.Id.All(char.IsAsciiDigit))
+                        ) || (namedProvider is null && !IsNumber(account.Id))
                     )
                 )
                 .Select(account => account.Id)
@@ -62,9 +63,23 @@ internal sealed class JournalPerson(
 
     public bool Said(Guid? channelId, string text) => _texts.Contains((channelId, text));
 
-    public void LearnName(string name) => _names.Add(name.Trim());
+    public void LearnName(string name)
+    {
+        if (IsUsable(name) && !IsIdOf(accounts, name))
+            _names.Add(name.Trim());
+    }
 
     public void LearnMessage(string messageId) => _messageIds.Add(messageId);
 
     public void LearnText(Guid? channelId, string text) => _texts.Add((channelId, text));
+
+    public static bool IsNumber(string text) => text.Length > 0 && text.All(char.IsAsciiDigit);
+
+    // The name that an earlier erasure wrote is the name of every erased person.
+    private static bool IsUsable(string name) =>
+        !string.IsNullOrWhiteSpace(name)
+        && name.Trim() is not (PersonTableEraser.ErasedId or PersonTableEraser.ErasedDisplayName);
+
+    private static bool IsIdOf(IReadOnlyList<PersonAccount> accounts, string name) =>
+        accounts.Any(account => account.Id == name.Trim());
 }
