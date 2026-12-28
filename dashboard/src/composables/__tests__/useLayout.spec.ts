@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, useTemplateRef } from 'vue';
 
 import { setWidth } from '@/__tests__/viewport';
-import { useFits, useNarrowScreen, usePhone, useScreenFrom, widths } from '@/composables/useLayout';
+import { useFits, useFlatPhone, useNarrowScreen, usePhone, useScreenFrom, widths } from '@/composables/useLayout';
 
 let mounted: VueWrapper | undefined;
 
@@ -68,7 +68,7 @@ describe('the phone checks', () => {
   function stub(width: number, touch: boolean, height = 900): void {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('pointer: coarse')
-        ? touch && (height <= 500 || !query.includes('max-height'))
+        ? touch && (!query.includes('max-height') || (height <= 500 && width >= 560 && width <= 1023))
         : width <= 767.9,
       media: query,
       addEventListener: () => {},
@@ -88,6 +88,11 @@ describe('the phone checks', () => {
 
     stub(780, false, 350);
     expect(probe(() => usePhone().value).value()).toBe(false);
+  });
+
+  it('does not call an upright phone flat while its keyboard is open', () => {
+    stub(390, true, 420);
+    expect(probe(() => useFlatPhone().value).value()).toBe(false);
   });
 
   it('calls only a narrow touch screen a phone', () => {
