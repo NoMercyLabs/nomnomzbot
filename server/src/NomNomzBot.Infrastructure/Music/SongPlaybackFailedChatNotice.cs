@@ -50,14 +50,14 @@ public sealed class SongPlaybackFailedChatNotice : IEventHandler<SongPlaybackFai
         };
         string message =
             $"\"{title}\" could not be played, so song requests moved on to the next one.";
-        string? requester = PlayingRequester.Of(
+        PlayingSongRequester? requester = PlayingRequester.Of(
             _queueStore,
             _playbackState.StateOf(@event.BroadcasterId),
             @event.BroadcasterId.ToString(),
             @event.TrackUri
         );
         if (requester is not null)
-            message = $"@{requester} {message}";
+            message = $"@{requester.Name} {message}";
 
         await _chat.SendAsync(@event.BroadcasterId, message, cancellationToken);
     }

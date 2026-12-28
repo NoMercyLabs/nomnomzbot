@@ -68,7 +68,12 @@ public sealed class SongRequestPlaybackQueue(FairQueue<SongRequestEntry> queue) 
         foreach ((string id, SongRequestEntry entry) in theirs)
         {
             _removed.Remove(id);
-            SongRequestEntry nameless = entry with { RequestedBy = "", RequesterUserId = null };
+            SongRequestEntry nameless = entry with
+            {
+                RequestedBy = "",
+                RequesterUserId = null,
+                RequesterPlatform = null,
+            };
             _removed[IdOf(nameless)] = nameless;
         }
     }
@@ -87,7 +92,8 @@ public sealed class SongRequestPlaybackQueue(FairQueue<SongRequestEntry> queue) 
             entry.ImageUrl,
             entry.DurationMs,
             entry.RequestedBy,
-            entry.RequesterUserId
+            entry.RequesterUserId,
+            entry.RequesterPlatform
         );
 
     private static SongRequestEntry ToEntry(PlaybackItem item) =>
@@ -100,6 +106,7 @@ public sealed class SongRequestPlaybackQueue(FairQueue<SongRequestEntry> queue) 
             item.RequestedBy ?? "",
             0,
             item.RequesterUserId,
-            item.Id
+            item.Id,
+            RequesterPlatform: item.RequesterPlatform
         );
 }

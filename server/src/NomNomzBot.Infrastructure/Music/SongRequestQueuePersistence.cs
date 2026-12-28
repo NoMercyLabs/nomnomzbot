@@ -119,7 +119,8 @@ public sealed class SongRequestQueuePersistence : ISongRequestQueuePersistence
                         {
                             BroadcasterId = broadcasterId,
                             Sequence = index,
-                            OwnerKey = entry.OwnerKey,
+                            // The column holds the name; the person has a column of their own.
+                            OwnerKey = entry.Item.RequestedBy,
                             TrackUri = entry.Item.TrackUri,
                             TrackName = entry.Item.TrackName,
                             Artist = entry.Item.Artist,
@@ -217,22 +218,18 @@ public sealed class SongRequestQueuePersistence : ISongRequestQueuePersistence
                         takenCodes.Add(code);
                 }
 
-                orderedEntries.Add(
-                    (
-                        r.OwnerKey,
-                        new SongRequestEntry(
-                            r.TrackUri,
-                            r.TrackName,
-                            r.Artist,
-                            r.ImageUrl,
-                            r.DurationMs,
-                            r.OwnerKey,
-                            r.Cost,
-                            r.RequesterUserId,
-                            code
-                        )
-                    )
+                SongRequestEntry entry = new(
+                    r.TrackUri,
+                    r.TrackName,
+                    r.Artist,
+                    r.ImageUrl,
+                    r.DurationMs,
+                    r.OwnerKey,
+                    r.Cost,
+                    r.RequesterUserId,
+                    code
                 );
+                orderedEntries.Add((entry.OwnerKey, entry));
             }
 
             restored.Add(

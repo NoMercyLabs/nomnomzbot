@@ -16,6 +16,7 @@ namespace NomNomzBot.Domain.Music.ValueObjects;
 /// <param name="OwnerKey">The fair-queue owner (the requester).</param>
 /// <param name="Engine">The engine that plays this item.</param>
 /// <param name="Uri">The track id or URI on that engine.</param>
+/// <param name="RequesterPlatform">The platform the requester asked on; null when unknown.</param>
 public sealed record PlaybackItem(
     string Id,
     string OwnerKey,
@@ -26,7 +27,8 @@ public sealed record PlaybackItem(
     string? AlbumArtUrl,
     int DurationMs,
     string? RequestedBy,
-    Guid? RequesterUserId = null
+    Guid? RequesterUserId = null,
+    string? RequesterPlatform = null
 )
 {
     /// <summary>The row id of a request: its code, or the track and the requester for a row without one.</summary>
@@ -45,6 +47,7 @@ public sealed record PlaybackItem(
             OwnerKey = "",
             RequestedBy = null,
             RequesterUserId = null,
+            RequesterPlatform = null,
         };
 
     /// <summary>
