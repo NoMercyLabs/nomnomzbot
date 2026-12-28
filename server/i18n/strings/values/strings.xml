@@ -6026,7 +6026,7 @@
     <string name="template_helper_gifter_id">The gifter's platform user id; empty when the gifter stayed anonymous</string>
     <string name="template_helper_anonymous">Whether the sender chose to stay anonymous ("true"/"false")</string>
     <string name="template_helper_bits">How many bits were cheered</string>
-    <string name="template_helper_amount">What the cheer was worth, ready to read: the bits, or the Super Chat money</string>
+    <string name="template_helper_amount">What the cheer was worth, ready to read: the bits, the Kicks, or the Super Chat money</string>
     <string name="template_helper_currency">The currency code of a Super Chat; empty for a bits cheer</string>
     <string name="template_helper_viewers">The viewer count carried over by a raid</string>
     <string name="template_helper_reward">The channel-points reward's title</string>
