@@ -522,6 +522,8 @@ From `commands-pipelines.md` §6, `pipeline-control-flow.md`:
   `vts_color_tint`, `vts_request`.
 - **Flow/runtime/live ops:** `run_pipeline`, `schedule_pipeline`, `run_code`, `return_value`, `wait`,
   `wait_until_raid_fires`, `wait_for_event`, `require_tier`, `start_raid`, `break`, `continue`, `stop`.
+- **Guest Star:** `guest_star_session`, `guest_star_invite`, `guest_star_slot`,
+  `guest_star_slot_settings`, `guest_star_settings`.
 
 The tree editor additionally supplies structural `if`, `switch`, weighted `random_branch`, guarded
 `loop` and `try` blocks. **Registered conditions** are `user_role`, `random`, and `comparison`.

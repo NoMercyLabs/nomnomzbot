@@ -137,6 +137,22 @@ The first time, Twitch may need an extra permission; the step then fails and you
 To act on the result of a chat poll, use **Start chat poll**, then **Wait**, then **End chat poll**.
 `{chat_poll.outcome}` is `winner`, `tie` or `no_votes`.
 On a tie or without votes, `{chat_poll.winner}` is empty.
+
+### Steps for Guest Star
+
+These steps work on Twitch only, and they act in your name.
+
+- **Guest Star: start or end session** opens a session, or ends the one that runs. When you end it, every guest leaves.
+- **Guest Star: invite guest** invites a person to the session that runs, or takes the invite back.
+- **Guest Star: give, move or free a slot** places a guest who is ready, moves a guest to another slot, or takes a guest off the stream. Moving to a taken slot swaps the two guests.
+- **Guest Star: guest sound and camera** changes the sound, the camera, the volume or the live state of one guest. Fields you leave empty stay as they are.
+- **Guest Star: change settings** changes the layout, the number of slots and the two switches of your channel. New browser source links are made on the Guest Star page only.
+
+All steps except the first and the last need a running session and a person.
+Pick the person, or type `{args.1}` to use the name typed after the command.
+The next steps can use `{guest_star.guest_name}` and `{guest_star.slot}`.
+Anyone who may use the command can put a guest on your stream, so set who may use it first.
+
 ### Steps for the song queue and speech
 
 - **Move a queued song** gives a song another place in the queue.
