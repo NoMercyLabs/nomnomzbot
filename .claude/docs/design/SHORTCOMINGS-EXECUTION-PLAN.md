@@ -608,8 +608,6 @@ In build order. One lane is built from top to bottom.
 
 #### Step 3, lane "raids, follow bots and settings"
 
-- **WP-MOD-07** A privacy assessment and a plain privacy line cover the cross-channel ban list. Size S. Needs: WP-MOD-06. Done when: The DPIA file exists in the repo and the opt-in card shows the privacy line. Rows: L126b S-MASSBAN-O2-BUILD. Files: docs/ (massban DPIA file), .claude/docs/design/spec/moderation.md, dashboard/src/views/dashboard/settings/federation.
-
 #### Step 3, lane "live pages"
 
 #### Step 3, lane "pipeline editor and commands"
