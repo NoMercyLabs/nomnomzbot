@@ -22,6 +22,7 @@ import {
   useStartLockdown,
 } from '@/api/lockdown';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import LoadingLine from '@/components/layout/LoadingLine.vue';
 import { Button } from '@/components/ui/button';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
@@ -63,9 +64,7 @@ async function run(call: () => Promise<void>): Promise<void> {
 <template>
   <section v-if="canRead" class="grid gap-2" data-lockdown>
     <h3 class="text-sm font-semibold">{{ $t('dashboard.chat.modTools.lockdown.title') }}</h3>
-    <p v-if="state === 'loading'" class="text-sm text-muted-foreground">
-      {{ $t('dashboard.chat.modTools.lockdown.loading') }}
-    </p>
+    <LoadingLine v-if="state === 'loading'">{{ $t('dashboard.chat.modTools.lockdown.loading') }}</LoadingLine>
     <InlineNotice
       v-else-if="state === 'error'"
       tone="error"

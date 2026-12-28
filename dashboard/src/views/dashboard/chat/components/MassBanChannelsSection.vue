@@ -16,6 +16,7 @@ import { computed, ref } from 'vue';
 import { useMassBanChannels, type MassBanChannel } from '@/api/massBanOptIn';
 import FoldedSection from '@/components/layout/FoldedSection.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import LoadingLine from '@/components/layout/LoadingLine.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { byText } from '@/lib/order';
@@ -74,9 +75,7 @@ const takingPart = computed(() => rows.value.filter((row) => row.takesPart).leng
 </script>
 
 <template>
-  <p v-if="state === 'loading'" class="text-sm text-muted-foreground">
-    {{ $t('dashboard.chat.modTools.massBanChannels.loading') }}
-  </p>
+  <LoadingLine v-if="state === 'loading'">{{ $t('dashboard.chat.modTools.massBanChannels.loading') }}</LoadingLine>
   <InlineNotice v-else-if="state === 'error'" tone="error" compact @retry="channels.refetch()">
     {{ $t('dashboard.chat.modTools.massBanChannels.loadFailed') }}
   </InlineNotice>
