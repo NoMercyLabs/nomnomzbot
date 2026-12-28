@@ -1008,6 +1008,8 @@
     "pipeline.music_pause.description",
     "pipeline.music_play.description",
     "pipeline.music_play_pause.description",
+    "pipeline.music_play_playlist.description",
+    "pipeline.music_play_playlist.playlistId.help",
     "pipeline.music_playlist.provider.help",
     "pipeline.music_previous.description",
     "pipeline.music_remove_from_playlist.description",

@@ -572,6 +572,7 @@
             "song_restore":"undo remove song, bring song back, undo clear",
             "song_clear_requester": "remove songs of a viewer, delete requests",
             "music_play": "resume music, continue music",
+            "music_play_playlist": "play playlist, start album, change music",
             "music_pause": "pause music, stop music",
             "timeout": "mute user, silence",
             "ban": "block user, kick",

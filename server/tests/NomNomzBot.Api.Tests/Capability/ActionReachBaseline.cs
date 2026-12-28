@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 38;
+    public const int MissingStepCeiling = 37;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -253,7 +253,7 @@ public static class ActionReachBaseline
             { "DELETE music/blocked-tracks/{}", By("song_unban") },
             { "PUT music/config", Content },
             { "POST music/pause", By("music_pause") },
-            { "POST music/play-context", Missing208 },
+            { "POST music/play-context", By("music_play_playlist") },
             { "PUT music/player-buttons", Content },
             { "POST music/previous", By("music_previous") },
             { "POST music/queue", By("song_request") },

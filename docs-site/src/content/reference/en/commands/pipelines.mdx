@@ -143,6 +143,7 @@ On a tie or without votes, `{chat_poll.winner}` is empty.
 - **Play a queued song next** puts a song at the front.
 - **Take a song out of the queue** removes one song. The points of a paid song go back to the viewer.
 - **Ban song** stops viewers from requesting a song. Leave **Song** empty to ban the playing song and skip it. A link bans a song that is not in the queue.
+- **Music: start a playlist** starts a Spotify playlist or album. The step fails without Spotify Premium or without an open Spotify player.
 - **Unban song** lets viewers request a banned song again. Give a link or a part of the title. Leave **Song** empty to lift the newest ban.
 - **Put removed songs back** undoes the last removal of the past two minutes. Leave **Song** empty to bring back everything that removal took out. The songs of a banned viewer stay away.
 - **TTS: pause, skip or clear** controls the speech on stream. **Clear** stops the line that plays, drops the lines that wait, and gives back the points of paid lines that did not play. The step fails when the TTS Caption page is not open in OBS.

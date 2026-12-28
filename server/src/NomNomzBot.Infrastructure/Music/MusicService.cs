@@ -3019,9 +3019,15 @@ public sealed class MusicService : IMusicService
         )
             return false;
 
+        // A pipeline step has no HTTP request behind it, so it has no sanction to inherit.
+        using IDisposable sanction = _sanctions.Begin(
+            OutboundSanction.ChannelConfiguration("music:play_context")
+        );
+
         try
         {
-            await remote.PlayContextAsync(tenantId, contextUri, cancellationToken);
+            if (!await remote.PlayContextAsync(tenantId, contextUri, cancellationToken))
+                return false;
         }
         catch (PremiumRequiredException)
         {

@@ -3075,6 +3075,9 @@
     <string name="pipelines_block_music_play">Muziek: afspelen</string>
     <string name="pipelines_block_music_pause">Muziek: pauzeren</string>
     <string name="pipelines_block_music_play_pause">Muziek: afspelen of pauzeren</string>
+    <string name="pipelines_block_music_play_playlist">Muziek: afspeellijst starten</string>
+    <string name="pipeline_music_play_playlist_description">Start een Spotify-afspeellijst</string>
+    <string name="pipeline_music_play_playlist_playlistId_help">De afspeellijst die start, of een link naar een Spotify-afspeellijst of -album. Vereist Spotify Premium en een geopende Spotify-speler. Ondersteunt sjabloonvariabelen (bijv. {args.1}).</string>
     <string name="pipelines_block_music_next">Muziek: volgend nummer</string>
     <string name="pipelines_block_music_previous">Muziek: vorig nummer</string>
     <string name="pipelines_block_music_seek">Muziek: naar een tijd springen</string>

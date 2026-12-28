@@ -928,7 +928,7 @@ public sealed class SpotifyMusicProvider
             .AsReadOnly();
     }
 
-    public async Task PlayContextAsync(
+    public async Task<bool> PlayContextAsync(
         Guid broadcasterId,
         string contextUri,
         CancellationToken cancellationToken = default
@@ -936,10 +936,10 @@ public sealed class SpotifyMusicProvider
     {
         string? token = await GetTokenAsync(broadcasterId, cancellationToken);
         if (token is null)
-            return;
+            return false;
 
         string url = $"{SpotifyApiBase}/me/player/play";
-        await SendPlayerCommandAsync(
+        using HttpResponseMessage? response = await SendPlayerCommandAsync(
             HttpMethod.Put,
             url,
             token,
@@ -947,6 +947,7 @@ public sealed class SpotifyMusicProvider
             broadcasterId,
             cancellationToken
         );
+        return response is { IsSuccessStatusCode: true };
     }
 
     // ─── IMusicProviderManageApi (§3.10 — Spotify's own manage surface) ──────

@@ -508,7 +508,7 @@ From `commands-pipelines.md` §6, `pipeline-control-flow.md`:
   `widget_event`, `send_webhook`, `send_discord_notification`.
 - **Song requests:** `song_request`, `song_current`, `song_queue`, `song_skip`, `song_previous`,
   `song_pause`, `song_resume`, `song_volume`, `song_ban`, `song_unban`, `song_remove`, `song_wrong`, `playlist_add`.
-- **Music remote:** `music_play`, `music_pause`, `music_play_pause`, `music_next`, `music_previous`,
+- **Music remote:** `music_play`, `music_play_playlist`, `music_pause`, `music_play_pause`, `music_next`, `music_previous`,
   `music_seek`, `music_set_volume`, `music_volume_up`, `music_volume_down`, `music_volume_mute`,
   `music_set_shuffle`, `music_toggle_shuffle`, `music_set_repeat`, `music_cycle_repeat`,
   `music_transfer_device`, `music_save_track`, `music_unsave_track`, `music_toggle_saved`,

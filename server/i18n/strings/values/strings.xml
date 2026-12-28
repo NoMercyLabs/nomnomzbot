@@ -3080,6 +3080,9 @@
     <string name="pipelines_block_music_play">Music: play</string>
     <string name="pipelines_block_music_pause">Music: pause</string>
     <string name="pipelines_block_music_play_pause">Music: play or pause</string>
+    <string name="pipelines_block_music_play_playlist">Music: start a playlist</string>
+    <string name="pipeline_music_play_playlist_description">Start a Spotify playlist</string>
+    <string name="pipeline_music_play_playlist_playlistId_help">The playlist that starts, or a link to a Spotify playlist or album. Needs Spotify Premium and an open Spotify player. Supports template variables (e.g. {args.1}).</string>
     <string name="pipelines_block_music_next">Music: next track</string>
     <string name="pipelines_block_music_previous">Music: previous track</string>
     <string name="pipelines_block_music_seek">Music: jump to a time</string>
