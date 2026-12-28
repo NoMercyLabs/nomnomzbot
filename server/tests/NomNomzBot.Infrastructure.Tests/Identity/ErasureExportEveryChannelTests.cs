@@ -84,6 +84,7 @@ public sealed class ErasureExportEveryChannelTests : IDisposable
             Substitute.For<ISessionRevocationService>(),
             new RecordingEventBus(),
             [],
+            new SharedFakeRunOnceGuard(),
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );

@@ -477,7 +477,7 @@ public sealed class LegacyChannelEventMapperTests
         AppendEventRequest? request = _mapper.Map(
             Row(
                 "channel.chat.message",
-                """{"MessageId":"2fed320c-0acc-4e2d-a701-973500b0b49e","ChatterUserId":"100","ChatterUserName":"Bob","ChatterUserLogin":"bob","Color":null,"MessageType":"text","Message":{"Text":"+1","Fragments":[{"Type":"text","Text":"+1"}]},"Badges":[],"Cheer":{"Bits":100},"Reply":{"ParentMessageId":"73d98088-09cc-4bca-932f-250a0b2dafe5","ParentMessageBody":"hello","ParentUserName":"Stoney_Eagle"},"IsSubscriber":false,"IsModerator":false,"IsBroadcaster":false,"IsVip":false}"""
+                """{"MessageId":"2fed320c-0acc-4e2d-a701-973500b0b49e","ChatterUserId":"100","ChatterUserName":"Bob","ChatterUserLogin":"bob","Color":null,"MessageType":"text","Message":{"Text":"+1","Fragments":[{"Type":"text","Text":"+1"}]},"Badges":[],"Cheer":{"Bits":100},"Reply":{"ParentMessageId":"73d98088-09cc-4bca-932f-250a0b2dafe5","ParentMessageBody":"hello","ParentUserId":"200","ParentUserName":"Example_Viewer","ParentUserLogin":"example_viewer"},"IsSubscriber":false,"IsModerator":false,"IsBroadcaster":false,"IsVip":false}"""
             ),
             Tenant
         );
@@ -488,7 +488,9 @@ public sealed class LegacyChannelEventMapperTests
             .Value<string>()
             .Should()
             .Be("73d98088-09cc-4bca-932f-250a0b2dafe5");
-        payload["ReplyParentUserName"]!.Value<string>().Should().Be("Stoney_Eagle");
+        payload.Value<string>("ReplyParentUserName").Should().Be("Example_Viewer");
+        payload.Value<string>("ReplyParentUserLogin").Should().Be("example_viewer");
+        payload.Value<string>("ReplyParentUserId").Should().Be("200");
     }
 
     [Fact]

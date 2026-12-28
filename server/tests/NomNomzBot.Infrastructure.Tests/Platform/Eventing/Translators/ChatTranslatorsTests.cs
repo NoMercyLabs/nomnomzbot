@@ -579,6 +579,7 @@ public sealed class ChatTranslatorsTests
         published.ReplyParentMessageBody.Should().Be("original message");
         published.ReplyParentUserName.Should().Be("Streamer");
         published.ReplyParentUserLogin.Should().Be("streamer");
+        published.ReplyParentUserId.Should().Be("100");
     }
 
     [Fact]

@@ -125,6 +125,33 @@ public sealed class EventPayloadProtector : IEventPayloadProtector
             KeyVersion: AadKeyVersion
         );
 
+    public async Task<Result<string>> ResealAsync(
+        EventRecord record,
+        string payloadJson,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (record.SubjectKeyId is not { } keyId)
+            return Result.Failure<string>(
+                "An encrypted journal row carries no subject key.",
+                "SUBJECT_KEY_MISSING"
+            );
+
+        Result<CipherPayload> resealed = await _subjectKeys.ProtectAsync(
+            keyId,
+            payloadJson,
+            BuildAad(record.BroadcasterId, record.EventType),
+            ResourceDomain,
+            ResourceColumn,
+            cancellationToken
+        );
+        return resealed.IsFailure switch
+        {
+            true => resealed.ToTyped<string>(),
+            false => Result.Success(SerializeEnvelope(resealed.Value)),
+        };
+    }
+
     private static string SerializeEnvelope(CipherPayload payload) =>
         string.Join(EnvelopeSeparator, EnvelopeVersion, payload.Nonce, payload.CipherText);
 

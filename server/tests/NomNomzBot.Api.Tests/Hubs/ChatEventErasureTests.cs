@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Identity.Services;
@@ -124,6 +125,7 @@ public sealed class ChatEventErasureTests : IAsyncLifetime
             Substitute.For<ISessionRevocationService>(),
             Substitute.For<IEventBus>(),
             [],
+            Substitute.For<IRunOnceGuard>(),
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );

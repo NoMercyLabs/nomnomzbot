@@ -16,6 +16,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Domain.Rewards.Entities;
+using NomNomzBot.Infrastructure.EventStore;
 
 namespace NomNomzBot.Infrastructure.Rewards;
 
@@ -49,6 +50,10 @@ public sealed class RewardRedemptionProjection(IApplicationDbContext db) : IProj
         JObject? payload = TryParse(@event.PayloadJson);
         string? redemptionId = payload?["RedemptionId"]?.Value<string>();
         if (string.IsNullOrEmpty(redemptionId))
+            return Result.Success();
+
+        // The viewer was erased, and their row with them.
+        if (ErasedJournalEntry.IsErased(payload))
             return Result.Success();
 
         Redemption? row = await db.Redemptions.FirstOrDefaultAsync(

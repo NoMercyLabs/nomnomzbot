@@ -171,6 +171,10 @@ public class UserService : IUserService
         CancellationToken cancellationToken
     )
     {
+        // A replayed event of an erased person has no id left; it must not make a person without one.
+        if (string.IsNullOrWhiteSpace(platformUserId))
+            return Result.Failure<UserDto>("A platform user id is required.", "VALIDATION_FAILED");
+
         // Resolve through the platform-agnostic identity table (get-or-create by provider + external id), not a
         // Twitch-only Users lookup — so a chatter on any platform maps to the right User and always gets a
         // UserIdentity row (viewer-identity rule, platform-identity §3.1). The caller's provider names the id's

@@ -45,7 +45,8 @@ public sealed class SubjectErasureCompletedEvent : DomainEventBase
     /// <summary>The id of the erasure request.</summary>
     public required Guid ErasureRequestId { get; init; }
 
-    /// <summary>The id of the user whose data was erased.</summary>
+    /// <summary>The id of the user whose data was erased. The event log leaves it out: it is written after the erasure.</summary>
+    [Newtonsoft.Json.JsonIgnore]
     public required Guid SubjectUserId { get; init; }
 
     /// <summary>A hash of the user id. It lets the logs refer to the user without the real id.</summary>

@@ -151,6 +151,7 @@ internal sealed class PersonTableFixture : IDisposable
             Substitute.For<ISessionRevocationService>(),
             new RecordingEventBus(),
             [songs],
+            new SharedFakeRunOnceGuard(),
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );

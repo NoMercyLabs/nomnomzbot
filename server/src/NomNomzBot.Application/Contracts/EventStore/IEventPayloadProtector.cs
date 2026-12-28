@@ -45,6 +45,16 @@ public interface IEventPayloadProtector
         EventRecord record,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Seals a changed payload under the key the row already has. The actor of a row can be another person than
+    /// the one it is sealed for: an operator who acts as someone.
+    /// </summary>
+    Task<Result<string>> ResealAsync(
+        EventRecord record,
+        string payloadJson,
+        CancellationToken cancellationToken = default
+    );
 }
 
 /// <summary>

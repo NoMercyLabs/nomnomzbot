@@ -138,7 +138,7 @@ public sealed class ProjectionRunner : IProjectionRunner
     // The lease key covers exactly the contention that matters: the same projection folding the same
     // broadcaster's (or the platform's, for a global projection) stream from two call sites at once — the driver's
     // tick and an operator's manual replay/rebuild.
-    private static string LeaseKey(string projectionName, Guid? broadcasterId) =>
+    internal static string LeaseKey(string projectionName, Guid? broadcasterId) =>
         $"projection-runner:{projectionName}:{broadcasterId?.ToString() ?? "platform"}";
 
     private static Result<long> AlreadyRunning(string projectionName, Guid? broadcasterId) =>
