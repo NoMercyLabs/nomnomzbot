@@ -35,6 +35,7 @@ import { actionMatrixKey, membersKey, personGrantsKey } from '@/api/permissions'
 import { personalityKey } from '@/api/personalitySettings';
 import { pipelinesKey } from '@/api/pipelines';
 import { quotesKey } from '@/api/quotes';
+import { raidWavesKey } from '@/api/raidWaves';
 import { basicsKey } from '@/api/settings';
 import { followBotBlocksKey, spamDetectionsKey } from '@/api/spamCatches';
 import { spamDefensePolicyKey } from '@/api/spamDefensePolicy';
@@ -107,6 +108,7 @@ export const configDomainKeys: Record<string, readonly QueryKeyBuilder[]> = {
   'unban-requests': [reviewQueueKey, communityListsKey],
   'viewer-reports': [reviewQueueKey, communityListsKey],
   'raid-assessments': [reviewQueueKey, communityListsKey],
+  'raid-waves': [raidWavesKey],
   shoutouts: [viewerProfilesKey],
   'economy-config': [currencyConfigKey],
   'earning-rules': [earningRulesKey],

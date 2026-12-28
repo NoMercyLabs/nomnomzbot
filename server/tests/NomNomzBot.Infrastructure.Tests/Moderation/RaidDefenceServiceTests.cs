@@ -19,6 +19,7 @@ using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
+using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Domain.Chat.Events;
@@ -423,6 +424,61 @@ public sealed class RaidDefenceServiceTests : IDisposable
         await _twitch
             .Received(1)
             .UpdateShieldModeStatusAsync(Tenant, false, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task The_held_list_loses_one_released_person_and_is_empty_after_release_all()
+    {
+        await OpenRaidAsync();
+        await PostHateRaidAsync(20);
+
+        RaidWaveReviewDto held = (await ReviewAsync(Tenant)).Should().ContainSingle().Subject;
+        held.WatchOnly.Should().BeFalse();
+        held.Accounts.Should().HaveCount(20);
+        held.Accounts.Should().OnlyContain(account => account.Sample == HateLine);
+        (await ReviewAsync(Guid.CreateVersion7())).Should().BeEmpty();
+
+        await NewService().ReleaseAsync(Tenant, held.Id, StrangerId(0), "mod-1");
+        RaidWaveReviewDto rest = (await ReviewAsync(Tenant)).Should().ContainSingle().Subject;
+        rest.Accounts.Should().HaveCount(19);
+        rest.Accounts.Should().NotContain(account => account.PlatformUserId == StrangerId(0));
+
+        await NewService().ReleaseAllAsync(Tenant, held.Id, "mod-1");
+        (await ReviewAsync(Tenant)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_wave_released_one_by_one_is_never_shown_as_watch_only()
+    {
+        await OpenRaidAsync();
+        await PostHateRaidAsync(20);
+        Guid waveId = await WaveIdAsync();
+
+        for (int i = 0; i < 20; i++)
+            await NewService().ReleaseAsync(Tenant, waveId, StrangerId(i), "mod-1");
+
+        (await ReviewAsync(Tenant)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_watch_only_wave_lists_who_the_bot_saw_for_one_day()
+    {
+        await SetPolicyAsync(new() { BroadcasterId = Tenant, DryRun = true });
+        await OpenRaidAsync();
+        await PostHateRaidAsync(20);
+
+        RaidWaveReviewDto seen = (await ReviewAsync(Tenant)).Should().ContainSingle().Subject;
+        seen.WatchOnly.Should().BeTrue();
+        seen.Accounts.Should().HaveCount(20);
+
+        _clock.Advance(TimeSpan.FromHours(25));
+        (await ReviewAsync(Tenant)).Should().BeEmpty();
+    }
+
+    private async Task<List<RaidWaveReviewDto>> ReviewAsync(Guid broadcasterId)
+    {
+        await using AppDbContext db = NewDb();
+        return await new RaidWaveReviewService(db, _clock).ListAsync(broadcasterId);
     }
 
     private async Task SetPolicyAsync(SpamDefensePolicy? policy)

@@ -17,6 +17,7 @@ using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Events;
+using NomNomzBot.Infrastructure.Moderation.RaidDefence;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 
 namespace NomNomzBot.Infrastructure.Notifications.Sources;
@@ -24,14 +25,11 @@ namespace NomNomzBot.Infrastructure.Notifications.Sources;
 /// <summary>
 /// A wave of strangers that looked like a hate raid, one item per wave. While the bot holds accounts back the
 /// item stays until a person releases or dismisses them, so nobody is silenced without the channel knowing. In a
-/// watch-only channel the bot held nobody back; that warning stays for <see cref="WatchOnlyWindow"/>.
+/// watch-only channel the bot held nobody back; that warning stays for one day (<see cref="RaidWaveReviewQuery"/>).
 /// </summary>
 public sealed class RaidWaveSource(AppDbContext db, TimeProvider clock) : IActionRequiredSource
 {
     private const string KeyPrefix = "raid-wave:";
-
-    /// <summary>How long a watch-only warning stays in the inbox, long enough to cover one stream.</summary>
-    public static readonly TimeSpan WatchOnlyWindow = TimeSpan.FromHours(24);
 
     public string SourceKey => "raid_waves";
 
@@ -48,19 +46,8 @@ public sealed class RaidWaveSource(AppDbContext db, TimeProvider clock) : IActio
         CancellationToken cancellationToken = default
     )
     {
-        DateTime since = clock.GetUtcNow().UtcDateTime - WatchOnlyWindow;
         List<WaveRow> waves = await db
-            .RaidWaves.IgnoreQueryFilters()
-            .AsNoTracking()
-            .Where(w => w.BroadcasterId == channelId && w.State != RaidWaveStates.Released)
-            .Where(w =>
-                w.Members.Any(m => m.ReleasedAt == null)
-                || (
-                    w.OpenedAt >= since
-                    && w.Members.Any(m => m.ReleasedBy == RaidWaveMember.WatchOnly)
-                )
-            )
-            .OrderByDescending(w => w.OpenedAt)
+            .RaidWaves.ForReview(channelId, clock.GetUtcNow().UtcDateTime)
             .Select(w => new WaveRow(
                 w.Id,
                 w.OpenedAt,

@@ -53,8 +53,32 @@ extraReplies.push({
         ...(location.search.includes('shield=')
           ? ['moderation:shieldmode:read', 'moderation:shieldmode:write']
           : []),
+        // Only for ?raid=held or watched: it draws the raid wave banner above the chat.
+        ...(location.search.includes('raid=')
+          ? ['moderation:suspicioususer:write']
+          : []),
       ],
     },
+  }),
+});
+
+extraReplies.push({
+  method: 'GET',
+  path: '/api/v1/channels/*/moderation/raid-waves',
+  body: () => ({
+    status: 'success',
+    data: [{
+      id: 'sample-wave',
+      provider: 'twitch',
+      openedAt: '2026-12-28T20:00:00Z',
+      watchOnly: location.search.includes('raid=watched'),
+      accounts: Array.from({ length: 24 }, (_, index) => ({
+        platformUserId: `${1000 + index}`,
+        login: `x7k2m9q4w${index}`,
+        sample: 'this channel is a joke and so are you all',
+        markedAt: '2026-12-28T20:00:05Z',
+      })),
+    }],
   }),
 });
 

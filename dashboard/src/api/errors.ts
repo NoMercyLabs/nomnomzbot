@@ -459,6 +459,8 @@ export const apiOperations = {
   'remove blocked term': 'moderation',
   'chat settings': 'modTools',
   'raid assessments': 'modTools',
+  'raid waves': 'modTools',
+  'release raid wave': 'modTools',
   'mass ban': 'modTools',
   'mass ban channels': 'modTools',
   'mass ban lists': 'modTools',

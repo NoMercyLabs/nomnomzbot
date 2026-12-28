@@ -57,6 +57,23 @@
         "startedBy": "started {time} by {name}",
         "turnOff": "Turn off"
       },
+      "raidWave": {
+        "held": {
+          "title": "This looked like a hate raid: the bot holds back {count} account | This looked like a hate raid: the bot holds back {count} accounts",
+          "detail": "Nothing they write reaches your alerts, text-to-speech or rewards."
+        },
+        "watchOnly": {
+          "title": "This looked like a hate raid: the bot saw {count} account | This looked like a hate raid: the bot saw {count} accounts",
+          "detail": "The bot changed nothing, because spam defense only watches here."
+        },
+        "releaseAll": "Friendly raid: release all",
+        "release": "Release",
+        "releaseOne": "Release {name}",
+        "released": "{count} account released | {count} accounts released",
+        "accounts": "Accounts",
+        "hide": "Hide this raid",
+        "loadFailed": "Could not load the accounts the bot holds back."
+      },
       "external": {
         "crumb": "Twitch chat",
         "note": "Live only. This channel does not use NomNomzBot, so there is no history. You chat as yourself.",

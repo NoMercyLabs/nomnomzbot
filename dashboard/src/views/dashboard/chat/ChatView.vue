@@ -79,6 +79,7 @@ import ChatStatusStrip from './components/ChatStatusStrip.vue';
 import { useLineActions } from './lineActions';
 import { useChatAlarm } from './useChatAlarm';
 import { useChatBodyStyle } from './useChatBodyStyle';
+import RaidWaveBanners from './components/RaidWaveBanners.vue';
 import RedemptionLine from './components/RedemptionLine.vue';
 import ModToolsPanel from './components/ModToolsPanel.vue';
 import ViewerPanel from './components/ViewerPanel.vue';
@@ -314,6 +315,9 @@ const canSeeAttention = computed<boolean>(() =>
 const canResolve = computed<boolean>(() =>
   access.can('moderation:queue:resolve'));
 const attention = useChatAttention(channelId, canSeeAttention);
+// The bot reads and releases a raid wave behind this one permission.
+const canReviewRaids = computed(() =>
+  !viewerMode.value && access.can('moderation:suspicioususer:write'));
 const decision = useQueueDecision(channelId);
 
 const withAttention = computed<ChatLineData[]>(() => {
@@ -708,6 +712,7 @@ async function confirmBan(): Promise<void> {
               :turning-off="alarm.turningOff.value"
               @turn-off="alarm.turnOff"
             />
+            <RaidWaveBanners v-if="canReviewRaids" :channel-id="channelId" />
             <ChatStatusStrip :channel-id="viewerRoute ? null : channelId" :display="display" />
             <!-- In its own row above the feed, so it never covers a line or its controls. -->
             <Button
