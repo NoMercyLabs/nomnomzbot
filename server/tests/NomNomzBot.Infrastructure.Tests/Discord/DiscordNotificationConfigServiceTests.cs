@@ -250,6 +250,60 @@ public sealed class DiscordNotificationConfigServiceTests
         }
     }
 
+    [Fact]
+    public async Task A_new_rule_cannot_post_to_a_channel_on_another_server()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await DiscordTestHarness.SeedChannelAsync(database);
+        Guid connectionId = await DiscordTestHarness.SeedActiveConnectionAsync(database, channel);
+
+        await using DiscordTestDbContext db = database.NewContext();
+        Result<DiscordNotificationConfigDto> created = await NewService(db)
+            .CreateConfigAsync(
+                channel,
+                connectionId,
+                new("go_live", "foreign-chan", null, "live", null, null, null)
+            );
+
+        created.ErrorCode.Should().Be("VALIDATION_FAILED");
+        created.ErrorMessage.Should().Contain("not on your connected server");
+        (await db.DiscordNotificationConfigs.AnyAsync()).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_saved_rule_cannot_be_moved_to_a_channel_on_another_server()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await DiscordTestHarness.SeedChannelAsync(database);
+        Guid connectionId = await DiscordTestHarness.SeedActiveConnectionAsync(database, channel);
+        Guid configId = await DiscordTestHarness.SeedConfigAsync(
+            database,
+            channel,
+            connectionId,
+            "live",
+            "chan-1"
+        );
+
+        await using (DiscordTestDbContext db = database.NewContext())
+        {
+            Result<DiscordNotificationConfigDto> updated = await NewService(db)
+                .UpdateConfigAsync(
+                    channel,
+                    configId,
+                    new(true, "foreign-chan", null, "moved", null, null, null)
+                );
+            updated.ErrorCode.Should().Be("VALIDATION_FAILED");
+            updated.ErrorMessage.Should().Contain("not on your connected server");
+        }
+
+        await using (DiscordTestDbContext db = database.NewContext())
+        {
+            DiscordNotificationConfig stored = await db.DiscordNotificationConfigs.SingleAsync();
+            stored.TargetChannelId.Should().Be("chan-1");
+            stored.MessageTemplate.Should().Be("live");
+        }
+    }
+
     // ─── Helpers ─────────────────────────────────────────────────────────────
 
     private static DiscordNotificationConfigService NewService(DiscordTestDbContext db) =>
@@ -258,6 +312,7 @@ public sealed class DiscordNotificationConfigServiceTests
             new DiscordTestUnitOfWork(db),
             DiscordTemplateTestSupport.CreateResolver(),
             DiscordTemplateTestSupport.CreateValidator(),
-            Substitute.For<IEventBus>()
+            Substitute.For<IEventBus>(),
+            new RecordingGateway()
         );
 }

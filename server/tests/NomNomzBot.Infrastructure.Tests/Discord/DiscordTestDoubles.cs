@@ -264,8 +264,34 @@ internal sealed class RecordingGateway : IDiscordBotGateway
         Result.Success(new DiscordGuildInfoDto("guild1", "Guild One", null, null));
     public Result<IReadOnlyList<DiscordGuildRoleDto>> NextGuildRolesResult { get; set; } =
         Result.Success<IReadOnlyList<DiscordGuildRoleDto>>([]);
+
+    /// <summary>The channels of the connected server. Any other channel id is on someone else's server.</summary>
+    private static readonly IReadOnlyList<string> OwnServerChannels =
+    [
+        "1",
+        "111",
+        "222",
+        "1234",
+        "chan-1",
+        "chan-2",
+        "chan-123",
+        "discord-chan-1",
+        "live-channel-1",
+    ];
+
     public Result<IReadOnlyList<DiscordGuildChannelDto>> NextGuildChannelsResult { get; set; } =
-        Result.Success<IReadOnlyList<DiscordGuildChannelDto>>([]);
+        Result.Success<IReadOnlyList<DiscordGuildChannelDto>>([
+            .. OwnServerChannels.Select(channelId => new DiscordGuildChannelDto(
+                channelId,
+                "general",
+                0,
+                null,
+                0
+            )),
+        ]);
+
+    /// <summary>The people who are not in the connected server; Discord answers "unknown member" for them.</summary>
+    public HashSet<string> Strangers { get; } = [];
 
     public Task<Result<DiscordGuildInfoDto>> GetGuildAsync(
         Guid broadcasterId,
@@ -383,7 +409,16 @@ internal sealed class RecordingGateway : IDiscordBotGateway
     {
         GuildReads.Add($"member:{guildId}:{memberId}");
         return Task.FromResult(
-            Result.Failure<DiscordGuildMemberDto>("Unknown member", "DISCORD_NOT_FOUND")
+            Strangers.Contains(memberId) switch
+            {
+                true => Result.Failure<DiscordGuildMemberDto>(
+                    "Unknown member",
+                    "DISCORD_NOT_FOUND"
+                ),
+                false => Result.Success(
+                    new DiscordGuildMemberDto(memberId, memberId, memberId, null)
+                ),
+            }
         );
     }
 }

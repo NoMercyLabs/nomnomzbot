@@ -34,7 +34,8 @@ public sealed class DiscordNotificationTriggerListTests
             Substitute.For<IUnitOfWork>(),
             Substitute.For<ITemplateResolver>(),
             Substitute.For<ITemplateHelperValidator>(),
-            Substitute.For<IEventBus>()
+            Substitute.For<IEventBus>(),
+            Substitute.For<IDiscordBotGateway>()
         );
 
     [Fact]
