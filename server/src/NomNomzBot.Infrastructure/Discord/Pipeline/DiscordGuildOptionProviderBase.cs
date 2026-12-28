@@ -25,6 +25,10 @@ namespace NomNomzBot.Infrastructure.Discord.Pipeline;
 internal abstract class DiscordGuildOptionProviderBase
 {
     private const string Approved = "approved";
+
+    /// <summary>The field beside the picker that names the Discord server.</summary>
+    protected const string ServerField = "server";
+
     private readonly IApplicationDbContext _db;
 
     protected DiscordGuildOptionProviderBase(IApplicationDbContext db)
@@ -41,11 +45,6 @@ internal abstract class DiscordGuildOptionProviderBase
             && c.ServerConsentStatus == Approved
             && c.StreamerEnabled
         );
-
-    protected Task<Result<DiscordGuildConnection>> ResolveActiveConnectionAsync(
-        Guid broadcasterId,
-        CancellationToken ct
-    ) => ResolveActiveConnectionAsync(broadcasterId, guildId: null, ct);
 
     /// <summary>
     /// The active link for <paramref name="guildId"/> when one is given (the server picked beside the field),

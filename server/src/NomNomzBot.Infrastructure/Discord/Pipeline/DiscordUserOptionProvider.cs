@@ -21,7 +21,8 @@ namespace NomNomzBot.Infrastructure.Discord.Pipeline;
 /// <summary>
 /// Supplies the linked Discord guild's members for the <c>discord_user</c> resource-picker kind. The search
 /// goes to Discord (a guild can hold far more members than one page), so a streamer finds a member by name and
-/// never types an id. A value lookup reads the one saved member so it shows by name.
+/// never types an id. A value lookup reads the one saved member so it shows by name. The members come from the
+/// server picked in the <c>server</c> field beside it, or the channel's first active link.
 /// </summary>
 internal sealed class DiscordUserOptionProvider
     : DiscordGuildOptionProviderBase,
@@ -48,6 +49,7 @@ internal sealed class DiscordUserOptionProvider
     {
         Result<DiscordGuildConnection> connectionResult = await ResolveActiveConnectionAsync(
             broadcasterId,
+            request.ContextValue(ServerField),
             ct
         );
         if (connectionResult.IsFailure)

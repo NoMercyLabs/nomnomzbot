@@ -12,10 +12,16 @@
 namespace NomNomzBot.Infrastructure.Discord;
 
 /// <summary>
-/// The pipeline actions that post to a linked Discord server. Each is dead the moment the link is gone, so
-/// every disconnect preview counts all of them.
+/// The pipeline actions that post or change roles on a linked Discord server. Each is dead the moment the link is
+/// gone, so every disconnect preview counts all of them.
 /// </summary>
 internal static class DiscordPostingActionTypes
 {
-    public static readonly string[] All = ["send_discord_message", "send_discord_notification"];
+    public static readonly string[] All =
+    [
+        "send_discord_message",
+        "send_discord_notification",
+        "discord_role",
+        "discord_role_button",
+    ];
 }

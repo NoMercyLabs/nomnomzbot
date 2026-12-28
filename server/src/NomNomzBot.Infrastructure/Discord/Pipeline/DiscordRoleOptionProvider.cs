@@ -20,8 +20,9 @@ namespace NomNomzBot.Infrastructure.Discord.Pipeline;
 
 /// <summary>
 /// Supplies the linked Discord guild's live role list for the <c>discord_role</c> resource-picker kind
-/// (S-RICH-PICKERS). <see cref="PipelineOption.SecondaryText"/> carries the role's colour (hex) and whether it
-/// is mentionable — the two facts that actually distinguish one role from another in the picker.
+/// (S-RICH-PICKERS). The list comes from the server picked in the <c>server</c> field beside it, or the
+/// channel's first active link. <see cref="PipelineOption.SecondaryText"/> carries the role's colour (hex) and
+/// whether it is mentionable — the two facts that actually distinguish one role from another in the picker.
 /// </summary>
 internal sealed class DiscordRoleOptionProvider
     : DiscordGuildOptionProviderBase,
@@ -48,6 +49,7 @@ internal sealed class DiscordRoleOptionProvider
     {
         Result<DiscordGuildConnection> connectionResult = await ResolveActiveConnectionAsync(
             broadcasterId,
+            request.ContextValue(ServerField),
             ct
         );
         if (connectionResult.IsFailure)

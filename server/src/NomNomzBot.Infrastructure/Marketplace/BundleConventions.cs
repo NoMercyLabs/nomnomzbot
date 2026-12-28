@@ -214,6 +214,8 @@ internal static class BundleConventions
         ("set_automod_level", "changes how strict AutoMod is"),
         ("set_chat_color", "changes your chat color"),
         ("set_auto_shoutout", "turns automatic shoutouts on or off"),
+        ("discord_role", "can give and take Discord roles"),
+        ("discord_role_button", "posts role buttons in your Discord server"),
         ("grant_currency", "moves channel currency"),
         ("deduct_currency", "moves channel currency"),
         ("adjust_currency", "moves channel currency"),

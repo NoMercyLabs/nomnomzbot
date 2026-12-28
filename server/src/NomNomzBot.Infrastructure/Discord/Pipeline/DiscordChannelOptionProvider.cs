@@ -28,7 +28,6 @@ internal sealed class DiscordChannelOptionProvider
     : DiscordGuildOptionProviderBase,
         IPipelineOptionProvider
 {
-    private const string ServerField = "server";
     private const int CategoryType = 4;
     private const int ForumType = 15;
 

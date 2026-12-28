@@ -604,6 +604,8 @@
             "set_chat_color": "naamkleur, kleur van mijn naam, kleur veranderen",
             "set_auto_shoutout": "automatische shoutout, shoutouts aanzetten, shoutouts uitzetten",
             "dismiss_shoutout_suggestion": "niet nu, shoutout overslaan, suggestie verwijderen",
+            "discord_role": "Discord-rang, rol toevoegen, rol verwijderen, meldingsrol",
+            "discord_role_button": "zelf een rol kiezen, reactierol, rol kiezen, meld mij",
             "wait": "vertraging, wacht, pauze van",
             "set_variable": "onthoud, opslaan, waarde bewaren",
             "run_code": "code, javascript, script",

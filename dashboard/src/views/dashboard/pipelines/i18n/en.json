@@ -604,6 +604,8 @@
             "set_chat_color": "name color, username color, change my color",
             "set_auto_shoutout": "auto shoutout, turn on shoutouts, turn off shoutouts",
             "dismiss_shoutout_suggestion": "not now, skip shoutout, remove suggestion",
+            "discord_role": "Discord rank, add role, remove role, notify role",
+            "discord_role_button": "self role, reaction role, pick a role, notify me",
             "wait": "delay, sleep, pause for",
             "set_variable": "remember, store, save value",
             "run_code": "code, javascript, script",
