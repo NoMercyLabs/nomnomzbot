@@ -63,6 +63,7 @@ const uptime = computed<string>(() => {
       :title="$t('dashboard.admin.overview.panel')"
       :description="$t('dashboard.admin.overview.refresh')"
       :state="panelState"
+      :error="stats.error.value"
       skeleton="tiles"
       :skeleton-count="6"
       :empty-text="$t('dashboard.admin.overview.empty')"

@@ -760,6 +760,8 @@ export type ApiProblem = {
   instance?: string;
   errors?: Record<string, string[]>;
   traceId?: string;
+  // The random ID the bot logs for the request; the client copies it here from the X-Request-Id header.
+  requestId?: string;
   violation?: ApiViolation;
   problems?: ApiFieldProblem[];
   // The compile errors of a refused script project, each with the file, line and column it names.
@@ -950,6 +952,7 @@ export function parseProblem(body: unknown) {
     instance: textOf(body, 'instance'),
     errors: fieldErrorsOf(body),
     traceId: textOf(body, 'traceId'),
+    requestId: textOf(body, 'requestId'),
     violation: violationOf(body),
     problems: problemsOf(body),
     buildErrors: buildErrorsOf(body),
@@ -1007,6 +1010,7 @@ export class ApiError extends Error {
   readonly instance?: string;
   readonly errors?: Record<string, string[]>;
   readonly traceId?: string;
+  readonly requestId?: string;
   readonly violation?: ApiViolation;
   readonly problems?: ApiFieldProblem[];
   readonly buildErrors?: BuildError[];
@@ -1032,6 +1036,7 @@ export class ApiError extends Error {
     this.instance = problem.instance;
     this.errors = problem.errors;
     this.traceId = problem.traceId;
+    this.requestId = problem.requestId;
     this.violation = problem.violation;
     this.problems = problem.problems;
     this.buildErrors = problem.buildErrors;

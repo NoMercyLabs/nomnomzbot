@@ -120,6 +120,7 @@ function refused(error: Error): void {
       class="min-h-40"
       :title="$t('dashboard.admin.spamDefaults.settingsTitle')"
       :state="panelState"
+      :error="policy.error.value"
       :error-text="listError"
       @retry="policy.refetch()"
     />

@@ -120,6 +120,7 @@ async function confirmDelete(): Promise<void> {
     :title="$t('dashboard.admin.content.audio.title')"
     :description="$t('dashboard.admin.content.audio.description')"
     :state="listState"
+    :error="assets.error.value"
     :empty-text="$t('dashboard.admin.content.audio.empty')"
     :error-text="$t('dashboard.admin.content.audio.error')"
     @retry="assets.refetch()"

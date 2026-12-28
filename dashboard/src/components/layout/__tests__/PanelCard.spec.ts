@@ -50,6 +50,30 @@ describe('the reason of a failed panel', () => {
     expect(brokenPanel.find('[role="alert"]').text()).toContain('No quotes.');
     expect(brokenPanel.find('[role="alert"]').text()).not.toContain('NullReferenceException');
   });
+
+  it('says another cause for a 403 than for a 500', () => {
+    const cause = (status: number): string =>
+      panel('error', { error: failed('quotes', status) }).get('[data-slot="panel-error-reason"]').text();
+
+    expect(cause(403)).toBe('You do not have the right for this. Ask the owner of the channel for access.');
+    expect(cause(500)).toBe('The bot had a problem. Try again in a moment.');
+  });
+
+  it('copies the ID the server logged, and shows no ID when the server sent none', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined);
+
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+    const logged = panel('error', { error: failed('quotes', 500, { requestId: '3f9a1c07' }) });
+    const unlogged = panel('error', { error: failed('quotes', 500) });
+
+    await logged.get('[data-copy-link]').trigger('click');
+    vi.unstubAllGlobals();
+
+    expect(logged.get('[data-slot="error-id"]').text()).toContain('3f9a1c07');
+    expect(writeText).toHaveBeenCalledWith('3f9a1c07');
+    expect(unlogged.find('[data-slot="error-id"]').exists()).toBe(false);
+  });
 });
 
 // Review 2026-11-14 (D18): a panel whose body is only results drew a divider over an empty body until one came.

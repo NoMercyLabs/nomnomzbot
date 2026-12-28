@@ -207,6 +207,7 @@ async function submit(): Promise<void> {
         :title="$t('dashboard.admin.system.health.title')"
         :description="$t('dashboard.admin.system.health.description')"
         :state="panelState"
+        :error="status.error.value"
         :empty-text="$t('dashboard.admin.system.health.empty')"
         :error-text="$t('dashboard.admin.system.health.error')"
         @retry="status.refetch()"

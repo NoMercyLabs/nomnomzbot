@@ -210,6 +210,7 @@ async function confirmRevoke(): Promise<void> {
   <PanelCard
     :title="t('dashboard.admin.billing.invites.title')"
     :state="state"
+    :error="invites.error.value"
     :empty-text="t('dashboard.admin.billing.invites.empty')"
     :error-text="t('dashboard.admin.billing.invites.error')"
     @retry="invites.refetch()"

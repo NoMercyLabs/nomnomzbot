@@ -18,6 +18,7 @@ import { Comment, Fragment, computed, useSlots, type VNode } from 'vue';
 import Cross from '~icons/nnz/cross';
 
 import EmptyState from '@/components/layout/EmptyState.vue';
+import ErrorId from '@/components/layout/ErrorId.vue';
 import PanelSkeleton, { type SkeletonShape } from '@/components/layout/PanelSkeleton.vue';
 import { Button } from '@/components/ui/button';
 import { useDelayedBusy } from '@/composables/useDelayedBusy';
@@ -59,7 +60,7 @@ const props = withDefaults(
     // see it (gated), a queue is worked off (done).
     emptyKind?: InstanceType<typeof EmptyState>['$props']['kind'];
     errorText?: string;
-    // The failed load behind state="error": the reason the server gave shows under the error text.
+    // The failed load behind state="error": the cause, what to do and the error ID show under the error text.
     error?: Error | null;
     // The page can take its filter away, so a filter that hides everything offers it (emptyKind filtered).
     canClearFilters?: boolean;
@@ -242,6 +243,7 @@ const dimmed = useDelayedBusy(() => props.refreshing && props.state === 'ready')
             data-slot="panel-error-reason"
             class="text-balance text-muted-foreground empty:hidden"
           >{{ reasonText(error, $t) }}</span>
+          <ErrorId v-if="error" :error="error" />
         </div>
         <Button variant="outline" size="sm" @click="$emit('retry')">{{
           $t('common.panel.retry')

@@ -168,6 +168,7 @@ function whenOf(entry: FeatureFlagOverride): string {
     bare
     :title="$t('dashboard.admin.featureFlags.overridesTitle')"
     :state="state"
+    :error="overrides.error.value"
     :empty-text="$t('dashboard.admin.featureFlags.overridesEmpty')"
     :error-text="$t('dashboard.admin.featureFlags.overridesError')"
     @retry="overrides.refetch()"

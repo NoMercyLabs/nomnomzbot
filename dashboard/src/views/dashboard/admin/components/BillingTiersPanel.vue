@@ -226,6 +226,7 @@ const consequences = computed<string[]>(() => {
     tier="lead"
     :title="t('dashboard.admin.billing.tiers.title')"
     :state="state"
+    :error="tiers.error.value"
     :empty-text="t('dashboard.admin.billing.tiers.empty')"
     :error-text="t('dashboard.admin.billing.tiers.error')"
     @retry="tiers.refetch()"

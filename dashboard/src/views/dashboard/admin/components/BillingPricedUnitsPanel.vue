@@ -178,6 +178,7 @@ function confirmSave(): void {
   <PanelCard
     :title="t('dashboard.admin.billing.units.title')"
     :state="state"
+    :error="units.error.value"
     :empty-text="t('dashboard.admin.billing.units.empty')"
     :error-text="t('dashboard.admin.billing.units.error')"
     @retry="units.refetch()"

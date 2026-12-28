@@ -44,6 +44,7 @@ const errorText = computed<string>(() =>
       tier="lead"
       :title="$t('dashboard.admin.providers.listTitle')"
       :state="state"
+      :error="providers.error.value"
       :empty-text="$t('dashboard.admin.providers.empty')"
       :error-text="errorText"
       @retry="providers.refetch()"

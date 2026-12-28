@@ -55,6 +55,7 @@ const state = usePanelState(log, (data) =>
     :title="t('dashboard.admin.console.audit.title')"
     :description="t('dashboard.admin.console.audit.description')"
     :state="state"
+    :error="log.error.value"
     :empty-text="t('dashboard.admin.console.audit.empty')"
     :error-text="t('dashboard.admin.console.audit.error')"
     @retry="log.refetch()"

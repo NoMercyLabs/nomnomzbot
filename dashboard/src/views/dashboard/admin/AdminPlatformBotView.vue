@@ -150,6 +150,7 @@ async function checkApproval(): Promise<void> {
       :title="$t('dashboard.admin.platformBot.state.title')"
       :description="$t('dashboard.admin.platformBot.state.description')"
       :state="statusState"
+      :error="status.error.value"
       :empty-text="$t('dashboard.admin.platformBot.state.empty')"
       :error-text="$t('dashboard.admin.platformBot.error')"
       @retry="status.refetch()"

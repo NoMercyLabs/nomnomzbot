@@ -92,6 +92,7 @@ function addDemoRow(): void {
     <PanelCard
       :title="t('dashboard.catalog.profile.title')"
       :state="profileState"
+      :error="community.error.value"
       :empty-text="t('dashboard.catalog.profile.empty')"
       pad
       @retry="community.refetch()"

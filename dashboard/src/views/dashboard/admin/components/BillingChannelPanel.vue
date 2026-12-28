@@ -277,6 +277,7 @@ async function confirmAction(): Promise<void> {
   <PanelCard
     :title="t('dashboard.admin.billing.channel.title')"
     :state="panelState"
+    :error="invoices.error.value ?? grants.error.value"
     :empty-text="t('dashboard.admin.billing.channel.pick')"
     :error-text="t('dashboard.admin.billing.channel.error')"
     @retry="reload"

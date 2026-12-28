@@ -143,6 +143,7 @@ function apply(): void {
     :title="$t('dashboard.admin.platformDefaults.replies.title')"
     :description="$t('dashboard.admin.platformDefaults.replies.description')"
     :state="panelState"
+    :error="replies.error.value"
     :empty-text="$t('dashboard.admin.platformDefaults.replies.empty')"
     :error-text="listError"
     @retry="replies.refetch()"

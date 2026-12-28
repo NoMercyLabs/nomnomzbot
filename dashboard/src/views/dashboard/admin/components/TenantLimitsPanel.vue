@@ -141,6 +141,7 @@ function expiry(at: string | null | undefined): string {
     :title="t('dashboard.admin.tenants.limits.title')"
     :description="t('dashboard.admin.tenants.limits.description')"
     :state="state"
+    :error="limits.error.value"
     :empty-text="t('dashboard.admin.tenants.limits.empty')"
     :error-text="t('dashboard.admin.tenants.limits.error')"
     @retry="limits.refetch()"

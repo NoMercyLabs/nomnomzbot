@@ -56,6 +56,7 @@ function note(row: ChannelModeration): string {
     :title="t('dashboard.admin.console.moderation.title')"
     :description="t('dashboard.admin.console.moderation.description')"
     :state="state"
+    :error="diagnostics.error.value"
     :empty-text="t('dashboard.admin.console.moderation.empty')"
     :error-text="t('dashboard.admin.console.moderation.error')"
     @retry="diagnostics.refetch()"

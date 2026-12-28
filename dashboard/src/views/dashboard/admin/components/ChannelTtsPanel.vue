@@ -44,6 +44,7 @@ const clipsState = usePanelState(diagnostics, (data) =>
       :title="t('dashboard.admin.console.tts.figuresTitle')"
       :description="t('dashboard.admin.console.tts.figuresDescription')"
       :state="figuresState"
+      :error="diagnostics.error.value"
       :empty-text="t('dashboard.admin.console.tts.error')"
       :error-text="t('dashboard.admin.console.tts.error')"
       @retry="diagnostics.refetch()"

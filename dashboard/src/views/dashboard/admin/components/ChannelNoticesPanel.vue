@@ -101,6 +101,7 @@ function confirm(): void {
     :title="t('dashboard.admin.notices.title')"
     :description="t('dashboard.admin.notices.description')"
     :state="state"
+    :error="notices.error.value"
     :empty-text="t('dashboard.admin.notices.empty')"
     :error-text="t('dashboard.admin.notices.error')"
     @retry="notices.refetch()"

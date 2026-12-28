@@ -46,6 +46,7 @@ const state = usePanelState(diagnostics, (data) =>
     :title="t('dashboard.admin.console.dispatch.title')"
     :description="t('dashboard.admin.console.dispatch.description')"
     :state="state"
+    :error="diagnostics.error.value"
     :empty-text="t('dashboard.admin.console.dispatch.empty')"
     :error-text="t('dashboard.admin.console.dispatch.error')"
     @retry="diagnostics.refetch()"

@@ -262,7 +262,7 @@ function confirmDelete(): void {
     :title="$t('dashboard.scripts.detail.title')"
     :state="state"
     :empty-text="$t('dashboard.scripts.detail.notFound')"
-    :error-text="detail.error.value ? errorText(detail.error.value, t) : undefined"
+    :error="detail.error.value"
     @retry="detail.refetch()"
   />
 

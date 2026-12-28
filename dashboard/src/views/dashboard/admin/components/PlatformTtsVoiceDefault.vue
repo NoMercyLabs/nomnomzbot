@@ -125,6 +125,7 @@ function apply(): void {
     :title="$t('dashboard.admin.platformDefaults.voice.title')"
     :description="$t('dashboard.admin.platformDefaults.voice.description')"
     :state="panelState"
+    :error="current.error.value"
     :empty-text="$t('dashboard.admin.platformDefaults.voice.empty')"
     :error-text="listError"
     @retry="current.refetch()"

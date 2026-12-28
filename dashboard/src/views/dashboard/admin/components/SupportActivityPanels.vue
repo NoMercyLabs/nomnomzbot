@@ -89,6 +89,7 @@ const kinds = computed(() =>
   <PanelCard
     :title="t('dashboard.admin.support.history.title')"
     :state="historyState"
+    :error="history.error.value"
     :empty-text="t('dashboard.admin.support.history.empty')"
     :error-text="t('dashboard.admin.support.history.error')"
     @retry="history.refetch()"
@@ -110,6 +111,7 @@ const kinds = computed(() =>
   <PanelCard
     :title="t('dashboard.admin.support.items.title')"
     :state="itemState"
+    :error="itemQuery.error.value"
     :empty-text="t('dashboard.admin.support.items.empty')"
     :error-text="t('dashboard.admin.support.items.error')"
     @retry="itemQuery.refetch()"

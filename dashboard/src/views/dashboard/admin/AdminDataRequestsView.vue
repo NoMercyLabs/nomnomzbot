@@ -264,6 +264,7 @@ async function submit(): Promise<void> {
       :title="$t('dashboard.admin.dataRequests.list.title')"
       :description="$t('dashboard.admin.dataRequests.list.description')"
       :state="listState"
+      :error="requests.error.value"
       :empty-text="$t('dashboard.admin.dataRequests.list.empty')"
       :empty-kind="filtered ? 'filtered' : 'none'"
       can-clear-filters

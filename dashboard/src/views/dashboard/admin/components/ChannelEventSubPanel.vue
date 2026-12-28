@@ -56,6 +56,7 @@ function stateLabel(row: ChannelEventSub): string {
     :title="t('dashboard.admin.console.eventsub.title')"
     :description="t('dashboard.admin.console.eventsub.description')"
     :state="state"
+    :error="diagnostics.error.value"
     :empty-text="t('dashboard.admin.console.eventsub.empty')"
     :error-text="t('dashboard.admin.console.eventsub.error')"
     @retry="diagnostics.refetch()"

@@ -95,6 +95,7 @@ const standings = computed<Standing[]>(() => {
     :title="t('dashboard.admin.support.facts.title')"
     pad
     :state="state"
+    :error="query.error.value"
     :error-text="t('dashboard.admin.support.error')"
     @retry="query.refetch()"
   >

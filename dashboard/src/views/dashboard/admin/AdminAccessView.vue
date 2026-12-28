@@ -368,6 +368,7 @@ async function submit(): Promise<void> {
           : $t('dashboard.admin.access.principals.description')
       "
       :state="principalState"
+      :error="principals.error.value"
       :empty-text="$t('dashboard.admin.access.principals.empty')"
       :error-text="$t('dashboard.admin.access.principals.error')"
       @retry="principals.refetch()"
@@ -496,6 +497,7 @@ async function submit(): Promise<void> {
       :title="$t('dashboard.admin.access.roles.title')"
       :description="$t('dashboard.admin.access.roles.description')"
       :state="roleState"
+      :error="roles.error.value"
       :empty-text="$t('dashboard.admin.access.roles.empty')"
       :error-text="$t('dashboard.admin.access.roles.error')"
       @retry="roles.refetch()"

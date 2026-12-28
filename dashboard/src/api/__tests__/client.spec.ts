@@ -84,6 +84,15 @@ describe('a refusal without a body', () => {
     expect((await restore(fetcher)).error).toEqual({ detail: 'Too late.' });
   });
 
+  it.each(['', '{"detail":"Too late."}'])('carries the request ID of the bot log with the body "%s"', async (body) => {
+    const { error } = await restore(answering(() => new Response(body, {
+      status: 500,
+      headers: { 'X-Request-Id': '3f9a1c07' },
+    })));
+
+    expect(error).toMatchObject({ requestId: '3f9a1c07' });
+  });
+
   it('leaves an accepted call without a body alone', async () => {
     const { error, response } = await restore(answering(() => new Response(null, { status: 204 })));
 

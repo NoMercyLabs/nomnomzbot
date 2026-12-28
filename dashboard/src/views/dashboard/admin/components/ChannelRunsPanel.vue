@@ -107,6 +107,7 @@ function openRun(run: ChannelRun): void {
     :title="t('dashboard.admin.console.runs.title')"
     :description="t('dashboard.admin.console.runs.description')"
     :state="state"
+    :error="diagnostics.error.value"
     :empty-text="t('dashboard.admin.console.runs.empty')"
     :empty-kind="filtered ? 'filtered' : 'none'"
     can-clear-filters

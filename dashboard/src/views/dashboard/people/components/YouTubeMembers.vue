@@ -68,6 +68,7 @@ const initials = (member: YouTubeMember): string => member.displayName.slice(0, 
       :title="t(`${page}.title`)"
       :description="description"
       :state="state"
+      :error="members.error.value"
       :empty-text="t(`${page}.empty`)"
       :error-text="t(`${page}.error`)"
       @retry="members.refetch()"

@@ -151,6 +151,7 @@ function confirmRemove(): void {
   <PanelCard
     :title="$t('dashboard.settings.guestStar.slots.title')"
     :state="state"
+    :error="loadError"
     :empty-text="$t('dashboard.settings.guestStar.slots.empty')"
     :error-text="errorText"
     data-panel="slots"

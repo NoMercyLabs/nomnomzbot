@@ -78,6 +78,7 @@ const facts = computed<KeyValueItem[]>(() => [
       :title="t('dashboard.admin.console.summary.healthTitle')"
       :description="t('dashboard.admin.console.summary.healthDescription')"
       :state="healthState"
+      :error="diagnostics.error.value"
       :empty-text="t('dashboard.admin.console.summary.error')"
       :error-text="t('dashboard.admin.console.summary.error')"
       @retry="diagnostics.refetch()"

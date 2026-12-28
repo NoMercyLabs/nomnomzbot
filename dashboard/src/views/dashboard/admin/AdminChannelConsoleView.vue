@@ -163,6 +163,7 @@ function openTab(tab: string | number): void {
       v-else
       :title="t('dashboard.admin.console.title')"
       :state="detailState"
+      :error="detail.error.value"
       :empty-text="t('dashboard.admin.console.error')"
       :error-text="t('dashboard.admin.console.error')"
       @retry="detail.refetch()"

@@ -128,14 +128,25 @@ export function explainedRefusal(error: unknown): ApiError | undefined {
     : undefined;
 }
 
-// The line a screen puts under its own "this could not load" words: why, as the server said it. Undefined when the
-// server gave no reason, so the general words then stand alone.
+// The line a screen puts under its own "this could not load" words: the cause and what to do, by kind of failure,
+// with the reason the server gave. Undefined for an error that is not from a call: its words are for logs.
 export function reasonText(error: Error | null | undefined, t: Translate): string | undefined {
-  const refusal = explainedRefusal(error);
+  if (error instanceof ApiError && error.status === 500) {
+    claimError(error);
 
-  return refusal === undefined
-    ? undefined
-    : errorText(refusal, t);
+    return t(error.messageKey);
+  }
+
+  return error instanceof ApiError || error instanceof UnreachableError
+    ? errorText(error, t)
+    : undefined;
+}
+
+// The ID the server logged for the failed request, so support can find it. Undefined when the server sent none.
+export function errorIdOf(error: Error | null | undefined): string | undefined {
+  return error instanceof ApiError
+    ? error.requestId
+    : undefined;
 }
 
 // The per-field messages of a validation failure, one line per message, for a form to show.

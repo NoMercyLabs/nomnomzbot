@@ -53,6 +53,7 @@ function submit(): void {
     :title="t('dashboard.admin.supportContact.title')"
     :description="t('dashboard.admin.supportContact.description')"
     :state="state"
+    :error="contact.error.value"
     :error-text="t('dashboard.admin.supportContact.loadFailed')"
     @retry="contact.refetch()"
   >

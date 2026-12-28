@@ -129,6 +129,10 @@
     "copyBlocked": "This page cannot copy here. Select the text and press Ctrl+C, or open the dashboard over https.",
     "copyBlockedHidden": "This page cannot copy here. Open the dashboard over https, then copy again.",
     "copyLink": "Copy link",
+    "errorId": {
+      "label": "Error ID:",
+      "copy": "Copy the error ID"
+    },
     "showMore": "Show more ({count} left)",
     "showMoreUncounted": "Show more",
     "makeFirst": "Make the first one",

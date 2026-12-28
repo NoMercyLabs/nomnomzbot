@@ -45,7 +45,8 @@ public class GlobalExceptionMiddleware
         {
             _logger.LogError(
                 ex,
-                "Unhandled exception for {Method} {Path}",
+                "[{RequestId}] Unhandled exception for {Method} {Path}",
+                context.Response.Headers[RequestLoggingMiddleware.RequestIdHeader].ToString(),
                 context.Request.Method,
                 context.Request.Path
             );

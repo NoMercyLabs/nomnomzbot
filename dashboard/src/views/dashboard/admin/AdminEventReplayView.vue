@@ -316,6 +316,7 @@ async function submit(): Promise<void> {
       :title="$t('dashboard.admin.eventReplay.history.title')"
       :description="$t('dashboard.admin.eventReplay.history.description')"
       :state="historyState"
+      :error="history.error.value"
       :empty-text="$t('dashboard.admin.eventReplay.history.empty')"
       :error-text="$t('dashboard.admin.eventReplay.history.error')"
       @retry="history.refetch()"

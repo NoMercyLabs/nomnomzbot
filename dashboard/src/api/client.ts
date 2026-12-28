@@ -18,21 +18,49 @@ import { UnreachableError } from './errors';
 import { viewAs, viewAsHeader } from './viewAs';
 
 import { servedOrigin } from '@/lib/botAddress';
+import type { JsonObject, JsonValue } from '@/lib/json';
 
 export const client = createClient<paths>({ baseUrl: servedOrigin });
 
-// A refusal with no body reads as "no error" to a caller, so it gets an empty one. Registered first: answers pass
-// the list in reverse, so this sees the last word, after the sign-in middleware has tried again.
+// The short random ID the bot writes in its log for each request.
+const requestIdHeader = 'X-Request-Id';
+
+// The body of a refusal as an object. Undefined for a page of a proxy or a list: those stay as they are.
+function refusalBody(text: string): JsonObject | undefined {
+  if (text === '')
+    return {};
+
+  try {
+    const body: JsonValue = JSON.parse(text);
+
+    return typeof body === 'object' && body !== null && !Array.isArray(body)
+      ? body
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// A refusal with no body reads as "no error" to a caller, so it gets an empty one. The ID of the request joins the
+// body, because the body is what every caller hands to `failed`. Registered first: answers pass the list in
+// reverse, so this sees the last word, after the sign-in middleware has tried again.
 client.use({
   async onResponse({ response }) {
-    if (response.status < 400 || await response.clone().text() !== '')
+    if (response.status < 400)
       return undefined;
 
+    const text = await response.clone().text();
+    const body = refusalBody(text);
+
+    if (body === undefined)
+      return undefined;
+
+    const requestId = response.headers.get(requestIdHeader) ?? undefined;
     const headers = new Headers(response.headers);
 
     headers.delete('Content-Length');
 
-    return new Response('{}', {
+    return new Response(JSON.stringify({ ...body, requestId }), {
       status: response.status,
       statusText: response.statusText,
       headers,

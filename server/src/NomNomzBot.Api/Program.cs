@@ -323,8 +323,9 @@ try
                 .AllowAnyHeader()
                 .AllowAnyMethod()
                 .AllowCredentials()
-                // A browser on another origin can read the paging totals only when they are exposed.
+                // A browser on another origin can read these headers only when they are exposed.
                 .WithExposedHeaders(
+                    RequestLoggingMiddleware.RequestIdHeader,
                     NomNomzBot.Api.Pagination.ListPaginationFilter.TotalHeader,
                     NomNomzBot.Api.Pagination.ListPaginationFilter.PageHeader,
                     NomNomzBot.Api.Pagination.ListPaginationFilter.TakeHeader
@@ -600,8 +601,9 @@ try
     // Honour X-Forwarded-* from the trusted proxy first, so RemoteIpAddress and scheme are correct for the
     // rate limiter, request logging, and absolute-URL building downstream (§6).
     app.UseForwardedHeaders();
-    app.UseMiddleware<GlobalExceptionMiddleware>();
+    // Request logging is outside the exception handler: the handler logs with its request ID, and a crash logs as 500.
     app.UseMiddleware<RequestLoggingMiddleware>();
+    app.UseMiddleware<GlobalExceptionMiddleware>();
 
     // Baseline security response headers on every response, static pages included (§9).
     app.Use(

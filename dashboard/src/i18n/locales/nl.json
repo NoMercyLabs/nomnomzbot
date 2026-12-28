@@ -129,6 +129,10 @@
     "copyBlocked": "Kopiëren werkt hier niet. Selecteer de tekst en druk op Ctrl+C, of open het dashboard via https.",
     "copyBlockedHidden": "Kopiëren werkt hier niet. Open het dashboard via https en kopieer daarna opnieuw.",
     "copyLink": "Link kopiëren",
+    "errorId": {
+      "label": "Fout-ID:",
+      "copy": "Fout-ID kopiëren"
+    },
     "showMore": "Meer tonen ({count} over)",
     "showMoreUncounted": "Meer tonen",
     "makeFirst": "Maak de eerste",

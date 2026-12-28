@@ -134,6 +134,7 @@ function apply(): void {
     :title="$t('dashboard.admin.platformDefaults.events.title')"
     :description="$t('dashboard.admin.platformDefaults.events.description')"
     :state="panelState"
+    :error="events.error.value"
     :empty-text="$t('dashboard.admin.platformDefaults.events.empty')"
     :error-text="listError"
     @retry="events.refetch()"

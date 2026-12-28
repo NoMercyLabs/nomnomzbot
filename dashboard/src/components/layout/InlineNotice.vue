@@ -19,8 +19,9 @@ import { computed, type Component } from 'vue';
 import AlertCircle from '~icons/nnz/alert-circle';
 import AlertTriangle from '~icons/nnz/alert-triangle';
 
+import ErrorId from '@/components/layout/ErrorId.vue';
 import { Button } from '@/components/ui/button';
-import { reasonText } from '@/lib/errors';
+import { explainedRefusal, reasonText } from '@/lib/errors';
 
 type NoticeTone = 'info' | 'warning' | 'error' | 'success' | 'gated';
 
@@ -53,7 +54,8 @@ const props = withDefaults(
     title?: string;
     compact?: boolean;
     role?: 'alert' | 'status';
-    // The failed call the words are about: the reason the server gave shows on a line under them.
+    // The failed call the words are about: the cause and what to do show on a line under them. The error ID joins
+    // only when the server gave no reason: a refusal the person can solve needs no support.
     error?: Error | null;
     onRetry?: () => void;
   }>(),
@@ -96,6 +98,7 @@ const rootClass = computed(() =>
         </p>
         <slot />
         <span v-if="error" data-notice-reason class="block">{{ reasonText(error, $t) }}</span>
+        <ErrorId v-if="error && !explainedRefusal(error)" :error="error" />
       </div>
     </div>
     <span

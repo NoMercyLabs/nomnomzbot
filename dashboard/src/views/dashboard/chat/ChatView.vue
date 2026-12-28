@@ -377,6 +377,7 @@ const feedPanel = computed(() =>
         state: searchState.value,
         emptyText: t('dashboard.chat.search.empty', { query: typed.value }),
         errorText: t('dashboard.chat.search.error'),
+        error: found.error.value,
       }
     : {
         title: t('dashboard.chat.feed.title'),
@@ -387,6 +388,7 @@ const feedPanel = computed(() =>
         state: panelState.value,
         emptyText: emptyText.value,
         errorText: t('dashboard.chat.feed.error'),
+        error: history.error.value,
       });
 
 function retryFeed(): void {

@@ -81,6 +81,7 @@ const facts = computed<KeyValueItem[]>(() => [
         :title="t('dashboard.admin.console.runs.detail.title', { id: runId })"
         :description="t('dashboard.admin.console.runs.detail.description')"
         :state="state"
+        :error="read.error.value"
         :empty-text="t('dashboard.admin.console.runs.detail.error')"
         :error-text="t('dashboard.admin.console.runs.detail.error')"
         @retry="read.refetch()"

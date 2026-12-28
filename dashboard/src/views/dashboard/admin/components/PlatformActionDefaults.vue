@@ -161,6 +161,7 @@ function apply(): void {
     :title="$t('dashboard.admin.platformDefaults.actions.title')"
     :description="$t('dashboard.admin.platformDefaults.actions.description')"
     :state="panelState"
+    :error="actions.error.value"
     :empty-text="$t('dashboard.admin.platformDefaults.actions.empty')"
     :error-text="listError"
     @retry="actions.refetch()"
