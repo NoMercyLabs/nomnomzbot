@@ -15,6 +15,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Identity.Services;
@@ -101,6 +102,7 @@ public sealed class ErasureService : IErasureService
     private readonly ISessionRevocationService _sessionRevocation;
     private readonly IEventBus _eventBus;
     private readonly IReadOnlyList<IPersonLiveWork> _liveWork;
+    private readonly IRunOnceGuard _runOnceGuard;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ErasureService> _logger;
 
@@ -113,11 +115,13 @@ public sealed class ErasureService : IErasureService
         ISessionRevocationService sessionRevocation,
         IEventBus eventBus,
         IEnumerable<IPersonLiveWork> liveWork,
+        IRunOnceGuard runOnceGuard,
         TimeProvider timeProvider,
         ILogger<ErasureService> logger
     )
     {
         _liveWork = [.. liveWork];
+        _runOnceGuard = runOnceGuard;
         _db = db;
         _unitOfWork = unitOfWork;
         _vault = vault;
@@ -477,6 +481,12 @@ public sealed class ErasureService : IErasureService
                 cancellationToken
             );
             JournalSweep sweep = await journal.EraseAsync(from: 0, cancellationToken);
+            // A projection that read an entry before the sweep would write the person back into its table.
+            await new RunningProjections(
+                (DbContext)_db,
+                _runOnceGuard,
+                _timeProvider
+            ).WaitForEndAsync(cancellationToken);
             // Retriable unit — a bare Begin/Commit is rejected by Npgsql's retrying execution strategy.
             // The completion event and the log line fire only after it commits.
             Result<ErasurePipelineOutcome> pipeline = await _unitOfWork.ExecuteInTransactionAsync(

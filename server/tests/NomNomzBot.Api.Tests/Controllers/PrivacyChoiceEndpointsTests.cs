@@ -18,6 +18,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.DTOs.Economy;
@@ -87,6 +88,7 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
             Substitute.For<ISessionRevocationService>(),
             events,
             [],
+            Substitute.For<IRunOnceGuard>(),
             _clock,
             NullLogger<ErasureService>.Instance
         );

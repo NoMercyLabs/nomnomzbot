@@ -321,6 +321,7 @@ public sealed class ErasureServiceTests
             sessionRevocation,
             bus,
             [],
+            new SharedFakeRunOnceGuard(),
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );

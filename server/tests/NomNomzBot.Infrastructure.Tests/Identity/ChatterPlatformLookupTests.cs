@@ -968,6 +968,7 @@ public sealed class ChatterPlatformLookupTests
             Substitute.For<ISessionRevocationService>(),
             people.Bus,
             [],
+            people.RunOnceGuard,
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );

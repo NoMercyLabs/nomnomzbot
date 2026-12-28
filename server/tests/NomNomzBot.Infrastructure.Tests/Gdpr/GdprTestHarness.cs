@@ -91,6 +91,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         typeof(NomNomzBot.Domain.Commands.Entities.VoiceTranscriptSegment),
         typeof(NomNomzBot.Domain.Commands.Entities.CommandUsage),
         typeof(NomNomzBot.Domain.EventStore.Entities.EventJournal),
+        typeof(NomNomzBot.Domain.EventStore.Entities.ProjectionCheckpoint),
         typeof(NomNomzBot.Domain.Webhooks.Entities.OutboundWebhookDelivery),
         typeof(NomNomzBot.Domain.Rewards.Entities.Redemption),
         typeof(NomNomzBot.Domain.Rewards.Entities.WatchStreak),

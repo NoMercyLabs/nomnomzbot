@@ -245,6 +245,7 @@ public sealed class LurkPerChannelTests
             Substitute.For<ISessionRevocationService>(),
             bus,
             [],
+            new SharedFakeRunOnceGuard(),
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );

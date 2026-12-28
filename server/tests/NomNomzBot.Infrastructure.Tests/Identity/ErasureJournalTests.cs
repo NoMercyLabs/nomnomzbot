@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Contracts.Gdpr;
@@ -188,6 +189,69 @@ public sealed partial class ErasureJournalTests
         payloads[0].Should().Be(cleaned);
         payloads[1].Should().NotContainAny("4242", "old_name", "mine");
         payloads[3].Should().Be(cleaned);
+    }
+
+    /// <summary>Tells when the first lease was refused.</summary>
+    private sealed class RefusalTellingRunOnceGuard : IRunOnceGuard
+    {
+        private readonly SharedFakeRunOnceGuard _guard = new();
+        private readonly TaskCompletionSource _firstRefusal = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+
+        public Task FirstRefusal => _firstRefusal.Task;
+
+        public async Task<IAsyncDisposable?> TryAcquireAsync(
+            string resourceName,
+            TimeSpan ttl,
+            CancellationToken cancellationToken = default
+        )
+        {
+            IAsyncDisposable? lease = await _guard.TryAcquireAsync(
+                resourceName,
+                ttl,
+                cancellationToken
+            );
+            if (lease is null)
+                _firstRefusal.TrySetResult();
+            return lease;
+        }
+    }
+
+    [Fact]
+    public async Task An_erasure_clears_the_profile_only_after_the_running_projection_has_ended()
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        RefusalTellingRunOnceGuard guard = new();
+        people.RunOnceGuard = guard;
+        people.Db.ProjectionCheckpoints.Add(
+            new()
+            {
+                ProjectionName = "chat-message",
+                BroadcasterId = SharedPlatformIdFixture.Channel,
+                Status = "running",
+                UpdatedAt = Now,
+            }
+        );
+        await people.Db.SaveChangesAsync();
+        IAsyncDisposable? run = await guard.TryAcquireAsync(
+            ProjectionRunner.LeaseKey("chat-message", SharedPlatformIdFixture.Channel),
+            TimeSpan.FromMinutes(1)
+        );
+
+        Task<Result<ErasureRequestDto>> erasing = people
+            .Erasure(TimeProvider.System)
+            .RequestErasureAsync(Erasure(people.TwitchPerson));
+        await guard.FirstRefusal.WaitAsync(TimeSpan.FromSeconds(30));
+        await people.AssertTwitchPersonUnchangedAsync();
+        await run!.DisposeAsync();
+        Result<ErasureRequestDto> erased = await erasing.WaitAsync(TimeSpan.FromSeconds(30));
+
+        erased.IsSuccess.Should().BeTrue(erased.ErrorMessage);
+        User person = await people
+            .Db.Users.AsNoTracking()
+            .SingleAsync(user => user.Id == people.TwitchPerson);
+        person.IsAnonymized.Should().BeTrue();
     }
 
     [Fact]

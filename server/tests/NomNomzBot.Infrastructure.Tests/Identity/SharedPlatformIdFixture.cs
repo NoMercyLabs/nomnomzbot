@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Builtin;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Identity.Dtos;
@@ -98,6 +99,9 @@ internal sealed class SharedPlatformIdFixture : IDisposable
 
     public RecordingEventBus Bus { get; } = new();
 
+    /// <summary>Who may run a projection; its own one, because tests run side by side.</summary>
+    public IRunOnceGuard RunOnceGuard { get; set; } = new SharedFakeRunOnceGuard();
+
     public Guid TwitchPerson { get; private set; }
 
     public static async Task<SharedPlatformIdFixture> CreateAsync()
@@ -125,6 +129,7 @@ internal sealed class SharedPlatformIdFixture : IDisposable
             Substitute.For<ISessionRevocationService>(),
             Bus,
             liveWork,
+            RunOnceGuard,
             clock,
             NullLogger<ErasureService>.Instance
         );
