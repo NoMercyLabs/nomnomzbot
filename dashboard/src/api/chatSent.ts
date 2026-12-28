@@ -34,7 +34,7 @@ export function twinOf(lines: readonly ChatLine[], waiting: ChatLine): ChatLine 
 
 // A settled line without a receipt id has only its words to go by; any other waiting line has its id.
 function isCopyOf(waiting: ChatLine, line: ChatLine): boolean {
-  if (waiting.unconfirmed?.messageId === null)
+  if (waiting.unconfirmed && waiting.unconfirmed.messageId === null)
     return readsTheSame(waiting, line);
 
   return (waiting.sending?.messageId ?? waiting.unconfirmed?.messageId) === line.id;

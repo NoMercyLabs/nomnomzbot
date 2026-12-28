@@ -103,7 +103,7 @@ function use(voice: TtsVoice): void {
         size="sm"
         data-voice-reset
         :disabled="save.isPending.value"
-        :loading="save.isPending.value && save.variables.value === null"
+        :loading="save.isPending.value && save.variables.value == null"
         @click="save.mutate(null)"
       >
         {{ $t('viewer.account.voice.reset') }}

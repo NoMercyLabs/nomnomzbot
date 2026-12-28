@@ -134,7 +134,7 @@ const group = computed<JsonObject | null>(() => {
 // A group of plain values (no nested parts) stays closed until opened, so a long one never fills the screen.
 const flat = computed<boolean>(() =>
   group.value !== null &&
-  Object.values(group.value).every((part) => part === null || typeof part !== 'object' || Array.isArray(part)));
+  Object.values(group.value).every((part) => part == null || typeof part !== 'object' || Array.isArray(part)));
 const opened = ref<boolean>(false);
 const textList = computed<string[] | null>(() => {
   if (props.field.type === 'list')

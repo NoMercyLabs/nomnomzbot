@@ -97,7 +97,7 @@ const missing = computed(() =>
   list.value?.sourceAvailable === true &&
   props.value !== '' &&
   !props.value.includes('{') &&
-  named.data.value === null &&
+  named.data.value !== undefined &&
   !chosen.value);
 // The bot searches, so the answer decides "nothing matches": the Command only recounts when the text changes,
 // before the bot's rows arrive.

@@ -65,7 +65,7 @@ export function paintReportOf(data: JsonValue): PaintReport | null | undefined {
 
   const report = data.__nnzPaint;
 
-  if (report === null)
+  if (report == null)
     return null;
 
   return isReport(report)
