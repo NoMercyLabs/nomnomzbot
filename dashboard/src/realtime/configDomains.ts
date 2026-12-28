@@ -38,6 +38,7 @@ import { pipelinesKey } from '@/api/pipelines';
 import { quotesKey } from '@/api/quotes';
 import { raidWavesKey } from '@/api/raidWaves';
 import { basicsKey } from '@/api/settings';
+import { sharedRestrictionsKey } from '@/api/sharedRestrictions';
 import { shoutoutSuggestionsKey } from '@/api/shoutouts';
 import { autoShoutoutKey } from '@/api/shoutoutSettings';
 import { followBotBlocksKey, spamDetectionsKey } from '@/api/spamCatches';
@@ -93,7 +94,7 @@ export const configDomainKeys: Record<string, readonly QueryKeyBuilder[]> = {
   'obs-scene-sound-delays': [obsSceneSoundDelaysKey],
   engagement: [engagementConfigKey],
   'network-blocks': [networkBlockOptInKey],
-  'mass-bans': [massBanOptInKey, massBanChannelsKey, massBanListsKey],
+  'mass-bans': [massBanOptInKey, massBanChannelsKey, massBanListsKey, sharedRestrictionsKey],
   escalation: [escalationPolicyKey],
   'spam-defense': [spamDefensePolicyKey],
   'spam-catches': [spamDetectionsKey, followBotBlocksKey, actionRequiredKey],
@@ -108,7 +109,12 @@ export const configDomainKeys: Record<string, readonly QueryKeyBuilder[]> = {
   webhooks: [connectionsKey, integrationsKey, outboundWebhooksKey, inboundWebhooksKey],
   integrations: [connectionsKey, integrationsKey, spotifyCredentialsKey],
   'moderation-history': [reviewQueueKey, communityListsKey],
-  'suspicious-users': [reviewQueueKey, communityListsKey, suspiciousFlagKey],
+  'suspicious-users': [
+    reviewQueueKey,
+    communityListsKey,
+    suspiciousFlagKey,
+    sharedRestrictionsKey,
+  ],
   'unban-requests': [reviewQueueKey, communityListsKey],
   'viewer-reports': [reviewQueueKey, communityListsKey],
   'raid-assessments': [reviewQueueKey, communityListsKey],

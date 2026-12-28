@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import type { FakeReply } from '../fakeApi';
-import { channelPath, get, list, one } from './shape';
+import { channelPath, get, list, minutesAgo, one } from './shape';
 
 // The channel's choices: shared chat bans both ways with everyone, the ban list accepted from anyone, and one
 // trusted channel that also shares its trust list.
@@ -41,7 +41,31 @@ const optIns = choices.map((choice, index) => ({
   isEnabled: true,
 }));
 
+// Accounts restricted from another channel: one with all its facts, one nobody knows the name of, and one from a
+// list that is deleted.
+const restrictions = [
+  {
+    twitchUserId: '900100201',
+    displayName: 'follow_offer_77',
+    requestedBy: 'daisy_plays',
+    requestedAt: minutesAgo(45),
+  },
+  {
+    twitchUserId: '900100202',
+    displayName: null,
+    requestedBy: 'daisy_plays',
+    requestedAt: minutesAgo(3 * 24 * 60),
+  },
+  {
+    twitchUserId: '900100203',
+    displayName: 'cheap_views_now',
+    requestedBy: null,
+    requestedAt: null,
+  },
+] as const;
+
 export const federationReplies: FakeReply[] = [
+  get(`${channelPath}/moderation/shared-restrictions`, list(restrictions)),
   get(`${channelPath}/federation/opt-ins`, list(optIns)),
   get(`${channelPath}/moderation/mass-ban-opt-in`, one({ accepts: true })),
   get(`${channelPath}/moderation/network-block-opt-in`, one({ accepts: false })),

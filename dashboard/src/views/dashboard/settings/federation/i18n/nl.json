@@ -117,6 +117,19 @@
           "switch": "Accepteren",
           "privacy": "Privacy: de bot bewaart van elk account het Twitch-ID en het resultaat hier, en verwijdert de lijst 90 dagen nadat die is afgelopen. Een beperking blijft tot een moderator die opheft. Dit kanaal krijgt de reden niet."
         },
+        "restricted": {
+          "title": "Accounts beperkt door gedeelde lijsten",
+          "description": "Alleen jij en je mods zien hun chat.",
+          "count": "{count} account | {count} accounts",
+          "emptyTitle": "Geen beperkte accounts",
+          "empty": "Geen account is beperkt door een gedeelde lijst.",
+          "loadFailed": "De beperkte accounts konden niet worden geladen.",
+          "askedBy": "Gevraagd door {name}, {when}",
+          "deletedList": "Van een lijst die is verwijderd",
+          "lift": "Opheffen",
+          "done": "{name} kan weer chatten. Gedeelde lijsten beperken dit account hier niet meer.",
+          "error": "De beperking van {name} kon niet worden opgeheven."
+        },
         "networkBlock": {
           "title": "Netwerkblokkades",
           "description": "Een netwerkblokkade van een beheerder kan een bekende lastpost op elk kanaal van dit netwerk bannen. Het staat uit tot je het hier aanzet.",

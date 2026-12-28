@@ -117,6 +117,19 @@
           "switch": "Accept",
           "privacy": "Privacy: the bot keeps the Twitch ID of each account and the result here, and deletes the list 90 days after it ended. A restriction stays until a moderator lifts it. This channel does not get the reason."
         },
+        "restricted": {
+          "title": "Accounts restricted by shared lists",
+          "description": "Only you and your mods see their chat.",
+          "count": "{count} account | {count} accounts",
+          "emptyTitle": "No restricted accounts",
+          "empty": "No account is restricted by a shared list.",
+          "loadFailed": "The restricted accounts could not be loaded.",
+          "askedBy": "Asked by {name}, {when}",
+          "deletedList": "From a list that is deleted",
+          "lift": "Lift",
+          "done": "{name} can chat again. Shared lists will not restrict this account here.",
+          "error": "The restriction on {name} could not be lifted."
+        },
         "networkBlock": {
           "title": "Network blocks",
           "description": "An admin network block can ban a known bad actor on every channel of this network. It is off until you turn it on here.",

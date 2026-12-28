@@ -40,6 +40,7 @@ import FederationPeerRow from './components/FederationPeerRow.vue';
 import FederationServersCard from './components/FederationServersCard.vue';
 import MassBanOptInCard from './components/MassBanOptInCard.vue';
 import NetworkBlockOptInCard from './components/NetworkBlockOptInCard.vue';
+import SharedRestrictionsCard from './components/SharedRestrictionsCard.vue';
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -204,6 +205,8 @@ function confirmTurnOff(): void {
     <NetworkBlockOptInCard v-if="can('moderation:networkblock:optin')" />
 
     <MassBanOptInCard v-if="can('moderation:massban:optout')" />
+
+    <SharedRestrictionsCard v-if="can('moderation:suspicioususer:read')" />
 
     <InlineNotice v-if="pageError" tone="error" compact class="pt-3">{{ pageError }}</InlineNotice>
   </SettingsPageFrame>
