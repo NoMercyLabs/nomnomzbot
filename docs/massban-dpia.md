@@ -81,7 +81,8 @@ A reason is free text. It can hold an accusation, or sensitive details about a p
 ## 5. How long it stays
 
 - A batch is deleted 90 days after it ended, also for a channel the bot does not serve. A daily task does this.
-  A batch that still waits, still works or is being taken back has not ended, so it stays until it has.
+  A batch that never ended is deleted 90 days after it was asked for, so an old list cannot act on people months
+  later. A batch that is being taken back stays until that is done.
 - A network nuke is deleted 90 days after it was made, with its records of the restricted channels.
 - When a channel is deleted from the bot, its batches are removed after the 30 days in which it can be restored.
 - Noted permissions stay until the moderator removes them or erases their account.
