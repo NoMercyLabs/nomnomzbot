@@ -208,13 +208,37 @@ public sealed class MainChannelMusicService(
     public Task<int> RemoveAllFromRequesterAsync(
         string broadcasterId,
         string requestedBy,
+        CancellationToken cancellationToken = default,
+        string? askedOnPlatform = null
+    ) =>
+        OnMain(
+            broadcasterId,
+            main =>
+                inner.RemoveAllFromRequesterAsync(
+                    main,
+                    requestedBy,
+                    cancellationToken,
+                    askedOnPlatform
+                ),
+            cancellationToken
+        );
+
+    public Task<int> RemoveRequestsOfAsync(
+        string broadcasterId,
+        SongRequester requester,
         CancellationToken cancellationToken = default
     ) =>
         OnMain(
             broadcasterId,
-            main => inner.RemoveAllFromRequesterAsync(main, requestedBy, cancellationToken),
+            main => inner.RemoveRequestsOfAsync(main, requester, cancellationToken),
             cancellationToken
         );
+
+    public Task<Guid?> FindRequesterAsync(
+        string platform,
+        string platformUserId,
+        CancellationToken cancellationToken = default
+    ) => inner.FindRequesterAsync(platform, platformUserId, cancellationToken);
 
     public Task<int> RemoveAllFromPersonAsync(
         Guid personId,

@@ -564,7 +564,8 @@ public sealed class MusicService : IMusicService
                         e.TrackUri,
                         e.Album,
                         SongRequestSnapshot.ProviderOf(e),
-                        QueueNumbering.NumberOf(index)
+                        QueueNumbering.NumberOf(index),
+                        e.RequesterUserId
                     )
             ),
         ];
@@ -2091,7 +2092,8 @@ public sealed class MusicService : IMusicService
             track.CanPause,
             track.CanResume,
             track.DeviceId,
-            track.DeviceName
+            track.DeviceName,
+            requester?.PersonId
         );
 
     public async Task<string?> GetActiveProviderKeyAsync(
@@ -2383,15 +2385,48 @@ public sealed class MusicService : IMusicService
     public Task<int> RemoveAllFromRequesterAsync(
         string broadcasterId,
         string requestedBy,
+        CancellationToken cancellationToken = default,
+        string? askedOnPlatform = null
+    )
+    {
+        bool platformHasTheName =
+            askedOnPlatform is not null
+            && (_queueStore.TryGet(broadcasterId)?.GetSnapshot() ?? []).Any(queued =>
+                IsNamed(queued.Item) && queued.Item.RequesterPlatform == askedOnPlatform
+            );
+        return RemoveMatchingAsync(
+            broadcasterId,
+            entry =>
+                IsNamed(entry)
+                && (!platformHasTheName || entry.RequesterPlatform == askedOnPlatform),
+            letPlayingFinish: false,
+            cancellationToken
+        );
+
+        bool IsNamed(SongRequestEntry entry) =>
+            string.Equals(entry.RequestedBy, requestedBy, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public Task<int> RemoveRequestsOfAsync(
+        string broadcasterId,
+        SongRequester requester,
         CancellationToken cancellationToken = default
     ) =>
         RemoveMatchingAsync(
             broadcasterId,
-            entry =>
-                string.Equals(entry.RequestedBy, requestedBy, StringComparison.OrdinalIgnoreCase),
+            entry => requester.Asked(entry.RequesterUserId, entry.RequestedBy),
             letPlayingFinish: false,
             cancellationToken
         );
+
+    public Task<Guid?> FindRequesterAsync(
+        string platform,
+        string platformUserId,
+        CancellationToken cancellationToken = default
+    ) =>
+        _db.UsersOnPlatform(platform, platformUserId)
+            .Select(user => (Guid?)user.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
     private async Task<int> RemoveMatchingAsync(
         string broadcasterId,

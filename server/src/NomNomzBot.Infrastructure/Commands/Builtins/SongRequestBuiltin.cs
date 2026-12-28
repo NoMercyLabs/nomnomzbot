@@ -160,7 +160,7 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
         // The place and wait come from the real queue as it stands right now. When the request cannot be
         // found in it (a provider that queues outside our list), the plain "Added" reply is the honest one.
         MusicQueue queue = await _music.GetQueueAsync(context.BroadcasterId.ToString(), ct);
-        int place = PlaceOf(queue, track, context);
+        int place = PlaceOf(queue, track, await _music.CallerAsync(context, ct));
         context.SongRequest = new(
             Queued: true,
             RefusalCode: null,
@@ -201,7 +201,7 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
 
     // The zero-based place of the entry this caller just queued: their LAST entry for this track (a track
     // may sit in the queue twice from one person only after a duplicate was allowed). -1 when it is not there.
-    private static int PlaceOf(MusicQueue queue, MusicTrack track, BuiltinCommandContext context)
+    private static int PlaceOf(MusicQueue queue, MusicTrack track, SongRequester caller)
     {
         for (int i = queue.Queue.Count - 1; i >= 0; i--)
         {
@@ -215,18 +215,7 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
                     StringComparison.OrdinalIgnoreCase
                 ),
             };
-            bool sameRequester =
-                string.Equals(
-                    item.RequestedBy,
-                    context.TriggeringUserDisplayName,
-                    StringComparison.OrdinalIgnoreCase
-                )
-                || string.Equals(
-                    item.RequestedBy,
-                    context.TriggeringUserLogin,
-                    StringComparison.OrdinalIgnoreCase
-                );
-            if (sameTrack && sameRequester)
+            if (sameTrack && caller.Asked(item.RequesterUserId, item.RequestedBy))
                 return i;
         }
         return -1;

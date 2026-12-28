@@ -15,6 +15,7 @@ using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Music;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
 
@@ -149,7 +150,8 @@ public sealed class SkipBuiltin(
                 ct: ct
             );
 
-        if (IsCaller(now.RequestedBy, context))
+        SongRequester caller = await music.CallerAsync(context, ct);
+        if (caller.Asked(now.RequesterUserId, now.RequestedBy))
             return null;
 
         return await composer.ComposeAsync(
@@ -160,21 +162,6 @@ public sealed class SkipBuiltin(
             ct: ct
         );
     }
-
-    private static bool IsCaller(string? requestedBy, BuiltinCommandContext context) =>
-        !string.IsNullOrWhiteSpace(requestedBy)
-        && (
-            string.Equals(
-                requestedBy,
-                context.TriggeringUserDisplayName,
-                StringComparison.OrdinalIgnoreCase
-            )
-            || string.Equals(
-                requestedBy,
-                context.TriggeringUserLogin,
-                StringComparison.OrdinalIgnoreCase
-            )
-        );
 
     /// <summary>No player to skip on: the overlay Audio widget is closed, or (Spotify) no device is playing.</summary>
     private Task<string> ComposeNoPlayerAsync(
@@ -264,13 +251,14 @@ public sealed class SkipBuiltin(
 
         string broadcasterId = context.BroadcasterId.ToString();
         MusicQueue queue = await music.GetQueueAsync(broadcasterId, ct);
+        SongRequester caller = await music.CallerAsync(context, ct);
 
         int ownMatchesSeen = 0;
         int position = -1;
         MusicQueueItem? item = null;
         for (int i = 0; i < queue.Queue.Count; i++)
         {
-            if (!IsCallers(queue.Queue[i], context))
+            if (!caller.Asked(queue.Queue[i].RequesterUserId, queue.Queue[i].RequestedBy))
                 continue;
 
             ownMatchesSeen++;
@@ -327,13 +315,6 @@ public sealed class SkipBuiltin(
             )
         );
     }
-
-    private static bool IsCallers(MusicQueueItem queued, BuiltinCommandContext context) =>
-        string.Equals(
-            queued.RequestedBy,
-            context.TriggeringUserDisplayName,
-            StringComparison.OrdinalIgnoreCase
-        );
 }
 
 /// <summary>
@@ -373,7 +354,8 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
                 )
             );
 
-        List<int> positions = RequestPositions(queue.Queue, target, context);
+        SongRequester caller = await music.CallerAsync(context, ct);
+        List<int> positions = RequestPositions(queue.Queue, target, caller);
         if (positions.Count > 0)
             return Result.Success(await OwnRequestsAsync(context, queue, positions, ct));
 
@@ -460,12 +442,12 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
         return first.Length == 0 ? null : first;
     }
 
-    // Queue indexes of the subject's requests. The subject is the named viewer, or the caller; requests are
-    // matched on the requester's name, the same ownership rule !skip N and !wrongsong use.
+    // Queue indexes of the subject's requests. A named viewer is matched on the name; the caller by the same
+    // ownership rule !skip N and !wrongsong use.
     private static List<int> RequestPositions(
         IReadOnlyList<MusicQueueItem> items,
         string? target,
-        BuiltinCommandContext context
+        SongRequester caller
     )
     {
         List<int> positions = [];
@@ -473,8 +455,7 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
         {
             bool matches = (target is null) switch
             {
-                true => IsNamed(items[i], context.TriggeringUserDisplayName)
-                    || IsNamed(items[i], context.TriggeringUserLogin),
+                true => caller.Asked(items[i].RequesterUserId, items[i].RequestedBy),
                 false => IsNamed(items[i], target),
             };
             if (matches)

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json.Serialization;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Domain.Identity.Enums;
@@ -196,11 +197,31 @@ public interface IMusicService
     /// one by one through the same path as <see cref="RemoveFromQueueAsync"/> so refunds, provider
     /// retraction and the queue-changed push all apply. The playing track is not part of the queue and is
     /// never touched. The songs stay together for an undo (<see cref="ISongRequestQueueEditor.RestoreNewestAsync"/>).
+    /// Two people on two platforms can carry one name: with <paramref name="askedOnPlatform"/> only the
+    /// requests of that name from that platform go, or every request of the name when that platform has none.
     /// Returns the number removed.
     /// </summary>
     Task<int> RemoveAllFromRequesterAsync(
         string broadcasterId,
         string requestedBy,
+        CancellationToken cancellationToken = default,
+        string? askedOnPlatform = null
+    );
+
+    /// <summary>
+    /// Removes every waiting request of one person in this channel, the same way as
+    /// <see cref="RemoveAllFromRequesterAsync"/>. Returns the number removed.
+    /// </summary>
+    Task<int> RemoveRequestsOfAsync(
+        string broadcasterId,
+        SongRequester requester,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>The stored person behind an account of a platform; null when the bot does not know them.</summary>
+    Task<Guid?> FindRequesterAsync(
+        string platform,
+        string platformUserId,
         CancellationToken cancellationToken = default
     );
 
@@ -408,7 +429,9 @@ public sealed record NowPlaying(
     bool CanPause = true,
     bool CanResume = true,
     string? DeviceId = null,
-    string? DeviceName = null
+    string? DeviceName = null,
+    // Who asked for it, for our own checks only: no page or overlay may get a person's id.
+    [property: JsonIgnore] Guid? RequesterUserId = null
 );
 
 /// <summary>The full playback queue including the current track.</summary>
@@ -435,7 +458,9 @@ public sealed record MusicQueueItem(
     string? Album = null,
     string Provider = "",
     // The number viewers see for this entry (1 plays next), the same one the live queue event carries.
-    int Number = 0
+    int Number = 0,
+    // Who asked for it, for our own checks only: the queue address of the overlay sends this record as it is.
+    [property: JsonIgnore] Guid? RequesterUserId = null
 )
 {
     /// <summary>The key of this request in the queue and in its pending history row.</summary>
