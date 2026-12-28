@@ -369,6 +369,31 @@ public class BaseControllerTests
     }
 
     [Theory]
+    [InlineData("HANDSHAKE_CODE_INVALID", 400)]
+    [InlineData("signature_missing", 400)]
+    [InlineData("signature_invalid", 400)]
+    [InlineData("algorithm_unsupported", 400)]
+    [InlineData("schema_invalid", 400)]
+    [InlineData("key_unknown", 400)]
+    [InlineData("replay", 400)]
+    [InlineData("PEER_BLOCKED", 403)]
+    [InlineData("peer_untrusted", 403)]
+    [InlineData("no_opt_in", 403)]
+    [InlineData("EGRESS_NOT_ALLOWED", 403)]
+    [InlineData("UPSTREAM_ERROR", 503)]
+    public void ResultResponse_ConnectServerRefusal_IsNeverAFaultOfThisServer(
+        string code,
+        int status
+    )
+    {
+        TestController ctrl = CreateController();
+        ObjectResult? result =
+            ctrl.TestResultResponse(Result.Failure("nope", code)) as ObjectResult;
+
+        result!.StatusCode.Should().Be(status);
+    }
+
+    [Theory]
     [InlineData("JAR_MEMBERSHIP_REQUIRED")]
     [InlineData("AGE_CONSENT_REQUIRED")]
     [InlineData("GAMBLING_DISABLED")]
