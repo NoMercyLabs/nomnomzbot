@@ -349,6 +349,10 @@ public static class DependencyInjection
             Application.Contracts.Federation.IFederationDescriptorSigner,
             Federation.FederationDescriptorSigner
         >();
+        services.AddSingleton<
+            Application.Contracts.Federation.IFederationDescriptorPublisher,
+            Federation.FederationDescriptorPublisher
+        >();
         services.AddScoped<
             Application.Contracts.Federation.IFederationInboundReceiver,
             Federation.FederationInboundReceiver

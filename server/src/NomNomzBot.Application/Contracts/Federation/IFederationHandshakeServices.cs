@@ -22,6 +22,13 @@ public interface IFederationDescriptorSigner
     Result Verify(SignedFederationDescriptor signed, TimeSpan maxAge);
 }
 
+/// <summary>What this server shows about itself to everyone: public data only.</summary>
+public interface IFederationDescriptorPublisher
+{
+    /// <summary>A freshly signed descriptor; fails when this server has no instance id or no signing key.</summary>
+    Result<PublishedFederationDescriptor> Publish();
+}
+
 /// <summary>
 /// The hosted origin: it only passes two signed descriptors between servers, through the cache, for at most
 /// 10 minutes. Every call answers <c>NOT_FOUND</c> on a server that is not the hosted one.

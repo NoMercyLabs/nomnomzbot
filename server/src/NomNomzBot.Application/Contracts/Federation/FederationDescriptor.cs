@@ -44,4 +44,8 @@ public sealed record PublishedFederationDescriptor(
     string Fingerprint,
     string BotVersion,
     int ProtocolVersion
-);
+)
+{
+    /// <summary>The version of the server-to-server protocol this build speaks.</summary>
+    public const int CurrentProtocolVersion = 1;
+}

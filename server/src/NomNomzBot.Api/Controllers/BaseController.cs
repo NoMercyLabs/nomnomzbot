@@ -222,6 +222,9 @@ public abstract class BaseController : ControllerBase
             or "PROJECT_DEPENDENCY_NOT_ALLOWED"
             or "WIDGET_DEPENDENCY_NOT_ALLOWED"
             or "TENANT_MISMATCH"
+            or "PEER_BLOCKED"
+            or "peer_untrusted"
+            or "no_opt_in"
             or "SELF_SUSPEND" => UnauthorizedResponse(
                 WithDetail(result.ErrorMessage, result.ErrorDetail),
                 result.ErrorCode,
@@ -294,6 +297,14 @@ public abstract class BaseController : ControllerBase
             or "SUBJECT_KEY_MISSING"
             or "GAME_NOT_CONFIGURED"
             or "NO_SCOPES"
+            // Connecting another server: a wrong or late code, or a descriptor that does not check out.
+            or "HANDSHAKE_CODE_INVALID"
+            or "signature_missing"
+            or "signature_invalid"
+            or "algorithm_unsupported"
+            or "schema_invalid"
+            or "key_unknown"
+            or "replay"
             or "NO_TENANT" => BadRequestResponse(
                 WithDetail(result.ErrorMessage, result.ErrorDetail),
                 result.ErrorCode,
@@ -417,6 +428,7 @@ public abstract class BaseController : ControllerBase
                     result.ErrorCode
                 ),
             "SERVICE_UNAVAILABLE"
+            or "UPSTREAM_ERROR"
             or "MARKETPLACE_UNAVAILABLE"
             or "DISCORD_ERROR"
             or "DISCORD_TRANSPORT"
