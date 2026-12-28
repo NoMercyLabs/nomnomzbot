@@ -153,7 +153,7 @@ public sealed class WaitForEventProductionWiringTests
         services.AddSingleton(registry);
         services.AddSingleton(resolver);
         IChatProvider chatProvider = Substitute.For<IChatProvider>();
-        services.AddSingleton<IChatProvider>(chatProvider);
+        services.AddSingleton(chatProvider);
         services.AddSingleton<IReplyDispatcher>(TestReplyDispatcher.OverProvider(chatProvider));
         services.AddSingleton<IOutboundSanctionAccessor>(new OutboundSanctionAccessor());
         services.AddSingleton(Substitute.For<IEventResponseOverlayNotifier>());
