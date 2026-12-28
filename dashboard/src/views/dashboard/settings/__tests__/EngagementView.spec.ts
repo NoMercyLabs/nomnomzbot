@@ -112,13 +112,13 @@ async function open(): Promise<void> {
 }
 
 const q = <T extends Element>(selector: string): T => document.body.querySelector<T>(selector) as T;
-const saveButton = (): HTMLButtonElement => q<HTMLButtonElement>('button[form="engagement-form"]');
+const saveButton = (): HTMLButtonElement => q<HTMLButtonElement>('[data-editor-save]');
 const milestoneInputs = (): HTMLInputElement[] => [
   ...document.body.querySelectorAll<HTMLInputElement>('[data-milestone]'),
 ];
 
 const switchFor = (title: string): HTMLElement => {
-  const path = `//label[.//span[normalize-space(text())="${title}"]]//button[@role="switch"]`;
+  const path = `//label[.//span[normalize-space(text())="${title}"]]//button[@role="checkbox"]`;
   const found = document.evaluate(path, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null);
 
   return found.singleNodeValue as HTMLElement;
@@ -155,7 +155,7 @@ describe('Greetings and streaks', () => {
     expect(switchFor('First time the bot sees a viewer').getAttribute('aria-checked')).toBe('true');
     expect(switchFor('First time the bot sees a viewer').hasAttribute('disabled')).toBe(true);
     expect(q<HTMLInputElement>('[data-cooldown]').disabled).toBe(true);
-    expect(document.body.querySelector('button[form="engagement-form"]')).toBeNull();
+    expect(document.body.querySelector('[data-editor-save]')).toBeNull();
     expect(document.body.querySelector('[data-add-milestone]')).toBeNull();
     expect(document.body.querySelector('[data-remove-milestone]')).toBeNull();
   });

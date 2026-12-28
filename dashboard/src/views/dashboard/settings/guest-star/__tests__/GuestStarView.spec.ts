@@ -358,15 +358,15 @@ describe('the guest star settings form', () => {
   // Owner 2026-11-19: Save sticks to the bottom of the scroll area and is primary only while a change waits.
   it('keeps Save in a sticky footer and turns it primary only while a change waits', async () => {
     await mountView();
-    const footer = q('[data-save-settings]').closest('footer');
+    const footer = q('[data-editor-save]').closest('footer');
 
     expect(footer?.classList.contains('sticky')).toBe(true);
     expect(footer?.classList.contains('bottom-0')).toBe(true);
-    expect(q('[data-save-settings]').getAttribute('data-variant')).toBe('outline');
+    expect(q('[data-editor-save]').getAttribute('data-variant')).toBe('outline');
 
     await typeInto('[data-setting="slotCount"]', '4');
 
-    expect(q('[data-save-settings]').getAttribute('data-variant')).toBe('default');
+    expect(q('[data-editor-save]').getAttribute('data-variant')).toBe('default');
   });
 
   it('saves the edited values with one PUT and shows the saved state afterwards', async () => {
@@ -374,7 +374,7 @@ describe('the guest star settings form', () => {
 
     await typeInto('[data-setting="slotCount"]', '4');
     await click(q('[data-setting="moderatorSendLive"]'));
-    await click(q('[data-save-settings]'));
+    await click(q('[data-editor-save]'));
 
     expect(called('PUT', '/settings').map((row) => row.body)).toEqual([
       {
@@ -386,7 +386,7 @@ describe('the guest star settings form', () => {
     ]);
 
     expect(q<HTMLInputElement>('[data-setting="slotCount"]').value).toBe('4');
-    expect(q('[data-save-settings]').hasAttribute('disabled')).toBe(true);
+    expect(q('[data-editor-save]').hasAttribute('disabled')).toBe(true);
   });
 
   it('makes new browser source links only after a confirm, and keeps a typed setting unsaved', async () => {
@@ -686,7 +686,7 @@ describe('the guest star page for a person who may only read', () => {
     expect(q('[data-guest="1"]').textContent).toContain('Alice');
 
     const writeControls = [
-      '[data-save-settings]',
+      '[data-editor-save]',
       '[data-session-start]',
       '[data-session-end]',
       '[data-invite-open]',

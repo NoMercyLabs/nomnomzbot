@@ -202,35 +202,35 @@ describe('AutomodView', () => {
 
   it('keeps Save Twitch levels in a sticky footer and primary only while a level waits', async () => {
     const page = await open();
-    const footer = page.get('[data-action="save-twitch"]').element.closest('footer');
+    const footer = page.get('[data-group="twitch"] [data-editor-save]').element.closest('footer');
 
     expect(footer?.classList.contains('sticky')).toBe(true);
     expect(footer?.classList.contains('bottom-0')).toBe(true);
-    expect(page.get('[data-action="save-twitch"]').attributes('data-variant')).toBe('outline');
+    expect(page.get('[data-group="twitch"] [data-editor-save]').attributes('data-variant')).toBe('outline');
 
     page.get('[data-category="swearing"]').findComponent(OptionSelect).vm.$emit('update:modelValue', '3');
     await flushPromises();
 
-    expect(page.get('[data-action="save-twitch"]').attributes('data-variant')).toBe('default');
+    expect(page.get('[data-group="twitch"] [data-editor-save]').attributes('data-variant')).toBe('default');
   });
 
   it('keeps Save Twitch levels off until a level changes and sends all eight categories', async () => {
     const page = await open();
 
-    expect(page.get('[data-action="save-twitch"]').attributes('disabled')).toBeDefined();
+    expect(page.get('[data-group="twitch"] [data-editor-save]').attributes('disabled')).toBeDefined();
 
     const row = page.get('[data-category="swearing"]');
 
     row.findComponent(OptionSelect).vm.$emit('update:modelValue', '3');
     await flushPromises();
-    await page.get('[data-action="save-twitch"]').trigger('click');
+    await page.get('[data-group="twitch"] [data-editor-save]').trigger('click');
     await flushPromises();
 
     expect(http.PUT).toHaveBeenCalledWith(twitchPath, expect.objectContaining({
       body: { ...twitchLevels, swearing: 3 },
     }));
 
-    expect(page.get('[data-action="save-twitch"]').attributes('disabled')).toBeDefined();
+    expect(page.get('[data-group="twitch"] [data-editor-save]').attributes('disabled')).toBeDefined();
   });
 
   // Levels a moderator can never change are not shown to them (Stoney 2026-11-18).
