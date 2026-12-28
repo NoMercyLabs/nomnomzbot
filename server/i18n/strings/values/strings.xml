@@ -3265,6 +3265,12 @@
     <string name="pipeline_set_overlay_color_color_help">A color like #ff8800. Leave empty to give each overlay its own color back.</string>
     <string name="pipelines_block_replay_activity">Replay last activity</string>
     <string name="pipeline_replay_activity_description">Show the newest activity again, like the replay button</string>
+    <string name="pipelines_block_change_pick_list">Change random response</string>
+    <string name="pipeline_change_pick_list_description">Add one entry to a random response, or take it out</string>
+    <string name="pipeline_change_pick_list_list_help">The random response to change.</string>
+    <string name="pipeline_change_pick_list_change_help">Add the entry, or take it out.</string>
+    <string name="pipeline_change_pick_list_entry_help">The text of the entry. Use {args} for the words typed after the command.</string>
+    <string name="pipelines_field_entry">Entry</string>
     <string name="pipelines_field_master_volume">Master volume</string>
     <string name="pipelines_field_tts_volume">Speech volume</string>
     <string name="pipelines_field_music_duck_percent">Music dip</string>

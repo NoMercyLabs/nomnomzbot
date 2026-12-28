@@ -20,7 +20,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 9;
+    public const int MissingStepCeiling = 8;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -395,7 +395,7 @@ public static class ActionReachBaseline
             { "POST picklists", Content },
             { "DELETE picklists/{}", Content },
             // Also the only way to add an entry to a list or take one out.
-            { "PUT picklists/{}", Missing },
+            { "PUT picklists/{}", By("change_pick_list") },
             { "POST pipelines", Content },
             { "POST pipelines/validate", Content },
             { "DELETE pipelines/{}", Content },

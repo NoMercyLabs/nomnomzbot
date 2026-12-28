@@ -3260,6 +3260,12 @@
     <string name="pipeline_set_overlay_color_color_help">Een kleur zoals #ff8800. Laat leeg om elke overlay weer zijn eigen kleur te geven.</string>
     <string name="pipelines_block_replay_activity">Laatste activiteit opnieuw</string>
     <string name="pipeline_replay_activity_description">Toon de nieuwste activiteit opnieuw, zoals de knop voor herhalen</string>
+    <string name="pipelines_block_change_pick_list">Willekeurige reactie wijzigen</string>
+    <string name="pipeline_change_pick_list_description">Voeg één item toe aan een willekeurige reactie, of haal het eruit</string>
+    <string name="pipeline_change_pick_list_list_help">De willekeurige reactie die je wijzigt.</string>
+    <string name="pipeline_change_pick_list_change_help">Het item toevoegen, of eruit halen.</string>
+    <string name="pipeline_change_pick_list_entry_help">De tekst van het item. Gebruik {args} voor de woorden achter het commando.</string>
+    <string name="pipelines_field_entry">Item</string>
     <string name="pipelines_field_master_volume">Hoofdvolume</string>
     <string name="pipelines_field_tts_volume">Spraakvolume</string>
     <string name="pipelines_field_music_duck_percent">Muziek zachter</string>
