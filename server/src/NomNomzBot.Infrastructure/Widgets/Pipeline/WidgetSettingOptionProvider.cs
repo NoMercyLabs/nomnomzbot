@@ -52,7 +52,7 @@ internal sealed class WidgetSettingOptionProvider(IWidgetService widgets) : IPip
                 .Select(field =>
                     PipelineOptionPage.Option(
                         field.Key,
-                        WidgetSettingValue.NameOf(field),
+                        WidgetSettingValue.NameOf(field, request.Language),
                         field.Type
                     )
                 ),

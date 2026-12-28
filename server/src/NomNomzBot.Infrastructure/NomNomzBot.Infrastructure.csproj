@@ -143,6 +143,13 @@
       LogicalName="NomNomzBot.Infrastructure.I18n.En.%(Filename)%(Extension)"
       Link="I18n\%(Filename)%(Extension)"
     />
+    <!-- The Dutch words, for the picker labels the server sends in the reader's language. -->
+    <None Remove="..\..\i18n\strings\values-nl\strings.xml" />
+    <EmbeddedResource
+      Include="..\..\i18n\strings\values-nl\strings.xml"
+      LogicalName="NomNomzBot.Infrastructure.I18n.Nl.%(Filename)%(Extension)"
+      Link="I18n\nl\%(Filename)%(Extension)"
+    />
   </ItemGroup>
 
   <ItemGroup>

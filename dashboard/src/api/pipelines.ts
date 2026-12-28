@@ -21,6 +21,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
 import { useMissingSources } from '@/composables/useMissingSources';
+import { i18n } from '@/i18n';
 
 import { channelOptions, channelQuery, failed, keepChannelRows, refusal } from './channelQuery';
 import { client } from './client';
@@ -506,7 +507,11 @@ async function readOptions(
       },
     },
     // The route carries no channel, so the tenant goes in the header the bot reads it from.
-    headers: { 'X-Channel-Id': channelId },
+    // The language is the dashboard's choice, not the browser's: labels that are words follow it.
+    headers: {
+      'X-Channel-Id': channelId,
+      'Accept-Language': i18n.global.locale.value,
+    },
   });
 
   if (error !== undefined || !data?.data)
@@ -525,7 +530,7 @@ export async function findPipelineOptions(
   ask: OptionAsk,
 ): Promise<PipelineOptionList> {
   return await queryClient.query({
-    queryKey: ['channels', channelId, 'pipeline-options', kind, 'find', ask],
+    queryKey: ['channels', channelId, 'pipeline-options', kind, 'find', ask, i18n.global.locale.value],
     queryFn: () => readOptions(channelId, kind, ask),
     staleTime: 60_000,
   });
@@ -539,8 +544,15 @@ export function usePipelineOptions(
   context: MaybeRefOrGetter<OptionContext> = {},
 ): UseQueryReturnType<PipelineOptionList, Error> {
   return useQuery({
-    queryKey: computed(() =>
-      ['channels', toValue(channelId), 'pipeline-options', toValue(kind), toValue(search), toValue(context)]),
+    queryKey: computed(() => [
+      'channels',
+      toValue(channelId),
+      'pipeline-options',
+      toValue(kind),
+      toValue(search),
+      toValue(context),
+      i18n.global.locale.value,
+    ]),
     queryFn: () =>
       readOptions(toValue(channelId) as string, toValue(kind), {
         search: toValue(search),
@@ -560,8 +572,16 @@ export function usePipelineOption(
   context: MaybeRefOrGetter<OptionContext> = {},
 ): UseQueryReturnType<PipelineOption | null, Error> {
   return useQuery({
-    queryKey: computed(() =>
-      ['channels', toValue(channelId), 'pipeline-options', toValue(kind), 'value', toValue(value), toValue(context)]),
+    queryKey: computed(() => [
+      'channels',
+      toValue(channelId),
+      'pipeline-options',
+      toValue(kind),
+      'value',
+      toValue(value),
+      toValue(context),
+      i18n.global.locale.value,
+    ]),
     queryFn: async () => {
       const list = await readOptions(toValue(channelId) as string, toValue(kind), {
         value: toValue(value) as string,

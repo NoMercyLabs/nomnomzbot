@@ -81,11 +81,15 @@ public sealed record PipelineOptionListResult(
 /// The step's other choice settings by field name (for example <c>provider</c> = <c>youtube</c>), so a kind can
 /// narrow its list by a sibling field. Null when the caller sends none.
 /// </param>
+/// <param name="Language">
+/// The reader's language as a two-letter code (<c>nl</c>), for labels that are words. Null reads as English.
+/// </param>
 public sealed record PipelineOptionQuery(
     string? Search,
     string? Value,
     PaginationParams Pagination,
-    IReadOnlyDictionary<string, string>? Context = null
+    IReadOnlyDictionary<string, string>? Context = null,
+    string? Language = null
 )
 {
     /// <summary>The sibling setting named <paramref name="name"/>, or null when it was not sent or is blank.</summary>
