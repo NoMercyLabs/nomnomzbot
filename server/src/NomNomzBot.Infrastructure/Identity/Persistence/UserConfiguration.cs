@@ -61,10 +61,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(e => e.ArrivalIntent).HasMaxLength(20);
 
-        // Unused: lurking lives on ViewerProfile. The version still running during a deploy reads this
-        // column, so it stays mapped until a later release drops it.
-        builder.Property<bool>("IsLurking").HasDefaultValue(false);
-
         builder.Property(e => e.PronounId);
 
         builder

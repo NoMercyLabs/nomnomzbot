@@ -187,8 +187,9 @@ public sealed class ViewerProfileIsLurkingMigrationTests : IDisposable
         profile.ViewerUserId.Should().Be(ViewerId);
         profile.IsLurking.Should().BeFalse();
         bool oldColumn = await assertContext
-            .Users.Where(user => user.Username == "newcomer")
-            .Select(user => EF.Property<bool>(user, "IsLurking"))
+            .Database.SqlQuery<bool>(
+                $"""SELECT "IsLurking" AS "Value" FROM "Users" WHERE "Username" = 'newcomer'"""
+            )
             .SingleAsync();
         oldColumn.Should().BeFalse("the previous version reads this column and must find a value");
     }

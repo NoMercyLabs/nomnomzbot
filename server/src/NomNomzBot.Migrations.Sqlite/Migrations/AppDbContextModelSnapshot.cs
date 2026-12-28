@@ -6298,9 +6298,6 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
-                    b.Property<DateTime?>("ChatNotifiedAt")
-                        .HasColumnType("TEXT");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -7545,11 +7542,6 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
 
                     b.Property<bool>("IsBot")
                         .HasColumnType("INTEGER");
-
-                    b.Property<bool>("IsLurking")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsPlatformPrincipal")
                         .HasColumnType("INTEGER");
