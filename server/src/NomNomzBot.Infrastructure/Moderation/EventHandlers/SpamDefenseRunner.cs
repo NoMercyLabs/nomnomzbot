@@ -252,19 +252,22 @@ public sealed class SpamDefenseRunner(
 
         if (cohort.Restoration.IsComplete)
             logger.LogWarning(
-                "Spam defence reversed a campaign in {Channel}: {Reason} Restored {Count} account(s).",
+                "Spam defence reversed a campaign in {Channel}: {Reason} Restored {Count} account(s), {HeldCount} stay banned by a mass ban or network nuke.",
                 broadcasterId,
                 cohort.Reversal.OperatorMessage,
-                cohort.Restoration.Restored.Count
+                cohort.Restoration.Restored.Count,
+                cohort.Restoration.Held.Count
             );
         else
             logger.LogError(
                 "Spam defence de-qualified a campaign in {Channel}: {Reason} Restored {RestoredCount} of "
-                    + "{TotalCount} account(s) — {FailedCount} still actioned and need manual review: {Failed}.",
+                    + "{TotalCount} account(s), {HeldCount} stay banned by a mass ban or network nuke — "
+                    + "{FailedCount} still actioned and need manual review: {Failed}.",
                 broadcasterId,
                 cohort.Reversal.OperatorMessage,
                 cohort.Restoration.Restored.Count,
                 cohort.Reversal.AccountsToRestore.Count,
+                cohort.Restoration.Held.Count,
                 cohort.Restoration.Failed.Count,
                 string.Join(", ", cohort.Restoration.Failed)
             );

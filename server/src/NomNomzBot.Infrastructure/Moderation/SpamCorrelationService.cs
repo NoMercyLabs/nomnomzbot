@@ -135,6 +135,7 @@ public sealed class SpamCorrelationService
             true => await _reversalExecutor.RestoreAsync(
                 broadcasterId,
                 reversal.AccountsToRestore,
+                record.FirstSeenAt,
                 ct
             ),
             false => null,
@@ -318,15 +319,24 @@ public sealed class SpamCorrelationService
         record.RestorationFailedAccountIds = Join(restoration.Failed);
         record.ReversedByActorId = SpamCampaignReversalExecutor.SystemActorId;
 
-        // ReversedAt/ReversalReason mean "nobody this campaign touched is still actioned". Stamping
+        // ReversedAt/ReversalReason mean "none of this campaign's own actions still stand". Stamping
         // them on a partial restore would claim a clean reversal that did not happen — exactly the
         // defect this fixes, just moved one layer down.
         if (restoration.IsComplete)
         {
             record.ReversedAt = now.UtcDateTime;
-            record.ReversalReason = reversal!.OperatorMessage;
+            record.ReversalReason =
+                reversal!.OperatorMessage + HeldSentence(restoration.Held.Count);
         }
     }
+
+    private static string HeldSentence(int heldCount) =>
+        heldCount switch
+        {
+            0 => string.Empty,
+            1 => " 1 account stays banned: a mass ban or network nuke still holds it.",
+            _ => $" {heldCount} accounts stay banned: a mass ban or network nuke still holds them.",
+        };
 
     private static CohortThresholds ThresholdsFrom(SpamDefenseSettings settings) =>
         new()
