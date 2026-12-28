@@ -764,6 +764,15 @@ public static class DependencyInjection
             Application.Widgets.Services.IOverlayThemeColorService,
             Widgets.OverlayThemeColorService
         >();
+        services.AddScoped<
+            Application.Widgets.Services.IOverlayLookService,
+            Widgets.OverlayLookService
+        >();
+        // No-op fallback; the API host replaces this with the SignalR-backed OverlaySettingsNotifierAdapter.
+        services.AddScoped<
+            Application.Widgets.Services.IOverlaySettingsNotifier,
+            Widgets.NullOverlaySettingsNotifier
+        >();
         services.AddScoped<Application.Sound.Services.ISoundClipStore, Sound.DiskSoundClipStore>();
         // The one-time re-measure of stored MP3 clips; its hosted gate rides the AddHostedWorkers scan.
         services.AddScoped<Sound.SoundClipDurationRepair>();

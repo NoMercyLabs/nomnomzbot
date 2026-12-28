@@ -20,7 +20,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 12;
+    public const int MissingStepCeiling = 11;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -42,7 +42,7 @@ public static class ActionReachBaseline
             { "POST analytics/viewers/{}/opt-out", OwnData },
             { "POST assets", Content },
             { "DELETE assets/{}", Content },
-            { "PUT audio-mix", Missing },
+            { "PUT audio-mix", By("set_audio_mix") },
             { "PUT auth/arrival", OwnData },
             { "POST auth/arrival/channel", Setup },
             { "DELETE auth/identities/{}", Setup },

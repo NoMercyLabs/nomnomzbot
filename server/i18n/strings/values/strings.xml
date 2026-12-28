@@ -3254,6 +3254,15 @@
     <string name="pipeline_delete_viewer_data_description">Clear one stored value of one viewer</string>
     <string name="pipeline_delete_viewer_data_key_help">The stored value to clear. Other viewers keep theirs.</string>
     <string name="pipeline_delete_viewer_data_target_help">Whose value to clear. Leave blank for the viewer who started this, or use {args.1} for the name typed after the command.</string>
+    <string name="pipelines_block_set_audio_mix">Set audio volume</string>
+    <string name="pipeline_set_audio_mix_description">Change the master volume, the speech volume, the music dip or the mute</string>
+    <string name="pipeline_set_audio_mix_master_volume_help">The volume of everything, from 0 to 100. Leave empty to keep it.</string>
+    <string name="pipeline_set_audio_mix_tts_volume_help">The volume of spoken text, from 0 to 100. Leave empty to keep it.</string>
+    <string name="pipeline_set_audio_mix_music_duck_percent_help">How far the music dips while text is spoken, from 0 to 100. Leave empty to keep it.</string>
+    <string name="pipeline_set_audio_mix_muted_help">On, off, or the other way. Leave empty to keep it.</string>
+    <string name="pipelines_field_master_volume">Master volume</string>
+    <string name="pipelines_field_tts_volume">Speech volume</string>
+    <string name="pipelines_field_music_duck_percent">Music dip</string>
     <string name="pipelines_field_reward">Reward</string>
     <string name="pipelines_field_cost">Price in points</string>
     <string name="pipelines_field_state">State</string>

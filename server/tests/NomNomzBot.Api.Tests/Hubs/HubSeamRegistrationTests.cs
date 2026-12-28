@@ -46,6 +46,7 @@ public sealed class HubSeamRegistrationTests
         (typeof(ITtsPlaybackControl), typeof(TtsPlaybackControlAdapter)),
         (typeof(IWidgetEventNotifier), typeof(WidgetEventNotifierAdapter)),
         (typeof(IOverlayRetractionNotifier), typeof(OverlayRetractionNotifierAdapter)),
+        (typeof(IOverlaySettingsNotifier), typeof(OverlaySettingsNotifierAdapter)),
         (typeof(IEventResponseOverlayNotifier), typeof(EventResponseOverlayNotifierAdapter)),
         (typeof(IOverlayEventFeed), typeof(OverlayEventFeedAdapter)),
         (typeof(IExternalChatPush), typeof(ExternalChatPush)),
