@@ -3380,6 +3380,9 @@
     <string name="pipelines_option_take">Take</string>
     <string name="pipelines_option_freeze">Freeze</string>
     <string name="pipelines_option_unfreeze">Unfreeze</string>
+    <string name="pipelines_block_add_quote">Add quote</string>
+    <string name="pipelines_block_delete_quote">Delete quote</string>
+    <string name="pipelines_block_edit_quote">Edit quote</string>
     <string name="pipelines_block_post_quote">Post quote</string>
     <string name="pipelines_block_send_discord_message">Discord message</string>
     <string name="pipelines_block_send_discord_notification">Discord notification</string>
@@ -3416,6 +3419,8 @@
     <string name="pipelines_field_bet_amount">Bet amount</string>
     <string name="pipelines_field_jar_id">Jar ID</string>
     <string name="pipelines_field_quote_number">Quote number</string>
+    <string name="pipelines_field_quote_text">Quote text</string>
+    <string name="pipelines_field_quoted_person">Who said it</string>
     <string name="pipelines_field_trigger_type">Trigger type</string>
     <string name="pipelines_field_dedupe_key">Dedup key</string>
     <string name="pipelines_field_min_tier">Minimum tier</string>
@@ -5790,6 +5795,9 @@
     <string name="pipeline_set_moderator_state_help">On makes the viewer a moderator. Off takes the role away.</string>
     <string name="pipeline_set_vip_user_id_help">The viewer who gets or loses the VIP role. Pick a viewer, or use {args.1} for the name typed after the command. You and the bot cannot be chosen.</string>
     <string name="pipeline_set_vip_state_help">On makes the viewer a VIP. Off takes the role away.</string>
+    <string name="pipeline_add_quote_description">Save a new quote</string>
+    <string name="pipeline_add_quote_quote_text_help">The words to save. Use {args} for everything typed after the command.</string>
+    <string name="pipeline_add_quote_quoted_person_help">Who said it. You can leave it empty.</string>
     <string name="pipeline_add_viewer_note_description">Add a note about a viewer that only you and your moderators see</string>
     <string name="pipeline_add_viewer_note_user_id_help">The viewer the note is about. Pick a viewer, or use {args.1} for the name typed after the command. You and the bot cannot be chosen.</string>
     <string name="pipeline_add_viewer_note_note_help">The text of the note. Use {args.2+} for everything typed after the name. Without text the step does nothing.</string>
@@ -6383,7 +6391,13 @@
     <string name="pipeline_continue_description">Skip to the next iteration of the enclosing loop</string>
     <string name="pipeline_deduct_currency_description">Deduct currency from a viewer&apos;s balance</string>
     <string name="pipeline_delete_message_description">Delete a chat message</string>
+    <string name="pipeline_delete_quote_description">Delete a saved quote. Its number is never used again.</string>
+    <string name="pipeline_delete_quote_number_help">The quote to delete. Pick one, or use {args.1} for the number typed after the command.</string>
     <string name="pipeline_draw_giveaway_description">Draw a winner from an open giveaway</string>
+    <string name="pipeline_edit_quote_description">Change the words of a saved quote, or who said it</string>
+    <string name="pipeline_edit_quote_number_help">The quote to change. Pick one, or use {args.1} for the number typed after the command.</string>
+    <string name="pipeline_edit_quote_quote_text_help">The new words. Leave it empty to keep the saved words.</string>
+    <string name="pipeline_edit_quote_quoted_person_help">The new name of who said it. Leave it empty to keep the saved name.</string>
     <string name="pipeline_enter_giveaway_description">Enter the triggering viewer into a giveaway</string>
     <string name="pipeline_grant_currency_description">Grant currency to a viewer&apos;s balance</string>
     <string name="pipeline_jar_contribute_description">Contribute currency to a savings jar</string>

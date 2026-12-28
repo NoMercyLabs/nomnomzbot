@@ -222,6 +222,15 @@ The same chat message or reward redemption buys only once.
 After it, `{purchase.item}` holds the name, `{purchase.cost}` the price and `{purchase.id}` the purchase number.
 A pipeline that a store item starts cannot buy another item.
 
+### Steps for quotes
+
+**Add quote** saves a new quote. Put `{args}` in **Quote text** to save what was typed after the command.
+**Edit quote** changes the words, who said it, or both. An empty field keeps what is saved.
+**Delete quote** removes one quote. Its number is never used again.
+After **Add quote** or **Edit quote**, `{quote}` holds the quote and `{quote.number}` its number.
+The same chat message or reward redemption adds a quote only once.
+Anyone who may use the command can start these steps, so let only moderators use it.
+
 ### Step for sound that does not match the picture
 
 **OBS: set sound delay** changes the delay of one sound source in OBS.

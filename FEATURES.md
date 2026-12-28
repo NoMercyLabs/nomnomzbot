@@ -497,7 +497,7 @@ From `commands-pipelines.md` §6, `pipeline-control-flow.md`:
 **Actions** (108 registered snake_case `ActionType` values, grouped for readability):
 
 - **Chat/moderation/community:** `send_message`, `send_reply`, `announce`, `delete_message`, `timeout`,
-  `ban`, `shoutout`, `permit`, `unpermit`, `post_quote`, `pick_from_list`, `set_pronoun`,
+  `ban`, `shoutout`, `permit`, `unpermit`, `post_quote`, `add_quote`, `edit_quote`, `delete_quote`, `pick_from_list`, `set_pronoun`,
   `submit_media`, `report_viewer`.
 - **State/economy/games/giveaways/rewards:** `set_variable`, `set_counter`, `adjust_counter`,
   `set_viewer_data`, `adjust_viewer_data`, `clear_viewer_data`, `check_balance`, `grant_currency`,
