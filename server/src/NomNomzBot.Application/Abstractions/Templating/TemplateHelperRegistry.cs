@@ -466,7 +466,12 @@ public static class TemplateHelperRegistry
                 eventScoped: true
             ),
             // A cheer as money: a YouTube Super Chat carries no bits, only this amount.
-            Literal("amount", EventSourceOnlyContexts, "template.helper.amount", eventScoped: true),
+            Literal(
+                "amount",
+                EventSourceAndDiscordContexts,
+                "template.helper.amount",
+                eventScoped: true
+            ),
             Literal(
                 "currency",
                 EventSourceOnlyContexts,

@@ -31,18 +31,14 @@
       "cheers": {
         "title": "Cheers",
         "empty": "Geen cheers in de recente activiteit.",
-        "error": "De cheers konden niet worden geladen.",
-        "cheerMark": "Cheer",
-        "bits": "{count} bit | {count} bits",
-        "kicks": "{count} Kick | {count} Kicks",
-        "superChat": "Super Chat"
+        "error": "De cheers konden niet worden geladen."
       },
       "top": {
         "title": "Topsupporters",
         "note": "Uit de recente activiteit",
         "empty": "Nog geen cheers of cadeaus om te rangschikken.",
         "error": "De topsupporters konden niet worden geladen.",
-        "cheerers": "Meeste bits",
+        "cheerers": "Grootste cheerders",
         "gifters": "Meeste geschonken abonnementen",
         "subs": "{count} abonnement | {count} abonnementen"
       },

@@ -576,7 +576,7 @@ const headRoom = computed(() =>
           <component :is="event.icon" :class="event.level === 'loud' ? 'size-5' : 'size-4'" />
         </template>
         <template #label>
-          <span class="font-semibold text-foreground">{{ $t(`dashboard.chat.event.kind.${event.kind}`) }}</span>
+          <span class="font-semibold text-foreground">{{ $t(event.labelKey) }}</span>
           <span
             v-for="amount in event.amounts"
             :key="amount.key"

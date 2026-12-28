@@ -480,10 +480,12 @@ describe('the rule editor', () => {
     await type('embed-footer-icon', '{channel.avatar}');
     await type('embed-button-label', 'Watch Stream');
     await type('embed-button-url', '{channel.url}');
+
     // The first checkbox is the rule's on/off; the second is the embed's time.
     document.body
       .querySelectorAll<HTMLButtonElement>('[data-rule-editor] [role="checkbox"]')[1]
       ?.click();
+
     await settle();
     document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
     await settle();
@@ -728,7 +730,7 @@ describe('a new rule on the rule editor', () => {
     ['follow', '{user} just followed {channel.display}!'],
     ['subscription', '{user} just joined {channel.display} as a supporter ({tier})!'],
     ['gift_subscription', '{user} gifted {count} memberships in {channel.display} ({tier})!'],
-    ['cheer', '{user} cheered {bits} bits in {channel.display}! {message}'],
+    ['cheer', '{user} cheered {amount} in {channel.display}! {message}'],
     ['raid', '{user} raided {channel.display} with {viewers} viewers!'],
     ['stream_end', '{channel.name} is offline. The stream ran for {duration}.'],
     [

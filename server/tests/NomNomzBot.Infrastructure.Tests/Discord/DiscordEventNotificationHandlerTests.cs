@@ -250,6 +250,45 @@ public sealed class DiscordEventNotificationHandlerTests
         );
     }
 
+    [Theory]
+    [InlineData("twitch", 100, null, "100 bits")]
+    [InlineData("kick", 100, null, "100 Kicks")]
+    [InlineData("youtube", 550, "$5.50", "$5.50")]
+    [InlineData("youtube", 550, null, "a Super Chat")]
+    public async Task Cheer_NamesTheAmountTheWayItsPlatformDoes(
+        string provider,
+        int count,
+        string? price,
+        string amount
+    )
+    {
+        using DiscordTriggerHandlerHarness harness = await RuleAsync(
+            "cheer",
+            "{user} cheered {amount}! {message}"
+        );
+
+        await harness.RaiseAsync(
+            Cheer,
+            new CheerEvent
+            {
+                BroadcasterId = harness.BroadcasterId,
+                OccurredAt = At,
+                Provider = provider,
+                UserId = "9",
+                UserDisplayName = "Cheerer",
+                Bits = count,
+                Message = "pog",
+                IsAnonymous = false,
+                AmountDisplay = price,
+            }
+        );
+
+        harness
+            .Gateway.Posts.Single()
+            .Message.Content.Should()
+            .Be($"Cheerer cheered {amount}! pog");
+    }
+
     [Fact]
     public async Task Cheer_FromAnAnonymousViewer_NamesNoOne()
     {
@@ -422,7 +461,7 @@ public sealed class DiscordEventNotificationHandlerTests
     [Theory]
     [InlineData("subscription", "user", "tier", "channel.display")]
     [InlineData("gift_subscription", "user", "count", "tier", "channel.display")]
-    [InlineData("cheer", "user", "bits", "message", "channel.display")]
+    [InlineData("cheer", "user", "amount", "bits", "message", "channel.display")]
     [InlineData("raid", "user", "viewers", "channel.display")]
     [InlineData("stream_end", "broadcaster", "duration", "channel.name")]
     public void EachTrigger_IsInTheCatalog_WithItsLabelAndPlaceholders(

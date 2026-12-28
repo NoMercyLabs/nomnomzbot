@@ -1,4 +1,32 @@
 {
+  "cheer": {
+    "label": {
+      "bits": "Cheer",
+      "kicks": "Kicks",
+      "superChat": "Super Chat",
+      "superSticker": "Super Sticker"
+    },
+    "verb": {
+      "bits": "cheerde",
+      "kicks": "stuurde",
+      "superChat": "stuurde een Super Chat van",
+      "superChatUnpriced": "stuurde een Super Chat",
+      "superSticker": "stuurde een Super Sticker van",
+      "superStickerUnpriced": "stuurde een Super Sticker"
+    },
+    "amount": {
+      "bits": "{count} Bit | {count} Bits",
+      "kicks": "{count} Kick | {count} Kicks"
+    },
+    "row": {
+      "bits": "Cheerde {count} Bit | Cheerde {count} Bits",
+      "kicks": "Stuurde {count} Kick | Stuurde {count} Kicks",
+      "superChat": "Stuurde een Super Chat van {amount}",
+      "superChatUnpriced": "Stuurde een Super Chat",
+      "superSticker": "Stuurde een Super Sticker van {amount}",
+      "superStickerUnpriced": "Stuurde een Super Sticker"
+    }
+  },
   "liveGame": {
     "startBlocked": {
       "OVERLAY_NOT_CONNECTED": "{game} is niet gestart: de overlay is niet verbonden. Voeg de overlay toe aan OBS en zorg dat hij open is.",

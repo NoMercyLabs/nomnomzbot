@@ -166,7 +166,9 @@ public sealed class ChatEventHistory(
                 data.Number(kind.AmountKeys),
                 data.Text(kind.TitleKeys),
                 data.Text("tier") is string tier ? TwitchSubTier.ToLabel(tier) : null,
-                data.Number("cumulativeMonths", "months")
+                data.Number("cumulativeMonths", "months"),
+                data.Text("amountDisplay"),
+                data.Text("imageUrl")
             ),
         };
     }

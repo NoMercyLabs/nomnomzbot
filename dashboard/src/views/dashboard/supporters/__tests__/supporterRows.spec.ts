@@ -317,6 +317,23 @@ describe('cheers and top supporters', () => {
     expect(topCheerers(rows).map((entry) => entry.person.name)).toEqual(['ann']);
   });
 
+  it('gives each cheer row the words of its platform', () => {
+    const rows = cheerRows([
+      event('1', 'channel.cheer', 'ann', { bits: 10 }),
+      { ...event('2', 'channel.cheer', 'kim', { bits: 20 }), platform: 'kick' },
+      {
+        ...event('3', 'channel.cheer', 'yas', { bits: 550, amountDisplay: '$5.50' }),
+        platform: 'youtube',
+      },
+    ]);
+
+    expect(rows.map((row) => [row.words.rowKey, row.words.params])).toEqual([
+      ['cheer.row.bits', { count: 10 }],
+      ['cheer.row.kicks', { count: 20 }],
+      ['cheer.row.superChat', { amount: '$5.50' }],
+    ]);
+  });
+
   it('counts gifted subs per gifter', () => {
     const events = [
       event('1', 'channel.subscription.gift', 'ann', { tier: '1000', giftCount: 3 }),

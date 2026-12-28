@@ -21,6 +21,7 @@ import type { ChatLine } from '@/api/chat';
 import type { ReviewQueueItem } from '@/api/home';
 import { i18n } from '@/i18n';
 import appWords from '@/i18n/locales/en.json';
+import appWordsNl from '@/i18n/locales/nl.json';
 import { channelEventLine } from '@/realtime/channelEventLines';
 import { eventBaseLine, rewardLine } from '@/realtime/redemptionLines';
 
@@ -35,6 +36,7 @@ import { lineMutedText, lineToneIcon, lineToneLoud, lineToneWash } from '../line
 
 i18n.global.mergeLocaleMessage('en', appWords);
 i18n.global.mergeLocaleMessage('en', en);
+i18n.global.mergeLocaleMessage('nl', appWordsNl);
 i18n.global.mergeLocaleMessage('nl', nl);
 
 const who = {
@@ -275,6 +277,77 @@ function inDutch(check: () => void): void {
 }
 
 const gift = { count: 5, tier: '1' } as const;
+
+const platformCheer = (provider: string, data: EventData): ChatLine =>
+  channelEventLine({
+    type: 'cheer',
+    broadcasterId: 'c1',
+    userId: 'u1',
+    userDisplayName: 'Supporter',
+    provider,
+    data,
+    timestamp: '2026-12-22T20:00:00Z',
+  }) as ChatLine;
+
+describe('a cheer is named the way its platform names it', () => {
+  it.each([
+    [
+      'youtube',
+      { bits: 550, amountDisplay: '$5.50' },
+      'Super Chat',
+      'Supporter sent a Super Chat of $5.50',
+      'Supporter stuurde een Super Chat van $5.50',
+      'loud',
+    ],
+    [
+      'youtube',
+      {
+        bits: 200,
+        amountDisplay: '$2.00',
+        imageUrl: 'https://i.ytimg.com/s.png',
+      },
+      'Super Sticker',
+      'Supporter sent a Super Sticker of $2.00',
+      'Supporter stuurde een Super Sticker van $2.00',
+      'loud',
+    ],
+    [
+      'youtube',
+      { bits: 100 },
+      'Super Chat',
+      'Supporter sent a Super Chat',
+      'Supporter stuurde een Super Chat',
+      'loud',
+    ],
+    [
+      'kick',
+      { bits: 1500 },
+      'Kicks',
+      'Supporter sent 1500 Kicks',
+      'Supporter stuurde 1500 Kicks',
+      'clear',
+    ],
+    [
+      'twitch',
+      { bits: 999 },
+      'Cheer',
+      'Supporter cheered 999 Bits',
+      'Supporter cheerde 999 Bits',
+      'clear',
+    ],
+  ])('%s %o', (provider, data: EventData, label, english, dutch, level) => {
+    const line = platformCheer(provider, data);
+    const wrapper = mounted(line);
+
+    expect(wrapper.get('[data-line-label]').text()).toBe(label);
+    expect(wrapper.get('[data-event-level]').attributes('data-event-level')).toBe(level);
+    expect(wordsOf(line)).toBe(english);
+
+    inDutch(() => {
+      expect(wordsOf(line)).toBe(dutch);
+    });
+  });
+});
 
 describe('an event whose person is anonymous or was erased', () => {
   it.each([

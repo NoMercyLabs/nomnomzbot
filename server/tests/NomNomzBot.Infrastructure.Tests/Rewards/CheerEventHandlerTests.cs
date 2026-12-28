@@ -41,7 +41,8 @@ public sealed class CheerEventHandlerTests
         bool held = false,
         string? currency = null,
         string? amountDisplay = null,
-        IReadOnlyList<string>? channelCheermotes = null
+        IReadOnlyList<string>? channelCheermotes = null,
+        string platform = "twitch"
     )
     {
         IEventResponseExecutor executor = Substitute.For<IEventResponseExecutor>();
@@ -85,6 +86,7 @@ public sealed class CheerEventHandlerTests
                 IsAnonymous = false,
                 Currency = currency,
                 AmountDisplay = amountDisplay,
+                Provider = platform,
             }
         );
 
@@ -177,6 +179,17 @@ public sealed class CheerEventHandlerTests
             .FirstInformative("channel.cheer")
             .Should()
             .Contain("{amount}", "the default line must thank for the money, not for zero bits");
+    }
+
+    [Fact]
+    public async Task A_Kick_gift_is_counted_in_Kicks()
+    {
+        Dictionary<string, string> variables = await VariablesForAsync(
+            "great stream",
+            platform: "kick"
+        );
+
+        variables["amount"].Should().Be("100 Kicks");
     }
 
     [Fact]

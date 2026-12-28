@@ -402,6 +402,58 @@ public sealed class TwitchChannelEventLogProjectionTests
         remaining.Should().ContainSingle().Which.ChannelId.Should().Be(OtherChannel);
     }
 
+    // Kicks, bits and a Super Chat from before the price was kept have no price and no picture.
+    [Theory]
+    [InlineData("twitch", 100, null, null)]
+    [InlineData("kick", 100, null, null)]
+    [InlineData("youtube", 550, "$5.50", null)]
+    [InlineData("youtube", 200, "$2.00", "https://example.com/sticker.png")]
+    [InlineData("youtube", 550, null, null)]
+    public async Task A_cheer_keeps_its_price_and_picture_and_a_rebuild_gives_the_same(
+        string provider,
+        int count,
+        string? price,
+        string? picture
+    )
+    {
+        using ReadModelRebuildDatabase database = ReadModelRebuildDatabase.Open();
+        await using ReadModelRebuildDbContext db = database.NewContext();
+        EventJournalService journal = NewJournal(db);
+        EventStoreSubscriber subscriber = new(journal, new EventUpcasterRegistry([]));
+        CheerEvent cheer = new()
+        {
+            BroadcasterId = Channel,
+            OccurredAt = new(Live, TimeSpan.Zero),
+            Provider = provider,
+            UserId = "200",
+            UserDisplayName = "Bob",
+            Bits = count,
+            Message = "nice stream",
+            IsAnonymous = false,
+            AmountDisplay = price,
+            ImageUrl = picture,
+        };
+        Result<EventRecord> captured = await subscriber.CaptureAsync(cheer);
+        captured.IsSuccess.Should().BeTrue(captured.ErrorMessage);
+        TwitchChannelEventLogProjection projection = NewProjection(db);
+        ProjectionRunner runner = NewRunner(db, journal, projection);
+
+        await runner.RunOnceAsync(projection.Name, Channel);
+
+        JObject data = DataOf(await db.ChannelEvents.AsNoTracking().ToListAsync(), "channel.cheer");
+        data["provider"]!.Value<string>().Should().Be(provider);
+        data["bits"]!.Value<int>().Should().Be(count);
+        data["amountDisplay"]?.Value<string>().Should().Be(price);
+        data["imageUrl"]?.Value<string>().Should().Be(picture);
+        data.ContainsKey("amountDisplay").Should().Be(price is not null);
+        data.ContainsKey("imageUrl").Should().Be(picture is not null);
+
+        List<string> original = await SnapshotAsync(db);
+        Result<long> rebuilt = await runner.RebuildAsync(projection.Name, Channel);
+        rebuilt.IsSuccess.Should().BeTrue(rebuilt.ErrorMessage);
+        (await SnapshotAsync(db)).Should().Equal(original);
+    }
+
     // ── helpers ──
     private static TwitchChannelEventLogProjection NewProjection(ReadModelRebuildDbContext db) =>
         new(db);

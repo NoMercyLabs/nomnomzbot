@@ -11,6 +11,7 @@
 
 import type { ActivityEvent } from '@/api/home';
 import { lookup } from '@/lib/array';
+import { cheerWords, type CheerWords } from '@/lib/cheer';
 import { personKey } from '@/lib/person';
 import {
   parseActivityData,
@@ -47,7 +48,9 @@ export type SubscriptionRow = {
 export type CheerRow = {
   id: string;
   person: Person;
+  // The raw count the server stores: Bits, Kicks, or a Super Chat's cents.
   bits: number;
+  words: CheerWords;
   timestamp: string;
 };
 
@@ -260,6 +263,12 @@ export function cheerRows(events: readonly ActivityEvent[]): CheerRow[] {
         id: event.id,
         person: personOf(event, data),
         bits,
+        words: cheerWords({
+          platform: event.platform,
+          count: bits,
+          price: pickText(data, 'amountDisplay'),
+          sticker: pickText(data, 'imageUrl') !== null,
+        }),
         timestamp: event.timestamp,
       });
     }
@@ -297,7 +306,7 @@ function ranked(entries: readonly { person: Person; amount: number }[]): TopEntr
 
 // A Kick gift and a Super Chat are listed as a cheer too, but they are not bits.
 function bitsOnly(rows: readonly CheerRow[]): CheerRow[] {
-  return rows.filter((row) => row.person.platform === 'twitch');
+  return rows.filter((row) => row.words.kind === 'bits');
 }
 
 export function totalBits(rows: readonly CheerRow[]): number {

@@ -26,6 +26,14 @@ export function useEventAmountWords(): (amount: EventAmount) => string {
     if (amount.key === 'tier')
       return t('dashboard.chat.event.amount.tier', { tier: amount.value });
 
-    return t(`dashboard.chat.event.amount.${amount.key}`, { count: Number(amount.value) });
+    // A price is already written by the platform.
+    if (amount.key === 'price')
+      return String(amount.value);
+
+    const words = amount.key === 'bits' || amount.key === 'kicks'
+      ? 'cheer.amount'
+      : 'dashboard.chat.event.amount';
+
+    return t(`${words}.${amount.key}`, { count: Number(amount.value) });
   };
 }

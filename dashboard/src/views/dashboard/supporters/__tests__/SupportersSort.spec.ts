@@ -193,7 +193,7 @@ describe('the cheers amount', () => {
       .map((row) => row.text());
 
     expect(details).toEqual([
-      expect.stringContaining('100 bits'),
+      expect.stringContaining('100 Bits'),
       expect.stringContaining('250 Kicks'),
       expect.stringContaining('Super Chat'),
     ]);

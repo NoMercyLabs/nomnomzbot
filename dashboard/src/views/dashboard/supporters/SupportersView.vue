@@ -33,6 +33,7 @@ import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useShowMore } from '@/composables/useShowMore';
 import { useTime } from '@/composables/useTime';
+import { cheerWords, type CheerWords } from '@/lib/cheer';
 import { centsAsNumber, tipAsMoney } from '@/lib/money';
 import { sortedByText } from '@/lib/order';
 import { humanize } from '@/lib/text';
@@ -51,6 +52,7 @@ import {
   type CheerRow,
   type Person,
   type SubscriptionRow,
+  type TopEntry,
 } from './supporterRows';
 
 const { t, locale } = useI18n();
@@ -67,6 +69,22 @@ const subscriptions = computed<SubscriptionRow[]>(() =>
   subscriptionRows(activity.data.value ?? []));
 const cheers = computed<CheerRow[]>(() => cheerRows(activity.data.value ?? []));
 const cheerers = computed(() => topCheerers(cheers.value));
+
+const cheerSentence = (words: CheerWords): string =>
+  t(words.rowKey ?? words.labelKey, words.params);
+
+// A ranked total is in one platform's own unit: the ranking is per platform and leaves money out.
+function totalSentence(entry: TopEntry): string {
+  const words = cheerWords({
+    platform: entry.person.platform,
+    count: entry.total,
+    price: null,
+    sticker: false,
+  });
+
+  return cheerSentence(words);
+}
+
 const gifters = computed(() => topGifters(subscriptions.value));
 const subscriberCount = computed<number>(() => Number(stats.data.value?.subscriberCount ?? 0));
 // Null when the bot could not read the YouTube members: the tile is left out, never shown as 0.
@@ -178,18 +196,6 @@ const eventsState = usePanelState(events, (rows: SupporterEvent[]) =>
 
 function when(timestamp: string): string {
   return time.dateTime(timestamp);
-}
-
-// A Kick gift and a Super Chat are listed as a cheer. A Super Chat amount is in cents of an unkept currency.
-function cheerDetail(row: CheerRow): string {
-  switch (row.person.platform) {
-    case 'kick':
-      return t('dashboard.supporters.cheers.kicks', { count: row.bits });
-    case 'youtube':
-      return t('dashboard.supporters.cheers.superChat');
-    default:
-      return t('dashboard.supporters.cheers.bits', { count: row.bits });
-  }
 }
 
 function subscriptionDetail(row: SubscriptionRow): string {
@@ -369,14 +375,14 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
             v-for="row in shownCheers.visible.value"
             :key="row.id"
             :title="row.person.name ?? ''"
-            :detail="cheerDetail(row)"
+            :detail="cheerSentence(row.words)"
             :meta="when(row.timestamp)"
           >
             <template #leading>
               <Diamond
                 class="size-5 shrink-0 text-muted-foreground"
                 role="img"
-                :aria-label="t('dashboard.supporters.cheers.cheerMark')"
+                :aria-label="t(row.words.labelKey)"
               />
             </template>
             <template #title>
@@ -414,7 +420,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
             v-for="entry in cheerers"
             :key="`bits-${entry.key}`"
             :title="entry.person.name ?? ''"
-            :detail="t('dashboard.supporters.cheers.bits', { count: entry.total })"
+            :detail="totalSentence(entry)"
           >
             <template #title>
               <UserName

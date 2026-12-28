@@ -13,6 +13,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { DiscordChannel } from '@/api/discord';
 
+import en from '../i18n/en.json';
+import nl from '../i18n/nl.json';
 import { defaultChannelFor } from '../ruleDefaults';
 
 function channel(name: string, canPost = true, type = 0): DiscordChannel {
@@ -27,6 +29,21 @@ function channel(name: string, canPost = true, type = 0): DiscordChannel {
     unavailableReason: null,
   };
 }
+
+// A Super Chat reaches the cheer alert too, and its number is money in cents, not a count of Bits.
+describe('the cheer message a new Discord rule starts with', () => {
+  it.each([
+    ['en', en],
+    ['nl', nl],
+  ])('%s prints the amount in the words of its platform, never the bare count', (_locale, words) => {
+    const text = words.dashboard.discord.defaults.cheer;
+
+    expect(text).not.toContain('bits');
+    expect(text).toContain('amount');
+    expect(text).toContain('user');
+    expect(text).toContain('message');
+  });
+});
 
 describe('the channel a new Discord rule starts with', () => {
   it('picks the live-streams channel for go-live', () => {

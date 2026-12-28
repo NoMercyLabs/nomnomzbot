@@ -104,13 +104,16 @@ public record DashboardChatMessageDto(
 /// <summary>
 /// A channel event as a chat line. <c>Type</c> is the live event name (<c>follow</c>, <c>hype_train_begin</c>);
 /// <c>Amount</c> is its headline number (bits, viewers, level, subs given, seconds of ads, goal amount).
+/// <c>AmountDisplay</c> is the price of a Super Chat or Super Sticker, <c>ImageUrl</c> the picture of the sticker.
 /// </summary>
 public record ChatEventDto(
     string Type,
     int? Amount = null,
     string? Title = null,
     string? Tier = null,
-    int? Months = null
+    int? Months = null,
+    string? AmountDisplay = null,
+    string? ImageUrl = null
 );
 
 /// <summary>

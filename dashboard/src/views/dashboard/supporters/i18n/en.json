@@ -31,18 +31,14 @@
       "cheers": {
         "title": "Cheers",
         "empty": "No cheers in the recent activity.",
-        "error": "The cheers could not be loaded.",
-        "cheerMark": "Cheer",
-        "bits": "{count} bit | {count} bits",
-        "kicks": "{count} Kick | {count} Kicks",
-        "superChat": "Super Chat"
+        "error": "The cheers could not be loaded."
       },
       "top": {
         "title": "Top supporters",
         "note": "From the recent activity",
         "empty": "No cheers or gifts to rank yet.",
         "error": "The top supporters could not be loaded.",
-        "cheerers": "Most bits",
+        "cheerers": "Top cheerers",
         "gifters": "Most gifted Twitch subs",
         "subs": "{count} Twitch sub | {count} Twitch subs"
       },

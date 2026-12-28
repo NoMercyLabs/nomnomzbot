@@ -20,6 +20,7 @@ import Sparkles from '~icons/nnz/sparkles';
 
 import type { ChatLine } from '@/api/chat';
 import { lookup, merge } from '@/lib/array';
+import { cheerWords, isMoney, type CheerWords } from '@/lib/cheer';
 import { tierOf } from '@/views/dashboard/home/components/activityData';
 import { activityIcon } from '@/views/dashboard/home/components/activityKinds';
 
@@ -336,7 +337,17 @@ const channelEventKinds = {
 
 // An amount set apart on the line, each with its own words: 12 months, 500 Bits, 30 viewers.
 export type EventAmountKey =
-  'viewers' | 'bits' | 'tier' | 'months' | 'gifts' | 'level' | 'seconds' | 'target' | 'reached';
+  | 'viewers' |
+  'bits' |
+  'kicks' |
+  'price' |
+  'tier' |
+  'months' |
+  'gifts' |
+  'level' |
+  'seconds' |
+  'target' |
+  'reached';
 
 export type EventAmount = { key: EventAmountKey; value: number | string };
 
@@ -351,6 +362,9 @@ export type ChatEvent = {
   title: string | null;
   // Who got a gifted sub.
   recipient: string | null;
+  // The line's name, and the words between the person and the amount.
+  labelKey: string;
+  verbKey: string;
 };
 
 const personlessGroups: ReadonlySet<EventGroup> =
@@ -395,9 +409,6 @@ function amount(key: EventAmountKey, value: number | string | null | undefined):
 function amountsOf(kind: EventKind, line: ChatLine) {
   const facts = line.event;
 
-  if (kind === 'cheer')
-    return amount('bits', facts?.amount ?? line.bitsAmount);
-
   if (kind === 'raid')
     return amount('viewers', facts?.amount ?? line.raidViewerCount);
 
@@ -430,6 +441,16 @@ function amountsOf(kind: EventKind, line: ChatLine) {
   return [] as const satisfies readonly EventAmount[];
 }
 
+function cheerOf(line: ChatLine): CheerWords {
+  return cheerWords({
+    platform: line.provider ?? 'twitch',
+    count: line.event?.amount ?? line.bitsAmount ?? null,
+    price: line.event?.amountDisplay ?? null,
+    sticker: line.event?.sticker ?? false,
+  });
+}
+
+// Loud from the kind's own count. Kicks have no such line, and a Super Chat is money: always loud.
 function loudness(spec: EventKindSpec, amounts: readonly EventAmount[]): EventLevel {
   const counted = amounts.find((item) =>
     item.key === 'bits' || item.key === 'gifts');
@@ -448,17 +469,26 @@ export function chatEventOf(line: ChatLine): ChatEvent | null {
     return null;
 
   const spec: EventKindSpec = eventKinds[kind];
-  const amounts = amountsOf(kind, line);
+  const cheer = kind === 'cheer'
+    ? cheerOf(line)
+    : null;
+  const amounts = cheer
+    ? amount(cheer.amount?.key ?? 'bits', cheer.amount?.value)
+    : amountsOf(kind, line);
 
   return {
     kind,
     group: spec.group,
-    level: loudness(spec, amounts),
+    level: cheer && isMoney(cheer.kind)
+      ? 'loud'
+      : loudness(spec, amounts),
     tone: spec.tone,
     icon: spec.icon,
     amounts,
     title: line.event?.title ?? null,
     recipient: line.recipientDisplayName ?? null,
+    labelKey: cheer?.labelKey ?? `dashboard.chat.event.kind.${kind}`,
+    verbKey: cheer?.verbKey ?? `dashboard.chat.event.verb.${kind}`,
   };
 }
 

@@ -77,7 +77,12 @@ const readers = {
   },
   cheer: {
     nameKeys: person,
-    facts: amountOf('bits'),
+    facts: (data) => ({
+      ...none,
+      amount: pickCount(data, 'bits'),
+      amountDisplay: pickText(data, 'amountDisplay'),
+      sticker: pickText(data, 'imageUrl') !== null,
+    }),
     message: (data) =>
       pickText(data, 'message'),
   },

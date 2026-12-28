@@ -34,7 +34,7 @@ const triggers = [
   { name: 'follow', placeholders: ['user', 'channel.display'] },
   { name: 'subscription', placeholders: ['user', 'tier', 'channel.display'] },
   { name: 'gift_subscription', placeholders: ['user', 'count', 'tier', 'channel.display'] },
-  { name: 'cheer', placeholders: ['user', 'bits', 'message', 'channel.display'] },
+  { name: 'cheer', placeholders: ['user', 'amount', 'bits', 'message', 'channel.display'] },
   { name: 'raid', placeholders: ['user', 'viewers', 'channel.display'] },
   { name: 'stream_end', placeholders: ['broadcaster', 'duration', 'channel.name'] },
   {
