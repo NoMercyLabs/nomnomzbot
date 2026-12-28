@@ -246,16 +246,16 @@ Method: sources are the three lane notes (L4a desktop bots, L4b web bots, L4c pl
 
 | Feature | Seen in | Source | Ours | Status | Slice |
 | --- | --- | --- | --- | --- | --- |
-| Sidebar groups named by the job the user does | Firebot, Lumia Stream | https://github.com/crowbartools/Firebot/blob/master/src/gui/app/directives/sidebar/sidebar.js | Groups follow the kind of thing (Chat has 12 pages, Music 6); target is 8 job groups | partial | S-IA-NAV |
+| Sidebar groups named by the job the user does | Firebot, Lumia Stream | https://github.com/crowbartools/Firebot/blob/master/src/gui/app/directives/sidebar/sidebar.js | Groups by job in `dashboard/src/layouts/dashboard/navigation.ts` | have | - |
 | Live page is the first link, set-up pages below it | Firebot | https://github.com/crowbartools/Firebot/blob/master/src/gui/app/services/sidebar-manager.service.js | Home is first (Dashboard, read-only for Moderator); no live layout shaped by role and stream state | partial | S-IA-ROLE-HOMES |
 | Flat nav of 34 pages with no groups | Mix It Up | https://github.com/MixItUpBot/Desktop/blob/c5a3497/MixItUp.WPF/MainWindow.xaml.cs | - | not-doing | A flat list of 34 pages does not guide users; we group pages by job |
 | User hides or reorders nav pages with a drag handle and a checkbox | Mix It Up | https://github.com/MixItUpBot/Desktop/blob/c5a3497/MixItUp.WPF/Controls/MainControls/MainMenuControl.xaml | none in census | missing | S-IA-PINS |
-| Sidebar contracts to an icon rail and remembers the state | Firebot | https://github.com/crowbartools/Firebot/blob/master/src/gui/app/services/sidebar-manager.service.js | none in census | missing | S-IA-COMPACT |
-| Tabs inside one page instead of many small pages | Nightbot, Streamlabs | https://support.streamlabs.com/hc/en-us/articles/50635570817435 | 22 keyed tab rows today; 11 old pages become tabs in the target | partial | S-IA-NAV |
+| Sidebar contracts to an icon rail and remembers the state | Firebot | https://github.com/crowbartools/Firebot/blob/master/src/gui/app/services/sidebar-manager.service.js | An icon rail (`NavRail.vue`) that follows the width of the window | not-doing | The rail comes by itself where the sidebar has no room, so there is no state to remember |
+| Tabs inside one page instead of many small pages | Nightbot, Streamlabs | https://support.streamlabs.com/hc/en-us/articles/50635570817435 | Tabs on the merged pages, such as Triggers and timers, Giveaways and Economy | have | - |
 | Settings as a left list of categories with a description | Firebot | https://github.com/crowbartools/Firebot/blob/master/src/gui/app/controllers/settings.controller.js | Settings page exists in Setup; target is 6 tabs | partial | S-IA-SETUP |
 | Account settings behind the avatar menu | Streamlabs | https://support.streamlabs.com/hc/en-us/articles/42197722049947 | Profile menu holds identity, theme, language and the switch into Admin | have | - |
 | Language and dark or light theme in the profile menu | StreamElements, Moobot | https://support.streamelements.com/hc/en-us/articles/10474723554962-StreamElements-Dashboard-Overview | Language and theme live in the profile menus of both shells (paper-1 sections 1.3 and 2) | have | - |
-| Help icon on every page that opens its own docs page | Mix It Up | https://github.com/MixItUpBot/Desktop/blob/c5a3497/MixItUp.WPF/Controls/MainControls/MainMenuControl.xaml | none in census | missing | S-IA-NAV |
+| Help icon on every page that opens its own docs page | Mix It Up | https://github.com/MixItUpBot/Desktop/blob/c5a3497/MixItUp.WPF/Controls/MainControls/MainMenuControl.xaml | The page opens its own docs page from the profile menu, `dashboard/src/layouts/dashboard/docsPages.ts` | have | - |
 | Role ladder with plain role names | Twitch Creator Dashboard | https://help.twitch.tv/s/article/Managing-Roles-for-your-Channel?language=en_US | Ladder Viewer to Broadcaster; the UI still says "Super Mod" instead of Lead Moderator | partial | WP-XTR-35 |
 | Numbered user levels shown to streamers | StreamElements | https://support.streamelements.com/hc/en-us/articles/10474423416722-StreamElements-Chatbot-Complete-Guide-Resources | - | not-doing | Users see role names, never numbers (settled rule in the product statement) |
 | Permission list shaped like the nav (Read and Modify per module) | Botrix | https://botrix.live/assets/i18n/en/routes/subusers.json | Each page has a read floor and a manage floor; no per-user view of them | partial | S-IA-PEOPLE |
@@ -279,7 +279,7 @@ Method: sources are the three lane notes (L4a desktop bots, L4b web bots, L4c pl
 | Pop-out window for a second monitor | Twitch Stream Manager, YouTube Live Control Room | https://support.google.com/youtube/answer/2907883 | none in census | missing | S-IA-DECK |
 | Dashboard window with several layouts and a pick-list per slot | Mix It Up | https://github.com/MixItUpBot/Desktop/blob/c5a3497/MixItUp.Base/ViewModel/Dashboard/DashboardWindowViewModel.cs | none in census | missing | S-IA-DECK |
 | One-click panic button for chat modes | Streamlabs | https://support.streamlabs.com/hc/en-us/articles/4406124398235 | none in census | missing | S-IA-DECK |
-| Shield mode toggle in the chat header | Twitch Mod View | https://help.twitch.tv/s/article/mod-view?language=en_US | none in census | missing | S-IA-NAV |
+| Shield mode toggle in the chat header | Twitch Mod View | https://help.twitch.tv/s/article/mod-view?language=en_US | `dashboard/src/layouts/dashboard/ShieldToggle.vue` in the frame | have | - |
 | Shield mode swaps the page to a preset layout | Twitch Mod View | https://help.twitch.tv/s/article/mod-view?language=en_US | none in census | missing | S-IA-ROLE-HOMES |
 | Same action by panel and by chat command | Twitch Stream Manager, Twitch chat | https://help.twitch.tv/s/article/chat-commands?language=en_US | 36 built-in commands exist; Deck buttons bind the existing action catalogue | partial | S-IA-DECK |
 | Catalogue of action types shared by commands and buttons | Mix It Up | https://github.com/MixItUpBot/Desktop/tree/c5a3497/MixItUp.Base/Model/Actions | Existing action catalogue; Deck buttons bind to it (paper-1 section 4) | have | - |
@@ -292,7 +292,7 @@ Method: sources are the three lane notes (L4a desktop bots, L4b web bots, L4c pl
 | Named layouts the user switches from a title drop-down | Twitch Stream Manager | https://help.twitch.tv/s/article/stream-manager?language=en_US | - | not-doing | Home layout follows role and stream state; pins replace hand-built layouts |
 | Free drag-and-resize panels in an edit mode | Twitch Mod View, Kick | https://help.kick.com/en/articles/10162074-moderation-features-guide | - | not-doing | Fixed layout per role keeps one tested shell; the Deck covers custom actions |
 | Home board where the user picks which widgets show | Moobot | https://moo.bot/docs/adjusting-your-moobot-dashboard | - | not-doing | A new user must see a full home, not a partial board; layout is fixed per role |
-| Triggers, actions and overlays made in one place | Streamer.bot, Aitum Nexus, Mix It Up | https://github.com/Streamerbot/docs/blob/main/streamerbot/2.guide/01.core/01.actions.md | Commands, Pipelines, Widgets sit in the Chat group; target is one Build group | partial | S-IA-NAV |
+| Triggers, actions and overlays made in one place | Streamer.bot, Aitum Nexus, Mix It Up | https://github.com/Streamerbot/docs/blob/main/streamerbot/2.guide/01.core/01.actions.md | One Build group in `dashboard/src/layouts/dashboard/navigation.ts` | have | - |
 | Default commands and custom commands in separate tabs | Nightbot, StreamElements | https://docs.nightbot.tv/control-panel/commands | Commands page exists; target has Custom and Built-in tabs (36 built-in) | partial | S-IA-TRIGGERS |
 | Stream events answered on one page | Mix It Up, StreamElements | https://support.streamelements.com/hc/en-us/articles/10474423416722-StreamElements-Chatbot-Complete-Guide-Resources | Alerts and Event Responses both answer stream events | partial | S-IA-TRIGGERS |
 | Chat triggers, voice triggers and timers as tabs | Nightbot, Firebot | https://docs.nightbot.tv/control-panel/timers | Three separate pages today; target is one page with 3 tabs | partial | S-IA-TRIGGERS |
@@ -319,9 +319,9 @@ Method: sources are the three lane notes (L4a desktop bots, L4b web bots, L4c pl
 | Empty state that explains the feature and offers one primary action | Firebot | https://github.com/crowbartools/Firebot/blob/master/src/gui/app/templates/_control-deck.html | none in census | missing | S-IA-STARTER |
 | Quick tour button inside the product | Moobot | https://moo.bot/docs/adjusting-your-moobot-dashboard | none in census | missing | S-IA-STARTER |
 | Set-up checklist before going live | Streamer.bot | https://github.com/Streamerbot/docs/blob/main/streamerbot/1.get-started/2.setup/1.broadcasters.md | none in census | missing | S-IA-ROLE-HOMES |
-| Mobile moderator view with reorder or hide of widgets | Twitch Mod View | https://help.twitch.tv/s/article/mod-view?language=en_US | none in census | missing | S-IA-COMPACT |
-| Phone layout with a short bottom bar and a More sheet | Twitch Mod View | https://help.twitch.tv/s/article/mod-view?language=en_US | Target: sidebar 840dp and up, icon rail 600 to 839, bottom bar under 600 | missing | S-IA-COMPACT |
-| Phone layout of the full bot dashboard (no web bot documents one) | Streamlabs, Moobot, Wizebot, Botrix | https://moo.bot/docs | none in census | missing | S-IA-COMPACT |
+| Mobile moderator view with reorder or hide of widgets | Twitch Mod View | https://help.twitch.tv/s/article/mod-view?language=en_US | The phone chat with its mod tools panel | not-doing | A phone shows one panel at a time, so there is nothing to arrange |
+| Phone layout with a short bottom bar and a More sheet | Twitch Mod View | https://help.twitch.tv/s/article/mod-view?language=en_US | `BottomBar.vue` and `MorePages.vue` in `dashboard/src/layouts/dashboard` | have | - |
+| Phone layout of the full bot dashboard (no web bot documents one) | Streamlabs, Moobot, Wizebot, Botrix | https://moo.bot/docs | Every page at 390 wide, walked by `dashboard/e2e` | have | - |
 | Platform chips that filter chat and feeds | StreamElements, Lumia Stream | https://support.streamelements.com/hc/en-us/articles/10474542090770-Activity-Feed-Overview | none in census | missing | S-IA-PLATFORM |
 | One place to edit title and game | StreamElements | https://support.streamelements.com/hc/en-us/articles/10474723554962-StreamElements-Dashboard-Overview | Stream group has Alerts, Analytics, Schedule; no stream info editor | missing | S-IA-STREAM |
 | Edit stream info per platform with an All platforms option | Mix It Up, Streamer.bot | https://mixitup.bot/docs/getting-started | none in census | missing | S-IA-PLATFORM |
@@ -340,7 +340,7 @@ Method: sources are the three lane notes (L4a desktop bots, L4b web bots, L4c pl
 | Scene and source control on the live page | Streamer.bot | https://github.com/Streamerbot/docs/blob/main/streamerbot/2.guide/01.core/assets/view-actions.png | OBS page exists; the connection form on it moves to Integrations | partial | S-IA-STREAM |
 | VTube Studio hotkeys next to the other live controls | Aitum Nexus | https://app.aitum.help/ | VTube Studio page exists in Connect; target moves it to Live | partial | S-IA-STREAM |
 | Analytics tabs for stream, chat and growth | Twitch Creator Dashboard | https://help.twitch.tv/s/article/creator-dashboard?language=en_US | Analytics page exists in Stream; target is a tabbed page in Live | partial | S-IA-STREAM |
-| Multi-platform chat with one tab per account | Streamer.bot, Lumia Stream | https://github.com/Streamerbot/docs/blob/main/streamerbot/2.guide/04.extra-features/1.chat.md | Chat and Multi-Chat are 2 pages; target is 1 page with All my channels | partial | S-IA-NAV |
+| Multi-platform chat with one tab per account | Streamer.bot, Lumia Stream | https://github.com/Streamerbot/docs/blob/main/streamerbot/2.guide/04.extra-features/1.chat.md | Chat shows the platforms of one channel; what is left is in the plan | partial | WP-MOD-30 |
 
 ## drop-game
 
@@ -422,7 +422,7 @@ Method: product docs fetched 2026-10-10 (one source URL per row). Ours = `Modera
 | Per-account result log (succeeded / failed) | Moobot | https://moo.bot/docs/banning-blocking-and-flagging-large-numbers-of-twitch-users | batches API, no screen | partial | S-MASSBAN-HISTORY |
 | Pause and resume a running batch | Moobot | https://moo.bot/docs/banning-blocking-and-flagging-large-numbers-of-twitch-users | none | missing | S-MASSBAN-HISTORY |
 | Offline-only run mode | Moobot | https://moo.bot/docs/banning-blocking-and-flagging-large-numbers-of-twitch-users | live hold `MassBanChannelPlanner.cs:206` | partial | S-MASSBAN-HOLD-RELEASE |
-| Editors may run it for the streamer | Moobot | https://moo.bot/docs/banning-blocking-and-flagging-large-numbers-of-twitch-users | opt-in per channel, API only | partial | S-MASSBAN-OPTIN-TOGGLES |
+| Editors may run it for the streamer | Moobot | https://moo.bot/docs/banning-blocking-and-flagging-large-numbers-of-twitch-users | A switch per channel on the Federation page, and marks in the mod tools | have | - |
 | Export or share a ban list | Moobot | https://moo.bot/docs/banning-blocking-and-flagging-large-numbers-of-twitch-users | none | missing | S-MASSBAN-HISTORY |
 | Ignore (skip) accounts in a list | TwitchMassBan | https://openuserjs.org/scripts/victornpb/TwitchMassBan_-_Easily_ban_hate_raid_accounts | none | missing | S-MASSBAN-SCREEN |
 | Show account age next to each target | TwitchMassBan | https://openuserjs.org/scripts/victornpb/TwitchMassBan_-_Easily_ban_hate_raid_accounts | none on mass-ban | missing | S-MASSBAN-SCREEN |
@@ -516,12 +516,12 @@ buttons. It is loud and cheeky. It is not the Twitch purple `#9146ff` that 25 of
 | Alert sound shipped with the look | OWN3D, Elgato | https://marketplace.elgato.com/product/planetar-69ed8d56-0593-405b-9a10-bb2edc2fb02b | alerts.vue: plays no sound | missing | S-OVL-SOUND |
 | Enter and exit motion on every piece | OWN3D, Streamlabs, Elgato, Kudos | https://www.own3d.pro/store/product/neon-glow-animated-stream-overlay | Assets/*.vue: 5 of 27 define a keyframe animation | partial | S-OVL-MOTION |
 | Respects reduced motion | none of the five stores | https://www.own3d.pro/store/product/pure | Assets/*.vue: 1 of 27 | partial | S-OVL-MOTION |
-| Starting, Be Right Back and Ending screens | OWN3D, Streamlabs, StreamElements, Elgato | https://widgets.streamelements.com/theme/anime-supertheme | countdown_timer.vue and stage.vue only; no screen set | missing | S-OVL-SCENES |
-| Camera frame | OWN3D, Streamlabs, StreamElements, Elgato, Kudos | https://marketplace.elgato.com/product/planetar-69ed8d56-0593-405b-9a10-bb2edc2fb02b | none | missing | S-OVL-CAM-FRAME |
+| Starting, Be Right Back and Ending screens | OWN3D, Streamlabs, StreamElements, Elgato | https://widgets.streamelements.com/theme/anime-supertheme | scene_starting.vue, scene_brb.vue and scene_ending.vue | have | - |
+| Camera frame | OWN3D, Streamlabs, StreamElements, Elgato, Kudos | https://marketplace.elgato.com/product/planetar-69ed8d56-0593-405b-9a10-bb2edc2fb02b | camera_frame.vue | have | - |
 | Themed chat box | Streamlabs, StreamElements, Kudos | https://widgets.streamelements.com/theme/anime-supertheme | chat_box.vue | have | |
 | Labels: latest follower, top cheerer | OWN3D, Streamlabs, StreamElements, Elgato | https://www.own3d.pro/store/product/pure | labels.vue, recent_followers.vue, top_cheerers.vue | have | |
 | Goal bar and event list | OWN3D, Streamlabs | https://marketplace-api.streamlabs.com/api/v2/themes/1614 | goal_bar.vue, event_ticker.vue | have | |
-| Readable over a bright and a dark game | StreamElements, Elgato | https://widgets.streamelements.com/theme/astrology-package | not tested; Raid Recap shows a white scrollbar, Stage text is clipped | missing | S-OVL-BACKDROP-TEST |
+| Readable over a bright and a dark game | StreamElements, Elgato | https://widgets.streamelements.com/theme/astrology-package | A script checks the contrast on a bright and a dark backdrop; the last overlays are in the plan | partial | WP-OVL-25 |
 | Edges used, center clear | OWN3D, Streamlabs, Elgato | https://www.own3d.pro/store/product/avoid | Assets/*.vue: 2 of 27 have a position setting | partial | S-OVL-MIGRATE |
 | Works on Twitch, YouTube and Kick | OWN3D, Streamlabs, StreamElements | https://www.own3d.pro/store/product/pure | chat_box.vue shows platform; alerts are Twitch-shaped | partial | S-OVL-MIGRATE |
 | Text in the viewer's language | OWN3D | https://www.own3d.pro/store/product/pure | Assets/*.vue: 0 of 27 use translations | missing | S-OVL-I18N |
