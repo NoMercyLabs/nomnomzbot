@@ -39,6 +39,7 @@ public sealed class LiveGameAnnouncer(
     public Task AnnounceOpenedAsync(
         LiveGameAudience audience,
         LiveGameManifest manifest,
+        TimeSpan lobbyWindow,
         long minBet,
         CancellationToken ct = default
     ) =>
@@ -54,7 +55,7 @@ public sealed class LiveGameAnnouncer(
             {
                 ["game.name"] = manifest.DisplayName,
                 ["game.join"] = JoinWord(manifest),
-                ["game.lobby"] = ((int)manifest.LobbyWindow.TotalSeconds).ToString(),
+                ["game.lobby"] = ((int)lobbyWindow.TotalSeconds).ToString(),
                 ["game.minbet"] = minBet.ToString(),
             },
             ct

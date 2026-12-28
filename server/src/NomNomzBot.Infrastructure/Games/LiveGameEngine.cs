@@ -25,6 +25,7 @@ using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Economy.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Games;
@@ -175,6 +176,7 @@ public sealed class LiveGameEngine(
             await announcer.AnnounceOpenedAsync(
                 new(mainChannelId, [broadcasterId]),
                 manifest,
+                LiveGameTiming.LobbyWindow(manifest, configView.Config),
                 config.MinBet ?? 1,
                 ct
             );
@@ -894,13 +896,7 @@ public sealed class LiveGameEngine(
             config.MinBet,
             config.MaxBet,
             config.PayoutMultiplier,
-            (config.ConfigJson is null) switch
-            {
-                true => null,
-                false => JsonConvert.DeserializeObject<Dictionary<string, object?>>(
-                    config.ConfigJson
-                ),
-            }
+            GameDocument.Read(config.ConfigJson)
         );
 
     internal static GameSessionDto ToDto(GameSession s) =>
@@ -912,18 +908,9 @@ public sealed class LiveGameEngine(
             s.StartedAt,
             s.JoinClosesAt,
             s.ResolvedAt,
-            ReadDocument(s.StateJson),
-            ReadDocument(s.OutcomeJson)
+            GameDocument.Read(s.StateJson),
+            GameDocument.Read(s.OutcomeJson)
         );
-
-    // Read with System.Text.Json, which the API writes the response with: a Newtonsoft array inside the
-    // dictionary would reach the dashboard as empty arrays.
-    private static Dictionary<string, object?>? ReadDocument(string? json) =>
-        (json is null) switch
-        {
-            true => null,
-            false => System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object?>>(json),
-        };
 }
 
 /// <summary>The viewer whose join word may open a self-starting round, and the chat they typed it in.</summary>

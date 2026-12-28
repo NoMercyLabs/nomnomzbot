@@ -28,6 +28,14 @@ import type { components } from './schema';
 export type GameSession = components['schemas']['GameSession'];
 export type GameCatalogEntry = components['schemas']['LiveGameCatalogEntry'];
 export type GameConfig = components['schemas']['GameConfig'];
+export type GameSetting = components['schemas']['GameSetting'];
+
+// The PUT takes the row without what only the server says about it.
+function writableOf(config: GameConfig) {
+  const { id: _id, cooldownFloorSeconds: _floor, settings: _settings, ...writable } = config;
+
+  return writable;
+}
 
 const version = '1';
 const historyPageSize = 25;
@@ -194,12 +202,11 @@ export function useSaveGameConfig(
 
   return useMutation<void, Error, GameConfig, undefined>({
     mutationFn: async (config): Promise<void> => {
-      const { id: _id, cooldownFloorSeconds: _floor, ...rest } = config;
       const { error, response } = await client.PUT(
         '/api/v{version}/channels/{channelId}/economy/games',
         {
           params: { path: { version, channelId: toValue(channelId) as string } },
-          body: rest,
+          body: writableOf(config),
         },
       );
 
@@ -220,12 +227,11 @@ export function useSetGameEnabled(
 
   return useMutation<void, Error, { config: GameConfig; enabled: boolean }, undefined>({
     mutationFn: async ({ config, enabled }): Promise<void> => {
-      const { id: _id, cooldownFloorSeconds: _floor, ...rest } = config;
       const { error, response } = await client.PUT(
         '/api/v{version}/channels/{channelId}/economy/games',
         {
           params: { path: { version, channelId: toValue(channelId) as string } },
-          body: { ...rest, isEnabled: enabled },
+          body: { ...writableOf(config), isEnabled: enabled },
         },
       );
 

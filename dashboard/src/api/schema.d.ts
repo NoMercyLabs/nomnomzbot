@@ -103591,6 +103591,7 @@ export interface components {
             config?: null | {
                 [key: string]: unknown;
             };
+            settings: components["schemas"]["GameSetting"][];
         };
         /** @description An immutable game play record (economy.md §4). */
         GamePlay: {
@@ -103639,6 +103640,20 @@ export interface components {
             outcome?: null | {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * @description A number this game reads from `Config` under `Key`: the limits a save is held to, and the value used
+         *     when it is empty. `IsSeconds` marks a time in whole seconds.
+         */
+        GameSetting: {
+            key: string;
+            /** Format: double */
+            minimum: number | string;
+            /** Format: double */
+            maximum: number | string;
+            /** Format: double */
+            default: number | string;
+            isSeconds: boolean;
         };
         /** @description Generic / Standard-Webhooks adapter config (Zapier/IFTTT/Make/Stream Deck/custom). */
         GenericInboundConfig: {

@@ -40,7 +40,7 @@ import { durationText } from '@/lib/time';
 
 import { gameName, sessionTone, winnerNames } from '../gameStatus';
 
-const { t, n, locale } = useI18n();
+const { t, te, n, locale } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 
@@ -66,15 +66,27 @@ const finished = computed(() =>
     .sort(newestFirst((row) =>
       row.startedAt)));
 
+function titleOf(gameType: string): string {
+  return gameName({ t, te }, catalog.data.value, gameType);
+}
+
 const games = computed(() =>
-  sortedByText(catalog.data.value ?? [], (entry) => entry.displayName));
+  sortedByText(catalog.data.value ?? [], (entry) =>
+    titleOf(entry.gameKey)));
+
+// A maximum of 0 is no maximum.
+function playersOf(entry: GameCatalogEntry): string {
+  const min = Number(entry.minPlayers);
+  const max = Number(entry.maxPlayers);
+
+  return max === 0
+    ? t('dashboard.games.catalog.playersFrom', { count: min, shown: n(min) })
+    : t('dashboard.games.catalog.playerRange', { min: n(min), max: n(max) });
+}
 
 function catalogDetail(entry: GameCatalogEntry): string {
   const parts = [
-    t('dashboard.games.catalog.playerRange', {
-      min: n(Number(entry.minPlayers)),
-      max: n(Number(entry.maxPlayers)),
-    }),
+    playersOf(entry),
     t('dashboard.games.catalog.lobby', {
       length: durationText(Number(entry.lobbyWindowSeconds) * 1000, locale.value),
     }),
@@ -85,10 +97,6 @@ function catalogDetail(entry: GameCatalogEntry): string {
   }
 
   return parts.join(' · ');
-}
-
-function nameOf(session: GameSession): string {
-  return gameName(catalog.data.value, session.gameType);
 }
 
 function statusLabel(session: GameSession): string {
@@ -134,7 +142,7 @@ function cancelRunning(): void {
       @retry="active.refetch()"
     >
       <div v-if="runningGame" data-active-game class="flex flex-wrap items-center gap-3">
-        <span class="font-medium">{{ nameOf(runningGame) }}</span>
+        <span class="font-medium">{{ titleOf(runningGame.gameType) }}</span>
         <StatusBadge :tone="sessionTone(runningGame.status)" :label="statusLabel(runningGame)" />
         <span class="text-sm text-muted-foreground">{{ players(runningGame) }}</span>
         <Button
@@ -165,7 +173,7 @@ function cancelRunning(): void {
           class="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
         >
           <div class="min-w-0 flex-1">
-            <span class="block font-medium">{{ entry.displayName }}</span>
+            <span class="block font-medium">{{ titleOf(entry.gameKey) }}</span>
             <span class="block text-sm text-muted-foreground">{{ catalogDetail(entry) }}</span>
             <span class="block text-sm text-muted-foreground">
               {{ t('dashboard.games.catalog.keywords', { words: entry.inputKeywords.join(', ') }) }}
@@ -203,7 +211,7 @@ function cancelRunning(): void {
           :key="session.id"
           class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0"
         >
-          <span class="font-medium">{{ nameOf(session) }}</span>
+          <span class="font-medium">{{ titleOf(session.gameType) }}</span>
           <span class="text-sm text-muted-foreground">{{ players(session) }}</span>
           <span class="text-sm text-muted-foreground tabular-nums">
             <DateTime :value="session.startedAt" variant="dateTime" />

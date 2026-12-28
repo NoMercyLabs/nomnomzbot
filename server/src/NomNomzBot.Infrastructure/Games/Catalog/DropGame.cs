@@ -28,6 +28,8 @@ public sealed class DropGame : ILiveGame
     private const double DefaultWinRadius = 10.0;
     private const double DefaultSpread = 50.0;
     private const double MinSpread = 10.0;
+    private const string WinRadiusKey = "win_radius";
+    private const string SpreadKey = "spread";
     private const string InputsKey = "dropInputs";
     private const string GameTypeKey = "gameType";
     private const string DefaultGameType = "parachute";
@@ -45,7 +47,12 @@ public sealed class DropGame : ILiveGame
             LobbyWindow: TimeSpan.FromSeconds(90),
             TickInterval: null,
             RequiresEntryFee: false,
-            AutoStartOnInput: true
+            AutoStartOnInput: true,
+            Settings:
+            [
+                new(WinRadiusKey, 1m, (decimal)TrackLength, (decimal)DefaultWinRadius),
+                new(SpreadKey, (decimal)MinSpread, (decimal)TrackLength, (decimal)DefaultSpread),
+            ]
         );
 
     public Task<LiveGameTransition> OnStartAsync(LiveGameState state, CancellationToken ct)
@@ -228,12 +235,11 @@ public sealed class DropGame : ILiveGame
     /// <see cref="MinSpread"/> is raised to it, so a tiny setting cannot make every drop land on the target.
     /// </summary>
     private static double Spread(GameConfigView config) =>
-        config.Config is not null
-        && config.Config.TryGetValue("spread", out object? raw)
-        && double.TryParse(raw?.ToString(), CultureInfo.InvariantCulture, out double spread)
-        && spread > 0
-            ? Math.Max(spread, MinSpread)
-            : DefaultSpread;
+        LiveGameSettings.NumberOf(config.Config, SpreadKey) switch
+        {
+            > 0m and { } spread => Math.Max((double)spread, MinSpread),
+            _ => DefaultSpread,
+        };
 
     /// <summary>
     /// The round's game type, read once by the engine when the round opened (<c>gameType</c> in the state bag) and
@@ -283,10 +289,9 @@ public sealed class DropGame : ILiveGame
         ];
 
     private static double WinRadius(GameConfigView config) =>
-        config.Config is not null
-        && config.Config.TryGetValue("win_radius", out object? raw)
-        && double.TryParse(raw?.ToString(), out double radius)
-        && radius > 0
-            ? radius
-            : DefaultWinRadius;
+        LiveGameSettings.NumberOf(config.Config, WinRadiusKey) switch
+        {
+            > 0m and { } radius => (double)radius,
+            _ => DefaultWinRadius,
+        };
 }

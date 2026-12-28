@@ -215,7 +215,22 @@ public sealed record AgeConsentDto(
     string ConfirmationMethod
 );
 
-/// <summary>A channel's configuration for one game (economy.md §4).</summary>
+/// <summary>
+/// A number this game reads from <c>Config</c> under <c>Key</c>: the limits a save is held to, and the value used
+/// when it is empty. <c>IsSeconds</c> marks a time in whole seconds.
+/// </summary>
+public sealed record GameSettingDto(
+    string Key,
+    decimal Minimum,
+    decimal Maximum,
+    decimal Default,
+    bool IsSeconds
+);
+
+/// <summary>
+/// A channel's configuration for one game (economy.md §4). <c>Settings</c> lists what the game reads from
+/// <c>Config</c>; it is empty for a game that reads nothing from it.
+/// </summary>
 public sealed record GameConfigDto(
     Guid Id,
     string GameType,
@@ -231,7 +246,8 @@ public sealed record GameConfigDto(
     int CooldownFloorSeconds,
     int? MaxPlaysPerStream,
     string Permission,
-    IReadOnlyDictionary<string, object?>? Config
+    IReadOnlyDictionary<string, object?>? Config,
+    IReadOnlyList<GameSettingDto> Settings
 );
 
 /// <summary>An immutable game play record (economy.md §4).</summary>

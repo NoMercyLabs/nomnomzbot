@@ -31,6 +31,7 @@ public interface ILiveGameAnnouncer
     Task AnnounceOpenedAsync(
         LiveGameAudience audience,
         LiveGameManifest manifest,
+        TimeSpan lobbyWindow,
         long minBet,
         CancellationToken ct = default
     );
