@@ -1151,7 +1151,7 @@ describe('the profile dialog', () => {
 
     expect(permits).toEqual([
       'Lead moderator role, until Oct\u00A020,\u00A02026Raid night',
-      'May use moderation:timeout',
+      'May use Moderation timeout',
     ]);
   });
 

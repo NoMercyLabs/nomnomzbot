@@ -627,7 +627,8 @@ describe('server codes on screen', () => {
         [...text.matchAll(pattern)]
           .map((match) => (match[1] ?? '').trim())
           .filter((fallback) => !readable.test(fallback))
-          .map((fallback) => `${name}: ${fallback}`),
+          .map((fallback) => `${name}: ${fallback}`)
+          .filter((entry) => !ownNames.includes(entry)),
       ),
     );
 

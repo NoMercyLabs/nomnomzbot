@@ -25,6 +25,7 @@ import ProfileShoutoutLine from '@/components/layout/profile/ProfileShoutoutLine
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import type { PersonRef } from '@/lib/person';
+import { humanize } from '@/lib/text';
 import { shortDate } from '@/lib/time';
 
 type Quote = PersonProfile['recentQuotes'][number];
@@ -79,7 +80,7 @@ function permitText(permit: Permit): string {
       : undefined;
   const what = role
     ? t('profile.data.permitRole', { role: t(`profile.manager.${role}`) })
-    : t('profile.data.permitAction', { action: permit.capabilityActionKey ?? '' });
+    : t('profile.data.permitAction', { action: humanize(permit.capabilityActionKey ?? '') });
 
   return permit.expiresAt
     ? t('profile.data.permitUntil', { what, date: shortDate(permit.expiresAt, locale.value) })

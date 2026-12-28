@@ -49,7 +49,7 @@ function linked(identities: readonly LinkedIdentity[]): string | null {
     .filter((identity) => identity.provider.toLowerCase() !== 'twitch')
     .map((identity) =>
       t('profile.facts.linkedOn', {
-        provider: identity.provider,
+        provider: platformName(identity.provider),
         name: identity.providerDisplayName ?? identity.providerUsername,
         date: shortDate(identity.linkedAtUtc, locale.value),
       }),

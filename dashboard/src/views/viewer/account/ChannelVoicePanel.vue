@@ -12,6 +12,7 @@
 // The person's own TTS voice in one channel. A pick changes only their own voice, read aloud only for their own
 // words; the channel voice and every other viewer stay as they are.
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { ApiError } from '@/api/errors';
 import { useTtsVoices, type TtsVoice, type TtsVoicePage } from '@/api/tts';
@@ -25,8 +26,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { merge } from '@/lib/array';
 import { usePanelState, type PanelState } from '@/composables/usePanelState';
+import { localeLabel } from '@/views/dashboard/tts/voiceGroups';
 
 const props = defineProps<{ channelId: string | null }>();
+
+const { locale } = useI18n();
 
 function voicesOf(page: TtsVoicePage): TtsVoice[] {
   return page.voices;
@@ -118,7 +122,7 @@ function use(voice: TtsVoice): void {
           v-for="voice in voices"
           :key="voice.id"
           :title="voice.displayName"
-          :detail="voice.locale"
+          :detail="localeLabel(voice.locale, locale)"
           :selected="voice.id === voiceId"
           data-voice-row
         >

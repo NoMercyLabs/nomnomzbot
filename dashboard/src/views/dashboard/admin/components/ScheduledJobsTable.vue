@@ -105,7 +105,7 @@ function stamp(value: string | null | undefined): string {
           {{ row.pipelineName ?? $t("dashboard.admin.scheduledJobs.pipelineGone") }}
         </TableCell>
         <TableCell :label="$t('dashboard.admin.scheduledJobs.columns.state')">
-          <StatusBadge :tone="toneOf(row.displayState)" :label="row.displayState" />
+          <StatusBadge :tone="toneOf(row.displayState)" :label="humanize(row.displayState)" />
         </TableCell>
         <TableCell class="text-muted-foreground" :label="$t('dashboard.admin.scheduledJobs.columns.due')">{{ stamp(row.dueAt) }}</TableCell>
         <TableCell class="text-muted-foreground" :label="$t('dashboard.admin.scheduledJobs.columns.fired')">{{ stamp(row.firedAt) }}</TableCell>
