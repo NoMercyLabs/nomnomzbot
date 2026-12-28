@@ -3020,6 +3020,10 @@
     <string name="pipelines_block_start_lockdown">Lockdown starten</string>
     <string name="pipelines_block_extend_lockdown">Lockdown verlengen</string>
     <string name="pipelines_block_end_lockdown">Lockdown stoppen</string>
+    <string name="pipelines_block_undo_spam_catch">Spamvangst terugdraaien</string>
+    <string name="pipelines_block_restore_follow_bots">Volgbots herstellen</string>
+    <string name="pipelines_field_catch">Welke vangst</string>
+    <string name="pipelines_option_last">De laatste</string>
     <string name="pipelines_block_set_blocked_term">Geblokkeerde term instellen</string>
     <string name="pipelines_block_shoutout">Shoutout</string>
     <string name="pipelines_block_song_request">Nummer aanvragen</string>
@@ -6250,6 +6254,10 @@
     <string name="pipeline_start_lockdown_description">Maak je Twitch-chat een tijdje strenger, en houd meldingen stil tot het stopt</string>
     <string name="pipeline_extend_lockdown_description">Laat de lopende lockdown langer duren, met de lockdownduur uit je spaminstellingen</string>
     <string name="pipeline_end_lockdown_description">Stop de lockdown en zet je chatinstellingen terug</string>
+    <string name="pipeline_undo_spam_catch_description">Draai een onterechte spamvangst terug, en hef de time-out of ban op die erbij hoorde</string>
+    <string name="pipeline_undo_spam_catch_catch_help">De laatste draait de nieuwste vangst van je kanaal terug. Kijker draait de nieuwste vangst van de gekozen kijker terug.</string>
+    <string name="pipeline_undo_spam_catch_user_id_help">Alleen bij Kijker: van wie je de vangst terugdraait. Kies een kijker, of gebruik {args.1} voor de naam die achter het commando is getypt.</string>
+    <string name="pipeline_restore_follow_bots_description">Deblokkeer en unban de laatste groep accounts die als volgbots is geblokkeerd</string>
     <string name="pipeline_set_blocked_term_description">Voeg een woord toe aan de geblokkeerde termen van Twitch, of verwijder het</string>
     <string name="pipeline_break_description">Breek uit de omsluitende lus</string>
     <string name="pipeline_cancel_live_game_description">Annuleer het momenteel lopende live spel</string>

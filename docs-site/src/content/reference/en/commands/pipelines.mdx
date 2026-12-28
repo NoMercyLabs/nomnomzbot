@@ -110,6 +110,15 @@ When no name is typed, or nobody has that name, the step fails and changes nothi
 The two role steps never change your own role or the bot's role.
 The steps that ignore, restrict or monitor a viewer never act on you, your moderators or the bot.
 Anyone who may use the command can start these steps, so set who may use it first.
+
+### Steps that take back a wrong catch
+
+- **Undo spam catch** undoes the last spam catch of your channel, or the last one of the viewer you choose. When the catch gave a timeout or ban, that is lifted too.
+- **Restore follow bots** unblocks and unbans the last group of accounts that was blocked as follow bots. A later step can use `{follow_bots.restored}` and `{follow_bots.failed}` for how many came back and how many did not.
+
+When there is nothing to take back, the step fails.
+These steps can let a spammer back in, so let only moderators use them.
+
 ### Steps that change the chat room
 
 These steps work on Twitch only.

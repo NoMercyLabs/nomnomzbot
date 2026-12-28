@@ -203,6 +203,8 @@ internal static class BundleConventions
         ("start_lockdown", "changes who can chat"),
         ("extend_lockdown", "changes who can chat"),
         ("end_lockdown", "changes who can chat"),
+        ("undo_spam_catch", "can lift bans"),
+        ("restore_follow_bots", "can lift bans"),
         ("set_blocked_term", "changes the blocked terms"),
         ("grant_currency", "moves channel currency"),
         ("deduct_currency", "moves channel currency"),

@@ -3025,6 +3025,10 @@
     <string name="pipelines_block_start_lockdown">Start lockdown</string>
     <string name="pipelines_block_extend_lockdown">Extend lockdown</string>
     <string name="pipelines_block_end_lockdown">End lockdown</string>
+    <string name="pipelines_block_undo_spam_catch">Undo spam catch</string>
+    <string name="pipelines_block_restore_follow_bots">Restore follow bots</string>
+    <string name="pipelines_field_catch">Which catch</string>
+    <string name="pipelines_option_last">The last one</string>
     <string name="pipelines_block_set_blocked_term">Set blocked term</string>
     <string name="pipelines_block_shoutout">Shoutout</string>
     <string name="pipelines_block_song_request">Request song</string>
@@ -6266,6 +6270,10 @@
     <string name="pipeline_start_lockdown_description">Tighten your Twitch chat for a while, and keep alerts quiet until it ends</string>
     <string name="pipeline_extend_lockdown_description">Make the running lockdown last longer, by the lockdown length of your spam settings</string>
     <string name="pipeline_end_lockdown_description">End the lockdown and put your chat settings back</string>
+    <string name="pipeline_undo_spam_catch_description">Undo a wrong spam catch, and lift the timeout or ban that came with it</string>
+    <string name="pipeline_undo_spam_catch_catch_help">The last one undoes the newest catch of your channel. Viewer undoes the newest catch of the viewer you choose.</string>
+    <string name="pipeline_undo_spam_catch_user_id_help">Only for Viewer: whose catch to undo. Pick a viewer, or use {args.1} for the name typed after the command.</string>
+    <string name="pipeline_restore_follow_bots_description">Unblock and unban the last group of accounts that was blocked as follow bots</string>
     <string name="pipeline_set_blocked_term_description">Add a word to Twitch's blocked terms, or remove it</string>
     <string name="pipeline_break_description">Break out of the enclosing loop</string>
     <string name="pipeline_cancel_live_game_description">Cancel the currently running live game</string>

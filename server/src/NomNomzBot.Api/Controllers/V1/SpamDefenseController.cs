@@ -247,8 +247,6 @@ public class SpamDefenseController : BaseController
             operatorUserId,
             ct
         );
-        if (result.IsSuccess)
-            await PublishChangeAsync(tenantId, "spam-catches", "restored", ct);
         return ResultResponse(result);
     }
 
@@ -274,8 +272,6 @@ public class SpamDefenseController : BaseController
             return UnauthenticatedResponse();
 
         Result result = await _spamDefense.OverturnDetectionAsync(tenantId, id, operatorUserId, ct);
-        if (result.IsSuccess)
-            await PublishChangeAsync(tenantId, "spam-catches", "overturned", ct);
         return ResultResponse(result);
     }
 

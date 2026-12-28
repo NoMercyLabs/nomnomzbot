@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 43;
+    public const int MissingStepCeiling = 41;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -337,8 +337,8 @@ public static class ActionReachBaseline
             { "DELETE roles/{}", Setup },
             { "PUT settings/basics", Setup },
             { "PUT settings/personality", Content },
-            { "POST spam-defense/detections/{}/overturn", Missing208 },
-            { "POST spam-defense/follow-bot-blocks/{}/restore", Missing208 },
+            { "POST spam-defense/detections/{}/overturn", By("undo_spam_catch") },
+            { "POST spam-defense/follow-bot-blocks/{}/restore", By("restore_follow_bots") },
             { "POST spam-defense/lockdown", By("start_lockdown") },
             { "POST spam-defense/lockdown/end", By("end_lockdown") },
             { "POST spam-defense/lockdown/extend", By("extend_lockdown") },

@@ -25,6 +25,7 @@ using NomNomzBot.Domain.Moderation.ChatFilters;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform;
@@ -56,6 +57,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
     private readonly ChatterJoinBurstTracker _joinBursts;
     private readonly IActingModeratorResolverService _actingModerator;
     private readonly IChannelRegistry? _channels;
+    private readonly IEventBus? _eventBus;
 
     public SpamDefenseService(
         IApplicationDbContext db,
@@ -68,9 +70,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
         OperatorModeratedSenders moderatedSenders,
         IActingModeratorResolverService actingModerator,
         ChatterJoinBurstTracker? joinBursts = null,
-        IChannelRegistry? channels = null
+        IChannelRegistry? channels = null,
+        IEventBus? eventBus = null
     )
     {
+        _eventBus = eventBus;
         _channels = channels;
         _actingModerator = actingModerator;
         _joinBursts = joinBursts ?? new ChatterJoinBurstTracker();
@@ -328,8 +332,25 @@ public sealed class SpamDefenseService : ISpamDefenseService
         detection.OverturnedAt = _time.GetUtcNow().UtcDateTime;
         detection.OverturnedByUserId = operatorUserId;
         await _db.SaveChangesAsync(ct);
+        await PublishCatchesChangedAsync(broadcasterId, "overturned", ct);
         return Result.Success();
     }
+
+    // Another moderator with the page open sees the change at once.
+    private Task PublishCatchesChangedAsync(
+        Guid broadcasterId,
+        string action,
+        CancellationToken ct
+    ) =>
+        _eventBus?.PublishAsync(
+            new ChannelConfigChangedEvent
+            {
+                BroadcasterId = broadcasterId,
+                Domain = "spam-catches",
+                Action = action,
+            },
+            ct
+        ) ?? Task.CompletedTask;
 
     public async Task<IReadOnlyList<SpamCampaignDto>> GetCampaignsAsync(
         Guid broadcasterId,
@@ -451,6 +472,8 @@ public sealed class SpamDefenseService : ISpamDefenseService
         }
 
         await _db.SaveChangesAsync(ct);
+        if (restored > 0)
+            await PublishCatchesChangedAsync(broadcasterId, "restored", ct);
         return (restored == 0) switch
         {
             true => Result.Failure<FollowBotRestoreDto>(
