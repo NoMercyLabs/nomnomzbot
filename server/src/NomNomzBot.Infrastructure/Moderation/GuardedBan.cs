@@ -36,6 +36,17 @@ public static class GuardedBan
         error is not null && error.Contains("already banned", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Twitch refuses a restriction the account already has, with the same sentence as for a moderator of the
+    /// channel. So this only says something about an account the bot restricted there before.
+    /// </summary>
+    internal static bool IsAlreadyRestricted(Result restriction) =>
+        restriction.ErrorDetail?.Contains(
+            "status update is not allowed",
+            StringComparison.OrdinalIgnoreCase
+        )
+            is true;
+
+    /// <summary>
     /// The same guard for a restriction the operator signs in a channel they moderate. The channel may be unknown
     /// to the bot: its Twitch id alone then names the streamer.
     /// </summary>

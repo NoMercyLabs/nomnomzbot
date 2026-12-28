@@ -16,7 +16,6 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Entities;
-using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NSubstitute;
 
@@ -124,7 +123,7 @@ public sealed class MassBanAgainstRestrictTests : IDisposable
 
         _banned.Should().Contain(Contested);
         MassBanTargetReport report = (await _world.Consent().ListBatchesAsync(Banner))
-            .Single(batch => batch.Id == ban)
+            .Single(batch => batch.BatchId == ban)
             .Targets.Single();
         report.Status.Should().Be(MassBanTargetStatus.TakeBackFailed);
         report.Error.Should().Contain("the ban stays").And.Contain(AlreadyHas);
