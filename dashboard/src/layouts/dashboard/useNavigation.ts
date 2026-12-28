@@ -21,6 +21,7 @@ import { useSaasInstance } from '@/composables/useSaasInstance';
 import { i18n } from '@/i18n';
 import { byText } from '@/lib/order';
 import { isChannelPage, pageLocation, pageName, routeChannel } from '@/router/channelRoutes';
+import { isPlannedPage } from '@/router/plannedPages';
 import { adminPageKey } from '@/views/dashboard/admin/adminKeys';
 
 import { navByMode } from './navModes';
@@ -176,7 +177,11 @@ export function useNavigation() {
     return needed !== undefined && access.can(needed);
   }
 
-  // A page that is not built yet has no route, so it has no entry (pages appear as they land).
+  // A page that is not built yet has no route or only the "Coming soon" one: no entry until it lands.
+  function isBuilt(entry: NavEntry): boolean {
+    return router.hasRoute(entry.route) && !isPlannedPage(router, { name: entry.route });
+  }
+
   function isCurrent(entry: NavEntry): boolean {
     if (typeof route.name !== 'string')
       return false;
@@ -196,7 +201,7 @@ export function useNavigation() {
   // The page the way back leads to: the first one of the landing order this person may open.
   function landingRoute(home: string): string {
     const open = landingOrder().find(
-      (page) => router.hasRoute(page.route) && readable(page) && heldRead(page),
+      (page) => isBuilt(page) && readable(page) && heldRead(page),
     );
 
     return open?.route ?? home;
@@ -231,7 +236,7 @@ export function useNavigation() {
     const built = listed.map((group) => ({
       key: group.key,
       entries: group.entries
-        .filter((entry) => router.hasRoute(entry.route) && readable(entry))
+        .filter((entry) => isBuilt(entry) && readable(entry))
         .map<GatedNavEntry>(withReads),
     }));
 

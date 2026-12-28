@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { mount } from '@vue/test-utils';
+import { mount, RouterLinkStub } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import { i18n } from '@/i18n';
@@ -21,11 +21,16 @@ const held = vi.hoisted(() => ({ label: 'games' }));
 // Keep the real module: PageHeader injects routeLocationKey to pick its crumb.
 vi.mock(import('vue-router'), async (importOriginal) => ({
   ...await importOriginal(),
-  useRoute: (() => ({ meta: { comingSoon: held.label } })) as never,
+  useRoute: (() => ({ meta: { comingSoon: held.label }, params: {} })) as never,
 }));
 
 function render() {
-  return mount(ComingSoonView, { global: { plugins: [i18n] } });
+  return mount(ComingSoonView, {
+    global: {
+      plugins: [i18n],
+      stubs: { RouterLink: RouterLinkStub },
+    },
+  });
 }
 
 describe('the coming-soon page', () => {
@@ -42,6 +47,12 @@ describe('the coming-soon page', () => {
     const text = render().text();
 
     expect(text).toContain('is planned and not built yet');
+  });
+
+  it('offers a way back to the viewer page on an address with no sidebar', () => {
+    held.label = 'viewer.games';
+
+    expect(render().getComponent(RouterLinkStub).props('to')).toEqual({ name: 'viewer-me' });
   });
 
   it('centers the state in the page body under the header', () => {

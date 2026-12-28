@@ -1359,6 +1359,7 @@
     },
     "comingSoon": {
       "title": "Coming soon",
+      "back": "Back to the start page",
       "description": "{page} is planned and not built yet. It will appear here when it is ready.",
       "about": {
         "games": "Run chat games for your viewers and see how they play.",
