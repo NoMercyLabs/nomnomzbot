@@ -175,6 +175,7 @@ internal sealed class AutomationStreamTestHost : IAsyncDisposable
 
         services.AddSingleton<EventLogger>();
         services.AddSingleton(Substitute.For<IChannelOnboardingGate>());
+        services.AddSingleton<DetachedWork>();
         services.AddSingleton<IEventBus, EventBus>();
         services.AddSingleton<IAutomationEventRegistry>(Registry());
         services.AddScoped<

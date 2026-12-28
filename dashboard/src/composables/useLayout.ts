@@ -51,9 +51,10 @@ export function useTouchScreen(): Ref<boolean> {
   return useMediaQuery('(pointer: coarse)');
 }
 
-// A phone held sideways: a touch screen with little height (the `flat:` variant). Its width is that of a tablet.
+// A phone held sideways: a touch screen as wide as a small tablet with little height (the `flat:` variant). An open
+// keyboard takes height too, so the width keeps an upright phone and a large tablet out while somebody types.
 export function useFlatPhone(): Ref<boolean> {
-  return useMediaQuery('(max-height: 500px) and (pointer: coarse)');
+  return useMediaQuery('(min-width: 560px) and (max-width: 1023px) and (max-height: 500px) and (pointer: coarse)');
 }
 
 // A phone, held upright or sideways: a touch screen that is narrow or flat. A narrow desktop window is not a phone.

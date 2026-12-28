@@ -121,6 +121,7 @@ public sealed class PollWaitOverTheBusTests
             services.AddSingleton<IPipelineEngine, PipelineEngine>();
             services.AddSingleton<IEventResponseExecutor, EventResponseExecutor>();
             services.AddSingleton<EventLogger>();
+            services.AddSingleton<DetachedWork>();
             services.AddSingleton<IEventBus, EventBus>();
             services.AddSingleton<IEventHandler<PollEndedEvent>, PollEndedHandler>();
             _provider = services.BuildServiceProvider();
