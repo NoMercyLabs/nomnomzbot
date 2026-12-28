@@ -3231,6 +3231,9 @@
     <string name="pipeline_switch_game_description">Switch a game on or off</string>
     <string name="pipeline_switch_game_game_type_help">The game to switch. Its bets, odds and limits stay the same.</string>
     <string name="pipeline_switch_game_state_help">On, off, or the other way: on becomes off, and off becomes on.</string>
+    <string name="pipelines_block_switch_media_share">Switch media share</string>
+    <string name="pipeline_switch_media_share_description">Turn media share on or off</string>
+    <string name="pipeline_switch_media_share_state_help">On lets viewers send clips and videos. Off stops new ones. The other media share settings stay as they are.</string>
     <string name="pipelines_field_reward">Reward</string>
     <string name="pipelines_field_cost">Price in points</string>
     <string name="pipelines_field_state">State</string>

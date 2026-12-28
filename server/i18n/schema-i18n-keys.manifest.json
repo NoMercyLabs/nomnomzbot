@@ -1435,6 +1435,8 @@
     "pipeline.switch_game.description",
     "pipeline.switch_game.game_type.help",
     "pipeline.switch_game.state.help",
+    "pipeline.switch_media_share.description",
+    "pipeline.switch_media_share.state.help",
     "pipeline.switch_timer.description",
     "pipeline.switch_timer.state.help",
     "pipeline.switch_timer.timer.help",

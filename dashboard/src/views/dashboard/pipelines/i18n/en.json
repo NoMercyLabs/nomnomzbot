@@ -617,6 +617,7 @@
             "run_pipeline": "call pipeline, start pipeline",
             "show_media": "show image, show video, gif",
             "switch_game": "turn on game, turn off game, enable, disable, gambling",
+            "switch_media_share": "turn on media share, turn off media share, clips, videos, media requests",
             "switch_timer": "turn on timer, turn off timer, enable, disable, stop timer",
             "switch_command": "turn on command, turn off command, enable, disable",
             "switch_chat_trigger": "turn on trigger, turn off trigger, enable, disable",

@@ -3226,6 +3226,9 @@
     <string name="pipeline_switch_game_description">Zet een spel aan of uit</string>
     <string name="pipeline_switch_game_game_type_help">Het spel dat je schakelt. De inzet, kansen en limieten blijven gelijk.</string>
     <string name="pipeline_switch_game_state_help">Aan, uit, of andersom: aan wordt uit, en uit wordt aan.</string>
+    <string name="pipelines_block_switch_media_share">Media delen schakelen</string>
+    <string name="pipeline_switch_media_share_description">Zet media delen aan of uit</string>
+    <string name="pipeline_switch_media_share_state_help">Aan laat kijkers clips en video's insturen. Uit stopt nieuwe inzendingen. De andere instellingen voor media delen blijven gelijk.</string>
     <string name="pipelines_field_reward">Beloning</string>
     <string name="pipelines_field_cost">Prijs in punten</string>
     <string name="pipelines_field_state">Stand</string>
