@@ -17,6 +17,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.ViewerData.Dtos;
 using NomNomzBot.Application.ViewerData.Services;
 using NomNomzBot.Domain.ViewerData.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.ViewerData;
 
@@ -52,9 +53,8 @@ public sealed partial class ViewerDataService : IViewerDataService
         CancellationToken ct = default
     )
     {
-        IQueryable<ViewerDatum> rows = _db
-            .ViewerData.AsNoTracking()
-            .Where(d => d.BroadcasterId == broadcasterId && d.DeletedAt == null);
+        List<Guid> channels = await ConfigOwner.ChannelsOnStreamAsync(_db, broadcasterId, ct);
+        IQueryable<ViewerDatum> rows = StreamerViewerData.LiveIn(_db, channels).AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
         {
             string term = search.Trim().ToLowerInvariant();
@@ -66,7 +66,10 @@ public sealed partial class ViewerDataService : IViewerDataService
         List<ViewerDataKeySummary> page = await keys.OrderBy(g => g.Key)
             .Skip((pagination.Page - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
-            .Select(g => new ViewerDataKeySummary(g.Key, g.Count()))
+            .Select(g => new ViewerDataKeySummary(
+                g.Key,
+                g.Select(d => d.ViewerUserId).Distinct().Count()
+            ))
             .ToListAsync(ct);
 
         return Result.Success(
@@ -85,16 +88,14 @@ public sealed partial class ViewerDataService : IViewerDataService
         if (normalized.IsFailure)
             return Result.Failure<string?>(normalized.ErrorMessage!, normalized.ErrorCode);
 
-        string? value = await _db
-            .ViewerData.AsNoTracking()
-            .Where(d =>
-                d.BroadcasterId == broadcasterId
-                && d.ViewerUserId == viewerUserId
-                && d.Key == normalized.Value
-            )
-            .Select(d => d.Value)
-            .FirstOrDefaultAsync(ct);
-        return Result.Success(value);
+        Dictionary<string, string> saved = await StreamerViewerData.OfViewerAsync(
+            _db,
+            broadcasterId,
+            viewerUserId,
+            [normalized.Value],
+            ct
+        );
+        return Result.Success(saved.GetValueOrDefault(normalized.Value));
     }
 
     public async Task<Result<IReadOnlyDictionary<string, string>>> ListForViewerAsync(
@@ -103,11 +104,13 @@ public sealed partial class ViewerDataService : IViewerDataService
         CancellationToken ct = default
     )
     {
-        Dictionary<string, string> map = await _db
-            .ViewerData.AsNoTracking()
-            .Where(d => d.BroadcasterId == broadcasterId && d.ViewerUserId == viewerUserId)
-            .OrderBy(d => d.Key)
-            .ToDictionaryAsync(d => d.Key, d => d.Value, StringComparer.OrdinalIgnoreCase, ct);
+        Dictionary<string, string> map = await StreamerViewerData.OfViewerAsync(
+            _db,
+            broadcasterId,
+            viewerUserId,
+            keys: null,
+            ct
+        );
         return Result.Success<IReadOnlyDictionary<string, string>>(map);
     }
 
@@ -128,20 +131,22 @@ public sealed partial class ViewerDataService : IViewerDataService
                 "VALIDATION_FAILED"
             );
 
+        List<Guid> channels = await ConfigOwner.ChannelsOnStreamAsync(_db, broadcasterId, ct);
+        Guid mainId = channels[0];
         for (int attempt = 0; attempt < MaxWriteAttempts; attempt++)
         {
-            ViewerDatum? row = await FindLiveRowAsync(
-                broadcasterId,
-                viewerUserId,
-                normalized.Value,
-                ct
-            );
+            ViewerDatum? row = await FindMainRowAsync(mainId, viewerUserId, normalized.Value, ct);
             if (row is null)
             {
-                Result admissible = await AdmitNewKeyAsync(broadcasterId, viewerUserId, ct);
+                Result admissible = await AdmitNewKeyAsync(
+                    channels,
+                    viewerUserId,
+                    normalized.Value,
+                    ct
+                );
                 if (admissible.IsFailure)
                     return admissible;
-                row = NewRow(broadcasterId, viewerUserId, normalized.Value, value);
+                row = NewRow(mainId, viewerUserId, normalized.Value, value);
                 await _db.ViewerData.AddAsync(row, ct);
             }
             else
@@ -175,45 +180,46 @@ public sealed partial class ViewerDataService : IViewerDataService
         if (normalized.IsFailure)
             return Result.Failure<long>(normalized.ErrorMessage!, normalized.ErrorCode);
 
+        List<Guid> channels = await ConfigOwner.ChannelsOnStreamAsync(_db, broadcasterId, ct);
+        Guid mainId = channels[0];
         for (int attempt = 0; attempt < MaxWriteAttempts; attempt++)
         {
-            ViewerDatum? row = await FindLiveRowAsync(
-                broadcasterId,
-                viewerUserId,
-                normalized.Value,
-                ct
-            );
-            long next;
+            ViewerDatum? row = await FindMainRowAsync(mainId, viewerUserId, normalized.Value, ct);
+            // A number that is only on a linked chat is where the main channel goes on counting.
+            string? saved = row?.Value ?? (await GetAsync(mainId, viewerUserId, key, ct)).Value;
+            long current = 0;
+            if (
+                saved is not null
+                && !long.TryParse(
+                    saved,
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out current
+                )
+            )
+                return Result.Failure<long>(
+                    $"'{normalized.Value}' holds a non-numeric value and cannot be adjusted.",
+                    "VALIDATION_FAILED"
+                );
+
+            long next = current + delta;
+            string text = next.ToString(CultureInfo.InvariantCulture);
             if (row is null)
             {
-                Result admissible = await AdmitNewKeyAsync(broadcasterId, viewerUserId, ct);
-                if (admissible.IsFailure)
-                    return Result.Failure<long>(admissible.ErrorMessage!, admissible.ErrorCode);
-                next = delta;
-                row = NewRow(
-                    broadcasterId,
+                Result admissible = await AdmitNewKeyAsync(
+                    channels,
                     viewerUserId,
                     normalized.Value,
-                    next.ToString(CultureInfo.InvariantCulture)
+                    ct
                 );
+                if (admissible.IsFailure)
+                    return Result.Failure<long>(admissible.ErrorMessage!, admissible.ErrorCode);
+                row = NewRow(mainId, viewerUserId, normalized.Value, text);
                 await _db.ViewerData.AddAsync(row, ct);
             }
             else
             {
-                if (
-                    !long.TryParse(
-                        row.Value,
-                        NumberStyles.Integer,
-                        CultureInfo.InvariantCulture,
-                        out long current
-                    )
-                )
-                    return Result.Failure<long>(
-                        $"'{normalized.Value}' holds a non-numeric value and cannot be adjusted.",
-                        "VALIDATION_FAILED"
-                    );
-                next = current + delta;
-                row.Value = next.ToString(CultureInfo.InvariantCulture);
+                row.Value = text;
             }
 
             try
@@ -245,16 +251,18 @@ public sealed partial class ViewerDataService : IViewerDataService
         if (normalized.IsFailure)
             return Result.Failure(normalized.ErrorMessage!, normalized.ErrorCode);
 
-        ViewerDatum? row = await FindLiveRowAsync(
-            broadcasterId,
-            viewerUserId,
-            normalized.Value,
-            ct
-        );
-        if (row is null)
+        // A value left on a linked chat goes too, or it would show again.
+        List<Guid> channels = await ConfigOwner.ChannelsOnStreamAsync(_db, broadcasterId, ct);
+        List<ViewerDatum> rows = await StreamerViewerData
+            .LiveIn(_db, channels)
+            .Where(d => d.ViewerUserId == viewerUserId && d.Key == normalized.Value)
+            .ToListAsync(ct);
+        if (rows.Count == 0)
             return Result.Failure($"'{normalized.Value}' is not set for this viewer.", "NOT_FOUND");
 
-        row.DeletedAt = _clock.GetUtcNow().UtcDateTime;
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
+        foreach (ViewerDatum row in rows)
+            row.DeletedAt = now;
         await _db.SaveChangesAsync(ct);
         return Result.Success();
     }
@@ -270,10 +278,13 @@ public sealed partial class ViewerDataService : IViewerDataService
             return Result.Failure<int>(normalized.ErrorMessage!, normalized.ErrorCode);
 
         DateTime now = _clock.GetUtcNow().UtcDateTime;
-        int cleared = await _db
-            .ViewerData.Where(d => d.BroadcasterId == broadcasterId && d.Key == normalized.Value)
-            .ExecuteUpdateAsync(s => s.SetProperty(d => d.DeletedAt, now), ct);
-        return Result.Success(cleared);
+        List<Guid> channels = await ConfigOwner.ChannelsOnStreamAsync(_db, broadcasterId, ct);
+        IQueryable<ViewerDatum> saved = StreamerViewerData
+            .LiveIn(_db, channels)
+            .Where(d => d.Key == normalized.Value);
+        int viewers = await saved.Select(d => d.ViewerUserId).Distinct().CountAsync(ct);
+        await saved.ExecuteUpdateAsync(s => s.SetProperty(d => d.DeletedAt, now), ct);
+        return Result.Success(viewers);
     }
 
     public async Task<Result<IReadOnlyDictionary<string, string>>> LoadKeysAsync(
@@ -289,34 +300,33 @@ public sealed partial class ViewerDataService : IViewerDataService
             );
 
         List<string> wanted = [.. keys.Select(k => k.Trim().ToLowerInvariant()).Distinct()];
-        Dictionary<string, string> map = await _db
-            .ViewerData.AsNoTracking()
-            .Where(d =>
-                d.BroadcasterId == broadcasterId
-                && d.ViewerUserId == viewerUserId
-                && wanted.Contains(d.Key)
-            )
-            .ToDictionaryAsync(d => d.Key, d => d.Value, StringComparer.OrdinalIgnoreCase, ct);
+        Dictionary<string, string> map = await StreamerViewerData.OfViewerAsync(
+            _db,
+            broadcasterId,
+            viewerUserId,
+            wanted,
+            ct
+        );
         return Result.Success<IReadOnlyDictionary<string, string>>(map);
     }
 
     // ─── Internals ────────────────────────────────────────────────────────────
 
-    private Task<ViewerDatum?> FindLiveRowAsync(
-        Guid broadcasterId,
+    private Task<ViewerDatum?> FindMainRowAsync(
+        Guid mainId,
         Guid viewerUserId,
         string key,
         CancellationToken ct
     ) =>
-        _db.ViewerData.FirstOrDefaultAsync(
-            d => d.BroadcasterId == broadcasterId && d.ViewerUserId == viewerUserId && d.Key == key,
-            ct
-        );
+        StreamerViewerData
+            .LiveIn(_db, [mainId])
+            .FirstOrDefaultAsync(d => d.ViewerUserId == viewerUserId && d.Key == key, ct);
 
     /// <summary>New-key admission: the viewer must exist and stay under the per-viewer key cap (D5).</summary>
     private async Task<Result> AdmitNewKeyAsync(
-        Guid broadcasterId,
+        List<Guid> channels,
         Guid viewerUserId,
+        string key,
         CancellationToken ct
     )
     {
@@ -324,10 +334,12 @@ public sealed partial class ViewerDataService : IViewerDataService
         if (!viewerExists)
             return Result.Failure("The target viewer does not exist.", "NOT_FOUND");
 
-        int liveKeys = await _db.ViewerData.CountAsync(
-            d => d.BroadcasterId == broadcasterId && d.ViewerUserId == viewerUserId,
-            ct
-        );
+        int liveKeys = await StreamerViewerData
+            .LiveIn(_db, channels)
+            .Where(d => d.ViewerUserId == viewerUserId && d.Key != key)
+            .Select(d => d.Key)
+            .Distinct()
+            .CountAsync(ct);
         return (liveKeys >= MaxKeysPerViewer) switch
         {
             true => Result.Failure(

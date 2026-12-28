@@ -40,6 +40,27 @@ public static class PlatformUserQueries
         );
     }
 
+    /// <summary>
+    /// True when an id meant as a Twitch id is known, but only as an account on another platform. An id
+    /// nobody holds is not refused: the bot does not know everybody on Twitch.
+    /// </summary>
+    public static async Task<bool> IsOnAnotherPlatformOnlyAsync(
+        this IApplicationDbContext db,
+        string twitchUserId,
+        CancellationToken ct = default
+    )
+    {
+        if (await db.UsersOnPlatform(AuthEnums.Platform.Twitch, twitchUserId).AnyAsync(ct))
+            return false;
+
+        return await db.UserIdentities.AnyAsync(
+            identity =>
+                identity.ProviderUserId == twitchUserId
+                && identity.Provider != AuthEnums.Platform.Twitch,
+            ct
+        );
+    }
+
     /// <summary>The account that stands for a person: Twitch first, then the account they first came with.</summary>
     public static async Task<(string Platform, string Id)?> MainAccountOfAsync(
         this IApplicationDbContext db,

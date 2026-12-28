@@ -32,6 +32,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Entities;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
@@ -2370,6 +2371,7 @@ public class ModerationController : BaseController
     /// table): a personal line THIS broadcaster wrote for a specific person, regardless of whether that
     /// person has ever connected to NomNomzBot. Wins over the target's own <see cref="ShoutoutTemplateDto"/>.
     /// </summary>
+    [StreamerSettings]
     [RequireAction("moderation:read")]
     [HttpGet("shoutout-overrides")]
     [ProducesResponseType<StatusResponseDto<List<ShoutoutOverrideDto>>>(StatusCodes.Status200OK)]
@@ -2392,6 +2394,7 @@ public class ModerationController : BaseController
     }
 
     /// <summary>Creates or updates this broadcaster's own shoutout line for one specific target.</summary>
+    [StreamerSettings]
     [RequireAction("moderation:shoutout")]
     [HttpPut("shoutout-overrides")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -2407,6 +2410,10 @@ public class ModerationController : BaseController
             return BadRequestResponse("A target Twitch user id is required.");
         if (string.IsNullOrWhiteSpace(request.MessageTemplate))
             return BadRequestResponse("A non-empty message template is required.");
+        if (await _db.IsOnAnotherPlatformOnlyAsync(request.TargetTwitchUserId, ct))
+            return BadRequestResponse(
+                "This id is not a Twitch id. A shoutout text needs a person with a Twitch account."
+            );
 
         Result helperValidation = _templateHelperValidator.Validate(
             request.MessageTemplate,
@@ -2449,6 +2456,7 @@ public class ModerationController : BaseController
 
     /// <summary>Removes this broadcaster's own shoutout line for one target — future shoutouts fall back to
     /// the target's own template, then this channel's default.</summary>
+    [StreamerSettings]
     [RequireAction("moderation:shoutout")]
     [NotDestructive(
         "Deletes one shoutout-override row; no other entity carries an FK to it, and the target's own "

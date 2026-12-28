@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Platform;
 
@@ -33,6 +34,7 @@ public class ClientFlagsController : BaseController
     }
 
     /// <summary>List every client-visible flag with its state for the channel. An undefined flag is off.</summary>
+    [StreamerSettings]
     [HttpGet]
     [RequireAction("feature:read")]
     [ProducesResponseType<StatusResponseDto<List<ClientFlagDto>>>(StatusCodes.Status200OK)]

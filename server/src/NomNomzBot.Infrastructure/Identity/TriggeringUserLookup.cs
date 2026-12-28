@@ -9,11 +9,14 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Identity;
@@ -105,6 +108,38 @@ internal static class TriggeringUserLookup
             true => run.PlatformOfTriggeringUser(),
             false => AuthEnums.Platform.Twitch,
         };
+
+    /// <summary>
+    /// The platform of the person a step field names. A field such as <c>{user.name}</c> means the person who
+    /// started the run, also when it holds their name: a name can be somebody else on Twitch too.
+    /// </summary>
+    public static string PlatformOfNamedPerson(
+        this PipelineExecutionContext run,
+        string field,
+        string filledIn
+    ) =>
+        field.Trim('{', '}').Split('.')[0] switch
+        {
+            "user" when field.StartsWith('{') => run.PlatformOfTriggeringUser(),
+            "target" when field.StartsWith('{') => run.PlatformOfTarget(
+                run.Variables.GetValueOrDefault("target.id") ?? filledIn
+            ),
+            _ => run.PlatformOfTarget(filledIn),
+        };
+
+    /// <summary>The Twitch id of the person who started the run, or null when the bot knows none.</summary>
+    public static Task<string?> TwitchIdOfTriggeringUserAsync(
+        this IApplicationDbContext db,
+        PipelineExecutionContext run
+    )
+    {
+        IQueryable<User> person = Guid.TryParse(run.TriggeredByUserId, out Guid known) switch
+        {
+            true => db.Users.Where(user => user.Id == known),
+            false => db.UsersOnPlatform(run.PlatformOfTriggeringUser(), run.TriggeredByUserId),
+        };
+        return person.Select(user => user.TwitchUserId).FirstOrDefaultAsync(run.CancellationToken);
+    }
 
     /// <summary>
     /// The user an action is aimed at. A mention is looked up on Twitch, so its id is a Twitch id; the person

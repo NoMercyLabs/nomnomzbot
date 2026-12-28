@@ -33,6 +33,8 @@ using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Identity.Jobs;
+using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.ViewerData;
 
 namespace NomNomzBot.Infrastructure.Community;
 
@@ -124,11 +126,17 @@ public sealed class ViewerProfileService(
 
         ViewerRaidsDto raids = await BuildRaidsAsync(broadcasterId, user, ct);
 
-        List<ViewerDatumDto> freeFormData = await db
-            .ViewerData.Where(d => d.BroadcasterId == broadcasterId && d.ViewerUserId == userId)
-            .OrderBy(d => d.Key)
-            .Select(d => new ViewerDatumDto(d.Key, d.Value))
-            .ToListAsync(ct);
+        Dictionary<string, string> savedData = await StreamerViewerData.OfViewerAsync(
+            db,
+            broadcasterId,
+            userId,
+            keys: null,
+            ct
+        );
+        List<ViewerDatumDto> freeFormData =
+        [
+            .. savedData.Select(saved => new ViewerDatumDto(saved.Key, saved.Value)),
+        ];
 
         Result<PagedList<QuoteDto>> quotesResult = await quotes.ListByUserAsync(
             broadcasterId,
@@ -474,9 +482,13 @@ public sealed class ViewerProfileService(
         string? shoutout = null;
         if (user.TwitchUserId is not null)
         {
+            Guid mainId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
             shoutout = await db
-                .ShoutoutOverrides.Where(o =>
-                    o.BroadcasterId == broadcasterId && o.TargetTwitchUserId == user.TwitchUserId
+                .ShoutoutOverrides.IgnoreQueryFilters()
+                .Where(o =>
+                    o.BroadcasterId == mainId
+                    && o.TargetTwitchUserId == user.TwitchUserId
+                    && o.DeletedAt == null
                 )
                 .Select(o => o.MessageTemplate)
                 .FirstOrDefaultAsync(ct);
