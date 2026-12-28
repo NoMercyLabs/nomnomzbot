@@ -9,12 +9,13 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Games;
 using NomNomzBot.Application.Games.Services;
 using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
@@ -260,6 +261,17 @@ public sealed class GameService(
                 "Payout multiplier cannot be negative.",
                 "VALIDATION_FAILED"
             );
+        if (
+            request
+            is { MinBet: < 0 }
+                or { MaxBet: < 0 }
+                or { MaxPlaysPerStream: < 0 }
+                or { CooldownSeconds: < 0 }
+        )
+            return Result.Failure<GameConfigDto>(
+                "Bets, plays per stream and the cooldown cannot be negative.",
+                "VALIDATION_FAILED"
+            );
 
         string permission = string.IsNullOrWhiteSpace(request.Permission) switch
         {
@@ -278,6 +290,10 @@ public sealed class GameService(
                 && g.DeletedAt == null,
             ct
         );
+        Result settings = CheckSettings(game, request);
+        if (settings.IsFailure)
+            return Result.Failure<GameConfigDto>(settings.ErrorMessage, settings.ErrorCode);
+
         bool isNew = game is null;
         game ??= new() { BroadcasterId = broadcasterId, GameType = request.GameType };
         if (isNew)
@@ -297,11 +313,7 @@ public sealed class GameService(
         game.CooldownSeconds = request.CooldownSeconds;
         game.MaxPlaysPerStream = request.MaxPlaysPerStream;
         game.Permission = permission;
-        game.ConfigJson = (request.Config is null) switch
-        {
-            true => null,
-            false => JsonConvert.SerializeObject(request.Config),
-        };
+        game.ConfigJson = GameDocument.Write(request.Config);
 
         await db.SaveChangesAsync(ct);
         return Result.Success(ToDto(game));
@@ -951,7 +963,7 @@ public sealed class GameService(
 
     private static bool OutOfPercentRange(decimal? value) => value is < 0 or > 100;
 
-    private static GameConfigDto ToDto(GameConfig g) =>
+    private GameConfigDto ToDto(GameConfig g) =>
         new(
             g.Id,
             g.GameType,
@@ -974,12 +986,61 @@ public sealed class GameService(
             },
             g.MaxPlaysPerStream,
             g.Permission,
-            (g.ConfigJson is null) switch
-            {
-                true => null,
-                false => JsonConvert.DeserializeObject<Dictionary<string, object?>>(g.ConfigJson),
-            }
+            GameDocument.Read(g.ConfigJson),
+            [
+                .. SettingsOf(g.GameType)
+                    .Select(setting => new GameSettingDto(
+                        setting.Key,
+                        setting.Minimum,
+                        setting.Maximum,
+                        setting.Default,
+                        setting.IsSeconds
+                    )),
+            ]
         );
+
+    /// <summary>What the game reads from its settings document; nothing for a game that is not a live game.</summary>
+    private IReadOnlyList<LiveGameSetting> SettingsOf(string gameType)
+    {
+        if (!liveGames.TryGet(gameType, out ILiveGame? game))
+            return [];
+        return LiveGameSettings.For(game.Manifest);
+    }
+
+    /// <summary>
+    /// Holds every setting the game reads to its limits. A value that is already stored passes, so a row from
+    /// before these limits can still be switched on and off.
+    /// </summary>
+    private Result CheckSettings(GameConfig? stored, UpsertGameConfigRequest request)
+    {
+        if (request.Config is null)
+            return Result.Success();
+
+        Dictionary<string, object?>? before = GameDocument.Read(stored?.ConfigJson);
+        foreach (LiveGameSetting setting in SettingsOf(request.GameType))
+        {
+            object? sent = request.Config.GetValueOrDefault(setting.Key);
+            string? sentText = Convert.ToString(sent, CultureInfo.InvariantCulture);
+            if (string.IsNullOrEmpty(sentText))
+                continue;
+            object? kept = before?.GetValueOrDefault(setting.Key);
+            if (sentText == Convert.ToString(kept, CultureInfo.InvariantCulture))
+                continue;
+            if (
+                LiveGameSettings.NumberOf(request.Config, setting.Key) is not { } value
+                || !setting.Accepts(value)
+            )
+                return Result.Failure(
+                    string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"'{setting.Key}' must be {(setting.IsSeconds ? "a whole number" : "a number")} from {setting.Minimum} to {setting.Maximum}."
+                    ),
+                    "VALIDATION_FAILED"
+                );
+        }
+
+        return Result.Success();
+    }
 
     private static GamePlayDto ToHistoryDto(GamePlay p) =>
         new(

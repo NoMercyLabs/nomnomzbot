@@ -20,7 +20,7 @@ namespace NomNomzBot.Infrastructure.Games.Catalog;
 /// proportional to stake — a bigger stake buys proportionally more tickets, so big entries are never
 /// diluted to one flat ticket. The winner's payout is the full pot (<see cref="GameOutcome.Jackpot"/> when
 /// it exceeds 5× their own stake); every other entrant loses their stake. Pure logic — the engine owns
-/// every side effect. No <c>ConfigJson</c> knobs beyond the bet bounds.
+/// every side effect. It has no settings of its own: only the bet bounds and the round time every game has.
 /// </summary>
 public sealed class RaffleGame : ILiveGame
 {
@@ -44,7 +44,8 @@ public sealed class RaffleGame : ILiveGame
                 new Dictionary<string, object?>
                 {
                     ["kind"] = "round_open",
-                    ["lobbySeconds"] = (int)Manifest.LobbyWindow.TotalSeconds,
+                    ["lobbySeconds"] = (int)
+                        LiveGameTiming.LobbyWindow(Manifest, state.Config.Config).TotalSeconds,
                 }
             )
         );

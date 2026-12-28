@@ -785,6 +785,39 @@ public sealed class LiveGameEngineTests
     }
 
     [Fact]
+    public async Task A_time_saved_during_a_raffle_leaves_that_round_alone_and_sets_the_next_one()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Harness h = New(database, new RaffleGame());
+        Guid configId = SeedConfig(h.Db, "raffle");
+        DateTime openedAt = h.Clock.GetUtcNow().UtcDateTime;
+        GameSessionDto running = (await h.Engine.StartAsync(Channel, new("raffle", PlayerA))).Value;
+
+        GameConfig config = h.Db.GameConfigs.Single(g => g.Id == configId);
+        config.ConfigJson = """{"round_s":40}""";
+        await h.Db.SaveChangesAsync();
+        h.Clock.Advance(TimeSpan.FromSeconds(41));
+        await h.Engine.AdvanceClockAsync(Channel);
+
+        GameSessionDto still = (await h.Engine.GetActiveAsync(Channel)).Value;
+        still.Id.Should().Be(running.Id, "the running round keeps the time it opened with");
+        still.JoinClosesAt.Should().Be(openedAt.AddSeconds(90));
+
+        await h.Engine.CancelAsync(Channel, running.Id);
+        DateTime reopenedAt = h.Clock.GetUtcNow().UtcDateTime;
+        GameSessionDto next = (await h.Engine.StartAsync(Channel, new("raffle", PlayerA))).Value;
+
+        next.JoinClosesAt.Should().Be(reopenedAt.AddSeconds(40));
+        h.Chat.SentMessages.Last().Should().Contain("You have 40 seconds.");
+        h.Overlay.Sent.Last()
+            .Data.Should()
+            .BeOfType<Dictionary<string, object?>>()
+            .Which["lobbySeconds"]
+            .Should()
+            .Be(40);
+    }
+
+    [Fact]
     public async Task A_round_that_closes_with_too_few_players_says_so_in_chat()
     {
         const string gameKey = "raffle";

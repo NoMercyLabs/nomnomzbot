@@ -133034,7 +133034,8 @@
           "requires18Plus",
           "cooldownSeconds",
           "cooldownFloorSeconds",
-          "permission"
+          "permission",
+          "settings"
         ],
         "type": "object",
         "properties": {
@@ -133134,9 +133135,15 @@
               "object"
             ],
             "additionalProperties": { }
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GameSetting"
+            }
           }
         },
-        "description": "A channel's configuration for one game (economy.md §4)."
+        "description": "A channel's configuration for one game (economy.md §4). `Settings` lists what the game reads from\n`Config`; it is empty for a game that reads nothing from it."
       },
       "GamePlay": {
         "required": [
@@ -133266,6 +133273,49 @@
           }
         },
         "description": "One live game session as the dashboard sees it (live-games.md §5)."
+      },
+      "GameSetting": {
+        "required": [
+          "key",
+          "minimum",
+          "maximum",
+          "default",
+          "isSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "minimum": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "maximum": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "default": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "isSeconds": {
+            "type": "boolean"
+          }
+        },
+        "description": "A number this game reads from `Config` under `Key`: the limits a save is held to, and the value used\nwhen it is empty. `IsSeconds` marks a time in whole seconds."
       },
       "GenericInboundConfig": {
         "required": [

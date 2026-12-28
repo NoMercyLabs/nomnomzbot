@@ -42,6 +42,7 @@ public interface ILiveGame
 /// How the engine runs a game: its join keywords, overlay widget, player bounds, and timing. An
 /// <paramref name="AutoStartOnInput"/> game needs no start: the first join keyword opens a round on a
 /// channel that shows the game's overlay widget, and the round closes on its own after the lobby window.
+/// <paramref name="Settings"/> are the numbers only this game reads; the timing every game has is not in it.
 /// </summary>
 public sealed record LiveGameManifest(
     string DisplayName,
@@ -52,7 +53,8 @@ public sealed record LiveGameManifest(
     TimeSpan LobbyWindow,
     TimeSpan? TickInterval,
     bool RequiresEntryFee,
-    bool AutoStartOnInput = false
+    bool AutoStartOnInput = false,
+    IReadOnlyList<LiveGameSetting>? Settings = null
 );
 
 /// <summary>
@@ -81,15 +83,12 @@ public static class LiveGameTiming
         string key,
         int minimum
     ) =>
-        config is not null
-        && config.TryGetValue(key, out object? raw)
-        && int.TryParse(
-            raw?.ToString(),
-            System.Globalization.NumberStyles.Integer,
-            System.Globalization.CultureInfo.InvariantCulture,
-            out int seconds
-        )
-        && seconds >= minimum
-            ? TimeSpan.FromSeconds(seconds)
-            : null;
+        LiveGameSettings.NumberOf(config, key) switch
+        {
+            { } seconds
+                when seconds >= minimum
+                    && seconds <= int.MaxValue
+                    && decimal.Truncate(seconds) == seconds => TimeSpan.FromSeconds((int)seconds),
+            _ => null,
+        };
 }
