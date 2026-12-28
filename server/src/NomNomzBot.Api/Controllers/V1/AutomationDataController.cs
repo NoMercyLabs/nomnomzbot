@@ -191,7 +191,10 @@ public class AutomationDataController(
         return WithRetryAfter(await history.ReadAsync(principal, from, to, cursor, pageSize, ct));
     }
 
-    /// <summary>Run a pipeline fire-and-forget (scope <c>invoke</c> + allowlist).</summary>
+    /// <summary>
+    /// Start a pipeline, command or step (scope <c>invoke</c> + allowlist). It answers at once; with
+    /// <c>waitForOutcome</c> it waits up to 5 seconds and says how the run ended.
+    /// </summary>
     [HttpPost("invoke")]
     [ProducesResponseType<StatusResponseDto<AutomationInvokeResult>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Invoke(

@@ -75,6 +75,8 @@ internal sealed class AutomationKeyRig : IDisposable
         services.AddSingleton<ICommandAction>(Step);
         ICommandAction chatStep = Substitute.For<ICommandAction>();
         chatStep.ActionType.Returns(ChatStep);
+        chatStep.Category.Returns(new LocalizedText("pipeline.category.chat"));
+        chatStep.Description.Returns(new LocalizedText("pipeline.send_message.description"));
         chatStep.Fields.Returns([new("message", PipelineActionFieldKind.Text)]);
         services.AddSingleton(chatStep);
         AddOutsideWorld(services);

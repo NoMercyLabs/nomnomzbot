@@ -58,6 +58,8 @@ A target outside the key's list is refused the same way, with the message `This 
 | `GET /automation/v1/info` | `read` | `channelId`, `channelName`, `provider`, `apiVersion` (`"1"`). |
 | `GET /automation/v1/pipelines` | `read` | Enabled pipelines the key may start, sorted by name, as `id`, `name` and `inputs`. Each input has `name`, `type`, `required`, `defaultValue` (may be missing) and `description`. |
 | `GET /automation/v1/commands` | `read` | Enabled custom commands as `name` and `aliases`. No ids; see [Find a command target](#find-a-command-target). |
+| `GET /automation/v1/steps` | `read` | The steps the key can run now, with their fields. A field with a list of choices has `optionsFrom`. |
+| `GET /automation/v1/steps/options/{kind}` | `read` | The choices of a field; `kind` is its `optionsFrom`. `search`, `page` and `pageSize` (up to 100) narrow the list. Only for a step the key can run. |
 | `POST /automation/v1/invoke` | `invoke` | Starts a pipeline, command or action; see [Invoke a target](#invoke-a-target). |
 | `POST /automation/v1/chat` | `chat` | Required `text`, up to 500 characters. Optional `replyToMessageId`, or `whisperToTwitchUserId` to [send a whisper](#send-a-whisper) instead. |
 | `GET /automation/v1/events/history` | `events` | Past events; see [Read past events](#read-past-events). |
@@ -144,8 +146,15 @@ An input replaces a `variables` entry with the same name.
 Success returns `executionId`, `accepted`, `kind` and `targetId` inside `data`, and `pipelineId` when the target is a pipeline.
 `accepted: true` means the bot started the run in the background, not that it finished or succeeded.
 Check a built-in command key or an `actionType` for typing mistakes yourself, because the bot answers `accepted: true` for one it does not know, and nothing runs.
-There is no route that reports when a run ends, and sending an uncertain request again can run it twice.
+Sending an uncertain request again can run it twice.
 A refused request starts nothing.
+
+To hear how the run ended, add `"waitForOutcome": true`.
+The bot then waits up to five seconds before it answers, and `data.outcome` is one of these:
+
+- `done`: the run ended well.
+- `failed`: a step failed, and `reason` says why.
+- `running`: the run takes longer than five seconds. It goes on, and there is no later answer.
 
 A pipeline with a `music_*` step, or a `music_*` action, also needs the person who made the key to still hold the music control permission.
 That is checked on every call, so taking the permission away from that person stops the key's music buttons without revoking the key.
