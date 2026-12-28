@@ -23,16 +23,19 @@ namespace NomNomzBot.Infrastructure.Music;
 public sealed class SongPlaybackFailedChatNotice : IEventHandler<SongPlaybackFailedEvent>
 {
     private readonly MusicChat _chat;
+    private readonly SongRequestChat _requestChat;
     private readonly ISongRequestQueueStore _queueStore;
     private readonly IPlaybackStateReader _playbackState;
 
     public SongPlaybackFailedChatNotice(
         MusicChat chat,
+        SongRequestChat requestChat,
         ISongRequestQueueStore queueStore,
         IPlaybackStateReader playbackState
     )
     {
         _chat = chat;
+        _requestChat = requestChat;
         _queueStore = queueStore;
         _playbackState = playbackState;
     }
@@ -59,7 +62,12 @@ public sealed class SongPlaybackFailedChatNotice : IEventHandler<SongPlaybackFai
         if (requester is not null)
             message = $"@{requester.Name} {message}";
 
-        await _chat.SendAsync(@event.BroadcasterId, message, cancellationToken);
+        Guid channelId = await _requestChat.OfAsync(
+            @event.BroadcasterId,
+            @event.TrackUri,
+            cancellationToken
+        );
+        await _chat.SendAsync(channelId, message, cancellationToken);
     }
 
     private SongRequestEntry? RequestFor(string broadcasterId, string trackUri)

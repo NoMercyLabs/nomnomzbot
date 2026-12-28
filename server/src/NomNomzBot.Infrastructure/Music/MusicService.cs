@@ -75,7 +75,7 @@ public sealed class MusicService : IMusicService
     private readonly IMusicHistoryReader _history;
 
     /// <summary>How far back a stored request still names who asked for the song that plays now.</summary>
-    private static readonly TimeSpan StoredRequestWindow = TimeSpan.FromHours(12);
+    internal static readonly TimeSpan StoredRequestWindow = TimeSpan.FromHours(12);
 
     /// <summary>Per channel, the last stored-request lookup: the poll asks every few seconds, the database once per song.</summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<

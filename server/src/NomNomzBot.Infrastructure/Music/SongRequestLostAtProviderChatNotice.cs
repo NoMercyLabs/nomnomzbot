@@ -23,19 +23,28 @@ public sealed class SongRequestLostAtProviderChatNotice
     : IEventHandler<SongRequestLostAtProviderEvent>
 {
     private readonly MusicChat _chat;
+    private readonly SongRequestChat _requestChat;
 
-    public SongRequestLostAtProviderChatNotice(MusicChat chat)
+    public SongRequestLostAtProviderChatNotice(MusicChat chat, SongRequestChat requestChat)
     {
         _chat = chat;
+        _requestChat = requestChat;
     }
 
     public async Task HandleAsync(
         SongRequestLostAtProviderEvent @event,
         CancellationToken cancellationToken = default
-    ) =>
-        await _chat.SendAsync(
+    )
+    {
+        Guid channelId = await _requestChat.OfAsync(
             @event.BroadcasterId,
+            @event.TrackUri,
+            cancellationToken
+        );
+        await _chat.SendAsync(
+            channelId,
             $"@{@event.RequestedBy} \"{@event.TrackName}\" is no longer in the player's queue (removed or skipped there), so song requests moved on to the next one.",
             cancellationToken
         );
+    }
 }

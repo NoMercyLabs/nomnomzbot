@@ -32,6 +32,7 @@ internal sealed class LinkedChannelsDatabase : IDisposable
     public static readonly Guid UnlinkedYouTube = Guid.Parse(
         "0199c000-0000-7000-8000-0000000000c3"
     );
+    public static readonly Guid Kick = Guid.Parse("0199c000-0000-7000-8000-0000000000c5");
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
@@ -49,6 +50,14 @@ internal sealed class LinkedChannelsDatabase : IDisposable
             Guid.Parse("0199c000-0000-7000-8000-0000000000c4"),
             AuthEnums.Platform.YouTube
         );
+        db.SaveChanges();
+    }
+
+    /// <summary>Gives the streamer a Kick channel too.</summary>
+    public void AddKick()
+    {
+        using AppDbContext db = NewContext();
+        AddChannel(db, Kick, Streamer, AuthEnums.Platform.Kick);
         db.SaveChanges();
     }
 

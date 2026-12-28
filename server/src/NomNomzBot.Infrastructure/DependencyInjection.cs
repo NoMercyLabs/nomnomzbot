@@ -486,6 +486,8 @@ public static class DependencyInjection
         services.AddSingleton<AbsentRequesterSweep>();
         // Every line a music step or notice sends goes through here, so it is tagged as a fun reply.
         services.AddScoped<MusicChat>();
+        // A notice nobody asked for goes to the chat the song request came from.
+        services.AddScoped<SongRequestChat>();
         // The engine factory is a singleton: each engine command opens its own scope for the scoped providers
         // and the YouTube dispatcher (EngineLease), so no DbContext outlives a command.
         services.AddSingleton<IPlaybackEngineFactory, PlaybackEngineFactory>();

@@ -18,16 +18,23 @@ namespace NomNomzBot.Infrastructure.Music;
 /// Tells chat when a request waits for the Music Player page and the requests behind it play first, so the
 /// wait is never silent.
 /// </summary>
-public sealed class SongRequestPassedOverChatNotice(MusicChat chat)
+public sealed class SongRequestPassedOverChatNotice(MusicChat chat, SongRequestChat requestChat)
     : IEventHandler<SongRequestPassedOverEvent>
 {
-    public Task HandleAsync(
+    public async Task HandleAsync(
         SongRequestPassedOverEvent @event,
         CancellationToken cancellationToken = default
-    ) =>
-        chat.SendAsync(
+    )
+    {
+        Guid channelId = await requestChat.OfAsync(
             @event.BroadcasterId,
+            @event.TrackUri,
+            cancellationToken
+        );
+        await chat.SendAsync(
+            channelId,
             $"\"{@event.TrackName}\" is waiting for the Music Player page to open, so the next requests play first.",
             cancellationToken
         );
+    }
 }
