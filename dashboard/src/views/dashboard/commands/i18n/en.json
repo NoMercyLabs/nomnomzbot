@@ -32,6 +32,7 @@
         "sort": "Sort by",
         "sortUses": "Most used",
         "sortName": "A to Z",
+        "emptyTitle": "No commands yet",
         "empty": "No commands yet.",
         "makeFirst": "Make the first command",
         "error": "The commands could not load.",
@@ -177,6 +178,7 @@
       },
       "builtin": {
         "title": "Built-in commands",
+        "emptyTitle": "No built-in commands",
         "empty": "No built-in commands.",
         "error": "The built-in commands could not load.",
         "enabled": "Answers in chat",

@@ -110,6 +110,8 @@ function confirm(): void {
       :state="state"
       :empty-text="$t(`dashboard.settings.reports.empty.${status}`)"
       :empty-kind="status === 'open' ? 'done' : 'filtered'"
+      can-clear-filters
+      @clear-filters="status = 'open'"
       :error-text="$t('dashboard.settings.reports.loadError')"
       :error="reports.error.value"
       @retry="reports.refetch()"

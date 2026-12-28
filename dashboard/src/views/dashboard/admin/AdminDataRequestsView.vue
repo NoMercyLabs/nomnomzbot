@@ -85,6 +85,13 @@ const retry = useRetryErasure();
 
 const listState = usePanelState(requests, (rows) =>
   rows.length === 0);
+const filtered = computed(() =>
+  status.value !== allRequests || requestType.value !== allRequests);
+
+function clearFilters(): void {
+  status.value = allRequests;
+  requestType.value = allRequests;
+}
 
 type RequestSort = 'requested' | 'type' | 'rows';
 
@@ -258,6 +265,9 @@ async function submit(): Promise<void> {
       :description="$t('dashboard.admin.dataRequests.list.description')"
       :state="listState"
       :empty-text="$t('dashboard.admin.dataRequests.list.empty')"
+      :empty-kind="filtered ? 'filtered' : 'none'"
+      can-clear-filters
+      @clear-filters="clearFilters"
       :error-text="$t('dashboard.admin.dataRequests.list.error')"
       @retry="requests.refetch()"
     >

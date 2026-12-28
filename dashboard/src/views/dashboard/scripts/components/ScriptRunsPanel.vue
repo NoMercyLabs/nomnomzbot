@@ -65,6 +65,8 @@ function timeOf(run: SessionRun): string {
     :state="state"
     :empty-text="emptyText"
     :empty-kind="runs.length === 0 ? 'none' : 'filtered'"
+    can-clear-filters
+    @clear-filters="filter = 'all'"
   >
     <template #actions>
       <FilterBar

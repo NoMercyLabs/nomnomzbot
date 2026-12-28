@@ -7,7 +7,7 @@
         "listTitle": "Banned people",
         "count": "{count} person | {count} people",
         "search": "Search banned people",
-        "noMatch": "No person matches your search.",
+        "emptyTitle": "No banned users",
         "empty": "Nobody is banned in your channel.",
         "loadError": "The banned people could not be loaded.",
         "by": "Banned by {name} {when}",

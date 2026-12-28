@@ -352,7 +352,6 @@
           "Viewer": "Kijkers"
         },
         "search": "Personen zoeken",
-        "noMatch": "Geen naam komt overeen.",
         "empty": "Er is niemand in de chat.",
         "error": "De lijst van aanwezigen kon niet worden geladen.",
         "listLabel": "Personen in de chat",

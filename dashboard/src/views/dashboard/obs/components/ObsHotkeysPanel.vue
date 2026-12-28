@@ -10,17 +10,18 @@
 -->
 <script setup lang="ts">
 // The hotkeys OBS knows, grouped by purpose. One click fires the hotkey by its name.
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ChevronDown from '~icons/nnz/chevron-down';
 
 import { useObsHotkeys, useObsTriggerHotkey } from '@/api/obsControl';
 import { useObsSceneItemPlaces } from '@/api/obsSources';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import EmptyState from '@/components/layout/EmptyState.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import SearchField from '@/components/layout/SearchField.vue';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Input } from '@/components/ui/input';
 import { toastSuccess } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
@@ -38,6 +39,13 @@ const hotkeys = useObsHotkeys(channelId, connected);
 const trigger = useObsTriggerHotkey(channelId);
 const loaded = usePanelState(hotkeys);
 const search = ref('');
+const field = useTemplateRef<InstanceType<typeof SearchField>>('field');
+
+// The button leaves with the empty state, so the keyboard goes back to the search box.
+function clearSearch(): void {
+  search.value = '';
+  field.value?.focus();
+}
 
 const state = computed(() => {
   if (props.offline)
@@ -171,15 +179,19 @@ function setStoppingOpen(open: boolean): void {
     @retry="hotkeys.refetch()"
   >
     <div class="flex flex-col gap-3">
-      <Input
+      <SearchField
+        ref="field"
         v-model="search"
-        type="search"
+        keyless
         :placeholder="$t('dashboard.obs.hotkeys.search')"
-        :aria-label="$t('dashboard.obs.hotkeys.search')"
       />
-      <p v-if="matching.length === 0" class="text-sm text-muted-foreground">
-        {{ $t("dashboard.obs.hotkeys.noMatch") }}
-      </p>
+      <EmptyState
+        v-if="matching.length === 0 && search.trim() !== ''"
+        kind="noMatch"
+        :query="search.trim()"
+        clearable
+        @clear="clearSearch"
+      />
       <!-- list-order: the groups follow the fixed order of meaning in OBS_HOTKEY_GROUPS; their buttons are sorted above -->
       <section
         v-for="entry in shown"

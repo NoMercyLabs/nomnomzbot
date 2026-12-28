@@ -221,7 +221,6 @@
         "title": "Hotkeys",
         "description": "Press an OBS hotkey from here, as if you pressed it in OBS.",
         "search": "Search hotkeys",
-        "noMatch": "No hotkey matches your search.",
         "fired": "Sent “{name}” to OBS.",
         "stopStream": "The hotkey “{name}” ends the broadcast on every platform OBS streams to.",
         "other": "Other ({count})",

@@ -33,6 +33,7 @@ const groups = computed(() => groupBySpike(rows.value, blocks.hasNextPage.value)
     tier="lead"
     :title="$t('dashboard.settings.spamCatches.followBots.title')"
     :state="state"
+    :empty-title="$t('dashboard.settings.spamCatches.followBots.emptyTitle')"
     :empty-text="$t('dashboard.settings.spamCatches.followBots.empty')"
     :error-text="$t('dashboard.settings.spamCatches.followBots.loadError')"
     @retry="blocks.refetch()"

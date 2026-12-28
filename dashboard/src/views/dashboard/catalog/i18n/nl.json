@@ -388,6 +388,7 @@
         "readyDetail": "Het paneel toont hier zijn rijen.",
         "loading": "Laden",
         "empty": "Leeg",
+        "emptyTitle": "Nog geen commando's",
         "emptyText": "Nog geen commando's.",
         "error": "Fout",
         "retried": "{count} keer op Opnieuw geklikt",

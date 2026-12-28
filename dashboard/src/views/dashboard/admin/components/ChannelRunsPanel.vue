@@ -87,6 +87,12 @@ function change(next: Partial<RunsView>): void {
   void router.replace({ query: runsQuery(route.query, next) });
 }
 
+const filtered = computed(() => view.value.failuresOnly || view.value.pipelineId !== '');
+
+function clearFilters(): void {
+  change({ failuresOnly: false, pipelineId: '', page: 1 });
+}
+
 // The run sheet is a layer, so the pane and the layer share one step.
 const pane = useQueryPane('run', [], { inLayer: true });
 
@@ -102,6 +108,9 @@ function openRun(run: ChannelRun): void {
     :description="t('dashboard.admin.console.runs.description')"
     :state="state"
     :empty-text="t('dashboard.admin.console.runs.empty')"
+    :empty-kind="filtered ? 'filtered' : 'none'"
+    can-clear-filters
+    @clear-filters="clearFilters"
     :error-text="t('dashboard.admin.console.runs.error')"
     @retry="diagnostics.refetch()"
   >

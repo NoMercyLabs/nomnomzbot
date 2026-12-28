@@ -26,6 +26,7 @@ import {
   type RungName,
 } from '@/api/permissions';
 import DetailClose from '@/components/layout/DetailClose.vue';
+import EmptyState from '@/components/layout/EmptyState.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -45,6 +46,8 @@ const props = defineProps<{
   area: string;
   search: string;
 }>();
+// The search box belongs to the page, so the page takes the search away.
+defineEmits<{ clearSearch: [] }>();
 
 const { t } = useI18n();
 const labelOf = useAreaLabel();
@@ -128,9 +131,14 @@ const changeLevel = (actionKey: string, rung: RungName): Promise<void> =>
     <template #actions>
       <DetailClose />
     </template>
-    <p v-if="byPlane.length === 0" class="p-4 text-center text-sm text-muted-foreground">
-      {{ $t('dashboard.settings.permissions.areas.noMatch') }}
-    </p>
+    <EmptyState
+      v-if="byPlane.length === 0"
+      :kind="search.trim() === '' ? 'none' : 'noMatch'"
+      :query="search.trim()"
+      :description="search.trim() === '' ? $t('dashboard.settings.permissions.matrix.empty') : undefined"
+      :clearable="search.trim() !== ''"
+      @clear="$emit('clearSearch')"
+    />
     <section v-for="group in byPlane" :key="group.plane" class="pb-3">
       <h3 class="px-2 pb-1 text-sm font-medium text-muted-foreground">
         {{ $t(`dashboard.settings.permissions.matrix.plane.${group.plane}`) }}

@@ -15,8 +15,8 @@ import { describe, expect, it } from 'vitest';
 
 // An empty list is drawn by <EmptyState>, with the title of its own screen. These numbers count the files that do
 // not do so yet; they only go down. Lower the number when you clean a file. A failure prints every file that counts.
-const FILES_WITH_OWN_EMPTY_BLOCK = 43;
-const LISTS_WITHOUT_OWN_TITLE = 17;
+const FILES_WITH_OWN_EMPTY_BLOCK = 39;
+const LISTS_WITHOUT_OWN_TITLE = 0;
 
 const src = join(__dirname, '..');
 const ownEmptyBlock = /<(?:p|div|li|span)\b[^>]*\bv-(?:else-)?if="[^"]*\.length === 0/;

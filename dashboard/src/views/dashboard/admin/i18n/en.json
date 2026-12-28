@@ -359,6 +359,7 @@
         "list": {
           "title": "Tenants",
           "newestFirst": "Newest first",
+          "emptyTitle": "No tenants",
           "empty": "No tenant matches these filters.",
           "error": "The tenant list could not load.",
           "forbidden": "You may not see the tenant list."
@@ -417,7 +418,8 @@
         "members": {
           "title": "Members",
           "search": "Search members",
-          "empty": "No member matches.",
+          "emptyTitle": "No members",
+          "empty": "This channel has no members to show.",
           "error": "The members could not load.",
           "sort": {
             "relation": "Role"
@@ -547,6 +549,7 @@
         "list": {
           "title": "Is Twitch reaching each channel?",
           "description": "Each channel shows whether it works and what is broken",
+          "emptyTitle": "No subscriptions",
           "empty": "No channel has a Twitch EventSub subscription.",
           "error": "The EventSub health could not load.",
           "forbidden": "You may not see the EventSub health."
@@ -575,6 +578,7 @@
         "list": {
           "title": "Delivery log",
           "newestFirst": "Newest first",
+          "emptyTitle": "No deliveries yet",
           "empty": "No webhook has been delivered yet.",
           "error": "The webhook deliveries could not load.",
           "forbidden": "You may not see the webhook deliveries."
@@ -793,6 +797,7 @@
         "list": {
           "title": "Job queue",
           "newestFirst": "Newest first",
+          "emptyTitle": "No jobs yet",
           "empty": "No job has been scheduled yet.",
           "error": "The scheduled jobs could not load.",
           "forbidden": "You may not see the scheduled jobs."
@@ -816,6 +821,7 @@
           "title": "Webhook delivery per channel",
           "window": "Last 24 hours. Target success rate {target}.",
           "windowOnly": "Last 24 hours.",
+          "emptyTitle": "No deliveries to rate",
           "empty": "No webhook delivery has finished in the last 24 hours.",
           "error": "The error budgets could not load.",
           "forbidden": "You may not see the error budgets."
@@ -954,6 +960,7 @@
         "list": {
           "title": "Usage per channel",
           "latestPeriod": "Latest metering period of each channel",
+          "emptyTitle": "No usage yet",
           "empty": "No usage has been recorded yet.",
           "error": "The channel usage could not load.",
           "forbidden": "You may not see channel usage."
@@ -970,6 +977,9 @@
         "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free.",
         "list": {
           "title": "People",
+          "needReasonTitle": "Give a reason first",
+          "typeNameTitle": "Find a person",
+          "emptyTitle": "Nobody found",
           "empty": "Nobody matches this search.",
           "typeName": "Type a login or a display name to find someone.",
           "error": "The search could not run.",
@@ -1251,6 +1261,7 @@
         "list": {
           "title": "Operator permission checks",
           "newestFirst": "Newest first. A new entry appears by itself.",
+          "emptyTitle": "No audit entries",
           "empty": "No audit entry matches these filters.",
           "error": "The audit log could not load.",
           "forbidden": "You may not read the audit log."

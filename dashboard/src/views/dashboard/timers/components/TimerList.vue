@@ -81,7 +81,11 @@ function detailOf(row: Timer): string {
         <ListSort v-bind="sort.control.value" />
       </template>
       <template #empty>
-        <EmptyState kind="none" :description="$t('dashboard.timers.list.empty')">
+        <EmptyState
+          kind="none"
+          :title="$t('dashboard.timers.list.emptyTitle')"
+          :description="$t('dashboard.timers.list.empty')"
+        >
           <template v-if="can('timers:write')" #action>
             <Button type="button" size="sm" variant="outline" @click="emit('create')">{{
               $t('dashboard.timers.list.makeFirst')

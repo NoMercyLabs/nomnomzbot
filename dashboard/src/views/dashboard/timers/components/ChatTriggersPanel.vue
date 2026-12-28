@@ -116,7 +116,11 @@ function removeTrigger(item: ChatTrigger): void {
           <ListSort v-bind="sort.control.value" />
         </template>
         <template #empty>
-          <EmptyState kind="none" :description="$t('dashboard.timers.triggers.list.empty')">
+          <EmptyState
+            kind="none"
+            :title="$t('dashboard.timers.triggers.list.emptyTitle')"
+            :description="$t('dashboard.timers.triggers.list.empty')"
+          >
             <template v-if="can('chattriggers:write')" #action>
               <Button type="button" size="sm" variant="outline" @click="creating = true">{{
                 $t('dashboard.timers.triggers.list.makeFirst')

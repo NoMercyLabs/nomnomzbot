@@ -70,6 +70,7 @@ const count = computed<string | undefined>(() => {
     :state="panelState"
     :list-title="$t('dashboard.admin.eventsubHealth.list.title')"
     :description="$t('dashboard.admin.eventsubHealth.list.description')"
+    :empty-title="$t('dashboard.admin.eventsubHealth.list.emptyTitle')"
     :empty-text="$t('dashboard.admin.eventsubHealth.list.empty')"
     :error-text="listError"
     @previous="page -= 1"

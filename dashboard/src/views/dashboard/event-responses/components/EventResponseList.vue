@@ -96,6 +96,7 @@ function toggle(row: EventResponse): void {
       :count="$t('dashboard.eventResponses.list.count', { count: rows.length })"
       :state="state"
       :row-count="rows.length"
+      :empty-title="$t('dashboard.eventResponses.list.emptyTitle')"
       :empty-text="$t('dashboard.eventResponses.list.empty')"
       :error-text="$t('dashboard.eventResponses.list.error')"
       :error="responses.error.value"

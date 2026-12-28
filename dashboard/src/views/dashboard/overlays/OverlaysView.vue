@@ -94,6 +94,7 @@ const {
   panelState,
   empty,
   count: shown,
+  clearFilters,
   pane,
   asked,
   selectedId,
@@ -117,6 +118,11 @@ const emptyText = computed<string>(() =>
   empty.value.kind === 'noMatch'
     ? t('dashboard.overlays.noMatch', { query: empty.value.query })
     : t(EMPTY_KEYS[empty.value.kind]));
+
+const emptyTitle = computed<string>(() =>
+  empty.value.kind === 'filtered'
+    ? t('dashboard.overlays.list.emptyTabTitle')
+    : t('dashboard.overlays.list.emptyTitle'));
 
 const hint = computed<string>(() => t(`dashboard.overlays.hints.${view.value}`));
 const count = computed<string | undefined>(() =>
@@ -218,8 +224,12 @@ function open(id: string | null): void {
           :count="count"
           :description="hint"
           :state="panelState"
+          :empty-title="emptyTitle"
           :empty-text="emptyText"
           :empty-kind="empty.kind"
+          :create-label="$t('dashboard.overlays.list.makeFirst')"
+          can-clear-filters
+          @clear-filters="clearFilters"
           :error-text="$t('dashboard.overlays.list.error')"
           :error="widgets.error.value"
           :can-create="can('widget:write')"

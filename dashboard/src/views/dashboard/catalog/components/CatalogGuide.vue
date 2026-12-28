@@ -216,6 +216,7 @@ const deleted = ref('');
         :title="t('dashboard.catalog.guide.filters.list')"
         :placeholder="t('dashboard.catalog.search')"
         :state="listState"
+        :empty-title="t('dashboard.catalog.panel.emptyTitle')"
         :empty-text="t('dashboard.catalog.guide.filters.noMatch')"
       >
         <template #actions>

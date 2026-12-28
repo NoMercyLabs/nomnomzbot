@@ -277,6 +277,21 @@ const emptyKind = computed<'none' | 'noMatch' | 'filtered'>(() => {
     : 'none';
 });
 
+const emptyTitle = computed<string>(() => {
+  if (view.value === 'subscriber')
+    return t('dashboard.people.list.noSubscribersTitle');
+
+  if (view.value === 'regular')
+    return t('dashboard.people.list.noRegularsTitle');
+
+  return t('dashboard.people.list.emptyTitle');
+});
+
+// Back to the first tab, for an open tab with nobody.
+function clearFilters(): void {
+  view.value = 'all';
+}
+
 const hint = computed<string>(() => t(`dashboard.people.hints.${view.value}`));
 // The bot knows how many people a tab holds before every page is loaded.
 const loadedCount = computed<number>(() => visible.value?.length ?? 0);
@@ -422,8 +437,11 @@ async function lookUp(): Promise<void> {
         :count="count"
         :description="hint"
         :state="listState"
+        :empty-title="emptyTitle"
         :empty-text="emptyText"
         :empty-kind="emptyKind"
+        can-clear-filters
+        @clear-filters="clearFilters"
         :error-text="$t('dashboard.people.list.error')"
         @retry="searching ? found.refetch() : activeQuery.refetch()"
         @enter="openFirstHit"

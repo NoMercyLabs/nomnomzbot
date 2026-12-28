@@ -388,6 +388,7 @@
         "readyDetail": "The panel holds its rows here.",
         "loading": "Loading",
         "empty": "Empty",
+        "emptyTitle": "No commands yet",
         "emptyText": "No commands yet.",
         "error": "Error",
         "retried": "Retry pressed {count} times",

@@ -159,6 +159,7 @@ const sideOpen = ref(true);
         :pages="3"
         state="ready"
         :list-title="t('dashboard.catalog.pages.adminList')"
+        :empty-title="t('dashboard.catalog.panel.emptyTitle')"
         :search-placeholder="t('dashboard.catalog.search')"
         @previous="page = Math.max(1, page - 1)"
         @next="page = Math.min(3, page + 1)"

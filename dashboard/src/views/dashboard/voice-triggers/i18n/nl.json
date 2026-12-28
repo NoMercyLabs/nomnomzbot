@@ -10,6 +10,7 @@
         "count": "{count} spraaktrigger | {count} spraaktriggers",
         "noMatch": "Geen spraaktrigger past bij je zoekopdracht.",
         "error": "De spraaktriggers konden niet laden.",
+        "emptyTitle": "Nog geen spraaktriggers",
         "empty": "Nog geen spraaktriggers.",
         "makeFirst": "Maak de eerste spraaktrigger",
         "pick": "Kies een spraaktrigger om hem te bewerken.",

@@ -220,7 +220,11 @@ function detailOf(row: CommandListItem): string {
         >{{ $t("dashboard.commands.list.createFromSearch") }}</Button>
       </template>
       <template #empty>
-        <EmptyState kind="none" :description="$t('dashboard.commands.list.empty')">
+        <EmptyState
+          kind="none"
+          :title="$t('dashboard.commands.list.emptyTitle')"
+          :description="$t('dashboard.commands.list.empty')"
+        >
           <template v-if="can('commands:write')" #action>
             <Button type="button" size="sm" variant="outline" @click="emit('create')">{{
               $t("dashboard.commands.list.makeFirst")

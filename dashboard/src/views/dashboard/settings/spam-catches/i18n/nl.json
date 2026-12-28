@@ -10,6 +10,7 @@
         "messages": {
           "title": "Gevangen berichten",
           "explain": "Elk bericht dat de spamverdediging beoordeelde, met de reden. Had de bot het mis, maak het dan hier ongedaan.",
+          "emptyTitle": "Geen berichten gevangen",
           "empty": "De spamverdediging heeft nog geen bericht gevangen.",
           "loadError": "De gevangen berichten konden niet worden geladen.",
           "undo": "Ongedaan maken",
@@ -47,6 +48,7 @@
         "followBots": {
           "title": "Gevangen volgbots",
           "explain": "Accounts die de bot blokkeerde en verbande toen er veel tegelijk volgden. Herstellen maakt dat voor de hele groep ongedaan.",
+          "emptyTitle": "Geen volgbots gevangen",
           "empty": "De spamverdediging heeft nog geen volgbots gevangen.",
           "loadError": "De volgbots konden niet worden geladen.",
           "count": "{count} account | {count} accounts",

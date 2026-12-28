@@ -25,14 +25,20 @@ const PAGE_SIZE: number = 25;
 
 const { t } = useI18n();
 const page = ref(1);
-const filters = ref<AuditFilterValues>({
+const NO_FILTERS: AuditFilterValues = {
   permission: '',
   outcome: '',
   principalId: '',
   targetBroadcasterId: '',
   from: '',
   to: '',
-});
+};
+const filters = ref<AuditFilterValues>({ ...NO_FILTERS });
+const filtered = computed(() => Object.values(filters.value).some((value) => value !== ''));
+
+function clearFilters(): void {
+  filters.value = { ...NO_FILTERS };
+}
 
 // A new filter starts again at the first page.
 watch(filters, () => {
@@ -73,7 +79,10 @@ const count = computed<string | undefined>(() =>
     :state="panelState"
     :list-title="$t('dashboard.admin.audit.list.title')"
     :description="$t('dashboard.admin.audit.list.newestFirst')"
+    :empty-title="$t('dashboard.admin.audit.list.emptyTitle')"
     :empty-text="$t('dashboard.admin.audit.list.empty')"
+    :filtered="filtered"
+    @clear-filters="clearFilters"
     :error-text="listError"
     @previous="page -= 1"
     @next="page += 1"

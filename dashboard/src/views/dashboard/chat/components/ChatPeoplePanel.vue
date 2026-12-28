@@ -11,12 +11,13 @@
 <script setup lang="ts">
 // Who is in chat, grouped by role. It only lists: a picked person opens the Viewer panel.
 import { useLocalStorage } from '@vueuse/core';
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ChevronDown from '~icons/nnz/chevron-down';
 import ChevronRight from '~icons/nnz/chevron-right';
 
 import { useChannelAccess } from '@/api/access';
+import EmptyState from '@/components/layout/EmptyState.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import PlatformMark from '@/components/layout/PlatformMark.vue';
@@ -49,6 +50,13 @@ const providerName = useProviderName();
 const access = useChannelAccess(() => props.channelId);
 
 const search = ref('');
+const field = useTemplateRef<InstanceType<typeof SearchField>>('field');
+
+// The button leaves with the empty state, so the keyboard goes back to the search box.
+function clearSearch(): void {
+  search.value = '';
+  field.value?.focus();
+}
 const viewersFolded = useLocalStorage<boolean>('nnz.chat.peopleViewersFolded', false);
 const guiding = ref(false);
 
@@ -113,7 +121,7 @@ const missingScopes = [
     @retry="emit('retry')"
   >
     <div class="flex h-full flex-col gap-2">
-      <SearchField v-model="search" :placeholder="$t('dashboard.chat.people.search')" />
+      <SearchField ref="field" v-model="search" :placeholder="$t('dashboard.chat.people.search')" />
       <InlineNotice v-if="problem" tone="warning" :data-people-problem="problem">
         <p class="text-balance">
           {{
@@ -143,9 +151,14 @@ const missingScopes = [
       >
         {{ $t('dashboard.chat.people.noList', { platforms }) }}
       </p>
-      <p v-if="rows.length === 0 && search" class="px-3 text-sm text-muted-foreground" role="status">
-        {{ $t('dashboard.chat.people.noMatch') }}
-      </p>
+      <EmptyState
+        v-if="rows.length === 0 && search.trim() !== ''"
+        kind="noMatch"
+        :query="search.trim()"
+        role="status"
+        clearable
+        @clear="clearSearch"
+      />
       <VirtualList
         :items="rows"
         :item-key="rowKey"
