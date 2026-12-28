@@ -414,14 +414,6 @@ async function lookUp(): Promise<void> {
 <template>
   <PageHeader :title="$t('dashboard.people.title')">
     <template #bar>
-      <!-- Like Commands: the sort leads the bar over the list; where it sorts nothing it is hidden but keeps its
-           room, so the tabs never move. On a phone it stays in the list's own head. -->
-      <ListSort
-        v-if="tablet"
-        v-bind="sort.control.value"
-        :class="{ invisible: !sortShown }"
-        :inert="!sortShown"
-      />
       <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
@@ -450,7 +442,11 @@ async function lookUp(): Promise<void> {
         @enter="openFirstHit"
       >
         <template #actions>
-          <ListSort v-if="sortShown && !tablet" v-bind="sort.control.value" />
+          <ListSort
+            v-if="sortShown"
+            v-bind="sort.control.value"
+            :row-count="visible?.length ?? 0"
+          />
         </template>
         <div v-if="searching" class="grid gap-0.5">
           <SearchResultRow

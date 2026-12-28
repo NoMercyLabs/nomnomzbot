@@ -43,7 +43,6 @@ import {
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useFilteredResourceList } from '@/composables/useFilteredResourceList';
-import { useScreenFrom } from '@/composables/useLayout';
 import { recordSortValue, useRecordSort } from '@/composables/useListSort';
 import { errorText } from '@/lib/errors';
 
@@ -65,7 +64,6 @@ const { channelId } = useCurrentChannel();
 const { can } = useCan();
 
 const widgets = useWidgets(channelId);
-const tablet = useScreenFrom('tablet');
 const sort = useRecordSort('overlays', ['updated', 'name', 'lastRun']);
 const audioOpen = ref(false);
 const creating = ref(false);
@@ -203,10 +201,8 @@ function open(id: string | null): void {
         @create="creating = true"
       />
     </template>
-    <template #bar>
-      <!-- Like Commands: the sort leads the bar over the list; on a phone it sits in the list's own head. -->
-      <ListSort v-if="tablet && can('widget:read')" v-bind="sort.control.value" />
-      <PageTabs v-if="can('widget:read')" :tabs="tabs" />
+    <template v-if="can('widget:read')" #bar>
+      <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
   <InlineNotice v-if="keyResult" data-overlay-key-result :tone="keyResult.tone" compact>{{
@@ -236,8 +232,8 @@ function open(id: string | null): void {
           @create="creating = true"
           @retry="widgets.refetch()"
         >
-          <template v-if="!tablet" #actions>
-            <ListSort v-bind="sort.control.value" />
+          <template #actions>
+            <ListSort v-bind="sort.control.value" :row-count="shown ?? 0" />
           </template>
           <OverlayRow
             v-for="widget in visible"
