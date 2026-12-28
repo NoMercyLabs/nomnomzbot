@@ -93,7 +93,7 @@ const sortedRows = computed<ChannelRun[]>(() =>
         @click="$emit('open', row)"
       >
         <TableCell stack="title" class="font-medium">
-          <button type="button" class="text-left underline-offset-4 hover:underline">
+          <button type="button" class="pressable-edge min-h-9 rounded-md px-2 text-left hover:bg-foreground/5">
             <DateTime :value="row.startedAt" variant="dateTime" />
           </button>
         </TableCell>

@@ -27,6 +27,7 @@ defineProps<{ label: string }>();
               type="button"
               variant="ghost"
               size="icon"
+              data-icon-action
               :aria-label="label"
       >
         <slot />

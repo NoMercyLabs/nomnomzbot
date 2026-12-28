@@ -312,7 +312,7 @@ function confirmDelete(): void {
             </button>
             <span
               v-if="row.path !== entry"
-              class="hidden shrink-0 items-center group-focus-within:flex group-hover:flex"
+              class="hidden shrink-0 items-center group-focus-within:flex group-hover:flex pointer-coarse:flex"
             >
               <IconAction
                 :label="`${$t('codeEditor.labels.rename')} ${row.path}`"

@@ -33,7 +33,7 @@ defineEmits<{ edit: []; delete: [] }>();
 </script>
 
 <template>
-  <span data-slot="row-edit-delete" class="flex flex-none items-center">
+  <span data-slot="row-edit-delete" class="flex flex-none items-center gap-1">
     <IconAction v-if="editable" data-row-edit :label="editLabel" @click.stop="$emit('edit')">
       <Edit class="size-5" aria-hidden="true" />
     </IconAction>
