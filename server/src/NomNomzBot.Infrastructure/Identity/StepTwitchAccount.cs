@@ -37,13 +37,21 @@ internal static class StepTwitchAccount
     {
         string named = filledIn.Trim().TrimStart('@');
         bool isOwnValue = named == run.TriggeredByUserId || run.IsNameOfTriggeringUser(named);
+        string platform = run.PlatformOfTriggeringUser();
         if (!isOwnValue && NamesLookedUpPerson(run, named))
-            return TwitchNumber(run.Variables.GetValueOrDefault("user.id"));
+        {
+            // The lookup step also finds a Twitch person by a name that was typed on another platform.
+            string? foundId = TwitchNumber(run.Variables.GetValueOrDefault("user.id"));
+            bool isSure =
+                trustUnknownName
+                || platform == AuthEnums.Platform.Twitch
+                || await db.IsTwitchPersonKnownOnAsync(platform, foundId, run.CancellationToken);
+            return isSure ? foundId : null;
+        }
 
         if (run.PlatformOfNamedPerson(field, filledIn) != AuthEnums.Platform.Twitch)
             return NullWhenEmpty(await db.TwitchIdOfTriggeringUserAsync(run));
 
-        string platform = run.PlatformOfTriggeringUser();
         if (platform == AuthEnums.Platform.Twitch || !ComesFromTheRun(run, field, named))
             return filledIn;
 
@@ -90,6 +98,36 @@ internal static class StepTwitchAccount
             .Take(2)
             .ToListAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// The linked Twitch id of the one person who has this name on a platform, or null when nobody or more than
+    /// one person has it, or when the bot knows no Twitch account for them.
+    /// </summary>
+    public static async Task<string?> LinkedTwitchIdOfNameAsync(
+        this IApplicationDbContext db,
+        string platform,
+        string name,
+        CancellationToken cancellationToken
+    )
+    {
+        List<string?> known = await db.TwitchIdsOfNameAsync(platform, name, cancellationToken);
+        return known.Count == 1 ? NullWhenEmpty(known[0]) : null;
+    }
+
+    private static Task<bool> IsTwitchPersonKnownOnAsync(
+        this IApplicationDbContext db,
+        string platform,
+        string? twitchId,
+        CancellationToken cancellationToken
+    ) =>
+        db.Users.AnyAsync(
+            user =>
+                user.TwitchUserId == twitchId
+                && db.UserIdentities.Any(identity =>
+                    identity.UserId == user.Id && identity.Provider == platform
+                ),
+            cancellationToken
+        );
 
     // The lookup step puts the person it found in these variables, over those of the person who started the run.
     private static bool NamesLookedUpPerson(PipelineExecutionContext run, string named) =>

@@ -203,6 +203,12 @@ public static partial class BuiltinResponseSlots
         /// <summary>A sub-moderator caller tried to update someone else; <c>{user}</c> is set.</summary>
         public const string OwnInfoOnly = "owninfoonly";
 
+        /// <summary>A Kick or YouTube viewer without a known Twitch account; <c>{user}</c> is set.</summary>
+        public const string OwnTwitchUnknown = "owntwitchunknown";
+
+        /// <summary>The named Kick or YouTube person has no known Twitch account; <c>{user}</c> is their name.</summary>
+        public const string OtherTwitchUnknown = "othertwitchunknown";
+
         /// <summary>The profile was refreshed; <c>{user}</c> is the refreshed user's display name.</summary>
         public const string Updated = "updated";
     }

@@ -1348,9 +1348,17 @@
           "description": "Geen account past bij de opgegeven naam.",
           "label": "Gebruiker niet gevonden"
         },
+        "othertwitchunknown": {
+          "description": "Een moderator noemt iemand in de chat van Kick of YouTube, en de bot kent geen Twitch-account van die persoon.",
+          "label": "Twitch-account van de ander onbekend"
+        },
         "owninfoonly": {
           "description": "Een kijker probeerde iemand anders bij te werken.",
           "label": "Alleen eigen gegevens"
+        },
+        "owntwitchunknown": {
+          "description": "Een kijker op Kick of YouTube werkt de eigen gegevens bij, en de bot kent geen Twitch-account van die kijker.",
+          "label": "Eigen Twitch-account onbekend"
         },
         "twitchunavailable": {
           "description": "Twitch gaf geen antwoord op het opzoeken.",

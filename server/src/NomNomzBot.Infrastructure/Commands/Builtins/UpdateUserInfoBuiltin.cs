@@ -75,28 +75,45 @@ public sealed class UpdateUserInfoBuiltin : IBuiltinCommand
             .FirstOrDefaultAsync(ct);
     }
 
-    private async Task<string?> LinkedTwitchIdOfNameAsync(
-        string platform,
-        string name,
+    private Task<string> ComposeOwnTwitchUnknownAsync(
+        BuiltinCommandContext context,
         CancellationToken ct
-    )
-    {
-        List<string?> known = await _db.TwitchIdsOfNameAsync(platform, name, ct);
-        return known.Count == 1 ? known[0] : null;
-    }
+    ) =>
+        _composer.ComposeAsync(
+            new()
+            {
+                BroadcasterId = context.BroadcasterId,
+                Personality = context.Personality,
+                BuiltinKey = BuiltinResponseSlots.UpdateUserInfo.Key,
+                Slot = BuiltinResponseSlots.UpdateUserInfo.OwnTwitchUnknown,
+                NeutralFallback =
+                    $"@{context.TriggeringUserChatName} I can only read your name here. For the rest of your profile I need your Twitch account, and I don't know it.",
+                Variables = new Dictionary<string, string>
+                {
+                    ["user"] = context.TriggeringUserChatName,
+                },
+            },
+            ct
+        );
 
-    private static string NoTwitchAccountReply(
+    private Task<string> ComposeOtherTwitchUnknownAsync(
         BuiltinCommandContext context,
         string login,
-        bool targetsSomeoneElse
+        CancellationToken ct
     ) =>
-        targetsSomeoneElse switch
-        {
-            true =>
-                $"I can only read profiles from Twitch, and I don't know a Twitch account for {login}.",
-            false =>
-                $"@{context.TriggeringUserChatName} I can only read your name here. For the rest of your profile I need your Twitch account, and I don't know it.",
-        };
+        _composer.ComposeAsync(
+            new()
+            {
+                BroadcasterId = context.BroadcasterId,
+                Personality = context.Personality,
+                BuiltinKey = BuiltinResponseSlots.UpdateUserInfo.Key,
+                Slot = BuiltinResponseSlots.UpdateUserInfo.OtherTwitchUnknown,
+                NeutralFallback =
+                    $"I can only read profiles from Twitch, and I don't know a Twitch account for {login}.",
+                Variables = new Dictionary<string, string> { ["user"] = login },
+            },
+            ct
+        );
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,
@@ -162,11 +179,17 @@ public sealed class UpdateUserInfoBuiltin : IBuiltinCommand
         {
             linkedTwitchId = targetsSomeoneElse switch
             {
-                true => await LinkedTwitchIdOfNameAsync(platform, login, ct),
+                true => await _db.LinkedTwitchIdOfNameAsync(platform, login, ct),
                 false => await RefreshOwnNamesAsync(context, platform, ct),
             };
             if (string.IsNullOrEmpty(linkedTwitchId))
-                return Result.Success(NoTwitchAccountReply(context, login, targetsSomeoneElse));
+                return Result.Success(
+                    targetsSomeoneElse switch
+                    {
+                        true => await ComposeOtherTwitchUnknownAsync(context, login, ct),
+                        false => await ComposeOwnTwitchUnknownAsync(context, ct),
+                    }
+                );
         }
 
         Result<IReadOnlyList<TwitchUser>> lookup = linkedTwitchId switch

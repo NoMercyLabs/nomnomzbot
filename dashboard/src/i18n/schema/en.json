@@ -1348,9 +1348,17 @@
           "description": "No account matches the given name.",
           "label": "User not found"
         },
+        "othertwitchunknown": {
+          "description": "A moderator names a person in Kick or YouTube chat, and the bot knows no Twitch account for them.",
+          "label": "Twitch account of the other person unknown"
+        },
         "owninfoonly": {
           "description": "A viewer tried to update someone else.",
           "label": "Own info only"
+        },
+        "owntwitchunknown": {
+          "description": "A Kick or YouTube viewer updates their own info, and the bot knows no Twitch account for them.",
+          "label": "Own Twitch account unknown"
         },
         "twitchunavailable": {
           "description": "Twitch did not answer the lookup.",

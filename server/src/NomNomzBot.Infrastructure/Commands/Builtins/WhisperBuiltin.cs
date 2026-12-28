@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Builtin.Personality;
@@ -16,7 +17,9 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Platform;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Chat.PipelineActions;
 using NomNomzBot.Infrastructure.Chat.Whispers;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
 
@@ -25,8 +28,8 @@ namespace NomNomzBot.Infrastructure.Commands.Builtins;
 /// target login via <see cref="ITwitchUsersApi.GetUsersByLoginsAsync"/> (the same lookup
 /// <see cref="AccountAgeBuiltin"/> and <see cref="UpdateUserInfoBuiltin"/> already use), then sends the
 /// message through <see cref="IPlatformDirectMessageSender"/> (S065's multi-bind DM abstraction — the same
-/// one <c>GiveawayFulfillment</c> uses for code-pool delivery), picking the Twitch sender since the caller's
-/// chat message itself only ever arrives over Twitch today.
+/// one <c>GiveawayFulfillment</c> uses for code-pool delivery), always over Twitch. A name typed in Kick or
+/// YouTube chat means the person known there, and only their linked Twitch account gets the whisper.
 /// </summary>
 public sealed class WhisperBuiltin : IBuiltinCommand
 {
@@ -35,15 +38,18 @@ public sealed class WhisperBuiltin : IBuiltinCommand
     private readonly IBuiltinResponseComposer _composer;
     private readonly IMentionTargetResolver _mentionTargets;
     private readonly WhisperRecipientCap _cap;
+    private readonly IApplicationDbContext _db;
 
     public WhisperBuiltin(
         ITwitchUsersApi twitchUsers,
         IEnumerable<IPlatformDirectMessageSender> dmSenders,
         IBuiltinResponseComposer composer,
         IMentionTargetResolver mentionTargets,
-        WhisperRecipientCap cap
+        WhisperRecipientCap cap,
+        IApplicationDbContext db
     )
     {
+        _db = db;
         _twitchUsers = twitchUsers;
         _dmSendersByProvider = dmSenders.ToDictionary(s => s.Provider);
         _composer = composer;
@@ -83,15 +89,28 @@ public sealed class WhisperBuiltin : IBuiltinCommand
             return Result.Success(usage);
         }
 
-        string targetLogin = (
-            await _mentionTargets.ResolveLoginAsync(parts[0], ct)
-        ).ToLowerInvariant();
         string message = parts[1];
+        string platform = context.TriggeringPlatform ?? AuthEnums.Platform.Twitch;
+        string targetLogin;
+        Result<IReadOnlyList<TwitchUser>> lookup;
+        if (platform == AuthEnums.Platform.Twitch)
+        {
+            targetLogin = (
+                await _mentionTargets.ResolveLoginAsync(parts[0], ct)
+            ).ToLowerInvariant();
+            lookup = await _twitchUsers.GetUsersByLoginsAsync([targetLogin], ct);
+        }
+        else
+        {
+            // The text may be private, so a name from another platform is never looked up on Twitch.
+            targetLogin = MentionParser.ParseUserMention(parts[0]);
+            string? linkedTwitchId = await _db.LinkedTwitchIdOfNameAsync(platform, targetLogin, ct);
+            if (linkedTwitchId is null)
+                return Result.Success(SendWhisperAction.NoTwitchAccountText);
 
-        Result<IReadOnlyList<TwitchUser>> lookup = await _twitchUsers.GetUsersByLoginsAsync(
-            [targetLogin],
-            ct
-        );
+            lookup = await _twitchUsers.GetUsersByIdsAsync([linkedTwitchId], ct);
+        }
+
         if (lookup.IsFailure)
         {
             string twitchUnavailable = await _composer.ComposeAsync(

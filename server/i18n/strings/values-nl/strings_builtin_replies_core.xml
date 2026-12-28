@@ -110,6 +110,10 @@
     <string name="builtin_reply_update_loginunresolved_description">De naam om bij te werken is niet gevonden.</string>
     <string name="builtin_reply_update_owninfoonly_label">Alleen eigen gegevens</string>
     <string name="builtin_reply_update_owninfoonly_description">Een kijker probeerde iemand anders bij te werken.</string>
+    <string name="builtin_reply_update_owntwitchunknown_label">Eigen Twitch-account onbekend</string>
+    <string name="builtin_reply_update_owntwitchunknown_description">Een kijker op Kick of YouTube werkt de eigen gegevens bij, en de bot kent geen Twitch-account van die kijker.</string>
+    <string name="builtin_reply_update_othertwitchunknown_label">Twitch-account van de ander onbekend</string>
+    <string name="builtin_reply_update_othertwitchunknown_description">Een moderator noemt iemand in de chat van Kick of YouTube, en de bot kent geen Twitch-account van die persoon.</string>
     <string name="builtin_reply_coinflip_accountunresolved_label">Account niet gevonden</string>
     <string name="builtin_reply_coinflip_accountunresolved_description">Het account van de speler is niet gevonden.</string>
     <string name="builtin_reply_dice_accountunresolved_label">Account niet gevonden</string>

@@ -298,6 +298,7 @@ public sealed class CommandInvoker(
             BroadcasterId = broadcasterId,
             ConfigBroadcasterId = ownerChannelId,
             TriggeringUserId = invoker.UserId,
+            TriggeringPlatform = context.Variables?.GetValueOrDefault("user.provider"),
             TriggeringUserDisplayName = invoker.DisplayName,
             // The login the caller supplied; a built-in that has none keeps the lowercased display name it always got.
             TriggeringUserLogin = invoker.Login ?? invoker.DisplayName.ToLowerInvariant(),
