@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 // A short rule stands as text under its field (FieldDescription), not behind an info icon. This is the number of
 // icons left. A page that moves its rules into view lowers it; nothing raises it.
-const infoIconsLeft = 121;
+const infoIconsLeft = 120;
 
 const source = join(__dirname, '..');
 

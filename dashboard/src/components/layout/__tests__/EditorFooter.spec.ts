@@ -93,8 +93,13 @@ describe('the editor footer', () => {
     expect(save.attributes('disabled')).toBeDefined();
     expect(save.attributes('data-variant')).toBe('outline');
     expect(wrapper.get('[data-unsaved]').text()).toBe('');
+    expect(wrapper.find('[data-editor-discard]').exists()).toBe(false);
+    expect(wrapper.get('[data-slot="editor-footer"]').attributes('data-idle')).toBe('');
 
     await wrapper.setProps({ dirty: true });
+
+    expect(wrapper.get('[data-slot="editor-footer"]').attributes('data-idle')).toBeUndefined();
+
     await wrapper.get('[data-editor-discard]').trigger('click');
     await wrapper.get('[data-editor-save]').trigger('click');
 

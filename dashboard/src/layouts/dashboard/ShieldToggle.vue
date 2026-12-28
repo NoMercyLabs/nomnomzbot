@@ -34,6 +34,9 @@ const shield = useShieldMode(useChannelIdWhen('moderation:shieldmode:read'));
 const setShield = useSetShieldMode(channelId);
 const missing = computed(() =>
   ownPermissionOf(shield.error.value));
+// The state was never read and the read failed. A later failed refresh keeps the last known state on screen.
+const unread = computed(() => shield.data.value === undefined && shield.error.value !== null);
+const loading = computed(() => shield.data.value === undefined);
 const narrow = useNarrowScreen();
 const asking = ref(false);
 const wanted = ref(false);
@@ -69,14 +72,15 @@ function confirm(): void {
 </script>
 
 <template>
-  <!-- The state comes from Twitch, so the button shows only once the real state is known. -->
+  <!-- The state comes from Twitch. Until it is known the button keeps its place, unseen and unusable. -->
   <Toggle
-    v-if="shield.data.value !== undefined && can('moderation:shieldmode:write')"
+    v-if="!unread && can('moderation:shieldmode:write')"
     variant="danger"
     data-slot="shield-toggle"
     class="@max-md:button-icon-only"
-    :model-value="shield.data.value"
-    :disabled="setShield.isPending.value"
+    :class="{ invisible: loading }"
+    :model-value="shield.data.value ?? false"
+    :disabled="loading || setShield.isPending.value"
     :title="t('frame.shield.for', { channel: current?.displayName ?? '' })"
     @update:model-value="change"
   >
@@ -99,6 +103,19 @@ function confirm(): void {
   >
     <Shield class="size-5" aria-hidden="true" />
     <span>{{ t('frame.shield.allow') }}</span>
+  </Button>
+  <!-- Any other failed read says what to do about it, instead of the button just being gone. -->
+  <Button
+    v-else-if="unread && can('moderation:shieldmode:write')"
+    type="button"
+    variant="outline"
+    class="@max-md:button-icon-only"
+    data-shield-retry
+    :title="t('frame.shield.unread')"
+    @click="shield.refetch()"
+  >
+    <Shield class="size-5 text-warning" aria-hidden="true" />
+    <span>{{ t('frame.shield.retry') }}</span>
   </Button>
   <ConfirmDialog
     v-model:open="asking"

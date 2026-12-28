@@ -472,17 +472,15 @@ describe('Economy page gating', () => {
     expect(present('[data-currency-form] [data-slot="enabled-state"]')).toBe(true);
   });
 
-  // Stoney 2026-10-21: "some content is cut off or super small". The 36 px info button left the "Highest balance"
-  // label about 14 px away and made its row taller than the others; the row pulls the button in beside the label.
-  it('keeps the info button of the Highest balance label beside it without a taller row', async () => {
+  // A short rule stands under its field; an icon beside the label made this field stand higher than its neighbor.
+  it('says the Highest balance rule under its field', async () => {
     await open('currency');
 
-    const row = document.body.querySelector<HTMLElement>('[data-field-hint-row]');
+    const field = document.body.querySelector('#currency-max')?.closest('[data-slot="field"]');
+    const rule = field?.querySelector('[data-slot="field-description"]');
 
-    expect(row?.querySelector('[data-slot="field-label"]')?.textContent).toContain('Highest balance');
-    expect(row?.querySelector('[data-slot="field-info"]')).not.toBeNull();
-    expect(row?.classList.contains('gap-0')).toBe(true);
-    expect(row?.classList.contains('-my-2')).toBe(true);
+    expect(rule?.textContent?.trim()).toBe(en.dashboard.economy.currency.maxHelp);
+    expect(field?.querySelector('[data-slot="field-info"]')).toBeNull();
   });
 
   it('shows the switches when the write keys are held', async () => {
@@ -1097,24 +1095,34 @@ describe('Economy tabs laid out like Commands', () => {
     ['leaderboards', 'leaderboard', 'Balance'],
   ])('gives %s a sort, a search, rows with only a switch, and an editor beside them', async (tab, kind, name) => {
     // Two rows in every list: a list of one has nothing to sort, so it shows no sort.
-    const hat: Row = {
+    const hat = {
       id: 'i1',
       name: 'Hat',
       cost: 5,
       isEnabled: true,
-    };
+    } as const satisfies Row;
 
-    const board: Row = {
+    const board = {
       id: 'b1',
       metric: 'balance',
       scope: 'channel',
       period: 'alltime',
       topN: 10,
       isPublic: true,
-    };
+    } as const satisfies Row;
 
-    catalog = [hat, { ...hat, id: 'i2', name: 'Zebra' }];
-    boards = [board, { ...board, id: 'b2', metric: 'earned' }];
+    catalog = [hat, {
+      ...hat,
+      id: 'i2',
+      name: 'Zebra',
+    }];
+
+    boards = [board, {
+      ...board,
+      id: 'b2',
+      metric: 'earned',
+    }];
+
     jars = [jar('j1', 'New camera'), jar('j2', 'New lens')];
 
     await open(tab);

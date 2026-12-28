@@ -373,6 +373,14 @@ a:not([data-slot]):hover {
   [data-slot='frame']:has([data-detail-open]) [data-slot='page-action-footer']:has([data-slot='page-create']) {
     display: none;
   }
+  /* A save bar with nothing to save and no other action (Delete, Close) stays away until something changed, and
+     the footer that holds only that bar goes with it. */
+  [data-slot='editor-footer'][data-idle]:not(:has(> :not([data-unsaved], [data-editor-actions]))),
+  :is([data-slot='panel-card-footer'], [data-slot='page-action-footer']):has(
+      > [data-slot='editor-footer'][data-idle]:only-child
+    ):not(:has(> [data-slot='editor-footer'] > :not([data-unsaved], [data-editor-actions]))) {
+    display: none;
+  }
   /* A finger needs 36px: tabs and segments never shrink below it on a phone, and the track grows with them
      (owner 2026-10-19 audit: tab strip 30px). */
   [data-slot='tabs-list'] {

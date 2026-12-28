@@ -86,6 +86,18 @@ describe('the channel switcher and two channels of one owner', () => {
     wrapper.unmount();
   });
 
+  // A voice user says what they see, so the spoken name may not replace the visible one.
+  it('speaks the visible channel name before what the switcher does', async () => {
+    const wrapper = await mountSwitcher();
+    const trigger = wrapper.get('[data-slot="channel-switch"]');
+
+    expect(trigger.attributes('aria-label')).toBeUndefined();
+    expect(trigger.text()).toMatch(/Stoney.*Switch channel/s);
+    expect(trigger.get('[data-slot="avatar"]').attributes('aria-hidden')).toBe('true');
+
+    wrapper.unmount();
+  });
+
   it('names the platform on each entry and on the closed switcher', async () => {
     const wrapper = await mountSwitcher();
     const trigger = wrapper.get('[data-slot="channel-switch"]');

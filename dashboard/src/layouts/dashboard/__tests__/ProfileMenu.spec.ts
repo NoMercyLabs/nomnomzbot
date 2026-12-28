@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { shortcutListOpen } from '@/composables/useShortcut';
 import { i18n } from '@/i18n';
 
 import ProfileMenu from '../ProfileMenu.vue';
@@ -165,6 +166,7 @@ describe('the account menu', () => {
     expect(items()).toEqual([
       'Readability',
       'Help with this page',
+      'Keyboard shortcuts',
       'Viewer pages',
       'View as moderator',
       'View as viewer',
@@ -172,6 +174,28 @@ describe('the account menu', () => {
       'Fullscreen',
       'Sign out',
     ]);
+  });
+
+  it('opens the list of keyboard shortcuts from its entry', async () => {
+    shortcutListOpen.value = false;
+    await openMenu();
+
+    document.body.querySelector<HTMLElement>('[data-slot="shortcuts-entry"]')!.click();
+    await flushPromises();
+
+    expect(shortcutListOpen.value).toBe(true);
+    shortcutListOpen.value = false;
+  });
+
+  // A voice user says what they see, so the spoken name may not replace the visible one.
+  it('speaks the visible name and role before what the button is for', async () => {
+    await mountMenu('/settings');
+
+    const trigger = wrapper!.get('[data-slot="profile-menu"]');
+
+    expect(trigger.attributes('aria-label')).toBeUndefined();
+    expect(trigger.text()).toMatch(/Streamer.*Broadcaster.*Account menu/s);
+    expect(trigger.get('[data-slot="avatar"]').attributes('aria-hidden')).toBe('true');
   });
 
   // styles/frame.css underlines every `a:not([data-slot])`. jsdom loads no stylesheet, so the test checks the selector
@@ -228,6 +252,7 @@ describe('the account menu', () => {
     expect(items()).toEqual([
       'Readability',
       'Help with this page',
+      'Keyboard shortcuts',
       'Viewer pages',
       'View as moderator',
       'View as viewer',

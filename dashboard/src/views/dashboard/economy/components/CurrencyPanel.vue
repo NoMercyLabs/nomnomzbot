@@ -24,7 +24,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import SettingRow from '@/components/layout/SettingRow.vue';
-import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -187,16 +187,14 @@ async function submit(): Promise<void> {
           />
         </Field>
         <Field>
-          <div data-field-hint-row class="-my-2 flex items-center gap-0">
-            <FieldLabel for="currency-max">{{ $t("dashboard.economy.currency.max") }}</FieldLabel>
-            <FieldInfo>{{ $t("dashboard.economy.currency.maxHelp") }}</FieldInfo>
-          </div>
+          <FieldLabel for="currency-max">{{ $t("dashboard.economy.currency.max") }}</FieldLabel>
           <NumberInput
             id="currency-max"
             v-model="draft.max"
             optional
             :aria-label="$t('dashboard.economy.currency.max')"
           />
+          <FieldDescription>{{ $t("dashboard.economy.currency.maxHelp") }}</FieldDescription>
         </Field>
         <Field>
           <FieldLabel for="currency-decimals">{{

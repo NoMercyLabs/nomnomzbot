@@ -146,7 +146,7 @@ describe('MediaShareView shows only what the person may use', () => {
 
     const fields = [...document.body.querySelectorAll<HTMLInputElement>('input[data-field]')];
 
-    expect(document.body.querySelector('[data-editor-discard]')).not.toBeNull();
+    expect(document.body.querySelector('[data-editor-save]')).not.toBeNull();
     expect(fields.every((field) => !field.disabled)).toBe(true);
   });
 });

@@ -10,7 +10,7 @@
 -->
 <script setup lang="ts">
 // The list of keyboard shortcuts the page on screen offers, opened with "?" as on GitHub and Discord.
-import { computed, ref } from 'vue';
+import { computed, onScopeDispose } from 'vue';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -22,9 +22,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
-import { keyCaps, useShortcut, useShortcutList, type Shortcut } from '@/composables/useShortcut';
+import {
+  keyCaps,
+  shortcutListOpen,
+  useShortcut,
+  useShortcutList,
+  type Shortcut,
+} from '@/composables/useShortcut';
 
-const open = ref(false);
 const list = useShortcutList();
 
 // Two search fields on one page both answer "/", but the list names it once.
@@ -33,12 +38,17 @@ const shown = computed<Shortcut[]>(() =>
     [`${shortcut.mod}${shortcut.key}${shortcut.label}`, shortcut])).values()]);
 
 useShortcut({ key: '?', label: 'common.shortcuts.list' }, () => {
-  open.value = !open.value;
+  shortcutListOpen.value = !shortcutListOpen.value;
+});
+
+// A frame that leaves takes its open list with it.
+onScopeDispose(() => {
+  shortcutListOpen.value = false;
 });
 </script>
 
 <template>
-  <Dialog v-model:open="open">
+  <Dialog v-model:open="shortcutListOpen">
     <DialogContent data-shortcuts :show-close-button="false" class="sm:max-w-md">
       <DialogTitle>{{ $t('common.shortcuts.title') }}</DialogTitle>
       <DialogDescription>{{ $t('common.shortcuts.description') }}</DialogDescription>
@@ -55,7 +65,7 @@ useShortcut({ key: '?', label: 'common.shortcuts.list' }, () => {
         </dl>
       </DialogBody>
       <DialogFooter>
-        <Button variant="outline" @click="open = false">{{ $t('common.close') }}</Button>
+        <Button variant="outline" @click="shortcutListOpen = false">{{ $t('common.close') }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

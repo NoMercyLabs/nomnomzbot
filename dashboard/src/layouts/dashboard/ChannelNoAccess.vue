@@ -9,15 +9,33 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { RouterLink } from 'vue-router';
 import Locked from '~icons/nnz/locked';
 
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Button } from '@/components/ui/button';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 // A /app/u/<name>/... link to a channel the person cannot manage: said plainly, never a silent fallback.
 defineProps<{ name: string }>();
 
 const { t } = useI18n();
+const { current } = useCurrentChannel();
+
+// One way forward: the person's own dashboard, or their channels page when they manage none.
+const wayOn = computed(() => {
+  if (current.value === null) return { to: '/me', label: t('frame.channel.nothingLeft.open') };
+  return { to: '/app', label: t('frame.channel.noAccess.open') };
+});
 </script>
 
 <template>
@@ -31,6 +49,13 @@ const { t } = useI18n();
         <EmptyTitle>{{ t('frame.channel.noAccess.title', { name }) }}</EmptyTitle>
         <EmptyDescription>{{ t('frame.channel.noAccess.description') }}</EmptyDescription>
       </EmptyHeader>
+      <EmptyContent>
+        <Button as-child>
+          <RouterLink :to="wayOn.to" data-slot="channel-no-access-way-on">{{
+            wayOn.label
+          }}</RouterLink>
+        </Button>
+      </EmptyContent>
     </Empty>
   </div>
 </template>

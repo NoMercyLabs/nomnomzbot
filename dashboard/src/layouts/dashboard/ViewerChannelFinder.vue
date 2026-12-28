@@ -45,10 +45,10 @@ const label = computed(() => {
       <Button
         variant="outline"
         data-slot="viewer-channel-finder"
-        :aria-label="t('frame.channel.switch')"
         class="group min-w-0 max-w-48 gap-2!"
       >
         <span class="truncate">{{ label }}</span>
+        <span class="sr-only">{{ t('frame.channel.switch') }}</span>
         <ChevronDown
           class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
           aria-hidden="true"

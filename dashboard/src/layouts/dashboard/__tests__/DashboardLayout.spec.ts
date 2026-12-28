@@ -365,6 +365,21 @@ describe('a link to a channel the person cannot manage', () => {
     expect(frames(wrapper)).not.toContain('view');
   });
 
+  it.each([
+    [null, '/me', 'Go to My channels'],
+    [{ chatColor: null }, '/app', 'Go to my dashboard'],
+  ])('offers one way forward with the own channel %o', async (own, href, label) => {
+    current.value = own;
+    const wrapper = mountLayout(1100);
+
+    await wrapper.vm.$router.push('/app/u/stranger/stream');
+    await flushPromises();
+
+    const ways = wrapper.get('[data-slot="channel-no-access"]').findAll('a, button');
+
+    expect(ways.map((way) => [way.attributes('href'), way.text()])).toEqual([[href, label]]);
+  });
+
   it('shows the page on the short route', async () => {
     const wrapper = mountLayout(1100);
 
