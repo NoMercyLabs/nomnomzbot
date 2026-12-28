@@ -13,13 +13,3 @@
 export function wholeSeconds(timecode: string | null | undefined): string {
   return (timecode ?? '').split('.')[0] ?? '';
 }
-
-// The share of frames that were skipped, as a percent with one decimal; zero frames read as 0.
-export function skippedPercent(skipped: number | string, total: number | string): string {
-  const all = Number(total);
-
-  if (all <= 0)
-    return '0.0';
-
-  return ((Number(skipped) / all) * 100).toFixed(1);
-}

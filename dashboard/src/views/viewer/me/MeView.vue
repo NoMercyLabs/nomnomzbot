@@ -35,8 +35,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
+import { clockLength } from '@/lib/time';
 import { useViewerMusicLive } from '@/realtime/useViewerMusicLive';
-import { formatClock } from '@/views/dashboard/music/components/formatClock';
 
 import StandingStatus from '../components/StandingStatus.vue';
 import ViewerPage from '../components/ViewerPage.vue';
@@ -216,7 +216,7 @@ function retry(): void {
             :key="song.code ?? song.position"
             :title="song.trackName"
             :detail="song.artist"
-            :meta="formatClock(Number(song.durationMs))"
+            :meta="clockLength(Number(song.durationMs) / 1000)"
           >
             <template #end>
               <span class="pr-3 text-sm font-medium tabular-nums">{{ place(song) }}</span>

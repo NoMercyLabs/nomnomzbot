@@ -97,7 +97,10 @@ const memory = computed<string>(() =>
 
 const processor = computed<string>(() =>
   t('dashboard.admin.system.process.cpuValue', {
-    percent: Number(system.value?.cpuPercent ?? 0).toFixed(1),
+    percent: n(Number(system.value?.cpuPercent ?? 0), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }),
   }),
 );
 
