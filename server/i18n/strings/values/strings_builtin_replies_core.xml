@@ -110,6 +110,10 @@
     <string name="builtin_reply_update_loginunresolved_description">The name to update could not be found.</string>
     <string name="builtin_reply_update_owninfoonly_label">Own info only</string>
     <string name="builtin_reply_update_owninfoonly_description">A viewer tried to update someone else.</string>
+    <string name="builtin_reply_update_owntwitchunknown_label">Own Twitch account unknown</string>
+    <string name="builtin_reply_update_owntwitchunknown_description">A Kick or YouTube viewer updates their own info, and the bot knows no Twitch account for them.</string>
+    <string name="builtin_reply_update_othertwitchunknown_label">Twitch account of the other person unknown</string>
+    <string name="builtin_reply_update_othertwitchunknown_description">A moderator names a person in Kick or YouTube chat, and the bot knows no Twitch account for them.</string>
     <string name="builtin_reply_coinflip_accountunresolved_label">Account not found</string>
     <string name="builtin_reply_coinflip_accountunresolved_description">The player's account could not be found.</string>
     <string name="builtin_reply_dice_accountunresolved_label">Account not found</string>

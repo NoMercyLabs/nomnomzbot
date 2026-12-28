@@ -19,6 +19,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Identity.Jobs;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
@@ -60,6 +61,59 @@ public sealed class UpdateUserInfoBuiltin : IBuiltinCommand
     public int DefaultUserCooldownSeconds => 12;
     public int DefaultMinPermissionLevel => 0;
     public IReadOnlyList<CommandArgument> Arguments => [CommandArgument.User(required: false)];
+
+    // Kick and YouTube give the bot only the names in the chat message; those are saved here.
+    private async Task<string?> RefreshOwnNamesAsync(
+        BuiltinCommandContext context,
+        string platform,
+        CancellationToken ct
+    )
+    {
+        await _users.GetOrCreateTriggeringUserAsync(context, ct);
+        return await _db.UsersOnPlatform(platform, context.TriggeringUserId)
+            .Select(user => user.TwitchUserId)
+            .FirstOrDefaultAsync(ct);
+    }
+
+    private Task<string> ComposeOwnTwitchUnknownAsync(
+        BuiltinCommandContext context,
+        CancellationToken ct
+    ) =>
+        _composer.ComposeAsync(
+            new()
+            {
+                BroadcasterId = context.BroadcasterId,
+                Personality = context.Personality,
+                BuiltinKey = BuiltinResponseSlots.UpdateUserInfo.Key,
+                Slot = BuiltinResponseSlots.UpdateUserInfo.OwnTwitchUnknown,
+                NeutralFallback =
+                    $"@{context.TriggeringUserChatName} I can only read your name here. For the rest of your profile I need your Twitch account, and I don't know it.",
+                Variables = new Dictionary<string, string>
+                {
+                    ["user"] = context.TriggeringUserChatName,
+                },
+            },
+            ct
+        );
+
+    private Task<string> ComposeOtherTwitchUnknownAsync(
+        BuiltinCommandContext context,
+        string login,
+        CancellationToken ct
+    ) =>
+        _composer.ComposeAsync(
+            new()
+            {
+                BroadcasterId = context.BroadcasterId,
+                Personality = context.Personality,
+                BuiltinKey = BuiltinResponseSlots.UpdateUserInfo.Key,
+                Slot = BuiltinResponseSlots.UpdateUserInfo.OtherTwitchUnknown,
+                NeutralFallback =
+                    $"I can only read profiles from Twitch, and I don't know a Twitch account for {login}.",
+                Variables = new Dictionary<string, string> { ["user"] = login },
+            },
+            ct
+        );
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,
@@ -119,10 +173,30 @@ public sealed class UpdateUserInfoBuiltin : IBuiltinCommand
             return Result.Success(loginUnresolved);
         }
 
-        Result<IReadOnlyList<TwitchUser>> lookup = await _twitchUsers.GetUsersByLoginsAsync(
-            [login],
-            ct
-        );
+        string platform = context.TriggeringPlatform ?? AuthEnums.Platform.Twitch;
+        string? linkedTwitchId = null;
+        if (platform != AuthEnums.Platform.Twitch)
+        {
+            linkedTwitchId = targetsSomeoneElse switch
+            {
+                true => await _db.LinkedTwitchIdOfNameAsync(platform, login, ct),
+                false => await RefreshOwnNamesAsync(context, platform, ct),
+            };
+            if (string.IsNullOrEmpty(linkedTwitchId))
+                return Result.Success(
+                    targetsSomeoneElse switch
+                    {
+                        true => await ComposeOtherTwitchUnknownAsync(context, login, ct),
+                        false => await ComposeOwnTwitchUnknownAsync(context, ct),
+                    }
+                );
+        }
+
+        Result<IReadOnlyList<TwitchUser>> lookup = linkedTwitchId switch
+        {
+            null => await _twitchUsers.GetUsersByLoginsAsync([login], ct),
+            _ => await _twitchUsers.GetUsersByIdsAsync([linkedTwitchId], ct),
+        };
         // A failed CALL and a login that genuinely does not exist are different facts. Reporting a Helix
         // timeout as "no such user" tells the viewer their account is gone when Twitch simply did not answer.
         if (lookup.IsFailure)

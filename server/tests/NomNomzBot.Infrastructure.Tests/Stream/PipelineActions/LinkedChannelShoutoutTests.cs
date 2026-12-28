@@ -20,6 +20,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Stream.PipelineActions;
+using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Platform;
 using NSubstitute;
 using Channel = NomNomzBot.Domain.Identity.Entities.Channel;
@@ -39,7 +40,7 @@ public sealed class LinkedChannelShoutoutTests : IDisposable
 
     private readonly LinkedChannelsDatabase _database = new();
     private readonly ITwitchChatApi _chat = Substitute.For<ITwitchChatApi>();
-    private readonly ITwitchUsersApi _users = Substitute.For<ITwitchUsersApi>();
+    private readonly ITwitchUsersApi _users = EveryNameTwitchDirectory.Create();
 
     public LinkedChannelShoutoutTests()
     {
@@ -54,13 +55,6 @@ public sealed class LinkedChannelShoutoutTests : IDisposable
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Success());
-        // Twitch knows an account for every id and every name, as the real one mostly does.
-        _users
-            .GetUsersByIdsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(call => Found(call.Arg<IReadOnlyList<string>>()[0], "found_by_id"));
-        _users
-            .GetUsersByLoginsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(call => Found("9999", call.Arg<IReadOnlyList<string>>()[0]));
     }
 
     public void Dispose() => _database.Dispose();
@@ -161,7 +155,7 @@ public sealed class LinkedChannelShoutoutTests : IDisposable
             )
             .SelectTemplateAsync(
                 channelId,
-                Account(targetId, "friend"),
+                EveryNameTwitchDirectory.Account(targetId, "friend"),
                 string.Empty,
                 CancellationToken.None
             );
@@ -233,21 +227,4 @@ public sealed class LinkedChannelShoutoutTests : IDisposable
             .SingleAsync(c => c.Id == channelId);
         channel.ShoutoutTemplate = text;
     }
-
-    private static Result<IReadOnlyList<TwitchUser>> Found(string id, string login) =>
-        Result.Success<IReadOnlyList<TwitchUser>>([Account(id, login)]);
-
-    private static TwitchUser Account(string id, string login) =>
-        new(
-            Id: id,
-            Login: login,
-            DisplayName: login,
-            Type: "",
-            BroadcasterType: "",
-            Description: "",
-            ProfileImageUrl: "",
-            OfflineImageUrl: "",
-            ViewCount: 0,
-            CreatedAt: DateTimeOffset.UnixEpoch
-        );
 }

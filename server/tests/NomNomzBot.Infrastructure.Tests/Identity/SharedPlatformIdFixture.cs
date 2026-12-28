@@ -208,6 +208,35 @@ internal sealed class SharedPlatformIdFixture : IDisposable
         return Guid.Parse(kickPerson.Value.Id);
     }
 
+    /// <summary>One more person from Kick, under their own number.</summary>
+    public async Task<Guid> SeedKickViewerAsync(string kickId, string login, string displayName)
+    {
+        Result<UserDto> viewer = await Users.GetOrCreateAsync(
+            kickId,
+            login,
+            displayName,
+            AuthEnums.Platform.Kick
+        );
+        return Guid.Parse(viewer.Value.Id);
+    }
+
+    /// <summary>This person also connected a Twitch account: the only Twitch account that is theirs.</summary>
+    public async Task LinkTwitchAccountAsync(Guid person, string twitchId, string twitchLogin)
+    {
+        User user = await Db.Users.SingleAsync(row => row.Id == person);
+        user.TwitchUserId = twitchId;
+        Db.UserIdentities.Add(
+            new()
+            {
+                UserId = person,
+                Provider = AuthEnums.Platform.Twitch,
+                ProviderUserId = twitchId,
+                ProviderUsername = twitchLogin,
+            }
+        );
+        await Db.SaveChangesAsync();
+    }
+
     public async Task AssertTwitchPersonUnchangedAsync()
     {
         User person = await Db.Users.AsNoTracking().SingleAsync(row => row.Id == TwitchPerson);

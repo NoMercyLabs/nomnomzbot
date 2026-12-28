@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
@@ -82,7 +83,8 @@ public sealed class WhisperBuiltinTests
             [twitchSender],
             TestBuiltinComposer.Create(),
             TestMentionTargets.LoginsOnly(),
-            new WhisperRecipientCap(TimeProvider.System)
+            new WhisperRecipientCap(TimeProvider.System),
+            Substitute.For<IApplicationDbContext>()
         );
 
         Result<string> result = await sut.ExecuteAsync(Context("@viewer1 hey stop that"));
@@ -113,7 +115,8 @@ public sealed class WhisperBuiltinTests
             [twitchSender],
             TestBuiltinComposer.Create(),
             TestMentionTargets.LoginsOnly(),
-            cap
+            cap,
+            Substitute.For<IApplicationDbContext>()
         );
 
         Result<string> result = await sut.ExecuteAsync(Context("@viewer1 hey stop that"));
@@ -149,7 +152,8 @@ public sealed class WhisperBuiltinTests
             [twitchSender],
             TestBuiltinComposer.Create(),
             TestMentionTargets.LoginsOnly(),
-            new WhisperRecipientCap(TimeProvider.System)
+            new WhisperRecipientCap(TimeProvider.System),
+            Substitute.For<IApplicationDbContext>()
         );
 
         Result<string> result = await sut.ExecuteAsync(Context("ghostuser hello"));
@@ -176,7 +180,8 @@ public sealed class WhisperBuiltinTests
             [],
             TestBuiltinComposer.Create(),
             TestMentionTargets.LoginsOnly(),
-            new WhisperRecipientCap(TimeProvider.System)
+            new WhisperRecipientCap(TimeProvider.System),
+            Substitute.For<IApplicationDbContext>()
         );
 
         Result<string> result = await sut.ExecuteAsync(Context("viewer1"));
@@ -197,7 +202,8 @@ public sealed class WhisperBuiltinTests
             [],
             TestBuiltinComposer.Create(),
             TestMentionTargets.LoginsOnly(),
-            new WhisperRecipientCap(TimeProvider.System)
+            new WhisperRecipientCap(TimeProvider.System),
+            Substitute.For<IApplicationDbContext>()
         );
 
         Result<string> sassy = await sut.ExecuteAsync(Context("viewer1", PersonalityTone.Sassy));
@@ -227,7 +233,8 @@ public sealed class WhisperBuiltinTests
             [],
             TestBuiltinComposer.Create(),
             TestMentionTargets.LoginsOnly(),
-            new WhisperRecipientCap(TimeProvider.System)
+            new WhisperRecipientCap(TimeProvider.System),
+            Substitute.For<IApplicationDbContext>()
         );
 
         Result<string> sassy = await sut.ExecuteAsync(
@@ -251,7 +258,8 @@ public sealed class WhisperBuiltinTests
             [],
             TestBuiltinComposer.Create(),
             TestMentionTargets.LoginsOnly(),
-            new WhisperRecipientCap(TimeProvider.System)
+            new WhisperRecipientCap(TimeProvider.System),
+            Substitute.For<IApplicationDbContext>()
         );
 
         Result<string> sassy = await sut.ExecuteAsync(
@@ -284,7 +292,8 @@ public sealed class WhisperBuiltinTests
             [],
             TestBuiltinComposer.Create(),
             TestMentionTargets.LoginsOnly(),
-            new WhisperRecipientCap(TimeProvider.System)
+            new WhisperRecipientCap(TimeProvider.System),
+            Substitute.For<IApplicationDbContext>()
         );
 
         Result<string> sassy = await sut.ExecuteAsync(
@@ -328,14 +337,16 @@ public sealed class WhisperBuiltinTests
             [twitchSender],
             TestBuiltinComposer.Create(),
             TestMentionTargets.LoginsOnly(),
-            new WhisperRecipientCap(TimeProvider.System)
+            new WhisperRecipientCap(TimeProvider.System),
+            Substitute.For<IApplicationDbContext>()
         ).ExecuteAsync(Context("viewer1 psst"));
         Result<string> reworded = await new WhisperBuiltin(
             twitchUsers,
             [twitchSender],
             TestBuiltinComposer.Create(replies),
             TestMentionTargets.LoginsOnly(),
-            new WhisperRecipientCap(TimeProvider.System)
+            new WhisperRecipientCap(TimeProvider.System),
+            Substitute.For<IApplicationDbContext>()
         ).ExecuteAsync(Context("viewer1 psst"));
 
         plain.Value.Should().Be("Whispered Viewer1.");
@@ -360,7 +371,8 @@ public sealed class WhisperBuiltinTests
             [twitchSender],
             TestBuiltinComposer.Create(),
             TestMentionTargets.LoginsOnly(),
-            new WhisperRecipientCap(TimeProvider.System)
+            new WhisperRecipientCap(TimeProvider.System),
+            Substitute.For<IApplicationDbContext>()
         ).ExecuteAsync(Context("viewer1 psst"));
 
         result.Value.Should().Be("Could not whisper Viewer1.");

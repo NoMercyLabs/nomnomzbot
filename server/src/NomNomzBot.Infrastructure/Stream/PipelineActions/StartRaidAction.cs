@@ -11,6 +11,7 @@
 
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Localization;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
@@ -18,6 +19,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Raids;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Events;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Stream.PipelineActions;
 
@@ -80,6 +82,10 @@ public sealed class StartRaidAction : ICommandAction
     private readonly ILogger<StartRaidAction> _logger;
     private readonly IMentionTargetResolver _mentionTargets;
     private readonly IOutgoingRaidStreamGate _raidGate;
+    private readonly IApplicationDbContext _db;
+
+    internal const string NoTwitchAccountText =
+        "A raid needs a Twitch account, and I don't know one for this person.";
 
     public string ActionType => "start_raid";
 
@@ -116,9 +122,11 @@ public sealed class StartRaidAction : ICommandAction
         IEventBus eventBus,
         ILogger<StartRaidAction> logger,
         IMentionTargetResolver mentionTargets,
-        IOutgoingRaidStreamGate raidGate
+        IOutgoingRaidStreamGate raidGate,
+        IApplicationDbContext db
     )
     {
+        _db = db;
         _raidGate = raidGate;
         _mentionTargets = mentionTargets;
         _raids = raids;
@@ -141,6 +149,22 @@ public sealed class StartRaidAction : ICommandAction
         {
             string key = rawTarget[1..^1];
             ctx.Variables.TryGetValue(key, out rawTarget!);
+        }
+
+        // A raid cannot be taken back, so a Kick or YouTube person is only raided on their known Twitch account.
+        if (!string.IsNullOrWhiteSpace(rawTarget))
+        {
+            rawTarget = await _db.TwitchAccountOfFieldAsync(
+                ctx,
+                action.GetString("target") ?? string.Empty,
+                rawTarget,
+                trustUnknownName: true
+            );
+            if (rawTarget is null)
+            {
+                ctx.FailureReply = NoTwitchAccountText;
+                return ActionResult.Failure(NoTwitchAccountText);
+            }
         }
 
         rawTarget = await _mentionTargets.ResolveLoginAsync(rawTarget, ctx.CancellationToken);

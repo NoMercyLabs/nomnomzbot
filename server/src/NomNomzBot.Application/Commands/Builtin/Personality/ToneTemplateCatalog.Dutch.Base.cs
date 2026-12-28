@@ -929,6 +929,51 @@ public static partial class ToneTemplateCatalog
             hype: ["@{user} ALLEEN JE EIGEN GEGEVENS. MODS KRIJGEN DE REST."],
             chill: ["@{user} je kunt alleen je eigen gegevens bijwerken."]
         );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.UpdateUserInfo.Key,
+            BuiltinResponseSlots.UpdateUserInfo.OwnTwitchUnknown,
+            informative:
+            [
+                "@{user} ik kan hier alleen je naam lezen. Voor de rest van je profiel heb ik je Twitch-account nodig, en dat ken ik niet.",
+            ],
+            friendly:
+            [
+                "@{user} ik kan hier je naam lezen! Voor de rest van je profiel heb ik je Twitch-account nodig, en dat ken ik nog niet.",
+            ],
+            sassy:
+            [
+                "@{user} meer dan je naam krijg ik hier niet. De rest staat op Twitch, en je account daar ken ik niet.",
+            ],
+            hype:
+            [
+                "@{user} IK HEB JE NAAM! DE REST STAAT OP TWITCH, EN JE ACCOUNT DAAR KEN IK NIET.",
+            ],
+            chill:
+            [
+                "@{user} ik kan hier alleen je naam lezen. voor de rest ken ik je twitch-account niet.",
+            ]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.UpdateUserInfo.Key,
+            BuiltinResponseSlots.UpdateUserInfo.OtherTwitchUnknown,
+            informative:
+            [
+                "Ik kan alleen profielen van Twitch lezen, en ik ken geen Twitch-account van {user}.",
+            ],
+            friendly:
+            [
+                "Ik help graag, maar ik kan alleen profielen van Twitch lezen, en ik ken geen Twitch-account van {user}.",
+            ],
+            sassy: ["Profielen komen van Twitch. {user} op Twitch? Nooit van gehoord."],
+            hype: ["PROFIELEN KOMEN VAN TWITCH, EN IK KEN GEEN TWITCH-ACCOUNT VAN {user}."],
+            chill: ["ik lees alleen twitch-profielen, en ik ken geen twitch-account van {user}."]
+        );
     }
 
     private static void AddDutchBaseGameAndStatusSlots(

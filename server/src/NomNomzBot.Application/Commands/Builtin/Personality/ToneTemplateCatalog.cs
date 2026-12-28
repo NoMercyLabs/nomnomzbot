@@ -1126,6 +1126,53 @@ public static partial class ToneTemplateCatalog
             chill: ["@{user} you can only update your own info."]
         );
 
+        // ── !update / owntwitchunknown ({user}) ──────────────────────────────────
+        Add(
+            catalog,
+            BuiltinResponseSlots.UpdateUserInfo.Key,
+            BuiltinResponseSlots.UpdateUserInfo.OwnTwitchUnknown,
+            variables: ["user"],
+            informative:
+            [
+                "@{user} I can only read your name here. For the rest of your profile I need your Twitch account, and I don't know it.",
+            ],
+            friendly:
+            [
+                "@{user} I can read your name here! For the rest of your profile I need your Twitch account, and I don't know it yet.",
+            ],
+            sassy:
+            [
+                "@{user} your name is all I get here. The rest lives on Twitch, and I don't know your account there.",
+            ],
+            hype:
+            [
+                "@{user} I GOT YOUR NAME! THE REST IS ON TWITCH, AND I DON'T KNOW YOUR ACCOUNT THERE.",
+            ],
+            chill:
+            [
+                "@{user} i can only read your name here. i don't know your twitch account for the rest.",
+            ]
+        );
+
+        // ── !update / othertwitchunknown ({user}) ────────────────────────────────
+        Add(
+            catalog,
+            BuiltinResponseSlots.UpdateUserInfo.Key,
+            BuiltinResponseSlots.UpdateUserInfo.OtherTwitchUnknown,
+            variables: ["user"],
+            informative:
+            [
+                "I can only read profiles from Twitch, and I don't know a Twitch account for {user}.",
+            ],
+            friendly:
+            [
+                "I'd love to help, but I can only read profiles from Twitch, and I don't know a Twitch account for {user}.",
+            ],
+            sassy: ["Profiles come from Twitch. {user} on Twitch? Never heard of them."],
+            hype: ["PROFILES COME FROM TWITCH, AND I DON'T KNOW A TWITCH ACCOUNT FOR {user}."],
+            chill: ["i only read twitch profiles, and i don't know a twitch account for {user}."]
+        );
+
         // ── !coinflip / accountunresolved (no args) ──────────────────────────────
         Add(
             catalog,

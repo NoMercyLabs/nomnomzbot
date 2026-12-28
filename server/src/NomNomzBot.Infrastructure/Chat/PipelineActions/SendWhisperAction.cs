@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Abstractions.Localization;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Chat.Services;
@@ -19,6 +20,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Chat.Whispers;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Chat.PipelineActions;
 
@@ -37,6 +39,10 @@ public sealed class SendWhisperAction : ICommandAction
     private readonly IReadOnlyDictionary<string, IPlatformDirectMessageSender> _sendersByProvider;
     private readonly WhisperRecipientCap _cap;
     private readonly IChatProvider _chat;
+    private readonly IApplicationDbContext _db;
+
+    internal const string NoTwitchAccountText =
+        "A whisper needs a Twitch account, and I don't know one for this person.";
 
     public string ActionType => "send_whisper";
 
@@ -69,9 +75,11 @@ public sealed class SendWhisperAction : ICommandAction
         IMentionTargetResolver mentionTargets,
         IEnumerable<IPlatformDirectMessageSender> senders,
         WhisperRecipientCap cap,
-        IChatProvider chat
+        IChatProvider chat,
+        IApplicationDbContext db
     )
     {
+        _db = db;
         _chat = chat;
         _resolver = resolver;
         _users = users;
@@ -85,10 +93,25 @@ public sealed class SendWhisperAction : ICommandAction
         ActionDefinition action
     )
     {
-        string recipient = await _mentionTargets.ResolveLoginAsync(
-            await RenderAsync(ctx, action.GetString("recipient")),
-            ctx.CancellationToken
+        string field = action.GetString("recipient") ?? string.Empty;
+        string named = await RenderAsync(ctx, field);
+        if (string.IsNullOrWhiteSpace(named))
+            return ActionResult.Failure("send_whisper requires a 'recipient'");
+
+        // The text may be private, so it is never sent on a guess about who a name belongs to.
+        string? account = await _db.TwitchAccountOfFieldAsync(
+            ctx,
+            field,
+            named,
+            trustUnknownName: false
         );
+        if (account is null)
+        {
+            ctx.FailureReply = NoTwitchAccountText;
+            return ActionResult.Failure(NoTwitchAccountText);
+        }
+
+        string recipient = await _mentionTargets.ResolveLoginAsync(account, ctx.CancellationToken);
         if (string.IsNullOrWhiteSpace(recipient))
             return ActionResult.Failure("send_whisper requires a 'recipient'");
 

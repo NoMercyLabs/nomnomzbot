@@ -53,13 +53,20 @@ internal sealed class DbViewerDirectory : IViewerDirectory
         string display = Seed(seeds, "user");
         IApplicationDbContext db = services.GetRequiredService<IApplicationDbContext>();
         User? row = await FindUserRowAsync(db, id, provider, ct);
+        // A Kick or YouTube number can be somebody else on Twitch, so it never stands in for a Twitch id.
+        string? platformId = id.Length > 0 && !Guid.TryParse(id, out _) ? id : null;
+        bool isOnTwitch = provider.Length == 0 || provider == DefaultProvider;
+        string? twitchId = row?.TwitchUserId ?? (isOnTwitch ? platformId : null);
         return new ViewerRef(
             row?.Id,
-            row?.TwitchUserId ?? (id.Length > 0 && !Guid.TryParse(id, out _) ? id : null),
+            isOnTwitch ? twitchId : platformId,
             login.Length > 0 ? login : row?.Username ?? string.Empty,
             display.Length > 0 ? display : row?.DisplayName ?? login,
             provider.Length > 0 ? provider : DefaultProvider
-        );
+        )
+        {
+            TwitchUserId = twitchId,
+        };
     }
 
     private static async Task<ViewerRef?> ResolveTargetAsync(
@@ -75,15 +82,46 @@ internal sealed class DbViewerDirectory : IViewerDirectory
         IMentionTargetResolver resolver = services.GetRequiredService<IMentionTargetResolver>();
         string login = (await resolver.ResolveLoginAsync(typed, ct)).ToLowerInvariant();
         IApplicationDbContext db = services.GetRequiredService<IApplicationDbContext>();
-        User? row = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Username == login, ct);
         string provider = Seed(seeds, "user.provider");
+        User? row = await FindNamedRowAsync(db, login, provider, ct);
         return new ViewerRef(
             row?.Id,
             row?.TwitchUserId,
             login,
             row?.DisplayName ?? typed,
             provider.Length > 0 ? provider : DefaultProvider
-        );
+        )
+        {
+            TwitchUserId = row?.TwitchUserId,
+        };
+    }
+
+    /// <summary>In Kick or YouTube chat a name first means the person who has it there.</summary>
+    private static async Task<User?> FindNamedRowAsync(
+        IApplicationDbContext db,
+        string login,
+        string provider,
+        CancellationToken ct
+    )
+    {
+        if (provider.Length > 0 && provider != DefaultProvider)
+        {
+            User? local = await db
+                .Users.AsNoTracking()
+                .FirstOrDefaultAsync(
+                    user =>
+                        db.UserIdentities.Any(identity =>
+                            identity.UserId == user.Id
+                            && identity.Provider == provider
+                            && identity.ProviderUsername.ToLower() == login
+                        ),
+                    ct
+                );
+            if (local is not null)
+                return local;
+        }
+
+        return await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Username == login, ct);
     }
 
     /// <summary>Redemption paths seed the user key itself; chat paths seed the provider's id.</summary>

@@ -13,6 +13,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
@@ -143,7 +144,8 @@ public sealed class StartRaidActionTests
                 new OutgoingRaidStreamGate(
                     TimeProvider.System,
                     NullLogger<OutgoingRaidStreamGate>.Instance
-                )
+                ),
+                Substitute.For<IApplicationDbContext>()
             ),
             raids,
             users,

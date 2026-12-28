@@ -11,6 +11,7 @@
 
 using System.Text.Json;
 using FluentAssertions;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Platform;
@@ -99,7 +100,8 @@ public sealed class SendWhisperActionTests
             TestMentionTargets.LoginsOnly(),
             senders,
             cap,
-            chat
+            chat,
+            Substitute.For<IApplicationDbContext>()
         );
         return new(action, whispers, users, cap, chat);
     }
