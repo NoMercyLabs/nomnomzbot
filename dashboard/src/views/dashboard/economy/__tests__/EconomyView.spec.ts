@@ -468,7 +468,7 @@ describe('Economy page gating', () => {
 
     await open('currency');
 
-    expect(present('[data-currency-form] [role="switch"]')).toBe(false);
+    expect(present('[data-currency-form] [role="checkbox"]')).toBe(false);
     expect(present('[data-currency-form] [data-slot="enabled-state"]')).toBe(true);
   });
 
@@ -502,7 +502,7 @@ describe('Economy page gating', () => {
 
     await open('currency');
 
-    expect(present('[data-currency-form] [role="switch"]')).toBe(true);
+    expect(present('[data-currency-form] [role="checkbox"]')).toBe(true);
   });
 
   it('hides the jar invite and delete actions without their keys', async () => {
@@ -545,7 +545,7 @@ describe('Economy page gating', () => {
     await open('currency');
 
     expect(present('[data-currency-form]')).toBe(true);
-    expect(buttonByText('Save currency')).toBeUndefined();
+    expect(present('[form="currency-form"]')).toBe(false);
   });
 
   it('shows the create button, and no edit or delete on the rule rows, like Commands', async () => {
@@ -562,7 +562,7 @@ describe('Economy page', () => {
     await open('currency');
     await type(field('Currency name'), 'Nomz');
     await type(field('Starting balance'), '100');
-    await click(buttonByText('Save currency'));
+    await click(document.body.querySelector<HTMLElement>('[form="currency-form"]')!);
 
     expect(writes('PUT')).toHaveLength(1);
 
@@ -594,7 +594,7 @@ describe('Economy page', () => {
 
     await open('currency');
     await type(field('Decimal places'), '9');
-    await click(buttonByText('Save currency'));
+    await click(document.body.querySelector<HTMLElement>('[form="currency-form"]')!);
 
     expect(writes('PUT')[0]!.body).toMatchObject({ decimalPlaces: 9 });
 
@@ -686,7 +686,7 @@ describe('Economy page', () => {
     await open('currency');
     await type(field('Currency name'), 'Nomz');
     await pickImage('Currency icon', 'nomz');
-    await click(buttonByText('Save currency'));
+    await click(document.body.querySelector<HTMLElement>('[form="currency-form"]')!);
 
     expect(writes('PUT')[0]!.body).toMatchObject({ iconUrl: imageLink('nomz') });
   });

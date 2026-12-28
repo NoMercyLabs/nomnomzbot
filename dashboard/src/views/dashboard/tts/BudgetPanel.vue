@@ -19,6 +19,7 @@ import { toast } from 'vue-sonner';
 
 import { useTtsConfig } from '@/api/tts';
 import { useSaveTtsBudgets, useTtsOptions, type TtsBudgetChange } from '@/api/ttsRules';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
@@ -89,6 +90,11 @@ const budgetDraft = useSettingsDraft<BudgetDraft | null>({
   refused: (error) => errorToast({ what: t('dashboard.tts.budget.saveFailed'), error }),
 });
 
+const invalid = computed<boolean>(() => {
+  const form = budgetDraft.draft.value;
+
+  return form !== null && !isValid(form);
+});
 const budgets = computed(() => budgetDraft.draft.value?.budgets ?? []);
 const fallback = computed(() => budgetDraft.draft.value?.fallback ?? []);
 const availableProviders = computed(() => (options.data.value?.providers ?? [])
@@ -160,7 +166,7 @@ async function submit(): Promise<void> {
     :error="config.error.value"
     @retry="config.refetch()"
   >
-    <form class="flex flex-col gap-6" @submit.prevent="submit">
+    <form id="tts-budget-form" class="flex flex-col gap-6" @submit.prevent="submit">
       <div v-for="(budget, index) in budgets" :key="budget.provider" class="flex flex-col gap-3 border-b pb-4">
         <div class="flex items-center justify-between gap-2">
           <h3 class="font-medium">{{ providerName(budget.provider) }}</h3>
@@ -244,15 +250,15 @@ async function submit(): Promise<void> {
           </Button>
         </div>
       </div>
-      <Button
-        type="submit"
-        class="self-start"
-        data-budget-save
-        :disabled-reason="saveOff({ writable, dirty: true })"
-        :loading="save.isPending.value"
-      >
-        {{ $t('dashboard.tts.budget.save') }}
-      </Button>
     </form>
+    <template v-if="state === 'ready' && writable" #footer>
+      <EditorFooter
+        form="tts-budget-form"
+        :dirty="budgetDraft.dirty.value"
+        :save-reason="saveOff({ dirty: budgetDraft.dirty.value, invalid })"
+        :saving="save.isPending.value"
+        @discard="budgetDraft.discard"
+      />
+    </template>
   </PanelCard>
 </template>
