@@ -35,6 +35,7 @@ public sealed class AutomationApiTokenServiceTests
 {
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000f001");
     private static readonly Guid Creator = Guid.Parse("0192a000-0000-7000-8000-00000000f002");
+    private static readonly Guid Helper = Guid.Parse("0192a000-0000-7000-8000-00000000f003");
     private static readonly DateTime T0 = new(2026, 7, 17, 9, 0, 0, DateTimeKind.Utc);
 
     private static (
@@ -308,6 +309,159 @@ public sealed class AutomationApiTokenServiceTests
         (await db.AutomationApiTokens.CountAsync())
             .Should()
             .Be(1, "neither reject persisted a row");
+    }
+
+    private static async Task<IssuedAutomationTokenDto> CreateWithStepsAsync(
+        AutomationApiTokenService service,
+        params string[] steps
+    )
+    {
+        Result<IssuedAutomationTokenDto> created = await service.CreateAsync(
+            Channel,
+            Creator,
+            Request() with
+            {
+                AllowedSteps = steps,
+            }
+        );
+        created.IsSuccess.Should().BeTrue(created.ErrorMessage);
+        return created.Value;
+    }
+
+    [Fact]
+    public async Task Changed_steps_are_stored_and_the_secret_stays_the_same()
+    {
+        (AutomationApiTokenService service, AutomationTestDbContext db, _, _) = Build();
+        IssuedAutomationTokenDto key = await CreateWithStepsAsync(service, StepAccessRig.Chat);
+
+        Result<AutomationTokenDto> changed = await service.SetStepsAsync(
+            Channel,
+            key.Token.Id,
+            Creator,
+            ["MUSIC_PLAY", StepAccessRig.Chat]
+        );
+
+        changed.IsSuccess.Should().BeTrue(changed.ErrorMessage);
+        changed.Value.AllowedSteps.Should().Equal(StepAccessRig.Chat, StepAccessRig.Music);
+        AutomationApiToken row = await db.AutomationApiTokens.SingleAsync();
+        row.GetAllowedSteps().Should().Equal(StepAccessRig.Chat, StepAccessRig.Music);
+        row.TokenHash.Should().Be(AutomationApiTokenService.HashSecret(key.Secret));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_step_is_added_only_when_the_person_and_the_maker_may_both_run_it(
+        bool makerLacksIt
+    )
+    {
+        StepAccessRig steps = new();
+        (AutomationApiTokenService service, AutomationTestDbContext db, _, _) = Build(steps);
+        IssuedAutomationTokenDto key = await CreateWithStepsAsync(service, StepAccessRig.Chat);
+        steps.Take(makerLacksIt ? Creator : Helper, StepAccessRig.Stream);
+
+        Result<AutomationTokenDto> changed = await service.SetStepsAsync(
+            Channel,
+            key.Token.Id,
+            Helper,
+            [StepAccessRig.Chat, StepAccessRig.Stream]
+        );
+
+        changed.ErrorCode.Should().Be("FORBIDDEN");
+        changed.ErrorMessage.Should().Contain(StepAccessRig.Stream);
+        (await db.AutomationApiTokens.AsNoTracking().SingleAsync())
+            .GetAllowedSteps()
+            .Should()
+            .Equal(StepAccessRig.Chat);
+    }
+
+    [Fact]
+    public async Task A_step_can_be_taken_away_by_someone_who_may_run_none_of_them()
+    {
+        StepAccessRig steps = new();
+        (AutomationApiTokenService service, AutomationTestDbContext db, _, _) = Build(steps);
+        IssuedAutomationTokenDto key = await CreateWithStepsAsync(
+            service,
+            StepAccessRig.Chat,
+            StepAccessRig.Stream
+        );
+        steps.Take(Helper, StepAccessRig.Chat);
+        steps.Take(Helper, StepAccessRig.Stream);
+
+        Result<AutomationTokenDto> changed = await service.SetStepsAsync(
+            Channel,
+            key.Token.Id,
+            Helper,
+            [StepAccessRig.Chat]
+        );
+
+        changed.IsSuccess.Should().BeTrue(changed.ErrorMessage);
+        (await db.AutomationApiTokens.AsNoTracking().SingleAsync())
+            .GetAllowedSteps()
+            .Should()
+            .Equal(StepAccessRig.Chat);
+    }
+
+    [Fact]
+    public async Task The_steps_of_a_revoked_key_or_of_another_channel_cannot_change()
+    {
+        (AutomationApiTokenService service, AutomationTestDbContext db, _, _) = Build();
+        IssuedAutomationTokenDto key = await CreateWithStepsAsync(service, StepAccessRig.Chat);
+
+        Result<AutomationTokenDto> elsewhere = await service.SetStepsAsync(
+            Guid.NewGuid(),
+            key.Token.Id,
+            Creator,
+            []
+        );
+        await service.RevokeAsync(Channel, key.Token.Id, Creator);
+        Result<AutomationTokenDto> revoked = await service.SetStepsAsync(
+            Channel,
+            key.Token.Id,
+            Creator,
+            []
+        );
+
+        elsewhere.ErrorCode.Should().Be("NOT_FOUND");
+        revoked.ErrorCode.Should().Be("VALIDATION_FAILED");
+        (await db.AutomationApiTokens.AsNoTracking().SingleAsync())
+            .GetAllowedSteps()
+            .Should()
+            .Equal(StepAccessRig.Chat);
+    }
+
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public async Task Another_person_gets_a_new_secret_only_when_they_may_run_the_picked_steps(
+        bool hasList,
+        bool lacksTheStep,
+        bool rotates
+    )
+    {
+        StepAccessRig steps = new();
+        (AutomationApiTokenService service, AutomationTestDbContext db, _, _) = Build(steps);
+        Result<IssuedAutomationTokenDto> key = await service.CreateAsync(
+            Channel,
+            Creator,
+            Request() with
+            {
+                AllowedSteps = hasList ? [StepAccessRig.Stream] : null,
+            }
+        );
+        if (lacksTheStep)
+            steps.Take(Helper, StepAccessRig.Stream);
+
+        Result<IssuedAutomationTokenDto> rotated = await service.RotateAsync(
+            Channel,
+            key.Value.Token.Id,
+            Helper
+        );
+
+        rotated.IsSuccess.Should().Be(rotates, rotated.ErrorMessage);
+        string stored = (await db.AutomationApiTokens.AsNoTracking().SingleAsync()).TokenHash;
+        (stored != AutomationApiTokenService.HashSecret(key.Value.Secret)).Should().Be(rotates);
     }
 
     [Fact]

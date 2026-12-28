@@ -201,6 +201,9 @@ public class AutomationApiTokenService : IAutomationApiTokenService
             return Errors
                 .ValidationFailed("An expired token cannot be rotated — create a new one.")
                 .ToTyped<IssuedAutomationTokenDto>();
+        Result steps = await CheckStepsForRotationAsync(token, actorUserId, ct);
+        if (steps.IsFailure)
+            return steps.ToTyped<IssuedAutomationTokenDto>();
 
         (string secret, string hash, string prefix) = MintSecret();
         token.TokenHash = hash;
@@ -209,6 +212,96 @@ public class AutomationApiTokenService : IAutomationApiTokenService
 
         await PublishIssuedAsync(token, actorUserId, wasRotation: true, ct);
         return Result.Success(new IssuedAutomationTokenDto(secret, ToDto(token)));
+    }
+
+    // The new secret goes to the person who rotates, so they must be allowed to do what the key can do.
+    private async Task<Result> CheckStepsForRotationAsync(
+        AutomationApiToken token,
+        Guid actorUserId,
+        CancellationToken ct
+    )
+    {
+        if (token.GetAllowedSteps() is not { } steps || token.CreatedByUserId == actorUserId)
+            return Result.Success();
+
+        return await _steps.FirstRefusedAsync(token.BroadcasterId, actorUserId, steps, ct) switch
+        {
+            null => Result.Success(),
+            { } step => Result.Failure(
+                $"This key can run the step '{step}', and you may not run that step yourself. Ask its maker or the streamer for a new secret.",
+                "FORBIDDEN"
+            ),
+        };
+    }
+
+    public async Task<Result<AutomationTokenDto>> SetStepsAsync(
+        Guid broadcasterId,
+        Guid tokenId,
+        Guid actorUserId,
+        IReadOnlyList<string> steps,
+        CancellationToken ct = default
+    )
+    {
+        AutomationApiToken? token = await _db.AutomationApiTokens.FirstOrDefaultAsync(
+            row => row.BroadcasterId == broadcasterId && row.Id == tokenId,
+            ct
+        );
+        if (token is null)
+            return Errors.NotFound<AutomationTokenDto>("Automation token", tokenId.ToString());
+        if (token.RevokedAt is not null)
+            return Errors
+                .ValidationFailed("The steps of a revoked token cannot change — create a new one.")
+                .ToTyped<AutomationTokenDto>();
+
+        IReadOnlyList<string> before = token.GetAllowedSteps() ?? [];
+        List<string> kept =
+        [
+            .. before.Where(step => steps.Contains(step, StringComparer.OrdinalIgnoreCase)),
+        ];
+        Result<List<string>> added = await PickAddedAsync(
+            token,
+            actorUserId,
+            [.. steps.Except(kept, StringComparer.OrdinalIgnoreCase)],
+            ct
+        );
+        if (added.IsFailure)
+            return added.ToTyped<AutomationTokenDto>();
+
+        token.AllowedStepsJson = JsonSerializer.Serialize<List<string>>([.. kept, .. added.Value]);
+        await _db.SaveChangesAsync(ct);
+        return Result.Success(ToDto(token));
+    }
+
+    /// <summary>The new steps of a key, when the person who adds them and the maker of the key may both run them.</summary>
+    private async Task<Result<List<string>>> PickAddedAsync(
+        AutomationApiToken token,
+        Guid actorUserId,
+        IReadOnlyList<string> names,
+        CancellationToken ct
+    )
+    {
+        Result<List<string>> picked = await _steps.PickAsync(
+            token.BroadcasterId,
+            actorUserId,
+            names,
+            ct
+        );
+        if (picked.IsFailure || token.CreatedByUserId == actorUserId)
+            return picked;
+
+        return await _steps.FirstRefusedAsync(
+            token.BroadcasterId,
+            token.CreatedByUserId,
+            picked.Value,
+            ct
+        ) switch
+        {
+            null => picked,
+            { } step => Result.Failure<List<string>>(
+                $"The person who made this key may not run the step '{step}', so the key could not run it. Make a new key for it.",
+                "FORBIDDEN"
+            ),
+        };
     }
 
     private static readonly TimeSpan RefreshExtension = TimeSpan.FromDays(30);

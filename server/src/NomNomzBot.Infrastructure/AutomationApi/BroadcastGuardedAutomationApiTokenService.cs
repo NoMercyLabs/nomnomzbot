@@ -51,6 +51,15 @@ public sealed class BroadcastGuardedAutomationApiTokenService(
         CheckRotationAsync(broadcasterId, tokenId, actorUserId, ct)
             .ThenAsync(() => inner.RotateAsync(broadcasterId, tokenId, actorUserId, ct));
 
+    // No search here: the service asks the broadcast right itself for each added step that always needs it.
+    public Task<Result<AutomationTokenDto>> SetStepsAsync(
+        Guid broadcasterId,
+        Guid tokenId,
+        Guid actorUserId,
+        IReadOnlyList<string> steps,
+        CancellationToken ct = default
+    ) => inner.SetStepsAsync(broadcasterId, tokenId, actorUserId, steps, ct);
+
     public Task<Result<PagedList<AutomationTokenDto>>> ListAsync(
         Guid broadcasterId,
         PaginationParams pagination,
@@ -87,6 +96,13 @@ public sealed class BroadcastGuardedAutomationApiTokenService(
             )),
         ];
 
+    /// <summary>The picked steps of a key, which it can run next to its pinned targets.</summary>
+    private static IEnumerable<BindingTarget> StepTargets(AutomationApiToken token) =>
+        (token.GetAllowedSteps() ?? []).Select(step => new BindingTarget(
+            BindingTargetKind.Action,
+            ActionType: step
+        ));
+
     private async Task<Result> CheckRotationAsync(
         Guid channel,
         Guid tokenId,
@@ -102,7 +118,7 @@ public sealed class BroadcastGuardedAutomationApiTokenService(
         if (!AutomationApiTokenService.DeserializeScopes(token.ScopesJson).Contains("invoke"))
             return Result.Success();
         if (token.GetAllowedTargets() is { } pinned)
-            return await guard.CheckTargetsAsync(channel, [.. pinned], ct);
+            return await guard.CheckTargetsAsync(channel, [.. pinned, .. StepTargets(token)], ct);
         return (token.CreatedByUserId == actorUserId) switch
         {
             true => Result.Success(),
