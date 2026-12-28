@@ -24,6 +24,7 @@ using NomNomzBot.Infrastructure.Obs.PipelineActions;
 using NomNomzBot.Infrastructure.Stream;
 using NomNomzBot.Infrastructure.Stream.EventHandlers;
 using NomNomzBot.Infrastructure.Stream.PipelineActions;
+using NomNomzBot.Infrastructure.Tests.Platform;
 using NomNomzBot.Infrastructure.Tests.Seeding;
 using NSubstitute;
 
@@ -162,10 +163,11 @@ public sealed class OutgoingRaidStreamStopTests
     {
         await StartRaidAsync();
 
-        ActionResult step = await new ObsRequestAction(_obs, _gate).ExecuteAsync(
-            Context(),
-            Action("obs_request", ("request_type", "StopStream"))
-        );
+        ActionResult step = await new ObsRequestAction(
+            _obs,
+            _gate,
+            MainChannelLookups.OwnChannels()
+        ).ExecuteAsync(Context(), Action("obs_request", ("request_type", "StopStream")));
 
         step.Output.Should().Be("stream stop held until Twitch commits the raid");
         await _obs.DidNotReceive()
@@ -204,10 +206,11 @@ public sealed class OutgoingRaidStreamStopTests
             },
         };
 
-        ActionResult step = await new ObsRequestBatchAction(_obs, _gate).ExecuteAsync(
-            Context(),
-            batch
-        );
+        ActionResult step = await new ObsRequestBatchAction(
+            _obs,
+            _gate,
+            MainChannelLookups.OwnChannels()
+        ).ExecuteAsync(Context(), batch);
 
         step.Output.Should()
             .Be("batch ok (1 requests); stream stop held until Twitch commits the raid");
@@ -253,7 +256,7 @@ public sealed class OutgoingRaidStreamStopTests
         };
 
     private Task<ActionResult> RunStreamingAsync(string verb) =>
-        new ObsStreamingAction(_obs, _gate).ExecuteAsync(
+        new ObsStreamingAction(_obs, _gate, MainChannelLookups.OwnChannels()).ExecuteAsync(
             Context(),
             Action("obs_streaming", ("action", verb))
         );

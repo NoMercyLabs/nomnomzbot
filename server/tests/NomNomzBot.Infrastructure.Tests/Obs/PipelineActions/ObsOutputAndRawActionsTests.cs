@@ -21,6 +21,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Obs.PipelineActions;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Stream;
+using NomNomzBot.Infrastructure.Tests.Platform;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Obs.PipelineActions;
@@ -68,8 +69,8 @@ public sealed class ObsOutputAndRawActionsTests
             db,
             registry,
             [
-                new ObsRequestAction(obs, NoRaids()),
-                new ObsRequestBatchAction(obs, NoRaids()),
+                new ObsRequestAction(obs, NoRaids(), MainChannelLookups.OwnChannels()),
+                new ObsRequestBatchAction(obs, NoRaids(), MainChannelLookups.OwnChannels()),
                 new ObsCallVendorAction(obs),
             ],
             [],
@@ -206,10 +207,11 @@ public sealed class ObsOutputAndRawActionsTests
             },
         };
 
-        ActionResult result = await new ObsRequestAction(obs, NoRaids()).ExecuteAsync(
-            ctx,
-            definition
-        );
+        ActionResult result = await new ObsRequestAction(
+            obs,
+            NoRaids(),
+            MainChannelLookups.OwnChannels()
+        ).ExecuteAsync(ctx, definition);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorCode.Should().Be("OBS_BRIDGE_OFFLINE");

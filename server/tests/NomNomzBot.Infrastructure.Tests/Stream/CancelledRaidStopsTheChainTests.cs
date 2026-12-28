@@ -71,7 +71,7 @@ public sealed class CancelledRaidStopsTheChainTests
     {
         _gate = new(_clock, NullLogger<OutgoingRaidStreamGate>.Instance);
         _lifecycle = new(_gate);
-        _streaming = new(_obs, _gate);
+        _streaming = new(_obs, _gate, Platform.MainChannelLookups.OwnChannels());
         _startRaid = new(
             _twitch,
             Substitute.For<ITwitchUsersApi>(),

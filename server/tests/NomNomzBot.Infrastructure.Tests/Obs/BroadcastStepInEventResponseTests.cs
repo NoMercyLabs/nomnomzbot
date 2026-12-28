@@ -127,7 +127,8 @@ public sealed class BroadcastStepInEventResponseTests
             [
                 new ObsStreamingAction(
                     Build(obs, mayBroadcast),
-                    new OutgoingRaidStreamGate(Clock, NullLogger<OutgoingRaidStreamGate>.Instance)
+                    new OutgoingRaidStreamGate(Clock, NullLogger<OutgoingRaidStreamGate>.Instance),
+                    Platform.MainChannelLookups.OwnChannels()
                 ),
                 new WaitForEventAction(templates),
             ],

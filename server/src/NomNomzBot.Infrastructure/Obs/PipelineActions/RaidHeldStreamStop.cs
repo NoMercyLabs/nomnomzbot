@@ -12,6 +12,7 @@
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Raids;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Stream.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.Obs.PipelineActions;
@@ -39,10 +40,20 @@ internal static class RaidHeldStreamStop
     /// Asks the gate; the result of a stop that must not reach OBS now, or null when the stop runs now. A run
     /// whose own raid was cancelled never stops the stream, whatever step it waited in: that is a failure.
     /// </summary>
-    internal static ActionResult? Skip(
+    internal static async Task<ActionResult?> SkipAsync(
         IOutgoingRaidStreamGate raids,
+        MainChannelLookup mainChannel,
         PipelineExecutionContext ctx
-    ) => RaidOfThisRun.FailIfCancelled(raids, ctx) ?? AskGate(raids, ctx.BroadcasterId);
+    ) =>
+        RaidOfThisRun.FailIfCancelled(raids, ctx)
+        ?? AskGate(raids, await mainChannel.OfAsync(ctx.BroadcasterId, ctx.CancellationToken));
+
+    /// <summary>Tells the gate that OBS ended the stream. The raid belongs to the main channel, whichever chat asked.</summary>
+    internal static async Task StoppedAsync(
+        IOutgoingRaidStreamGate raids,
+        MainChannelLookup mainChannel,
+        PipelineExecutionContext ctx
+    ) => raids.StreamStopped(await mainChannel.OfAsync(ctx.BroadcasterId, ctx.CancellationToken));
 
     private static ActionResult? AskGate(IOutgoingRaidStreamGate raids, Guid broadcasterId) =>
         raids.RequestStreamStop(broadcasterId) switch
