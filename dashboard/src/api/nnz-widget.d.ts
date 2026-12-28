@@ -2498,6 +2498,14 @@ interface NnzFieldOptions {
   showWhen?: { readonly [name: string]: boolean | number | string };
 }
 
+/** The extra choices of a length of time. */
+interface NnzDurationFieldOptions extends NnzFieldOptions {
+  /** The shortest length allowed, in seconds. */
+  min?: number;
+  /** The longest length allowed, in seconds. */
+  max?: number;
+}
+
 /** The extra choices of a number. */
 interface NnzNumberFieldOptions extends NnzFieldOptions {
   /** The lowest number allowed. */
@@ -2521,6 +2529,8 @@ interface NnzToggleSetting extends NnzFieldOptions {
 interface NnzNumberSetting extends NnzNumberFieldOptions {
   /** The value it starts with. */
   default: number;
+  /** A number box, or a length in seconds that the streamer types as minutes and seconds. */
+  type?: 'number' | 'duration';
 }
 
 /** A number that can be empty: { default: null, type: 'number' }. Your code reads null while it is empty. */
@@ -2535,8 +2545,8 @@ interface NnzEmptyNumberSetting extends NnzNumberFieldOptions {
 interface NnzTextSetting extends NnzFieldOptions {
   /** The value it starts with. */
   default: string;
-  /** A text box, or a color picker. */
-  type?: 'text' | 'color';
+  /** A text box, a color picker, or a field for a time, a date, a moment or a time zone. */
+  type?: 'text' | 'color' | 'time' | 'date' | 'datetime' | 'timezone';
 }
 
 /** Something the channel has, picked from a list: { default: '', pick: 'reward' }. */
@@ -2592,6 +2602,16 @@ declare const field: {
   text(value: string, options?: NnzFieldOptions): NnzField<string>;
   /** A color picker. */
   color(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** A time of the day, as '20:30'. Start with '' for none. */
+  time(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** A date, as '2026-12-31'. Start with '' for none. */
+  date(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** One moment: a date and a time. Your code reads ISO text, so new Date(settings.start) works. Start with '' for none. */
+  dateTime(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** A time zone, as 'Europe/Amsterdam'. Start with '' for none. */
+  timeZone(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** A length the streamer types as minutes and seconds. Your code reads seconds: field.duration(90). */
+  duration(value: number, options?: NnzDurationFieldOptions): NnzField<number>;
   /** A list of texts the streamer can add to. */
   list(value: readonly string[], options?: NnzFieldOptions): NnzField<string[]>;
   /** A group of settings under one name. */

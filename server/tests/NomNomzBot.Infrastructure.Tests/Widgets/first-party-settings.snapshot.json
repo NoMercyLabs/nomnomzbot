@@ -1718,6 +1718,33 @@
         },
         {
           "Field": {
+            "Key": "soundVolume",
+            "Label": {
+              "Key": "widget.drop_game.soundVolume.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.behaviour",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.drop_game.soundVolume.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 100,
+            "Step": 5,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 100"
+        },
+        {
+          "Field": {
             "Key": "accentColor",
             "Label": {
               "Key": "widget.drop_game.accentColor.label",
@@ -7450,7 +7477,7 @@
               "Key": "widget.countdown_timer.target.label",
               "Text": null
             },
-            "Type": "text",
+            "Type": "datetime",
             "Group": {
               "Key": "widget.group.content",
               "Text": null
@@ -7472,22 +7499,25 @@
         },
         {
           "Field": {
-            "Key": "durationMs",
+            "Key": "durationSeconds",
             "Label": {
-              "Key": "widget.countdown_timer.durationMs.label",
+              "Key": "widget.countdown_timer.durationSeconds.label",
               "Text": null
             },
-            "Type": "number",
+            "Type": "duration",
             "Group": {
               "Key": "widget.group.content",
               "Text": null
             },
             "Default": null,
-            "Help": null,
+            "Help": {
+              "Key": "widget.countdown_timer.durationSeconds.help",
+              "Text": null
+            },
             "Options": null,
             "Min": 0,
             "Max": null,
-            "Step": 1000,
+            "Step": null,
             "Picker": null,
             "ShowWhenKey": null,
             "ShowWhenValue": null
@@ -12127,7 +12157,8 @@
       "hideAfterMs": "Int32 12000",
       "overlayTheme": "String sticker",
       "pack_id": "String parachute",
-      "seedlingdrop_pack_id": "String seedlingdrop"
+      "seedlingdrop_pack_id": "String seedlingdrop",
+      "soundVolume": "Int32 100"
     },
     "raffle": {
       "accentColor": "String #ff2d6f",
@@ -12324,7 +12355,7 @@
     "countdown_timer": {
       "accentColor": "String #ff2d6f",
       "anchor": "String center",
-      "durationMs": "Int32 0",
+      "durationSeconds": "Int32 0",
       "edgeOffset": "Int32 4",
       "label": "String Starting soon",
       "marginBottom": "String ",

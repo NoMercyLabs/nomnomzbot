@@ -2566,6 +2566,18 @@ interface NnzFieldOptions {
 </details>
 
 <details>
+<summary>NnzDurationFieldOptions</summary>
+
+```ts
+interface NnzDurationFieldOptions extends NnzFieldOptions {
+  min?: number;
+  max?: number;
+}
+```
+
+</details>
+
+<details>
 <summary>NnzNumberFieldOptions</summary>
 
 ```ts
@@ -2595,6 +2607,7 @@ interface NnzToggleSetting extends NnzFieldOptions {
 ```ts
 interface NnzNumberSetting extends NnzNumberFieldOptions {
   default: number;
+  type?: 'number' | 'duration';
 }
 ```
 
@@ -2618,7 +2631,7 @@ interface NnzEmptyNumberSetting extends NnzNumberFieldOptions {
 ```ts
 interface NnzTextSetting extends NnzFieldOptions {
   default: string;
-  type?: 'text' | 'color';
+  type?: 'text' | 'color' | 'time' | 'date' | 'datetime' | 'timezone';
 }
 ```
 

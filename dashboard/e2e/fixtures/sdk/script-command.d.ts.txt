@@ -2022,7 +2022,7 @@ interface NnzRaidDefenceActionFailed {
   error: string;
 }
 
-/** A wave of strangers looks like a hate raid and the bot silenced the marked ones. */
+/** A wave of strangers looks like a hate raid. The bot silences the marked ones, unless the channel is watch-only. */
 interface NnzRaidWaveSuspected {
   /** The raid wave the bot is defending against. */
   waveId: string;
@@ -2078,6 +2078,14 @@ interface NnzShieldModeEnded {
   moderatorDisplayName: string;
   /** When Shield Mode ended, in UTC time. */
   endedAt: string;
+}
+
+/** The spam defense found that a group it punished was not spam, and the platform refused to lift the punishment of some accounts. Those people are still banned or timed out, so the channel is told. */
+interface NnzSpamRestoreRefused {
+  /** The platform user ids that are still punished. */
+  accountIds: string[];
+  /** The first refusal the platform gave; empty when it gave none. */
+  reason: string;
 }
 
 /** A chat message arrived from a flagged suspicious user (channel.suspicious_user.message). LowTrustStatus is the chatter's flag — active_monitoring or restricted — and BanEvasionEvaluation is Twitch's likelihood the chatter is evading a ban (likely, possible, or unlikely). MessageId and Text carry the offending message so a moderation pipeline can act on it. */
@@ -2562,7 +2570,7 @@ interface NnzObsStreamingStateChanged {
 
 /** Generic dashboard-refresh signal (E5, gap-audit "dashboard live sync"). Published by a config-CRUD service after a successful write so every OTHER open dashboard for the same channel stops going stale — the receiving client just refetches Domain's query, which is cheap and future-proof. One event/hub-push pair covers every config page instead of a bespoke event per domain; runtime/high-frequency state (queue position, now-playing, chat, redemptions, permission changes, reward lifecycle, ...) already has its own dedicated event and does NOT go through this one. It is an IActorAttributedEvent: the event store stamps the acting principal (person, API key or system) on its journal row, so "who changed this" has an answer. */
 interface NnzChannelConfigChanged {
-  /** The dashboard config page this mutation belongs to — a closed catalogue matching the frontend's config query keys: commands, timers, pipelines, event-responses, rewards, economy-config, earning-rules, catalog, moderation-rules, blocked-terms, automod, tts-config, music-config, sr-config, webhooks, widgets, features, quotes, builtins, channel-settings, roles-permits, savings-jar (pushed to every channel in a jar group, with the jar id as the entity), network-blocks (the channel's network-block opt-in changed), discord (a live-role or notification config row changed, the entity is the row id), escalation (the moderation escalation ladder policy was saved), spam-defense (the spam-defense policy was saved),games (a chat game opened, settled or was canceled: the entity is the session id), channels (the bot joined, left, or the channel was deleted or restored: Action is joined / left / deleted / restored, the entity is the channel id). */
+  /** The dashboard config page this mutation belongs to — a closed catalogue matching the frontend's config query keys: commands, timers, pipelines, event-responses, rewards, economy-config, earning-rules, catalog, moderation-rules, blocked-terms, automod, tts-config, music-config, sr-config, webhooks, widgets, features, quotes, builtins, channel-settings, roles-permits, savings-jar (pushed to every channel in a jar group, with the jar id as the entity), network-blocks (the channel's network-block opt-in changed), mass-bans (the channel's mass ban opt-in changed), discord (a live-role or notification config row changed, the entity is the row id), escalation (the moderation escalation ladder policy was saved), spam-defense (the spam-defense policy was saved),games (a chat game opened, settled or was canceled: the entity is the session id), channels (the bot joined, left, or the channel was deleted or restored: Action is joined / left / deleted / restored, the entity is the channel id). */
   domain: string;
   /** The id of the created/updated/deleted/toggled row, or null for a domain-wide change. */
   entityId?: string | null;
@@ -7131,6 +7139,14 @@ interface NnzFieldOptions {
   showWhen?: { readonly [name: string]: boolean | number | string };
 }
 
+/** The extra choices of a length of time. */
+interface NnzDurationFieldOptions extends NnzFieldOptions {
+  /** The shortest length allowed, in seconds. */
+  min?: number;
+  /** The longest length allowed, in seconds. */
+  max?: number;
+}
+
 /** The extra choices of a number. */
 interface NnzNumberFieldOptions extends NnzFieldOptions {
   /** The lowest number allowed. */
@@ -7154,6 +7170,8 @@ interface NnzToggleSetting extends NnzFieldOptions {
 interface NnzNumberSetting extends NnzNumberFieldOptions {
   /** The value it starts with. */
   default: number;
+  /** A number box, or a length in seconds that the streamer types as minutes and seconds. */
+  type?: 'number' | 'duration';
 }
 
 /** A number that can be empty: { default: null, type: 'number' }. Your code reads null while it is empty. */
@@ -7168,8 +7186,8 @@ interface NnzEmptyNumberSetting extends NnzNumberFieldOptions {
 interface NnzTextSetting extends NnzFieldOptions {
   /** The value it starts with. */
   default: string;
-  /** A text box, or a color picker. */
-  type?: 'text' | 'color';
+  /** A text box, a color picker, or a field for a time, a date, a moment or a time zone. */
+  type?: 'text' | 'color' | 'time' | 'date' | 'datetime' | 'timezone';
 }
 
 /** Something the channel has, picked from a list: { default: '', pick: 'reward' }. */
@@ -7225,6 +7243,16 @@ declare const field: {
   text(value: string, options?: NnzFieldOptions): NnzField<string>;
   /** A color picker. */
   color(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** A time of the day, as '20:30'. Start with '' for none. */
+  time(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** A date, as '2026-12-31'. Start with '' for none. */
+  date(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** One moment: a date and a time. Your code reads ISO text, so new Date(settings.start) works. Start with '' for none. */
+  dateTime(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** A time zone, as 'Europe/Amsterdam'. Start with '' for none. */
+  timeZone(value: string, options?: NnzFieldOptions): NnzField<string>;
+  /** A length the streamer types as minutes and seconds. Your code reads seconds: field.duration(90). */
+  duration(value: number, options?: NnzDurationFieldOptions): NnzField<number>;
   /** A list of texts the streamer can add to. */
   list(value: readonly string[], options?: NnzFieldOptions): NnzField<string[]>;
   /** A group of settings under one name. */
