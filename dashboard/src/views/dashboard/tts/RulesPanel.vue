@@ -19,12 +19,12 @@ import type { PanelState } from '@/composables/usePanelState';
 import ActionRow from '@/components/layout/ActionRow.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
-import { Input } from '@/components/ui/input';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useNumberField } from '@/composables/useNumberField';
 import { useRefusalLines } from '@/composables/useRefusalLines';
-import { FieldError } from '@/components/ui/field';
+import { Field, FieldError } from '@/components/ui/field';
 import { useTtsConfig } from '@/api/tts';
 import { useSetTtsRules, useTtsDefaults, type TtsRulesChange } from '@/api/ttsRules';
 
@@ -140,16 +140,19 @@ const bits = useNumberField({
         :description="$t('dashboard.tts.rules.minBits.description')"
         :hint="bitsHint"
       >
-        <Input
-          v-model="bits.text.value"
-          type="number"
-          min="0"
-          class="w-24"
-          :disabled="!can('tts:config:write')"
-          :aria-label="$t('dashboard.tts.rules.minBits.title')"
-          @blur="bits.save"
-          @keydown.enter="bits.save"
-        />
+        <Field class="contents">
+          <NumberInput
+            v-model="bits.text.value"
+            as-text
+            optional
+            :min="0"
+            class="w-24"
+            :disabled="!can('tts:config:write')"
+            :aria-label="$t('dashboard.tts.rules.minBits.title')"
+            @blur="bits.save"
+            @keydown.enter="bits.save"
+          />
+        </Field>
         <FieldError v-for="line in linesFor('minBitsToTts')" :key="line" data-problem="minBitsToTts">
           {{ line }}
         </FieldError>

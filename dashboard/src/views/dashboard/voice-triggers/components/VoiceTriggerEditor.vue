@@ -20,12 +20,14 @@ import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import KeyValueList from '@/components/layout/KeyValueList.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTime } from '@/composables/useTime';
+import { useTouched } from '@/composables/useTouched';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { errorText } from '@/lib/errors';
 
@@ -41,6 +43,7 @@ const time = useTime();
 const { channelId } = useCurrentChannel();
 const update = useUpdateVoiceTrigger(channelId);
 const create = useCreateVoiceTrigger(channelId);
+const { check } = useTouched();
 
 const draft = ref<VoiceTriggerDraft>(draftOf(props.row));
 const failure = ref<string | null>(null);
@@ -66,14 +69,13 @@ const facts = computed(() => [
   },
 ]);
 
-function setCooldown(value: string | number): void {
-  draft.value.cooldownSeconds = Number(value);
-}
-
 // True when nothing is left to lose.
 async function save(): Promise<boolean> {
   if (dirtyCount.value === 0)
     return true;
+
+  if (!check())
+    return false;
 
   failure.value = null;
 
@@ -159,6 +161,7 @@ function remove(): void {
             v-model="draft.word"
             autocomplete="off"
             maxlength="200"
+            required
             :aria-label="$t('dashboard.voiceTriggers.editor.word')"
           />
         </Field>
@@ -167,15 +170,12 @@ function remove(): void {
             <FieldLabel for="voice-cooldown">{{ $t('dashboard.voiceTriggers.editor.cooldown') }}</FieldLabel>
             <FieldInfo>{{ $t('dashboard.voiceTriggers.editor.cooldownHelp') }}</FieldInfo>
           </div>
-          <Input
+          <NumberInput
             id="voice-cooldown"
-            type="number"
-            min="0"
-            max="3600"
-            step="1"
+            v-model="draft.cooldownSeconds"
+            :min="0"
+            :max="3600"
             :aria-label="$t('dashboard.voiceTriggers.editor.cooldown')"
-            :model-value="draft.cooldownSeconds"
-            @update:model-value="setCooldown"
           />
         </Field>
       </div>

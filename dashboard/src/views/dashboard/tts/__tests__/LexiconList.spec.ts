@@ -224,7 +224,10 @@ describe('Pronunciation rules', () => {
     await open();
     await click('[data-lexicon-add]');
 
-    expect(find<HTMLButtonElement>('[data-form-action]')!.disabled).toBe(true);
+    await click('[data-form-action]');
+
+    expect(sent).toHaveLength(0);
+    expect(find('[data-slot="field-error"]')!.textContent.trim()).toBe('Fill this in.');
     expect(find<HTMLInputElement>('#lexicon-phrase')!.maxLength).toBe(100);
     expect(find<HTMLInputElement>('#lexicon-replacement')!.maxLength).toBe(200);
 

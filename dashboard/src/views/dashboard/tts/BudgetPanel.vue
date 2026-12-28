@@ -19,6 +19,7 @@ import { toast } from 'vue-sonner';
 
 import { useTtsConfig } from '@/api/tts';
 import { useSaveTtsBudgets, useTtsOptions, type TtsBudgetChange } from '@/api/ttsRules';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
@@ -29,6 +30,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useOffReason } from '@/composables/useOffReason';
 import { usePanelState } from '@/composables/usePanelState';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
+import { useTouched } from '@/composables/useTouched';
 
 type BudgetDraft = {
   budgets: TtsBudgetChange['providerBudgets'];
@@ -38,6 +40,7 @@ type BudgetDraft = {
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { saveOff } = useOffReason();
+const { check } = useTouched();
 const config = useTtsConfig(channelId);
 const options = useTtsOptions(channelId);
 const save = useSaveTtsBudgets(channelId);
@@ -90,13 +93,25 @@ const availableProviders = computed(() => (options.data.value?.providers ?? [])
   .filter((provider) => !budgets.value.some((budget) => budget.provider === provider)));
 const availableFallback = computed(() => (options.data.value?.providers ?? [])
   .filter((provider) => !fallback.value.includes(provider)));
-const valid = computed(
-  () => budgetDraft.draft.value !== null && isValid(budgetDraft.draft.value),
-);
 
 function defaultShare(budget: TtsBudgetChange['providerBudgets'][number]): number {
   return budget.monthlyCharacters -
     budget.shares.reduce((sum, share) => sum + share.monthlyCharacters, 0);
+}
+
+function sharesProblem(budget: TtsBudgetChange['providerBudgets'][number]): string | undefined {
+  return defaultShare(budget) < 0
+    ? t('dashboard.tts.budget.sharesTooHigh')
+    : undefined;
+}
+
+function nameProblem(budget: TtsBudgetChange['providerBudgets'][number], name: string): string | undefined {
+  const uses = budget.shares.filter((share) => share.name === name).length;
+  const taken = name === 'default' || (name !== '' && uses > 1);
+
+  return taken
+    ? t('dashboard.tts.budget.shareNameTaken')
+    : undefined;
 }
 
 function providerUsage(provider: string) {
@@ -120,6 +135,8 @@ function move(index: number, direction: number): void {
 }
 
 async function submit(): Promise<void> {
+  if (!check()) return;
+
   if (await budgetDraft.submit()) {
     toast.success(t('dashboard.tts.budget.saved'));
   }
@@ -146,13 +163,12 @@ async function submit(): Promise<void> {
             {{ $t('dashboard.tts.budget.remove') }}
           </Button>
         </div>
-        <Field>
+        <Field :error="sharesProblem(budget)">
           <FieldLabel :for="`budget-${budget.provider}`">{{ $t('dashboard.tts.budget.monthly') }}</FieldLabel>
-          <Input :id="`budget-${budget.provider}`"
-                 v-model.number="budget.monthlyCharacters"
-                 type="number"
-                 min="1"
-                 class="w-40"
+          <NumberInput :id="`budget-${budget.provider}`"
+                       v-model="budget.monthlyCharacters"
+                       :min="1"
+                       class="w-40"
           />
           <FieldInfo>{{ $t('dashboard.tts.budget.usage', {
             used: providerUsage(budget.provider)?.used ?? 0,
@@ -165,13 +181,13 @@ async function submit(): Promise<void> {
           left: shareUsage(budget.provider, 'default')?.remaining ?? defaultShare(budget),
         }) }}</FieldInfo>
         <div v-for="(share, shareIndex) in budget.shares" :key="shareIndex" class="flex flex-wrap items-end gap-2">
-          <Field class="w-36">
+          <Field class="w-36" :error="nameProblem(budget, share.name)">
             <FieldLabel :for="`share-${budget.provider}-${shareIndex}`">{{ $t('dashboard.tts.budget.shareName') }}</FieldLabel>
-            <Input :id="`share-${budget.provider}-${shareIndex}`" v-model="share.name" />
+            <Input :id="`share-${budget.provider}-${shareIndex}`" v-model="share.name" required />
           </Field>
           <Field class="w-36">
             <FieldLabel :for="`share-amount-${budget.provider}-${shareIndex}`">{{ $t('dashboard.tts.budget.monthly') }}</FieldLabel>
-            <Input :id="`share-amount-${budget.provider}-${shareIndex}`" v-model.number="share.monthlyCharacters" type="number" min="1" />
+            <NumberInput :id="`share-amount-${budget.provider}-${shareIndex}`" v-model="share.monthlyCharacters" :min="1" />
           </Field>
           <FieldInfo>{{ $t('dashboard.tts.budget.usage', {
             used: shareUsage(budget.provider, share.name)?.used ?? 0,
@@ -227,7 +243,7 @@ async function submit(): Promise<void> {
         type="submit"
         class="self-start"
         data-budget-save
-        :disabled-reason="saveOff({ writable, dirty: true, invalid: !valid })"
+        :disabled-reason="saveOff({ writable, dirty: true })"
         :loading="save.isPending.value"
       >
         {{ $t('dashboard.tts.budget.save') }}

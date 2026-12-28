@@ -349,7 +349,7 @@ describe('Voice triggers tab', () => {
     await click(buttonByText('Create voice trigger'));
 
     expect(calls).toHaveLength(0);
-    expect(document.body.textContent).toContain('Give the trigger a word to listen for.');
+    expect(document.body.querySelector('[data-slot="field-error"]')?.textContent.trim()).toBe('Fill this in.');
   });
 
   it('deletes a voice trigger only after the confirm and refetches the list', async () => {

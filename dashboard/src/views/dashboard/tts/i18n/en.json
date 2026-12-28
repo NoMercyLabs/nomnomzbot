@@ -12,6 +12,8 @@
         "usage": "Used {used} · left {left}",
         "defaultShare": "Default share: {count} characters",
         "shareName": "Share name",
+        "shareNameTaken": "Use a name that no other share has. The name default is taken.",
+        "sharesTooHigh": "The shares add up to more than this budget.",
         "addShare": "Add share",
         "addProvider": "Add {provider} budget",
         "fallback": "Fallback order",

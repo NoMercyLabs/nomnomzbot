@@ -56,7 +56,6 @@
       "dialog": {
         "title": "Nieuwe spraaktrigger",
         "description": "Kies een woord dat meetelt als jij het zegt. Houd de luisterpagina open in Chrome.",
-        "wordRequired": "Geef de trigger een woord om op te letten.",
         "startingCount": "Begin te tellen bij",
         "startingCountHelp": "Gebruik dit om een stand van een andere bot over te nemen.",
         "create": "Spraaktrigger maken"

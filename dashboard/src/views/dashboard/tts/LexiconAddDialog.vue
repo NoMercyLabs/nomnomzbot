@@ -71,7 +71,6 @@ function submit(): void {
     :description="$t('dashboard.tts.lexicon.dialogDescription')"
     :action="$t('dashboard.tts.lexicon.add')"
     :pending="save.isPending.value"
-    :disabled-reason="isComplete(form) ? undefined : $t('common.off.fillIn')"
     :error="failure"
     @submit="submit"
   >

@@ -56,7 +56,6 @@
       "dialog": {
         "title": "New voice trigger",
         "description": "Pick a word to count when you say it. Keep the voice listener page open in Chrome.",
-        "wordRequired": "Give the trigger a word to listen for.",
         "startingCount": "Start counting at",
         "startingCountHelp": "Use this to carry over a count from another bot.",
         "create": "Create voice trigger"

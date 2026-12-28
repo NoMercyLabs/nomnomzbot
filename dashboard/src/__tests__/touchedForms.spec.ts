@@ -55,12 +55,6 @@ const withoutTouched = [
   'views/dashboard/settings/guest-star/components/SettingsPanel.vue',
   'views/dashboard/settings/guest-star/components/SlotsPanel.vue',
   'views/dashboard/settings/webhooks/components/OutboundFields.vue',
-  'views/dashboard/tts/BudgetPanel.vue',
-  'views/dashboard/tts/RulesPanel.vue',
-  'views/dashboard/tts/SpeakingPanel.vue',
-  'views/dashboard/visual-editor/components/InspectorPanel.vue',
-  'views/dashboard/voice-triggers/components/NewVoiceTriggerDialog.vue',
-  'views/dashboard/voice-triggers/components/VoiceTriggerEditor.vue',
   'views/site/login/components/BotChooser.vue',
 ] as const satisfies readonly string[];
 

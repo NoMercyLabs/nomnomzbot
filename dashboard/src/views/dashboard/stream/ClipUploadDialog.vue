@@ -103,13 +103,12 @@ function submit(): void {
     :description="t(`${page}.upload.description`)"
     :action="t(`${page}.upload.action`)"
     :pending="upload.isPending.value"
-    :disabled-reason="title.trim() === '' ? t('common.off.fillIn') : undefined"
     :error="refusal || undefined"
     @submit="submit"
   >
     <Field>
       <FieldLabel for="clip-upload-title">{{ t(`${page}.upload.videoTitle`) }}</FieldLabel>
-      <Input id="clip-upload-title" v-model="title" :maxlength="TITLE_MAX" />
+      <Input id="clip-upload-title" v-model="title" :maxlength="TITLE_MAX" required />
     </Field>
     <Field>
       <FieldLabel for="clip-upload-description">{{ t(`${page}.upload.videoDescription`) }}</FieldLabel>
