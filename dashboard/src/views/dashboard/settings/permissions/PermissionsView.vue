@@ -20,10 +20,8 @@ import { useChannelAccess } from '@/api/access';
 import { useActionMatrix, useMembers, usePersonGrants } from '@/api/permissions';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import ListDetail from '@/components/layout/ListDetail.vue';
-import ListSort from '@/components/layout/ListSort.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePageView } from '@/composables/usePageView';
 import { useQueryPane } from '@/composables/useQueryPane';
@@ -74,7 +72,6 @@ const specs = (): readonly TabSpec<PermissionsTab>[] =>
   }));
 const { tabs, view } = useTabbedPage(VIEWS, specs);
 
-const tablet = useScreenFrom('tablet');
 const sort = useListSortControl<ActionAreaSort>('action-areas', () => [
   { value: 'name', label: t('listSort.keys.name') },
   {
@@ -109,7 +106,6 @@ const areaOpen = computed<boolean>(() => pane.id.value !== null);
 <template>
   <SettingsPageFrame wide :body="view === 'actions' ? 'none' : undefined">
     <template #bar>
-      <ListSort v-if="tablet && view === 'actions'" v-bind="sort.control.value" />
       <PageTabs :tabs="tabs" />
     </template>
 
@@ -120,7 +116,6 @@ const areaOpen = computed<boolean>(() => pane.id.value !== null);
           :areas="areas"
           :selected="area"
           :sort="sort"
-          :sort-in-head="!tablet"
           @pick="pane.open"
         />
       </template>

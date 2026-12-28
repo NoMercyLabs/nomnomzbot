@@ -22,14 +22,12 @@ import {
   type SoundClip,
 } from '@/api/soundClips';
 import GatedSwitch from '@/components/layout/GatedSwitch.vue';
-import ListSort from '@/components/layout/ListSort.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import ResourceList from '@/components/layout/ResourceList.vue';
 import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
@@ -56,7 +54,6 @@ const remaining = computed<number>(() => (clips.data.value?.total ?? 0) - rows.v
 const listState = usePanelState(clips, (page) =>
   page.clips.length === 0);
 
-const tablet = useScreenFrom('tablet');
 const sort = useListSortControl<'name' | 'length' | 'volume'>('sounds', () => [
   { value: 'name', label: t('listSort.keys.name') },
   { value: 'length', label: t('dashboard.sounds.sortLength') },
@@ -120,9 +117,6 @@ function loadMore(): void {
         @create="addOpen = true"
       />
     </template>
-    <template v-if="tablet" #bar>
-      <ListSort v-bind="sort.control.value" />
-    </template>
   </PageHeader>
   <ResourceList
     words="dashboard.sounds"
@@ -130,7 +124,6 @@ function loadMore(): void {
     :rows="rows"
     :state="listState"
     :sort="sort"
-    :sort-in-head="!tablet"
     :name-of="(clip) => clip.displayName"
     :detail-of="detailOf"
     :number-of="numberOf"

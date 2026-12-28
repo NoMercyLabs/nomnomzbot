@@ -29,8 +29,6 @@ import { usePanelState } from '@/composables/usePanelState';
 const props = defineProps<{
   selected: string | null;
   sort: ListSortWithControl<RecordSortKey>;
-  // On a phone the page has no bar, so the sort sits in this list's head.
-  sortInHead: boolean;
 }>();
 const emit = defineEmits<{ pick: [id: string]; create: [] }>();
 
@@ -77,8 +75,8 @@ function detailOf(row: Timer): string {
       :error="timers.error.value"
       @retry="timers.refetch()"
     >
-      <template v-if="sortInHead" #actions>
-        <ListSort v-bind="sort.control.value" />
+      <template #actions>
+        <ListSort v-bind="sort.control.value" :row-count="rows.length" />
       </template>
       <template #empty>
         <EmptyState

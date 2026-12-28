@@ -14,7 +14,6 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import ListSort from '@/components/layout/ListSort.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';

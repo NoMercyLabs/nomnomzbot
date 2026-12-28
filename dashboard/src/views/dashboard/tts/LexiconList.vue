@@ -25,7 +25,7 @@ import LexiconAddDialog from './LexiconAddDialog.vue';
 import LexiconEditor from './LexiconEditor.vue';
 import type { LexiconSort } from './lexiconForm';
 
-const props = defineProps<{ sort: ListSortWithControl<LexiconSort>; sortInHead: boolean }>();
+const props = defineProps<{ sort: ListSortWithControl<LexiconSort> }>();
 const adding = defineModel<boolean>('adding', { required: true });
 
 const { t } = useI18n();
@@ -77,7 +77,6 @@ function removeRule(entry: TtsLexiconEntry, close: () => void): void {
     :rows="rows"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="(entry) => entry.phrase"
     :detail-of="detailOf"
     :action-error="actionError"

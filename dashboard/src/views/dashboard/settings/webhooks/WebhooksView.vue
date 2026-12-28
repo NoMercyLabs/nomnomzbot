@@ -14,12 +14,10 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import { useCan } from '@/composables/useCan';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 
@@ -72,7 +70,6 @@ const specs = (): readonly TabSpec<WebhooksTab>[] => [
 
 const { tabs, view, action, canAct } = useTabbedPage(VIEWS, specs);
 
-const tablet = useScreenFrom('tablet');
 const outboundSort = useListSortControl<OutboundSort>('outbound-webhooks', () => [
   { value: 'name', label: t('listSort.keys.name') },
   {
@@ -103,23 +100,17 @@ const inboundSort = useListSortControl<InboundSort>('inbound-webhooks', () => [
       />
     </template>
     <template #bar>
-      <template v-if="tablet">
-        <ListSort v-if="view === 'outbound'" v-bind="outboundSort.control.value" />
-        <ListSort v-else-if="view === 'inbound'" v-bind="inboundSort.control.value" />
-      </template>
       <PageTabs :tabs="tabs" />
     </template>
     <OutboundList
       v-if="view === 'outbound'"
       v-model:adding="addingOutbound"
       :sort="outboundSort"
-      :sort-in-head="!tablet"
     />
     <InboundList
       v-else-if="view === 'inbound'"
       v-model:adding="addingInbound"
       :sort="inboundSort"
-      :sort-in-head="!tablet"
     />
     <PageBody v-else-if="can('egress:allowlist:read')" column>
       <EgressAllowlistCard />

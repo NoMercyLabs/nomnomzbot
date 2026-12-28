@@ -15,7 +15,6 @@ import { useRouter } from 'vue-router';
 
 import { useTtsConfig, useTtsVoices, type TtsConfig } from '@/api/tts';
 import type { BoardPanel } from '@/components/layout/board';
-import ListSort from '@/components/layout/ListSort.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
@@ -26,7 +25,6 @@ import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useProviderName } from '@/composables/useProviderName';
@@ -96,7 +94,6 @@ const specs = (): readonly TabSpec<TtsTab>[] => [
 
 const { tabs, view, action, canAct } = useTabbedPage(VIEWS, specs);
 
-const tablet = useScreenFrom('tablet');
 const lexiconSort = useListSortControl<LexiconSort>('pronunciation', () => [
   { value: 'name', label: t('dashboard.tts.lexicon.phrase') },
   { value: 'replacement', label: t('dashboard.tts.lexicon.replacement') },
@@ -201,7 +198,6 @@ const keysPanels = computed(
       />
     </template>
     <template #bar>
-      <ListSort v-if="tablet && view === 'pronunciation'" v-bind="lexiconSort.control.value" />
       <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
@@ -313,7 +309,7 @@ const keysPanels = computed(
       :read-only="!canWrite"
       :reason="$t('dashboard.tts.readOnlyReason')"
     >
-      <LexiconList v-model:adding="addingRule" :sort="lexiconSort" :sort-in-head="!tablet" />
+      <LexiconList v-model:adding="addingRule" :sort="lexiconSort" />
     </ReadOnlyScope>
   </template>
 

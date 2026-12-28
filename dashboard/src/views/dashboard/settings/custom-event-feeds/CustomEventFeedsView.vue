@@ -22,13 +22,11 @@ import {
   type EventFeed,
 } from '@/api/customEventFeeds';
 import GatedSwitch from '@/components/layout/GatedSwitch.vue';
-import ListSort from '@/components/layout/ListSort.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import ResourceList from '@/components/layout/ResourceList.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
@@ -51,7 +49,6 @@ const state = usePanelState(feeds, (rows) =>
 
 const rows = computed(() => feeds.data.value ?? []);
 
-const tablet = useScreenFrom('tablet');
 const sort = useListSortControl<FeedSort>('custom-event-feeds', () => [
   { value: 'name', label: t('listSort.keys.name') },
   {
@@ -104,9 +101,6 @@ function removeFeed(feed: EventFeed, close: () => void): void {
         @create="createOpen = true"
       />
     </template>
-    <template v-if="tablet" #bar>
-      <ListSort v-bind="sort.control.value" />
-    </template>
     <ResourceList
       data-view="custom-event-feeds"
       words="dashboard.settings.customEventFeeds"
@@ -114,7 +108,6 @@ function removeFeed(feed: EventFeed, close: () => void): void {
       :rows="rows"
       :state="state"
       :sort="sort"
-      :sort-in-head="!tablet"
       :name-of="(feed) => feed.displayName"
       :tag-of="(feed) => feed.name"
       :detail-of="detailOf"
