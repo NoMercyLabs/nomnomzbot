@@ -96,11 +96,19 @@ Some fields help you fill them in:
 - **Unban** lifts the ban or timeout of a viewer.
 - **Give or take moderator** makes a viewer a moderator, or takes the role away.
 - **Give or take VIP** does the same for the VIP role. This one works on Twitch only.
+- **Add note about viewer** writes a note that only you and your moderators see. Type `{args.2+}` as the note to use everything typed after the name.
+- **Let the bot ignore a viewer** mutes, shadowbans or blacklists a viewer for the bot, or puts everything back to normal. The viewer can still chat.
+- **Set trust level** changes the level your People page shows. It gives the viewer no role in chat.
+- **Mark viewer as suspicious** monitors or restricts a viewer on Twitch, or takes the mark away. This one works on Twitch only.
+- **Forget earlier offenses** makes the next offense of a viewer count as the first one.
+- **Answer unban request** approves or denies the open unban request of a viewer. Approving lifts the ban at once. This one works on Twitch only.
+- **Answer held message** approves or denies a message that waits for review. When the viewer has more than one held message, the step fails and you answer them in the dashboard.
 
 Each of these steps needs a viewer.
 Pick one from the list, or type `{args.1}` to use the name typed after the command, as in `!unban @name`.
 When no name is typed, or nobody has that name, the step fails and changes nothing.
 The two role steps never change your own role or the bot's role.
+The steps that ignore, restrict or monitor a viewer never act on you, your moderators or the bot.
 Anyone who may use the command can start these steps, so set who may use it first.
 ### Steps that change the chat room
 
