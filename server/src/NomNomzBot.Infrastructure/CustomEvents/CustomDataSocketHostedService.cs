@@ -70,6 +70,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
     private readonly ICustomDataSocketFrameSource _frames;
     private readonly TimeProvider _clock;
     private readonly ILogger<CustomDataSocketHostedService> _logger;
+    private readonly Dictionary<string, CustomDataSocketProtocol?> _protocols;
 
     private readonly Dictionary<Guid, Runner> _runners = new();
     private IAsyncDisposable? _lease;
@@ -77,6 +78,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
     public CustomDataSocketHostedService(
         IServiceScopeFactory scopeFactory,
         ICustomDataSocketFrameSource frames,
+        IEnumerable<ICustomDataSourcePreset> presets,
         TimeProvider clock,
         ILogger<CustomDataSocketHostedService> logger
     )
@@ -85,6 +87,11 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
         _frames = frames;
         _clock = clock;
         _logger = logger;
+        _protocols = presets.ToDictionary(
+            preset => preset.Key,
+            preset => preset.Template.Socket,
+            StringComparer.OrdinalIgnoreCase
+        );
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -204,8 +211,8 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
                 continue;
             }
 
-            Uri? endpoint = BuildConnectUri(source, secret);
-            if (endpoint is null)
+            CustomDataSocketDial? dial = BuildDial(source, secret);
+            if (dial is null)
             {
                 _logger.LogWarning(
                     "Custom data socket '{Source}' on channel {Channel} has no usable wss:// endpoint — skipped.",
@@ -231,7 +238,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
                             broadcasterId,
                             sourceId,
                             sourceName,
-                            endpoint,
+                            dial,
                             health,
                             cts.Token
                         ),
@@ -348,11 +355,22 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
     }
 
     /// <summary>
-    /// A stable identity for what the runner connected with — the endpoint plus the sealed cipher. A change to
-    /// either (the streamer re-pointed the source or re-keyed it) restarts the runner on the next reconcile.
+    /// A stable identity for what the runner connected with — the preset, the endpoint and the sealed cipher. A
+    /// change to any (the streamer re-pointed or re-keyed the source) restarts the runner on the next reconcile.
     /// </summary>
     private static string ConnectFingerprint(CustomDataSource source) =>
-        $"{source.EndpointUrl} {source.AuthSecretCipher}";
+        source.PresetKey + $"{source.EndpointUrl} {source.AuthSecretCipher}";
+
+    /// <summary>The address plus what the source's preset says on it; null when either is unusable.</summary>
+    private CustomDataSocketDial? BuildDial(CustomDataSource source, string? secret) =>
+        BuildConnectUri(source, secret) switch
+        {
+            { } endpoint => CustomDataSocketDial.For(
+                endpoint,
+                _protocols.GetValueOrDefault(source.PresetKey ?? string.Empty)
+            ),
+            null => null,
+        };
 
     /// <summary>
     /// Builds the connect URI, applying the decrypted secret the way the socket presets dictate — a query-param
@@ -383,7 +401,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
         Guid broadcasterId,
         Guid sourceId,
         string sourceName,
-        Uri endpoint,
+        CustomDataSocketDial dial,
         CustomDataSocketHealth health,
         CancellationToken ct
     )
@@ -393,18 +411,24 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
         {
             try
             {
-                if (await MayConnectAsync(broadcasterId, sourceName, endpoint, ct))
+                if (await MayConnectAsync(broadcasterId, sourceName, dial.Endpoint, ct))
                 {
                     await using ICustomDataSocketConnection connection = await OpenAsync(
                         broadcasterId,
                         sourceId,
                         sourceName,
-                        endpoint,
+                        dial.Endpoint,
                         health,
                         ct
                     );
+                    using CancellationTokenSource open =
+                        CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    Task heartbeats = Task.CompletedTask;
                     try
                     {
+                        if (dial.OpeningMessage is { } opening)
+                            await connection.SendAsync(opening, ct);
+                        heartbeats = dial.SendHeartbeatsAsync(connection, _clock, open.Token);
                         await foreach (
                             string? frame in ReadAsync(
                                 connection,
@@ -417,7 +441,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
                         {
                             // A live frame proves the stream healthy — reset the backoff.
                             backoff = BackoffFloor;
-                            if (frame is not null)
+                            if (frame is not null && dial.IsData(frame))
                                 await IngestAsync(broadcasterId, sourceId, sourceName, frame, ct);
                             health.Received(
                                 await IsReadableAsync(broadcasterId, sourceId, frame, ct)
@@ -428,6 +452,8 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
                     }
                     finally
                     {
+                        await open.CancelAsync();
+                        await heartbeats;
                         if (!ct.IsCancellationRequested)
                         {
                             health.Closed();
@@ -442,11 +468,12 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             }
             catch (Exception ex)
             {
+                // Only the type: the message of a connect fault can hold the full address, secret and all.
                 _logger.LogWarning(
-                    ex,
-                    "Custom data socket '{Source}' on channel {Channel} dropped — reconnecting in {Backoff}.",
+                    "Custom data socket '{Source}' on channel {Channel} dropped ({Fault}) — reconnecting in {Backoff}.",
                     sourceName,
                     broadcasterId,
+                    ex.GetType().Name,
                     backoff
                 );
             }

@@ -27,10 +27,12 @@ public interface ICustomDataSourcePreset
 
 /// <summary>
 /// The editable defaults a preset contributes — the streamer can override any field after choosing the preset.
+/// <c>Socket</c> is not a form default: a socket feed saved with this preset follows it on every connect.
 /// </summary>
 public sealed record CustomDataSourceTemplate(
     string SourceKind,
     string? DefaultEndpointUrl,
     string? AuthKindHint,
-    IReadOnlyDictionary<string, string> DefaultFieldMap
+    IReadOnlyDictionary<string, string> DefaultFieldMap,
+    CustomDataSocketProtocol? Socket = null
 );

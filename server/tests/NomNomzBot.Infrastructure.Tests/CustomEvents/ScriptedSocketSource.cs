@@ -100,6 +100,8 @@ internal sealed class ScriptedSocketSource : ICustomDataSocketFrameSource
             }
         }
 
+        public Task SendAsync(string message, CancellationToken ct) => Task.CompletedTask;
+
         public ValueTask DisposeAsync()
         {
             Interlocked.Decrement(ref source._openConnections);

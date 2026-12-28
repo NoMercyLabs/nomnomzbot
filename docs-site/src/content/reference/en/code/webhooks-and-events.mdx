@@ -304,9 +304,13 @@ To stop a socket feed, switch the feed off; switching off its approved host does
 
 HypeRate and Pulsoid are socket presets.
 `GET /api/v1/custom-data-sources/presets` returns the `endpointUrl` and `fieldMap` of each. Send them along with the source you create; a `presetKey` alone fills in nothing.
-HypeRate's address ends in `?token=`, and its `bpm` field is `$.hr`.
+HypeRate's address is `wss://app.hyperate.io/socket/websocket?device=&token=`: the device code goes after `device=`, and the secret is a HypeRate API key.
+Its `bpm` field is `$.payload.hr`.
 Pulsoid's address ends in `?access_token=`, with `bpm` at `$.data.heart_rate` and `measured_at` at `$.measured_at`.
-The socket connects and listens; it does not send any subscribe message of its own.
+
+A feed saved with `presetKey` `hyperate` joins the channel of its device code after every connect, sends a heartbeat every 10 seconds, and takes in only messages that hold `payload.hr`.
+Without a device code in the address, it does not connect.
+Every other socket feed only listens; it sends no message of its own.
 
 All three kinds read fields the same way.
 A broken JSONPath is refused when you save.
