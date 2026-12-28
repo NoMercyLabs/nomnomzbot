@@ -4,6 +4,7 @@ import type { SelectTriggerProps } from 'reka-ui'
 import type { HTMLAttributes } from 'vue'
 import { reactiveOmit } from '@vueuse/core'
 import { SelectIcon, SelectTrigger, useForwardProps } from 'reka-ui'
+import { useFieldControl } from '@/composables/useTouched'
 import { cn } from '@/lib/utils'
 import ChevronDown from '~icons/nnz/chevron-down'
 import { selectTriggerClass } from './trigger-class'
@@ -15,12 +16,15 @@ const props = withDefaults(
 
 const delegatedProps = reactiveOmit(props, 'class', 'size')
 const forwardedProps = useForwardProps(delegatedProps)
+const { invalid, describedBy } = useFieldControl()
 </script>
 
 <template>
   <SelectTrigger
     data-slot="select-trigger"
     :data-size="size"
+    :aria-invalid="invalid"
+    :aria-describedby="describedBy"
     v-bind="forwardedProps"
     :class="cn(selectTriggerClass, props.class)"
   >

@@ -1,14 +1,21 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
+import { useId } from 'vue'
+import { useFieldHint } from '@/composables/useTouched'
 import { cn } from '@/lib/utils'
 
 const props = defineProps<{
   class?: HTMLAttributes['class']
 }>()
+
+const hintId = useId()
+
+useFieldHint(hintId)
 </script>
 
 <template>
   <p
+    :id="hintId"
     data-slot="field-description"
     :class="cn(
       'text-muted-foreground text-left text-sm [[data-variant=legend]+&]:-mt-1.5 leading-normal font-normal group-has-data-horizontal/field:text-balance',

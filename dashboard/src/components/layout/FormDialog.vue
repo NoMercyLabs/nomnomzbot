@@ -28,6 +28,7 @@ import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { useReadOnly } from '@/components/layout/readOnly';
 import UnsavedAskDialog from '@/components/layout/UnsavedAskDialog.vue';
 import { providePendingSaves } from '@/composables/usePendingSaves';
+import { useTouched } from '@/composables/useTouched';
 import { leaveWhenAllowed, provideUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { Button } from '@/components/ui/button';
 import {
@@ -122,8 +123,25 @@ const offReason = computed(() =>
     ? t('common.readOnly')
     : props.disabledReason);
 
+// A wrong field says so under itself and gets the focus; nothing is sent then.
+const { check } = useTouched();
+
+// What the last send said is old news once the person changes something. It comes back with the next answer.
+const edited = ref<boolean>(false);
+
+watch([() => props.error, () => props.pending], () => {
+  edited.value = false;
+});
+
+function edit(): void {
+  typed.value = true;
+  edited.value = true;
+}
+
 async function submit(): Promise<void> {
   if (busy.value || props.disabled || offReason.value !== undefined) return;
+
+  if (!check()) return;
 
   savingParts.value = true;
 
@@ -134,6 +152,12 @@ async function submit(): Promise<void> {
   }
 
   emit('submit');
+  await nextTick();
+
+  // An owner that refuses the same way again sets the same words, so nothing changes for the watch above.
+  if (!props.pending) {
+    edited.value = false;
+  }
 }
 
 function submitFromField(event: KeyboardEvent): void {
@@ -222,15 +246,15 @@ function focusFirstField(event: Event): void {
         <div
           ref="body"
           class="min-h-0 flex-1 overflow-y-auto px-6 pb-4"
-          @input="typed = true"
-          @change="typed = true"
+          @input="edit"
+          @change="edit"
         >
           <ReadOnlyScope :read-only="false" class="flex flex-col gap-4">
             <slot />
           </ReadOnlyScope>
         </div>
         <InlineNotice
-          v-if="error"
+          v-if="error && !edited"
           tone="error"
           data-form-error
           class="mx-6 mb-4 flex-none"

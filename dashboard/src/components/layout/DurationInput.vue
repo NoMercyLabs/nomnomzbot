@@ -11,12 +11,13 @@
 <script setup lang="ts">
 // A length of time typed as minutes and seconds ("4:30"). The model stays in seconds, the unit the API takes,
 // so nobody does the math. Bare digits are minutes, or seconds with bare="seconds" for short waits. Text that
-// is not a length sends NaN, which fails any range check in the parent; the field also flags itself when the
-// value is NaN or outside min and max (seconds).
+// is not a length sends NaN, which fails any range check in the parent. Once the person left the box it flags
+// itself when the value is NaN or outside min and max (seconds), and the Field around it names the rule.
 // Stoney 2026-10-18: Longest song, in seconds, needs to be minutes: don't make the user do math.
 import { computed, ref, watch } from 'vue';
 
 import { Input } from '@/components/ui/input';
+import { useFieldControl, type FieldProblem } from '@/composables/useTouched';
 
 import { formatClock, parseClock } from './formatCountdown';
 
@@ -66,6 +67,29 @@ const invalid = computed<boolean>(() => {
 
   return !(seconds.value >= props.min && seconds.value <= props.max);
 });
+
+const left = ref<boolean>(false);
+
+useFieldControl((): FieldProblem | undefined => {
+  if (!invalid.value) return undefined;
+
+  if (Number.isNaN(seconds.value)) return { key: 'common.wrong.length' };
+
+  const min = formatClock(props.min);
+
+  return Number.isFinite(props.max)
+    ? {
+        key: 'common.wrong.between',
+        params: {
+          min,
+          max: formatClock(props.max),
+        },
+      }
+    : {
+        key: 'common.wrong.atLeast',
+        params: { min },
+      };
+});
 </script>
 
 <template>
@@ -74,7 +98,8 @@ const invalid = computed<boolean>(() => {
     type="text"
     inputmode="numeric"
     placeholder="m:ss"
-    :aria-invalid="invalid || undefined"
+    v-bind="left && invalid ? { 'aria-invalid': true } : {}"
     @update:model-value="typed"
+    @blur="left = true"
   />
 </template>

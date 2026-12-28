@@ -56,6 +56,10 @@ describe('DurationInput', () => {
     const sent = wrapper.emitted('update:modelValue')?.at(-1)?.[0];
 
     expect(Number.isNaN(sent)).toBe(true);
+    expect(wrapper.get('input').attributes('aria-invalid')).toBeUndefined();
+
+    await wrapper.get('input').trigger('blur');
+
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true');
   });
 
@@ -63,6 +67,7 @@ describe('DurationInput', () => {
     const wrapper = field(60);
 
     await wrapper.get('input').setValue('0:05');
+    await wrapper.get('input').trigger('blur');
 
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true');
   });

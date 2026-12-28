@@ -162,6 +162,14 @@
       "finishStep": "Finish this step first.",
       "secureAddress": "Open this page on a secure address (https) first."
     },
+    "wrong": {
+      "required": "Fill this in.",
+      "between": "Use a value from {min} to {max}.",
+      "atLeast": "Use {min} or more.",
+      "atMost": "Use {max} or less.",
+      "whole": "Use a whole number, without a decimal point.",
+      "length": "Type minutes and seconds, like 4:30."
+    },
     "missingSources": {
       "titleOne": "One thing is missing",
       "titleMany": "Some things are missing",

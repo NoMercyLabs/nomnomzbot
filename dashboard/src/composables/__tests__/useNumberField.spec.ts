@@ -69,14 +69,19 @@ describe('useNumberField', () => {
     expect(fraction.commit).toHaveBeenCalledExactlyOnceWith(7);
   });
 
-  it('falls back to the fewest for text that is not a number', () => {
+  it('goes back to the last value for an emptied box and for text that is not a number', () => {
     const box = field(5);
+
+    box.text.value = '';
+    box.save();
+
+    expect(box.text.value).toBe('5');
 
     box.text.value = 'abc';
     box.save();
 
-    expect(box.text.value).toBe('1');
-    expect(box.commit).toHaveBeenCalledExactlyOnceWith(1);
+    expect(box.text.value).toBe('5');
+    expect(box.commit).not.toHaveBeenCalled();
   });
 
   it('sends nothing when the entry equals the stored value', () => {
