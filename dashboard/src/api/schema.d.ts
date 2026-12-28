@@ -12849,6 +12849,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/automation/v1/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The steps this key can run right now, by group, with their fields (scope `read`). */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Page size, 1 to 1000. */
+                    take?: number;
+                    /** @description Page number, starting at 1. */
+                    page?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfIReadOnlyListOfPipelineActionDescriptor"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/automation/v1/commands": {
         parameters: {
             query?: never;
@@ -14845,6 +14940,109 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/channels/{channelId}/automation/tokens/{tokenId}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the steps a key may run; its secret keeps working. You can add only a step that you and the maker
+         *     of the key may both run. A device that is connected signs in again to get the new list.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    tokenId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetAutomationTokenStepsRequest"];
+                    "text/json": components["schemas"]["SetAutomationTokenStepsRequest"];
+                    "application/*+json": components["schemas"]["SetAutomationTokenStepsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfAutomationToken"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -65468,6 +65666,267 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/obs/scene-sound-delays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sound delays saved per scene; a scene that goes live puts its own back. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Page size, 1 to 1000. */
+                    take?: number;
+                    /** @description Page number, starting at 1. */
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfIReadOnlyListOfObsSceneSoundDelay"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        /** Saves the sound delay of one source for one scene, in place of an older one. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ObsSceneSoundDelay"];
+                    "text/json": components["schemas"]["ObsSceneSoundDelay"];
+                    "application/*+json": components["schemas"]["ObsSceneSoundDelay"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Forgets the sound delay of one source for one scene. OBS itself does not change. */
+        delete: {
+            parameters: {
+                query?: {
+                    sceneName?: string;
+                    inputName?: string;
+                };
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/obs/scene-items/visibility": {
         parameters: {
             query?: never;
@@ -70772,7 +71231,7 @@ export interface paths {
         };
         /**
          * The option list for one resource-picker kind (`reward`, `widget`, `voice`,
-         *     `sound_clip`, `discord_server`, `discord_channel`, `discord_role`, `twitch_user`, `asset`, `script`, `music_playlist`, `twitch_reward`, `obs_audio_input`, `obs_scene`, `obs_nested_scene`, `obs_scene_item`, `obs_filter`, `obs_transition`, `obs_input`, `obs_hotkey`, `discord_user`, `vts_model`, `vts_hotkey`, `vts_expression`, `game_type`, `live_game_type`, `pronoun`, `music_device`, `music_track`, `pipeline`, `pipeline_name`, `command_name`, `timer`, `chat_trigger`, `builtin_command`, `feature`, `action_type`, `savings_jar`, `giveaway`, `quote`, `webhook_endpoint`, `counter_key`, `viewer_data_key`, `permit_token`, `event_name`, `widget_event_type`, `webhook_event_type`, `vts_request_type`, `vts_art_mesh_tag`, `tts_speaker`), paged
+         *     `sound_clip`, `discord_server`, `discord_channel`, `discord_role`, `twitch_user`, `asset`, `script`, `music_playlist`, `twitch_reward`, `obs_audio_input`, `obs_scene`, `obs_nested_scene`, `obs_scene_item`, `obs_filter`, `obs_transition`, `obs_input`, `obs_hotkey`, `discord_user`, `vts_model`, `vts_hotkey`, `vts_expression`, `game_type`, `live_game_type`, `pronoun`, `music_device`, `music_track`, `pipeline`, `pipeline_name`, `command_name`, `timer`, `chat_trigger`, `voice_trigger`, `builtin_command`, `feature`, `action_type`, `savings_jar`, `giveaway`, `quote`, `webhook_endpoint`, `counter_key`, `viewer_data_key`, `permit_token`, `event_name`, `widget_event_type`, `widget_setting`,`webhook_event_type`, `vts_request_type`, `vts_art_mesh_tag`, `tts_speaker`), paged
          *     and optionally search-filtered. The OBS kinds list what the channel's connected OBS reports; a sibling
          *     setting sent in the query context narrows them (`scene` for `obs_scene_item`, `source` for `obs_filter`). With `value` set, only the option whose stored value equals it
          *     exactly comes back (search is ignored), so the dashboard can label a saved value that is not on the
@@ -99285,6 +99744,8 @@ export interface components {
              *     refused; leave it out to approve by code alone.
              */
             shownScopes?: null | string[];
+            /** @description The steps the device's key may run; see IReadOnlyList&lt;string&gt;? CreateAutomationTokenRequest.AllowedSteps. */
+            allowedSteps?: null | string[];
         };
         /** @description Who just signed in and where they can go, so the dashboard picks their first page. */
         Arrival: {
@@ -99626,6 +100087,7 @@ export interface components {
             revokedAt?: null | string;
             /** Format: date-time */
             createdAt: string;
+            allowedSteps?: null | string[];
         };
         AutomodBannedPhrases: {
             enabled: boolean;
@@ -101533,6 +101995,11 @@ export interface components {
              *     IReadOnlyList&lt;Guid&gt;? CreateAutomationTokenRequest.AllowedPipelineIds. Null/empty on both = any target.
              */
             allowedTargets?: null | components["schemas"]["AutomationTarget"][];
+            /**
+             * @description The steps picked for this key: it runs exactly these, while its maker still may. Each must be a step the
+             *     maker may run now. Null = no list, an empty list = no step.
+             */
+            allowedSteps?: null | string[];
             /** Format: date-time */
             expiresAt?: null | string;
         };
@@ -104788,6 +105255,8 @@ export interface components {
              *     `read`); `chat` is granted ONLY when explicitly listed here.
              */
             scopes?: string[];
+            /** @description The steps the device's key may run; see IReadOnlyList&lt;string&gt;? CreateAutomationTokenRequest.AllowedSteps. */
+            allowedSteps?: null | string[];
         };
         /**
          * @description One missing-scope row: the absent scope, the feature(s) it blocks (human-grouped by the
@@ -105790,6 +106259,13 @@ export interface components {
         /** @description REST body for the scene-switch route. */
         ObsSceneRequest: {
             scene: string;
+        };
+        /** @description The sound delay in milliseconds that one source gets back when one scene goes live. */
+        ObsSceneSoundDelay: {
+            sceneName: string;
+            inputName: string;
+            /** Format: int32 */
+            syncOffsetMs: number | string;
         };
         /**
          * @description REST body for the source-screenshot route (obs-websocket v5 `GetSourceScreenshot`).
@@ -108809,6 +109285,10 @@ export interface components {
         SetArrivalIntentRequest: {
             intent: string;
         };
+        /** @description The full new list of picked steps for an existing key; an empty list = no step. */
+        SetAutomationTokenStepsRequest: {
+            allowedSteps: string[];
+        };
         SetBuiltinEnabledRequest: {
             enabled: boolean;
         };
@@ -109630,6 +110110,19 @@ export interface components {
         StatusResponseOfAutomationObsState: {
             status?: string;
             data?: null | components["schemas"]["AutomationObsState"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfAutomationToken: {
+            status?: string;
+            data?: null | components["schemas"]["AutomationToken"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
@@ -112024,6 +112517,19 @@ export interface components {
             code?: null | string;
             args?: null | unknown[];
         };
+        StatusResponseOfIReadOnlyListOfObsSceneSoundDelay: {
+            status?: string;
+            data?: null | components["schemas"]["ObsSceneSoundDelay"][];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
         StatusResponseOfIReadOnlyListOfObsTransition: {
             status?: string;
             data?: null | components["schemas"]["ObsTransition"][];
@@ -112066,6 +112572,19 @@ export interface components {
         StatusResponseOfIReadOnlyListOfPermitGrant: {
             status?: string;
             data?: null | components["schemas"]["PermitGrant"][];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfIReadOnlyListOfPipelineActionDescriptor: {
+            status?: string;
+            data?: null | components["schemas"]["PipelineActionDescriptor"][];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
