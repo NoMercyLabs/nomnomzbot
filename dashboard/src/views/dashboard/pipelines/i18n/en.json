@@ -135,10 +135,24 @@
           "addText": "Add spoken block",
           "addPause": "Add pause",
           "styles": {
-            "cheerful": "Cheerful", "excited": "Excited", "sad": "Sad", "whispering": "Whispering", "shouting": "Shouting", "friendly": "Friendly", "unfriendly": "Unfriendly", "terrified": "Terrified", "hopeful": "Hopeful"
+            "cheerful": "Cheerful",
+            "excited": "Excited",
+            "sad": "Sad",
+            "whispering": "Whispering",
+            "shouting": "Shouting",
+            "friendly": "Friendly",
+            "unfriendly": "Unfriendly",
+            "terrified": "Terrified",
+            "hopeful": "Hopeful"
           },
           "readings": {
-            "spell-out": "Spell out", "cardinal": "Number words", "ordinal": "Ordinal words", "digits": "Single digits", "date": "Date", "time": "Time", "telephone": "Telephone"
+            "spell-out": "Spell out",
+            "cardinal": "Number words",
+            "ordinal": "Ordinal words",
+            "digits": "Single digits",
+            "date": "Date",
+            "time": "Time",
+            "telephone": "Telephone"
           }
         },
         "block": {
@@ -386,7 +400,13 @@
           "defaultHelp": "Optional inputs can have a default. Enter JSON for number, boolean, list, and object values.",
           "runHelp": "Enter JSON for number, boolean, list, and object values.",
           "wrongType": "This does not match the type. Enter JSON, like 5, true or [1, 2].",
-          "types": { "text": "Text", "number": "Number", "boolean": "Boolean", "list": "List", "object": "Object" }
+          "types": {
+            "text": "Text",
+            "number": "Number",
+            "boolean": "Boolean",
+            "list": "List",
+            "object": "Object"
+          }
         },
         "save": "Save",
         "saved": "Pipeline saved.",
@@ -573,6 +593,11 @@
             "switch_builtin": "turn on built-in, turn off built-in, enable, disable",
             "switch_feature": "turn on feature, turn off feature, emotes, link preview",
             "reward_update": "turn on reward, turn off reward, pause reward, price, cost, channel points",
+            "adjust_currency": "give points, take points, add points, remove points, balance",
+            "transfer_currency": "move points, send points, pay a viewer, gift points",
+            "freeze_wallet": "freeze points, block spending, lock balance, unfreeze",
+            "jar_withdraw": "take from jar, empty jar, savings jar, withdraw points",
+            "refund_purchase": "give points back, undo purchase, store refund",
             "redemption_fulfill": "finish redemption, mark as done, accept, channel points",
             "redemption_refund": "give points back, cancel redemption, channel points",
             "redemption_timer": "countdown, pause timer, resume timer, cancel timer, finish timer, channel points"

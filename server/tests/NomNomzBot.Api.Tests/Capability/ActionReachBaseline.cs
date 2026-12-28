@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 59;
+    public const int MissingStepCeiling = 54;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -107,11 +107,10 @@ public static class ActionReachBaseline
             { "POST discord/roles/{}/button", Missing208 },
             { "POST discord/roles/{}/opt-in", Missing208 },
             { "POST discord/roles/{}/opt-out", Missing208 },
-            // grant_currency and deduct_currency reach only the viewer who started the pipeline.
-            { "POST economy/accounts/{}/adjust", Missing208 },
-            { "POST economy/accounts/{}/freeze", Missing208 },
+            { "POST economy/accounts/{}/adjust", By("adjust_currency") },
+            { "POST economy/accounts/{}/freeze", By("freeze_wallet") },
             { "POST economy/catalog", Content },
-            { "POST economy/catalog/purchases/{}/refund", Missing208 },
+            { "POST economy/catalog/purchases/{}/refund", By("refund_purchase") },
             { "DELETE economy/catalog/{}", Content },
             { "PATCH economy/catalog/{}", Content },
             { "POST economy/catalog/{}/purchase", Missing208 },
@@ -131,12 +130,12 @@ public static class ActionReachBaseline
             { "PATCH economy/jars/{}", Content },
             { "POST economy/jars/{}/contribute", By("jar_contribute") },
             { "POST economy/jars/{}/invite", Content },
-            { "POST economy/jars/{}/withdraw", Missing208 },
+            { "POST economy/jars/{}/withdraw", By("jar_withdraw") },
             { "PUT economy/leaderboards/configs", Content },
             { "DELETE economy/leaderboards/configs/{}", Content },
             { "POST economy/leaderboards/opt-in/{}", OwnData },
             { "POST economy/leaderboards/opt-out/{}", OwnData },
-            { "POST economy/transfer", Missing208 },
+            { "POST economy/transfer", By("transfer_currency") },
             { "POST egress-allowlist", Setup },
             { "DELETE egress-allowlist/{}", Setup },
             { "PUT egress-allowlist/{}/enabled", Setup },

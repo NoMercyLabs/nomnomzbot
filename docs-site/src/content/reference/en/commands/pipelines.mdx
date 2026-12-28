@@ -140,6 +140,19 @@ On a tie or without votes, `{chat_poll.winner}` is empty.
 To name a song, use its code or the number `!queue` shows. **Put removed songs back** takes only the code.
 A paid song that was refunded comes back free, so let only moderators use **Put removed songs back**.
 
+### Steps for the currency of a named viewer
+
+- **Give or take currency** adds an amount to the balance of a viewer, or removes it.
+- **Move currency between viewers** takes an amount from one viewer and gives it to another.
+- **Freeze or unfreeze balance** stops a viewer from earning and spending, or allows it again.
+- **Pay out from jar** takes an amount from a savings jar and gives it to a viewer.
+- **Refund store purchase** gives back what a store purchase cost. Leave **Purchase number** empty in a pipeline that a store item starts.
+
+An amount is a whole number above zero. Without one, the step fails and moves nothing.
+The same chat message or reward redemption moves the currency only once, also when it reaches the bot twice.
+In a loop, each step pays the same viewer only once.
+Anyone who may use the command can start these steps, so let only moderators use it.
+
 ### Step for sound that does not match the picture
 
 **OBS: set sound delay** changes the delay of one sound source in OBS.

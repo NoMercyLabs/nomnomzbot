@@ -54,7 +54,9 @@ public sealed record PostLedgerEntryCommand(
     // matching the transfer convention. Null for standalone entries.
     long? RelatedEntryId = null,
     // The moment the points were earned; null means now.
-    DateTime? OccurredAt = null
+    DateTime? OccurredAt = null,
+    // True: a second post of the same EventId fails with ALREADY_RECORDED instead of returning the first entry.
+    bool RefuseRepeat = false
 );
 
 /// <summary>A point-to-point transfer between two viewers in the same channel (economy.md §4). <see cref="Amount"/> &gt; 0.</summary>

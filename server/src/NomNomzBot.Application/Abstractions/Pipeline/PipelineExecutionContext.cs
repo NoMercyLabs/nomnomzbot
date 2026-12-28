@@ -46,6 +46,23 @@ public sealed class PipelineExecutionContext
     /// <c>null</c> for chat-command/timer triggers, which log no ChannelEvent.</summary>
     public string? ChannelEventId { get; init; }
 
+    /// <summary>What started this run: the redemption, else the chat message, else the channel event, else the run
+    /// itself. The same when the trigger arrives twice; set by hand only to keep it across a pause.</summary>
+    public string TriggerId
+    {
+        get => field ?? OwnTriggerId;
+        init;
+    }
+
+    private string OwnTriggerId
+    {
+        get
+        {
+            string?[] ids = [RedemptionId, MessageId, ChannelEventId];
+            return ids.FirstOrDefault(id => !string.IsNullOrEmpty(id)) ?? ExecutionId;
+        }
+    }
+
     public required string RawMessage { get; init; }
     public CancellationToken CancellationToken { get; init; }
 
@@ -53,6 +70,10 @@ public sealed class PipelineExecutionContext
     public Dictionary<string, string> Variables { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public int CurrentStepIndex { get; set; }
+
+    /// <summary>The saved step that runs now, the same id on every run of the pipeline. Null for a step that is
+    /// not a saved row: an inline graph, or a step a script or widget runs.</summary>
+    public Guid? CurrentStepId { get; set; }
     public bool ShouldStop { get; set; }
 
     /// <summary>Set by an action after it sent a chat message; copied into

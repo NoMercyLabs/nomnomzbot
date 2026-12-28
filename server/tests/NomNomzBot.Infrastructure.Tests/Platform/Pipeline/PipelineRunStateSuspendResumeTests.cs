@@ -578,6 +578,71 @@ public sealed class PipelineRunStateSuspendResumeTests
         recorded.Should().Equal("-", "-");
     }
 
+    /// <summary>Records what a step that pays once per trigger builds its payment on.</summary>
+    private sealed class RecordTriggerAction(List<(string Trigger, Guid? Step)> sink)
+        : ICommandAction
+    {
+        public string ActionType => "record_trigger";
+        public LocalizedText Category => new("pipeline.category.test_fixture");
+        public LocalizedText Description => new("pipeline.test_fixture.description");
+
+        public Task<ActionResult> ExecuteAsync(
+            PipelineExecutionContext ctx,
+            ActionDefinition action
+        )
+        {
+            ctx.Variables.Should().NotContainKey("run.trigger");
+            sink.Add((ctx.TriggerId, ctx.CurrentStepId));
+            return Task.FromResult(ActionResult.Success());
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_message_delivered_twice_gives_a_saved_step_the_same_trigger_and_step_also_after_a_wait(
+        bool waitsFirst
+    )
+    {
+        using PipelineTreeExecutionTestDbContext db = PipelineTreeExecutionTestDbContext.New();
+        Guid pipelineId = Guid.NewGuid();
+        PipelineStep pay = NewLeaf(
+            pipelineId,
+            null,
+            null,
+            1,
+            "record_trigger",
+            """{"type":"record_trigger"}"""
+        );
+        db.PipelineSteps.Add(pay);
+        if (waitsFirst)
+            db.PipelineSteps.Add(
+                NewLeaf(
+                    pipelineId,
+                    null,
+                    null,
+                    0,
+                    "wait_for_event",
+                    """{"type":"wait_for_event"}"""
+                )
+            );
+        await db.SaveChangesAsync();
+
+        List<(string Trigger, Guid? Step)> seen = [];
+        PipelineEngine engine = CreateEngine(
+            db,
+            [new RecordTriggerAction(seen), new FakeWaitForEventAction()]
+        );
+        for (int delivery = 0; delivery < 2; delivery++)
+        {
+            PipelineExecutionResult run = await engine.ExecuteAsync(BuildRequest(pipelineId));
+            if (run.SuspendedRunStateId is { } paused)
+                await engine.ResumeAsync(paused);
+        }
+
+        seen.Should().Equal(("msg1", pay.Id), ("msg1", pay.Id));
+    }
+
     [Fact]
     public async Task ExecuteAsync_SwitchOnSingleBraceName_FindsTheMatchingCase()
     {

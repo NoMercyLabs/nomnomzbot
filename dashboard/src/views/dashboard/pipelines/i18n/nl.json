@@ -135,10 +135,24 @@
           "addText": "Tekstblok toevoegen",
           "addPause": "Pauze toevoegen",
           "styles": {
-            "cheerful": "Vrolijk", "excited": "Opgewonden", "sad": "Verdrietig", "whispering": "Fluisterend", "shouting": "Schreeuwend", "friendly": "Vriendelijk", "unfriendly": "Onvriendelijk", "terrified": "Doodsbang", "hopeful": "Hoopvol"
+            "cheerful": "Vrolijk",
+            "excited": "Opgewonden",
+            "sad": "Verdrietig",
+            "whispering": "Fluisterend",
+            "shouting": "Schreeuwend",
+            "friendly": "Vriendelijk",
+            "unfriendly": "Onvriendelijk",
+            "terrified": "Doodsbang",
+            "hopeful": "Hoopvol"
           },
           "readings": {
-            "spell-out": "Spellen", "cardinal": "Hoofdtelwoord", "ordinal": "Rangtelwoord", "digits": "Losse cijfers", "date": "Datum", "time": "Tijd", "telephone": "Telefoonnummer"
+            "spell-out": "Spellen",
+            "cardinal": "Hoofdtelwoord",
+            "ordinal": "Rangtelwoord",
+            "digits": "Losse cijfers",
+            "date": "Datum",
+            "time": "Tijd",
+            "telephone": "Telefoonnummer"
           }
         },
         "block": {
@@ -386,7 +400,13 @@
           "defaultHelp": "Optionele invoer kan een standaardwaarde hebben. Gebruik JSON voor getallen, booleans, lijsten en objecten.",
           "runHelp": "Gebruik JSON voor getallen, booleans, lijsten en objecten.",
           "wrongType": "Dit past niet bij het type. Gebruik JSON, zoals 5, true of [1, 2].",
-          "types": { "text": "Tekst", "number": "Getal", "boolean": "Boolean", "list": "Lijst", "object": "Object" }
+          "types": {
+            "text": "Tekst",
+            "number": "Getal",
+            "boolean": "Boolean",
+            "list": "Lijst",
+            "object": "Object"
+          }
         },
         "save": "Opslaan",
         "saved": "Pipeline opgeslagen.",
@@ -573,6 +593,11 @@
             "switch_builtin": "ingebouwd aanzetten, ingebouwd uitzetten, inschakelen, uitschakelen",
             "switch_feature": "functie aanzetten, functie uitzetten, emotes, linkvoorbeeld",
             "reward_update": "beloning aanzetten, beloning uitzetten, beloning pauzeren, prijs, kosten, kanaalpunten",
+            "adjust_currency": "punten geven, punten afnemen, punten toevoegen, saldo",
+            "transfer_currency": "punten verplaatsen, punten overmaken, kijker betalen",
+            "freeze_wallet": "punten bevriezen, uitgeven blokkeren, saldo vastzetten, vrijgeven",
+            "jar_withdraw": "uit de pot halen, pot legen, spaarpot, punten opnemen",
+            "refund_purchase": "punten teruggeven, aankoop ongedaan maken, terugbetaling",
             "redemption_fulfill": "inwisseling voltooien, markeren als gedaan, accepteren, kanaalpunten",
             "redemption_refund": "punten teruggeven, inwisseling annuleren, kanaalpunten",
             "redemption_timer": "aftellen, timer pauzeren, timer hervatten, timer annuleren, timer afronden, kanaalpunten"

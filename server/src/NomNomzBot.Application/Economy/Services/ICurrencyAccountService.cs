@@ -75,6 +75,17 @@ public interface ICurrencyAccountService
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// The same move as <see cref="TransferAsync"/>, at most once per <paramref name="eventId"/>: a second call
+    /// moves nothing and returns ALREADY_RECORDED.
+    /// </summary>
+    Task<Result<TransferResultDto>> TransferOnceAsync(
+        Guid broadcasterId,
+        TransferCommand command,
+        Guid eventId,
+        CancellationToken ct = default
+    );
+
     /// <summary>Broadcaster/admin manual credit or debit (EntryType admin_adjust), recording actor + reason.</summary>
     Task<Result<CurrencyLedgerEntryDto>> AdminAdjustAsync(
         Guid broadcasterId,

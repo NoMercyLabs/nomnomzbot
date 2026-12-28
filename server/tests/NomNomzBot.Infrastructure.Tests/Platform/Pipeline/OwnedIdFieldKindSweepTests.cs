@@ -31,6 +31,7 @@ public sealed class OwnedIdFieldKindSweepTests
     {
         "run_code.code_script_id",
         "jar_contribute.jar_id",
+        "jar_withdraw.jar_id",
         "enter_giveaway.giveaway_id",
         "draw_giveaway.giveaway_id",
         "open_giveaway.giveaway_id",

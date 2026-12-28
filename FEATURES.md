@@ -501,7 +501,8 @@ From `commands-pipelines.md` §6, `pipeline-control-flow.md`:
   `submit_media`.
 - **State/economy/games/giveaways/rewards:** `set_variable`, `set_counter`, `adjust_counter`,
   `set_viewer_data`, `adjust_viewer_data`, `clear_viewer_data`, `check_balance`, `grant_currency`,
-  `deduct_currency`, `jar_contribute`, `play_game`, `open_giveaway`, `enter_giveaway`,
+  `deduct_currency`, `adjust_currency`, `transfer_currency`, `freeze_wallet`, `refund_purchase`,
+  `jar_contribute`, `jar_withdraw`, `play_game`, `open_giveaway`, `enter_giveaway`,
   `draw_giveaway`, `start_live_game`, `cancel_live_game`, `redemption_fulfill`, `redemption_refund`.
 - **Sound/TTS/widgets/outbound:** `play_sound`, `stop_sound`, `play_tts`, `tts_synthesize`,
   `widget_event`, `send_webhook`, `send_discord_notification`.

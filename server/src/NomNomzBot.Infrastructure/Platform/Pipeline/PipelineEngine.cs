@@ -68,6 +68,9 @@ public sealed class PipelineEngine : IPipelineEngine
     private const string WaitForEventActionType = "wait_for_event";
     private const int MaxLoopIterations = 1000;
 
+    // Carries the trigger of a paused run in its saved variables; never visible to a step.
+    private const string TriggerVariable = "run.trigger";
+
     // An erasure that is open for longer hangs, and must not stop runs from waiting forever.
     private static readonly TimeSpan LongestErasure = TimeSpan.FromMinutes(10);
 
@@ -589,7 +592,7 @@ public sealed class PipelineEngine : IPipelineEngine
             PipelineId = request.PipelineId ?? request.TestRunOfPipelineId ?? Guid.Empty,
             Status = "suspended",
             SuspendedAtStepId = result.SuspendedAtStepId,
-            VariablesJson = JsonSerializer.Serialize(execCtx.Variables, JsonOpts),
+            VariablesJson = VariablesWithTrigger(execCtx),
             CursorJson = result.SuspendCursorJson ?? "[]",
             DefinitionJson = treeGraphJson,
             TriggeredByUserId = person ?? Guid.Empty,
@@ -622,6 +625,15 @@ public sealed class PipelineEngine : IPipelineEngine
             SuspendCursorJson = result.SuspendCursorJson,
             SuspendedRunStateId = runStateId,
         };
+    }
+
+    private static string VariablesWithTrigger(PipelineExecutionContext run)
+    {
+        Dictionary<string, string> saved = new(run.Variables, StringComparer.Ordinal)
+        {
+            [TriggerVariable] = run.TriggerId,
+        };
+        return JsonSerializer.Serialize(saved, JsonOpts);
     }
 
     public Task<PipelineExecutionResult> ResumeAsync(
@@ -699,6 +711,7 @@ public sealed class PipelineEngine : IPipelineEngine
         Dictionary<string, string> variables =
             JsonSerializer.Deserialize<Dictionary<string, string>>(runState.VariablesJson, JsonOpts)
             ?? [];
+        variables.Remove(TriggerVariable, out string? trigger);
         List<PipelineRunFrame> cursorPath =
             JsonSerializer.Deserialize<List<PipelineRunFrame>>(runState.CursorJson, JsonOpts) ?? [];
 
@@ -708,6 +721,8 @@ public sealed class PipelineEngine : IPipelineEngine
             TriggeredByUserId = runState.TriggeredByUserId.ToString(),
             TriggeredByDisplayName = runState.TriggeredByDisplayName,
             MessageId = string.Empty,
+            // A run paused before its trigger was saved: its own row, the same on every resume.
+            TriggerId = trigger ?? runState.Id.ToString("N"),
             RawMessage = string.Empty,
             CancellationToken = ct,
         };
@@ -770,7 +785,7 @@ public sealed class PipelineEngine : IPipelineEngine
         if (result.Outcome == PipelineOutcome.Suspended)
         {
             runState.SuspendedAtStepId = result.SuspendedAtStepId;
-            runState.VariablesJson = JsonSerializer.Serialize(execCtx.Variables, JsonOpts);
+            runState.VariablesJson = VariablesWithTrigger(execCtx);
             runState.CursorJson = result.SuspendCursorJson ?? "[]";
             runState.SuspendedAt = _timeProvider.GetUtcNow();
             // A resumed run may itself suspend again on a LATER wait_for_event step — re-derive the
@@ -1067,6 +1082,7 @@ public sealed class PipelineEngine : IPipelineEngine
             ActionResult actionResult;
             try
             {
+                ctx.CurrentStepId = Guid.TryParse(step.Id, out Guid stepId) ? stepId : null;
                 actionResult = await ExecuteActionAsync(ctx, step.Action, ct, $"flat:{i}");
             }
             catch (OperationCanceledException)
@@ -1491,6 +1507,7 @@ public sealed class PipelineEngine : IPipelineEngine
             definition.Steps.Add(
                 new()
                 {
+                    Id = row.Id.ToString(),
                     Action = action,
                     Condition = condition,
                     ContinueOnError = row.ContinueOnError,
@@ -1941,6 +1958,7 @@ public sealed class PipelineEngine : IPipelineEngine
         ActionResult actionResult;
         try
         {
+            ctx.CurrentStepId = step.Id;
             actionResult = await ExecuteActionAsync(ctx, action, ct, TreeTtsKey(ctx, step.Id));
         }
         catch (OperationCanceledException)
@@ -2642,6 +2660,7 @@ public sealed class PipelineEngine : IPipelineEngine
             RedemptionId = ctx.RedemptionId,
             RewardId = ctx.RewardId,
             ChannelEventId = ctx.ChannelEventId,
+            TriggerId = ctx.TriggerId,
             RawMessage = ctx.RawMessage,
             CancellationToken = timeout.Token,
             SpeakWithTts = ctx.SpeakWithTts,
