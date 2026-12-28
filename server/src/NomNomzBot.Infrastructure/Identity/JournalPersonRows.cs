@@ -235,32 +235,15 @@ internal sealed class JournalPersonRows
         }
 
         // Unreadable means its key is gone, so nobody can read the person in it either.
-        Result<string> opened = await _protector.UnprotectAsync(
-            EventJournalService.Map(row),
-            cancellationToken
-        );
+        EventRecord record = EventJournalService.Map(row);
+        Result<string> opened = await _protector.UnprotectAsync(record, cancellationToken);
         if (opened.IsFailure || EraserFor(row).Erase(opened.Value) is not { } payload)
             return false;
 
-        Result<ProtectedPayload> resealed = await _protector.ProtectAsync(
-            new(
-                row.EventId,
-                row.BroadcasterId,
-                row.EventType,
-                row.EventVersion,
-                row.Source,
-                payload,
-                row.Metadata,
-                row.OccurredAt,
-                ActorUserId: row.ActorUserId
-            ),
-            cancellationToken
-        );
+        Result<string> resealed = await _protector.ResealAsync(record, payload, cancellationToken);
         if (resealed.IsFailure)
             throw new InvalidOperationException(resealed.ErrorMessage);
-        row.Payload = resealed.Value.PayloadJson;
-        row.PayloadIsEncrypted = resealed.Value.IsEncrypted;
-        row.SubjectKeyId = resealed.Value.SubjectKeyId;
+        row.Payload = resealed.Value;
         return true;
     }
 

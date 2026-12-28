@@ -18,9 +18,12 @@ using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Contracts.Gdpr;
+using NomNomzBot.Application.Services;
+using NomNomzBot.Domain.EventStore.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform;
+using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NSubstitute;
@@ -183,6 +186,86 @@ public sealed partial class ErasureJournalTests
         payloads.Should().NotContain(payload => payload.Contains("old_name"));
         payloads[1].Should().NotContainAny("4242", "mine");
         payloads[3].Should().Contain("hi @deleted").And.Contain("Other").And.Contain("777");
+    }
+
+    [Theory]
+    // The same login on Kick, a login inside a longer word, a handle that starts with it, a command, an emote.
+    [InlineData(
+        """{"Provider":"kick","UserId":"999","UserLogin":"twitch_person","Message":"hi"}"""
+    )]
+    [InlineData("""{"UserId":"777","Message":"@twitch_person_fan and twitch_persons"}""")]
+    [InlineData("""{"Provider":"youtube","UserId":"UC7","Message":"hi @twitch_person-two"}""")]
+    [InlineData("""{"UserId":"777","CommandName":"twitch_person","Arguments":"twitch_person"}""")]
+    [InlineData("""{"UserId":"777","Fragments":[{"Type":"emote","Text":"twitch_person"}]}""")]
+    [InlineData("""{"UserId":"777","LinkUrl":"https://example.com/twitch_person/4242"}""")]
+    public void The_entry_of_someone_else_stays_as_it_is(string payload) =>
+        EraserOfTwitchPerson().Erase(payload).Should().BeNull();
+
+    [Theory]
+    [InlineData(
+        """{"UserId":"777","Fragments":[{"Type":"emote","Text":"samHype","EmoteId":"e1","EmoteOwnerId":"4242","EmoteFormats":["static"]}]}""",
+        """{"UserId":"777","Fragments":[{"Type":"emote","Text":"samHype","EmoteId":"e1","EmoteOwnerId":"","EmoteFormats":["static"]}]}"""
+    )]
+    [InlineData(
+        """{"RecipientUserId":"777","RecipientDisplayName":"Other","GifterUserId":"4242","GifterDisplayName":"Twitch Person","Tier":"1000"}""",
+        """{"RecipientUserId":"777","RecipientDisplayName":"Other","GifterUserId":"","GifterDisplayName":"","Tier":"1000","Erased":true}"""
+    )]
+    [InlineData(
+        """{"UserId":"777","Message":"@twitch_person said yes","ReplyParentUserLogin":"twitch_person","ReplyParentMessageBody":"yes"}""",
+        """{"UserId":"777","Message":"@deleted said yes","ReplyParentUserLogin":"","ReplyParentMessageBody":""}"""
+    )]
+    public void Only_the_person_goes_out_of_the_entry_of_someone_else(
+        string payload,
+        string expected
+    ) => EraserOfTwitchPerson().Erase(payload).Should().Be(expected);
+
+    private static JournalPayloadEraser EraserOfTwitchPerson() =>
+        new(
+            new(
+                Guid.CreateVersion7(),
+                [new PersonAccount(AuthEnums.Platform.Twitch, "4242", After: null, Until: null)],
+                ["twitch_person", "Twitch Person"]
+            ),
+            new(SharedPlatformIdFixture.Channel, AuthEnums.Platform.Twitch, Now)
+        );
+
+    [Fact]
+    public async Task An_entry_sealed_for_someone_else_stays_readable_when_the_operator_behind_it_is_erased()
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        Guid other = await people.SeedKickPersonAsync();
+        AuthTestBuilder.RealTokenProtector(people.Db, out ISubjectKeyService keys);
+        EventPayloadProtector protector = new(keys);
+        Result<ProtectedPayload> written = await protector.ProtectAsync(
+            new(
+                Guid.CreateVersion7(),
+                SharedPlatformIdFixture.Channel,
+                "ChatMessageReceivedEvent",
+                EventVersion: 1,
+                Source: "domain",
+                PayloadJson: """{"UserId":"777","Message":"thanks @twitch_person"}""",
+                MetadataJson: "{}",
+                OccurredAt: Now,
+                ActorUserId: other
+            )
+        );
+        await AddAsync(people.Db, id: 1, written.Value.PayloadJson, isSealed: true);
+        // The operator acted as the other person: the row names the operator, the key is the other person's.
+        await people.Db.EventJournals.ExecuteUpdateAsync(update =>
+            update
+                .SetProperty(row => row.ActorUserId, people.TwitchPerson)
+                .SetProperty(row => row.SubjectKeyId, written.Value.SubjectKeyId)
+        );
+
+        Result<ErasureRequestDto> erased = await Service(people)
+            .RequestErasureAsync(Erasure(people.TwitchPerson));
+
+        erased.IsSuccess.Should().BeTrue(erased.ErrorMessage);
+        EventJournal kept = await people.Db.EventJournals.AsNoTracking().SingleAsync();
+        kept.ActorUserId.Should().BeNull();
+        kept.SubjectKeyId.Should().Be(written.Value.SubjectKeyId);
+        Result<string> opened = await protector.UnprotectAsync(EventJournalService.Map(kept));
+        opened.Value.Should().Be("""{"UserId":"777","Message":"thanks @deleted"}""");
     }
 
     [Fact]

@@ -116,8 +116,9 @@ internal sealed class JournalPeople
             false => !JournalField.IsSpoken(name),
         };
 
+    // The owner of an emote did not write the message that holds the emote.
     public static bool IsBystander(string group) =>
-        group is "Moderator" or "Actor" or "Operator"
+        group is "Moderator" or "Actor" or "Operator" or "Owner" or "EmoteOwner"
         || group.EndsWith("By", StringComparison.Ordinal);
 
     public static string? TextOf(JToken? value) =>

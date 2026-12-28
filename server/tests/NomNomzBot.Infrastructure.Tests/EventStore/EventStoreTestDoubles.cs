@@ -100,6 +100,12 @@ internal sealed class PassthroughEventPayloadProtector : IEventPayloadProtector
         EventRecord record,
         CancellationToken cancellationToken = default
     ) => Task.FromResult(Result.Success(record.PayloadJson));
+
+    public Task<Result<string>> ResealAsync(
+        EventRecord record,
+        string payloadJson,
+        CancellationToken cancellationToken = default
+    ) => Task.FromResult(Result.Success(payloadJson));
 }
 
 /// <summary>

@@ -266,7 +266,12 @@ internal sealed partial class JournalPayloadEraser(JournalPerson person, Journal
         }
     }
 
-    [GeneratedRegex(@"@[\p{L}\p{N}_]+", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    // A YouTube handle can hold a dot or a dash: "@sam-fisher" is not a mention of "sam".
+    [GeneratedRegex(
+        @"@[\p{L}\p{N}_]+([.\-·][\p{L}\p{N}_]+)*",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
     private static partial Regex Mention();
 
     [GeneratedRegex(
