@@ -99,17 +99,22 @@ public sealed class FederationHandshakeOriginService(
             _ => await cache.GetAsync<HandshakeEntry>(EntryKey(handshakeCode), cancellationToken),
         };
         if (handshakeCode is null || entry is null)
-            return Result.Failure<SignedFederationDescriptor>(
-                "Invalid or expired handshake code.",
-                "UNAUTHENTICATED"
-            );
+            return InvalidCode();
         if (entry.Initiator.Descriptor.InstanceId == request.Descriptor.Descriptor.InstanceId)
             return Result.Failure<SignedFederationDescriptor>(
                 "A server cannot join its own handshake.",
-                "VALIDATION_ERROR"
+                "VALIDATION_FAILED"
             );
 
-        // Single use: the code is gone the moment it is accepted, so no second server can join this offer.
+        // Single use: two joins at once both read the code from the cache, so the counter lets only one win.
+        RateLimitLease claim = await rateLimiter.AcquireAsync(
+            $"federation:handshake:claim:{normalized}",
+            permitLimit: 1,
+            OfferTtl,
+            cancellationToken
+        );
+        if (!claim.IsAcquired)
+            return InvalidCode();
         await cache.RemoveAsync(CodeKey(normalized), cancellationToken);
         await cache.SetAsync(
             EntryKey(handshakeCode),
@@ -177,6 +182,12 @@ public sealed class FederationHandshakeOriginService(
             false => Result.Failure("Too many handshake attempts.", "RATE_LIMITED"),
         };
     }
+
+    private static Result<SignedFederationDescriptor> InvalidCode() =>
+        Result.Failure<SignedFederationDescriptor>(
+            "Invalid or expired handshake code.",
+            "UNAUTHENTICATED"
+        );
 
     private static Result NotOrigin() =>
         Result.Failure("This server is not a handshake origin.", "NOT_FOUND");

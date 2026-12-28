@@ -22,6 +22,7 @@ namespace NomNomzBot.Infrastructure.Federation;
 /// <summary>
 /// Signs every envelope and posts it to <c>{BaseUrl}/api/v1/federation/inbound</c> of a Trusted peer, with the
 /// four signature headers. An untrusted peer, a peer without an address, or a signing failure sends nothing.
+/// Why the last send to a trusted peer failed is kept on the peer until a send succeeds.
 /// </summary>
 public sealed class FederationOutboundSender(
     IApplicationDbContext db,
@@ -41,22 +42,46 @@ public sealed class FederationOutboundSender(
         );
         if (peer is not { TrustState: FederationTrustState.Trusted })
             return Result.Failure("The peer is not trusted.", "peer_untrusted");
-        if (string.IsNullOrWhiteSpace(peer.BaseUrl))
-            return Result.Failure("The peer has no address.", "VALIDATION_ERROR");
+
+        Result delivered = await DeliverAsync(peer.BaseUrl, envelope, cancellationToken);
+        peer.LastSendFailure = delivered.ErrorCode;
+        await db.SaveChangesAsync(cancellationToken);
+        return delivered;
+    }
+
+    private async Task<Result> DeliverAsync(
+        string? baseUrl,
+        FederationEventEnvelope envelope,
+        CancellationToken cancellationToken
+    )
+    {
+        Result<Uri> server = FederationPeerAddress.Parse(baseUrl);
+        if (server.IsFailure)
+            return server;
 
         Result<FederationSignature> signature = await signer.SignAsync(envelope, cancellationToken);
         if (signature.IsFailure)
-            return Result.Failure(signature.ErrorMessage, signature.ErrorCode);
+            return signature;
 
-        using HttpRequestMessage request = new(HttpMethod.Post, InboundUri(peer.BaseUrl));
+        using HttpRequestMessage request = new(
+            HttpMethod.Post,
+            new Uri(server.Value, FederationHeaders.InboundPath)
+        );
         request.Headers.Add(FederationHeaders.Instance, envelope.OriginInstanceId);
         request.Headers.Add(FederationHeaders.KeyId, signature.Value.KeyId);
         request.Headers.Add(FederationHeaders.Algorithm, signature.Value.Algorithm);
         request.Headers.Add(FederationHeaders.Signature, signature.Value.SignatureBase64);
         request.Content = JsonContent.Create(envelope, options: FederationWire.Json);
 
-        HttpClient client = httpClientFactory.CreateClient(FederationWire.HttpClientName);
-        using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
+        Result<HttpResponseMessage> sent = await FederationWire.SendAsync(
+            httpClientFactory.CreateClient(FederationWire.PeerHttpClientName),
+            request,
+            cancellationToken
+        );
+        if (sent.IsFailure)
+            return sent;
+
+        using HttpResponseMessage response = sent.Value;
         if (response.IsSuccessStatusCode)
             return Result.Success();
         return Result.Failure(
@@ -64,7 +89,4 @@ public sealed class FederationOutboundSender(
             await FederationWire.ReadReasonAsync(response, cancellationToken)
         );
     }
-
-    private static Uri InboundUri(string baseUrl) =>
-        new(new Uri(baseUrl.TrimEnd('/') + "/"), FederationHeaders.InboundPath);
 }

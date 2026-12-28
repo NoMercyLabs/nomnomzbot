@@ -361,6 +361,14 @@ public static class DependencyInjection
             Application.Contracts.Federation.IFederationHandshakeClient,
             Federation.FederationHandshakeClient
         >();
+        services.AddScoped<
+            Application.Contracts.Federation.IFederationPeerIntake,
+            Federation.FederationPeerIntake
+        >();
+        services.AddScoped<
+            Application.Contracts.Federation.IFederationPeerImporter,
+            Federation.FederationPeerImporter
+        >();
         services.AddHttpClient(
             Federation.FederationWire.HttpClientName,
             client => client.Timeout = TimeSpan.FromSeconds(15)
