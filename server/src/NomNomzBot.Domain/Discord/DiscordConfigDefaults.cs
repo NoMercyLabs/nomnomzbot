@@ -91,7 +91,7 @@ public static class DiscordConfigDefaults
         new(
             "cheer",
             "dashboard.discord.triggers.cheer",
-            ["user", "bits", "message", "channel.display"]
+            ["user", "amount", "bits", "message", "channel.display"]
         ),
         new("raid", "dashboard.discord.triggers.raid", ["user", "viewers", "channel.display"]),
         new(

@@ -88,7 +88,7 @@
         "follow": "{'{'}user{'}'} volgt {'{'}channel.display{'}'} nu!",
         "subscription": "{'{'}user{'}'} heeft zich geabonneerd op {'{'}channel.display{'}'} ({'{'}tier{'}'})!",
         "gift_subscription": "{'{'}user{'}'} gaf {'{'}count{'}'} abonnement(en) weg in {'{'}channel.display{'}'} ({'{'}tier{'}'})!",
-        "cheer": "{'{'}user{'}'} steunde {'{'}channel.display{'}'}! {'{'}message{'}'}",
+        "cheer": "{'{'}user{'}'} gaf {'{'}amount{'}'} in {'{'}channel.display{'}'}! {'{'}message{'}'}",
         "raid": "{'{'}user{'}'} heeft {'{'}channel.display{'}'} geraid met {'{'}viewers{'}'} kijkers!",
         "stream_end": "{'{'}channel.name{'}'} is offline. De stream duurde {'{'}duration{'}'}.",
         "resubscription": "{'{'}user{'}'} steunt {'{'}channel.display{'}'} opnieuw ({'{'}tier{'}'}), nu {'{'}months{'}'} maanden in totaal! {'{'}message{'}'}",

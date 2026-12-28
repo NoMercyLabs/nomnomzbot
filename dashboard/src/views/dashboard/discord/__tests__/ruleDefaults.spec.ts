@@ -35,10 +35,11 @@ describe('the cheer message a new Discord rule starts with', () => {
   it.each([
     ['en', en],
     ['nl', nl],
-  ])('%s prints no count and names no Bits', (_locale, words) => {
+  ])('%s prints the amount in the words of its platform, never the bare count', (_locale, words) => {
     const text = words.dashboard.discord.defaults.cheer;
 
     expect(text).not.toContain('bits');
+    expect(text).toContain('amount');
     expect(text).toContain('user');
     expect(text).toContain('message');
   });

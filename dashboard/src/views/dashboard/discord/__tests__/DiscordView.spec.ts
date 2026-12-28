@@ -730,7 +730,7 @@ describe('a new rule on the rule editor', () => {
     ['follow', '{user} just followed {channel.display}!'],
     ['subscription', '{user} just joined {channel.display} as a supporter ({tier})!'],
     ['gift_subscription', '{user} gifted {count} memberships in {channel.display} ({tier})!'],
-    ['cheer', '{user} sent support to {channel.display}! {message}'],
+    ['cheer', '{user} cheered {amount} in {channel.display}! {message}'],
     ['raid', '{user} raided {channel.display} with {viewers} viewers!'],
     ['stream_end', '{channel.name} is offline. The stream ran for {duration}.'],
     [

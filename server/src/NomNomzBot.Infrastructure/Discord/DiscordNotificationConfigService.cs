@@ -490,6 +490,7 @@ public sealed class DiscordNotificationConfigService : IDiscordNotificationConfi
             ["tier"] = "Tier 1",
             ["count"] = "5",
             ["bits"] = "100",
+            ["amount"] = "100 bits",
             ["message"] = "Love the stream!",
             ["viewers"] = "42",
             ["duration"] = "2h 15m",

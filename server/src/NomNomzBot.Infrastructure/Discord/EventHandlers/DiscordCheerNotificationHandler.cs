@@ -14,6 +14,7 @@ using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Rewards.Events;
+using NomNomzBot.Infrastructure.Rewards.EventHandlers;
 
 namespace NomNomzBot.Infrastructure.Discord.EventHandlers;
 
@@ -53,6 +54,7 @@ public sealed class DiscordCheerNotificationHandler : DiscordTriggerNotification
             false => ViewerData(@event.UserId, @event.UserLogin, @event.UserDisplayName),
         };
         data["bits"] = @event.Bits.ToString();
+        data["amount"] = CheerAmountText.Of(@event);
         data["message"] = @event.Message;
         return data;
     }
