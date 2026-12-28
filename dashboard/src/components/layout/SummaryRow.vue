@@ -112,6 +112,12 @@ const wrapClass = computed<string>(() =>
     ? 'flex-wrap has-[>[data-slot=summary-row-trailing]>[data-slot=switch]]:flex-nowrap'
     : 'flex-wrap');
 
+// The edge of a picked row already parts it from the row above, so it drops the divider of the group and keeps a gap.
+const edgedRowClass = computed<string>(() =>
+  props.pick
+    ? 'border-transparent! py-0.5'
+    : '');
+
 const bodyClass = computed<string>(() => {
   if (props.selected)
     return 'bg-accent text-accent-foreground';
@@ -120,7 +126,7 @@ const bodyClass = computed<string>(() => {
     return 'cursor-pointer bg-linear-to-b from-(--kit-pill-from) to-(--kit-pill-to) text-(--kit-ink) ring-1 ring-black/20 ring-inset hover:opacity-90 disabled:pointer-events-none disabled:opacity-65';
 
   return props.pick
-    ? 'cursor-pointer hover:bg-foreground/5 disabled:pointer-events-none disabled:opacity-65'
+    ? 'pressable-edge cursor-pointer hover:bg-foreground/5 disabled:pointer-events-none disabled:opacity-65'
     : '';
 });
 // The muted gray is for the page's own surface; on the light fill of a main row it would be too faint to read.
@@ -133,7 +139,7 @@ const quietTextClass = computed<string>(() =>
 <template>
   <!-- The trailing buttons drop to a second line, at the end, before the text gets squeezed: two buttons beside a
        title wrapped it one word per line (Home's Quick actions, reported four times by 2026-12-06). -->
-  <div class="flex items-center gap-x-3 gap-y-1" :class="wrapClass">
+  <div class="flex items-center gap-x-3 gap-y-1" :class="[wrapClass, edgedRowClass]">
     <component
       :is="pick ? 'button' : 'div'"
       :type="pick ? 'button' : undefined"

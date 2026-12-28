@@ -13,7 +13,7 @@ export const badgeVariants = cva(
         destructive: 'bg-destructive/10 [a]:hover:bg-destructive/20 text-destructive dark:bg-destructive/20',
         outline: 'border-(--kit-outline-ink)/48 text-(--kit-outline-ink) [a]:hover:bg-(--kit-quiet-bg)',
         ghost: 'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
-        link: 'text-primary underline-offset-4 hover:underline',
+        link: 'text-primary underline underline-offset-4',
       },
     },
     defaultVariants: {

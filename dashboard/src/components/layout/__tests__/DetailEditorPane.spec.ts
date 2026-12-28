@@ -11,10 +11,12 @@
 
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import { h } from 'vue';
+import { defineComponent, h } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 import DetailClose from '@/components/layout/DetailClose.vue';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
+import { useQueryPane } from '@/composables/useQueryPane';
 
 const props = {
   idleTitle: 'Pick a timer',
@@ -23,7 +25,11 @@ const props = {
   backLabel: 'Back to timers',
 };
 const editor = '<div data-editor>Editor</div>';
-const mocks = { $t: (key: string): string => key };
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [{ path: '/:page(.*)*', component: { template: '<div />' } }],
+});
+const global = { plugins: [router], mocks: { $t: (key: string): string => key } };
 
 const mountOpen = () =>
   mount(DetailEditorPane, {
@@ -32,7 +38,7 @@ const mountOpen = () =>
       open: true,
     },
     slots: { default: () => h(DetailClose) },
-    global: { mocks },
+    global,
   });
 
 function pressEscape(from: EventTarget = document.body): void {
@@ -49,7 +55,7 @@ describe('the detail editor pane', () => {
         open: false,
       },
       slots: { default: editor },
-      global: { mocks },
+      global,
     });
     const empty = wrapper.find('[data-slot="panel-empty"]');
 
@@ -68,7 +74,7 @@ describe('the detail editor pane', () => {
         missing: true,
       },
       slots: { default: editor },
-      global: { mocks },
+      global,
     });
     const empty = wrapper.find('[data-slot="panel-empty"]');
 
@@ -85,7 +91,7 @@ describe('the detail editor pane', () => {
         open: true,
       },
       slots: { default: editor },
-      global: { mocks },
+      global,
     });
     const back = wrapper.find('[data-detail-back]');
 
@@ -97,6 +103,31 @@ describe('the detail editor pane', () => {
     await back.trigger('click');
 
     expect(wrapper.emitted('back')).toHaveLength(1);
+  });
+
+  // The back link once was a button, so it could not open in a new tab. A click for a new tab must also leave the
+  // typed work in this one alone.
+  it('links Back to the list address, and a click for a new tab leaves the pane open', async () => {
+    await router.push('/timers?timer=t1&sort=name');
+
+    const page = mount(defineComponent({
+      setup() {
+        useQueryPane('timer');
+
+        return () => h(DetailEditorPane, { ...props, open: true });
+      },
+    }), { global });
+    const pane = page.getComponent(DetailEditorPane);
+    const back = page.get('a[data-detail-back]');
+
+    expect(back.attributes('href')).toBe('/timers?sort=name');
+
+    await back.trigger('click', { ctrlKey: true });
+    expect(pane.emitted('back')).toBeUndefined();
+
+    await back.trigger('click');
+    expect(pane.emitted('back')).toHaveLength(1);
+    expect(router.currentRoute.value.query.timer).toBe('t1');
   });
 
   it('gives the editor a cross that closes the pane', async () => {

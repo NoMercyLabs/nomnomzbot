@@ -127,7 +127,7 @@ function countText(count: number): string {
             :key="helper.key"
             type="button"
             :data-helper-row="helper.key"
-            class="flex min-h-11 cursor-pointer flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left hover:bg-foreground/5"
+            class="pressable-edge flex min-h-11 cursor-pointer flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left hover:bg-foreground/5"
             @mousedown.prevent
             @click="target?.insert(braced(helper.key))"
           >
@@ -161,7 +161,7 @@ function countText(count: number): string {
             v-if="rowsOf(entry.group, entry.helpers).length < entry.helpers.length"
             type="button"
             data-helper-more
-            class="min-h-9 cursor-pointer rounded-lg px-2 text-left text-sm text-muted-foreground hover:bg-foreground/5"
+            class="pressable-edge min-h-9 cursor-pointer rounded-lg px-2 text-left text-sm text-muted-foreground hover:bg-foreground/5"
             @mousedown.prevent
             @click="showAll(entry.group)"
           >

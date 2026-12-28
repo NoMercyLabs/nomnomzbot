@@ -14,12 +14,14 @@
 // default slot; ListDetail owns whether the column shows at all.
 // Closing is the same on every page: the Back link, the cross in the editor's head (DetailClose) and Escape.
 import { useEventListener } from '@vueuse/core';
-import { provide } from 'vue';
+import { computed, provide } from 'vue';
+import { useRoute, type RouteLocationRaw } from 'vue-router';
 
 import BackLink from '@/components/layout/BackLink.vue';
 import { closeDetailKey } from '@/components/layout/detailPane';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import { withoutOpenPanes } from '@/composables/useQueryPane';
 import { isTyping } from '@/composables/useShortcut';
 import { injectUnsavedGuard, leaveWhenAllowed } from '@/composables/useUnsavedGuard';
 
@@ -50,8 +52,14 @@ function back(): Promise<void> {
     emit('back'));
 }
 
-provide(closeDetailKey, () =>
-  void back());
+function leave(): void {
+  void back();
+}
+
+provide(closeDetailKey, leave);
+
+const route = useRoute();
+const listAddress = computed<RouteLocationRaw>(() => ({ query: withoutOpenPanes(route.query) }));
 
 // What is open over the page takes the Escape first: a dialog, a menu, a list, or the code editor window.
 const OVER_THE_PAGE = [
@@ -89,8 +97,9 @@ useEventListener(document, 'keydown', (event) => {
       data-detail-back
       data-page-inset
       class="self-start md:hidden"
+      :to="listAddress"
       :label="backLabel"
-      @click="back"
+      :leave="leave"
     />
     <slot name="header" />
     <PanelCard

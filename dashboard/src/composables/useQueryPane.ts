@@ -48,6 +48,11 @@ function omit(query: LocationQuery, keys: readonly string[]): LocationQuery {
   return Object.fromEntries(kept);
 }
 
+/** The address of the page with every mounted pane closed: where a pane's back link goes in a new tab. */
+export function withoutOpenPanes(query: LocationQuery): LocationQuery {
+  return omit(query, mountedPanes.flatMap((pane) => [pane.key, ...pane.companions]));
+}
+
 function signature(query: LocationQuery): string {
   const entries = Object.entries(query).sort(([a], [b]) => compareText(a, b));
 
