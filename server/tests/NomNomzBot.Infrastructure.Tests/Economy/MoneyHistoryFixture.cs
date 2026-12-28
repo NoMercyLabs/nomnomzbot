@@ -51,6 +51,8 @@ namespace NomNomzBot.Infrastructure.Tests.Economy;
 internal sealed class MoneyHistoryFixture : IDisposable
 {
     public static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-0000000000f1");
+    public static readonly Guid KickChannel = Guid.Parse("0192a000-0000-7000-8000-0000000000b2");
+    private static readonly Guid Streamer = Guid.Parse("0192a000-0000-7000-8000-0000000000b1");
     public static readonly DateTime Now = new(2026, 6, 21, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
@@ -132,6 +134,29 @@ internal sealed class MoneyHistoryFixture : IDisposable
             {
                 Id = id,
                 TwitchChannelId = id.ToString(),
+                ExternalChannelId = id.ToString(),
+                Name = id.ToString(),
+                NameNormalized = id.ToString(),
+            }
+        );
+        Db.SaveChanges();
+    }
+
+    /// <summary>The main Twitch channel and a Kick channel of the same streamer.</summary>
+    public void AddLinkedKickChannel()
+    {
+        AddOwnedChannel(Channel, AuthEnums.Platform.Twitch, Streamer);
+        AddOwnedChannel(KickChannel, AuthEnums.Platform.Kick, Streamer);
+    }
+
+    public void AddOwnedChannel(Guid id, string provider, Guid owner)
+    {
+        Db.Channels.Add(
+            new()
+            {
+                Id = id,
+                OwnerUserId = owner,
+                Provider = provider,
                 ExternalChannelId = id.ToString(),
                 Name = id.ToString(),
                 NameNormalized = id.ToString(),

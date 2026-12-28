@@ -24,7 +24,6 @@ using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Events;
-using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.Economy.PipelineActions;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -39,8 +38,7 @@ namespace NomNomzBot.Infrastructure.Tests.Economy;
 public sealed class PurchaseInOneStepTests : IDisposable
 {
     private const string ChatterId = "9001";
-    private static readonly Guid Owner = Guid.Parse("0192a000-0000-7000-8000-0000000000b1");
-    private static readonly Guid KickChannel = Guid.Parse("0192a000-0000-7000-8000-0000000000b2");
+    private static readonly Guid KickChannel = MoneyHistoryFixture.KickChannel;
 
     private readonly MoneyHistoryFixture _money;
     private readonly Guid _viewer;
@@ -139,7 +137,7 @@ public sealed class PurchaseInOneStepTests : IDisposable
     [Fact]
     public async Task Steps_from_Kick_chat_use_the_store_and_the_wallet_of_the_main_channel()
     {
-        await AddLinkedChannelsAsync();
+        _money.AddLinkedKickChannel();
         Guid item = await AddItemAsync(stock: 5);
 
         ActionResult granted = await RunFromKickAsync<GrantCurrencyAction>(("amount", 50));
@@ -193,29 +191,6 @@ public sealed class PurchaseInOneStepTests : IDisposable
         _money.Db.CatalogItems.Add(item);
         await _money.Db.SaveChangesAsync();
         return item.Id;
-    }
-
-    private async Task AddLinkedChannelsAsync()
-    {
-        foreach (
-            (Guid id, string provider) in new[]
-            {
-                (Main, AuthEnums.Platform.Twitch),
-                (KickChannel, AuthEnums.Platform.Kick),
-            }
-        )
-            _money.Db.Channels.Add(
-                new()
-                {
-                    Id = id,
-                    OwnerUserId = Owner,
-                    Provider = provider,
-                    ExternalChannelId = id.ToString(),
-                    Name = id.ToString(),
-                    NameNormalized = id.ToString(),
-                }
-            );
-        await _money.Db.SaveChangesAsync();
     }
 
     private async Task<ActionResult> RunFromKickAsync<TAction>(
