@@ -112,7 +112,7 @@ public sealed class SongBanAction : ICommandAction
                 now.TrackUri,
                 now.TrackName ?? now.TrackUri,
                 action.GetString("reason"),
-                ctx.TriggeredByUserId
+                BlockerKeyOf(ctx)
             ),
             ctx.CancellationToken
         );
@@ -177,7 +177,7 @@ public sealed class SongBanAction : ICommandAction
             if (position < 0)
                 return await _blockedTracks.BlockAsync(
                     ctx.BroadcasterId,
-                    new(track.Provider, track.Uri, track.Name, reason, ctx.TriggeredByUserId),
+                    new(track.Provider, track.Uri, track.Name, reason, BlockerKeyOf(ctx)),
                     ctx.CancellationToken
                 );
 
@@ -188,9 +188,12 @@ public sealed class SongBanAction : ICommandAction
         return await _editor.BanAsync(
             broadcasterId,
             queued,
-            ctx.TriggeredByUserId,
+            BlockerKeyOf(ctx),
             reason,
             ctx.CancellationToken
         );
     }
+
+    private static string BlockerKeyOf(PipelineExecutionContext ctx) =>
+        SongBanStrikes.BlockerKey(ctx.TriggeredByPlatform, ctx.TriggeredByUserId);
 }
