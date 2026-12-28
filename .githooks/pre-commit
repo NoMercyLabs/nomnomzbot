@@ -44,6 +44,10 @@ if [ -n "$staged" ]; then
   root=$(git rev-parse --show-toplevel)
   (cd "$root" && echo "$staged" | tr '\n' '\0' | xargs -0 "$PY" "$(dirname "$0")/../scripts/check-english-docs.py") || exit 1
 fi
+# A private member nothing names is dead code. A text scan of the staged files; no build (S-GATE-YAGNI).
+if git diff --cached --name-only --diff-filter=ACMR -- 'server/*.cs' | grep -q .; then
+  "$(command -v pwsh || command -v powershell)" -NoProfile -File "$(git rev-parse --show-toplevel)/scripts/yagni-check.ps1" -Staged || exit 1
+fi
 # No build here: the widget typings check (DashboardWidgetSdkTypesTests) built the whole server on a commit, outside
 # the queue, once for each of fifteen writers (2026-12-27). The one run of a release set and CI hold it.
 # A default overlay widget draws only from the overlay theme: no own font, color or shadow (Stoney 2026-11-10).
