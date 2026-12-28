@@ -17,6 +17,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Music;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.MediaShare.Services;
+using NomNomzBot.Infrastructure.Stream.Clips;
 
 namespace NomNomzBot.Infrastructure.MediaShare;
 
@@ -61,7 +62,7 @@ public sealed partial class MediaSourceResolver : IMediaSourceResolver
 
         string trimmed = url.Trim();
 
-        string? clipSlug = ExtractTwitchClipSlug(trimmed);
+        string? clipSlug = TwitchClipLink.FindId(trimmed);
         if (clipSlug is not null)
         {
             if (!allowTwitchClips)
@@ -242,12 +243,6 @@ public sealed partial class MediaSourceResolver : IMediaSourceResolver
 
     // ─── URL parsing ─────────────────────────────────────────────────────────────
 
-    private static string? ExtractTwitchClipSlug(string url)
-    {
-        Match m = TwitchClipPattern().Match(url);
-        return m.Success ? m.Groups["slug"].Value : null;
-    }
-
     private static string? ExtractYouTubeVideoId(string url)
     {
         Match m = YouTubePattern().Match(url);
@@ -256,13 +251,6 @@ public sealed partial class MediaSourceResolver : IMediaSourceResolver
 
     private static Result<ResolvedMedia> SourceNotAllowed(string message) =>
         Result.Failure<ResolvedMedia>(message, "SOURCE_NOT_ALLOWED");
-
-    // clips.twitch.tv/<slug> · (m.|www.)twitch.tv/<channel>/clip/<slug> · (m.|www.)twitch.tv/clip/<slug>
-    [GeneratedRegex(
-        @"(?:clips\.twitch\.tv/|(?:m\.|www\.)?twitch\.tv/(?:\w+/)?clip/)(?<slug>[A-Za-z0-9_-]+)",
-        RegexOptions.IgnoreCase
-    )]
-    private static partial Regex TwitchClipPattern();
 
     // youtu.be/<id> · youtube.com/watch?v=<id> · youtube.com/shorts/<id> · youtube.com/embed/<id>
     [GeneratedRegex(

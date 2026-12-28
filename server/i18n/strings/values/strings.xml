@@ -3277,6 +3277,17 @@
     <string name="pipelines_option_HORIZONTAL_LAYOUT">Horizontal</string>
     <string name="pipelines_option_VERTICAL_LAYOUT">Vertical</string>
     <string name="pipelines_block_create_clip">Create clip</string>
+    <string name="pipelines_block_clip_to_youtube">Send clip to YouTube</string>
+    <string name="pipelines_field_video_description">Description</string>
+    <string name="pipelines_field_privacy">Visibility</string>
+    <string name="pipelines_option_private">Private</string>
+    <string name="pipelines_option_unlisted">Unlisted</string>
+    <string name="pipelines_option_public">Public</string>
+    <string name="pipeline_clip_to_youtube_description">Put a Twitch clip on your own YouTube channel</string>
+    <string name="pipeline_clip_to_youtube_clip_help">The link or the id of a clip of your channel. Use {clip.url} after the step Create clip.</string>
+    <string name="pipeline_clip_to_youtube_title_help">The title of the video, at most 100 characters.</string>
+    <string name="pipeline_clip_to_youtube_video_description_help">The text under the video. You can leave it empty.</string>
+    <string name="pipeline_clip_to_youtube_privacy_help">Who can see the video. Without a choice it is private: only you see it.</string>
     <string name="pipelines_block_start_chat_poll">Start chat poll</string>
     <string name="pipelines_block_end_chat_poll">End chat poll</string>
     <string name="pipelines_field_length_seconds">Length</string>

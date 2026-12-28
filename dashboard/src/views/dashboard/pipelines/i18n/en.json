@@ -564,6 +564,7 @@
             "guest_star_slot_settings": "mute guest, unmute guest, guest camera, guest volume, send guest live",
             "guest_star_settings": "guest layout, number of guests, browser source audio",
             "create_clip": "clip that, make a clip, save moment",
+            "clip_to_youtube": "upload clip, publish clip, youtube video, shorts",
             "start_chat_poll": "vote, voting, ask chat, survey",
             "end_chat_poll": "close poll, stop vote, poll result",
             "play_sound": "sound effect, sound alert, play audio",

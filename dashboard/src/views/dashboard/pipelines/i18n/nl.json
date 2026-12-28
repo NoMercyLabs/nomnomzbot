@@ -564,6 +564,7 @@
             "guest_star_slot_settings": "gast dempen, gast horen, camera van gast, volume van gast, gast live zetten",
             "guest_star_settings": "indeling van gasten, aantal gasten, geluid in browserbron",
             "create_clip": "clip dat, clip opslaan, moment bewaren",
+            "clip_to_youtube": "clip uploaden, clip publiceren, youtube-video, shorts",
             "start_chat_poll": "stemmen, stemming, vraag de chat, enquête",
             "end_chat_poll": "poll sluiten, stemmen stoppen, uitslag",
             "play_sound": "geluidseffect, geluid afspelen",

@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 8;
+    public const int MissingStepCeiling = 7;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -82,7 +82,7 @@ public static class ActionReachBaseline
             // A viewer who chats on their own account.
             { "POST chat/viewer/messages", OwnData },
             { "POST chat/whispers", By("send_whisper") },
-            { "POST clips/{}/youtube", Missing208 },
+            { "POST clips/{}/youtube", By("clip_to_youtube") },
             { "POST commands", Content },
             { "DELETE commands/{}", Content },
             // Also the only on and off switch of a command.

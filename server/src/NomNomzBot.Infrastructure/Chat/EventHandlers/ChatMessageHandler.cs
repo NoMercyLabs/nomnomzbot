@@ -1872,7 +1872,7 @@ public sealed class ChatMessageHandler
     }
 
     // A Twitch clip URL matched anywhere in the message — clips.twitch.tv/<slug>, or (m./www.)twitch.tv/
-    // [<channel>/]clip/<slug> — mirroring MediaSourceResolver.TwitchClipPattern (media-share.md D2) so the
+    // [<channel>/]clip/<slug> — mirroring TwitchClipLink (media-share.md D2) so the
     // passive scan recognizes exactly the same set of URLs !media itself accepts. Whole-URL capture (not
     // just the slug) so the submitted SourceUrl is a real, resolvable link rather than the raw chat line.
     private static readonly Regex TwitchClipUrlPattern = new(

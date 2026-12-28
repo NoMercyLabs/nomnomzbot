@@ -3272,6 +3272,17 @@
     <string name="pipelines_option_HORIZONTAL_LAYOUT">Horizontaal</string>
     <string name="pipelines_option_VERTICAL_LAYOUT">Verticaal</string>
     <string name="pipelines_block_create_clip">Clip maken</string>
+    <string name="pipelines_block_clip_to_youtube">Clip naar YouTube sturen</string>
+    <string name="pipelines_field_video_description">Beschrijving</string>
+    <string name="pipelines_field_privacy">Zichtbaarheid</string>
+    <string name="pipelines_option_private">Privé</string>
+    <string name="pipelines_option_unlisted">Verborgen</string>
+    <string name="pipelines_option_public">Openbaar</string>
+    <string name="pipeline_clip_to_youtube_description">Zet een Twitch-clip op je eigen YouTube-kanaal</string>
+    <string name="pipeline_clip_to_youtube_clip_help">De link of het id van een clip van je kanaal. Gebruik {clip.url} na de stap Clip maken.</string>
+    <string name="pipeline_clip_to_youtube_title_help">De titel van de video, hooguit 100 tekens.</string>
+    <string name="pipeline_clip_to_youtube_video_description_help">De tekst onder de video. Je mag dit leeg laten.</string>
+    <string name="pipeline_clip_to_youtube_privacy_help">Wie de video kan zien. Zonder keuze is hij privé: alleen jij ziet hem.</string>
     <string name="pipelines_block_start_chat_poll">Chatpoll starten</string>
     <string name="pipelines_block_end_chat_poll">Chatpoll beëindigen</string>
     <string name="pipelines_field_length_seconds">Lengte</string>

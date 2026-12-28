@@ -12,7 +12,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Platform.Entities;
@@ -99,42 +98,18 @@ public sealed class DuplicateNotificationSuppressor : IDuplicateNotificationSupp
         );
 
     /// <summary>Inserts one claim key. False when the key is already held; any other failure is rethrown.</summary>
-    private async Task<bool> TryInsertAsync(string key, ClaimStamp stamp, CancellationToken ct)
-    {
-        _db.IdempotencyKeys.Add(
-            new IdempotencyKey
+    private Task<bool> TryInsertAsync(string key, ClaimStamp stamp, CancellationToken ct) =>
+        _db.TryClaimAsync(
+            new()
             {
                 Scope = SemanticScope,
                 Key = key,
                 BroadcasterId = stamp.BroadcasterId,
                 CreatedAt = stamp.Now,
                 ExpiresAt = stamp.ExpiresAt,
-            }
+            },
+            ct
         );
-
-        try
-        {
-            await _db.SaveChangesAsync(ct);
-            return true;
-        }
-        catch (DbUpdateException ex)
-        {
-            // Detach so the failed insert never lingers in this scope's change tracker.
-            foreach (EntityEntry entry in ex.Entries)
-                entry.State = EntityState.Detached;
-
-            bool held = await _db.IdempotencyKeys.AnyAsync(
-                k =>
-                    k.Scope == SemanticScope
-                    && k.Key == key
-                    && k.BroadcasterId == stamp.BroadcasterId,
-                ct
-            );
-            if (!held)
-                throw;
-            return false;
-        }
-    }
 
     private readonly record struct ClaimStamp(Guid BroadcasterId, DateTime Now, DateTime ExpiresAt);
 
