@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 65;
+    public const int MissingStepCeiling = 61;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -323,10 +323,10 @@ public static class ActionReachBaseline
             { "POST restore", Setup },
             { "POST rewards", Content },
             { "POST rewards/import", Content },
-            { "POST rewards/redemption-timers/{}/cancel", Missing208 },
-            { "POST rewards/redemption-timers/{}/complete", Missing208 },
-            { "POST rewards/redemption-timers/{}/pause", Missing208 },
-            { "POST rewards/redemption-timers/{}/resume", Missing208 },
+            { "POST rewards/redemption-timers/{}/cancel", By("redemption_timer") },
+            { "POST rewards/redemption-timers/{}/complete", By("redemption_timer") },
+            { "POST rewards/redemption-timers/{}/pause", By("redemption_timer") },
+            { "POST rewards/redemption-timers/{}/resume", By("redemption_timer") },
             { "POST rewards/redemptions/{}/fulfill", By("redemption_fulfill") },
             { "POST rewards/redemptions/{}/refund", By("redemption_refund") },
             { "POST rewards/sync", Content },

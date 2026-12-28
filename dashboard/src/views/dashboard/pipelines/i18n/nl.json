@@ -571,7 +571,10 @@
             "switch_chat_trigger": "trigger aanzetten, trigger uitzetten, inschakelen, uitschakelen",
             "switch_builtin": "ingebouwd aanzetten, ingebouwd uitzetten, inschakelen, uitschakelen",
             "switch_feature": "functie aanzetten, functie uitzetten, emotes, linkvoorbeeld",
-            "reward_update": "beloning aanzetten, beloning uitzetten, beloning pauzeren, prijs, kosten, kanaalpunten"
+            "reward_update": "beloning aanzetten, beloning uitzetten, beloning pauzeren, prijs, kosten, kanaalpunten",
+            "redemption_fulfill": "inwisseling voltooien, markeren als gedaan, accepteren, kanaalpunten",
+            "redemption_refund": "punten teruggeven, inwisseling annuleren, kanaalpunten",
+            "redemption_timer": "aftellen, timer pauzeren, timer hervatten, timer annuleren, timer afronden, kanaalpunten"
           }
         },
         "draft": {

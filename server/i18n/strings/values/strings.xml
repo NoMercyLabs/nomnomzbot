@@ -3133,6 +3133,15 @@
     <string name="pipeline_tts_playback_command_help">Pause holds all speech until Resume. Skip stops the line that plays now. Clear also drops every line that waits, and gives the points of paid lines that did not play back. The TTS Caption page must be open in OBS.</string>
     <string name="pipelines_block_redemption_fulfill">Complete redemption</string>
     <string name="pipelines_block_redemption_refund">Refund redemption</string>
+    <string name="pipelines_block_redemption_timer">Control redemption timer</string>
+    <string name="pipelines_field_viewer">Viewer</string>
+    <string name="pipelines_field_redemption_id">Redemption ID</string>
+    <string name="pipelines_option_complete">Complete</string>
+    <string name="pipelines_option_stop">Stop</string>
+    <string name="pipeline_redemption_timer_description">Pause, resume, complete or stop the countdown of a redemption</string>
+    <string name="pipeline_redemption_timer_command_help">Complete ends the countdown now and marks the redemption as done on Twitch. Stop ends the countdown only: the redemption stays open, and no points go back.</string>
+    <string name="pipeline_redemption_timer_viewer_help">Takes the oldest timer of this viewer. Leave it empty to take the timer of the redemption that started the pipeline, or the only timer there is.</string>
+    <string name="pipeline_redemption_timer_redemption_id_help">The id of one exact redemption. Leave it empty in most cases.</string>
     <string name="pipelines_block_reward_update">Change reward</string>
     <string name="pipelines_block_switch_timer">Switch timer</string>
     <string name="pipelines_block_switch_command">Switch command</string>

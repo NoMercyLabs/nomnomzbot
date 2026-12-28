@@ -57,6 +57,21 @@ internal static class RedemptionStep
     public static string ReadText(ActionDefinition action, string field) =>
         (action.GetString(field) ?? string.Empty).Trim();
 
+    /// <summary>The typed redemption id; empty when the field is not filled in.</summary>
+    public static Result<string> ReadRedemptionId(ActionDefinition action)
+    {
+        string typed = ReadText(action, RedemptionIdField);
+        // A variable nobody filled in stays in the text as written, for example {args.1}.
+        return typed.Contains('{') switch
+        {
+            true => Result.Failure<string>(
+                $"the redemption id was not filled in: {typed}. Check the value in the step",
+                "VALIDATION_FAILED"
+            ),
+            false => Result.Success(typed),
+        };
+    }
+
     /// <summary>Sets the redemption to <paramref name="twitchStatus"/>; <paramref name="done"/> says so in the log.</summary>
     public static async Task<ActionResult> SettleAsync(
         RedemptionStepServices services,
@@ -96,9 +111,14 @@ internal static class RedemptionStep
         ActionDefinition action
     )
     {
-        string redemptionId = ReadText(action, RedemptionIdField);
-        if (redemptionId.Length > 0)
-            return FromId(ctx, redemptionId);
+        Result<string> redemptionId = ReadRedemptionId(action);
+        if (redemptionId.IsFailure)
+            return Result.Failure<RedemptionTarget>(
+                redemptionId.ErrorMessage,
+                redemptionId.ErrorCode
+            );
+        if (redemptionId.Value.Length > 0)
+            return Result.Success(FromId(ctx, redemptionId.Value));
 
         string viewer = ReadText(action, ViewerField);
         if (viewer.Length > 0)
@@ -117,22 +137,15 @@ internal static class RedemptionStep
     }
 
     // The reward of the run belongs to the redemption that started it, so another id never gets it.
-    private static Result<RedemptionTarget> FromId(PipelineExecutionContext ctx, string typed)
+    private static RedemptionTarget FromId(PipelineExecutionContext ctx, string typed)
     {
-        // A variable nobody filled in stays in the text as written, for example {args.1}.
-        if (typed.Contains('{'))
-            return Result.Failure<RedemptionTarget>(
-                $"the redemption id was not filled in: {typed}. Check the value in the step",
-                "VALIDATION_FAILED"
-            );
-
         bool startedTheRun = typed == RedemptionContext.ResolveRedemptionId(ctx);
         string? rewardId = startedTheRun switch
         {
             true => RedemptionContext.ResolveRewardId(ctx),
             false => null,
         };
-        return Result.Success(new RedemptionTarget(typed, rewardId));
+        return new(typed, rewardId);
     }
 
     private static async Task<Result<RedemptionTarget>> OfViewerAsync(

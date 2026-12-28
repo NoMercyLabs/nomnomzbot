@@ -3128,6 +3128,15 @@
     <string name="pipeline_tts_playback_command_help">Pauzeren houdt alle spraak tegen tot Hervatten. Overslaan stopt de regel die nu speelt. Wissen haalt ook alle wachtende regels weg en geeft de punten terug van betaalde regels die niet zijn afgespeeld. De TTS Caption-pagina moet open zijn in OBS.</string>
     <string name="pipelines_block_redemption_fulfill">Inwisseling afronden</string>
     <string name="pipelines_block_redemption_refund">Inwisseling terugbetalen</string>
+    <string name="pipelines_block_redemption_timer">Inwisselingstimer bedienen</string>
+    <string name="pipelines_field_viewer">Kijker</string>
+    <string name="pipelines_field_redemption_id">Inwisseling-ID</string>
+    <string name="pipelines_option_complete">Afronden</string>
+    <string name="pipelines_option_stop">Stoppen</string>
+    <string name="pipeline_redemption_timer_description">Pauzeer, hervat, rond af of stop het aftellen van een inwisseling</string>
+    <string name="pipeline_redemption_timer_command_help">Afronden beëindigt het aftellen nu en markeert de inwisseling als gedaan op Twitch. Stoppen beëindigt alleen het aftellen: de inwisseling blijft open en er gaan geen punten terug.</string>
+    <string name="pipeline_redemption_timer_viewer_help">Neemt de oudste timer van deze kijker. Laat leeg voor de timer van de inwisseling die de pipeline startte, of voor de enige timer die er is.</string>
+    <string name="pipeline_redemption_timer_redemption_id_help">De id van één bepaalde inwisseling. Laat dit meestal leeg.</string>
     <string name="pipelines_block_reward_update">Beloning aanpassen</string>
     <string name="pipelines_block_switch_timer">Timer schakelen</string>
     <string name="pipelines_block_switch_command">Commando schakelen</string>
