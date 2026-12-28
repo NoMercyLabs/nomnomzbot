@@ -32,6 +32,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Entities;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
@@ -2409,6 +2410,10 @@ public class ModerationController : BaseController
             return BadRequestResponse("A target Twitch user id is required.");
         if (string.IsNullOrWhiteSpace(request.MessageTemplate))
             return BadRequestResponse("A non-empty message template is required.");
+        if (await _db.IsOnAnotherPlatformOnlyAsync(request.TargetTwitchUserId, ct))
+            return BadRequestResponse(
+                "This id is not a Twitch id. A shoutout text needs a person with a Twitch account."
+            );
 
         Result helperValidation = _templateHelperValidator.Validate(
             request.MessageTemplate,

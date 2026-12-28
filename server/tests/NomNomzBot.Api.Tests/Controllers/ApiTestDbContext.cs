@@ -175,6 +175,9 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
         b.Entity<IntegrationConnection>().HasKey(e => e.Id);
         b.Entity<IntegrationConnection>().Ignore(e => e.Channel).Ignore(e => e.Tokens);
 
+        b.Entity<UserIdentity>().HasKey(e => e.Id);
+        b.Entity<UserIdentity>().Ignore(e => e.User).Ignore(e => e.Connection);
+
         b.Entity<ChannelEvent>().HasKey(e => e.Id);
         b.Entity<ChannelEvent>().Ignore(e => e.Channel).Ignore(e => e.User);
 
@@ -287,6 +290,7 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
         typeof(PipelineExecution),
         typeof(Pipeline),
         typeof(User),
+        typeof(UserIdentity),
         typeof(BillingTier),
         typeof(TtsUsageRecord),
         typeof(EventSubSubscription),
@@ -311,7 +315,7 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
 
     // ── Unused IApplicationDbContext surface — never reached by these tests ──
     public DbSet<User> Users => Set<User>();
-    public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
+    public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
     public DbSet<ChannelModerator> ChannelModerators => throw new NotSupportedException();

@@ -11,6 +11,7 @@
 
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Localization;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Chat.Services;
@@ -76,6 +77,8 @@ public sealed class ShoutoutAction : ICommandAction
     // what a viewer reads. Fixed, not a tone slot: a failure has no target, so no personality is resolved.
     private const string MissingUserText = "You need to specify a user to shoutout!";
     private const string UnexpectedErrorText = "An error occurred while processing the shoutout.";
+    internal const string NoTwitchAccountText =
+        "A shoutout needs a Twitch account, and I don't know one for this person.";
 
     private static readonly TimeSpan DefaultGlobalCooldown = TimeSpan.FromMinutes(2);
 
@@ -91,6 +94,7 @@ public sealed class ShoutoutAction : ICommandAction
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ShoutoutAction> _logger;
     private readonly IMentionTargetResolver _mentionTargets;
+    private readonly IApplicationDbContext _db;
     private readonly IYouTubeShoutoutSender? _youTube;
     private readonly IShoutoutClipPlayer? _clipPlayer;
 
@@ -155,6 +159,7 @@ public sealed class ShoutoutAction : ICommandAction
         TimeProvider timeProvider,
         ILogger<ShoutoutAction> logger,
         IMentionTargetResolver mentionTargets,
+        IApplicationDbContext db,
         IYouTubeShoutoutSender? youTube = null,
         IShoutoutClipPlayer? clipPlayer = null
     )
@@ -162,6 +167,7 @@ public sealed class ShoutoutAction : ICommandAction
         _youTube = youTube;
         _clipPlayer = clipPlayer;
         _mentionTargets = mentionTargets;
+        _db = db;
         _users = users;
         _channels = channels;
         _streams = streams;
@@ -193,10 +199,8 @@ public sealed class ShoutoutAction : ICommandAction
 
     private async Task<ActionResult> RunAsync(PipelineExecutionContext ctx, ActionDefinition action)
     {
-        string rawUserId = ShoutoutSender.ResolveVariable(
-            action.GetString("user_id") ?? string.Empty,
-            ctx.Variables
-        );
+        string targetField = action.GetString("user_id") ?? string.Empty;
+        string rawUserId = ShoutoutSender.ResolveVariable(targetField, ctx.Variables);
         string typedTarget = rawUserId;
         rawUserId = await _mentionTargets.ResolveLoginAsync(rawUserId, ctx.CancellationToken);
         if (string.IsNullOrWhiteSpace(rawUserId))
@@ -234,6 +238,18 @@ public sealed class ShoutoutAction : ICommandAction
                 return ActionResult.Failure(
                     $"shoutout target '{rawUserId}' is not a known YouTube channel"
                 );
+        }
+
+        // The number of a Kick or YouTube viewer can be somebody else on Twitch, so it is never looked up there.
+        if (ctx.PlatformOfNamedPerson(targetField, typedTarget) != AuthEnums.Platform.Twitch)
+        {
+            string? linkedTwitchId = await _db.TwitchIdOfTriggeringUserAsync(ctx);
+            if (string.IsNullOrEmpty(linkedTwitchId))
+            {
+                ctx.FailureReply = NoTwitchAccountText;
+                return ActionResult.Failure(NoTwitchAccountText);
+            }
+            rawUserId = linkedTwitchId;
         }
 
         // A curated shoutout list holds channel NAMES; Helix wants the numeric id — resolve a login. Either

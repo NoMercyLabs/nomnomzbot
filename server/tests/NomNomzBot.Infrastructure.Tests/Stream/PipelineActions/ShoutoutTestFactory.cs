@@ -65,6 +65,7 @@ internal static class ShoutoutTestFactory
             time,
             NullLogger<ShoutoutAction>.Instance,
             TestMentionTargets.LoginsOnly(),
+            db,
             youTube,
             clipPlayer
         );
