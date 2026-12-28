@@ -29,6 +29,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Events;
+using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Content.Identity;
 using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Moderation;
@@ -145,6 +146,7 @@ internal sealed class StreamerSettingsHost : IAsyncDisposable
         services.AddSingleton<ICooldownManager, CooldownManager>();
         services.AddSingleton(Substitute.For<IChannelAssetStore>());
         services.AddSingleton(Substitute.For<IPipelineStepReferenceScanner>());
+        services.AddSingleton<IVoiceListenerPresence, VoiceListenerPresence>();
 
         // The platforms accept every message the bot removes.
         ITwitchModerationApi twitch = Substitute.For<ITwitchModerationApi>();
