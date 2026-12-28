@@ -83,6 +83,27 @@ public class AutomationTokensController(
         return ResultResponse(await tokens.RotateAsync(channelId, tokenId, caller, ct));
     }
 
+    /// <summary>
+    /// Replace the steps a key may run; its secret keeps working. You can add only a step that you and the maker
+    /// of the key may both run. A device that is connected signs in again to get the new list.
+    /// </summary>
+    [HttpPut("tokens/{tokenId:guid}/steps")]
+    [RequireAction("automation:tokens:write")]
+    [ProducesResponseType<StatusResponseDto<AutomationTokenDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetSteps(
+        Guid channelId,
+        Guid tokenId,
+        [FromBody] SetAutomationTokenStepsRequest request,
+        CancellationToken ct
+    )
+    {
+        if (!TryGetCaller(out Guid caller))
+            return UnauthenticatedResponse();
+        return ResultResponse(
+            await tokens.SetStepsAsync(channelId, tokenId, caller, request.AllowedSteps, ct)
+        );
+    }
+
     /// <summary>The subscribable public event catalog — the wire names an events-scoped token may stream.</summary>
     [HttpGet("events/catalog")]
     [RequireAction("automation:tokens:read")]

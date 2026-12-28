@@ -1683,6 +1683,7 @@ public static class DependencyInjection
             Application.AutomationApi.Services.IAutomationTokenAuthenticator,
             AutomationApi.AutomationTokenAuthenticator
         >();
+        services.AddScoped<AutomationApi.AutomationStepAccess>();
 
         // Public automation event catalog (automation-api.md D6): descriptors are AUTO-DISCOVERED —
         // exposing a new event = drop an IAutomationEventDescriptor implementation, no engine edit.

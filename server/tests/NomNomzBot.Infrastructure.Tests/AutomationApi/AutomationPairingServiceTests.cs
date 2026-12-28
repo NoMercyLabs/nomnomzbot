@@ -91,6 +91,7 @@ public sealed class AutomationPairingServiceTests
         public required FakeCache Cache { get; init; }
         public required FakeTimeProvider Clock { get; init; }
         public required IRateLimiterPartitionStore Limiter { get; init; }
+        public required StepAccessRig Steps { get; init; }
     }
 
     private static Harness Build(bool rateLimited = false)
@@ -98,12 +99,14 @@ public sealed class AutomationPairingServiceTests
         AutomationTestDbContext db = AutomationTestDbContext.New();
         FakeTimeProvider clock = new(new(T0));
         FakeCache cache = new(clock);
+        StepAccessRig steps = new();
 
         AutomationApiTokenService tokens = new(
             db,
             new RecordingEventBus(),
             clock,
-            new Infrastructure.AutomationApi.Events.AutomationEventRegistry([])
+            new Infrastructure.AutomationApi.Events.AutomationEventRegistry([]),
+            steps.Access
         );
 
         IRateLimiterPartitionStore limiter = Substitute.For<IRateLimiterPartitionStore>();
@@ -124,7 +127,8 @@ public sealed class AutomationPairingServiceTests
 
         return new()
         {
-            Service = new(cache, tokens, limiter, db, clock),
+            Service = new(cache, tokens, limiter, db, clock, steps.Access),
+            Steps = steps,
             Db = db,
             Cache = cache,
             Clock = clock,
@@ -310,6 +314,89 @@ public sealed class AutomationPairingServiceTests
 
         redeemed.IsSuccess.Should().BeTrue(redeemed.ErrorMessage);
         (await h.Db.Pipelines.CountAsync()).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_device_paired_by_code_gets_the_picked_steps_or_no_list_at_all(bool picks)
+    {
+        Harness harness = Build();
+        Result<PairingCodeDto> minted = await harness.Service.MintCodeAsync(
+            Channel,
+            Operator,
+            new()
+            {
+                DeviceLabel = "Studio Deck",
+                AllowedSteps = picks ? [StepAccessRig.Chat] : null,
+            }
+        );
+
+        Result<PairingRedemptionDto> redeemed = await harness.Service.RedeemCodeAsync(
+            minted.Value.Code,
+            "203.0.113.7",
+            Backend
+        );
+
+        redeemed.IsSuccess.Should().BeTrue(redeemed.ErrorMessage);
+        AutomationApiToken row = await harness.Db.AutomationApiTokens.SingleAsync();
+        row.GetAllowedSteps().Should().BeEquivalentTo(picks ? new[] { StepAccessRig.Chat } : null);
+        row.ExpiresAt.Should().Be(T0.AddDays(30));
+    }
+
+    [Fact]
+    public async Task A_code_with_a_step_the_operator_may_not_run_is_refused_before_a_device_sees_it()
+    {
+        Harness harness = Build();
+        harness.Steps.Take(Operator, StepAccessRig.Stream);
+
+        Result<PairingCodeDto> minted = await harness.Service.MintCodeAsync(
+            Channel,
+            Operator,
+            new() { DeviceLabel = "Studio Deck", AllowedSteps = [StepAccessRig.Stream] }
+        );
+
+        minted.ErrorCode.Should().Be("FORBIDDEN");
+        minted.ErrorMessage.Should().Contain(StepAccessRig.Stream);
+        harness.Cache.Ttls.Should().BeEmpty("no code was made");
+    }
+
+    [Fact]
+    public async Task Approving_with_a_step_the_operator_may_not_run_is_refused_and_the_code_still_works()
+    {
+        Harness harness = Build();
+        harness.Steps.Take(Operator, StepAccessRig.Stream);
+        Result<DeviceInitDto> pairing = await harness.Service.InitDeviceAsync(
+            StreamDeckPlugin(),
+            Backend,
+            scopes: null
+        );
+
+        Result refused = await harness.Service.ApproveDeviceAsync(
+            Channel,
+            Operator,
+            pairing.Value.UserCode,
+            allowedSteps: [StepAccessRig.Stream]
+        );
+        Result<DevicePollDto> waiting = await harness.Service.PollDeviceAsync(
+            pairing.Value.DeviceCode
+        );
+        Result approved = await harness.Service.ApproveDeviceAsync(
+            Channel,
+            Operator,
+            pairing.Value.UserCode,
+            allowedSteps: [StepAccessRig.Music]
+        );
+        Result<DevicePollDto> paired = await harness.Service.PollDeviceAsync(
+            pairing.Value.DeviceCode
+        );
+
+        refused.ErrorCode.Should().Be("FORBIDDEN");
+        waiting.Value.Status.Should().Be("pending");
+        approved.IsSuccess.Should().BeTrue(approved.ErrorMessage);
+        paired.Value.Status.Should().Be("approved");
+        AutomationApiToken row = await harness.Db.AutomationApiTokens.SingleAsync();
+        row.GetAllowedSteps().Should().Equal(StepAccessRig.Music);
     }
 
     [Fact]

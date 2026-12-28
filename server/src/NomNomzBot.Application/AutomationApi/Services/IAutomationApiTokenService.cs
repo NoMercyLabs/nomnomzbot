@@ -42,6 +42,18 @@ public interface IAutomationApiTokenService
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// Replaces the picked steps of a live key; its secret stays the same. An added step must be one that both
+    /// <paramref name="actorUserId"/> and the maker of the key may run now. Taking a step away needs no such right.
+    /// </summary>
+    Task<Result<AutomationTokenDto>> SetStepsAsync(
+        Guid broadcasterId,
+        Guid tokenId,
+        Guid actorUserId,
+        IReadOnlyList<string> steps,
+        CancellationToken ct = default
+    );
+
     /// <summary>Tombstone the token (<c>RevokedAt</c>); idempotent on an already-revoked token.</summary>
     Task<Result<bool>> RevokeAsync(
         Guid broadcasterId,

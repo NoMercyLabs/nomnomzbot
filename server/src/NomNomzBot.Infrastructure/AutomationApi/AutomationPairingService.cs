@@ -59,15 +59,18 @@ public class AutomationPairingService : IAutomationPairingService
     private readonly IRateLimiterPartitionStore _rateLimiter;
     private readonly IApplicationDbContext _db;
     private readonly TimeProvider _clock;
+    private readonly AutomationStepAccess _steps;
 
     public AutomationPairingService(
         ICacheService cache,
         IAutomationApiTokenService tokens,
         IRateLimiterPartitionStore rateLimiter,
         IApplicationDbContext db,
-        TimeProvider clock
+        TimeProvider clock,
+        AutomationStepAccess steps
     )
     {
+        _steps = steps;
         _cache = cache;
         _tokens = tokens;
         _rateLimiter = rateLimiter;
@@ -80,7 +83,8 @@ public class AutomationPairingService : IAutomationPairingService
         Guid BroadcasterId,
         Guid ActorUserId,
         string DeviceLabel,
-        IReadOnlyList<string> Scopes
+        IReadOnlyList<string> Scopes,
+        IReadOnlyList<string>? AllowedSteps = null
     );
 
     /// <summary>
@@ -95,7 +99,8 @@ public class AutomationPairingService : IAutomationPairingService
         IReadOnlyList<string> Scopes,
         DateTime ExpiresAt,
         Guid? BroadcasterId,
-        Guid? ActorUserId
+        Guid? ActorUserId,
+        IReadOnlyList<string>? AllowedSteps = null
     );
 
     public async Task<Result<PairingCodeDto>> MintCodeAsync(
@@ -121,12 +126,22 @@ public class AutomationPairingService : IAutomationPairingService
                     )
                     .ToTyped<PairingCodeDto>();
 
+        Result picks = await _steps.CheckPicksAsync(
+            broadcasterId,
+            actorUserId,
+            request.AllowedSteps,
+            ct
+        );
+        if (picks.IsFailure)
+            return picks.ToTyped<PairingCodeDto>();
+
         string code = MintCode();
         PairingCodeEnvelope envelope = new(
             broadcasterId,
             actorUserId,
             request.DeviceLabel.Trim(),
-            [.. scopes.Distinct()]
+            [.. scopes.Distinct()],
+            request.AllowedSteps
         );
         await _cache.SetAsync($"pair:{code}", envelope, CodeTtl, ct);
 
@@ -182,8 +197,12 @@ public class AutomationPairingService : IAutomationPairingService
         Result<IssuedAutomationTokenDto> issued = await MintDeviceTokenAsync(
             envelope.BroadcasterId,
             envelope.ActorUserId,
-            envelope.DeviceLabel,
-            envelope.Scopes,
+            new()
+            {
+                Name = envelope.DeviceLabel,
+                Scopes = envelope.Scopes,
+                AllowedSteps = envelope.AllowedSteps,
+            },
             normalized[^4..],
             ct
         );
@@ -278,6 +297,7 @@ public class AutomationPairingService : IAutomationPairingService
         Guid actorUserId,
         string userCode,
         IReadOnlyList<string>? shownScopes = null,
+        IReadOnlyList<string>? allowedSteps = null,
         CancellationToken ct = default
     )
     {
@@ -295,6 +315,9 @@ public class AutomationPairingService : IAutomationPairingService
                 "This device asks for other actions than the ones you saw. Check the code again.",
                 "PREVIEW_STALE"
             );
+        Result picks = await _steps.CheckPicksAsync(broadcasterId, actorUserId, allowedSteps, ct);
+        if (picks.IsFailure)
+            return picks;
 
         // Single-use: the userCode index is gone the moment it's approved, so a second approve attempt
         // (or a raced concurrent one) can never rebind an already-approved device to a different caller.
@@ -304,6 +327,7 @@ public class AutomationPairingService : IAutomationPairingService
         {
             BroadcasterId = broadcasterId,
             ActorUserId = actorUserId,
+            AllowedSteps = allowedSteps,
         };
         await _cache.SetAsync($"devpair:{envelope.DeviceCode}", approved, DeviceCodeTtl, ct);
         return Result.Success();
@@ -383,8 +407,12 @@ public class AutomationPairingService : IAutomationPairingService
         Result<IssuedAutomationTokenDto> issued = await MintDeviceTokenAsync(
             broadcasterId,
             actorUserId,
-            DeviceTokenName(envelope.Device),
-            envelope.Scopes,
+            new()
+            {
+                Name = DeviceTokenName(envelope.Device),
+                Scopes = envelope.Scopes,
+                AllowedSteps = envelope.AllowedSteps,
+            },
             envelope.UserCode[^4..],
             ct
         );
@@ -419,30 +447,27 @@ public class AutomationPairingService : IAutomationPairingService
     }
 
     /// <summary>
-    /// Shared mint step for both pairing flows: names the token as given and retries once with a short
+    /// Shared mint step for both pairing flows: sets the lifetime, names the token as given and retries once with a short
     /// disambiguator when the channel already has a token with that name. Callers report the expiry to
     /// the device themselves.
     /// </summary>
     private async Task<Result<IssuedAutomationTokenDto>> MintDeviceTokenAsync(
         Guid broadcasterId,
         Guid actorUserId,
-        string tokenName,
-        IReadOnlyList<string> scopes,
+        CreateAutomationTokenRequest key,
         string disambiguator,
         CancellationToken ct
     )
     {
-        DateTime expiresAt = _clock.GetUtcNow().UtcDateTime.Add(PairedTokenLifetime);
+        CreateAutomationTokenRequest expiring = key with
+        {
+            ExpiresAt = _clock.GetUtcNow().UtcDateTime.Add(PairedTokenLifetime),
+        };
 
         Result<IssuedAutomationTokenDto> issued = await _tokens.CreateAsync(
             broadcasterId,
             actorUserId,
-            new()
-            {
-                Name = tokenName,
-                Scopes = scopes,
-                ExpiresAt = expiresAt,
-            },
+            expiring,
             ct
         );
         if (issued is { IsFailure: true, ErrorCode: "ALREADY_EXISTS" })
@@ -452,11 +477,9 @@ public class AutomationPairingService : IAutomationPairingService
             issued = await _tokens.CreateAsync(
                 broadcasterId,
                 actorUserId,
-                new()
+                expiring with
                 {
-                    Name = $"{tokenName} ({disambiguator})",
-                    Scopes = scopes,
-                    ExpiresAt = expiresAt,
+                    Name = $"{key.Name} ({disambiguator})",
                 },
                 ct
             );
