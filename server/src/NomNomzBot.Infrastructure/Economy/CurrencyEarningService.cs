@@ -20,6 +20,7 @@ using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Economy.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Economy;
 
@@ -35,9 +36,13 @@ public sealed class CurrencyEarningService(
     IApplicationDbContext db,
     ICurrencyAccountService accounts,
     IEventBus eventBus,
-    TimeProvider clock
+    TimeProvider clock,
+    IChannelRegistry? channels = null
 ) : ICurrencyEarningService
 {
+    // The rules and the wallets are the main channel's (D1). The role and the stream of a viewer are those of
+    // the channel where the viewer earned, which can be the streamer's Kick or YouTube channel.
+
     /// <summary>The reason on every ledger entry the one-time history run writes.</summary>
     internal const string HistoryReason = "Earned earlier, paid from history";
 
@@ -69,20 +74,30 @@ public sealed class CurrencyEarningService(
         if (!Enum.TryParse(request.Source, ignoreCase: true, out EarningSource source))
             return Result.Success(0L); // unknown source → no-op
 
-        EarningRule? rule = await LoadRuleAsync(broadcasterId, source, ct);
+        Guid mainChannelId = await ConfigOwner.ResolveAsync(channels, db, broadcasterId, ct);
+        EarningRule? rule = await LoadRuleAsync(mainChannelId, source, ct);
         if (rule is null)
             return Result.Success(0L); // missing/disabled → no-op
 
-        if (!await MeetsRoleAsync(rule, request.ViewerUserId, request.ViewerRoleLevel, ct))
+        if (
+            !await MeetsRoleAsync(
+                rule,
+                broadcasterId,
+                request.ViewerUserId,
+                request.ViewerRoleLevel,
+                ct
+            )
+        )
             return Result.Success(0L);
 
-        // Idempotent per (source, EventId): an EventSub-sourced earn is applied at most once.
+        // Idempotent per (source, EventId): an EventSub-sourced earn is applied at most once. An older version
+        // paid into a wallet of the linked channel itself; that counts as paid too.
         CurrencyEntryType earnType = EarnEntryType(source);
         if (
             request.EventId is { } eventId
             && await db.CurrencyLedgerEntries.AnyAsync(
                 e =>
-                    e.BroadcasterId == broadcasterId
+                    (e.BroadcasterId == mainChannelId || e.BroadcasterId == broadcasterId)
                     && e.ViewerUserId == request.ViewerUserId
                     && e.EventId == eventId
                     && e.EntryType == earnType,
@@ -91,7 +106,7 @@ public sealed class CurrencyEarningService(
         )
             return Result.Success(0L);
 
-        Payment payment = await PayAsync(rule, request, ct);
+        Payment payment = await PayAsync(rule, broadcasterId, request, ct);
         return payment.Refusal switch
         {
             { } refusal => Result.Failure<long>(refusal.ErrorMessage, refusal.ErrorCode),
@@ -105,11 +120,12 @@ public sealed class CurrencyEarningService(
         CancellationToken ct = default
     )
     {
-        EarningRule? rule = await LoadRuleAsync(broadcasterId, EarningSource.WatchTime, ct);
+        Guid mainChannelId = await ConfigOwner.ResolveAsync(channels, db, broadcasterId, ct);
+        EarningRule? rule = await LoadRuleAsync(mainChannelId, EarningSource.WatchTime, ct);
         List<PaidWindow> paidWindows = rule switch
         {
             null => [],
-            _ => await LoadPaidWindowsAsync(broadcasterId, request, ct),
+            _ => await LoadPaidWindowsAsync(mainChannelId, broadcasterId, request, ct),
         };
         ILookup<Guid, PaidWindow> paid = paidWindows.ToLookup(window => window.ViewerUserId);
 
@@ -122,10 +138,17 @@ public sealed class CurrencyEarningService(
                 && viewer.PresenceVerified
                 && request.WindowSeconds > 0
                 && viewer.PresentSeconds >= request.WindowSeconds
-                && await MeetsRoleAsync(rule, viewer.ViewerUserId, viewer.RoleLevel, ct)
+                && await MeetsRoleAsync(
+                    rule,
+                    broadcasterId,
+                    viewer.ViewerUserId,
+                    viewer.RoleLevel,
+                    ct
+                )
             )
                 total = await PayWatchTimeAsync(
                     rule,
+                    broadcasterId,
                     request,
                     viewer,
                     [.. paid[viewer.ViewerUserId]],
@@ -139,6 +162,7 @@ public sealed class CurrencyEarningService(
     /// <summary>Pays every full window of the viewer that is not in the ledger yet.</summary>
     private async Task<WindowsPaid> PayWatchTimeAsync(
         EarningRule rule,
+        Guid channelId,
         WatchTimeBatchRequest request,
         WatchTimeViewer viewer,
         List<PaidWindow> paid,
@@ -158,7 +182,7 @@ public sealed class CurrencyEarningService(
         );
         if (request.StreamId is null)
         {
-            Payment all = await PayAsync(rule, earn, ct);
+            Payment all = await PayAsync(rule, channelId, earn, ct);
             return new(all.Amount, all.Refusal is null ? 0 : 1);
         }
 
@@ -166,7 +190,7 @@ public sealed class CurrencyEarningService(
         long total = 0;
         for (int index = 0; index < open.Count; index++)
         {
-            Payment payment = await PayAsync(rule, open[index], ct);
+            Payment payment = await PayAsync(rule, channelId, open[index], ct);
             total += payment.Amount;
             if (payment.Refusal is not null)
                 return new(total, Refused: open.Count - index);
@@ -225,7 +249,8 @@ public sealed class CurrencyEarningService(
 
     /// <summary>The paid windows of all viewers in the batch, read in one query.</summary>
     private async Task<List<PaidWindow>> LoadPaidWindowsAsync(
-        Guid broadcasterId,
+        Guid mainChannelId,
+        Guid channelId,
         WatchTimeBatchRequest request,
         CancellationToken ct
     )
@@ -244,7 +269,7 @@ public sealed class CurrencyEarningService(
         List<Guid> viewerIds = [.. request.Viewers.Select(viewer => viewer.ViewerUserId)];
         return await db
             .CurrencyLedgerEntries.Where(e =>
-                e.BroadcasterId == broadcasterId
+                (e.BroadcasterId == mainChannelId || e.BroadcasterId == channelId)
                 && e.EntryType == CurrencyEntryType.EarnWatchTime
                 && e.EventId != null
                 && e.CreatedAt >= since
@@ -270,6 +295,7 @@ public sealed class CurrencyEarningService(
 
     private async Task<bool> MeetsRoleAsync(
         EarningRule rule,
+        Guid channelId,
         Guid viewerUserId,
         int? knownLevel,
         CancellationToken ct
@@ -277,14 +303,14 @@ public sealed class CurrencyEarningService(
     {
         if (rule.MinRoleLevel is not { } minLevel)
             return true;
-        int level =
-            knownLevel ?? await ResolveStandingLevelAsync(rule.BroadcasterId, viewerUserId, ct);
+        int level = knownLevel ?? await ResolveStandingLevelAsync(channelId, viewerUserId, ct);
         return level >= minLevel;
     }
 
     /// <summary>Cuts the amount to the caps and posts it. The caller checked the rule and the role.</summary>
     private async Task<Payment> PayAsync(
         EarningRule rule,
+        Guid channelId,
         EarnRequest request,
         CancellationToken ct
     )
@@ -300,7 +326,14 @@ public sealed class CurrencyEarningService(
         Headroom window = await FitWindowCapAsync(rule, request, earnType, earned, ct);
         if (window.Amount <= 0)
             return new(0, Stop: false);
-        Headroom stream = await FitStreamCapAsync(rule, request, earnType, window.Amount, ct);
+        Headroom stream = await FitStreamCapAsync(
+            rule,
+            channelId,
+            request,
+            earnType,
+            window.Amount,
+            ct
+        );
         if (stream.Amount <= 0)
             return new(0, Stop: true);
 
@@ -401,6 +434,7 @@ public sealed class CurrencyEarningService(
 
     private async Task<Headroom> FitStreamCapAsync(
         EarningRule rule,
+        Guid channelId,
         EarnRequest request,
         CurrencyEntryType earnType,
         long amount,
@@ -411,7 +445,7 @@ public sealed class CurrencyEarningService(
             return new(amount, Capped: false);
 
         (DateTime Start, DateTime Next)? stream = await StreamOfAsync(
-            rule.BroadcasterId,
+            channelId,
             request.EarnedAt,
             ct
         );

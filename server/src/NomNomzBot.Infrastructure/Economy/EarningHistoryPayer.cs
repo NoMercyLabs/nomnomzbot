@@ -25,6 +25,7 @@ using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Infrastructure.Analytics;
 using NomNomzBot.Infrastructure.EventStore;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Economy;
 
@@ -91,10 +92,13 @@ public sealed class EarningHistoryPayer(
         BalancesBefore before = await ReadBalancesAsync(broadcasterId, ct);
         EventsPaid events = default;
         int windowsRefused = 0;
+        // A linked Kick or YouTube channel has no wallets of its own: its live earnings go to the main channel,
+        // and its old events are not paid a second time there.
+        bool holdsWallets = await ConfigOwner.ResolveAsync(db, broadcasterId, ct) == broadcasterId;
         bool currencyOn = await db
             .CurrencyConfigs.IgnoreQueryFilters()
             .AnyAsync(config => config.BroadcasterId == broadcasterId && config.IsEnabled, ct);
-        if (currencyOn)
+        if (holdsWallets && currencyOn)
         {
             events = await PayEventsAsync(broadcasterId, ct);
             windowsRefused = await PayWatchTimeAsync(broadcasterId, ct);

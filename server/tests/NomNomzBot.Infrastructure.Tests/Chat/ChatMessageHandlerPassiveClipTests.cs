@@ -31,6 +31,7 @@ using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.MediaShare;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Commands.Builtins;
+using NomNomzBot.Infrastructure.Tests.Economy;
 using NomNomzBot.Infrastructure.Tests.MediaShare;
 using NSubstitute;
 
@@ -98,7 +99,9 @@ public sealed class ChatMessageHandlerPassiveClipTests
                     )
                 )
             );
-        ICurrencyAccountService accounts = Substitute.For<ICurrencyAccountService>();
+        ICurrencyAccountService accounts = Substitute
+            .For<ICurrencyAccountService>()
+            .RunningSteps<MediaShareRequest>();
         IMediaShareService media = new MediaShareService(
             db,
             resolver,

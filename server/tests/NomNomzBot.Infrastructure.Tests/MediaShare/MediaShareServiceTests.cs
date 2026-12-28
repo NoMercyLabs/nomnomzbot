@@ -24,6 +24,7 @@ using NomNomzBot.Domain.MediaShare.Events;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.MediaShare;
+using NomNomzBot.Infrastructure.Tests.Economy;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.MediaShare;
@@ -102,7 +103,9 @@ public sealed class MediaShareServiceTests
                 )
             );
 
-        ICurrencyAccountService accounts = Substitute.For<ICurrencyAccountService>();
+        ICurrencyAccountService accounts = Substitute
+            .For<ICurrencyAccountService>()
+            .RunningSteps<MediaShareRequest>();
         accounts
             .PostLedgerEntryAsync(
                 Arg.Any<Guid>(),

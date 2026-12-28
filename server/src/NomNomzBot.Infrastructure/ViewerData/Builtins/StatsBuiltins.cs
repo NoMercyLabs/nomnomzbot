@@ -97,7 +97,11 @@ public abstract class StatsBuiltinBase : IBuiltinCommand
             viewerId,
             ct
         );
-        Result<long> balance = await _wallets.GetBalanceAsync(context.BroadcasterId, viewerId, ct);
+        Result<long> balance = await _wallets.GetBalanceAsync(
+            context.ConfigBroadcasterId,
+            viewerId,
+            ct
+        );
 
         if (profile.IsFailure && balance.IsFailure)
             return await NotSeenAsync(context, label, ct);
@@ -105,7 +109,7 @@ public abstract class StatsBuiltinBase : IBuiltinCommand
         long points = balance.IsSuccess ? balance.Value : 0;
         int? rank = balance.IsSuccess switch
         {
-            true => await ComputeRankAsync(context.BroadcasterId, points, ct),
+            true => await ComputeRankAsync(context.ConfigBroadcasterId, points, ct),
             false => null,
         };
         int currentStreak = streak.IsSuccess ? streak.Value.CurrentStreak : 0;

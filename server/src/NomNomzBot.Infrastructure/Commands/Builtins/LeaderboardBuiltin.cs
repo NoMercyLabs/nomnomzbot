@@ -53,7 +53,7 @@ public sealed class LeaderboardBuiltin(
     )
     {
         Result<IReadOnlyList<LeaderboardConfigDto>> configs = await leaderboards.ListConfigsAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             ct
         );
 
@@ -80,7 +80,7 @@ public sealed class LeaderboardBuiltin(
         }
 
         Result<IReadOnlyList<LeaderboardEntryDto>> ranking = await leaderboards.GetRankingAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             config.Id,
             TopN,
             ct
@@ -146,7 +146,7 @@ public sealed class LeaderboardBuiltin(
             return null;
 
         Result<CurrencyConfigDto> currency = await currencies.GetConfigAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             ct
         );
         return currency.IsSuccess ? currency.Value : null;

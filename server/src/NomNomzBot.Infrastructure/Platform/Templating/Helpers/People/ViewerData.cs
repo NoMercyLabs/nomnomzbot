@@ -29,6 +29,7 @@ internal sealed class ViewerData
 {
     private readonly IServiceScopeFactory _scopes;
     private readonly Guid _broadcasterId;
+    private readonly Guid _mainBroadcasterId;
     private readonly Lazy<Task<ViewerProfileDto?>> _profile;
     private readonly Lazy<Task<WatchStreakDto?>> _streak;
     private readonly Lazy<Task<FollowLookup>> _follow;
@@ -37,10 +38,20 @@ internal sealed class ViewerData
     private readonly Lazy<Task<IReadOnlyList<LeaderboardEntryDto>>> _ranking;
     private readonly Lazy<Task<int?>> _quotes;
 
-    public ViewerData(IServiceScopeFactory scopes, Guid broadcasterId, ViewerRef who)
+    /// <param name="scopes">Opens a scope for each source.</param>
+    /// <param name="broadcasterId">The channel the line runs in.</param>
+    /// <param name="mainBroadcasterId">The streamer's main channel, which holds the wallets and rankings.</param>
+    /// <param name="who">The person the render asks about.</param>
+    public ViewerData(
+        IServiceScopeFactory scopes,
+        Guid broadcasterId,
+        Guid mainBroadcasterId,
+        ViewerRef who
+    )
     {
         _scopes = scopes;
         _broadcasterId = broadcasterId;
+        _mainBroadcasterId = mainBroadcasterId;
         Who = who;
         _profile = new Lazy<Task<ViewerProfileDto?>>(LoadProfileAsync);
         _streak = new Lazy<Task<WatchStreakDto?>>(LoadStreakAsync);
@@ -128,7 +139,7 @@ internal sealed class ViewerData
         using IServiceScope scope = _scopes.CreateScope();
         ICurrencyAccountService accounts =
             scope.ServiceProvider.GetRequiredService<ICurrencyAccountService>();
-        Result<long> found = await accounts.GetBalanceAsync(_broadcasterId, userId);
+        Result<long> found = await accounts.GetBalanceAsync(_mainBroadcasterId, userId);
         return found.IsSuccess ? found.Value : null;
     }
 
@@ -137,7 +148,7 @@ internal sealed class ViewerData
         using IServiceScope scope = _scopes.CreateScope();
         ICurrencyConfigService config =
             scope.ServiceProvider.GetRequiredService<ICurrencyConfigService>();
-        Result<CurrencyConfigDto> found = await config.GetConfigAsync(_broadcasterId);
+        Result<CurrencyConfigDto> found = await config.GetConfigAsync(_mainBroadcasterId);
         return found.IsSuccess ? found.Value : null;
     }
 
@@ -147,7 +158,7 @@ internal sealed class ViewerData
         IEconomyLeaderboardService boards =
             scope.ServiceProvider.GetRequiredService<IEconomyLeaderboardService>();
         Result<IReadOnlyList<LeaderboardConfigDto>> configs = await boards.ListConfigsAsync(
-            _broadcasterId
+            _mainBroadcasterId
         );
         LeaderboardConfigDto? balanceBoard = configs.IsSuccess switch
         {
@@ -160,7 +171,7 @@ internal sealed class ViewerData
             return [];
 
         Result<IReadOnlyList<LeaderboardEntryDto>> ranking = await boards.GetRankingAsync(
-            _broadcasterId,
+            _mainBroadcasterId,
             balanceBoard.Id,
             top: null
         );

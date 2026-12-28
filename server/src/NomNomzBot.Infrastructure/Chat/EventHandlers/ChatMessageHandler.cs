@@ -409,7 +409,7 @@ public sealed class ChatMessageHandler
             if (rules.IsDisabled)
                 return;
 
-            if (await IsFeatureInactiveAsync(builtin, @event.BroadcasterId, cancellationToken))
+            if (await IsFeatureInactiveAsync(builtin, ctx, cancellationToken))
                 return;
 
             if (!await level.MeetsAsync(rules.MinPermissionLevel))
@@ -722,13 +722,7 @@ public sealed class ChatMessageHandler
                     if (BuiltinChannelRules.For(ctx, commandName, builtin).IsDisabled)
                         return;
 
-                    if (
-                        await IsFeatureInactiveAsync(
-                            builtin,
-                            @event.BroadcasterId,
-                            cancellationToken
-                        )
-                    )
+                    if (await IsFeatureInactiveAsync(builtin, ctx, cancellationToken))
                         return;
 
                     BuiltinCommandContext builtinFallbackCtx = BuiltinContextOf(
@@ -1414,14 +1408,19 @@ public sealed class ChatMessageHandler
     /// <summary>A built-in whose feature is off or not connected stays silent in chat (no reply, no cooldown).</summary>
     private async Task<bool> IsFeatureInactiveAsync(
         IBuiltinCommand builtin,
-        Guid broadcasterId,
+        ChannelContext ctx,
         CancellationToken ct
     )
     {
         if (_featureGate is null)
             return false;
 
-        FeatureAreaStatus status = await _featureGate.CheckAsync(builtin, broadcasterId, ct);
+        Guid areaChannelId = BuiltinFeatureAreas.ChannelOf(
+            builtin.FeatureArea,
+            ctx.BroadcasterId,
+            ctx.ConfigBroadcasterId
+        );
+        FeatureAreaStatus status = await _featureGate.CheckAsync(builtin, areaChannelId, ct);
         return !status.IsActive;
     }
 
@@ -1630,6 +1629,7 @@ public sealed class ChatMessageHandler
         new()
         {
             BroadcasterId = @event.BroadcasterId,
+            ConfigBroadcasterId = ctx.ConfigBroadcasterId,
             TriggeringUserId = @event.UserId,
             TriggeringPlatform = @event.Provider,
             TriggeringUserDisplayName = @event.UserDisplayName,

@@ -360,24 +360,6 @@ public sealed class GiveawayService : IGiveawayService
         if (allowed.IsFailure)
             return Result.Failure<GiveawayEntryDto>(allowed.ErrorMessage, allowed.ErrorCode);
 
-        // One row per viewer (unique key); each extra entry bumps EntryCount up to MaxEntriesPerUser.
-        GiveawayEntry? existing = await _db.GiveawayEntries.FirstOrDefaultAsync(
-            e => e.GiveawayId == giveawayId && e.ViewerUserId == viewerUserId,
-            ct
-        );
-        int maxEntries = Math.Max(1, giveaway.MaxEntriesPerUser);
-        if (existing is not null && existing.EntryCount >= maxEntries)
-            return Result.Failure<GiveawayEntryDto>(
-                (maxEntries == 1) switch
-                {
-                    true => "You have already entered this giveaway.",
-                    false =>
-                        $"You have already used all {maxEntries} of your entries in this giveaway.",
-                },
-                "ALREADY_ENTERED"
-            );
-        int entryNumber = (existing?.EntryCount ?? 0) + 1;
-
         (string viewerTwitchId, string viewerDisplayName) = await _db
             .Users.Where(u => u.Id == viewerUserId)
             .Select(u => new ValueTuple<string, string>(
@@ -386,59 +368,33 @@ public sealed class GiveawayService : IGiveawayService
             ))
             .FirstOrDefaultAsync(ct);
 
-        long? costLedgerEntryId = null;
-        if (giveaway.EntryCost is > 0)
-        {
-            Result<CurrencyLedgerEntryDto> debit = await _accounts.PostLedgerEntryAsync(
-                broadcasterId,
-                new(
-                    viewerUserId,
-                    -giveaway.EntryCost.Value,
-                    nameof(CurrencyEntryType.SpendGiveaway),
-                    nameof(CurrencyLedgerSourceType.Giveaway),
-                    SourceId: giveawayId,
-                    EventId: null,
-                    Reason: $"Giveaway entry: {giveaway.Title}",
-                    ActorUserId: null,
-                    IdempotencyKey: (entryNumber == 1) switch
-                    {
-                        true => $"giveaway-entry:{giveawayId}:{viewerUserId}",
-                        false => $"giveaway-entry:{giveawayId}:{viewerUserId}:{entryNumber}",
-                    }
+        Result<GiveawayEntry> entered = await _accounts.InOneStepAsync(
+            token =>
+                PayAndEnterAsync(
+                    giveawayId,
+                    () =>
+                        new()
+                        {
+                            BroadcasterId = broadcasterId,
+                            GiveawayId = giveawayId,
+                            ViewerUserId = viewerUserId,
+                            ViewerTwitchUserId = viewerTwitchId,
+                            Provider = account.Provider,
+                            ProviderUserId = account.UserId,
+                            EnteredAt = _clock.GetUtcNow().UtcDateTime,
+                        },
+                    standing,
+                    token
                 ),
-                ct
-            );
-            if (debit.IsFailure)
-                return Result.Failure<GiveawayEntryDto>(debit.ErrorMessage!, debit.ErrorCode);
-            costLedgerEntryId = debit.Value.Id;
-        }
+            ct
+        );
+        if (entered.IsFailure)
+            return Result.Failure<GiveawayEntryDto>(entered.ErrorMessage, entered.ErrorCode);
 
-        int tickets = ComputeTickets(giveaway.WeightingJson, standing);
-        GiveawayEntry entry;
-        if (existing is not null)
-        {
-            entry = existing;
-            entry.EntryCount = entryNumber;
-            entry.TicketCount += tickets;
-        }
-        else
-        {
-            entry = new()
-            {
-                BroadcasterId = broadcasterId,
-                GiveawayId = giveawayId,
-                ViewerUserId = viewerUserId,
-                ViewerTwitchUserId = viewerTwitchId,
-                Provider = account.Provider,
-                ProviderUserId = account.UserId,
-                EntryCount = 1,
-                TicketCount = tickets,
-                EntryCostLedgerEntryId = costLedgerEntryId,
-                EnteredAt = _clock.GetUtcNow().UtcDateTime,
-            };
-            await _db.GiveawayEntries.AddAsync(entry, ct);
-        }
-        await _db.SaveChangesAsync(ct);
+        GiveawayEntry entry = entered.Value;
+        // A next entry changes the stored row directly, so no copy of it may stay behind on the context.
+        if (_db is DbContext context)
+            context.Entry(entry).State = EntityState.Detached;
         await PublishChangedAsync(broadcasterId, giveawayId, "entered", ct);
 
         return Result.Success(
@@ -451,6 +407,123 @@ public sealed class GiveawayService : IGiveawayService
                 entry.EnteredAt
             )
         );
+    }
+
+    /// <summary>
+    /// The debit and the entry, inside one points step. The giveaway row is taken first, as in the draw, so an
+    /// entry never lands after the close and the limit sees every entry made before this one.
+    /// </summary>
+    private async Task<Result<GiveawayEntry>> PayAndEnterAsync(
+        Guid giveawayId,
+        Func<GiveawayEntry> newEntry,
+        ChannelCommunityStanding? standing,
+        CancellationToken ct
+    )
+    {
+        int taken = await _db
+            .Giveaways.Where(g => g.Id == giveawayId && g.Status == GiveawayStatus.Open)
+            .ExecuteUpdateAsync(s => s.SetProperty(g => g.Status, GiveawayStatus.Open), ct);
+        if (taken == 0)
+            return Result.Failure<GiveawayEntry>(
+                "The giveaway is not open for entries.",
+                "GIVEAWAY_NOT_OPEN"
+            );
+
+        Giveaway giveaway = await _db
+            .Giveaways.AsNoTracking()
+            .FirstAsync(g => g.Id == giveawayId, ct);
+        // One row per viewer (unique key); each extra entry bumps EntryCount up to MaxEntriesPerUser.
+        GiveawayEntry entry = newEntry();
+        GiveawayEntry? held = await _db
+            .GiveawayEntries.AsNoTracking()
+            .FirstOrDefaultAsync(
+                e => e.GiveawayId == giveawayId && e.ViewerUserId == entry.ViewerUserId,
+                ct
+            );
+        int maxEntries = Math.Max(1, giveaway.MaxEntriesPerUser);
+        if (held is not null && held.EntryCount >= maxEntries)
+            return AlreadyEntered(maxEntries);
+
+        Result<long?> paid = await PayForEntryAsync(giveaway, entry.ViewerUserId, held, ct);
+        if (paid.IsFailure)
+            return Result.Failure<GiveawayEntry>(paid.ErrorMessage, paid.ErrorCode);
+
+        int tickets = ComputeTickets(giveaway.WeightingJson, standing);
+        if (held is not null)
+            return Result.Success(await AddToEntryAsync(held, tickets, ct));
+
+        entry.TicketCount = tickets;
+        entry.EntryCostLedgerEntryId = paid.Value;
+        _db.GiveawayEntries.Add(entry);
+        await _db.SaveChangesAsync(ct);
+        return Result.Success(entry);
+    }
+
+    private static Result<GiveawayEntry> AlreadyEntered(int maxEntries) =>
+        Result.Failure<GiveawayEntry>(
+            (maxEntries == 1) switch
+            {
+                true => "You have already entered this giveaway.",
+                false =>
+                    $"You have already used all {maxEntries} of your entries in this giveaway.",
+            },
+            "ALREADY_ENTERED"
+        );
+
+    /// <summary>Takes the price of one entry. The value is the ledger entry, or null for a free giveaway.</summary>
+    private async Task<Result<long?>> PayForEntryAsync(
+        Giveaway giveaway,
+        Guid viewerUserId,
+        GiveawayEntry? held,
+        CancellationToken ct
+    )
+    {
+        if (giveaway.EntryCost is not > 0)
+            return Result.Success<long?>(null);
+
+        Result<CurrencyLedgerEntryDto> debit = await _accounts.PostLedgerEntryAsync(
+            giveaway.BroadcasterId,
+            new(
+                viewerUserId,
+                -giveaway.EntryCost.Value,
+                nameof(CurrencyEntryType.SpendGiveaway),
+                nameof(CurrencyLedgerSourceType.Giveaway),
+                SourceId: giveaway.Id,
+                EventId: null,
+                Reason: $"Giveaway entry: {giveaway.Title}",
+                ActorUserId: null,
+                IdempotencyKey: held switch
+                {
+                    null => $"giveaway-entry:{giveaway.Id}:{viewerUserId}",
+                    _ => $"giveaway-entry:{giveaway.Id}:{viewerUserId}:{held.EntryCount + 1}",
+                }
+            ),
+            ct
+        );
+        return debit.IsSuccess switch
+        {
+            true => Result.Success<long?>(debit.Value.Id),
+            false => Result.Failure<long?>(debit.ErrorMessage, debit.ErrorCode),
+        };
+    }
+
+    private async Task<GiveawayEntry> AddToEntryAsync(
+        GiveawayEntry held,
+        int tickets,
+        CancellationToken ct
+    )
+    {
+        held.EntryCount++;
+        held.TicketCount += tickets;
+        await _db
+            .GiveawayEntries.Where(e => e.Id == held.Id)
+            .ExecuteUpdateAsync(
+                s =>
+                    s.SetProperty(e => e.EntryCount, held.EntryCount)
+                        .SetProperty(e => e.TicketCount, held.TicketCount),
+                ct
+            );
+        return held;
     }
 
     public async Task<Result<PagedList<GiveawayEntryDto>>> GetEntriesAsync(

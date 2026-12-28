@@ -66,7 +66,12 @@ internal abstract class PeopleHelperProvider : ITemplateHelperProvider
             cancellationToken
         );
         if (who is not null)
-            scope.Items[ItemKey] = new ViewerData(_scopes, broadcasterId, who);
+            scope.Items[ItemKey] = new ViewerData(
+                _scopes,
+                broadcasterId,
+                scope.MainBroadcasterId ?? broadcasterId,
+                who
+            );
     }
 
     public async ValueTask<string?> RenderAsync(

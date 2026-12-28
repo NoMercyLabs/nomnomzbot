@@ -180,7 +180,12 @@ public sealed class CommandsBuiltin : IBuiltinCommand
                     continue;
                 if (impl is not null && gate is not null)
                 {
-                    FeatureAreaStatus area = await gate.CheckAsync(impl, context.BroadcasterId, ct);
+                    Guid areaChannelId = BuiltinFeatureAreas.ChannelOf(
+                        impl.FeatureArea,
+                        context.BroadcasterId,
+                        context.ConfigBroadcasterId
+                    );
+                    FeatureAreaStatus area = await gate.CheckAsync(impl, areaChannelId, ct);
                     if (!area.IsActive)
                         continue;
                 }

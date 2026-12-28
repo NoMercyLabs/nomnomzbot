@@ -68,7 +68,12 @@ internal sealed class ArgumentUserHelpers
 
             ViewerRef? who = await ResolveAsync(scope, word, cancellationToken);
             if (who is not null)
-                scope.Items[ItemKey(n)] = new People.ViewerData(_scopes, broadcasterId, who);
+                scope.Items[ItemKey(n)] = new People.ViewerData(
+                    _scopes,
+                    broadcasterId,
+                    scope.MainBroadcasterId ?? broadcasterId,
+                    who
+                );
         }
     }
 
