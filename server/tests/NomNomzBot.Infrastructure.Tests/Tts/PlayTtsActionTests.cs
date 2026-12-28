@@ -191,7 +191,14 @@ public sealed class PlayTtsActionTests
         dispatch
             .RequestSpeakAsync(Arg.Any<TtsSpeakRequest>(), Arg.Any<CancellationToken>())
             .Returns(Outcome());
-        return (new(resolver, dispatch, Lane(), null, config), dispatch);
+        PlayTtsAction action = new(
+            resolver,
+            dispatch,
+            Lane(),
+            Substitute.For<IChannelRegistry>(),
+            config: config
+        );
+        return (action, dispatch);
     }
 
     [Theory]
@@ -335,7 +342,7 @@ public sealed class PlayTtsActionTests
             .Returns(Task.FromResult(resolvedText));
 
         ITtsDispatchService dispatch = Substitute.For<ITtsDispatchService>();
-        return (new(resolver, dispatch, Lane()), dispatch);
+        return (new(resolver, dispatch, Lane(), Substitute.For<IChannelRegistry>()), dispatch);
     }
 
     /// <summary>Resolver that returns a distinct value per input template, so text and voice can differ.</summary>
@@ -354,7 +361,7 @@ public sealed class PlayTtsActionTests
             .Returns(ci => Task.FromResult(templateToResolved[ci.ArgAt<string>(0)]));
 
         ITtsDispatchService dispatch = Substitute.For<ITtsDispatchService>();
-        return (new(resolver, dispatch, Lane()), dispatch);
+        return (new(resolver, dispatch, Lane(), Substitute.For<IChannelRegistry>()), dispatch);
     }
 
     [Fact]
