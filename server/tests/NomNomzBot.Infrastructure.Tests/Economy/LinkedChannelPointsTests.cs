@@ -70,7 +70,7 @@ public sealed class LinkedChannelPointsTests : IDisposable
             services.AddSingleton(consent);
             services.AddSingleton(losingRoll);
             services.AddSingleton(ShippedLiveGames.Catalog());
-            services.AddSingleton<IBuiltinResponseComposer>(TestBuiltinComposer.Create());
+            services.AddSingleton(TestBuiltinComposer.Create());
             services.AddScoped<IGameService, GameService>();
             services.AddScoped<ICurrencyConfigService, CurrencyConfigService>();
             services.AddScoped<IEconomyLeaderboardService, EconomyLeaderboardService>();
