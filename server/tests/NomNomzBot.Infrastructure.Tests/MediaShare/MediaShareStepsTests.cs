@@ -114,17 +114,18 @@ public sealed class MediaShareStepsTests : IDisposable
     }
 
     [Fact]
-    public async Task A_remove_by_place_rejects_that_approved_item_for_the_channel_owner()
+    public async Task A_remove_by_place_skips_that_approved_item_and_leaves_the_others()
     {
-        await AddItemAsync("First", MediaShareStatus.Approved, 1, position: 1);
+        Guid first = await AddItemAsync("First", MediaShareStatus.Approved, 1, position: 1);
         Guid second = await AddItemAsync("Second", MediaShareStatus.Approved, 2, position: 2);
 
         ActionResult removed = await RunAsync<MediaRemoveAction>("message-1", ("media_item", "2"));
 
         removed.Succeeded.Should().BeTrue(removed.ErrorMessage);
         MediaShareRequest item = Item(second);
-        item.Status.Should().Be(MediaShareStatus.Rejected);
-        item.DecidedByUserId.Should().Be(Owner);
+        item.Status.Should().Be(MediaShareStatus.Skipped);
+        item.QueuePosition.Should().BeNull();
+        Item(first).Status.Should().Be(MediaShareStatus.Approved);
     }
 
     private MediaShareRequest Item(Guid id) =>

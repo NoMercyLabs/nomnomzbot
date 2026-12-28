@@ -15,7 +15,6 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
 using NomNomzBot.Domain.MediaShare.Entities;
-using NomNomzBot.Infrastructure.Economy.PipelineActions;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.MediaShare.PipelineActions;
@@ -72,11 +71,10 @@ public sealed class MediaRemoveAction(
         if (item.IsFailure)
             return MediaItemStep.Failed(ActionType, item);
 
-        // The playback service, so that an item on stream leaves it too.
-        Result<MediaShareRequestDto> removed = await playback.RejectItemAsync(
+        // The playback service, so that an item on stream leaves it too. A skip refunds the viewer.
+        Result<MediaShareRequestDto> removed = await playback.SkipItemAsync(
             ctx.BroadcasterId,
             item.Value,
-            await WalletStep.OwnerAsync(db, ctx),
             ctx.CancellationToken
         );
         return removed.IsSuccess switch
