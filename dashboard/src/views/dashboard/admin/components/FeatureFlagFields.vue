@@ -87,6 +87,7 @@ function choices(condition: Condition): readonly Choice[] {
   </Field>
   <LabeledSwitch
     v-model="form.isEnabledGlobally"
+    waits
     data-field="isEnabledGlobally"
     :label="$t('dashboard.admin.featureFlags.fields.isEnabledGlobally')"
   />

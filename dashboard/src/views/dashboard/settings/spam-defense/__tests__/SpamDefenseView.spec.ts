@@ -277,7 +277,7 @@ describe('SpamDefenseView', () => {
     await open();
 
     expect(document.body.querySelector('[data-editor-save]')).toBeNull();
-    expect(row('isEnabled').querySelector('[role="switch"]')).toBeNull();
+    expect(row('isEnabled').querySelector('[role="checkbox"]')).toBeNull();
   });
 
   // The switch is the signed-in person's own, so the channel's manage key does not gate it.

@@ -270,6 +270,7 @@ async function useDefault(): Promise<void> {
         <!-- Speech belongs to a text reply; a pipeline speaks through its own step. -->
         <LabeledSwitch
           v-model="draft.speakWithTts"
+          waits
           :label="$t('dashboard.eventResponses.editor.speak')"
           :help="$t('dashboard.eventResponses.editor.speakHelp')"
         />

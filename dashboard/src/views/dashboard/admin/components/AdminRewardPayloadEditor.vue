@@ -219,11 +219,13 @@ const payloadDraft = usePayloadDraft({
         <div class="flex flex-wrap gap-x-8 gap-y-3">
           <LabeledSwitch
             v-model="draft.isUserInputRequired"
+            waits
             :label="$t('dashboard.channelPoints.rewards.dialog.fields.isUserInputRequired')"
             :help="$t('dashboard.channelPoints.rewards.dialog.hints.isUserInputRequired')"
           />
           <LabeledSwitch
             v-model="draft.speaksViaTts"
+            waits
             :label="$t('dashboard.admin.content.rewardEditor.speaksViaTts')"
             :help="$t('dashboard.admin.content.rewardEditor.speaksViaTtsHelp')"
           />

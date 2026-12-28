@@ -186,7 +186,7 @@ describe('AdminSpamDefaultsView', () => {
     expect(field('accountAgeGateDays').value).toBe('7');
     expect(field('establishedDays').value).toBe('30');
 
-    expect(row('isEnabled').querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe(
+    expect(row('isEnabled').querySelector('[role="checkbox"]')?.getAttribute('aria-checked')).toBe(
       'true',
     );
 
@@ -208,7 +208,7 @@ describe('AdminSpamDefaultsView', () => {
     keys.held = false;
     await open();
 
-    expect(row('isEnabled').querySelector('[role="switch"]')).toBeNull();
+    expect(row('isEnabled').querySelector('[role="checkbox"]')).toBeNull();
 
     expect(
       row('isEnabled').querySelector('[data-slot="enabled-state"]')?.getAttribute('data-state'),
@@ -223,7 +223,7 @@ describe('AdminSpamDefaultsView', () => {
 
     await type('accountAgeGateDays', '14');
     await type('establishedDays', '45');
-    row('dryRun').querySelector<HTMLElement>('[role="switch"]')!.click();
+    row('dryRun').querySelector<HTMLElement>('[role="checkbox"]')!.click();
     await settle();
     expect(saveButton().disabled).toBe(false);
 

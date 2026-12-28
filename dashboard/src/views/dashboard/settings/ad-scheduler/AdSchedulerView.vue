@@ -232,6 +232,7 @@ const blockedRetry = computed<(() => void) | undefined>(() =>
         <LabeledSwitch
           v-if="draft.mode === 'Full'"
           v-model="draft.fullModeOptIn"
+          waits
           action="ads:policy:manage"
           class="mt-4"
           :label="$t('dashboard.settings.adScheduler.mode.optIn')"
@@ -263,6 +264,7 @@ const blockedRetry = computed<(() => void) | undefined>(() =>
             v-for="field in holdOffFields"
             :key="field"
             v-model="draft[field]"
+            waits
             action="ads:policy:manage"
             :data-field="field"
             :label="$t(`dashboard.settings.adScheduler.holdOff.${field}`)"

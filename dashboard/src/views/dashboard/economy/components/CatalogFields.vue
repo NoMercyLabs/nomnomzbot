@@ -162,6 +162,7 @@ const effectChoices = computed(() => {
   </div>
   <SettingRow
     v-model="form.cooldownPerUser"
+    waits
     :readonly="readonly"
     :title="$t('dashboard.economy.catalog.dialog.perUser')"
     :description="$t('dashboard.economy.catalog.dialog.perUserHelp')"

@@ -48,6 +48,7 @@ function setNumber(key: NumberFieldKey, value: number): void {
         <SettingRow
           v-if="'toggle' in field"
           v-model="draft.reputationBoostEnabled"
+          waits
           :data-field="field.key"
           :title="$t(`dashboard.settings.trustPolicy.fields.${field.key}.title`)"
           :description="$t(`dashboard.settings.trustPolicy.fields.${field.key}.help`)"

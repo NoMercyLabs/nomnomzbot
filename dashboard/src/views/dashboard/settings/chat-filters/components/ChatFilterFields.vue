@@ -108,6 +108,7 @@ const roleChoices = computed<Choice[]>(() => choose('roles', exemptRungs(draft.v
     <RowGroup>
       <SettingRow
         v-model="draft.matchBareDomains"
+        waits
         data-field="matchBareDomains"
         :title="$t('dashboard.settings.chatFilters.fields.bareDomains')"
         :description="$t('dashboard.settings.chatFilters.fields.bareDomainsHelp')"
@@ -163,6 +164,7 @@ const roleChoices = computed<Choice[]>(() => choose('roles', exemptRungs(draft.v
   <RowGroup>
     <SettingRow
       v-model="draft.isCaseSensitive"
+      waits
       data-field="isCaseSensitive"
       :title="$t('dashboard.settings.chatFilters.fields.caseSensitive')"
     />

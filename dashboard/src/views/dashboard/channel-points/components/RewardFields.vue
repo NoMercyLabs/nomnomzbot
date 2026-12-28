@@ -97,6 +97,7 @@ const flags = ['isUserInputRequired', 'autoAccept', 'isPaused'] as const satisfi
         <GatedSwitch
           :id="`reward-${flag}`"
           v-model="form[flag]"
+          waits
           action="reward:manage"
           :data-field="flag"
           :disabled="locked"

@@ -360,6 +360,7 @@ useUnsavedGuard({
               :key="label"
               :title="t(`dashboard.stream.info.label.${label}`)"
               :readonly="!canEdit"
+              waits
               :model-value="form.contentLabels.includes(label)"
               @update:model-value="setLabel(label, $event)"
             />
@@ -367,6 +368,7 @@ useUnsavedGuard({
               :title="t('dashboard.stream.info.label.branded')"
               :description="t('dashboard.stream.info.label.brandedHint')"
               :readonly="!canEdit"
+              waits
               :model-value="form.isBrandedContent"
               @update:model-value="setBranded"
             />

@@ -158,13 +158,13 @@ describe('Escalation policy page', () => {
   it('shows the stored policy with numbers or text alike, and the default of each setting', async () => {
     await open();
 
-    expect(field('isEnabled').querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe(
+    expect(field('isEnabled').querySelector('[role="checkbox"]')?.getAttribute('aria-checked')).toBe(
       'true',
     );
 
     expect(
       field('countAutoModViolations')
-        .querySelector('[role="switch"]')
+        .querySelector('[role="checkbox"]')
         ?.getAttribute('aria-checked'),
     ).toBe('false');
 

@@ -180,6 +180,7 @@ function remove(): void {
         </div>
         <LabeledSwitch
           v-model="draft.caseSensitive"
+          waits
           :label="$t('dashboard.timers.triggers.editor.caseSensitive')"
           :help="$t('dashboard.timers.triggers.editor.caseSensitiveHelp')"
         />

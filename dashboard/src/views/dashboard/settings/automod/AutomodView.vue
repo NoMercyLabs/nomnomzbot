@@ -119,6 +119,7 @@ async function send(form: AutomodDraft): Promise<void> {
           <RowGroup>
             <SettingRow
               v-model="draft.linksOn"
+              waits
               data-field="linksOn"
               :title="$t('dashboard.settings.automod.links.enabled')"
             />
@@ -146,6 +147,7 @@ async function send(form: AutomodDraft): Promise<void> {
           <RowGroup>
             <SettingRow
               v-model="draft.capsOn"
+              waits
               data-field="capsOn"
               :title="$t('dashboard.settings.automod.caps.enabled')"
             />
@@ -170,6 +172,7 @@ async function send(form: AutomodDraft): Promise<void> {
           <RowGroup>
             <SettingRow
               v-model="draft.phrasesOn"
+              waits
               data-field="phrasesOn"
               :title="$t('dashboard.settings.automod.phrases.enabled')"
             />
@@ -192,6 +195,7 @@ async function send(form: AutomodDraft): Promise<void> {
           <RowGroup>
             <SettingRow
               v-model="draft.emotesOn"
+              waits
               data-field="emotesOn"
               :title="$t('dashboard.settings.automod.emotes.enabled')"
             />

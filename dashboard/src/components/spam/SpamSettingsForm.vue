@@ -394,6 +394,7 @@ watch(
             v-if="isToggleValue(setting)"
             :action="action"
             :platform="platform"
+            waits
             :model-value="draft[camel(setting.key)] === true"
             :aria-label="labelOf(setting)"
             @update:model-value="(on: boolean) => (draft[camel(setting.key)] = on)"

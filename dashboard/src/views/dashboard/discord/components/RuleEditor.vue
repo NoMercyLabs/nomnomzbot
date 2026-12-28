@@ -281,6 +281,7 @@ function removeField(index: number): void {
         <RowGroup>
           <SettingRow
             v-model="draft.enabled"
+            waits
             :title="t('dashboard.discord.editor.enabled')"
             :description="t('dashboard.discord.editor.enabledHelp')"
           />
@@ -520,6 +521,7 @@ function removeField(index: number): void {
             />
             <SettingRow
               v-model="draft.showTimestamp"
+              waits
               :title="t('dashboard.discord.editor.embedTimestamp')"
               :description="t('dashboard.discord.editor.embedTimestampHelp')"
             />

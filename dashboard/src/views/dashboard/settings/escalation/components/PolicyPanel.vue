@@ -46,6 +46,7 @@ const timeoutId = useId();
     <RowGroup>
       <SettingRow
         v-model="draft.isEnabled"
+        waits
         data-field="isEnabled"
         :title="$t('dashboard.settings.escalation.fields.isEnabled.title')"
         :description="$t('dashboard.settings.escalation.fields.isEnabled.help')"
@@ -57,6 +58,7 @@ const timeoutId = useId();
       />
       <SettingRow
         v-model="draft.countAutoModViolations"
+        waits
         data-field="countAutoModViolations"
         :title="$t('dashboard.settings.escalation.fields.countAutoModViolations.title')"
         :description="$t('dashboard.settings.escalation.fields.countAutoModViolations.help')"
