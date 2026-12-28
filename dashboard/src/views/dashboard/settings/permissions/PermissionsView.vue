@@ -107,7 +107,7 @@ const areaOpen = computed<boolean>(() => pane.id.value !== null);
 </script>
 
 <template>
-  <SettingsPageFrame :body="view === 'actions' ? 'none' : undefined">
+  <SettingsPageFrame wide :body="view === 'actions' ? 'none' : undefined">
     <template #bar>
       <ListSort v-if="tablet && view === 'actions'" v-bind="sort.control.value" />
       <PageTabs :tabs="tabs" />

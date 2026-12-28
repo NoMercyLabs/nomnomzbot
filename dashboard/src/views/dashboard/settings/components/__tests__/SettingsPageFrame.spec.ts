@@ -135,6 +135,23 @@ describe('SettingsPageFrame', () => {
     expect(q('[data-slot=panel-beside]')).toBeNull();
   });
 
+  it('draws a settings page as a column, with or without a panel beside it', async () => {
+    await open({}, false);
+
+    expect(q('[data-slot=page-body]')?.className).toContain('*:max-w-200');
+
+    mounted?.unmount();
+    await open({}, false, { panel: () => h('aside', 'Side') });
+
+    expect(q('[data-slot=page-body]')?.className).toContain('*:max-w-200');
+  });
+
+  it('gives a wide page, a list or a table, the whole window', async () => {
+    await open({ wide: true }, false);
+
+    expect(q('[data-slot=page-body]')?.className).not.toContain('*:max-w-200');
+  });
+
   it('keeps the body scrolling unless the page is dense', async () => {
     await open({ dense: true }, false);
 

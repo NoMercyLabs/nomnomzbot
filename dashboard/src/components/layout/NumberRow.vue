@@ -76,7 +76,8 @@ const { shown, errorId, leave } = useTouchedField(root, () => undefined, () => p
         </IconAction>
         <NumberInput
           v-model="value"
-          class="w-28 flex-none text-end"
+          class="flex-none text-end"
+          :class="max !== undefined && max < 100 ? 'w-20' : 'w-28'"
           :step="step"
           :min="min"
           :max="max"

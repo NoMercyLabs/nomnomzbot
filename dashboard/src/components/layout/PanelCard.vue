@@ -224,7 +224,10 @@ const dimmed = useDelayedBusy(() => props.refreshing && props.state === 'ready')
           <Cross class="size-5" aria-hidden="true" />
         </Button>
       </div>
-      <p v-if="description" class="basis-full text-sm text-balance text-muted-foreground">{{ description }}</p>
+      <!-- The line keeps its own row; only its text stops at a readable width, or it would move up beside the title. -->
+      <p v-if="description" class="basis-full text-sm text-balance text-muted-foreground">
+        <span class="block max-w-prose">{{ description }}</span>
+      </p>
     </header>
     <div
       v-if="bodyShown()"

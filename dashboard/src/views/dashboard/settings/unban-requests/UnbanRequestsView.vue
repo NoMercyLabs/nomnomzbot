@@ -90,7 +90,7 @@ function settle(): void {
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.unbanRequests.crumb')">
+  <SettingsPageFrame wide :crumb="$t('dashboard.settings.unbanRequests.crumb')">
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.unbanRequests.explain") }}</p>
     <PanelCard
       tier="lead"

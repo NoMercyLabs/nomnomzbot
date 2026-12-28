@@ -34,6 +34,8 @@ const props = defineProps<{
   crumb?: string;
   body?: 'none';
   dense?: boolean;
+  // A page that is a list or a table uses the whole window; every other settings page is a column of forms.
+  wide?: boolean;
   // The form of a page that draws this frame itself. A panel inside the frame registers its own.
   unsaved?: UnsavedSource;
 }>();
@@ -72,9 +74,9 @@ const heading = computed(() => {
 
   <slot v-if="body === 'none'" />
   <PanelBeside v-else-if="$slots.panel">
-    <PageBody v-bind="$attrs" :dense="dense"><slot /></PageBody>
+    <PageBody v-bind="$attrs" :dense="dense" :column="!wide"><slot /></PageBody>
     <template #panel><slot name="panel" /></template>
   </PanelBeside>
-  <PageBody v-else v-bind="$attrs" :dense="dense"><slot /></PageBody>
+  <PageBody v-else v-bind="$attrs" :dense="dense" :column="!wide"><slot /></PageBody>
   <UnsavedAskDialog :guard="guard" />
 </template>
