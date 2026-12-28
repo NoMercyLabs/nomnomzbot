@@ -22,6 +22,7 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Moderation;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -55,7 +56,8 @@ public sealed class ModerationControllerAutoShoutoutTests
             shoutoutAction is null ? [] : [shoutoutAction],
             Substitute.For<IShoutoutSuggestionService>(),
             Substitute.For<IEventBus>(),
-            Substitute.For<IOwnNameSpamRemovalService>()
+            Substitute.For<IOwnNameSpamRemovalService>(),
+            new AutoShoutoutSwitchService(db, Substitute.For<IEventBus>())
         );
 
     private static Guid SeedChannel(ApiTestDbContext db, string name, bool autoShoutout)

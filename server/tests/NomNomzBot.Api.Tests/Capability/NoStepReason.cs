@@ -35,6 +35,17 @@ public enum NoStepReason
     /// </summary>
     ManyAtOnce,
 
+    /// <summary>
+    /// Changes or decides about one saved note or report. A person reads it first; no trigger can name which one.
+    /// </summary>
+    ReadFirst,
+
+    /// <summary>
+    /// Goes through a web page of the platform that is not made for bots. A pipeline that calls it by itself could
+    /// cost the streamer their account.
+    /// </summary>
+    AccountRisk,
+
     /// <summary>A step is missing. The entry names the plan row that adds it.</summary>
     NotBuiltYet,
 }

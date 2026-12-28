@@ -33,6 +33,13 @@ public interface IPipelineRoomService
 
     Task<Result> SetShieldModeAsync(Guid broadcasterId, bool on, CancellationToken ct = default);
 
+    /// <summary>Sets the overall level of Twitch's AutoMod, from 0 (off) to 4 (strictest).</summary>
+    Task<Result> SetAutomodLevelAsync(
+        Guid broadcasterId,
+        int level,
+        CancellationToken ct = default
+    );
+
     /// <summary>Adds the term to Twitch's blocked terms, or takes it off.</summary>
     Task<Result> SetBlockedTermAsync(
         Guid broadcasterId,

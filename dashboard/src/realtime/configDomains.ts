@@ -36,6 +36,8 @@ import { personalityKey } from '@/api/personalitySettings';
 import { pipelinesKey } from '@/api/pipelines';
 import { quotesKey } from '@/api/quotes';
 import { basicsKey } from '@/api/settings';
+import { shoutoutSuggestionsKey } from '@/api/shoutouts';
+import { autoShoutoutKey } from '@/api/shoutoutSettings';
 import { followBotBlocksKey, spamDetectionsKey } from '@/api/spamCatches';
 import { spamDefensePolicyKey } from '@/api/spamDefensePolicy';
 import { supporterEventsKey } from '@/api/supporters';
@@ -107,7 +109,7 @@ export const configDomainKeys: Record<string, readonly QueryKeyBuilder[]> = {
   'unban-requests': [reviewQueueKey, communityListsKey],
   'viewer-reports': [reviewQueueKey, communityListsKey],
   'raid-assessments': [reviewQueueKey, communityListsKey],
-  shoutouts: [viewerProfilesKey],
+  shoutouts: [viewerProfilesKey, autoShoutoutKey, shoutoutSuggestionsKey],
   'economy-config': [currencyConfigKey],
   'earning-rules': [earningRulesKey],
   'savings-jar': [savingsJarsKey],

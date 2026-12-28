@@ -19,13 +19,15 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 34;
+    public const int MissingStepCeiling = 25;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
     private static readonly ActionReach Money = ActionReach.Without(NoStepReason.MoneyOrPlan);
     private static readonly ActionReach OwnData = ActionReach.Without(NoStepReason.OwnData);
     private static readonly ActionReach Many = ActionReach.Without(NoStepReason.ManyAtOnce);
+    private static readonly ActionReach ReadFirst = ActionReach.Without(NoStepReason.ReadFirst);
+    private static readonly ActionReach Risk = ActionReach.Without(NoStepReason.AccountRisk);
     private static readonly ActionReach Missing208 = ActionReach.Missing(StepPlanRow.Rest);
 
     public static IReadOnlyDictionary<string, ActionReach> Routes { get; } =
@@ -62,8 +64,8 @@ public static class ActionReachBaseline
             { "POST bundles/import", Content },
             { "POST bundles/inspect", Content },
             { "DELETE bundles/installed/{}", Content },
-            { "PUT chat-identity/badge-choice", Missing208 },
-            { "PUT chat-identity/color", Missing208 },
+            { "PUT chat-identity/badge-choice", Risk },
+            { "PUT chat-identity/color", By("set_chat_color") },
             { "DELETE chat-identity/web-access", Setup },
             { "PUT chat-identity/web-access", Setup },
             { "POST chat-polls", By("start_chat_poll") },
@@ -200,11 +202,11 @@ public static class ActionReachBaseline
             { "DELETE moderation/actions/mass-ban/opt-ins/{}", Setup },
             { "PUT moderation/actions/mass-ban/opt-ins/{}", Setup },
             { "POST moderation/actions/unban", By("unban") },
-            { "PUT moderation/auto-shoutout", Missing208 },
+            { "PUT moderation/auto-shoutout", By("set_auto_shoutout") },
             // Saves the whole page of the bot's own chat filters.
             { "POST moderation/automod", Content },
             { "POST moderation/automod/queue/{}/resolve", By("answer_held_message") },
-            { "PUT moderation/automod/twitch", Missing208 },
+            { "PUT moderation/automod/twitch", By("set_automod_level") },
             { "DELETE moderation/bans/{}", By("unban") },
             { "POST moderation/blocked-terms", By("set_blocked_term") },
             { "POST moderation/blocked-terms/all-moderated", Many },
@@ -215,7 +217,8 @@ public static class ActionReachBaseline
             { "DELETE moderation/chat-filters/{}", Content },
             { "PUT moderation/chat-filters/{}", Content },
             { "POST moderation/chat/clear", By("clear_chat") },
-            { "PUT moderation/content-purge", Missing208 },
+            // A saved rule: whether a timeout also removes what the viewer queued.
+            { "PUT moderation/content-purge", Content },
             { "PUT moderation/escalation", Content },
             { "POST moderation/escalation/users/{}/reset", By("reset_escalation") },
             { "POST moderation/history/{}/notes", By("add_viewer_note") },
@@ -223,13 +226,13 @@ public static class ActionReachBaseline
             { "POST moderation/moderators", By("set_moderator") },
             { "DELETE moderation/moderators/{}", By("set_moderator") },
             { "PUT moderation/network-block-opt-in", Setup },
-            { "DELETE moderation/notes/{}", Missing208 },
-            { "PUT moderation/notes/{}", Missing208 },
+            { "DELETE moderation/notes/{}", ReadFirst },
+            { "PUT moderation/notes/{}", ReadFirst },
             { "POST moderation/nuke", Many },
             { "POST moderation/nuke/confirmation", Many },
             { "POST moderation/nuke/{}/revert", Many },
             { "POST moderation/reports", Missing208 },
-            { "PATCH moderation/reports/{}", Missing208 },
+            { "PATCH moderation/reports/{}", ReadFirst },
             { "POST moderation/rules", Content },
             { "DELETE moderation/rules/{}", Content },
             { "PUT moderation/rules/{}", Content },
@@ -240,7 +243,10 @@ public static class ActionReachBaseline
             { "POST moderation/shoutout", By("shoutout") },
             { "PUT moderation/shoutout-overrides", Content },
             { "DELETE moderation/shoutout-overrides/{}", Content },
-            { "POST moderation/shoutout-suggestions/{}/dismiss", Missing208 },
+            {
+                "POST moderation/shoutout-suggestions/{}/dismiss",
+                By("dismiss_shoutout_suggestion")
+            },
             { "PUT moderation/shoutout-template", Content },
             { "PUT moderation/spam-defense/own-name-removal", OwnData },
             { "POST moderation/suspicious", By("set_suspicious") },

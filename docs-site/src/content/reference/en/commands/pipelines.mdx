@@ -130,6 +130,14 @@ They act in your name, so choose with care who may use the command that starts t
 - **Start lockdown** tightens the room settings you choose and keeps alerts quiet. It needs a reason and at least one setting. **End lockdown** puts everything back early; otherwise a [lockdown](/reference/moderation/spam-defense#raid-lockdown) ends by itself. A later step can use `{lockdown.minutes}` for the minutes that are left.
 - **Extend lockdown** makes the running lockdown last longer, by the lockdown length of your spam settings. The step fails when no lockdown runs, or when it already lasts as long as your spam settings allow. It also fills `{lockdown.minutes}`.
 - **Set blocked term** adds a word to Twitch's blocked terms, or removes it.
+- **Set AutoMod level** sets how strict Twitch's AutoMod is, from 0 (off) to 4 (strictest). It replaces the levels you set for each category. Any other value fails and changes nothing.
+
+### Steps for shoutouts and your chat color
+
+- **Set automatic shoutouts** turns the shoutout that a known streamer gets on their first chat of a stream on or off.
+- **Hide shoutout suggestion** takes a viewer off your shoutout suggestions for the rest of the stream. This one works on Twitch only.
+- **Set your chat color** changes the color of your own name in Twitch chat. Use a color name of Twitch, such as `blue`, or a hex value like `#9146FF`. Twitch allows a hex value only with Turbo or Prime.
+
 ### Steps for ads, clips, raids and chat polls
 
 The ad, clip and raid steps work on your Twitch channel, also when the command came from another platform.
