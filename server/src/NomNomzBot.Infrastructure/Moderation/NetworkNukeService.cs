@@ -251,11 +251,11 @@ public sealed class NetworkNukeService(
         {
             string channelTwitchId = channel.Channel.BroadcasterId;
             Result<TwitchSuspiciousUserStatus> restricted =
-                await twitchModeration.AddSuspiciousStatusAsOperatorAsync(
+                await twitchModeration.RestrictAsOperatorUnlessProtectedAsync(
+                    db,
                     actorUserId,
                     channelTwitchId,
                     targetTwitchUserId,
-                    MassBanExecutor.Restricted,
                     ct
                 );
             if (restricted.IsFailure)

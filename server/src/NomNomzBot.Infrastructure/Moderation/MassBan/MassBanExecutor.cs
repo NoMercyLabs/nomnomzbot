@@ -36,9 +36,6 @@ public sealed class MassBanExecutor
 {
     private const int MaxErrorLength = 500;
 
-    // Twitch suspicious-user status: the account's messages are hidden from chat until a moderator acts.
-    internal const string Restricted = "RESTRICTED";
-
     private const string MissingGrantReason =
         $"Missing required scope '{TwitchScopes.ModeratorManageSuspiciousUsers}'.";
 
@@ -345,11 +342,11 @@ public sealed class MassBanExecutor
     {
         try
         {
-            return await _moderation.AddSuspiciousStatusAsOperatorAsync(
+            return await _moderation.RestrictAsOperatorUnlessProtectedAsync(
+                _db,
                 batch.OperatorUserId,
                 batch.ChannelTwitchId,
                 target.TwitchUserId,
-                Restricted,
                 ct
             );
         }

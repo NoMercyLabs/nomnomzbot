@@ -17,11 +17,49 @@ using NomNomzBot.Domain.Identity.Enums;
 namespace NomNomzBot.Infrastructure.Moderation;
 
 /// <summary>
-/// The only way to start a Twitch ban: the streamer and the bot are refused before Twitch is called.
-/// A refusal carries a code <see cref="ProtectedAccounts.IsRefusal"/> recognizes.
+/// The only way to start a Twitch ban, or a restriction in another channel: the streamer and the bot are refused
+/// before Twitch is called. A refusal carries a code <see cref="ProtectedAccounts.IsRefusal"/> recognizes.
 /// </summary>
 public static class GuardedBan
 {
+    // Twitch suspicious-user status: the account's messages are hidden from chat until a moderator acts.
+    private const string Restricted = "RESTRICTED";
+
+    /// <summary>
+    /// The same guard for a restriction the operator signs in a channel they moderate. The channel may be unknown
+    /// to the bot: its Twitch id alone then names the streamer.
+    /// </summary>
+    public static async Task<
+        Result<TwitchSuspiciousUserStatus>
+    > RestrictAsOperatorUnlessProtectedAsync(
+        this ITwitchModerationApi moderation,
+        IApplicationDbContext db,
+        Guid operatorUserId,
+        string broadcasterTwitchId,
+        string targetTwitchUserId,
+        CancellationToken cancellationToken
+    )
+    {
+        Result allowed = await ProtectedAccounts.EnsureNotProtectedInTwitchChannelAsync(
+            db,
+            broadcasterTwitchId,
+            targetTwitchUserId,
+            "restricted",
+            cancellationToken
+        );
+        return allowed.IsFailure switch
+        {
+            true => allowed.WithValue<TwitchSuspiciousUserStatus>(null!),
+            false => await moderation.AddSuspiciousStatusAsOperatorAsync(
+                operatorUserId,
+                broadcasterTwitchId,
+                targetTwitchUserId,
+                Restricted,
+                cancellationToken
+            ),
+        };
+    }
+
     /// <summary>The same guard for a ban signed by the operator in their own channel.</summary>
     public static async Task<Result<TwitchBanResult>> BanAsOperatorUnlessProtectedAsync(
         this ITwitchModerationApi moderation,
