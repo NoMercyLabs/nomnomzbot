@@ -140,7 +140,7 @@ export function fakeMedia(): void {
 
   vi.stubGlobal('URL', Object.assign(URL, {
     createObjectURL: () => 'blob:clap',
-    revokeObjectURL: vi.fn(),
+    revokeObjectURL: vi.fn<(url: string) => void>(),
   }));
 
   vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(1920);
