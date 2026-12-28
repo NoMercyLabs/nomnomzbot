@@ -28,6 +28,7 @@ public sealed class EventBus : IEventBus
     private readonly EventLogger _eventLogger;
     private readonly IChannelOnboardingGate _onboardingGate;
     private readonly TimeProvider _clock;
+    private readonly DetachedWork _detached;
 
     /// <summary>Handlers run one after another, so one that takes longer than this holds up the rest.</summary>
     public static readonly TimeSpan SlowHandlerLimit = TimeSpan.FromSeconds(2);
@@ -37,9 +38,11 @@ public sealed class EventBus : IEventBus
         ILogger<EventBus> logger,
         EventLogger eventLogger,
         IChannelOnboardingGate onboardingGate,
-        TimeProvider clock
+        TimeProvider clock,
+        DetachedWork detached
     )
     {
+        _detached = detached;
         _clock = clock;
         _serviceProvider = serviceProvider;
         _logger = logger;
@@ -128,22 +131,21 @@ public sealed class EventBus : IEventBus
 
         _eventLogger.Log(@event);
 
-        // Use Task.Run to ensure execution happens on the thread pool,
-        // completely detached from the caller's context.
-        _ = Task.Run(async () =>
+        // On the thread pool, completely detached from the caller's context.
+        _detached.Run(async stopping =>
         {
             await using AsyncServiceScope scope = _serviceProvider.CreateAsyncScope();
             List<IEventHandler<TEvent>> handlers = await ResolveHandlersAsync(
                 scope.ServiceProvider,
                 @event,
-                CancellationToken.None
+                stopping
             );
 
             if (handlers.Count == 0)
                 return;
 
             foreach (IEventHandler<TEvent> handler in handlers)
-                await ExecuteHandler(handler, @event, CancellationToken.None);
+                await ExecuteHandler(handler, @event, stopping);
         });
     }
 

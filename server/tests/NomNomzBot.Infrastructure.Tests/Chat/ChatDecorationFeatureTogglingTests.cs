@@ -231,7 +231,8 @@ public sealed class ChatDecorationFeatureTogglingTests
             NullLogger<EventBus>.Instance,
             new(NullLogger<EventLogger>.Instance),
             Substitute.For<IChannelOnboardingGate>(),
-            TimeProvider.System
+            TimeProvider.System,
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         );
     }
 

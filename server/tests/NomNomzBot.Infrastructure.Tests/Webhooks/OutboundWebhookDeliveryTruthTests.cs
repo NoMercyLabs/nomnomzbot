@@ -24,6 +24,7 @@ using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Contracts.Webhooks;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Webhooks.Entities;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Tests.Egress;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Webhooks;
@@ -167,7 +168,8 @@ public sealed class OutboundWebhookDeliveryTruthTests
         OutboundWebhookFanoutHandler handler = new(
             seedDb,
             NullLogger<OutboundWebhookFanoutHandler>.Instance,
-            provider.GetRequiredService<IServiceScopeFactory>()
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         );
 
         return (handler, gatedHandler);

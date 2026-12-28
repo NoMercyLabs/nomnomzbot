@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.EventStore;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.EventStore;
@@ -74,6 +75,7 @@ public sealed class JournalingEventBusDecoratorTests
         await using ServiceProvider provider = BuildProvider(database, hook);
         JournalingEventBusDecorator decorator = new(
             inner,
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
             provider,
             NullLogger<JournalingEventBusDecorator>.Instance
         );
@@ -194,6 +196,7 @@ public sealed class JournalingEventBusDecoratorTests
         await using ServiceProvider provider = BuildProvider(database, hook);
         JournalingEventBusDecorator decorator = new(
             inner,
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
             provider,
             NullLogger<JournalingEventBusDecorator>.Instance
         );
@@ -244,6 +247,7 @@ public sealed class JournalingEventBusDecoratorTests
         await using ServiceProvider provider = BuildProvider(database, hook);
         JournalingEventBusDecorator decorator = new(
             inner,
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
             provider,
             NullLogger<JournalingEventBusDecorator>.Instance
         );
@@ -274,6 +278,7 @@ public sealed class JournalingEventBusDecoratorTests
         await using ServiceProvider provider = BuildProvider(database, hook);
         JournalingEventBusDecorator decorator = new(
             inner,
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
             provider,
             NullLogger<JournalingEventBusDecorator>.Instance
         );
@@ -308,6 +313,7 @@ public sealed class JournalingEventBusDecoratorTests
         );
         JournalingEventBusDecorator decorator = new(
             inner,
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
             provider,
             NullLogger<JournalingEventBusDecorator>.Instance
         );

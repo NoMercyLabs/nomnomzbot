@@ -17,6 +17,7 @@ using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.EventStore;
 
@@ -38,16 +39,19 @@ namespace NomNomzBot.Infrastructure.EventStore;
 public sealed class JournalingEventBusDecorator : IEventBus
 {
     private readonly IEventBus _inner;
+    private readonly DetachedWork _detached;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<JournalingEventBusDecorator> _logger;
 
     public JournalingEventBusDecorator(
         IEventBus inner,
+        DetachedWork detached,
         IServiceProvider serviceProvider,
         ILogger<JournalingEventBusDecorator> logger
     )
     {
         _inner = inner;
+        _detached = detached;
         _serviceProvider = serviceProvider;
         _logger = logger;
     }
@@ -88,14 +92,11 @@ public sealed class JournalingEventBusDecorator : IEventBus
         JournalActor? actor = ReadActor(@event);
         if (@event is ChatMessageReceivedEvent)
         {
-            _ = Task.Run(() => PublishChatAsync(@event, actor, CancellationToken.None));
+            _detached.Run(stopping => PublishChatAsync(@event, actor, stopping));
             return;
         }
 
-        _ = Task.Run(async () =>
-        {
-            await CaptureAndFireHooksAsync(@event, actor, CancellationToken.None);
-        });
+        _detached.Run(stopping => CaptureAndFireHooksAsync(@event, actor, stopping));
         _inner.PublishFireAndForget(@event);
     }
 

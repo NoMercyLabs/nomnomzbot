@@ -123,7 +123,8 @@ internal sealed class ChatLineBusFixture
             NullLogger<EventBus>.Instance,
             new EventLogger(NullLogger<EventLogger>.Instance),
             gate,
-            TimeProvider.System
+            TimeProvider.System,
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         ));
         services.AddSingleton(provider => new ChatMessageHandler(
             registry,

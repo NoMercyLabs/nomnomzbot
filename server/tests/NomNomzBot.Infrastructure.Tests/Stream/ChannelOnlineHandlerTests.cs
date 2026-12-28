@@ -343,6 +343,7 @@ public sealed class ChannelOnlineHandlerTests
         services.AddSingleton<EventLogger>();
         services.AddSingleton<IChannelOnboardingGate, ChannelOnboardingGate>();
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<DetachedWork>();
         services.AddSingleton<EventBus>();
         services.AddSingleton<IEventHandler<ChannelOnlineEvent>>(sp => new ChannelOnlineHandler(
             sp.GetRequiredService<IServiceScopeFactory>(),
