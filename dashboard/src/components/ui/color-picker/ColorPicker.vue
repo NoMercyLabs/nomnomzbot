@@ -47,7 +47,6 @@ function pick(event: Event): void {
       <span
         data-color-chip
         class="relative size-5 flex-none overflow-hidden rounded-sm border border-input"
-        :class="{ 'opacity-50': props.disabled }"
         :style="{ backgroundColor: swatch }"
       >
         <input

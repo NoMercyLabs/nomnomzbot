@@ -12,7 +12,8 @@ const props = defineProps<{
   <Input
     data-slot="input-group-control"
     :class="cn(
-      'rounded-none border-0 bg-transparent shadow-none flex-1',
+      // The group dims as one box when its field is off, so the field does not dim a second time.
+      'rounded-none border-0 bg-transparent shadow-none flex-1 disabled:opacity-100',
       props.class,
     )"
   />

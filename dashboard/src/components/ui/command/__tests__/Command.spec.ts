@@ -48,4 +48,20 @@ describe('Command', () => {
     expect(wrapper.text()).not.toContain('No channel found.');
     wrapper.unmount();
   });
+
+  it('dims a row that is off by the mark the row really gets', async () => {
+    const wrapper = mount({
+      render: () =>
+        h(Command, null, () =>
+          h(CommandGroup, null, () =>
+            h(CommandItem, { value: 'off', disabled: true }, () => 'Off'))),
+    });
+
+    await flushPromises();
+
+    const row = wrapper.get('[data-slot="command-item"]');
+
+    expect(row.attributes('data-disabled')).toBe('');
+    expect(row.classes()).toContain('data-disabled:opacity-50');
+  });
 });

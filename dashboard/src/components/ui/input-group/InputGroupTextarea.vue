@@ -12,7 +12,8 @@ const props = defineProps<{
   <Textarea
     data-slot="input-group-control"
     :class="cn(
-      'rounded-none border-0 bg-transparent py-2 shadow-none flex-1 resize-none',
+      // The group dims as one box when its field is off, so the field does not dim a second time.
+      'rounded-none border-0 bg-transparent py-2 shadow-none flex-1 resize-none disabled:opacity-100',
       props.class,
     )"
   />
