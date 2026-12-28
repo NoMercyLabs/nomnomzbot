@@ -162,6 +162,14 @@
       "finishStep": "Rond eerst deze stap af.",
       "secureAddress": "Open deze pagina eerst op een beveiligd adres (https)."
     },
+    "wrong": {
+      "required": "Vul dit in.",
+      "between": "Gebruik een waarde van {min} tot en met {max}.",
+      "atLeast": "Gebruik {min} of meer.",
+      "atMost": "Gebruik {max} of minder.",
+      "whole": "Gebruik een heel getal, zonder komma.",
+      "length": "Typ minuten en seconden, zoals 4:30."
+    },
     "missingSources": {
       "titleOne": "Er ontbreekt één ding",
       "titleMany": "Er ontbreken een paar dingen",

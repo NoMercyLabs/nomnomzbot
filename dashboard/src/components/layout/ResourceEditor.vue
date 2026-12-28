@@ -20,6 +20,7 @@ import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
+import { useTouched } from '@/composables/useTouched';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { errorText } from '@/lib/errors';
 
@@ -44,12 +45,21 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { check } = useTouched();
+
+function save(): void {
+  if (check()) {
+    emit('save');
+  }
+}
 
 // Typed work in the fields makes leaving the row ask first. Save waits for the send to end and counts as saved
 // when nothing was refused.
 useUnsavedGuard({
   dirty: () => props.writable && props.dirtyCount > 0,
   save: async () => {
+    if (!check()) return false;
+
     emit('save');
     await nextTick();
     await until(() => !props.saving).toBe(true);
@@ -116,7 +126,7 @@ function remove(): void {
         @ask-delete="askDelete"
         @confirm-delete="remove"
         @discard="emit('discard')"
-        @save="emit('save')"
+        @save="save"
       >
         <template #extra>
           <slot name="extra" />

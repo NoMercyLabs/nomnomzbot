@@ -37,6 +37,16 @@ describe('NumberRow', () => {
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([4.5]);
   });
 
+  it('goes back to its last value when the person empties it and leaves', async () => {
+    const wrapper = build({ modelValue: 7 });
+
+    await wrapper.get('input').setValue('');
+    await wrapper.get('input').trigger('blur');
+
+    expect(wrapper.get('input').element.value).toBe('7');
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+  });
+
   it('shows the default beside the title and offers a reset only while the value differs', async () => {
     const wrapper = build({
       hint: 'Default 9',

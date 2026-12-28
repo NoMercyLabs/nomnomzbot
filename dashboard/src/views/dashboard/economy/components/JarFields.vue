@@ -14,6 +14,7 @@ import { useId } from 'vue';
 
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import NumberInput from '@/components/layout/NumberInput.vue';
 
 import type { JarForm } from '../economyForms';
 
@@ -42,12 +43,11 @@ const id = useId();
   </Field>
   <Field>
     <FieldLabel :for="`${id}-goal`">{{ $t('dashboard.economy.jars.dialog.goal') }}</FieldLabel>
-    <Input
+    <NumberInput
       :id="`${id}-goal`"
-      v-model.number="form.goal"
-      type="number"
-      min="1"
-      step="1"
+      v-model="form.goal"
+      optional
+      :min="1"
       :aria-label="$t('dashboard.economy.jars.dialog.goal')"
     />
   </Field>
@@ -66,12 +66,11 @@ const id = useId();
       <FieldLabel :for="`${id}-cap`">{{ $t('dashboard.economy.jars.dialog.maxWithdrawal') }}</FieldLabel>
       <FieldInfo>{{ $t('dashboard.economy.jars.dialog.maxWithdrawalHelp') }}</FieldInfo>
     </div>
-    <Input
+    <NumberInput
       :id="`${id}-cap`"
-      v-model.number="form.maxWithdrawal"
-      type="number"
-      min="1"
-      step="1"
+      v-model="form.maxWithdrawal"
+      optional
+      :min="1"
       :aria-label="$t('dashboard.economy.jars.dialog.maxWithdrawal')"
     />
   </Field>

@@ -12,13 +12,17 @@
 // The hint of a form field: a small info icon after the label that shows the hint on hover, on keyboard
 // focus and on click or tap (touch has no hover). Replaces the gray FieldDescription line under a field.
 // The 36px touch target overlaps the row instead of growing it, so a label with a hint lines up with one without.
-import { ref } from 'vue';
+import { ref, useId } from 'vue';
 import InfoCircle from '~icons/nnz/info-circle';
 
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useFieldHint } from '@/composables/useTouched';
 
 const open = ref(false);
+const hintId = useId();
+
+useFieldHint(hintId);
 </script>
 
 <template>
@@ -35,7 +39,7 @@ const open = ref(false);
         @click.prevent="open = !open"
       >
         <InfoCircle class="size-5" aria-hidden="true" />
-        <span class="sr-only"><slot /></span>
+        <span :id="hintId" class="sr-only"><slot /></span>
       </Button>
     </TooltipTrigger>
     <TooltipContent class="max-w-xs text-pretty" :collision-padding="8">

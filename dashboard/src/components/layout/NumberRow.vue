@@ -12,17 +12,18 @@
 // A setting that holds a number: title and help on the left, a number input on the right. The default sits
 // beside the title (hint); once the value differs from it, a reset button puts the default back. A refusal
 // from the bot shows under the row and marks the input invalid. Radius 8 fits a RowGroup (12 - 4).
-import { useId } from 'vue';
+import { ref, useId } from 'vue';
 
 import ArrowCounterClockwise from '~icons/nnz/arrow-counter-clockwise';
 
 import { FieldError } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { useTouchedField } from '@/composables/useTouched';
 
 import IconAction from './IconAction.vue';
+import NumberInput from './NumberInput.vue';
 import RowText from './RowText.vue';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string;
     description?: string;
@@ -47,13 +48,18 @@ withDefaults(
 const value = defineModel<number>({ default: 0 });
 const titleId = useId();
 
-function change(typed: string | number): void {
-  value.value = Number(typed);
-}
+// A number outside the range shows its rule after the person leaves the box; a refusal from the bot shows at once.
+const root = ref<HTMLElement | null>(null);
+const { shown, errorId, leave } = useTouchedField(root, () => undefined, () => props.error);
 </script>
 
 <template>
-  <div data-slot="number-row" class="min-h-(--row-h) rounded-lg px-3 py-(--row-pad-y)">
+  <div
+    ref="root"
+    data-slot="number-row"
+    class="min-h-(--row-h) rounded-lg px-3 py-(--row-pad-y)"
+    @focusout="leave"
+  >
     <!-- The input drops under the text before the text gets narrower than a word or two (basis-24). -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
       <span class="min-w-0 flex-1 basis-24">
@@ -68,22 +74,16 @@ function change(typed: string | number): void {
         >
           <ArrowCounterClockwise class="size-5" />
         </IconAction>
-        <Input
-          type="number"
-          inputmode="decimal"
+        <NumberInput
+          v-model="value"
           class="w-28 flex-none text-end"
-          :model-value="value"
           :step="step"
           :min="min"
           :max="max"
           :aria-labelledby="titleId"
-          :aria-invalid="error === undefined ? undefined : 'true'"
-          @update:model-value="change"
         />
       </span>
     </div>
-    <FieldError v-if="error" data-row-error class="mt-1">
-      {{ error }}
-    </FieldError>
+    <FieldError v-if="shown" :id="errorId" data-row-error class="mt-1" :problem="shown" />
   </div>
 </template>

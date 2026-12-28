@@ -47,10 +47,17 @@ export function useNumberField(options: NumberFieldOptions) {
   });
 
   function save(): void {
-    const parsed = Math.trunc(Number(text.value));
-    const next = Number.isFinite(parsed)
-      ? Math.min(options.most() ?? parsed, Math.max(options.fewest, parsed))
-      : options.fewest;
+    const typed = String(text.value).trim();
+    const parsed = Math.trunc(Number(typed));
+
+    // An emptied box, or text that is no number, goes back to the last value. Number('') is 0, never what was meant.
+    if (typed === '' || !Number.isFinite(parsed)) {
+      text.value = shown(options.stored());
+
+      return;
+    }
+
+    const next = Math.min(options.most() ?? parsed, Math.max(options.fewest, parsed));
 
     text.value = String(next);
 

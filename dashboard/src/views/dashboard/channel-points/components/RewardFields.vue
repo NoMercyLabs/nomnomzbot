@@ -11,6 +11,7 @@
 <script setup lang="ts">
 // The fields of a reward, the same in the new-reward dialog and in the editor beside the list.
 import GatedSwitch from '@/components/layout/GatedSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
@@ -44,6 +45,7 @@ const flags = ['isUserInputRequired', 'autoAccept', 'isPaused'] as const satisfi
       <Input
         id="reward-title"
         v-model="form.title"
+        required
         :maxlength="TITLE_MAX"
         data-field="title"
         autocomplete="off"
@@ -57,12 +59,11 @@ const flags = ['isUserInputRequired', 'autoAccept', 'isPaused'] as const satisfi
         </FieldLabel>
         <FieldInfo>{{ $t('dashboard.channelPoints.rewards.dialog.hints.cost') }}</FieldInfo>
       </div>
-      <Input
+      <NumberInput
         id="reward-cost"
         v-model="form.cost"
-        type="number"
-        min="1"
-        inputmode="numeric"
+        as-text
+        :min="1"
         data-field="cost"
       />
     </Field>

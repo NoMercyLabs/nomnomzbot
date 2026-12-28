@@ -20,6 +20,7 @@ import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -87,12 +88,11 @@ function toggle(): Promise<void> {
             <FieldLabel :for="`${id}-amount`">{{ $t('dashboard.economy.balances.dialog.amount') }}</FieldLabel>
             <FieldInfo>{{ $t('dashboard.economy.balances.dialog.amountHelp') }}</FieldInfo>
           </div>
-          <Input
+          <NumberInput
             :id="`${id}-amount`"
-            v-model.number="form.amount"
+            v-model="form.amount"
+            optional
             data-account-adjust
-            type="number"
-            step="1"
             :aria-label="$t('dashboard.economy.balances.dialog.amount')"
           />
         </Field>
