@@ -492,13 +492,15 @@ public sealed class ErasureService : IErasureService
             Result<ErasurePipelineOutcome> pipeline = await _unitOfWork.ExecuteInTransactionAsync(
                 token =>
                     ExecuteErasurePipelineAsync(
-                        user,
-                        erasureRequest,
-                        subjectIdHash,
-                        attemptedBy,
-                        stopped,
-                        journal,
-                        sweep,
+                        new(
+                            user,
+                            erasureRequest,
+                            subjectIdHash,
+                            attemptedBy,
+                            stopped,
+                            journal,
+                            sweep
+                        ),
                         token
                     ),
                 cancellationToken,
@@ -613,16 +615,19 @@ public sealed class ErasureService : IErasureService
     /// commit/rollback.
     /// </summary>
     private async Task<Result<ErasurePipelineOutcome>> ExecuteErasurePipelineAsync(
-        User user,
-        ErasureRequest erasureRequest,
-        string subjectIdHash,
-        string attemptedBy,
-        IReadOnlyList<(string Table, int Rows)> stopped,
-        JournalPersonRows journal,
-        JournalSweep sweep,
+        ErasureRun erasure,
         CancellationToken cancellationToken
     )
     {
+        (
+            User user,
+            ErasureRequest erasureRequest,
+            string subjectIdHash,
+            string attemptedBy,
+            IReadOnlyList<(string Table, int Rows)> stopped,
+            JournalPersonRows journal,
+            JournalSweep sweep
+        ) = erasure;
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         List<string> tablesAffected = [];
         int rowsAffected = 0;
@@ -1783,4 +1788,15 @@ public sealed class ErasureService : IErasureService
         );
 
     private sealed record ErasurePipelineOutcome(AnonymizationReport Report, int KeysShredded);
+
+    /// <summary>What one attempt carries into its pipeline transaction.</summary>
+    private sealed record ErasureRun(
+        User User,
+        ErasureRequest Request,
+        string SubjectIdHash,
+        string AttemptedBy,
+        IReadOnlyList<(string Table, int Rows)> Stopped,
+        JournalPersonRows Journal,
+        JournalSweep Sweep
+    );
 }
