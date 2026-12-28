@@ -27,22 +27,18 @@ export const planLimitKeys = [
 export type PlanLimitKey = (typeof planLimitKeys)[number];
 
 export type PlanLimitCell =
-  | { kind: 'missing' } |
-  { kind: 'none' } |
+  | { kind: 'none' } |
   { kind: 'unlimited' } |
   { kind: 'characters'; count: number } |
   { kind: 'amount'; text: string };
 
 const characterKeys = new Set<string>(['tts_max_characters', 'tts_monthly_characters']);
 
-// A limit of -1 is "no limit". A limit of 0, or no row at all, means the plan does not include it.
+// A limit of -1, or no row at all, is "no limit": the server stops nobody there (BillingTierService.GetLimitAsync).
+// A limit of 0 means the plan does not include it.
 export function planLimitCell(tier: BillingTier, key: PlanLimitKey, locale: string) {
   const found = tier.limits.find((limit) => limit.limitKey === key);
-
-  if (found === undefined)
-    return { kind: 'missing' } as const satisfies PlanLimitCell;
-
-  const value = Number(found.limitValue);
+  const value = Number(found?.limitValue ?? -1);
 
   if (value < 0)
     return { kind: 'unlimited' } as const satisfies PlanLimitCell;

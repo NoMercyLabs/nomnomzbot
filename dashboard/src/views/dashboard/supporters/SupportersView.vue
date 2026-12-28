@@ -33,7 +33,7 @@ import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useShowMore } from '@/composables/useShowMore';
 import { useTime } from '@/composables/useTime';
-import { centsAsMoney, centsAsNumber } from '@/lib/number';
+import { centsAsNumber, tipAsMoney } from '@/lib/number';
 import { sortedByText } from '@/lib/order';
 
 import Diamond from '~icons/nnz/diamond';
@@ -194,7 +194,7 @@ function tipAmount(event: SupporterEvent): string | null {
     return null;
 
   return event.currency
-    ? centsAsMoney(event.amountMinor, event.currency, locale.value)
+    ? tipAsMoney(event.amountMinor, event.currency, locale.value)
     : centsAsNumber(event.amountMinor, locale.value);
 }
 

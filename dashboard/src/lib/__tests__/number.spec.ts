@@ -11,8 +11,20 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { formatBytes, toTenths } from '@/lib/number';
+import { centsAsMoney, formatBytes, tipAsMoney, toTenths } from '@/lib/number';
 import { formatSpan } from '@/lib/time';
+
+describe('money', () => {
+  it('reads a billing amount in yen as whole yen and one in euros as cents', () => {
+    expect(centsAsMoney(500, 'JPY', 'en')).toBe('¥500');
+    expect(centsAsMoney('500', 'jpy', 'en')).toBe('¥500');
+    expect(centsAsMoney(1250, 'EUR', 'en')).toBe('€12.50');
+  });
+
+  it('reads a tip in yen from the hundredths the bot stores', () => {
+    expect(tipAsMoney(50_000, 'JPY', 'en')).toBe('¥500');
+  });
+});
 
 describe('toTenths', () => {
   it('drops float noise and keeps one decimal at most', () => {

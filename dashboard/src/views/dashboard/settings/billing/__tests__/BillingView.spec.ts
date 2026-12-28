@@ -441,7 +441,8 @@ describe('Billing page: plans on offer', () => {
     expect(find('[data-limit-key="sound_clip_storage_bytes"]').textContent).toContain('Sound clip storage');
     expect(text('sound_clip_storage_bytes', 'plus')).toBe('100 MB');
     expect(text('sound_clip_storage_bytes', 'pro')).toBe('1 GB');
-    expect(text('sound_clip_storage_bytes', 'free')).toBe('Not included');
+    // The free plan of this list sets no limit for it, and the server then stops nobody.
+    expect(text('sound_clip_storage_bytes', 'free')).toBe('No limit');
     expect(text('channel_asset_storage_bytes', 'plus')).toBe('No limit');
     expect(text('tts_max_characters', 'plus')).toBe('500 characters');
     expect(find('[data-panel="tiers"]').textContent).not.toMatch(/_bytes|custom_commands|[0-9]{8}/);

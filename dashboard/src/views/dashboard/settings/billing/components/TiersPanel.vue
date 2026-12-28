@@ -97,7 +97,7 @@ const features = [
 function limitText(tier: BillingTier, key: PlanLimitKey): string {
   const cell = planLimitCell(tier, key, locale.value);
 
-  if (cell.kind === 'missing' || cell.kind === 'none')
+  if (cell.kind === 'none')
     return t('dashboard.settings.billing.tiers.notIncluded');
 
   if (cell.kind === 'unlimited')

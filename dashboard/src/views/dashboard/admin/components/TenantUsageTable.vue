@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/table';
 import { useListSortControl } from '@/composables/useListSort';
 import { useTime } from '@/composables/useTime';
+import { centsAsMoney } from '@/lib/number';
 
 type UsageSort = 'channel' | 'period' | 'tts';
 
@@ -70,12 +71,6 @@ function period(row: AdminTenantUsage): string {
 
 function count(value: number | string): string {
   return counts.value.format(Number(value));
-}
-
-function money(minorUnits: number | string, currency: string): string {
-  const format = new Intl.NumberFormat(locale.value, { style: 'currency', currency });
-
-  return format.format(Number(minorUnits) / 100);
 }
 
 function unpricedList(row: AdminTenantUsage): string {
@@ -129,7 +124,7 @@ function unpricedList(row: AdminTenantUsage): string {
         <TableCell class="text-right tabular-nums" :label="$t('dashboard.admin.tenantUsage.columns.cost')">
           <div v-if="(row.totalCostsByCurrency?.length ?? 0) > 0">
             <div v-for="total in row.totalCostsByCurrency" :key="total.currency">
-              {{ money(total.minorUnits, total.currency) }}
+              {{ centsAsMoney(total.minorUnits, total.currency, locale) }}
             </div>
           </div>
           <span v-else class="text-muted-foreground">
