@@ -48,6 +48,8 @@ function clapRequests(inputName: string) {
     { requestType: 'StartRecord' },
     { requestType: 'Sleep', requestData: { sleepMillis: clapRecordingMs } },
     { requestType: 'StopRecord' },
+    // OBS answers before it has stopped, and refuses a new recording until then (about a second, measured).
+    { requestType: 'Sleep', requestData: { sleepMillis: 1000 } },
   ];
 }
 

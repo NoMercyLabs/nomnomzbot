@@ -73,6 +73,7 @@ describe('the recording of a clap', () => {
         { requestType: 'StartRecord' },
         { requestType: 'Sleep', requestData: { sleepMillis: 6000 } },
         { requestType: 'StopRecord' },
+        { requestType: 'Sleep', requestData: { sleepMillis: 1000 } },
       ],
       execution: 0,
       haltOnFailure: true,
