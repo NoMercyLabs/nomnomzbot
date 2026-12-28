@@ -38,7 +38,6 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { recordSortValue, useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
@@ -75,7 +74,6 @@ const panel = usePanelState(triggers, (data: VoiceTrigger[]): boolean =>
 
 type VoiceSort = 'name' | 'uses' | 'lastRun';
 
-const tablet = useScreenFrom('tablet');
 const sort = useListSortControl<VoiceSort>('voice-triggers', () => [
   { value: 'name', label: t('listSort.keys.name') },
   {
@@ -157,10 +155,6 @@ function removeTrigger(item: VoiceTrigger): void {
         @create="creating = true"
       />
     </template>
-    <template v-if="tablet" #bar>
-      <!-- Like Commands: the sort leads the bar over the list; on a phone it sits in the list's own head. -->
-      <ListSort v-bind="sort.control.value" />
-    </template>
   </PageHeader>
   <ListDetail :show-detail="canWrite && row !== undefined">
     <template #list>
@@ -195,8 +189,8 @@ function removeTrigger(item: VoiceTrigger): void {
         :error="triggers.error.value"
         @retry="triggers.refetch()"
       >
-        <template v-if="!tablet" #actions>
-          <ListSort v-bind="sort.control.value" />
+        <template #actions>
+          <ListSort v-bind="sort.control.value" :row-count="rows.length" />
         </template>
         <template #empty>
           <EmptyState

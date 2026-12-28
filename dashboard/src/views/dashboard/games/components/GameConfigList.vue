@@ -26,7 +26,7 @@ import { standingOf, type GameConfigSort } from '../gameConfigForm';
 import { gameName } from '../gameStatus';
 import GameConfigEditor from './GameConfigEditor.vue';
 
-defineProps<{ sort: ListSortWithControl<GameConfigSort>; sortInHead: boolean }>();
+defineProps<{ sort: ListSortWithControl<GameConfigSort> }>();
 
 const { t } = useI18n();
 const { can } = useCan();
@@ -71,7 +71,6 @@ function flip(config: GameConfig): void {
     :rows="configs.data.value ?? []"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="nameOf"
     :tag-of="(config) => config.gameType"
     :detail-of="detailOf"

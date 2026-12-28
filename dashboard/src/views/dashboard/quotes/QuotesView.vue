@@ -29,7 +29,6 @@ import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
@@ -47,7 +46,6 @@ const { can } = useCan();
 const search = ref('');
 const typed = refDebounced(search, 300);
 
-const tablet = useScreenFrom('tablet');
 // The list comes in pages, so the server sorts it.
 const sort = useListSortControl<QuoteSort>('quotes', () => [
   {
@@ -141,9 +139,6 @@ function keepSaved(saved: Quote): void {
         @create="creating = true"
       />
     </template>
-    <template v-if="tablet" #bar>
-      <ListSort v-bind="sort.control.value" />
-    </template>
   </PageHeader>
   <ListDetail :show-detail="open !== undefined">
     <template #list>
@@ -165,8 +160,8 @@ function keepSaved(saved: Quote): void {
         :error="quotes.error.value"
         @retry="quotes.refetch()"
       >
-        <template v-if="!tablet" #actions>
-          <ListSort v-bind="sort.control.value" />
+        <template #actions>
+          <ListSort v-bind="sort.control.value" :row-count="rows.length" />
         </template>
         <QuoteRow
           v-for="item in rows"

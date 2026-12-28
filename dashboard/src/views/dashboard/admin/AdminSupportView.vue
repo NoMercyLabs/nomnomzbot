@@ -26,7 +26,6 @@ import ListSort from '@/components/layout/ListSort.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import type { PanelState } from '@/composables/usePanelState';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
@@ -47,7 +46,6 @@ const people = useSupportPeople(typed, justification);
 // One search answers at most one page of people, so the page sorts what it has.
 type SupportSort = 'name' | 'lastSeen' | 'channels';
 
-const tablet = useScreenFrom('tablet');
 const sort = useListSortControl<SupportSort>('admin-support', () => [
   { value: 'name', label: t('listSort.keys.name') },
   {
@@ -133,11 +131,7 @@ function metaOf(row: SupportPerson): string {
 </script>
 
 <template>
-  <PageHeader :title="t('dashboard.admin.support.title')" :crumb="t('dashboard.admin.crumb')">
-    <template v-if="tablet" #bar>
-      <ListSort v-bind="sort.control.value" />
-    </template>
-  </PageHeader>
+  <PageHeader :title="t('dashboard.admin.support.title')" :crumb="t('dashboard.admin.crumb')" />
   <ListDetail :show-detail="selectedId !== null">
     <template #list>
       <div class="flex min-h-0 flex-1 flex-col gap-3">
@@ -160,8 +154,8 @@ function metaOf(row: SupportPerson): string {
           :error-text="listError"
           @retry="people.refetch()"
         >
-          <template v-if="!tablet" #actions>
-            <ListSort v-bind="sort.control.value" />
+          <template #actions>
+            <ListSort v-bind="sort.control.value" :row-count="rows.length" />
           </template>
           <SummaryRow
             v-for="row in rows"

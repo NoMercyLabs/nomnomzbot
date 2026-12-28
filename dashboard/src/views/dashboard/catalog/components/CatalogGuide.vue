@@ -102,7 +102,7 @@ const advancedCount = computed<number>(() => merge(
     : ['created'],
 ).length);
 
-// The sort leads the bar, as on every list page.
+// The sort sits in the list head, as on every list page.
 const sort = useRecordSort('catalog-guide', ['name', 'created']);
 const CREATED_ORDER = { week: 1, older: 0 } as const satisfies Record<DemoRow['created'], number>;
 
@@ -205,9 +205,8 @@ const deleted = ref('');
       </li>
     </ol>
     <div data-catalog-filter-demo class="grid gap-3">
-      <!-- 1. The sort leads PageHeader#bar, then the compact filters: always visible. -->
+      <!-- 1. The compact filters lead PageHeader#bar: always visible. -->
       <div data-catalog-filter-bar class="flex flex-wrap items-center gap-3 rounded-xl border border-border px-3 py-1.5">
-        <ListSort v-bind="sort.control.value" />
         <FilterBar v-model="kind" :label="t('dashboard.catalog.guide.filters.kind.label')" :options="kindOptions" />
       </div>
       <!-- 2. The search sits in the list header; 3. the advanced filters fold behind one trigger that counts them. -->
@@ -218,8 +217,10 @@ const deleted = ref('');
         :state="listState"
         :empty-title="t('dashboard.catalog.panel.emptyTitle')"
         :empty-text="t('dashboard.catalog.guide.filters.noMatch')"
+        one-of-several
       >
         <template #actions>
+          <ListSort v-bind="sort.control.value" :row-count="visible.length" />
           <Collapsible v-model:open="advancedOpen">
             <CollapsibleTrigger as-child>
               <Button variant="outline" size="sm" data-catalog-advanced-trigger>

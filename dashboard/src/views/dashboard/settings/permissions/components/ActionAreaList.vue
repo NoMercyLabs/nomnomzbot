@@ -26,7 +26,6 @@ defineProps<{
   areas: readonly ActionArea[];
   selected: string | undefined;
   sort: ListSortWithControl<ActionAreaSort>;
-  sortInHead: boolean;
 }>();
 
 const search = defineModel<string>('search', { default: '' });
@@ -54,8 +53,8 @@ const state = usePanelState(matrix, (rows) =>
     :error="matrix.error.value"
     @retry="matrix.refetch()"
   >
-    <template v-if="sortInHead" #actions>
-      <ListSort v-bind="sort.control.value" />
+    <template #actions>
+      <ListSort v-bind="sort.control.value" :row-count="areas.length" />
     </template>
     <SummaryRow
       v-for="group in areas"

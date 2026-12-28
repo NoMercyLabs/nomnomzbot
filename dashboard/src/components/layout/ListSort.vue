@@ -9,22 +9,36 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts" generic="T extends string">
-// The sort control of a list: the keys as one segmented control, whatever their number, then one ghost icon
-// button that flips the direction. One look on every list. The button is ghost on purpose: a sort is never the page's main action.
+// The sort control of a list: one quiet menu in the list's head that shows the open key and its direction. The
+// menu holds the keys, then the flip of the direction. It never looks like the view tabs, which change what the
+// list holds. With zero or one row there is nothing to sort, so it is not there.
 // It pairs with useListSort; the list panel takes it in its actions slot.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import IconAction from '@/components/layout/IconAction.vue';
-import SegmentedControl from '@/components/layout/SegmentedControl.vue';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import type { SortDirection } from '@/composables/useTableSort';
+import { oneOf } from '@/lib/array';
 import IconArrowDown from '~icons/nnz/arrow-down';
 import IconArrowUp from '~icons/nnz/arrow-up';
+import IconChevronDown from '~icons/nnz/chevron-down';
 
 const props = defineProps<{
   label: string;
   options: readonly { value: T; label: string }[];
   direction: SortDirection;
+  // How many rows the list shows now. With one row or none there is nothing to sort, so it hides.
+  rowCount: number;
 }>();
 
 defineEmits<{ flip: [] }>();
@@ -33,22 +47,58 @@ const key = defineModel<T>({ required: true });
 
 const { t } = useI18n();
 
-// The button names what pressing it does, not what the list is now.
+const openLabel = computed<string>(() =>
+  props.options.find((option) => option.value === key.value)?.label ?? '');
+
+// The item names what pressing it does, not what the list is now.
 const flipLabel = computed<string>(() =>
   props.direction === 'asc'
     ? t('listSort.toDescending')
     : t('listSort.toAscending'));
+
+function choose(value: string): void {
+  const next = oneOf(props.options.map((option) => option.value), value);
+
+  if (next !== undefined) {
+    key.value = next;
+  }
+}
 </script>
 
 <template>
-  <!-- The keys give up room before the direction button does: on a phone they wrap, the button stays in sight. -->
-  <div data-list-sort class="flex max-w-full items-center gap-1">
-    <div class="min-w-0">
-      <SegmentedControl v-model="key" :label="label" :options="options" />
-    </div>
-    <IconAction data-list-sort-flip class="shrink-0" :label="flipLabel" @click="$emit('flip')">
-      <IconArrowUp v-if="direction === 'asc'" class="size-5" aria-hidden="true" />
-      <IconArrowDown v-else class="size-5" aria-hidden="true" />
-    </IconAction>
-  </div>
+  <DropdownMenu v-if="rowCount > 1">
+    <DropdownMenuTrigger as-child>
+      <Button
+        data-list-sort
+        type="button"
+        variant="ghost"
+        size="sm"
+        :aria-label="`${label}: ${openLabel}`"
+      >
+        <IconArrowUp v-if="direction === 'asc'" aria-hidden="true" />
+        <IconArrowDown v-else aria-hidden="true" />
+        {{ openLabel }}
+        <IconChevronDown aria-hidden="true" />
+      </Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end">
+      <DropdownMenuLabel>{{ label }}</DropdownMenuLabel>
+      <DropdownMenuRadioGroup :model-value="key" @update:model-value="choose">
+        <DropdownMenuRadioItem
+          v-for="option in options"
+          :key="option.value"
+          :value="option.value"
+          data-list-sort-key
+        >
+          {{ option.label }}
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem data-list-sort-flip @select="$emit('flip')">
+        <IconArrowDown v-if="direction === 'asc'" aria-hidden="true" />
+        <IconArrowUp v-else aria-hidden="true" />
+        {{ flipLabel }}
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
 </template>

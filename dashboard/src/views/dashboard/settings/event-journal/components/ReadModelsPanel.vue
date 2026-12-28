@@ -117,7 +117,7 @@ async function runRebuild(): Promise<void> {
       {{ $t('dashboard.settings.eventJournal.readModels.replayed', { count: replayed }) }}
     </p>
     <div v-if="rebuilt" class="flex justify-end px-(--row-pad-x) pt-3">
-      <ListSort v-bind="sort.control.value" />
+      <ListSort v-bind="sort.control.value" :row-count="rebuiltRows.length" />
     </div>
     <ul v-if="rebuilt" data-rebuild-result class="px-(--row-pad-x) py-3 text-sm text-muted-foreground">
       <li v-for="row in rebuiltRows" :key="row.projectionName">

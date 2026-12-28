@@ -12,6 +12,7 @@
 // The page-level actions (Save, Discard, a pager). From the tablet width up they stay where the page puts them;
 // below it they move into the frame's one sticky footer above the bottom bar, so they stay in reach while the
 // page scrolls. Owner rule 2026-10-21: "a sticky action footer for page-level actions".
+// While an item is open, the footer of a page's New button leaves (frame.css, "An open item on a phone").
 import { computed } from 'vue';
 
 import { useScreenFrom } from '@/composables/useLayout';

@@ -37,7 +37,6 @@ import RewardEditor from './RewardEditor.vue';
 // unavailable: the channel has no channel points on Twitch, so no reward can be switched on or off.
 const props = defineProps<{
   sort: ListSortWithControl<RewardSort>;
-  sortInHead: boolean;
   unavailable: boolean;
 }>();
 
@@ -123,7 +122,6 @@ function removeReward(reward: Reward, close: () => void): void {
     :rows="rewards.data.value ?? []"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="(reward) => reward.title"
     :detail-of="detailOf"
     :number-of="(reward) => Number(reward.cost)"

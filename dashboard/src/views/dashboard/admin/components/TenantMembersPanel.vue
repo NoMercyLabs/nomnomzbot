@@ -52,6 +52,7 @@ const state = usePanelState(members, (page) =>
 <template>
   <ListPanel
     v-model="search"
+    one-of-several
     :title="t('dashboard.admin.tenants.members.title')"
     :placeholder="t('dashboard.admin.tenants.members.search')"
     :state="state"
@@ -63,7 +64,7 @@ const state = usePanelState(members, (page) =>
     @retry="members.refetch()"
   >
     <template #actions>
-      <ListSort v-bind="sort.control.value" />
+      <ListSort v-bind="sort.control.value" :row-count="rows.length" />
     </template>
     <SummaryRow
       v-for="row in rows"

@@ -25,7 +25,7 @@ import CodePoolDialog from '../CodePoolDialog.vue';
 import type { CodePoolSort } from '../giveawayStatus';
 import CodePoolEditor from './CodePoolEditor.vue';
 
-defineProps<{ sort: ListSortWithControl<CodePoolSort>; sortInHead: boolean }>();
+defineProps<{ sort: ListSortWithControl<CodePoolSort> }>();
 const adding = defineModel<boolean>('adding', { required: true });
 
 const { t, n } = useI18n();
@@ -62,7 +62,6 @@ function removePool(row: CodePool, close: () => void): void {
     :rows="pools.data.value ?? []"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="(row) => row.name"
     :detail-of="detailOf"
     :number-of="(row) => Number(row.available)"

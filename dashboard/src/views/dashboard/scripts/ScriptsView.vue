@@ -29,7 +29,6 @@ import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useFilteredResourceList } from '@/composables/useFilteredResourceList';
-import { useScreenFrom } from '@/composables/useLayout';
 import { recordSortValue, useRecordSort } from '@/composables/useListSort';
 import { dashboardReturn } from '@/router/returnTarget';
 
@@ -58,7 +57,6 @@ const router = useRouter();
 const scripts = useCodeScripts();
 const planGate = useScriptPlanGate();
 
-const tablet = useScreenFrom('tablet');
 const sort = useRecordSort('scripts', ['updated', 'name', 'lastRun']);
 
 const loaded = computed(() =>
@@ -157,8 +155,6 @@ function opened(id: string | null): void {
       />
     </template>
     <template #bar>
-      <!-- Like Commands: the sort leads the bar over the list; on a phone it sits in the list's own head. -->
-      <ListSort v-if="tablet" v-bind="sort.control.value" />
       <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
@@ -192,8 +188,8 @@ function opened(id: string | null): void {
         @create="newOpen = true"
         @retry="scripts.refetch()"
       >
-        <template v-if="!tablet" #actions>
-          <ListSort v-bind="sort.control.value" />
+        <template #actions>
+          <ListSort v-bind="sort.control.value" :row-count="shown ?? 0" />
         </template>
         <ScriptRow
           v-for="script in visible"

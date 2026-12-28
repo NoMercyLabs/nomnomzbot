@@ -123,7 +123,7 @@ defineExpose({ focus });
     class="h-full"
   >
     <template #actions>
-      <ListSort v-bind="sort.control.value" />
+      <ListSort v-bind="sort.control.value" :row-count="blocks.length + groups.length" />
     </template>
     <ReadOnlyScope
       :read-only="readOnly"

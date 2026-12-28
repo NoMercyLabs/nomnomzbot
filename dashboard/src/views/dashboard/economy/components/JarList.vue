@@ -33,7 +33,7 @@ import JarInvites from './JarInvites.vue';
 
 type JarSort = 'name' | 'created' | 'balance';
 
-defineProps<{ sort: ListSortWithControl<JarSort>; sortInHead: boolean }>();
+defineProps<{ sort: ListSortWithControl<JarSort> }>();
 const adding = defineModel<boolean>('adding', { required: true });
 
 const { t, n } = useI18n();
@@ -74,7 +74,6 @@ function removeJar(row: SavingsJar, close: () => void): void {
     :rows="jars.data.value ?? []"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="(row) => row.name"
     :detail-of="detailOf"
     :number-of="numberOf"

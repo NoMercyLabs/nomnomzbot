@@ -30,10 +30,7 @@ const props = defineProps<{
   // Only a page off the sidebar names its own crumb; a sidebar page shows its sidebar group.
   crumb?: string;
   back?: RouteLocationRaw;
-  backLabel?: string;
-  // The control bar holds list controls (filters, sort): a phone that shows only the open detail hides it.
-  barHiddenOnPhone?: boolean;
-}>();
+  backLabel?: string;}>();
 
 // Typed slots: a page that fills a slot name this header does not have fails the type check.
 defineSlots<{
@@ -99,9 +96,7 @@ const shownCrumb = computed<string | undefined>(() => {
     <div
       v-if="$slots.bar"
       data-slot="page-bar"
-      class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-6 py-1.5 max-md:min-h-10 max-md:px-4 max-md:py-1"
-      :class="barHiddenOnPhone ? 'max-md:hidden' : ''"
-    >
+      class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-6 py-1.5 max-md:min-h-10 max-md:px-4 max-md:py-1"    >
       <slot name="bar" />
     </div>
   </header>

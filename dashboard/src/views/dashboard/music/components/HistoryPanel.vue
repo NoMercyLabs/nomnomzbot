@@ -71,7 +71,7 @@ const rows = computed<SongHistoryItem[]>(() =>
     @retry="query.refetch()"
   >
     <template #actions>
-      <ListSort v-bind="sort.control.value" />
+      <ListSort v-bind="sort.control.value" :row-count="rows.length" />
     </template>
     <SummaryRow
       v-for="(item, index) in rows"

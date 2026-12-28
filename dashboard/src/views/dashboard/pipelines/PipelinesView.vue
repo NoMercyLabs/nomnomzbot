@@ -27,7 +27,6 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { recordSortValue, useListSortControl, type RecordSortKey } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { agoText } from '@/lib/time';
@@ -49,7 +48,6 @@ const panel = usePanelState(pipelines, (data: PipelineListItem[]) =>
 
 type PipelineSort = RecordSortKey | 'uses';
 
-const tablet = useScreenFrom('tablet');
 
 const sort = useListSortControl<PipelineSort>('pipelines', () => [
   { value: 'name', label: t('listSort.keys.name') },
@@ -117,10 +115,6 @@ const creating = ref(false);
         @create="creating = true"
       />
     </template>
-    <template v-if="tablet && access.can('pipelines:read')" #bar>
-      <!-- Like Commands: the sort leads the bar over the list; on a phone it sits in the list's own head. -->
-      <ListSort v-bind="sort.control.value" />
-    </template>
   </PageHeader>
   <PageBody dense>
     <ListPanel
@@ -135,8 +129,8 @@ const creating = ref(false);
       :error="pipelines.error.value"
       @retry="pipelines.refetch()"
     >
-      <template v-if="!tablet" #actions>
-        <ListSort v-bind="sort.control.value" />
+      <template #actions>
+        <ListSort v-bind="sort.control.value" :row-count="rows.length" />
       </template>
       <template #empty>
         <EmptyState

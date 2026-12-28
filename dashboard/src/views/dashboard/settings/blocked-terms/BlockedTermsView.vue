@@ -101,6 +101,7 @@ function drop(term: string): void {
     </PanelCard>
     <ListPanel
       v-model="search"
+      one-of-several
       :title="$t('dashboard.settings.blockedTerms.listTitle')"
       :placeholder="missing
         ? undefined

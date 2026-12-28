@@ -30,7 +30,7 @@ import CatalogEditor from './CatalogEditor.vue';
 
 type CatalogSort = 'order' | 'name' | 'cost';
 
-defineProps<{ sort: ListSortWithControl<CatalogSort>; sortInHead: boolean }>();
+defineProps<{ sort: ListSortWithControl<CatalogSort> }>();
 const adding = defineModel<boolean>('adding', { required: true });
 
 const { t, n } = useI18n();
@@ -70,7 +70,6 @@ function removeItem(row: CatalogItem, close: () => void): void {
     :rows="items.data.value ?? []"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="(row) => row.name"
     :detail-of="detailOf"
     :number-of="numberOf"

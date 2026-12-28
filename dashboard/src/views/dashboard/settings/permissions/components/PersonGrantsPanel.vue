@@ -228,7 +228,7 @@ async function add(): Promise<void> {
     @retry="grants.refetch()"
   >
     <template #actions>
-      <ListSort v-bind="sort.control.value" />
+      <ListSort v-bind="sort.control.value" :row-count="rows.length" />
     </template>
     <p v-if="rows.length === 0" class="pb-3 text-sm text-muted-foreground">
       {{ $t("dashboard.settings.permissions.grants.empty") }}

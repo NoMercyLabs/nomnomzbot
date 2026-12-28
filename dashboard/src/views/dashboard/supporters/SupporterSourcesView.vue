@@ -150,7 +150,7 @@ function detailOf(key: SupporterSourceKey, stored: SupporterConnection | undefin
       @retry="connections.refetch()"
     >
       <template #actions>
-        <ListSort v-bind="sort.control.value" />
+        <ListSort v-bind="sort.control.value" :row-count="rows.length" />
       </template>
       <RowGroup>
         <ConnectionRow

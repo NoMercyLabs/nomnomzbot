@@ -417,7 +417,7 @@ async function confirmRevokeAll(): Promise<void> {
     >
       <div class="flex flex-col gap-4">
         <div class="flex justify-end">
-          <ListSort v-bind="sort.control.value" />
+          <ListSort v-bind="sort.control.value" :row-count="sortedRows.length" />
         </div>
         <section
           v-for="group in groups"

@@ -20,11 +20,9 @@ import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import ListDetail from '@/components/layout/ListDetail.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
-import ListSort from '@/components/layout/ListSort.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useRecordSort } from '@/composables/useListSort';
 import { useQueryPane } from '@/composables/useQueryPane';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
@@ -96,14 +94,9 @@ const specs = (): readonly TabSpec<TimersTab>[] => [
 
 const { tabs, view, current, action, canAct } = useTabbedPage(VIEWS, specs);
 
-// Each tab lists its own things, so each keeps its own sort; the bar shows the one of the open tab.
-const tablet = useScreenFrom('tablet');
+// Each tab lists its own things, so each keeps its own sort.
 const timerSort = useRecordSort('timers', ['name', 'lastRun', 'created']);
 const triggerSort = useRecordSort('chat-triggers', ['name', 'updated', 'created']);
-const openSort = computed(() =>
-  view.value === 'triggers'
-    ? triggerSort
-    : timerSort);
 
 // The New button stays in the header for a person who cannot create, locked with the reason.
 const createLabel = computed<string>(() => current.value?.action?.label ?? '');
@@ -123,8 +116,6 @@ function create(): void {
       />
     </template>
     <template #bar>
-      <!-- Like Commands: the sort leads the bar over the list; on a phone it sits in the list's own head. -->
-      <ListSort v-if="tablet" v-bind="openSort.control.value" />
       <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
@@ -132,14 +123,12 @@ function create(): void {
     v-if="view === 'triggers'"
     v-model:creating="creatingTrigger"
     :sort="triggerSort"
-    :sort-in-head="!tablet"
   />
   <ListDetail v-else :show-detail="row !== undefined">
     <template #list>
       <TimerList
         :selected="selected"
         :sort="timerSort"
-        :sort-in-head="!tablet"
         @pick="pane.open"
         @create="creating = true"
       />

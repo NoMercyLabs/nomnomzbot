@@ -42,8 +42,6 @@ import NewChatTriggerDialog from './NewChatTriggerDialog.vue';
 
 const props = defineProps<{
   sort: ListSortWithControl<RecordSortKey>;
-  // On a phone the page has no bar, so the sort sits in this list's head.
-  sortInHead: boolean;
 }>();
 const creating = defineModel<boolean>('creating', { required: true });
 
@@ -112,8 +110,8 @@ function removeTrigger(item: ChatTrigger): void {
         :error="triggers.error.value"
         @retry="triggers.refetch()"
       >
-        <template v-if="sortInHead" #actions>
-          <ListSort v-bind="sort.control.value" />
+        <template #actions>
+          <ListSort v-bind="sort.control.value" :row-count="rows.length" />
         </template>
         <template #empty>
           <EmptyState

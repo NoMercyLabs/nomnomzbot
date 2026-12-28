@@ -21,12 +21,10 @@ import {
   type ChatFilter,
 } from '@/api/chatFilters';
 import GatedSwitch from '@/components/layout/GatedSwitch.vue';
-import ListSort from '@/components/layout/ListSort.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import ResourceList from '@/components/layout/ResourceList.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
@@ -49,7 +47,6 @@ const state = usePanelState(filters, (list) =>
   list.length === 0);
 const rows = computed(() => filters.data.value ?? []);
 
-const tablet = useScreenFrom('tablet');
 // The bot checks the filters oldest first, so that is what the list opens in.
 const sort = useListSortControl<ChatFilterSort>('chat-filters', () => [
   { value: 'run', label: t('dashboard.settings.chatFilters.sortRun') },
@@ -102,9 +99,6 @@ function removeFilter(filter: ChatFilter, close: () => void): void {
         @create="createOpen = true"
       />
     </template>
-    <template v-if="tablet" #bar>
-      <ListSort v-bind="sort.control.value" />
-    </template>
     <ResourceList
       data-view="chat-filters"
       words="dashboard.settings.chatFilters"
@@ -112,7 +106,6 @@ function removeFilter(filter: ChatFilter, close: () => void): void {
       :rows="rows"
       :state="state"
       :sort="sort"
-      :sort-in-head="!tablet"
       :name-of="(filter) => filter.name"
       :detail-of="detailOf"
       :number-of="sortNumber"

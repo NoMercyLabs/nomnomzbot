@@ -25,7 +25,7 @@ import { usePanelState } from '@/composables/usePanelState';
 
 import BalanceEditor from './BalanceEditor.vue';
 
-const props = defineProps<{ sort: ListSortWithControl<AccountSort>; sortInHead: boolean }>();
+const props = defineProps<{ sort: ListSortWithControl<AccountSort> }>();
 
 const SEARCH_PAUSE_MS = 250;
 
@@ -64,7 +64,6 @@ function toggle(row: CurrencyAccount): void {
     :rows="accounts.data.value ?? []"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="(row) => row.viewerDisplayName"
     :detail-of="detailOf"
     :error="accounts.error.value"

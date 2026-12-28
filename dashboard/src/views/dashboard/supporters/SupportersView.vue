@@ -273,7 +273,10 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
         @retry="activity.refetch()"
       >
         <template #actions>
-          <ListSort v-bind="subscriptionSort.control.value" />
+          <ListSort
+            v-bind="subscriptionSort.control.value"
+            :row-count="sortedSubscriptions.length"
+          />
         </template>
         <RowGroup>
           <SummaryRow
@@ -346,7 +349,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
         @retry="activity.refetch()"
       >
         <template #actions>
-          <ListSort v-bind="cheerSort.control.value" />
+          <ListSort v-bind="cheerSort.control.value" :row-count="sortedCheers.length" />
         </template>
         <RowGroup>
           <SummaryRow
@@ -444,7 +447,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
         @retry="events.refetch()"
       >
         <template #actions>
-          <ListSort v-bind="tipSort.control.value" />
+          <ListSort v-bind="tipSort.control.value" :row-count="sortedEvents.length" />
         </template>
         <RowGroup>
           <SummaryRow

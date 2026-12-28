@@ -33,7 +33,7 @@ import OutboundCreateDialog from './OutboundCreateDialog.vue';
 import OutboundEditor from './OutboundEditor.vue';
 import SigningSecretDialog from './SigningSecretDialog.vue';
 
-defineProps<{ sort: ListSortWithControl<OutboundSort>; sortInHead: boolean }>();
+defineProps<{ sort: ListSortWithControl<OutboundSort> }>();
 const adding = defineModel<boolean>('adding', { required: true });
 
 const { t } = useI18n();
@@ -85,7 +85,6 @@ function removeWebhook(row: OutboundWebhook, close: () => void): void {
     :rows="webhooks.data.value ?? []"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="(row) => row.name"
     :detail-of="detailOf"
     :number-of="deliveredAt"

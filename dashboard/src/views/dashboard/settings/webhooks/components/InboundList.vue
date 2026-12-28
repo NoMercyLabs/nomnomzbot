@@ -31,7 +31,7 @@ import type { InboundSort } from '../inboundForm';
 import InboundCreateDialog from './InboundCreateDialog.vue';
 import InboundEditor from './InboundEditor.vue';
 
-defineProps<{ sort: ListSortWithControl<InboundSort>; sortInHead: boolean }>();
+defineProps<{ sort: ListSortWithControl<InboundSort> }>();
 const adding = defineModel<boolean>('adding', { required: true });
 
 const { t, n } = useI18n();
@@ -79,7 +79,6 @@ function removeWebhook(row: InboundWebhook, close: () => void): void {
     :rows="webhooks.data.value ?? []"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="(row) => row.name"
     :detail-of="detailOf"
     :number-of="receivedAt"

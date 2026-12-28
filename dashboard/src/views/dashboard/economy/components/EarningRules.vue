@@ -30,7 +30,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import RuleDialog from './RuleDialog.vue';
 import RuleEditor from './RuleEditor.vue';
 
-defineProps<{ sort: ListSortWithControl<'name' | 'amount'>; sortInHead: boolean }>();
+defineProps<{ sort: ListSortWithControl<'name' | 'amount'> }>();
 const adding = defineModel<boolean>('adding', { required: true });
 
 const { t, n } = useI18n();
@@ -75,7 +75,6 @@ function removeRule(row: EarningRule, close: () => void): void {
     :rows="rules.data.value ?? []"
     :state="state"
     :sort="sort"
-    :sort-in-head="sortInHead"
     :name-of="(row) => sourceName(row.source)"
     :detail-of="detailOf"
     :tag-of="(row) => row.source"

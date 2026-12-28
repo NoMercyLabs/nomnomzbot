@@ -27,7 +27,6 @@ import PageHeader from '@/components/layout/PageHeader.vue';
 import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
@@ -47,7 +46,6 @@ const search = ref('');
 const typed = refDebounced(search, 300);
 const limit = ref(pageSize);
 
-const tablet = useScreenFrom('tablet');
 // The list comes in pages, so the server sorts it.
 const sort = useListSortControl<PickListSort>('picklists', () => [
   { value: 'name', label: t('listSort.keys.name') },
@@ -108,9 +106,6 @@ function loadMore(): void {
         @create="creating = true"
       />
     </template>
-    <template v-if="tablet" #bar>
-      <ListSort v-bind="sort.control.value" />
-    </template>
   </PageHeader>
   <ListDetail :show-detail="open !== undefined">
     <template #list>
@@ -132,8 +127,8 @@ function loadMore(): void {
         :error="lists.error.value"
         @retry="lists.refetch()"
       >
-        <template v-if="!tablet" #actions>
-          <ListSort v-bind="sort.control.value" />
+        <template #actions>
+          <ListSort v-bind="sort.control.value" :row-count="rows.length" />
         </template>
         <PickListRow
           v-for="item in rows"

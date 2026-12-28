@@ -25,10 +25,8 @@ import ListDetail from '@/components/layout/ListDetail.vue';
 import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
-import ListSort from '@/components/layout/ListSort.vue';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useScreenFrom } from '@/composables/useLayout';
 import { useListSort } from '@/composables/useListSort';
 import { useQueryPane } from '@/composables/useQueryPane';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
@@ -42,7 +40,6 @@ import NewCommandDialog from './components/NewCommandDialog.vue';
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
-const tablet = useScreenFrom('tablet');
 const commands = useCommands(channelId);
 const remove = useDeleteCommand(channelId);
 const builtins = useBuiltins(channelId);
@@ -75,7 +72,6 @@ const sort = useListSort('commands', COMMAND_SORT_KEYS, {
   key: 'uses',
   direction: 'desc',
 });
-const { key: sortKey, direction: sortDirection, flip: flipSort } = sort;
 const sortOptions = computed(
   () =>
     [
@@ -122,10 +118,7 @@ const creating = ref(false);
 </script>
 
 <template>
-  <PageHeader
-    :title="$t('dashboard.commands.title')"
-    :bar-hidden-on-phone="open"
-  >
+  <PageHeader :title="$t('dashboard.commands.title')">
     <template #actions>
       <PageCreateButton
         :label="$t('dashboard.commands.new')"
@@ -134,19 +127,6 @@ const creating = ref(false);
       />
     </template>
     <template #bar>
-      <!-- The sort sits over the list it orders. The built-in list is always A to Z, so there the sort is hidden
-           but keeps its room, and the tabs never move (owner 2026-12-06: "useless layout shift").
-           On a phone the sort joins the search in the list's own control row. -->
-      <ListSort
-        v-if="tablet"
-        :class="{ invisible: !listed }"
-        :inert="!listed"
-        v-model="sortKey"
-        :direction="sortDirection"
-        :label="$t('dashboard.commands.list.sort')"
-        :options="sortOptions"
-        @flip="flipSort"
-      />
       <PageTabs :tabs="tabs" />
     </template>
   </PageHeader>
