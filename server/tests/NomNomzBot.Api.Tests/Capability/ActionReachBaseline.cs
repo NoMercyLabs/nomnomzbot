@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 40;
+    public const int MissingStepCeiling = 38;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -97,11 +97,11 @@ public static class ActionReachBaseline
             { "DELETE discord/connections/{}/live-role", Content },
             { "POST discord/connections/{}/live-role", Content },
             { "PUT discord/connections/{}/live-role", Content },
-            { "PUT discord/connections/{}/post-live-members", Missing208 },
+            { "PUT discord/connections/{}/post-live-members", Setup },
             { "POST discord/connections/{}/presence", Setup },
             { "POST discord/connections/{}/roles", Content },
             { "DELETE discord/connections/{}/server-consent", Setup },
-            { "PUT discord/connections/{}/streamer-enabled", Missing208 },
+            { "PUT discord/connections/{}/streamer-enabled", Setup },
             { "DELETE discord/roles/{}", Content },
             { "PUT discord/roles/{}", Content },
             { "POST discord/roles/{}/button", Missing208 },
