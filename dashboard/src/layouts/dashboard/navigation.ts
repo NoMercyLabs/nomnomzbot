@@ -77,6 +77,8 @@ export type NavEntry = {
   unless?: string;
   // The way back out of a sidebar: it never hides, and leads to the first page the person may open.
   back?: boolean;
+  // The start page of a sidebar: it stands above the entries that follow in label order.
+  first?: boolean;
   // The entry opens another sidebar: it shows when the person may read a gated page there.
   opens?: NavMode;
 };

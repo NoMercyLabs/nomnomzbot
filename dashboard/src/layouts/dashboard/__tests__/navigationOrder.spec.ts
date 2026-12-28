@@ -102,7 +102,7 @@ describe('the sidebar groups read in label order', () => {
 
       for (const group of groups) {
         const labels = group.entries
-          .filter((entry) => entry.back !== true)
+          .filter((entry) => entry.back !== true && entry.first !== true)
           .map((entry) => i18n.global.t(`frame.nav.${entry.label}`));
         const inOrder = labels.every((label, at) =>
           at === 0 || compareText(labels[at - 1] ?? '', label) <= 0);
@@ -125,5 +125,15 @@ describe('the sidebar groups read in label order', () => {
     const back = navigation.groups.value.find((group) => group.key === 'back');
 
     expect(back?.entries.map((entry) => entry.back)).toEqual([true]);
+  });
+
+  it.each(['en', 'nl'] as const)('starts the admin sidebar with Overview, in %s', async (language) => {
+    i18n.global.locale.value = language;
+    const navigation = await openMode(realRouter(), 'admin');
+    const activity = navigation.groups.value.find((group) => group.key === 'admin.activity');
+    const labels = activity?.entries.map((entry) => entry.label) ?? [];
+
+    expect(labels[0]).toBe('admin.overview');
+    expect(labels.length).toBeGreaterThan(3);
   });
 });

@@ -89,13 +89,17 @@ export function tabLabelOf(entry: NavEntry): string {
     : labelOf(entry);
 }
 
-// The entries of a group in the order a person reads them: a way back stays first, the rest follow in label
-// order of the active language, so Dutch sorts in Dutch (owner 2026-12-15).
+function standsFirst(entry: NavEntry): boolean {
+  return entry.back === true || entry.first === true;
+}
+
+// The entries of a group in the order a person reads them: a way back or the start page stays first, the rest
+// follow in label order of the active language, so Dutch sorts in Dutch (owner 2026-12-15).
 export function inLabelOrder<E extends NavEntry>(entries: readonly E[]): E[] {
   const byLabel = byText(labelOf);
 
   return [...entries].sort((left, right) =>
-    Number(right.back === true) - Number(left.back === true) || byLabel(left, right));
+    Number(standsFirst(right)) - Number(standsFirst(left)) || byLabel(left, right));
 }
 
 // Which groups are open: group key to true (open) or false (folded). It outlives a reload. Every group starts open,

@@ -42,7 +42,7 @@ export const adminNav: readonly NavGroup[] = [
   {
     key: 'admin.activity',
     entries: [
-      navEntry('dashboard-admin-overview', 'admin.overview', Speedometer),
+      { ...navEntry('dashboard-admin-overview', 'admin.overview', Speedometer), first: true },
       navEntry('dashboard-admin-eventsub-health', 'admin.eventsubHealth', Pulse),
       navEntry('dashboard-admin-webhook-deliveries', 'admin.webhookDeliveries', PaperPlane),
       navEntry('dashboard-admin-scheduled-jobs', 'admin.scheduledJobs', CalendarTimed),
