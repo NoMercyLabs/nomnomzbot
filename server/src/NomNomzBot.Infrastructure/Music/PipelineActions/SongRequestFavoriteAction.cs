@@ -18,7 +18,9 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Music.ValueObjects;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -77,6 +79,7 @@ public sealed class SongRequestFavoriteAction : ICommandAction
     private readonly IApplicationDbContext _db;
     private readonly IMusicService _music;
     private readonly ILogger<SongRequestFavoriteAction> _logger;
+    private readonly IChannelRegistry? _channels;
 
     public string ActionType => "song_request_favorite";
 
@@ -97,12 +100,14 @@ public sealed class SongRequestFavoriteAction : ICommandAction
     public SongRequestFavoriteAction(
         IApplicationDbContext db,
         IMusicService music,
-        ILogger<SongRequestFavoriteAction> logger
+        ILogger<SongRequestFavoriteAction> logger,
+        IChannelRegistry? channels = null
     )
     {
         _db = db;
         _music = music;
         _logger = logger;
+        _channels = channels;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -117,7 +122,7 @@ public sealed class SongRequestFavoriteAction : ICommandAction
             );
 
         IReadOnlyList<FavoriteTrack> favorites = await LoadFavoritesAsync(
-            ctx.BroadcasterId,
+            PipelineConfigChannel.Of(_channels, ctx),
             ctx.PlatformOfTarget(userId),
             userId,
             ctx.CancellationToken

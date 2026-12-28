@@ -85,7 +85,7 @@ public sealed class BanSongBuiltin(
                 nowPlaying.TrackUri,
                 nowPlaying.TrackName ?? nowPlaying.TrackUri,
                 Reason: string.IsNullOrWhiteSpace(context.Args) ? null : context.Args.Trim(),
-                BlockedByUserId: context.TriggeringUserId
+                BlockedByUserId: BlockerKeyOf(context)
             ),
             ct
         );
@@ -132,6 +132,9 @@ public sealed class BanSongBuiltin(
         return Result.Success(strike.Length == 0 ? banned : $"{banned} {strike}");
     }
 
+    private static string BlockerKeyOf(BuiltinCommandContext context) =>
+        SongBanStrikes.BlockerKey(context.TriggeringPlatform, context.TriggeringUserId);
+
     // The old bot counted only the banner's own bans and never let the count go down: a warning for
     // 6 to 10, a revoke notice from 11 on. Here the count is the live rows, so an unblock forgives a strike.
     private async Task<string> ComposeStrikeNoticeAsync(
@@ -141,7 +144,7 @@ public sealed class BanSongBuiltin(
     {
         int bans = await blockedTracks.CountByBlockerAsync(
             context.BroadcasterId,
-            context.TriggeringUserId,
+            BlockerKeyOf(context),
             ct
         );
 

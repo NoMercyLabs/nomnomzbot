@@ -65,9 +65,18 @@ internal sealed class StreamerSettingsHost : IAsyncDisposable
 
     private StreamerSettingsHost(ActAsTestHost host) => _host = host;
 
-    public static async Task<StreamerSettingsHost> StartAsync()
+    public static async Task<StreamerSettingsHost> StartAsync(
+        Action<IServiceCollection>? alsoRegister = null
+    )
     {
-        ActAsTestHost host = await ActAsTestHost.StartAsync(Guid.Empty, RegisterModeration);
+        ActAsTestHost host = await ActAsTestHost.StartAsync(
+            Guid.Empty,
+            services =>
+            {
+                RegisterModeration(services);
+                alsoRegister?.Invoke(services);
+            }
+        );
         await host.SeedAsync(SeedAsync);
         return new(host);
     }

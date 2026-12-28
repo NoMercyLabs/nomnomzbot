@@ -20,6 +20,6 @@ namespace NomNomzBot.Infrastructure.Platform.Pipeline;
 /// </summary>
 internal static class PipelineConfigChannel
 {
-    internal static Guid Of(IChannelRegistry channels, PipelineExecutionContext ctx) =>
-        channels.Get(ctx.BroadcasterId)?.ConfigBroadcasterId ?? ctx.BroadcasterId;
+    internal static Guid Of(IChannelRegistry? channels, PipelineExecutionContext ctx) =>
+        channels?.Get(ctx.BroadcasterId)?.ConfigBroadcasterId ?? ctx.BroadcasterId;
 }

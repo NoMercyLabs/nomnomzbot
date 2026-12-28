@@ -15,8 +15,10 @@ using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Music.Playback;
+using NSubstitute;
 using static NomNomzBot.Infrastructure.Tests.Music.PlaybackDirectorTestKit;
 
 namespace NomNomzBot.Infrastructure.Tests.Music;
@@ -53,6 +55,41 @@ public sealed class PlaybackDirectorRegistryTests
         spotify.Calls.Should().ContainSingle(call => call.Name == "Start");
         _engines.EngineOf(Channel, EngineKind.YouTube).Calls.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task A_linked_channel_controls_the_player_of_the_main_channel_and_its_page_is_ignored()
+    {
+        IChannelRegistry channels = Substitute.For<IChannelRegistry>();
+        channels.Get(Other).Returns(LinkedTo(Channel));
+        PlaybackDirectorRegistry registry = new(
+            _store,
+            _engines,
+            _bus,
+            TimeProvider.System,
+            channelRegistry: channels
+        );
+        Request(Channel, "spotify:track:s1");
+
+        PlaybackInputOutcome page = await registry.SendAsync(Other, new OutputAttached(false));
+        page.Should().Be(PlaybackInputOutcome.Ignored);
+        _engines.CreateCount.Should().Be(0);
+
+        await registry.SendAsync(Other, new RequestAdded());
+
+        FakeEngine spotify = _engines.EngineOf(Channel, EngineKind.Spotify);
+        spotify.Calls.Should().ContainSingle(call => call.Name == "Start");
+        _engines.CreateCount.Should().Be(1);
+        registry.StateOf(Other).Should().Be(registry.StateOf(Channel));
+    }
+
+    private static ChannelContext LinkedTo(Guid main) =>
+        new()
+        {
+            BroadcasterId = Other,
+            TwitchChannelId = string.Empty,
+            ChannelName = "linked",
+            ConfigBroadcasterId = main,
+        };
 
     [Fact]
     public async Task Engines_are_built_once_per_channel_and_not_shared_between_channels()

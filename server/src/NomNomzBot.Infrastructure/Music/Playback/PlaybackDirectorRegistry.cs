@@ -35,7 +35,8 @@ public sealed class PlaybackDirectorRegistry(
     ILogger<PlaybackDirectorRegistry>? logger = null,
     IHeldSpotifyStore? heldSpotify = null,
     IYouTubeOffSwitch? youTubeOff = null,
-    IOwnerVolumeStore? volumeStore = null
+    IOwnerVolumeStore? volumeStore = null,
+    IChannelRegistry? channelRegistry = null
 )
     : IPlaybackInputSink,
         IPlaybackStateReader,
@@ -59,37 +60,47 @@ public sealed class PlaybackDirectorRegistry(
     /// that make an idle director start the head, so only the active instance acts on them. An old instance
     /// losing its pages at a switchover (<see cref="OutputDetached"/>) must not act either. Every other input
     /// (owner controls, reports) still reaches the director on any instance.
+    /// <para>
+    /// A linked channel (Kick, YouTube) has no director of its own: its input goes to the main channel. Its
+    /// overlay page is not the player of the main channel, so that page coming or going is ignored.
+    /// </para>
     /// </summary>
     public Task<PlaybackInputOutcome> SendAsync(
         Guid broadcasterId,
         PlaybackInput input,
         CancellationToken ct = default
-    ) =>
-        (
-            input is RequestAdded or OutputAttached or OutputDetached
-            && instanceGate is { IsActiveInstance: false }
-        ) switch
-        {
-            true => Task.FromResult(PlaybackInputOutcome.Ignored),
-            false => ChannelOf(broadcasterId).Director.HandleAsync(input, ct),
-        };
+    )
+    {
+        Guid main = MainChannelOf(broadcasterId);
+        bool isPageInput = input is OutputAttached or OutputDetached;
+        bool isStandby = instanceGate is { IsActiveInstance: false };
+        if (isStandby && (isPageInput || input is RequestAdded))
+            return Task.FromResult(PlaybackInputOutcome.Ignored);
+        if (isPageInput && main != broadcasterId)
+            return Task.FromResult(PlaybackInputOutcome.Ignored);
+
+        return ChannelOf(main).Director.HandleAsync(input, ct);
+    }
+
+    private Guid MainChannelOf(Guid channelId) =>
+        channelRegistry?.Get(channelId)?.ConfigBroadcasterId ?? channelId;
 
     public PlaybackState StateOf(Guid channelId) =>
-        _channels.TryGetValue(channelId, out Lazy<ChannelPlayback>? channel) switch
+        _channels.TryGetValue(MainChannelOf(channelId), out Lazy<ChannelPlayback>? channel) switch
         {
             true => channel.Value.Director.State,
             false => PlaybackState.Idle,
         };
 
     public PlaybackLevel LevelOf(Guid channelId) =>
-        _channels.TryGetValue(channelId, out Lazy<ChannelPlayback>? channel) switch
+        _channels.TryGetValue(MainChannelOf(channelId), out Lazy<ChannelPlayback>? channel) switch
         {
             true => channel.Value.Director.Level,
             false => PlaybackLevel.Default,
         };
 
     public string? BlockedReasonOf(Guid channelId) =>
-        _channels.TryGetValue(channelId, out Lazy<ChannelPlayback>? channel) switch
+        _channels.TryGetValue(MainChannelOf(channelId), out Lazy<ChannelPlayback>? channel) switch
         {
             true => channel.Value.Director.BlockedReason,
             false => null,

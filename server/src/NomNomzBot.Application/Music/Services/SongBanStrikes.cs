@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.Identity.Enums;
+
 namespace NomNomzBot.Application.Music.Services;
 
 /// <summary>
@@ -30,4 +32,15 @@ public static class SongBanStrikes
 
     /// <summary>From this ban count on, the person's own song requests are refused.</summary>
     public const int RequestsRefusedFrom = 10;
+
+    /// <summary>
+    /// The key a ban is counted under. Two platforms can give two people the same number, so an id from
+    /// another platform than Twitch carries its platform.
+    /// </summary>
+    public static string BlockerKey(string? platform, string userId) =>
+        platform switch
+        {
+            null or AuthEnums.Platform.Twitch => userId,
+            _ => $"{platform}:{userId}",
+        };
 }

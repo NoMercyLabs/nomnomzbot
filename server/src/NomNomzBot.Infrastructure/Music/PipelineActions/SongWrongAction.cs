@@ -21,7 +21,9 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Music.ValueObjects;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -70,6 +72,7 @@ public sealed class SongWrongAction : ICommandAction
     private readonly MusicChat _chat;
     private readonly IBuiltinResponseComposer _composer;
     private readonly ILogger<SongWrongAction> _logger;
+    private readonly IChannelRegistry? _channels;
 
     public string ActionType => "song_wrong";
 
@@ -82,7 +85,8 @@ public sealed class SongWrongAction : ICommandAction
         IApplicationDbContext db,
         MusicChat chat,
         IBuiltinResponseComposer composer,
-        ILogger<SongWrongAction> logger
+        ILogger<SongWrongAction> logger,
+        IChannelRegistry? channels = null
     )
     {
         _music = music;
@@ -90,6 +94,7 @@ public sealed class SongWrongAction : ICommandAction
         _chat = chat;
         _composer = composer;
         _logger = logger;
+        _channels = channels;
     }
 
     public async Task<ActionResult> ExecuteAsync(
@@ -325,9 +330,10 @@ public sealed class SongWrongAction : ICommandAction
     )
     {
         string platform = ctx.PlatformOfTriggeringUser();
+        Guid main = PipelineConfigChannel.Of(_channels, ctx);
         List<Domain.Platform.Entities.Record> rows = await _db
             .Records.Where(r =>
-                r.BroadcasterId == ctx.BroadcasterId
+                r.BroadcasterId == main
                 && r.Provider == platform
                 && r.UserId == ctx.TriggeredByUserId
                 && r.RecordType == recordType
