@@ -103,6 +103,7 @@ public static class PipelineParameterNames
 /// renders (S045) instead of a free-text box. <c>Kind</c> is the serialized name of a
 /// <see cref="NomNomzBot.Application.Abstractions.Pipeline.PipelineActionFieldKind"/> value (e.g. <c>"number"</c>,
 /// <c>"enum"</c>, <c>"discord_channel"</c>). <c>Options</c> is populated only for <c>"enum"</c> fields.
+/// <c>OptionsFrom</c> is the name to ask the choices by, for a field whose value is picked from a list; else null.
 /// </summary>
 public sealed record PipelineActionFieldDto(
     string Name,
@@ -116,7 +117,8 @@ public sealed record PipelineActionFieldDto(
     string? DeclaredVariableDefault = null,
     int? MaxItems = null,
     string? Group = null,
-    LocalizedText? Placeholder = null
+    LocalizedText? Placeholder = null,
+    string? OptionsFrom = null
 );
 
 /// <summary>One available pipeline action block, for the builder's palette (commands-pipelines.md §3.13).</summary>

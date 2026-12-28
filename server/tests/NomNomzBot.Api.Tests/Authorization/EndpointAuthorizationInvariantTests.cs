@@ -171,6 +171,8 @@ public sealed class EndpointAuthorizationInvariantTests
             "API-token plane: token scheme + scope 'read' + allowlist enforced in AutomationCommandService (automation-api.md §4.1)",
         ["AutomationDataController.ListSteps"] =
             "API-token plane: token scheme + scope 'read' + the key's own steps enforced in AutomationCommandService (automation-api.md §4.1)",
+        ["AutomationDataController.ListStepOptions"] =
+            "API-token plane: token scheme + scope 'read' + the key's own steps and its maker's rights enforced in AutomationStepOptionService (automation-api.md §4.1)",
         ["AutomationDataController.ListCommands"] =
             "API-token plane: token scheme + scope 'read' enforced in AutomationCommandService (automation-api.md §4.1)",
         ["AutomationDataController.GetEventHistory"] =

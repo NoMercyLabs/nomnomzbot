@@ -71,46 +71,21 @@ public sealed class PipelineOptionsController : BaseController
         if (_currentTenant.BroadcasterId is not { } broadcasterId)
             return UnauthenticatedResponse();
 
-        if (!TryParseKind(kind, out PipelineActionFieldKind parsedKind))
+        if (
+            !PipelineActionFieldKindExtensions.TryFromWireName(
+                kind,
+                out PipelineActionFieldKind parsedKind
+            )
+        )
             return BadRequestResponse($"'{kind}' is not a resource-picker field kind.");
 
-        PaginationParams pagination = new(request.Page, request.Take, request.Sort, request.Order);
         Result<PipelineOptionListResult> result = await _registry.GetOptionsAsync(
             parsedKind,
             broadcasterId,
-            new PipelineOptionQuery(request.Search, value, pagination, ParseContext(context)),
+            PipelineOptionRequest.Read(request, value, context),
             ct
         );
 
         return ResultResponse(result);
-    }
-
-    /// <summary>Reads the <c>context=name=value</c> query entries into a map; an entry without a name is dropped.</summary>
-    private static Dictionary<string, string> ParseContext(List<string>? entries)
-    {
-        Dictionary<string, string> map = new(StringComparer.OrdinalIgnoreCase);
-        foreach (string entry in entries ?? [])
-        {
-            int split = entry.IndexOf('=');
-            if (split > 0)
-                map[entry[..split]] = entry[(split + 1)..];
-        }
-
-        return map;
-    }
-
-    private static bool TryParseKind(string wireName, out PipelineActionFieldKind kind)
-    {
-        foreach (PipelineActionFieldKind candidate in Enum.GetValues<PipelineActionFieldKind>())
-        {
-            if (string.Equals(candidate.ToWireName(), wireName, StringComparison.OrdinalIgnoreCase))
-            {
-                kind = candidate;
-                return true;
-            }
-        }
-
-        kind = default;
-        return false;
     }
 }

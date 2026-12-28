@@ -47,9 +47,10 @@ namespace NomNomzBot.Infrastructure.AutomationApi;
 /// <summary>
 /// The data-plane command surface (automation-api.md §3/§4.1/D5). Order of gates on every call:
 /// scope → (invoke) allowlist → per-token rate limit — a rejected call performs no side effect and a
-/// rate-limit denial carries the retry-after hint for the 429. Invocation is fire-and-forget: the
-/// pipeline runs on a fresh DI scope in the background, attributed to the token name, with a minted
-/// correlation id the caller gets back and the pipeline sees as <c>{{automation.correlation_id}}</c>.
+/// rate-limit denial carries the retry-after hint for the 429. An invoked target runs once, on a fresh
+/// DI scope in the background, attributed to the token name, with a minted correlation id the caller
+/// gets back and the pipeline sees as <c>{{automation.correlation_id}}</c>. A caller may ask to wait a
+/// few seconds for how it ended.
 /// </summary>
 public class AutomationCommandService : IAutomationCommandService
 {
@@ -58,6 +59,7 @@ public class AutomationCommandService : IAutomationCommandService
     private const int ChatPerMinute = 20;
     private const int ReadsPerMinute = 120;
     private static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan OutcomeWait = TimeSpan.FromSeconds(5);
 
     private readonly IApplicationDbContext _db;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -122,7 +124,7 @@ public class AutomationCommandService : IAutomationCommandService
             );
 
         BindingTarget target = resolved.Value.Target;
-        Guid? creatorUserId = await FindTokenCreatorAsync(principal, ct);
+        Guid? creatorUserId = await AutomationKeyMaker.FindAsync(_db, principal, ct);
         Result allowed = await CheckAllowedAsync(principal, target, creatorUserId, ct);
         if (allowed.IsFailure)
             return allowed.ToTyped<AutomationInvokeResult>();
@@ -188,50 +190,16 @@ public class AutomationCommandService : IAutomationCommandService
         );
         Guid broadcasterId = principal.BroadcasterId;
 
-        // Fire-and-forget on a fresh scope (D5): the API answers "accepted", it never blocks on —
-        // or reports — the run's completion.
-        _ = Task.Run(
-            async () =>
-            {
-                using IServiceScope scope = _scopeFactory.CreateScope();
-
-                // The run starts on a fresh task, outside the request, so the ambient sanction does not
-                // reach it: claim the one this invoke already earned (the gate above) before any write.
-                using IDisposable claimed = _sanctions.Begin(sanction);
-                try
-                {
-                    ICommandInvoker invoker =
-                        scope.ServiceProvider.GetRequiredService<ICommandInvoker>();
-                    Result<InvocationOutcome> outcome = await invoker.InvokeAsync(
-                        broadcasterId,
-                        target,
-                        context,
-                        CancellationToken.None
-                    );
-                    if (outcome.IsFailure)
-                        _logger.LogWarning(
-                            "Automation-invoked {Kind} target {Target} was refused for {Channel} (correlation {Correlation}): {Error}",
-                            target.Kind,
-                            target.Id ?? target.ActionType,
-                            broadcasterId,
-                            correlationId,
-                            outcome.ErrorMessage
-                        );
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(
-                        ex,
-                        "Automation-invoked {Kind} target {Target} failed for {Channel} (correlation {Correlation}).",
-                        target.Kind,
-                        target.Id ?? target.ActionType,
-                        broadcasterId,
-                        correlationId
-                    );
-                }
-            },
+        // The run never gets the request's token: a caller that leaves or stops waiting does not stop it (D5).
+        Task<RunReport> run = Task.Run(
+            () => RunTargetAsync(broadcasterId, target, context, sanction, correlationId),
             CancellationToken.None
         );
+        RunReport? report = request.WaitForOutcome switch
+        {
+            true => await WaitForReportAsync(run, ct),
+            false => null,
+        };
 
         return Result.Success(
             new AutomationInvokeResult(
@@ -243,9 +211,88 @@ public class AutomationCommandService : IAutomationCommandService
                 {
                     BindingTargetKind.Action => target.ActionType,
                     _ => OwnedIdCodec.ToWire(target.Id),
-                }
+                },
+                report?.Outcome,
+                report?.Reason
             )
         );
+    }
+
+    /// <summary>How a run ended; the reason is set only when it failed.</summary>
+    private sealed record RunReport(string Outcome, string? Reason = null)
+    {
+        public static RunReport Failed(string? reason) =>
+            new(AutomationRunOutcomes.Failed, reason ?? "The run failed.");
+    }
+
+    /// <summary>Runs the target once, on a scope of its own. Never throws: a crash is logged and reported.</summary>
+    private async Task<RunReport> RunTargetAsync(
+        Guid broadcasterId,
+        BindingTarget target,
+        InvocationContext context,
+        OutboundSanction sanction,
+        Guid correlationId
+    )
+    {
+        try
+        {
+            using IServiceScope scope = _scopeFactory.CreateScope();
+
+            // The run starts on a fresh task, outside the request, so the ambient sanction does not
+            // reach it: claim the one this invoke already earned (its gate) before any write.
+            using IDisposable claimed = _sanctions.Begin(sanction);
+            ICommandInvoker invoker = scope.ServiceProvider.GetRequiredService<ICommandInvoker>();
+            Result<InvocationOutcome> outcome = await invoker.InvokeAsync(
+                broadcasterId,
+                target,
+                context,
+                CancellationToken.None
+            );
+            if (outcome.IsSuccess)
+                return ReportOf(outcome.Value);
+
+            _logger.LogWarning(
+                "Automation-invoked {Kind} target {Target} was refused for {Channel} (correlation {Correlation}): {Error}",
+                target.Kind,
+                target.Id ?? target.ActionType,
+                broadcasterId,
+                correlationId,
+                outcome.ErrorMessage
+            );
+            return RunReport.Failed(outcome.ErrorMessage);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Automation-invoked {Kind} target {Target} failed for {Channel} (correlation {Correlation}).",
+                target.Kind,
+                target.Id ?? target.ActionType,
+                broadcasterId,
+                correlationId
+            );
+            return RunReport.Failed("Something went wrong in the bot while this ran.");
+        }
+    }
+
+    private static RunReport ReportOf(InvocationOutcome outcome) =>
+        outcome switch
+        {
+            { Succeeded: false } => RunReport.Failed(outcome.Error),
+            { Refused: true } => RunReport.Failed(outcome.Output),
+            _ => new(AutomationRunOutcomes.Done),
+        };
+
+    private async Task<RunReport> WaitForReportAsync(Task<RunReport> run, CancellationToken ct)
+    {
+        try
+        {
+            return await run.WaitAsync(OutcomeWait, _timeProvider, ct);
+        }
+        catch (TimeoutException)
+        {
+            return new(AutomationRunOutcomes.Running);
+        }
     }
 
     public async Task<Result<IReadOnlyList<PipelineActionDescriptorDto>>> ListStepsAsync(
@@ -288,7 +335,7 @@ public class AutomationCommandService : IAutomationCommandService
         CancellationToken ct
     )
     {
-        Guid? creator = await FindTokenCreatorAsync(principal, ct);
+        Guid? creator = await AutomationKeyMaker.FindAsync(_db, principal, ct);
         bool music = await CreatorHoldsAsync(MusicControlActionKey, creator, principal, ct);
         bool broadcast = await CreatorHoldsAsync(
             ObsBroadcastRequests.ActionKey,
@@ -987,17 +1034,6 @@ public class AutomationCommandService : IAutomationCommandService
             hasStep = graphJson.Contains($"\"{actionTypePrefix}", StringComparison.Ordinal);
         return hasStep;
     }
-
-    private Task<Guid?> FindTokenCreatorAsync(
-        AutomationPrincipal principal,
-        CancellationToken ct
-    ) =>
-        _db
-            .AutomationApiTokens.Where(t =>
-                t.BroadcasterId == principal.BroadcasterId && t.Id == principal.TokenId
-            )
-            .Select(t => (Guid?)t.CreatedByUserId)
-            .FirstOrDefaultAsync(ct);
 
     private Task<bool> CreatorHoldsAsync(
         string actionKey,

@@ -103,10 +103,23 @@ public sealed record AutomationInvokeRequest
     public IDictionary<string, string>? Variables { get; init; }
 
     public IReadOnlyDictionary<string, JsonElement>? Inputs { get; init; }
+
+    /// <summary>Waits up to 5 seconds for the end of the run, so the answer can say how it ended.</summary>
+    public bool WaitForOutcome { get; init; }
+}
+
+/// <summary>What <see cref="AutomationInvokeResult.Outcome"/> can say about a run.</summary>
+public static class AutomationRunOutcomes
+{
+    public const string Done = "done";
+    public const string Failed = "failed";
+
+    /// <summary>The run had not ended when the wait was over. It goes on, so do not send it again.</summary>
+    public const string Running = "running";
 }
 
 /// <summary>
-/// The invoke outcome. Execution is fire-and-forget (automation-api.md D5): <see cref="Accepted"/>
+/// The invoke outcome. The target runs in the background (automation-api.md D5): <see cref="Accepted"/>
 /// means enqueued, and <see cref="ExecutionId"/> is the correlation id minted at enqueue time (also
 /// visible to the pipeline as <c>{{automation.correlation_id}}</c>) — not a promise of completion.
 /// </summary>
@@ -115,12 +128,16 @@ public sealed record AutomationInvokeRequest
 /// <param name="Accepted">True when the run was enqueued.</param>
 /// <param name="Kind">The target kind that was run: <c>command | pipeline | action</c>.</param>
 /// <param name="TargetId">The command or pipeline id, or the action type.</param>
+/// <param name="Outcome"><c>done | failed | running</c>; null when the request did not ask to wait.</param>
+/// <param name="Reason">Why the run failed, in plain words; null for every other outcome.</param>
 public sealed record AutomationInvokeResult(
     Guid? PipelineId,
     Guid ExecutionId,
     bool Accepted,
     string? Kind = null,
-    string? TargetId = null
+    string? TargetId = null,
+    string? Outcome = null,
+    string? Reason = null
 );
 
 /// <summary>Chat send: plain message, reply (with <see cref="ReplyToMessageId"/>), or whisper.</summary>

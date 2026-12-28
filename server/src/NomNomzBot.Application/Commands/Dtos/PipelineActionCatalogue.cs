@@ -45,6 +45,11 @@ public static class PipelineActionCatalogue
             field.DeclaredVariableDefault,
             field.MaxItems,
             field.Group,
-            field.Placeholder
+            field.Placeholder,
+            field.Kind.IsResourcePicker() switch
+            {
+                true => field.Kind.ToWireName(),
+                false => null,
+            }
         );
 }
