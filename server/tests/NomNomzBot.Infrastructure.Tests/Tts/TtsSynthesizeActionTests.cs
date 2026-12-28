@@ -19,6 +19,7 @@ using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Tts;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using NSubstitute;
@@ -188,6 +189,7 @@ public sealed class TtsSynthesizeActionTests
                 presence ?? Substitute.For<IOverlayPresenceRegistry>(),
                 overlay ?? Substitute.For<ISoundClipOverlayNotifier>(),
                 mix ?? Substitute.For<IChannelAudioMixService>(),
+                Substitute.For<IChannelRegistry>(),
                 clock ?? new FakeTimeProvider()
             ),
             tts,

@@ -53,24 +53,12 @@ public sealed class TtsSpeakBroadcastHandler(
     )
     {
         // Synthesis takes a moment: a message deleted before its line is ready must not play or caption at all.
-        if (
-            await SourceWasDeletedAsync(
-                @event.BroadcasterId,
-                @event.SourceMessageId,
-                cancellationToken
-            )
-        )
+        Guid chat = @event.OriginChannelId ?? @event.BroadcasterId;
+        if (await SourceWasDeletedAsync(chat, @event.SourceMessageId, cancellationToken))
             return;
 
         // A line dropped by a lockdown must not turn the music down or take a place in the audio lane either.
-        if (
-            lockdown is not null
-            && await lockdown.IsOutputSilencedAsync(
-                @event.BroadcasterId,
-                LockdownOutput.Tts,
-                cancellationToken
-            )
-        )
+        if (await IsSilencedAsync(chat, @event.BroadcasterId, cancellationToken))
             return;
 
         WarnIfNoAudioPage(@event.BroadcasterId);
@@ -150,7 +138,17 @@ public sealed class TtsSpeakBroadcastHandler(
         );
     }
 
-    /// <summary>The caption names the viewer, never their platform id; an unknown requester shows no name.</summary>
+    /// <summary>A lockdown of the chat the line came from or of the channel that speaks it keeps it quiet.</summary>
+    private async Task<bool> IsSilencedAsync(Guid chat, Guid speaker, CancellationToken ct) =>
+        lockdown is not null
+        && (
+            await lockdown.IsOutputSilencedAsync(chat, LockdownOutput.Tts, ct)
+            || (
+                speaker != chat
+                && await lockdown.IsOutputSilencedAsync(speaker, LockdownOutput.Tts, ct)
+            )
+        );
+
     private async Task<bool> SourceWasDeletedAsync(
         Guid broadcasterId,
         string? messageId,
@@ -167,6 +165,7 @@ public sealed class TtsSpeakBroadcastHandler(
 
     private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
 
+    /// <summary>The caption names the viewer, never their platform id; an unknown requester shows no name.</summary>
     private async Task<string> DisplayNameOfAsync(
         string platform,
         string? platformUserId,

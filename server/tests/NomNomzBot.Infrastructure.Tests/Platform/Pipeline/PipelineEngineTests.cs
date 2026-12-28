@@ -258,7 +258,8 @@ public class PipelineEngineTests
                 new PlayTtsAction(
                     resolver,
                     dispatch,
-                    new Infrastructure.Sound.OverlayAudioLane(TimeProvider.System)
+                    new Infrastructure.Sound.OverlayAudioLane(TimeProvider.System),
+                    registry
                 ),
             ],
             [],

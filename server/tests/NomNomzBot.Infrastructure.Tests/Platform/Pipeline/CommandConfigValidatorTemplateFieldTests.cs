@@ -14,6 +14,7 @@ using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Platform.Templating;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
@@ -201,7 +202,10 @@ public sealed class CommandConfigValidatorTemplateFieldTests
     {
         CommandConfigValidator sut = new(
             [
-                new SceneReserveAction(Substitute.For<ITtsSceneReservation>()),
+                new SceneReserveAction(
+                    Substitute.For<ITtsSceneReservation>(),
+                    Substitute.For<IChannelRegistry>()
+                ),
                 new FakeTemplatedAction(),
             ],
             new TemplateHelperValidator()

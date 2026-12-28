@@ -648,11 +648,13 @@ public sealed partial class LegacyTemplateHelpers
         if (needed.Contains("target.known"))
             vars.TryAdd("target.known", "false");
 
-        // {tts.audioconnected}: whether a TTS Caption page is open for this channel right now.
-        if (needed.Contains("tts.audioconnected") && broadcasterId is not null)
+        // {tts.audioconnected}: whether the streamer's TTS Caption page is open right now.
+        if (
+            needed.Contains("tts.audioconnected") && render.MainBroadcasterId is { } speechChannelId
+        )
             vars.TryAdd(
                 "tts.audioconnected",
-                ResolveAudioSourceConnected(broadcasterId.Value) ? "true" : "false"
+                ResolveAudioSourceConnected(speechChannelId) ? "true" : "false"
             );
 
         // Bare grammar vars mirror the target (if present) else the caller; anything still unset (no

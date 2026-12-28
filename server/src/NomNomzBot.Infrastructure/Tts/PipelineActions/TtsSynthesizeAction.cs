@@ -17,6 +17,8 @@ using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 
@@ -41,6 +43,7 @@ public sealed class TtsSynthesizeAction : ICommandAction
     private readonly IOverlayPresenceRegistry _presence;
     private readonly ISoundClipOverlayNotifier _audioBus;
     private readonly IChannelAudioMixService _mix;
+    private readonly IChannelRegistry _channels;
     private readonly TimeProvider _time;
 
     /// <summary>How long a line for the TTS page is held while no TTS page is open.</summary>
@@ -101,9 +104,11 @@ public sealed class TtsSynthesizeAction : ICommandAction
         IOverlayPresenceRegistry presence,
         ISoundClipOverlayNotifier audioBus,
         IChannelAudioMixService mix,
+        IChannelRegistry channels,
         TimeProvider time
     )
     {
+        _channels = channels;
         _time = time;
         _presence = presence;
         _audioBus = audioBus;
@@ -129,7 +134,8 @@ public sealed class TtsSynthesizeAction : ICommandAction
 
         // Held before any synthesis: a TTS page that opens within the wait gets the line. If none does, the
         // failure sends the redemption to the refund and the chat answer of the reward handler, once.
-        if (playOnAudio && !await WaitForTtsSourceAsync(ctx.BroadcasterId, ctx.CancellationToken))
+        Guid speechChannel = PipelineConfigChannel.Of(_channels, ctx);
+        if (playOnAudio && !await WaitForTtsSourceAsync(speechChannel, ctx.CancellationToken))
             return ActionResult.Failure(
                 "tts_synthesize: no TTS Caption overlay is connected, so the speech cannot be heard on stream."
             );
@@ -175,7 +181,7 @@ public sealed class TtsSynthesizeAction : ICommandAction
         if (string.IsNullOrWhiteSpace(voiceId))
         {
             Result<TtsConfigDto> config = await _ttsConfig.GetConfigAsync(
-                ctx.BroadcasterId,
+                speechChannel,
                 ctx.CancellationToken
             );
             voiceId = config.IsSuccess ? config.Value.DefaultVoiceId : null;
@@ -206,7 +212,7 @@ public sealed class TtsSynthesizeAction : ICommandAction
         }
 
         TtsPronouncedText pronounced = await _lexicon.PronounceAsync(
-            ctx.BroadcasterId,
+            speechChannel,
             text,
             ctx.CancellationToken
         );
@@ -240,7 +246,7 @@ public sealed class TtsSynthesizeAction : ICommandAction
         string fileName = $"tts-{Guid.CreateVersion7():n}.mp3";
         using MemoryStream audio = new(synth.AudioData);
         Result<string> stored = await _audioStore.PutAsync(
-            ctx.BroadcasterId,
+            speechChannel,
             fileName,
             audio,
             "audio/mpeg",
@@ -288,11 +294,12 @@ public sealed class TtsSynthesizeAction : ICommandAction
     private async Task PlayOnTtsPageAsync(PipelineExecutionContext ctx, string url, int durationMs)
     {
         Result<ChannelAudioMixDto> mix = await _mix.GetAsync(
-            ctx.BroadcasterId,
+            PipelineConfigChannel.Of(_channels, ctx),
             ctx.CancellationToken
         );
         int volume = mix.IsSuccess ? (int)Math.Round(mix.Value.TtsPlaybackVolume * 100) : 100;
 
+        // The chat's own channel: the notifier asks its lockdown too, then plays on the main channel's page.
         await _audioBus.PlayTtsAsync(
             ctx.BroadcasterId,
             new(Guid.Empty, url, volume, durationMs),

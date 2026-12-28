@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Tts.Events;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 
@@ -33,9 +34,14 @@ public sealed class TtsApprovalPurge(IApplicationDbContext db, IEventBus bus, Ti
 
     public async Task<int> PurgeAsync(PurgedViewer viewer, CancellationToken ct = default)
     {
+        // A line from Kick or YouTube chat waits in the main channel's queue; an older one can still be here.
+        // The tenant filter of a request for the linked channel would hide the main one, so both are named.
+        Guid mainChannelId = await ConfigOwner.ResolveAsync(db, viewer.BroadcasterId, ct);
         List<TtsApprovalQueueEntry> entries = await db
-            .TtsApprovalQueueEntries.Where(e =>
-                e.BroadcasterId == viewer.BroadcasterId
+            .TtsApprovalQueueEntries.IgnoreQueryFilters()
+            .Where(e =>
+                (e.BroadcasterId == viewer.BroadcasterId || e.BroadcasterId == mainChannelId)
+                && e.DeletedAt == null
                 && e.RequesterPlatform == viewer.Provider
                 && e.RequestedByTwitchUserId == viewer.UserId
                 && e.Status == Pending
@@ -55,7 +61,7 @@ public sealed class TtsApprovalPurge(IApplicationDbContext db, IEventBus bus, Ti
             await bus.PublishAsync(
                 new TtsUtteranceReviewedEvent
                 {
-                    BroadcasterId = viewer.BroadcasterId,
+                    BroadcasterId = entry.BroadcasterId,
                     QueueEntryId = entry.Id,
                     ReviewedByUserId = SystemModerator.Id,
                     Decision = Rejected,

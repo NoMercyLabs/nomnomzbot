@@ -684,8 +684,11 @@ public class TtsConfigService : ITtsConfigService
         CancellationToken cancellationToken = default
     )
     {
-        UserTtsVoice? assignment = await _db.UserTtsVoices.FirstOrDefaultAsync(
-            v => v.BroadcasterId == broadcasterId && v.Provider == platform && v.UserId == userId,
+        UserTtsVoice? assignment = await SavedViewerVoice.FindAsync(
+            _db,
+            broadcasterId,
+            platform,
+            userId,
             cancellationToken
         );
 
@@ -881,15 +884,19 @@ public class TtsConfigService : ITtsConfigService
         CancellationToken cancellationToken = default
     )
     {
-        UserTtsVoice? existing = await _db.UserTtsVoices.FirstOrDefaultAsync(
-            v => v.BroadcasterId == broadcasterId && v.Provider == platform && v.UserId == userId,
+        // One that stays behind on a linked channel would speak again.
+        List<UserTtsVoice> existing = await SavedViewerVoice.AllAsync(
+            _db,
+            broadcasterId,
+            platform,
+            userId,
             cancellationToken
         );
 
-        if (existing is null)
+        if (existing.Count == 0)
             return Result.Failure($"TTS voice assignment '{userId}' was not found.", "NOT_FOUND");
 
-        _db.UserTtsVoices.Remove(existing);
+        _db.UserTtsVoices.RemoveRange(existing);
         await _db.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
@@ -923,11 +930,11 @@ public class TtsConfigService : ITtsConfigService
     )
     {
         // A read is never gated — showing "you use the channel default" is harmless even when self-service is off.
-        UserTtsVoice? assignment = await _db.UserTtsVoices.FirstOrDefaultAsync(
-            v =>
-                v.BroadcasterId == broadcasterId
-                && v.Provider == platform
-                && v.UserId == viewerUserId,
+        UserTtsVoice? assignment = await SavedViewerVoice.FindAsync(
+            _db,
+            broadcasterId,
+            platform,
+            viewerUserId,
             cancellationToken
         );
         return Result.Success(

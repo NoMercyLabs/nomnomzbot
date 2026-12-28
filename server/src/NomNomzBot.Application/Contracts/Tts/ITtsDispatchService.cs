@@ -196,6 +196,10 @@ public sealed record TtsQueueEntryDto(
 /// <param name="PaidInMoney">
 /// The line speaks for a Super Chat or a Kick gift. The channel's minimum bits holds for bits only.
 /// </param>
+/// <param name="OriginChannelId">
+/// The channel whose chat the line came from, when a linked chat speaks on the main channel; <c>null</c> when it
+/// is <paramref name="BroadcasterId"/> itself.
+/// </param>
 public sealed record TtsSpeakRequest(
     Guid BroadcasterId,
     Guid RequestedByUserId,
@@ -221,7 +225,8 @@ public sealed record TtsSpeakRequest(
     string? BudgetShare = null,
     TtsRequestSource? Source = null,
     string RequesterPlatform = AuthEnums.Platform.Twitch,
-    bool PaidInMoney = false
+    bool PaidInMoney = false,
+    Guid? OriginChannelId = null
 );
 
 /// <summary>

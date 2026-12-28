@@ -26,6 +26,7 @@ using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Tts.Events;
 using NomNomzBot.Domain.Tts.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Tts;
 
@@ -814,7 +815,11 @@ public sealed class TtsDispatchService : ITtsDispatchService
             configResult.Value,
             spokenText,
             entry.VoiceId,
-            new(entry.RequestedByTwitchUserId, entry.RequesterPlatform),
+            new(
+                entry.RequestedByTwitchUserId,
+                entry.RequesterPlatform,
+                await OriginOfAsync(entry, ct)
+            ),
             entry.WasCensored,
             wasModApproved: true,
             entry.StreamId,
@@ -1839,6 +1844,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 ChannelEventId = channelEventId,
                 UsageRecordId = usage.Id,
                 SourceMessageId = sourceMessageId,
+                OriginChannelId = requester.OriginChannelId,
             },
             usage.Id,
             source,
@@ -2108,22 +2114,45 @@ public sealed class TtsDispatchService : ITtsDispatchService
         }
     }
 
-    private Task<string?> SavedVoiceAsync(
+    private async Task<string?> SavedVoiceAsync(
         Guid broadcasterId,
         TtsRequester requester,
         CancellationToken ct
     ) =>
-        _db
-            .UserTtsVoices.Where(v =>
-                v.BroadcasterId == broadcasterId
-                && v.Provider == requester.Platform
-                && v.UserId == requester.UserId
+        (
+            await SavedViewerVoice.FindAsync(
+                _db,
+                broadcasterId,
+                requester.Platform,
+                requester.UserId,
+                ct
             )
-            .Select(v => (string?)v.VoiceId)
-            .FirstOrDefaultAsync(ct);
+        )?.VoiceId;
 
     private static TtsRequester RequesterOf(TtsSpeakRequest request) =>
-        new(request.RequestedByTwitchUserId, request.RequesterPlatform);
+        new(request.RequestedByTwitchUserId, request.RequesterPlatform, request.OriginChannelId);
+
+    /// <summary>
+    /// A held line keeps the platform it came from, not the chat: the streamer's oldest channel on that platform.
+    /// </summary>
+    private async Task<Guid?> OriginOfAsync(TtsApprovalQueueEntry entry, CancellationToken ct)
+    {
+        if (entry.RequesterPlatform == AuthEnums.Platform.Twitch)
+            return null;
+
+        List<Guid> channelIds = await ConfigOwner.ChannelsRunningAsync(
+            _db,
+            entry.BroadcasterId,
+            ct
+        );
+        return await _db
+            .Channels.Where(channel =>
+                channelIds.Contains(channel.Id) && channel.Provider == entry.RequesterPlatform
+            )
+            .OrderBy(channel => channel.CreatedAt)
+            .Select(channel => (Guid?)channel.Id)
+            .FirstOrDefaultAsync(ct);
+    }
 
     private Task<Result<TtsDispatchOutcome>> RejectRequestAsync(
         TtsSpeakRequest request,

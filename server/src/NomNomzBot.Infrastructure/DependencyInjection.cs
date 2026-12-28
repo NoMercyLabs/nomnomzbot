@@ -1699,6 +1699,14 @@ public static class DependencyInjection
             TtsSceneReservation
         >();
 
+        // Speech is one set per streamer: these run a linked chat on the main channel.
+        services.AddGuarded<ITtsConfigService, TtsConfigService, MainChannelTtsConfigService>();
+        services.AddGuarded<
+            Application.Contracts.Tts.ITtsDispatchService,
+            TtsDispatchService,
+            MainChannelTtsDispatchService
+        >();
+
         // Paid TTS lines and the overlay's reports about them — singletons (one shared list per channel); the scoped
         // refund reads them when the overlay queue is cleared. None ends in "Service", so registered here.
         services.AddSingleton<TtsPaidLineLedger>();
@@ -2610,6 +2618,8 @@ public static class DependencyInjection
             typeof(ICacheService), // deployment-variant: Redis vs in-memory (ambiguity)
             typeof(ITtsService), // singleton — stateful TTS queues
             typeof(IHeldTextService), // required by every reward handler host
+            typeof(ITtsConfigService), // the main-channel service wraps these two, see AddInfrastructure
+            typeof(Application.Contracts.Tts.ITtsDispatchService),
             // The broadcast guard wraps these: see AddBroadcastGuardedSaves.
             typeof(IPipelineService),
             typeof(ICommandService),

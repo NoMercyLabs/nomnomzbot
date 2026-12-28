@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.MediaShare.Dtos;
@@ -31,7 +32,8 @@ public sealed class MediaSharePurge(
     IMediaShareService media,
     IMediaSharePlaybackService playback,
     IEventBus bus,
-    TimeProvider clock
+    TimeProvider clock,
+    ICurrentTenantService tenant
 ) : IViewerContentPurge
 {
     private static readonly string[] Unfinished =
@@ -45,7 +47,20 @@ public sealed class MediaSharePurge(
 
     public bool AppliesToTimeout => true;
 
-    public async Task<int> PurgeAsync(PurgedViewer viewer, CancellationToken ct = default)
+    /// <summary>
+    /// The media share service reads the row again before it rejects or skips it, so the tenant of a request for
+    /// the linked channel would hide the main channel's queue there too.
+    /// </summary>
+    public Task<int> PurgeAsync(PurgedViewer viewer, CancellationToken ct = default) =>
+        LinkedChannelRun.RunAsync(
+            tenant,
+            db,
+            viewer.BroadcasterId,
+            () => ClearQueueAsync(viewer, ct),
+            ct
+        );
+
+    private async Task<int> ClearQueueAsync(PurgedViewer viewer, CancellationToken ct)
     {
         // A request names our own user, not the platform id (its platform column holds a hash).
         List<Guid> userIds = await db

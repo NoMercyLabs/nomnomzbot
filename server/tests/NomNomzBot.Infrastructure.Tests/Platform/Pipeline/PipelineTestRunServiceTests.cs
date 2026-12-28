@@ -95,21 +95,21 @@ public sealed class PipelineTestRunServiceTests
         ITemplateResolver resolver = TestTemplateResolver.Create();
 
         IPipelineModerationService moderation = Substitute.For<IPipelineModerationService>();
+        IChannelRegistry registry = Substitute.For<IChannelRegistry>();
+        registry.Get(Arg.Any<Guid>()).Returns((ChannelContext?)null);
         ICommandAction[] actions =
         [
             new SendMessageAction(chat, resolver, TestReplyDispatcher.OverProvider(chat)),
             new PlayTtsAction(
                 resolver,
                 tts,
-                new Infrastructure.Sound.OverlayAudioLane(TimeProvider.System)
+                new Infrastructure.Sound.OverlayAudioLane(TimeProvider.System),
+                registry
             ),
             new SetVariableAction(),
             new BanAction(moderation),
         ];
         ICommandCondition[] conditions = [new ComparisonCondition(resolver)];
-
-        IChannelRegistry registry = Substitute.For<IChannelRegistry>();
-        registry.Get(Arg.Any<Guid>()).Returns((ChannelContext?)null);
 
         return new(
             new(

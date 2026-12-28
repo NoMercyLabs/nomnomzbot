@@ -116,6 +116,7 @@ internal static class SelectedChannelEndpoints
             ["supporters/*"] = OwnConnection,
 
             [$"{Channel}/viewer/me/*"] = OwnPerson,
+            [$"{Channel}/tts/me/*"] = OwnPerson,
 
             [$"{Channel}/actions/run"] = "it runs one action in the chat that is open",
             [$"{Channel}/event-responses/{{eventType}}/test"] =
@@ -130,7 +131,6 @@ internal static class SelectedChannelEndpoints
             [$"{Channel}/moderation/shoutout-overrides/*"] = OneForAllPlatformsLater,
             [$"{Channel}/music/*"] = OneForAllPlatformsLater,
             [$"{Channel}/obs/*"] = OneForAllPlatformsLater,
-            [$"{Channel}/tts/*"] = OneForAllPlatformsLater,
             [$"{Channel}/vts/*"] = OneForAllPlatformsLater,
             ["viewers/{viewerId}/data/*"] = OneForAllPlatformsLater,
         };

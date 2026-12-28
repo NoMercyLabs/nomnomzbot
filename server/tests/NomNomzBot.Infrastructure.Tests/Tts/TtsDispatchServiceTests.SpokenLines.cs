@@ -74,6 +74,7 @@ public sealed partial class TtsDispatchServiceTests
                     resolver,
                     harness.Service,
                     new OverlayAudioLane(harness.Clock),
+                    registry,
                     harness.Clock,
                     harness.Config
                 ),

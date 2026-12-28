@@ -70,6 +70,10 @@ public sealed class TtsUtteranceDispatchedEvent : DomainEventBase
 
     /// <summary>The platform id of the chat message the line reads, so deleting that message stops it; <c>null</c> when no message triggered it.</summary>
     public string? SourceMessageId { get; init; }
+
+    /// <summary>The channel whose chat the line came from, when that is a linked chat; <c>null</c> when it is the speaking channel.</summary>
+    [NotExposed]
+    public Guid? OriginChannelId { get; init; }
 }
 
 /// <summary>
