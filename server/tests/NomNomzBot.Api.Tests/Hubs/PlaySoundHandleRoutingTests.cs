@@ -227,6 +227,61 @@ public sealed class PlaySoundHandleRoutingTests
             .BeEmpty();
     }
 
+    [Fact]
+    public async Task Speech_from_a_linked_chat_plays_on_the_tts_page_of_the_main_channel()
+    {
+        LinkKickToChannel();
+        IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
+        OverlayAudioLane lane = new(new FakeTimeProvider());
+
+        await new SoundClipOverlayNotifierAdapter(widgets, lane, _channels).PlayTtsAsync(
+            Kick,
+            new(Guid.Empty, "/speech.mp3", 80, 3000)
+        );
+
+        lane.RemainingMs(Channel).Should().Be(3000);
+        lane.RemainingMs(Kick).Should().Be(0);
+        await widgets
+            .Received(1)
+            .PlayTtsClipAsync(
+                Channel.ToString(),
+                Arg.Is<PlaySoundPayload>(sent => sent.PlaybackUrl == "/speech.mp3"),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_lockdown_of_the_chat_or_of_the_main_channel_keeps_the_speech_quiet(
+        bool onLinkedChat
+    )
+    {
+        LinkKickToChannel();
+        IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
+        widgets
+            .IsSilencedAsync(
+                onLinkedChat ? Kick : Channel,
+                "tts_speak",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(true);
+        OverlayAudioLane lane = new(new FakeTimeProvider());
+
+        await new SoundClipOverlayNotifierAdapter(widgets, lane, _channels).PlayTtsAsync(
+            Kick,
+            new(Guid.Empty, "/speech.mp3", 80, 3000)
+        );
+
+        lane.RemainingMs(Channel).Should().Be(0);
+        widgets
+            .ReceivedCalls()
+            .SelectMany(call => call.GetArguments())
+            .OfType<PlaySoundPayload>()
+            .Should()
+            .BeEmpty();
+    }
+
     private void LinkKickToChannel() =>
         _channels
             .Get(Kick)
