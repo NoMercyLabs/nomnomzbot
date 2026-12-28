@@ -39,6 +39,16 @@ function stubSdk(saved: Record<string, string> = {}): void {
   };
 
   vi.stubGlobal('NomNomz', sdk);
+
+  // The ticker measures its band, and jsdom has no ResizeObserver.
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
 }
 
 function open(widget: typeof Alerts | typeof EventTicker): VueWrapper {
