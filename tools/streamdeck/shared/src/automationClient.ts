@@ -132,6 +132,56 @@ export interface StepFieldPayload extends JsonObject {
   options?: string[] | null;
   description?: LocalizedTextPayload | null;
   placeholder?: LocalizedTextPayload | null;
+  /** The field also takes a template such as `{user}`. */
+  templated?: boolean;
+  /** Ask the choices by this name; missing on a text field, and on a bot from before pick lists. */
+  optionsFrom?: string | null;
+}
+
+/** One thing a pick list offers — mirrors `PipelineOption`. */
+export interface StepOptionPayload extends JsonObject {
+  value: string;
+  label: string;
+  secondaryText?: string | null;
+  /** Why the item cannot be picked now; missing when it can. */
+  reason?: string | null;
+}
+
+/** Mirrors `PipelineOptionListResult`. */
+export interface StepOptionPage extends JsonObject {
+  sourceAvailable: boolean;
+  unavailableReason?: string | null;
+  items: StepOptionPayload[];
+  totalCount: number;
+}
+
+export interface StepOptionQuery {
+  search?: string;
+  page?: number;
+  pageSize?: number;
+  /** A saved id: the answer holds only that item, so its name can be shown. */
+  value?: string;
+  /** Other fields of the step that narrow the list, by field name. */
+  context?: Record<string, string>;
+}
+
+/** How a run ended, as far as the bot knew when it answered. A bot from before this sends none. */
+export interface StepRunPayload extends JsonObject {
+  outcome?: "done" | "failed" | "running" | null;
+  reason?: string | null;
+}
+
+function optionQueryString(query: StepOptionQuery): string {
+  const parts = new URLSearchParams();
+  for (const name of ["search", "page", "pageSize", "value"] as const) {
+    const value = query[name];
+    if (value !== undefined && value !== "") parts.set(name, String(value));
+  }
+  for (const [name, value] of Object.entries(query.context ?? {})) {
+    parts.append("context", `${name}=${value}`);
+  }
+  const text = parts.toString();
+  return text === "" ? "" : `?${text}`;
 }
 
 /** One step this token may run now — mirrors `PipelineActionDescriptorDto`. */
@@ -282,9 +332,18 @@ export class AutomationClient {
     return this.request<StepPayload[]>("GET", "/automation/v1/steps");
   }
 
-  /** Runs one step. Unlike {@link invoke}, a number, switch or list keeps its own type. */
-  async runStep(actionType: string, params: JsonObject): Promise<void> {
-    await this.request("POST", "/automation/v1/invoke", { kind: "action", actionType, params });
+  /** The choices of a step field; `optionsFrom` comes from that field. An older bot answers 404. */
+  async getStepOptions(optionsFrom: string, query: StepOptionQuery = {}): Promise<StepOptionPage> {
+    const kind = encodeURIComponent(optionsFrom);
+    const path = `/automation/v1/steps/options/${kind}${optionQueryString(query)}`;
+    return this.request<StepOptionPage>("GET", path);
+  }
+
+  /** Runs one step and waits a few seconds for its end. Unlike {@link invoke}, a number, switch or
+   * list keeps its own type. */
+  async runStep(actionType: string, params: JsonObject): Promise<StepRunPayload> {
+    const body = { kind: "action", actionType, params, waitForOutcome: true };
+    return this.request<StepRunPayload>("POST", "/automation/v1/invoke", body);
   }
 
   async getNowPlaying(): Promise<NowPlayingPayload> {

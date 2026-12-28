@@ -16,6 +16,14 @@
 One key, **Run any step**: pick a pipeline step, fill in its form, and a press runs it.
 The list holds only the steps the streamer allows for this Stream Deck.
 
+- A field with `optionsFrom` (a reward, a sound, a viewer) is a pick list with **Search** and **More**.
+  The picked name is saved beside the id and written on the key, so it shows without the bot.
+- A field that accepts a template also has **Type a template**.
+- On a bot without the options route (404), the field is a text field.
+- A press asks the bot to wait for the outcome, and is sent once.
+  Done or still running: the check mark.
+  Failed, refused or no answer: the alert sign, and the reason is in the key's settings until the next press.
+
 There is no release yet, and no release workflow.
 
 ## Development

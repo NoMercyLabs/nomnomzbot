@@ -35,6 +35,15 @@ function saveValue(name, value) {
   setSettings({ values: { ...keySettings().values, [name]: value } });
 }
 
+/** A field of a pick list that is typed in: a template, or a bot without pick lists. */
+function textInput(pick, id) {
+  const { name, placeholder, required } = pick.control;
+  const input = element("input", { type: "text", id, placeholder, required });
+  input.value = keySettings().values?.[name] ?? "";
+  input.addEventListener("input", () => savePick(pick, input.value));
+  return input;
+}
+
 // ---- The list ----
 
 function matches(group, step, search) {
@@ -67,7 +76,8 @@ function chooseStep(type) {
   if (!step) return;
   // A switch is saved as it is shown, so an untouched one runs as "off" and not as the step's own default.
   const switches = step.controls.filter((control) => control.kind === "switch");
-  setSettings({ step, values: Object.fromEntries(switches.map((control) => [control.name, false])) });
+  const values = Object.fromEntries(switches.map((control) => [control.name, false]));
+  setSettings({ step, values, names: {} });
   showText("notice", null);
   showText("problem", null);
   drawForm();
@@ -78,11 +88,13 @@ function chooseStep(type) {
 function drawForm() {
   const step = keySettings().step;
   showText("description", step?.description);
+  picks.clear();
   byId("form").replaceChildren(...(step?.controls ?? []).map(drawField));
 }
 
 function drawField(control, index) {
   const id = `field-${index}`;
+  if (control.kind === "pick") return drawPickField(control, id);
   const label = control.required ? `${control.label} (required)` : control.label;
   const help = element("p", { id: `${id}-help`, className: "help", textContent: helpOf(control), hidden: !helpOf(control) });
   if (control.kind === "choices") {
@@ -116,7 +128,10 @@ function drawInput(control) {
   const input = emptyInput(control);
   input.value = saved ?? "";
   input.required = control.required;
-  input.addEventListener("input", () => saveValue(control.name, input.value));
+  input.addEventListener("input", () => {
+    saveValue(control.name, input.value);
+    if (control.kind === "choice") refreshPicks(control.name);
+  });
   return input;
 }
 
@@ -171,7 +186,11 @@ document.addEventListener("pi:ready", () => {
 document.addEventListener("pi:message", ({ detail }) => {
   if (detail?.type === "steps") showSteps(detail);
   else if (detail?.type === "pressed") showText("problem", detail.problem);
-  else if (detail?.type === "connected") requestSteps();
+  else if (detail?.type === "options") showOptions(detail);
+  else if (detail?.type === "connected") {
+    requestSteps();
+    refreshPicks();
+  }
 });
 byId("search").addEventListener("input", drawList);
 byId("step").addEventListener("change", (ev) => chooseStep(ev.target.value));

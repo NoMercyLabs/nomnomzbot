@@ -52,6 +52,16 @@ textarea {
   font: inherit;
 }
 
+button {
+  margin: 4px 4px 0 0;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--control);
+  color: inherit;
+  font: inherit;
+}
+
 .check {
   display: flex;
   gap: 8px;

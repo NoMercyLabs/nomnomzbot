@@ -122,8 +122,22 @@ It runs one [pipeline](/reference/commands/pipelines) step, such as sending a ch
    Fields marked "(required)" must have a value.
 4. Press the key.
 
-A check mark on the key means the bot accepted the step.
-The alert sign means the step was refused or the bot did not answer; select the key in the Stream Deck software to read why.
+A field that stands for something the bot knows, such as a reward, a sound or a viewer, shows a list of names.
+
+- Type in **Search** to narrow the list, and choose a name.
+  **Chosen** shows your pick.
+- Choose **More** to load the next part of a long list.
+- **Use "your text"** keeps what you typed, when it is not in the list.
+- **Type a template**, on a field that accepts one, gives a text field for a value such as `{args.1}`.
+  **Choose from the list** takes you back.
+
+The key shows the name you picked, also while the bot cannot be reached.
+A title you type for the key in Stream Deck replaces that name.
+If your self-hosted bot is too old to send these lists, the field is a text field and the key works as before.
+
+A check mark on the key means the step is done, or the bot is still running it.
+The alert sign means the step failed, was refused, or the bot did not answer.
+Select the key in the Stream Deck software to read why; the reason stays there until you press the key again.
 When a step is taken away from the Stream Deck, the settings of the key say so.
 
 ## Read the key list
