@@ -268,6 +268,17 @@ public interface IMusicService
         string broadcasterId,
         int position,
         string? blockedByUserId = null,
+        string? reason = null,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// The one track a pasted link (or a provider URI) points at. Nothing is searched, so a text that is no
+    /// track link fails with <c>NOT_FOUND</c> instead of naming another song.
+    /// </summary>
+    Task<Result<MusicTrack>> FindTrackByLinkAsync(
+        string broadcasterId,
+        string link,
         CancellationToken cancellationToken = default
     );
 

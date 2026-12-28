@@ -23,7 +23,11 @@ namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 /// song requests, then skips it. The block lands on the channel's blocklist, which the admission
 /// path enforces on every request flow.
 ///
+/// With a song it bans that one instead: a code or a queue number takes it out of the queue, with the refund
+/// and the undo of the dashboard's ban; a link also reaches a song that is not in the queue.
+///
 /// Parameters:
+///   song — optional code, queue number or link; blank is the playing track.
 ///   reason — optional human reason recorded with the block.
 ///
 /// Usage example:
@@ -33,6 +37,7 @@ public sealed class SongBanAction : ICommandAction
 {
     private readonly IMusicService _music;
     private readonly IBlockedTrackService _blockedTracks;
+    private readonly ISongRequestQueueEditor _editor;
     private readonly MusicChat _chat;
     private readonly ILogger<SongBanAction> _logger;
 
@@ -45,6 +50,12 @@ public sealed class SongBanAction : ICommandAction
     public IReadOnlyList<PipelineActionFieldDescriptor> Fields =>
         [
             new(
+                "song",
+                PipelineActionFieldKind.Text,
+                Templated: true,
+                Description: new("pipeline.song_ban.song.help")
+            ),
+            new(
                 "reason",
                 PipelineActionFieldKind.Text,
                 Description: new("pipeline.song_ban.reason.help")
@@ -54,10 +65,12 @@ public sealed class SongBanAction : ICommandAction
     public SongBanAction(
         IMusicService music,
         IBlockedTrackService blockedTracks,
+        ISongRequestQueueEditor editor,
         MusicChat chat,
         ILogger<SongBanAction> logger
     )
     {
+        _editor = editor;
         _music = music;
         _blockedTracks = blockedTracks;
         _chat = chat;
@@ -70,6 +83,24 @@ public sealed class SongBanAction : ICommandAction
     )
     {
         string broadcasterId = ctx.BroadcasterId.ToString();
+        string song = action.GetText("song");
+        if (song.Length > 0)
+        {
+            Result<BlockedTrackDto> named = await BanNamedAsync(
+                ctx,
+                song,
+                action.GetString("reason")
+            );
+            if (named.IsFailure)
+                return ActionResult.Failure(named.ErrorMessage!, named.ErrorCode);
+
+            ctx.RepliedToChat |= await _chat.SendAsync(
+                ctx,
+                $"Blocked from requests: {named.Value.Title}"
+            );
+            return ActionResult.Success($"banned: {named.Value.TrackUri}");
+        }
+
         NowPlaying? now = await _music.GetNowPlayingAsync(broadcasterId, ctx.CancellationToken);
         if (now?.TrackUri is null)
             return ActionResult.Failure("nothing is currently playing");
@@ -108,5 +139,58 @@ public sealed class SongBanAction : ICommandAction
             $"Blocked from requests: {now.TrackName ?? now.TrackUri}"
         );
         return ActionResult.Success($"banned: {now.TrackUri}");
+    }
+
+    private async Task<Result<BlockedTrackDto>> BanNamedAsync(
+        PipelineExecutionContext ctx,
+        string song,
+        string? reason
+    )
+    {
+        string broadcasterId = ctx.BroadcasterId.ToString();
+        MusicQueue queue = await _music.GetQueueAsync(broadcasterId, ctx.CancellationToken);
+        QueuedSongRef? queued = QueuedSongLookup.Find(queue, song)?.Ref;
+        if (queued is null)
+        {
+            Result<MusicTrack> linked = await _music.FindTrackByLinkAsync(
+                broadcasterId,
+                song,
+                ctx.CancellationToken
+            );
+            if (linked.IsFailure)
+                return Result.Failure<BlockedTrackDto>(
+                    (linked.ErrorCode == "NOT_FOUND") switch
+                    {
+                        true =>
+                            $"{QueuedSongLookup.NotFoundMessage(song)} A link to a song works too.",
+                        false => linked.ErrorMessage,
+                    },
+                    linked.ErrorCode
+                );
+
+            MusicTrack track = linked.Value;
+            int position = queue
+                .Queue.ToList()
+                .FindIndex(item =>
+                    string.Equals(item.TrackUri, track.Uri, StringComparison.OrdinalIgnoreCase)
+                );
+            if (position < 0)
+                return await _blockedTracks.BlockAsync(
+                    ctx.BroadcasterId,
+                    new(track.Provider, track.Uri, track.Name, reason, ctx.TriggeredByUserId),
+                    ctx.CancellationToken
+                );
+
+            // The linked song waits in the queue: it leaves it too, so a paid one is refunded.
+            queued = new(position, queue.Queue[position].Code);
+        }
+
+        return await _editor.BanAsync(
+            broadcasterId,
+            queued,
+            ctx.TriggeredByUserId,
+            reason,
+            ctx.CancellationToken
+        );
     }
 }

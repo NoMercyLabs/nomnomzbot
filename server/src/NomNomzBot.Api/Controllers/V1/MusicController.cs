@@ -398,6 +398,7 @@ public class MusicController : BaseController
             channelId,
             new(position, code),
             moderatorId,
+            "Banned from dashboard queue",
             ct
         );
         return ResultResponse(result);

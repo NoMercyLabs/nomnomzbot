@@ -39,6 +39,17 @@ public interface IBlockedTrackService
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// The one blocked track a person means: by its exact URI, else by its title, else by a part of its title;
+    /// the newest block when <paramref name="song"/> is blank. Fails <c>NOT_FOUND</c> without a match and
+    /// <c>VALIDATION_FAILED</c> when more than one title fits.
+    /// </summary>
+    Task<Result<BlockedTrackDto>> FindAsync(
+        Guid broadcasterId,
+        string? song,
+        CancellationToken ct = default
+    );
+
     /// <summary>Lists the channel's blocked tracks, newest first, paged.</summary>
     Task<Result<PagedList<BlockedTrackDto>>> ListAsync(
         Guid broadcasterId,

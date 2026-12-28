@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 44;
+    public const int MissingStepCeiling = 40;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -249,8 +249,8 @@ public static class ActionReachBaseline
             { "POST moderation/users/{}/standing", By("set_standing") },
             { "POST moderation/warn", By("warn") },
             // song_ban takes only the song that plays now.
-            { "POST music/blocked-tracks", Missing208 },
-            { "DELETE music/blocked-tracks/{}", Missing208 },
+            { "POST music/blocked-tracks", By("song_ban") },
+            { "DELETE music/blocked-tracks/{}", By("song_unban") },
             { "PUT music/config", Content },
             { "POST music/pause", By("music_pause") },
             { "POST music/play-context", Missing208 },
@@ -260,8 +260,8 @@ public static class ActionReachBaseline
             { "POST music/queue/remove-by-requester", By("song_clear_requester") },
             { "PUT music/queue/requests-open", By("song_queue_open") },
             { "POST music/queue/restore", By("song_restore") },
-            { "DELETE music/queue/{}", Missing208 },
-            { "POST music/queue/{}/ban", Missing208 },
+            { "DELETE music/queue/{}", By("song_remove") },
+            { "POST music/queue/{}/ban", By("song_ban") },
             { "POST music/queue/{}/move", By("song_move") },
             { "POST music/queue/{}/promote", By("song_promote") },
             { "PATCH music/repeat", By("music_set_repeat") },

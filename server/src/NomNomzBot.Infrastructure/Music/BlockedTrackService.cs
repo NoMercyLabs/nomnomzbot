@@ -86,6 +86,47 @@ public sealed class BlockedTrackService(IApplicationDbContext db) : IBlockedTrac
         return Result.Success();
     }
 
+    public async Task<Result<BlockedTrackDto>> FindAsync(
+        Guid broadcasterId,
+        string? song,
+        CancellationToken ct = default
+    )
+    {
+        string wanted = (song ?? string.Empty).Trim();
+        string wantedLower = wanted.ToLowerInvariant();
+        // A blank name is part of every title, so it reads as "the newest one" below.
+        List<BlockedTrack> matches = await db
+            .BlockedTracks.Where(b =>
+                b.BroadcasterId == broadcasterId
+                && (b.TrackUri == wanted || b.Title.ToLower().Contains(wantedLower))
+            )
+            .OrderByDescending(b => b.CreatedAt)
+            .ToListAsync(ct);
+        if (matches.Count == 0)
+            return Result.Failure<BlockedTrackDto>(
+                wanted switch
+                {
+                    "" => "No song is banned.",
+                    _ => $"No banned song matches \"{wanted}\". The Music page lists them.",
+                },
+                "NOT_FOUND"
+            );
+
+        BlockedTrack? exact =
+            matches.Find(b => b.TrackUri == wanted)
+            ?? matches.Find(b =>
+                string.Equals(b.Title, wanted, StringComparison.OrdinalIgnoreCase)
+            );
+        if (exact is not null || wanted.Length == 0 || matches.Count == 1)
+            return Result.Success(ToDto(exact ?? matches[0]));
+
+        string titles = string.Join(", ", matches.Take(3).Select(b => $"\"{b.Title}\""));
+        return Result.Failure<BlockedTrackDto>(
+            $"More than one banned song matches \"{wanted}\": {titles}. Give more of the title, or the link.",
+            "VALIDATION_FAILED"
+        );
+    }
+
     public async Task<Result<PagedList<BlockedTrackDto>>> ListAsync(
         Guid broadcasterId,
         PaginationParams pagination,

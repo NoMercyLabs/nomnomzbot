@@ -9,18 +9,22 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Music.Dtos;
+using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Infrastructure.Integrations;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Music;
+using NomNomzBot.Infrastructure.Music.PipelineActions;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -204,6 +208,54 @@ public sealed class SongRequestQueueEditorTests
         QueuedCodes().Should().Equal("AAAA", "CCCC");
         _store.TryConsumeRetraction(Channel, TrackUriOf("AAAA")).Should().BeFalse();
         _store.GetInFlight(Channel)!.Code.Should().Be("AAAA");
+    }
+
+    [Fact]
+    public async Task The_ban_step_bans_the_named_paid_song_refunds_it_and_leaves_the_others()
+    {
+        _accounts
+            .PostLedgerEntryAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<PostLedgerEntryCommand>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure<CurrencyLedgerEntryDto>("not needed here"));
+        QueueSong("AAAA", cost: 0);
+        QueueSong("CCCC", cost: 150);
+        SongBanAction step = new(
+            _music,
+            _blockedTracks,
+            _sut,
+            TestMusicChat.Over(Substitute.For<IChatProvider>()),
+            NullLogger<SongBanAction>.Instance
+        );
+
+        ActionResult result = await step.ExecuteAsync(
+            new()
+            {
+                BroadcasterId = ChannelId,
+                TriggeredByUserId = "moderator",
+                TriggeredByDisplayName = "Moderator",
+                MessageId = "msg-1",
+                RawMessage = "!ban CCCC",
+            },
+            new()
+            {
+                Type = "song_ban",
+                Parameters = new() { ["song"] = JsonSerializer.SerializeToElement("CCCC") },
+            }
+        );
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        QueuedCodes().Should().Equal("AAAA");
+        (await _blockedTracks.IsBlockedAsync(ChannelId, TrackUriOf("CCCC"))).Should().BeTrue();
+        await _accounts
+            .Received(1)
+            .PostLedgerEntryAsync(
+                ChannelId,
+                Arg.Is<PostLedgerEntryCommand>(command => command.Amount == 150),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]

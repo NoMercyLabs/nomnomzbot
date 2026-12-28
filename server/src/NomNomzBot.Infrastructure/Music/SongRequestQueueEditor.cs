@@ -91,6 +91,7 @@ public sealed class SongRequestQueueEditor(
         string broadcasterId,
         QueuedSongRef song,
         string? moderatorUserId,
+        string? reason = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -117,6 +118,7 @@ public sealed class SongRequestQueueEditor(
             broadcasterId,
             target.Position,
             moderatorUserId,
+            reason,
             cancellationToken
         );
         if (banned.IsFailure)

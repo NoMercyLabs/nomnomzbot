@@ -53,6 +53,7 @@ public interface ISongRequestQueueEditor
         string broadcasterId,
         QueuedSongRef song,
         string? moderatorUserId,
+        string? reason = null,
         CancellationToken cancellationToken = default
     );
 

@@ -2685,10 +2685,50 @@ public sealed class MusicService : IMusicService
         return Result.Success();
     }
 
+    public async Task<Result<MusicTrack>> FindTrackByLinkAsync(
+        string broadcasterId,
+        string link,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (!Guid.TryParse(broadcasterId, out Guid tenantId))
+            return InvalidChannelId<MusicTrack>();
+
+        string input = ChatLinkText.Normalize(link);
+        Result<MusicTrack> notALink = Result.Failure<MusicTrack>(
+            $"\"{input}\" is not a link to a song.",
+            "NOT_FOUND"
+        );
+        IMusicProvider? provider = await GetProviderForTrackAsync(
+            tenantId,
+            input,
+            cancellationToken
+        );
+        if (provider is null)
+            return NoProvider<MusicTrack>();
+        if (!provider.OwnsTrackUri(input))
+            return notALink;
+
+        // A pipeline step asks this with no HTTP request behind it, so it carries its own sanction.
+        using IDisposable sanction = _sanctions.Begin(
+            OutboundSanction.ChannelConfiguration("music:track_lookup")
+        );
+        (TrackInfo? track, MusicProviderFailureReason failure) = await provider.ResolveTrackAsync(
+            tenantId,
+            input,
+            cancellationToken
+        );
+        if (failure != MusicProviderFailureReason.None)
+            return ProviderFailureResult<MusicTrack>(provider, tenantId, failure);
+
+        return track is null ? notALink : Result.Success(ToMusicTrack(track));
+    }
+
     public async Task<Result<BlockedTrackDto>> BanQueuedTrackAsync(
         string broadcasterId,
         int position,
         string? blockedByUserId = null,
+        string? reason = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -2715,7 +2755,7 @@ public sealed class MusicService : IMusicService
                 provider,
                 target.TrackUri,
                 target.TrackName,
-                Reason: "Banned from dashboard queue",
+                Reason: reason,
                 BlockedByUserId: blockedByUserId
             ),
             cancellationToken
