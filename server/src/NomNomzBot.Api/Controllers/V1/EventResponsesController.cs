@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Abstractions.Auth;
@@ -64,6 +65,7 @@ public class EventResponsesController : BaseController
     /// browser-source URL plus when it last reported running. A fresh channel gets a working URL on the
     /// first call — no widget install required.
     /// </summary>
+    [StreamerSettings]
     [RequireAction("eventresponses:read")]
     [HttpGet("overlay")]
     [ProducesResponseType<StatusResponseDto<AlertOverlayDto>>(StatusCodes.Status200OK)]
@@ -91,6 +93,7 @@ public class EventResponsesController : BaseController
     /// registry, never inferred from the entries themselves, so the dashboard can show "not connected"
     /// honestly even when every entry is otherwise healthy.
     /// </summary>
+    [StreamerSettings]
     [RequireAction("eventresponses:read")]
     [HttpGet("alert-queue")]
     [ProducesResponseType<StatusResponseDto<AlertQueueDto>>(StatusCodes.Status200OK)]
@@ -113,6 +116,7 @@ public class EventResponsesController : BaseController
     }
 
     /// <summary>List the channel's configured event responses, paginated, for the dashboard's event responses page.</summary>
+    [StreamerSettings]
     [RequireAction("eventresponses:read")]
     [HttpGet]
     [ProducesResponseType<PaginatedResponse<EventResponseListItem>>(StatusCodes.Status200OK)]
@@ -138,6 +142,7 @@ public class EventResponsesController : BaseController
     /// template and the exact template variables that event seeds — the dashboard pre-fills the message
     /// input from this instead of presenting an empty field.
     /// </summary>
+    [StreamerSettings]
     [RequireAction("eventresponses:read")]
     [HttpGet("catalog")]
     [ProducesResponseType<StatusResponseDto<IReadOnlyList<EventResponsePresetDto>>>(
@@ -152,6 +157,7 @@ public class EventResponsesController : BaseController
         );
 
     /// <summary>Get the configured response for a single event type.</summary>
+    [StreamerSettings]
     [RequireAction("eventresponses:read")]
     [HttpGet("{eventType}")]
     [ProducesResponseType<StatusResponseDto<EventResponseDto>>(StatusCodes.Status200OK)]
@@ -170,6 +176,7 @@ public class EventResponsesController : BaseController
     }
 
     /// <summary>Create or replace the response configured for an event type.</summary>
+    [StreamerSettings]
     [RequireAction("eventresponses:write")]
     [HttpPut("{eventType}")]
     [ProducesResponseType<StatusResponseDto<EventResponseDto>>(StatusCodes.Status200OK)]
@@ -231,6 +238,7 @@ public class EventResponsesController : BaseController
     /// A row bound to a pipeline, command or action is refused (400 <c>CONFIRMATION_REQUIRED</c>, naming the
     /// binding that would be lost) unless the request carries <c>confirm=true</c>.
     /// </summary>
+    [StreamerSettings]
     [RequireAction("eventresponses:write")]
     [NotDestructive(
         "Resets one EventResponse row to its seeded default (the platform line or the supplied pipeline) - the row itself is never removed; EventResponse REFERENCES a pipeline (PipelineId) but no entity carries an EventResponseId FK, so the pipeline it pointed at is untouched."

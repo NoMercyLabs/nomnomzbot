@@ -18,6 +18,7 @@ using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Identifiers;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Dashboard.Dtos;
@@ -34,6 +35,7 @@ namespace NomNomzBot.Api.Controllers.V1;
 [Route("api/v{version:apiVersion}/channels/{channelId}/widgets")]
 [Authorize]
 [Tags("Widgets")]
+[StreamerSettings]
 public sealed class WidgetTestEventController : BaseController
 {
     private readonly IApplicationDbContext _db;

@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Abstractions.Auth;
@@ -63,6 +64,7 @@ public sealed class SoundClipsController : BaseController
 
     /// <summary>List all sound clips for the channel, paginated.</summary>
     [HttpGet]
+    [StreamerSettings]
     [RequireAction("sounds:read")]
     [ProducesResponseType<PaginatedResponse<SoundClipDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List(
@@ -97,6 +99,7 @@ public sealed class SoundClipsController : BaseController
 
     /// <summary>Retrieve a sound clip by ID.</summary>
     [HttpGet("{id:guid}")]
+    [StreamerSettings]
     [RequireAction("sounds:read")]
     [ProducesResponseType<StatusResponseDto<SoundClipDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -117,6 +120,7 @@ public sealed class SoundClipsController : BaseController
 
     /// <summary>Upload a new sound clip (multipart audio file, max 10 MB).</summary>
     [HttpPost]
+    [StreamerSettings]
     [RequireAction("sounds:write")]
     [EnableRateLimiting(RateLimitPolicyNames.WriteExpensive)]
     [RequestSizeLimit(11 * 1024 * 1024)] // 11 MB envelope (10 MB content + headers)
@@ -167,6 +171,7 @@ public sealed class SoundClipsController : BaseController
 
     /// <summary>Update sound clip metadata (name, display name, volume).</summary>
     [HttpPut("{id:guid}")]
+    [StreamerSettings]
     [RequireAction("sounds:write")]
     [ProducesResponseType<StatusResponseDto<SoundClipDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -202,6 +207,7 @@ public sealed class SoundClipsController : BaseController
     /// </summary>
     [DestructiveAction(HasCountedBlastRadius = true)]
     [HttpGet("{id:guid}/blast-radius")]
+    [StreamerSettings]
     [RequireAction("sounds:write")]
     [ProducesResponseType<StatusResponseDto<BlastRadiusDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -226,6 +232,7 @@ public sealed class SoundClipsController : BaseController
     /// <see cref="GetDeleteBlastRadius"/> first and shows the counted dependents before this runs.</summary>
     [DestructiveAction(HasCountedBlastRadius = true)]
     [HttpDelete("{id:guid}")]
+    [StreamerSettings]
     [RequireAction("sounds:write")]
     [ProducesResponseType<StatusResponseDto<bool>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -246,6 +253,7 @@ public sealed class SoundClipsController : BaseController
 
     /// <summary>Play preview of sound clip (for testing before use).</summary>
     [HttpPost("{id:guid}/preview")]
+    [StreamerSettings]
     [RequireAction("sounds:write")]
     [ProducesResponseType<StatusResponseDto<bool>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Preview(Guid id, CancellationToken ct)
@@ -268,6 +276,7 @@ public sealed class SoundClipsController : BaseController
     /// key as play/preview. A 409 means no overlay is currently connected — nothing to stop.
     /// </summary>
     [HttpPost("stop")]
+    [StreamerSettings]
     [RequireAction("sounds:write")]
     [ProducesResponseType<StatusResponseDto<bool>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

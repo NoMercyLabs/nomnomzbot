@@ -496,6 +496,7 @@ public class ChannelsController : BaseController
 
     /// <summary>Update channel settings (language, timezone, etc.).</summary>
     [HttpPut("{channelId}")]
+    [StreamerSettings]
     [RequireAction("setup:write")]
     [ProducesResponseType<StatusResponseDto<ChannelDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateChannelSettings(
@@ -518,6 +519,7 @@ public class ChannelsController : BaseController
     /// Get the channel's built-in-command personality tone. Moderator-floored like every dashboard read.
     /// </summary>
     [HttpGet("{channelId}/settings/personality")]
+    [StreamerSettings]
     [RequireAction("dashboard:read")]
     [ProducesResponseType<StatusResponseDto<ChannelPersonalityDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetPersonality(string channelId, CancellationToken ct)
@@ -534,6 +536,7 @@ public class ChannelsController : BaseController
     /// Broadcaster/Editor-gated like the other channel settings writes.
     /// </summary>
     [HttpPut("{channelId}/settings/personality")]
+    [StreamerSettings]
     [RequireAction("setup:write")]
     [ProducesResponseType<StatusResponseDto<ChannelPersonalityDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetPersonality(
@@ -558,6 +561,7 @@ public class ChannelsController : BaseController
     /// the onboarding basics step both prefill from this.
     /// </summary>
     [HttpGet("{channelId}/settings/basics")]
+    [StreamerSettings]
     [RequireAction("dashboard:read")]
     [ProducesResponseType<StatusResponseDto<ChannelBasicsDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetBasics(string channelId, CancellationToken ct)
@@ -572,6 +576,7 @@ public class ChannelsController : BaseController
     /// prefix applies to the live chat hot path without a restart.
     /// </summary>
     [HttpPut("{channelId}/settings/basics")]
+    [StreamerSettings]
     [RequireAction("setup:write")]
     [ProducesResponseType<StatusResponseDto<ChannelBasicsDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateBasics(
@@ -592,6 +597,7 @@ public class ChannelsController : BaseController
 
     /// <summary>The channel's overlay token — every widget/overlay browser-source URL's <c>?token=</c>.</summary>
     [HttpGet("{channelId}/overlay-token")]
+    [StreamerSettings]
     [RequireAction("widget:read")]
     [ProducesResponseType<StatusResponseDto<string>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetOverlayToken(string channelId, CancellationToken ct)
@@ -602,6 +608,7 @@ public class ChannelsController : BaseController
 
     /// <summary>Mints a new overlay token — every existing widget/overlay URL for this channel stops working.</summary>
     [HttpPost("{channelId}/overlay-token/rotate")]
+    [StreamerSettings]
     [RequireAction("widget:write")]
     [ProducesResponseType<StatusResponseDto<string>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RotateOverlayToken(string channelId, CancellationToken ct)

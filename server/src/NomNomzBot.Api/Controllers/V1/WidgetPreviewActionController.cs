@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Identifiers;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Abstractions.Pipeline;
@@ -33,6 +34,7 @@ namespace NomNomzBot.Api.Controllers.V1;
 [Route("api/v{version:apiVersion}/channels/{channelId}/widgets")]
 [Authorize]
 [Tags("Widgets")]
+[StreamerSettings]
 public sealed class WidgetPreviewActionController : BaseController
 {
     /// <summary>The only action type a preview may run for real.</summary>
