@@ -34,7 +34,7 @@
         "decimals": "Decimal places",
         "save": "Save currency",
         "nameRequired": "Give the currency a name.",
-        "icon": "Currency icon URL"
+        "icon": "Currency icon"
       },
       "rules": {
         "title": "Earning rules",
@@ -126,7 +126,7 @@
           "goal": "Goal",
           "create": "Create jar",
           "nameRequired": "Give the jar a name.",
-          "icon": "Jar icon URL",
+          "icon": "Jar icon",
           "maxWithdrawal": "Take-out cap per channel",
           "maxWithdrawalHelp": "The most one channel can take out. Leave empty for no limit."
         },
@@ -171,7 +171,12 @@
           "name": "Item name",
           "about": "About this item",
           "sink": "Effect kind",
-          "sinkHelp": "What the item does when bought. You cannot change it later.",
+          "sinkHelp": "Who gives the viewer what they bought. You cannot change it later.",
+          "sinkPlaceholder": "Choose what happens",
+          "sinks": {
+            "pipeline": "The bot runs something",
+            "none": "I do it myself"
+          },
           "cost": "Cost",
           "permission": "Who can buy",
           "pipeline": "Command or pipeline to run",
@@ -181,12 +186,12 @@
           "perStream": "Per viewer per stream",
           "perStreamHelp": "How many one viewer can buy each stream. Leave empty for no limit.",
           "order": "Sort order",
-          "icon": "Item icon URL",
+          "icon": "Item icon",
           "perUser": "Cooldown per viewer",
           "perUserHelp": "When on, each viewer has their own cooldown. When off, one cooldown covers everyone.",
           "save": "Save item",
           "nameRequired": "Give the item a name.",
-          "sinkRequired": "Enter the effect kind."
+          "sinkRequired": "Choose the effect kind."
         }
       },
       "leaderboards": {

@@ -72,7 +72,10 @@ export function formFromGiveaway(giveaway: Giveaway | null) {
     entryCost: text(giveaway?.entryCost),
     maxEntriesPerUser: text(giveaway?.maxEntriesPerUser ?? 1),
     requireSub: rules.requireSub,
-    minStandingLevel: text(rules.minStandingLevel),
+    // Level 0 lets everyone in, the same as no rule, so both read as empty.
+    minStandingLevel: rules.minStandingLevel === 0
+      ? ''
+      : text(rules.minStandingLevel),
     minWatchMinutes: text(rules.minWatchMinutes),
     minAccountAgeDays: text(rules.minAccountAgeDays),
     subT1: text(tickets.subT1),
@@ -164,7 +167,6 @@ export function formProblem(form: GiveawayForm): string | undefined {
     [!wholeFrom(draft.winnerCount, 1), 'winnersInvalid'],
     [!wholeFrom(draft.maxEntriesPerUser, 1), 'maxEntriesInvalid'],
     [!wholeOrBlank(form.entryCost, 0), 'entryCostInvalid'],
-    [!wholeOrBlank(form.minStandingLevel, 0), 'ruleInvalid'],
     [!wholeOrBlank(form.minWatchMinutes, 0), 'ruleInvalid'],
     [!wholeOrBlank(form.minAccountAgeDays, 0), 'ruleInvalid'],
     [tickets.some((count): boolean => !wholeFrom(count, 1)), 'ticketsInvalid'],

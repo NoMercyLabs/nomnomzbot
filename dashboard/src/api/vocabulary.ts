@@ -67,7 +67,11 @@ export const trustTiers = [
 
 export type TrustTier = (typeof trustTiers)[number];
 
-// The standings a game can be limited to, in ladder order.
+// The standings a game or a giveaway can be limited to, in ladder order.
 export const gameStandings = ['Everyone', 'Subscriber', 'Vip', 'Artist', 'Moderator'] as const;
 
 export type GameStanding = (typeof gameStandings)[number];
+
+// Who delivers a store item: the bot runs the item's command or pipeline, or the streamer does it by hand. The
+// server keeps this as a free word, so an older item can hold another one.
+export const storeEffectKinds = ['pipeline', 'none'] as const;

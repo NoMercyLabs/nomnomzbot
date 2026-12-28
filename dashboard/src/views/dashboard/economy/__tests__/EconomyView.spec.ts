@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { chooseOption } from '@/__tests__/chooseOption';
 import { pickPerson } from '@/__tests__/choosePerson';
 import { currencyConfigKey,earningRulesKey } from '@/api/economy';
 import { i18n } from '@/i18n';
@@ -80,6 +81,17 @@ const rule = (id: string, source: string, overrides: Row = {}) =>
     configSchemaVersion: 1,
     bonusConfig: null,
     ...overrides,
+  }) as const satisfies Row;
+
+const imageLink = (name: string): string => `/api/v1/assets/file/c1/${name}`;
+
+const image = (name: string) =>
+  ({
+    id: name,
+    name,
+    displayName: name,
+    kind: 'image',
+    url: `${imageLink(name)}?v=1`,
   }) as const satisfies Row;
 
 const jar = (id: string, name: string, overrides: Row = {}) =>
@@ -167,6 +179,9 @@ function read(path: string, options?: { params?: { query?: { Search?: string } }
 
   if (path.endsWith('/leaderboards/configs'))
     return ok(boards);
+
+  if (path.endsWith('/assets'))
+    return ok([image('nomz'), image('jar'), image('hat')]);
 
   return ok(null);
 }
@@ -385,6 +400,14 @@ async function type(el: HTMLInputElement, value: string): Promise<void> {
 async function click(el: HTMLElement): Promise<void> {
   el.click();
   await settle();
+}
+
+const imagePicker = (label: string): HTMLElement =>
+  document.body.querySelector(`[role="combobox"][aria-label^="${label}:"]`) as HTMLElement;
+
+async function pickImage(label: string, name: string): Promise<void> {
+  await click(imagePicker(label));
+  await click(document.body.querySelector(`[data-asset-option="${name}"]`) as HTMLElement);
 }
 
 const tabLabels = (): string[] =>
@@ -662,10 +685,10 @@ describe('Economy page', () => {
   it('sends the currency icon with the currency form', async () => {
     await open('currency');
     await type(field('Currency name'), 'Nomz');
-    await type(field('Currency icon URL'), 'https://cdn.example/nomz.png');
+    await pickImage('Currency icon', 'nomz');
     await click(buttonByText('Save currency'));
 
-    expect(writes('PUT')[0]!.body).toMatchObject({ iconUrl: 'https://cdn.example/nomz.png' });
+    expect(writes('PUT')[0]!.body).toMatchObject({ iconUrl: imageLink('nomz') });
   });
 
   it('keeps the typed currency name when the settings change elsewhere', async () => {
@@ -682,19 +705,19 @@ describe('Economy page', () => {
     await settle();
 
     expect(field('Currency name').value).toBe('Nomz');
-    expect(field('Currency icon URL').value).toBe('https://cdn.example/crumbs.png');
+    expect(imagePicker('Currency icon').textContent).toContain('https://cdn.example/crumbs.png');
   });
 
   it('sends a jar icon and take-out cap with the new jar', async () => {
     await open('jars');
     await click(buttonByText('New jar'));
     await type(field('Jar name'), 'Charity');
-    await type(field('Jar icon URL'), 'https://cdn.example/jar.png');
+    await pickImage('Jar icon', 'jar');
     await type(field('Take-out cap per channel'), '40');
     await click(buttonByText('Create jar'));
 
     expect(writes('POST')[0]!.body).toMatchObject({
-      iconUrl: 'https://cdn.example/jar.png',
+      iconUrl: imageLink('jar'),
       maxWithdrawalPerChannel: 40,
     });
   });
@@ -723,13 +746,13 @@ describe('Economy page', () => {
     await open('catalog');
     await click(buttonByText('New item'));
     await type(field('Item name'), 'Song bump');
-    await type(field('Effect kind'), 'pipeline');
+    await chooseOption('[data-catalog-effect]', 'pipeline');
     await type(field('Cost'), '300');
     await type(field('Stock'), '5');
     await type(field('Per viewer per stream'), '2');
     await type(field('Sort order'), '3');
     await type(field('Cooldown (seconds)'), '60');
-    await type(field('Item icon URL'), 'https://cdn.example/i.png');
+    await pickImage('Item icon', 'hat');
     await click(buttonByText('Save item'));
 
     expect(writes('POST')[0]!.body).toMatchObject({
@@ -741,7 +764,7 @@ describe('Economy page', () => {
       sortOrder: 3,
       cooldownSeconds: 60,
       cooldownPerUser: false,
-      iconUrl: 'https://cdn.example/i.png',
+      iconUrl: imageLink('hat'),
     });
 
     expect(names('catalog')).toContain('Song bump');
@@ -805,6 +828,8 @@ describe('Economy page', () => {
     await click(rowOf('catalog', 'Hat'));
 
     expect(document.body.querySelector('[data-target-picker]')!.textContent).toContain('!hello');
+    // An effect word from before the list stays in view.
+    expect(document.body.querySelector('[data-catalog-effect]')!.textContent).toContain('command');
   });
 
   it('sends a command target when a command is chosen for a store item', async () => {
@@ -815,7 +840,7 @@ describe('Economy page', () => {
     await open('catalog');
     await click(buttonByText('New item'));
     await type(field('Item name'), 'Hello bump');
-    await type(field('Effect kind'), 'command');
+    await chooseOption('[data-catalog-effect]', 'pipeline');
 
     await openTargetPicker();
     await chooseTarget('!hello');

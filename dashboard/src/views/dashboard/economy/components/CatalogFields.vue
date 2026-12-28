@@ -10,11 +10,16 @@
 -->
 <script setup lang="ts">
 // The fields of a store item: what it is called, what it costs, what it runs, and the limits on buying it.
-import { useId } from 'vue';
+import { computed, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { rungNames } from '@/api/permissions';
+import { storeEffectKinds } from '@/api/vocabulary';
+import AssetPicker from '@/components/layout/AssetPicker.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
+import OptionSelect from '@/components/layout/OptionSelect.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
+import { withStoredChoice } from '@/components/layout/storedChoice';
 import TargetPicker from '@/components/layout/TargetPicker.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -36,6 +41,16 @@ withDefaults(defineProps<{ kindLocked?: boolean; readonly?: boolean }>(), {
 
 const form = defineModel<CatalogForm>('form', { required: true });
 const id = useId();
+const { t } = useI18n();
+
+const effectChoices = computed(() => {
+  const listed = storeEffectKinds.map((kind) => ({
+    value: kind,
+    label: t(`dashboard.economy.catalog.dialog.sinks.${kind}`),
+  }));
+
+  return withStoredChoice(listed, form.value.sinkType);
+});
 </script>
 
 <template>
@@ -63,10 +78,12 @@ const id = useId();
         <FieldLabel :for="`${id}-sink`">{{ $t('dashboard.economy.catalog.dialog.sink') }}</FieldLabel>
         <FieldInfo>{{ $t('dashboard.economy.catalog.dialog.sinkHelp') }}</FieldInfo>
       </div>
-      <Input
+      <OptionSelect
         :id="`${id}-sink`"
         v-model="form.sinkType"
-        autocomplete="off"
+        data-catalog-effect
+        :options="effectChoices"
+        :placeholder="$t('dashboard.economy.catalog.dialog.sinkPlaceholder')"
         :disabled="kindLocked"
         :aria-label="$t('dashboard.economy.catalog.dialog.sink')"
       />
@@ -147,13 +164,12 @@ const id = useId();
       />
     </Field>
     <Field>
-      <FieldLabel :for="`${id}-icon`">{{ $t('dashboard.economy.catalog.dialog.icon') }}</FieldLabel>
-      <Input
-        :id="`${id}-icon`"
-        v-model="form.iconUrl"
-        type="url"
-        autocomplete="off"
-        :aria-label="$t('dashboard.economy.catalog.dialog.icon')"
+      <FieldLabel>{{ $t('dashboard.economy.catalog.dialog.icon') }}</FieldLabel>
+      <AssetPicker
+        kind="image"
+        :value="form.iconUrl"
+        :label="$t('dashboard.economy.catalog.dialog.icon')"
+        @update="form.iconUrl = $event"
       />
     </Field>
   </div>

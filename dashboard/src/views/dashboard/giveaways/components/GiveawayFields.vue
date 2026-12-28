@@ -12,9 +12,14 @@
 // The settings of a giveaway, shared by the New dialog and the editor: how viewers enter, who may enter, how many
 // win and what they get. Every setting the API takes has a control here.
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useCodePools } from '@/api/giveaways';
+import { levelOf } from '@/api/permissions';
+import { gameStandings, type GameStanding } from '@/api/vocabulary';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import OptionSelect from '@/components/layout/OptionSelect.vue';
+import { withStoredChoice } from '@/components/layout/storedChoice';
 import TargetPicker from '@/components/layout/TargetPicker.vue';
 import { Field, FieldInfo, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -36,7 +41,6 @@ type NumberKey = {
 }[keyof GiveawayForm];
 
 const eligibilityFields = [
-  'minStandingLevel',
   'minWatchMinutes',
   'minAccountAgeDays',
 ] as const satisfies readonly NumberKey[];
@@ -49,6 +53,30 @@ const shownPrizeModes = computed(() =>
   prizeModes.filter((mode) => mode !== 'code_pool' || can('giveaways:codes:read')));
 
 const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
+
+const { t } = useI18n();
+
+// The bot stores the lowest standing as its level. Everyone means no rule, so it travels as an empty value.
+function standingValue(standing: GameStanding): string {
+  return standing === 'Everyone'
+    ? ''
+    : String(levelOf(standing));
+}
+
+// A level between two standings, typed before this was a choice, stays as it is.
+const standingChoices = computed(() => {
+  const listed = gameStandings.map((standing) => ({
+    value: standingValue(standing),
+    label: t(`dashboard.giveaways.dialog.who.standings.${standing.toLowerCase()}`),
+  }));
+  const stored = form.value.minStandingLevel;
+
+  return withStoredChoice(
+    listed,
+    stored,
+    t('dashboard.giveaways.dialog.who.standings.other', { level: stored }),
+  );
+});
 </script>
 
 <template>
@@ -135,7 +163,18 @@ const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
       :label="$t('dashboard.giveaways.dialog.who.requires18Plus')"
       :help="$t('dashboard.giveaways.dialog.who.requires18PlusHelp')"
     />
-    <div class="grid grid-cols-3 gap-3">
+    <Field>
+      <FieldLabel for="giveaway-min-standing">{{
+        $t("dashboard.giveaways.dialog.who.minStandingLevel")
+      }}</FieldLabel>
+      <OptionSelect
+        id="giveaway-min-standing"
+        v-model="form.minStandingLevel"
+        data-giveaway-min-standing
+        :options="standingChoices"
+      />
+    </Field>
+    <div class="grid grid-cols-2 gap-3">
       <Field v-for="key in eligibilityFields" :key="key">
         <FieldLabel :for="`giveaway-${key}`">{{
           $t(`dashboard.giveaways.dialog.who.${key}`)

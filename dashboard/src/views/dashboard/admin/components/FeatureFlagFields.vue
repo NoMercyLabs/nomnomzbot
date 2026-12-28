@@ -18,6 +18,7 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
+import { withStoredChoice } from '@/components/layout/storedChoice';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
@@ -57,16 +58,13 @@ function knownChoices(condition: Condition): Choice[] {
 }
 
 // A stored value outside the list stays visible, so an old flag never looks as if it has no condition.
-function choices(condition: Condition): Choice[] {
-  const stored = form.value[condition];
+function choices(condition: Condition): readonly Choice[] {
   const listed: Choice[] = [
     { value: '', label: t(`${wordsOf(condition)}.none`) },
     ...knownChoices(condition),
   ];
 
-  return listed.some((choice) => choice.value === stored)
-    ? listed
-    : [...listed, { value: stored, label: stored }];
+  return withStoredChoice(listed, form.value[condition]);
 }
 </script>
 

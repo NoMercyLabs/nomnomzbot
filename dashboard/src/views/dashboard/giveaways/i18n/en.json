@@ -69,7 +69,15 @@
           "excludeModerators": "Leave out moderators",
           "requires18Plus": "Viewers must confirm they are 18 or older",
           "requires18PlusHelp": "For prizes with an age limit.",
-          "minStandingLevel": "Least standing level",
+          "minStandingLevel": "Lowest role that may enter",
+          "standings": {
+            "everyone": "Everyone",
+            "subscriber": "Twitch subscribers and up",
+            "vip": "VIPs and up",
+            "artist": "Artists and up",
+            "moderator": "Moderators",
+            "other": "Saved level {level}"
+          },
           "minWatchMinutes": "Least watch minutes",
           "minAccountAgeDays": "Least account age (days)"
         },

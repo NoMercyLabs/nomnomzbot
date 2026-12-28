@@ -31,8 +31,8 @@ If its linked action fails, the buyer still pays, so start with a free item that
    While it is off, every purchase is refused.
 2. Open **Economy** in the sidebar and choose the **Store** tab.
 3. Choose **New item** and type a name in **Item name**.
-4. Type any short word in **Effect kind**, for example `sound`.
-   You cannot change it after saving, but any word will do, because it has no effect on what the item does.
+4. In **Effect kind**, choose **The bot runs something**.
+   You cannot change it after saving. It is a note for you: what the item does comes from **Command or pipeline to run**.
 5. Leave **Cost** at 0 and set **Who can buy** to **Moderator**, so only you and your moderators can buy it while you test.
 6. In **Command or pipeline to run**, pick what the buyer gets, such as a [pipeline](/reference/commands/pipelines) that plays a sound.
 7. Choose **Save item**.
@@ -57,7 +57,7 @@ With a cost of 50, the balance drops by 50.
 | --- | --- | --- |
 | **Item name** | The name in the list. Required: "Give the item a name." | Empty |
 | **About this item** | A short description. | Empty |
-| **Effect kind** | A word saved with the item. Required on a new item: "Enter the effect kind." It cannot change later. | Empty |
+| **Effect kind** | Who gives the viewer what they bought: **The bot runs something** or **I do it myself**. An older item shows the word it was saved with. Required on a new item: "Choose the effect kind." It cannot change later. | Empty |
 | **Cost** | How much currency one purchase takes. | 0 |
 | **Who can buy** | The lowest role that may buy the item. | **Everyone** |
 | **Command or pipeline to run** | A command, pipeline or bot action to run for the buyer after a successful purchase. | None |
@@ -65,7 +65,7 @@ With a cost of 50, the balance drops by 50.
 | **Stock** | How many can be bought in total. Empty means no limit. | Empty |
 | **Per viewer per stream** | How many one viewer can buy since the channel's latest stream started. Empty means no limit. | Empty |
 | **Sort order** | The item's place when the list is sorted by **Store order**. The lowest number comes first. | 0 |
-| **Item icon URL** | A link to an image for the item. | Empty |
+| **Item icon** | An image for the item, picked from your files or uploaded here. | No file |
 | **Cooldown per viewer** | On: each viewer has their own cooldown. Off: one cooldown covers everyone. | Off |
 
 To take a limit off later, empty the field and save the item.

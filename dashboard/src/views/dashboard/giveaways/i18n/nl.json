@@ -69,7 +69,15 @@
           "excludeModerators": "Moderators uitsluiten",
           "requires18Plus": "Kijkers moeten bevestigen dat ze 18 of ouder zijn",
           "requires18PlusHelp": "Voor prijzen met een leeftijdsgrens.",
-          "minStandingLevel": "Minimaal standingniveau",
+          "minStandingLevel": "Laagste rol die mag meedoen",
+          "standings": {
+            "everyone": "Iedereen",
+            "subscriber": "Twitch-abonnees en hoger",
+            "vip": "VIP's en hoger",
+            "artist": "Artiesten en hoger",
+            "moderator": "Moderators",
+            "other": "Opgeslagen niveau {level}"
+          },
           "minWatchMinutes": "Minimaal aantal kijkminuten",
           "minAccountAgeDays": "Minimale accountleeftijd (dagen)"
         },
