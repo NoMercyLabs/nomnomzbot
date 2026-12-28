@@ -51736,6 +51736,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/moderation/actions/mass-ban/batches/{batchId}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Takes a whole mass ban back in every channel it reached. Any batch of the list names it, and only the
+         *     moderator who started it can do this. The accounts are lifted in the background; the batch list says how each
+         *     one went. An account that was banned or restricted before the list stays that way.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    batchId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfMassBanTakeBack"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/moderation/spam-defense/own-name-removal": {
         parameters: {
             query?: never;
@@ -103847,6 +103945,21 @@ export interface components {
         MassBanResult: {
             channels: components["schemas"]["MassBanChannelOutcome"][];
         };
+        /**
+         * @description A list that is being taken back: in how many channels, how many accounts are being lifted, how many were stopped
+         *     before the list reached them, and how many stay because they were banned or restricted before the list.
+         *     The batch report says how each one went, with Twitch's own words for a refusal.
+         */
+        MassBanTakeBack: {
+            /** Format: int32 */
+            channels: number | string;
+            /** Format: int32 */
+            lifting: number | string;
+            /** Format: int32 */
+            stopped: number | string;
+            /** Format: int32 */
+            kept: number | string;
+        };
         /** @description One account: its numeric Twitch user id and the optional reason Twitch shows. */
         MassBanTarget: {
             twitchUserId: string;
@@ -112119,6 +112232,19 @@ export interface components {
         StatusResponseOfMassBanResult: {
             status?: string;
             data?: null | components["schemas"]["MassBanResult"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfMassBanTakeBack: {
+            status?: string;
+            data?: null | components["schemas"]["MassBanTakeBack"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on

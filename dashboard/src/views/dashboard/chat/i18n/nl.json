@@ -786,6 +786,38 @@
             "notHere": "Uit, bot niet in gebruik"
           }
         },
+        "massBanLists": {
+          "title": "Massabans tot nu toe",
+          "summary": "Geen | {count} lijst | {count} lijsten",
+          "loading": "Je massabans worden geladen...",
+          "loadFailed": "Je massabans konden niet worden geladen.",
+          "empty": "Je hebt nog geen massaban gestart. Elke massaban verschijnt hier en je kunt die terugdraaien.",
+          "startedBy": "Gestart door {name}",
+          "channels": "Kanalen: {names}",
+          "held": "Bans en beperkingen van kracht: {held} van {total}",
+          "waiting": "Wacht nog: {waiting}",
+          "state": {
+            "takingBack": "Wordt teruggedraaid",
+            "takeBackFailed": "Deels teruggedraaid",
+            "takenBack": "Teruggedraaid",
+            "standing": "Van kracht",
+            "nothingHeld": "Niets van kracht"
+          },
+          "refusals": "Wat het platform weigerde",
+          "refused": {
+            "ban": "{account} in {channel}: niet verbannen of beperkt",
+            "lift": "{account} in {channel}: niet opgeheven"
+          },
+          "noReason": "Het platform gaf geen reden.",
+          "takeBack": "Deze lijst terugdraaien",
+          "tryAgain": "De rest opnieuw proberen",
+          "onlyStarter": "Alleen {name} kan deze lijst terugdraaien.",
+          "result": "De lijst wordt teruggedraaid. Op te heffen: {lifting}. Gestopt voor het begin: {stopped}. Al verbannen of beperkt voor de lijst, dus dat blijft zo: {kept}.",
+          "confirm": {
+            "title": "Deze lijst terugdraaien?",
+            "description": "Elke ban en beperking van deze lijst wordt opgeheven, in {count} kanaal. Een account dat al voor de lijst was verbannen of beperkt, blijft dat. | Elke ban en beperking van deze lijst wordt opgeheven, in {count} kanalen. Een account dat al voor de lijst was verbannen of beperkt, blijft dat."
+          }
+        },
         "cleanup": "Opruimen",
         "clearHint": "Verwijdert alle berichten in de chat van {name} voor iedereen.",
         "clear": "Chat wissen",

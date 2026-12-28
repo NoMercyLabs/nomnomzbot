@@ -461,6 +461,8 @@ export const apiOperations = {
   'raid assessments': 'modTools',
   'mass ban': 'modTools',
   'mass ban channels': 'modTools',
+  'mass ban lists': 'modTools',
+  'take back mass ban': 'modTools',
   'clear chat': 'modTools',
   'spam removal': 'modTools',
   lockdown: 'modTools',

@@ -139,6 +139,7 @@ export const chatSettingReplies: FakeReply[] = [
   get(`${channelPath}/chat/settings`, one(chatModes)),
   get(`${channelPath}/moderation/raid-assessments`, list(raidAssessments)),
   get(`${channelPath}/moderation/actions/mass-ban/channels`, list(massBanChannels)),
+  get(`${channelPath}/moderation/actions/mass-ban/batches`, list([])),
   get(
     `${channelPath}/moderation/spam-defense/own-name-removal`,
     one({

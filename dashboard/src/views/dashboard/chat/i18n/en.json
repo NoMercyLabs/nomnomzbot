@@ -786,6 +786,38 @@
             "notHere": "Off, bot not in use"
           }
         },
+        "massBanLists": {
+          "title": "Mass bans so far",
+          "summary": "None | {count} list | {count} lists",
+          "loading": "Loading your mass bans...",
+          "loadFailed": "Could not load your mass bans.",
+          "empty": "You have not started a mass ban yet. Each one appears here, and you can take it back.",
+          "startedBy": "Started by {name}",
+          "channels": "Channels: {names}",
+          "held": "Bans and restrictions in force: {held} of {total}",
+          "waiting": "Still waiting: {waiting}",
+          "state": {
+            "takingBack": "Being taken back",
+            "takeBackFailed": "Partly taken back",
+            "takenBack": "Taken back",
+            "standing": "In force",
+            "nothingHeld": "Nothing in force"
+          },
+          "refusals": "What the platform refused",
+          "refused": {
+            "ban": "{account} in {channel}: not banned or restricted",
+            "lift": "{account} in {channel}: not lifted"
+          },
+          "noReason": "The platform gave no reason.",
+          "takeBack": "Take this list back",
+          "tryAgain": "Try the rest again",
+          "onlyStarter": "Only {name} can take this list back.",
+          "result": "The list is being taken back. To lift: {lifting}. Stopped before they started: {stopped}. Banned or restricted before the list, so they stay: {kept}.",
+          "confirm": {
+            "title": "Take this list back?",
+            "description": "Every ban and restriction from this list is lifted, in {count} channel. An account that was banned or restricted before the list stays that way. | Every ban and restriction from this list is lifted, in {count} channels. An account that was banned or restricted before the list stays that way."
+          }
+        },
         "cleanup": "Clean up",
         "clearHint": "Removes every message in {name}'s chat for everyone.",
         "clear": "Clear chat",

@@ -61,10 +61,10 @@ A reason is free text. It can hold an accusation, or sensitive details about a p
 ## 4. Who sees it
 
 - **Twitch** gets the account's ID and the action. It gets the reason only for the ban in the moderator's own channel.
-- **The moderator who asked** can read the result of each batch through the bot's API.
+- **The moderator who asked** can read the result of each batch in the mod tools of the chat page.
 - **The streamer** can read the batches made in their own channel the same way: who asked, the numbers, and the Twitch
   IDs of accounts the action did not work on. Restricted accounts are only counted. The reason is not shown.
-  The dashboard has no page for this. Its inbox shows how many accounts failed.
+  The inbox also shows how many accounts failed.
 - **Viewers in chat** see the moderator's name and the number of accounts. They do not see which accounts.
 - **The person on the list** gets no message from the bot.
 
@@ -81,14 +81,14 @@ A reason is free text. It can hold an accusation, or sensitive details about a p
 
 ## 6. What a person can do
 
-- **Get the restriction lifted.** A moderator of that channel can lift it. The bot has no appeal for a restriction,
-  and it has no button that takes back a whole mass ban.
+- **Get the restriction lifted.** A moderator of that channel can lift it. The moderator who started a mass ban can
+  take the whole list back in every channel with one button. The bot has no appeal for a restriction.
 - **See the data.** After signing in, a person can export it. The export holds the batch rows about them, with the reason.
 - **Erase the data.** The reason is cleared. Rows of an action that failed are deleted.
   Rows of an action that worked, or still waits, keep the Twitch ID. Otherwise an erasure would wipe out a ban.
 - **Write to us.** The privacy policy names an address for people who cannot or do not want to sign in.
 
-<!-- PersonDataTables.cs (MassBanBatchTarget), PersonModerationRows.cs (SpentAndKept), GdprController.cs, NetworkNukeService.cs (RevertAsync, nuke only) -->
+<!-- PersonDataTables.cs (MassBanBatchTarget), PersonModerationRows.cs (SpentAndKept), GdprController.cs, MassBanTakeBackService.cs, NetworkNukeService.cs (RevertAsync) -->
 
 A streamer who switches it off stops the batches that still wait for a decision.
 A batch that was already allowed, or that runs under a lockdown, goes on. Restrictions already placed stay.
@@ -117,18 +117,18 @@ Against:
 
 | Risk | What limits it today | What is left |
 | --- | --- | --- |
-| A wrong or spiteful list | Restrict only, the yes of the streamer, the wait while live | High: nobody checks the reason, and a whole mass ban cannot be taken back at once |
+| A wrong or spiteful list | Restrict only, the yes of the streamer, the wait while live, one button that takes the whole list back | High: nobody checks the reason, and only the moderator who started the list can take it back |
 | The person does not know | Nothing | High: no notice and no appeal for a restriction |
 | Data stays too long | Removed with a deleted channel, reason cleared on erasure | High: no end date |
-| Restricted again after a moderator lifted it | An unban is remembered | Medium: a lifted restriction is not remembered |
+| Restricted again after a moderator lifted it | An unban and a lifted restriction are remembered | Low: the bot can only remember what it saw |
 | A streamer never agreed | Streamers who use the bot decide themselves | Medium: a note by a moderator is enough for a channel that never signed up |
 | A harmful reason spreads | Not shown in other channels | Low: it is still stored with each channel's batch |
 
 ## 9. Conclusion
 
 The switch stays off by default. The limits on reach are sound.
-Three points need work before the bot recommends this feature to streamers: an end date for the data, a way to take
-back a whole mass ban, and a way for a person to learn about a restriction and object to it.
+Two points need work before the bot recommends this feature to streamers: an end date for the data, and a way for a
+person to learn about a restriction and object to it.
 
 Questions for a lawyer: who is responsible for what between NoMercy Labs and the streamers, whether and when
 the people on a list must be told, and whether the data protection authority must be consulted first.
