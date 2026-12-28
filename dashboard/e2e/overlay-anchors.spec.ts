@@ -325,8 +325,16 @@ async function place(frame: Frame, part: string, anchor: string, vertical = fals
         lowerHalf: top + bottom >= window.innerHeight - 2,
         leftHalf: left + right <= window.innerWidth + 2,
         upperHalf: top + bottom <= window.innerHeight + 2,
+        // Half a pixel is rounding, not a part off the screen.
+        inside:
+          left >= -0.5 &&
+          top >= -0.5 &&
+          right <= window.innerWidth + 0.5 &&
+          bottom <= window.innerHeight + 0.5,
       };
-      const seen = `${selector} ${side} ${spot.x} ${spot.y} ${window.innerWidth}`;
+      const boxSize = `${Math.round(right - left)}x${Math.round(bottom - top)}`;
+      const screen = `${window.innerWidth}x${window.innerHeight}`;
+      const seen = `${selector} ${side} ${spot.x} ${spot.y} ${boxSize} ${screen}`;
       const state = window as Window & { seen?: string; stillFor?: number };
 
       state.stillFor = state.seen === seen
@@ -419,6 +427,61 @@ for (const [name, row] of Object.entries(table)) {
   });
 }
 
+const NARROW = { width: 480, height: 800 };
+const FLAT = { width: 480, height: 270 };
+
+const clipPlaces: Settings[] = [
+  { anchor: 'center' },
+  { anchor: 'left', marginLeft: 60 },
+  { anchor: 'top', marginLeft: 60 },
+  { anchor: 'top-left' },
+  { anchor: 'bottom-right' },
+];
+
+for (const placeSettings of clipPlaces) {
+  const named = Object.values(placeSettings).join(' ');
+
+  test(`media_share, ${named}: never sticks out of its source`, async ({ page, baseURL }) => {
+    const { all } = await openStage(page, baseURL!);
+    const frame = await show(page, baseURL!, all.media_share, placeSettings);
+
+    await expect(frame.locator('.nnz-mediashare .title')).toBeVisible();
+
+    for (const size of [WIDE, SMALL, NARROW, FLAT]) {
+      await page.setViewportSize(size);
+      const spot = await place(frame, PLACED, String(placeSettings.anchor));
+      const label = `${named} at ${size.width}x${size.height} (${spot.box})`;
+
+      expect.soft(spot.inside, label).toBe(true);
+    }
+  });
+}
+
+const clipTitles: Array<[widget: string, title: string]> = [
+  ['media_share', 'The best landing of the night'],
+  ['shoutout_clip', 'A very close finish'],
+];
+
+for (const [widget, title] of clipTitles) {
+  test(`${widget}: a clip shows its card without an outside host`, async ({ page, baseURL }) => {
+    const { all } = await openStage(page, baseURL!);
+    const outside: string[] = [];
+
+    page.on('request', (request) => {
+      const address = request.url();
+
+      if (/^https?:/.test(address) && !address.startsWith(baseURL!)) {
+        outside.push(address);
+      }
+    });
+
+    const frame = await show(page, baseURL!, all[widget], {});
+
+    await expect(frame.getByText(title)).toBeVisible();
+    expect(outside).toEqual([]);
+  });
+}
+
 for (const look of ['sticker', 'ink', 'print', 'classic']) {
   test(`chat box, ${look}: a line from Twitch, Kick and YouTube`, async ({ page, baseURL }) => {
     const { all, platformEvents } = await openStage(page, baseURL!);
@@ -452,7 +515,6 @@ interface Wording {
   data: Settings;
   has: string;
   not: string[];
-  settings?: Settings;
 }
 
 const kickCheer = {
@@ -466,16 +528,17 @@ const superChat = {
   bits: 2500,
   provider: 'youtube',
 };
+// A YouTube tier is the name the streamer gave the membership level.
 const member = {
   displayName: 'nite_owl22',
   months: 12,
-  tier: '1000',
+  tier: 'Super fan',
   provider: 'youtube',
 };
 const gifted = {
   displayName: 'daisy_plays',
   count: 5,
-  tier: '1000',
+  tier: 'Super fan',
   provider: 'youtube',
 };
 const noBits = ['bits', '2500'];
@@ -524,21 +587,6 @@ const wording: Wording[] = [
     has: 'Super Chat',
     not: noBits,
   },
-  {
-    widget: 'labels',
-    event: 'cheer',
-    settings: { label: 'top_cheerer' },
-    data: superChat,
-    has: 'nite_owl22',
-    not: noBits,
-  },
-  {
-    widget: 'top_cheerers',
-    event: 'cheer',
-    data: superChat,
-    has: 'nite_owl22',
-    not: noBits,
-  },
 ];
 
 for (const row of wording) {
@@ -548,8 +596,8 @@ for (const row of wording) {
     const { all } = await openStage(page, baseURL!);
     const sample: WidgetSample = { ...all[row.widget], events: [[row.event, row.data]] };
 
-    await show(page, baseURL!, sample, { ...sample.settings, ...row.settings });
-    const shown = page.frameLocator('iframe').locator('.nnz-widget').first();
+    const frame = await show(page, baseURL!, sample, { ...sample.settings });
+    const shown = frame.locator('.nnz-widget').first();
     const asRead = { useInnerText: true, ignoreCase: true };
 
     await expect(shown).toContainText(row.has, asRead);
@@ -557,5 +605,29 @@ for (const row of wording) {
     for (const word of row.not) {
       await expect.soft(shown).not.toContainText(word, asRead);
     }
+  });
+}
+
+const boards: Array<[widget: string, settings: Settings]> = [
+  ['labels', { label: 'top_cheerer' }],
+  ['top_cheerers', {}],
+];
+const twitchCheer = {
+  displayName: 'pixel_fox',
+  bits: 100,
+  provider: 'twitch',
+};
+
+for (const [widget, settings] of boards) {
+  test(`${widget}: a Super Chat never counts as bits`, async ({ page, baseURL }) => {
+    const { all } = await openStage(page, baseURL!);
+    // The bits come last: once they show, the Super Chat before them has been handled.
+    const events: WidgetSample['events'] = [['cheer', superChat], ['cheer', twitchCheer]];
+    const sample: WidgetSample = { ...all[widget], events };
+    const frame = await show(page, baseURL!, sample, { ...sample.settings, ...settings });
+    const shown = frame.locator('.nnz-widget').first();
+
+    await expect(shown).toContainText(twitchCheer.displayName);
+    await expect(shown).not.toContainText(superChat.displayName);
   });
 }
