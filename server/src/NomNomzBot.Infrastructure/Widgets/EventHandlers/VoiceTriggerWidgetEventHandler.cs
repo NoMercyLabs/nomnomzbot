@@ -15,6 +15,7 @@ using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Commands.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Widgets.EventHandlers;
 
@@ -63,16 +64,22 @@ public sealed class VoiceTriggerWidgetEventHandler : IEventHandler<VoiceTriggerF
             @event.VoiceTriggerId
         );
 
+        // The streamer has one set of overlays, on the config owner (D1).
+        Guid overlayChannelId = await ConfigOwner.ResolveAsync(
+            _db,
+            @event.BroadcasterId,
+            cancellationToken
+        );
         List<Widget> candidates = await _db
             .Widgets.AsNoTracking()
-            .Where(w => w.BroadcasterId == @event.BroadcasterId && w.IsEnabled)
+            .Where(w => w.BroadcasterId == overlayChannelId && w.IsEnabled)
             .ToListAsync(cancellationToken);
         IEnumerable<Widget> subscribers = candidates.Where(w => w.Wants(EventType));
 
         foreach (Widget widget in subscribers)
         {
             await _overlay.SendWidgetEventAsync(
-                @event.BroadcasterId,
+                overlayChannelId,
                 widget.Id,
                 EventType,
                 payload,

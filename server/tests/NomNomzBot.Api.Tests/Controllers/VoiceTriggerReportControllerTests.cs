@@ -15,6 +15,7 @@ using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -33,13 +34,15 @@ public sealed class VoiceTriggerReportControllerTests
         IWidgetService widgetService,
         IVoiceTriggerService triggers,
         string? tokenHeader,
-        IVoiceListenerPresence? presence = null
+        IVoiceListenerPresence? presence = null,
+        ApiTestDbContext? db = null
     )
     {
         Api.Controllers.VoiceTriggerReportController controller = new(
             widgetService,
             triggers,
-            presence ?? Substitute.For<IVoiceListenerPresence>()
+            presence ?? Substitute.For<IVoiceListenerPresence>(),
+            db ?? ApiTestDbContext.New()
         )
         {
             ControllerContext = new() { HttpContext = new DefaultHttpContext() },
@@ -69,6 +72,51 @@ public sealed class VoiceTriggerReportControllerTests
         accepted.Should().BeOfType<NoContentResult>();
         presence.Received(1).Seen(Arg.Any<Guid>());
         presence.Received(1).Seen(channel);
+    }
+
+    [Fact]
+    public async Task A_listener_of_a_linked_channel_shows_as_open_on_the_main_channel()
+    {
+        Guid owner = Guid.CreateVersion7();
+        Guid main = Guid.CreateVersion7();
+        Guid kick = Guid.CreateVersion7();
+        await using ApiTestDbContext db = ApiTestDbContext.New();
+        foreach (
+            (Guid id, string provider) in new[]
+            {
+                (main, AuthEnums.Platform.Twitch),
+                (kick, AuthEnums.Platform.Kick),
+            }
+        )
+            db.Channels.Add(
+                new()
+                {
+                    Id = id,
+                    OwnerUserId = owner,
+                    Name = provider,
+                    NameNormalized = provider,
+                    Provider = provider,
+                    ExternalChannelId = id.ToString("N")[^12..],
+                }
+            );
+        await db.SaveChangesAsync();
+        IWidgetService widgetService = Substitute.For<IWidgetService>();
+        widgetService
+            .ResolveBroadcasterIdByOverlayTokenAsync("kick-token", Arg.Any<CancellationToken>())
+            .Returns(kick);
+        IVoiceListenerPresence presence = Substitute.For<IVoiceListenerPresence>();
+
+        await Build(
+                widgetService,
+                Substitute.For<IVoiceTriggerService>(),
+                "kick-token",
+                presence,
+                db
+            )
+            .ReportAlive(CancellationToken.None);
+
+        presence.Received(1).Seen(Arg.Any<Guid>());
+        presence.Received(1).Seen(main);
     }
 
     [Fact]

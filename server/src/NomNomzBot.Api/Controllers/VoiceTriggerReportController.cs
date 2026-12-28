@@ -13,10 +13,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.RateLimiting;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Api.Controllers;
 
@@ -40,13 +42,16 @@ public sealed class VoiceTriggerReportController : ControllerBase
     private readonly IWidgetService _widgetService;
     private readonly IVoiceTriggerService _triggers;
     private readonly IVoiceListenerPresence _presence;
+    private readonly IApplicationDbContext _db;
 
     public VoiceTriggerReportController(
         IWidgetService widgetService,
         IVoiceTriggerService triggers,
-        IVoiceListenerPresence presence
+        IVoiceListenerPresence presence,
+        IApplicationDbContext db
     )
     {
+        _db = db;
         _widgetService = widgetService;
         _triggers = triggers;
         _presence = presence;
@@ -68,7 +73,8 @@ public sealed class VoiceTriggerReportController : ControllerBase
         if (broadcasterId is null)
             return Unauthorized();
 
-        _presence.Seen(broadcasterId.Value);
+        // The voice trigger page always shows the main channel, also for the tab of a linked channel.
+        _presence.Seen(await ConfigOwner.ResolveAsync(_db, broadcasterId.Value, ct));
         return NoContent();
     }
 
