@@ -707,7 +707,6 @@ In build order. One lane is built from top to bottom.
 - **WP-COR-13** Conduit takeover is re-proven live on the dev box. Size M. Needs: none. Done when: Switchover run on the dev box shows gap under 2 s and no subscription re-create, with output quoted. Rows: L662 **S-CONDUIT-LIVE**. Files: scripts/switchover.ps1, deploy.
 - **WP-COR-15** Streams table is filled by a projection, not only by one handler. Size M, migration. Needs: none. Done when: check-history-tables.py passes; rebuilding the projection from events refills streams. Rows: L360 **S-STREAMS-PROJECTION**. Files: server/src/NomNomzBot.Infrastructure/Analytics, scripts/check-history-tables.py.
 - **WP-COR-65** The 42 tables that a live handler fills through a service get a projection or a written reason. Size L, migration. Needs: WP-COR-15. Done when: check-history-tables.py prints 0 known debts and its KNOWN_DEBT list is empty; each of the 42 tables is refilled by a rebuild from events, or stands in EXEMPT with its reason. Rows: none (found 2026-12-20, when the check started to follow injected services). Files: scripts/check-history-tables.py, server/src/NomNomzBot.Infrastructure (the projections of the 42 tables).
-- **WP-COR-24** Event journal export streams to the response without buffering. Size S. Needs: none. Done when: Test: large export does not fill a MemoryStream and the first bytes arrive early. Rows: L268 **S-JOURNAL-EXPORT-STREAM**. Files: server/src/NomNomzBot.Api/Controllers/V1/EventStoreController.cs.
 
 ### Packages of step 6
 
