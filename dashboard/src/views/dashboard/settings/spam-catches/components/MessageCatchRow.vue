@@ -40,11 +40,20 @@ const overturn = useOverturnDetection(channelId);
 const decision = computed(() => decisionOf(props.detection));
 
 const outcome = computed<string>(() => {
-  const { overturnedAt } = props.detection;
+  const { overturnedAt, heldBy } = props.detection;
 
-  return overturnedAt
-    ? t(`dashboard.settings.spamCatches.undone.${decision.value}`, { when: time.relative(overturnedAt) })
-    : t(`dashboard.settings.spamCatches.decision.${decision.value}`);
+  if (!overturnedAt)
+    return t(`dashboard.settings.spamCatches.decision.${decision.value}`);
+
+  const when = time.relative(overturnedAt);
+
+  // Only a punished viewer was banned, so only that row can still be held.
+  if (decision.value !== 'punished' || !heldBy)
+    return t(`dashboard.settings.spamCatches.undone.${decision.value}`, { when });
+
+  const held = t(`common.heldBy.${heldBy}`);
+
+  return t('dashboard.settings.spamCatches.undone.held', { when, held });
 });
 
 const context = computed<string>(() => {

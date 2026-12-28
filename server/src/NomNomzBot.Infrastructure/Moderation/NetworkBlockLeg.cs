@@ -28,6 +28,9 @@ internal static class NetworkBlockLeg
 {
     public const string RecordType = ModerationActionRecord.RecordType;
 
+    // The text only a held leg has; every other leg holds a null there.
+    private const string HeldMark = $"\"{nameof(LegData.HeldByOther)}\":\"";
+
     /// <summary>The legs that carry the id of this block, in every channel.</summary>
     public static IQueryable<RecordEntity> Of(IApplicationDbContext db, NetworkBlock block)
     {
@@ -66,6 +69,30 @@ internal static class NetworkBlockLeg
             return;
         data.HeldByOther = holder;
         leg.Data = JsonSerializer.Serialize(data);
+    }
+
+    /// <summary>
+    /// The channels where an account stayed banned when its block was lifted, by the id of the block. One read for
+    /// every block together.
+    /// </summary>
+    public static async Task<ILookup<Guid, Guid>> HeldChannelsAsync(
+        IApplicationDbContext db,
+        CancellationToken ct
+    )
+    {
+        List<RecordEntity> held = await db
+            .Records.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(record =>
+                record.RecordType == RecordType
+                && record.DeletedAt == null
+                && record.Data.Contains(HeldMark)
+            )
+            .ToListAsync(ct);
+        return held.ToLookup(
+            leg => JsonSerializer.Deserialize<LegData>(leg.Data)?.NetworkBlockId ?? Guid.Empty,
+            leg => leg.BroadcasterId
+        );
     }
 
     /// <summary>The Twitch ban reason every leg uses.</summary>

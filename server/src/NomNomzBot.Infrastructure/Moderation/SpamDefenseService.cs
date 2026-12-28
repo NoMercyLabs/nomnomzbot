@@ -253,7 +253,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
     {
         int skip = (Math.Max(page, 1) - 1) * Math.Clamp(pageSize, 1, 200);
 
-        return await _db
+        List<SpamDetectionDto> rows = await _db
             .SpamDetections.IgnoreQueryFilters()
             .AsNoTracking()
             .Where(d =>
@@ -280,9 +280,33 @@ public sealed class SpamDefenseService : ISpamDefenseService
                 d.WasDryRun,
                 d.Reason,
                 d.OverturnedAt,
-                d.DetectedAt
+                d.DetectedAt,
+                null
             ))
             .ToListAsync(ct);
+
+        // Lists and nukes are Twitch only: the same number on another platform is somebody else.
+        static bool CanBeHeld(SpamDetectionDto row) =>
+            row is { OverturnedAt: not null, Provider: AuthEnums.Platform.Twitch };
+
+        Dictionary<string, string> holders = await _ownBans.FindHoldersAsync(
+            broadcasterId,
+            [.. rows.Where(CanBeHeld).Select(row => row.SubjectPlatformUserId).Distinct()],
+            ct
+        );
+        return
+        [
+            .. rows.Select(row =>
+                CanBeHeld(row) switch
+                {
+                    true => row with
+                    {
+                        HeldBy = holders.GetValueOrDefault(row.SubjectPlatformUserId),
+                    },
+                    false => row,
+                }
+            ),
+        ];
     }
 
     public async Task<Result> OverturnDetectionAsync(
@@ -423,7 +447,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
     {
         int size = Math.Clamp(pageSize, 1, 200);
 
-        return await _db
+        List<FollowBotBlockDto> rows = await _db
             .FollowBotBlocks.IgnoreQueryFilters()
             .AsNoTracking()
             .Where(b => b.BroadcasterId == broadcasterId && b.DeletedAt == null)
@@ -442,9 +466,30 @@ public sealed class SpamDefenseService : ISpamDefenseService
                 b.BatchExamined,
                 b.RestoredAt,
                 b.BlockedAt,
-                b.WasDryRun
+                b.WasDryRun,
+                null
             ))
             .ToListAsync(ct);
+
+        IEnumerable<FollowBotBlockDto> undone = rows.Where(row => row.RestoredAt is not null);
+        Dictionary<string, string> holders = await _ownBans.FindHoldersAsync(
+            broadcasterId,
+            [.. undone.Select(row => row.SubjectPlatformUserId).Distinct()],
+            ct
+        );
+        return
+        [
+            .. rows.Select(row =>
+                (row.RestoredAt is null) switch
+                {
+                    true => row,
+                    false => row with
+                    {
+                        HeldBy = holders.GetValueOrDefault(row.SubjectPlatformUserId),
+                    },
+                }
+            ),
+        ];
     }
 
     public async Task<Result<FollowBotRestoreDto>> RestoreFollowBotBatchAsync(
@@ -475,17 +520,20 @@ public sealed class SpamDefenseService : ISpamDefenseService
         // retry the batch, and the count reports only what was actually undone.
         DateTime now = _time.GetUtcNow().UtcDateTime;
         int restored = 0;
+        int held = 0;
         string? refusal = null;
         foreach (FollowBotBlock block in blocks)
         {
             if (!block.WasDryRun)
             {
-                Result lifted = await LiftFollowBotBlockAsync(block, operatorUserId, ct);
+                Result<string?> lifted = await LiftFollowBotBlockAsync(block, operatorUserId, ct);
                 if (lifted.IsFailure)
                 {
                     refusal ??= lifted.ErrorMessage;
                     continue;
                 }
+                if (lifted.Value is not null)
+                    held++;
             }
 
             block.RestoredAt = now;
@@ -502,14 +550,14 @@ public sealed class SpamDefenseService : ISpamDefenseService
                 errorCode: "UPSTREAM_ERROR"
             ),
             false => Result.Success(
-                new FollowBotRestoreDto(restored, blocks.Count - restored, refusal)
+                new FollowBotRestoreDto(restored, blocks.Count - restored, held, refusal)
             ),
         };
     }
 
     // The sweep blocks the account and bans it, so both are lifted. Lifting one that is already gone
-    // succeeds, so a retry after a half-done restore finishes it.
-    private async Task<Result> LiftFollowBotBlockAsync(
+    // succeeds, so a retry after a half-done restore finishes it. The value is what keeps the account banned.
+    private async Task<Result<string?>> LiftFollowBotBlockAsync(
         FollowBotBlock block,
         Guid operatorUserId,
         CancellationToken ct
@@ -527,11 +575,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
             return undone;
 
         Result unblocked = await _twitchUsers.UnblockUserAsync(ban.ChannelId, ban.UserId, ct);
-        return (unblocked.IsSuccess, undone.Value) switch
-        {
-            (true, { } holder) => await _ownBans.RecordKeptAsync(ban, holder, operatorUserId, ct),
-            _ => unblocked,
-        };
+        if (unblocked.IsFailure || undone.Value is not { } holder)
+            return unblocked.WithValue<string?>(null);
+
+        Result recorded = await _ownBans.RecordKeptAsync(ban, holder, operatorUserId, ct);
+        return recorded.WithValue<string?>(holder);
     }
 
     public async Task<SpamEvaluationResult?> EvaluateAsync(

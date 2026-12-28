@@ -135,6 +135,10 @@
     }
   },
   "common": {
+    "heldBy": {
+      "mass_ban": "Het account blijft verbannen: een massaban houdt het nog vast.",
+      "network_nuke": "Het account blijft verbannen: een netwerk-nuke houdt het nog vast."
+    },
     "spamEverywhere": {
       "label": "Spam uit mijn naam verwijderen in elk kanaal dat ik modereer",
       "hint": "Voor kanalen die de bot niet hebben toegevoegd, ook kanalen die je later modereert. Zolang de bot hun chat leest, verwijdert hij met jouw moderatortoegang de spam waarvan hij zeker is. Wat minder zeker is, wordt alleen genoteerd om na te kijken. Hij schrijft nooit in hun chat. Alleen jij kunt dit instellen.",
@@ -1184,6 +1188,7 @@
         "warn": "Gewaarschuwd",
         "warn_ack": "Waarschuwing geaccepteerd",
         "unban": "Verbanning opgeheven",
+        "ban_kept": "Ban blijft",
         "delete_message": "Bericht verwijderd",
         "automod_denied": "Bericht door AutoMod vastgehouden, daarna geweigerd",
         "filter_hit": "Gevangen door een chatfilter",

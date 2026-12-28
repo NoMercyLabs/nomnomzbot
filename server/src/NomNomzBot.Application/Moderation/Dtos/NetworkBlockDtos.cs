@@ -43,7 +43,8 @@ public sealed record ApplyNetworkBlockRequest(
 /// One network-wide block (S-ADMIN-8b): who applied it, when, why, the blast radius it actually touched,
 /// and — once a lift has been attempted — who lifted it, when, why, and whether the lift was actually
 /// clean (<see cref="LiftedAt"/> is null on a partial outcome; <see cref="LiftFailedChannelIds"/> then
-/// names exactly what is still actioned).
+/// names exactly what is still actioned). <see cref="HeldChannelCount"/> is in how many channels the account stayed
+/// banned at the lift, because a mass ban or network nuke held it there.
 /// </summary>
 public sealed record NetworkBlockDto(
     Guid Id,
@@ -62,6 +63,7 @@ public sealed record NetworkBlockDto(
     DateTime? LiftAttemptedAt,
     DateTime? LiftedAt,
     int RestoredChannelCount,
+    int HeldChannelCount,
     IReadOnlyList<string> LiftFailedChannelIds
 );
 

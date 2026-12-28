@@ -43,6 +43,11 @@ defineEmits<{ lift: [] }>();
           <DateTime :value="block.appliedAt" />
         </span>
         <span class="block truncate">{{ block.reason || block.justification }}</span>
+        <span v-if="Number(block.heldChannelCount) > 0" class="block">{{
+          $t("dashboard.admin.trustSafety.blocks.held", {
+            count: Number(block.heldChannelCount),
+          })
+        }}</span>
       </template>
       <template v-if="canLift" #trailing>
         <Button variant="outline" size="sm" @click="$emit('lift')">{{

@@ -66,3 +66,9 @@ public sealed record TrustSafetyReviewItemDto(
     Guid? OverturnedByUserId,
     string ReversalPreview
 );
+
+/// <summary>
+/// What an overturn left behind. <paramref name="HeldBy"/> is what still bans the account, <c>mass_ban</c> or
+/// <c>network_nuke</c>; empty when the account is free.
+/// </summary>
+public sealed record TrustSafetyOverturnDto(string? HeldBy);

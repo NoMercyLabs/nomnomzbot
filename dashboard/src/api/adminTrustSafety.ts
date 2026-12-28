@@ -175,21 +175,38 @@ export function useBlockPreview(
   });
 }
 
-export function useReviewDecision(decision: 'confirm' | 'overturn') {
+export function useConfirmReview() {
   const queries = useQueryClient();
-  const path =
-    decision === 'confirm'
-      ? '/api/v{version}/admin/trust-safety/review-queue/{detectionId}/confirm'
-      : '/api/v{version}/admin/trust-safety/review-queue/{detectionId}/overturn';
 
   return useMutation({
     mutationFn: async ({ detectionId, justification }: ReviewTarget): Promise<void> => {
-      const { error, response } = await client.POST(path, {
-        params: { path: { version, detectionId }, query: { justification } },
-      });
+      const { error, response } = await client.POST(
+        '/api/v{version}/admin/trust-safety/review-queue/{detectionId}/confirm',
+        { params: { path: { version, detectionId }, query: { justification } } },
+      );
 
       if (error !== undefined)
-        throw problemError(`trust safety ${decision}`, response.status, error);
+        throw problemError('trust safety confirm', response.status, error);
+    },
+    onSuccess: () => queries.invalidateQueries({ queryKey: trustSafetyPrefix }),
+  });
+}
+
+// An overturn answers with what still bans the account, if anything.
+export function useOverturnReview() {
+  const queries = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ detectionId, justification }: ReviewTarget) => {
+      const { data, error, response } = await client.POST(
+        '/api/v{version}/admin/trust-safety/review-queue/{detectionId}/overturn',
+        { params: { path: { version, detectionId }, query: { justification } } },
+      );
+
+      if (error !== undefined)
+        throw problemError('trust safety overturn', response.status, error);
+
+      return data?.data?.heldBy;
     },
     onSuccess: () => queries.invalidateQueries({ queryKey: trustSafetyPrefix }),
   });

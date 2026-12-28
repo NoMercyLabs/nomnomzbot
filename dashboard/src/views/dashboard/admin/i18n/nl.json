@@ -475,7 +475,7 @@
           "confirmTitle": "Deze actie bevestigen",
           "confirmConsequence": "De actie blijft en de beoordeling sluit. De bot zet het patroon van dit bericht ook op de spamlijst voor elk kanaal.",
           "overturnTitle": "De actie op {name} terugdraaien",
-          "overturnConsequence": "Dit draait de echte accountactie terug: {preview}"
+          "overturnConsequence": "Dit draait de echte accountactie terug: {preview} Een massaban of netwerk-nuke die het account vasthoudt, houdt het verbannen."
         },
         "signals": {
           "title": "Signalen over kanalen heen",
@@ -496,7 +496,8 @@
           },
           "lift": "Opheffen",
           "liftTitle": "De blokkade op {name} opheffen",
-          "liftConsequence": "Dit heft de ban op in de {count} kanalen die de blokkade raakte. Het account kan weer inloggen. De ingetrokken API-sleutels komen niet terug.",
+          "liftConsequence": "Dit heft de ban op in de {count} kanalen die de blokkade raakte, behalve waar een massaban of netwerk-nuke het account vasthoudt. Het account kan weer inloggen. De ingetrokken API-sleutels komen niet terug.",
+          "held": "Het account bleef verbannen in {count} kanaal: een massaban of netwerk-nuke hield het daar vast. | Het account bleef verbannen in {count} kanalen: een massaban of netwerk-nuke hield het daar vast.",
           "liftAction": "Blokkade opheffen"
         },
         "apply": {

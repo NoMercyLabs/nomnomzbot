@@ -16,14 +16,16 @@
 // asked once, so nothing loads or changes until the desk is opened with one. Other operators' changes arrive over the admin hub.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { toast } from 'vue-sonner';
 
 import {
   useApplyNetworkBlock,
   useBlockPreview,
+  useConfirmReview,
   useCrossTenantSignals,
   useLiftNetworkBlock,
   useNetworkBlocks,
-  useReviewDecision,
+  useOverturnReview,
   useReviewQueue,
   REVIEW_TAKE,
   type NetworkBlock,
@@ -109,8 +111,8 @@ const tenantNames = computed(() => {
   return tenants.map((tenant) => tenant.channelName).join(', ');
 });
 
-const confirmReview = useReviewDecision('confirm');
-const overturnReview = useReviewDecision('overturn');
+const confirmReview = useConfirmReview();
+const overturnReview = useOverturnReview();
 const lift = useLiftNetworkBlock();
 const apply = useApplyNetworkBlock();
 
@@ -217,6 +219,15 @@ async function submit(): Promise<void> {
   }
 }
 
+// The overturned row leaves the queue, so a ban that still holds is said in a toast.
+async function overturn(detectionId: string, reason_: string): Promise<void> {
+  const heldBy = await overturnReview.mutateAsync({ detectionId, justification: reason_ });
+
+  if (heldBy) {
+    toast.success(t(`common.heldBy.${heldBy}`));
+  }
+}
+
 function run(current: Step): Promise<void> {
   const reason_ = justification.value;
 
@@ -227,10 +238,7 @@ function run(current: Step): Promise<void> {
     });
 
   if (current.kind === 'overturn')
-    return overturnReview.mutateAsync({
-      detectionId: current.item.detectionId,
-      justification: reason_,
-    });
+    return overturn(current.item.detectionId, reason_);
 
   if (current.kind === 'lift')
     return lift.mutateAsync({ blockId: current.block.id, justification: reason_ });

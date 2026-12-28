@@ -61,6 +61,19 @@ const held = vi.hoisted(() => ({
   keys: null as string[] | null,
   queueTotal: 1,
   previewFails: false,
+  // What still bans the account after an overturn, and the channels a lift left banned.
+  heldBy: null as string | null,
+  heldChannels: 0,
+}));
+
+const toasts = vi.hoisted(() => [] as string[]);
+
+vi.mock('vue-sonner', () => ({
+  toast: {
+    success: (message: string): void => {
+      toasts.push(message);
+    },
+  },
 }));
 
 vi.mock('@/composables/usePlatformCan', () => ({
@@ -160,6 +173,7 @@ vi.mock('@/api/client', () => ({
               appliedAt: '2026-10-17T09:00:00Z',
               tenantCount: 5,
               channelCount: 5,
+              heldChannelCount: held.heldChannels,
             },
           ],
         },
@@ -173,7 +187,11 @@ vi.mock('@/api/client', () => ({
         options,
       });
 
-      return { data: { data: {} }, response: { status: 200, ok: true } };
+      const data = path.endsWith('/overturn')
+        ? { heldBy: held.heldBy }
+        : undefined;
+
+      return { data: { data }, response: { status: 200, ok: true } };
     },
   },
 }));
@@ -186,6 +204,9 @@ beforeEach(() => {
   held.keys = null;
   held.queueTotal = 1;
   held.previewFails = false;
+  held.heldBy = null;
+  held.heldChannels = 0;
+  toasts.length = 0;
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -311,6 +332,58 @@ describe('AdminTrustSafetyView', () => {
 
     expect(post.options?.params?.path?.detectionId).toBe('d1');
     expect(post.options?.params?.query?.justification).toBe('weekly review');
+  });
+
+  it.each([
+    ['mass_ban', 'The account stays banned: a mass ban still holds it.'],
+    ['network_nuke', 'The account stays banned: a network nuke still holds it.'],
+  ])('says after an overturn that %s still holds the account', async (holder, sentence) => {
+    held.heldBy = holder;
+    await open();
+    await giveReason('weekly review');
+    byText('[data-review-row] button', 'Overturn')!.click();
+    await settle();
+    byText('[role="dialog"] button', 'Overturn')!.click();
+    await settle();
+
+    expect(toasts).toEqual([sentence]);
+  });
+
+  it('says nothing about a ban when the overturned account is free', async () => {
+    await open();
+    await giveReason('weekly review');
+    byText('[data-review-row] button', 'Overturn')!.click();
+    await settle();
+    byText('[role="dialog"] button', 'Overturn')!.click();
+    await settle();
+
+    expect(toasts).toEqual([]);
+  });
+
+  it('says on a block how many channels kept the account banned', async () => {
+    held.heldChannels = 2;
+    await open();
+    await giveReason('weekly review');
+
+    expect(document.body.querySelector('[data-block-row]')!.textContent).toContain(
+      'The account stayed banned in 2 channels: a mass ban or network nuke held it there.',
+    );
+  });
+
+  it('warns in both dialogs that a held account stays banned', async () => {
+    await open();
+    await giveReason('weekly review');
+    byText('[data-review-row] button', 'Overturn')!.click();
+    await settle();
+
+    expect(text()).toContain('A mass ban or network nuke that holds the account keeps it banned.');
+
+    byText('[role="dialog"] button', 'Cancel')!.click();
+    await settle();
+    byText('[data-block-row] button', 'Lift')!.click();
+    await settle();
+
+    expect(text()).toContain('unless a mass ban or network nuke holds it there.');
   });
 
   it('names the channels a lift restores before it posts', async () => {

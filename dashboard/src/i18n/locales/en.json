@@ -135,6 +135,10 @@
     }
   },
   "common": {
+    "heldBy": {
+      "mass_ban": "The account stays banned: a mass ban still holds it.",
+      "network_nuke": "The account stays banned: a network nuke still holds it."
+    },
     "spamEverywhere": {
       "label": "Remove spam in my name in every channel I moderate",
       "hint": "For channels that did not add the bot, also ones you moderate later. While the bot reads their chat, it removes spam it is sure of with your moderator access. Anything less sure is only noted for review. It never writes in their chat. Only you can set this.",
@@ -1184,6 +1188,7 @@
         "warn": "Warned",
         "warn_ack": "Accepted the warning",
         "unban": "Unbanned",
+        "ban_kept": "Ban stays",
         "delete_message": "Message deleted",
         "automod_denied": "Message held by AutoMod, then denied",
         "filter_hit": "Caught by a chat filter",

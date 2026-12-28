@@ -38,6 +38,8 @@ const server = vi.hoisted(() => ({
   refuses: false,
   // The accounts Twitch keeps banned when a group is restored.
   stuck: [] as string[],
+  // What still bans an account after its undo, by detection id or username.
+  holders: {} as Record<string, string>,
 }));
 
 // Outside world only: the server's four spam-catch endpoints over rows in memory.
@@ -64,7 +66,11 @@ vi.mock('@/api/client', () => ({
       if (detectionId !== undefined) {
         server.detections = server.detections.map((row) =>
           row.id === detectionId
-            ? { ...row, overturnedAt: undoneAt }
+            ? {
+                ...row,
+                overturnedAt: undoneAt,
+                heldBy: server.holders[detectionId] ?? null,
+              }
             : row);
 
         return { data: {}, response: { ok: true, status: 200 } };
@@ -72,16 +78,22 @@ vi.mock('@/api/client', () => ({
 
       server.blocks = server.blocks.map((row) =>
         row.batchId === batchId && !server.stuck.includes(String(row.subjectUsername))
-          ? { ...row, restoredAt: undoneAt }
+          ? {
+              ...row,
+              restoredAt: undoneAt,
+              heldBy: server.holders[String(row.subjectUsername)] ?? null,
+            }
           : row);
 
       const group = server.blocks.filter((row) => row.batchId === batchId);
       const failed = group.filter((row) => row.restoredAt === null).length;
+      const held = group.filter((row) => row.heldBy !== null).length;
 
       return {
         data: { data: {
           restored: group.length - failed,
           failed,
+          held,
           refusalReason: failed > 0
             ? reason
             : null,
@@ -116,6 +128,7 @@ const detection = (id: string, changes: Row = {}): Row => ({
   reason: 'High confidence',
   overturnedAt: null,
   detectedAt: '2026-12-28T09:00:00Z',
+  heldBy: null,
   ...changes,
 });
 
@@ -129,6 +142,7 @@ const block = (batchId: string, name: string): Row => ({
   restoredAt: null,
   blockedAt: '2026-12-28T09:00:00Z',
   wasDryRun: false,
+  heldBy: null,
 });
 
 let wrapper: VueWrapper | undefined;
@@ -158,6 +172,7 @@ beforeEach(() => {
   calls.length = 0;
   server.refuses = false;
   server.stuck = [];
+  server.holders = {};
 
   server.detections = [
     detection('d1'),
@@ -215,5 +230,65 @@ describe('SpamCatchesView', () => {
     expect(result).toContain(`1 account is still blocked or banned: ${reason}`);
     expect(page.find('[data-follow-bots="b1"] [data-follow-bots-restore]').exists()).toBe(true);
     expect(page.get('[data-follow-bots="b2"]').text()).toContain('Blocked and banned.');
+  });
+
+  it.each([
+    ['mass_ban', 'a mass ban still holds it'],
+    ['network_nuke', 'a network nuke still holds it'],
+  ])('says an undone viewer stays banned when %s holds the account', async (holder, words) => {
+    server.holders = { d1: holder };
+    const page = await open();
+
+    await page.get('[data-catch="d1"] [data-catch-undo]').trigger('click');
+    await flushPromises();
+
+    const outcome = page.get('[data-catch="d1"] [data-catch-outcome]').text();
+
+    expect(outcome).toContain(`The account stays banned: ${words}.`);
+    expect(outcome).toContain('cannot come back');
+    expect(outcome).not.toContain('can chat again');
+  });
+
+  it('counts a held account apart from the accounts that are free again', async () => {
+    server.holders = { bot_two: 'mass_ban' };
+    const page = await open('follow-bots');
+    const group = '[data-follow-bots="b1"]';
+
+    await page.get(`${group} [data-follow-bots-restore]`).trigger('click');
+    await flushPromises();
+
+    const result = page.get(`${group} [data-follow-bots-result]`);
+    const summary = page.get(`${group} [data-slot="summary-row-body"]`).text();
+    const held = '1 account stays banned: a mass ban or network nuke still holds it.';
+
+    expect(result.text()).toContain('1 account restored.');
+    expect(result.text()).toContain(held);
+    expect(result.attributes('data-tone')).toBe('warning');
+    expect(summary).toContain(`1 account restored. ${held}`);
+    expect(summary).not.toContain('These accounts are restored.');
+
+    await page.get(`${group} [data-follow-bots-trigger]`).trigger('click');
+    await flushPromises();
+
+    const lines = page.findAll(`${group} li`).map((line) => line.text());
+
+    expect(lines[0]).not.toContain('stays banned');
+    expect(lines[1]).toContain('The account stays banned: a mass ban still holds it.');
+  });
+
+  it('never calls a group restored when every account in it is still held', async () => {
+    server.blocks = [
+      {
+        ...block('b2', 'bot_three'),
+        restoredAt: undoneAt,
+        heldBy: 'network_nuke',
+      },
+    ];
+
+    const page = await open('follow-bots');
+    const summary = page.get('[data-follow-bots="b2"] [data-slot="summary-row-body"]').text();
+
+    expect(summary).toContain('1 account stays banned: a mass ban or network nuke still holds it.');
+    expect(summary).not.toContain('These accounts are restored.');
   });
 });

@@ -220,7 +220,7 @@ public sealed class TrustSafetyReviewService(
         existing.LastConfirmedAt = now;
     }
 
-    public async Task<Result> OverturnAsync(
+    public async Task<Result<TrustSafetyOverturnDto>> OverturnAsync(
         Guid actingPrincipalId,
         Guid detectionId,
         string justification,
@@ -234,18 +234,24 @@ public sealed class TrustSafetyReviewService(
             ct
         );
         if (gate.IsFailure)
-            return gate;
+            return gate.WithValue<TrustSafetyOverturnDto>(null!);
 
         SpamDetection? detection = await AutomaticActionRows()
             .FirstOrDefaultAsync(d => d.Id == detectionId, ct);
         if (detection is null)
-            return Result.Failure("No pending automatic action with that id.", "NOT_FOUND");
+            return Result.Failure<TrustSafetyOverturnDto>(
+                "No pending automatic action with that id.",
+                "NOT_FOUND"
+            );
         if (detection.OverturnedAt is not null)
-            return Result.Failure("Already overturned.", "VALIDATION_FAILED");
+            return Result.Failure<TrustSafetyOverturnDto>(
+                "Already overturned.",
+                "VALIDATION_FAILED"
+            );
 
         bool channelExists = await db.Channels.AnyAsync(c => c.Id == detection.BroadcasterId, ct);
         if (!channelExists)
-            return Result.Failure(
+            return Result.Failure<TrustSafetyOverturnDto>(
                 "The channel that took this action no longer exists.",
                 "NOT_FOUND"
             );
@@ -259,17 +265,21 @@ public sealed class TrustSafetyReviewService(
             ct
         );
         if (reversal.IsFailure)
-            return Result.Failure(
+            return Result.Failure<TrustSafetyOverturnDto>(
                 $"Could not reverse the automatic action: {reversal.ErrorMessage}",
                 "REVERSAL_FAILED"
             );
 
         detection.OverturnedAt = time.GetUtcNow().UtcDateTime;
         detection.OverturnedByUserId = actingPrincipalId;
+        TrustSafetyOverturnDto answer = new(reversal.Value);
         if (reversal.Value is { } holder)
-            return await ownBans.RecordKeptAsync(ban, holder, actingPrincipalId, ct);
+        {
+            Result recorded = await ownBans.RecordKeptAsync(ban, holder, actingPrincipalId, ct);
+            return recorded.WithValue(answer);
+        }
         await db.SaveChangesAsync(ct);
-        return Result.Success();
+        return Result.Success(answer);
     }
 
     // Attempted BEFORE anything on the row is stamped: a failed unban must leave the detection exactly as it

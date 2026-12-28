@@ -115,7 +115,7 @@ Anyone who may use the command can start these steps, so set who may use it firs
 ### Steps that take back a wrong catch
 
 - **Undo spam catch** undoes the last spam catch of your channel, or the last one of the viewer you choose. When the catch gave a timeout or ban, that is lifted too.
-- **Restore follow bots** unblocks and unbans the last group of accounts that was blocked as follow bots. A later step can use `{follow_bots.restored}` and `{follow_bots.failed}` for how many came back and how many did not.
+- **Restore follow bots** unblocks and unbans the last group of accounts that was blocked as follow bots. A later step can use `{follow_bots.restored}` and `{follow_bots.failed}` for how many came back and how many did not, and `{follow_bots.held}` for how many stay banned because a mass ban or network nuke still holds them.
 
 When there is nothing to take back, the step fails.
 These steps can let a spammer back in, so let only moderators use them.
