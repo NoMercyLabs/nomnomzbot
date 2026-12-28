@@ -196,6 +196,9 @@ public sealed record ObsInputVolumeRequest(string InputName, double VolumeDb);
 /// <summary>REST body for the audio-mixer delay route: set an input's sound delay in milliseconds (-950 to 20000).</summary>
 public sealed record ObsInputSyncOffsetRequest(string InputName, int SyncOffsetMs);
 
+/// <summary>The sound delay in milliseconds that one source gets back when one scene goes live.</summary>
+public sealed record ObsSceneSoundDelayDto(string SceneName, string InputName, int SyncOffsetMs);
+
 /// <summary>REST body for the per-source visibility route: hide/show one item within one scene.</summary>
 public sealed record ObsSourceVisibilityRequest(string SceneName, string SourceName, bool Visible);
 

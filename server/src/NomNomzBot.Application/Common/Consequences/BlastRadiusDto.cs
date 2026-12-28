@@ -109,6 +109,7 @@ public static class BlastRadiusCategoryKeys
     public const string ResetModeration = "blast_radius_category_reset_moderation";
     public const string ResetMusic = "blast_radius_category_reset_music";
     public const string ResetRaids = "blast_radius_category_reset_raids";
+    public const string ResetObs = "blast_radius_category_reset_obs";
     public const string ResetOverlays = "blast_radius_category_reset_overlays";
 }
 

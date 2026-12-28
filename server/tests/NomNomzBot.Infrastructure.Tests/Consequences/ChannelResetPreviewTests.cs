@@ -39,6 +39,7 @@ public class ChannelResetPreviewTests
         "music.request.titleBlocklist",
         "music:config",
         "music:player-buttons",
+        "obs:scene-sound-delays",
         "overlay.themeColor",
         "raids:scoring-rules",
     ];
@@ -119,6 +120,7 @@ public class ChannelResetPreviewTests
                 (BlastRadiusCategoryKeys.ResetModeration, 1),
                 (BlastRadiusCategoryKeys.ResetMusic, 3),
                 (BlastRadiusCategoryKeys.ResetRaids, 1),
+                (BlastRadiusCategoryKeys.ResetObs, 1),
                 (BlastRadiusCategoryKeys.ResetOverlays, 1),
             ],
             result.Value.BlastRadius.Categories.Select(c => (c.CategoryKey, c.Count)).ToList()

@@ -306,6 +306,8 @@ public static class ActionReachBaseline
             { "POST obs/scene-items/locked", By("obs_request") },
             { "POST obs/scene-items/visibility", By("obs_set_source") },
             { "POST obs/scene-layout/edits", Content },
+            { "DELETE obs/scene-sound-delays", Content },
+            { "PUT obs/scene-sound-delays", Content },
             { "POST obs/scene-transitions/current", By("obs_transition") },
             { "POST obs/scene/preview", By("obs_set_preview_scene") },
             { "POST obs/source-filters/enabled", By("obs_filter") },

@@ -426,6 +426,47 @@ public class ObsController(
             )
         );
 
+    /// <summary>The sound delays saved per scene; a scene that goes live puts its own back.</summary>
+    [HttpGet("scene-sound-delays")]
+    [RequireAction("obs:scene:read")]
+    [ProducesResponseType<StatusResponseDto<IReadOnlyList<ObsSceneSoundDelayDto>>>(
+        StatusCodes.Status200OK
+    )]
+    public async Task<IActionResult> GetSceneSoundDelays(
+        Guid channelId,
+        [FromServices] IObsSceneSoundDelayStore delays,
+        CancellationToken ct
+    ) =>
+        Ok(
+            new StatusResponseDto<IReadOnlyList<ObsSceneSoundDelayDto>>
+            {
+                Data = await delays.GetAsync(channelId, ct),
+            }
+        );
+
+    /// <summary>Saves the sound delay of one source for one scene, in place of an older one.</summary>
+    [HttpPut("scene-sound-delays")]
+    [RequireAction("obs:control")]
+    [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SaveSceneSoundDelay(
+        Guid channelId,
+        [FromBody] ObsSceneSoundDelayDto delay,
+        [FromServices] IObsSceneSoundDelayStore delays,
+        CancellationToken ct
+    ) => ResultResponse(await delays.SaveAsync(channelId, delay, ct));
+
+    /// <summary>Forgets the sound delay of one source for one scene. OBS itself does not change.</summary>
+    [HttpDelete("scene-sound-delays")]
+    [RequireAction("obs:control")]
+    [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ForgetSceneSoundDelay(
+        Guid channelId,
+        [FromQuery] string sceneName,
+        [FromQuery] string inputName,
+        [FromServices] IObsSceneSoundDelayStore delays,
+        CancellationToken ct
+    ) => ResultResponse(await delays.ForgetAsync(channelId, sceneName, inputName, ct));
+
     /// <summary>Per-source visibility — hide/show one item within one scene, without touching the
     /// underlying input's mute state or its placement in any other scene.</summary>
     [HttpPost("scene-items/visibility")]
