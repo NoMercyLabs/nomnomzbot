@@ -366,6 +366,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
                 b.Id,
                 b.ChannelLogin,
                 b.OperatorDisplayName,
+                b.OperatorUserId == operatorUserId,
                 b.RequestedAt,
                 b.CompletedAt,
                 b.Targets.Count,

@@ -15,7 +15,6 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
-import { useCurrentUser } from '@/api/auth';
 import { useMassBanBatches, useTakeBackMassBan } from '@/api/massBanLists';
 import { useRaidAssessments } from '@/api/modTools';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
@@ -33,7 +32,6 @@ const open = ref(false);
 const batches = useMassBanBatches(() => props.channelId);
 const state = usePanelState(batches);
 const takeBack = useTakeBackMassBan(() => props.channelId);
-const user = useCurrentUser();
 const raids = useRaidAssessments(() => props.channelId);
 
 const lists = computed(() => massBanListsOf(batches.data.value ?? []));
@@ -43,19 +41,6 @@ const names = computed(() => {
 
   return new Map(known.map((raid) => [raid.raiderTwitchUserId, raid.raiderDisplayName]));
 });
-
-// The bot stores the name of the moderator with the list, not an id the page can compare.
-const ownNames = computed(() => {
-  const me = user.data.value;
-
-  return me
-    ? [me.username.toLowerCase(), me.displayName.toLowerCase()]
-    : [];
-});
-
-function isOwn(list: MassBanList): boolean {
-  return ownNames.value.includes(list.requestedBy.toLowerCase());
-}
 
 const confirming = ref(false);
 const asked = ref<MassBanList | null>(null);
@@ -110,7 +95,7 @@ function confirm(): void {
         v-for="list in lists"
         :key="list.key"
         :list="list"
-        :is-own="isOwn(list)"
+        :is-own="list.startedByYou"
         :names="names"
         @take-back="ask(list)"
       />

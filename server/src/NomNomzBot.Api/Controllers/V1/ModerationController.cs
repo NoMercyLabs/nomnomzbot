@@ -227,6 +227,7 @@ public class ModerationController : BaseController
                         b.BatchId,
                         b.ChannelLogin,
                         b.RequestedBy,
+                        b.StartedByYou,
                         b.RequestedAt,
                         b.CompletedAt,
                         b.Total,

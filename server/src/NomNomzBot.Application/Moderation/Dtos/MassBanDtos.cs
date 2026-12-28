@@ -48,6 +48,7 @@ public sealed record MassBanBatchDto(
     Guid BatchId,
     string ChannelLogin,
     string RequestedBy,
+    bool StartedByYou,
     DateTime RequestedAt,
     DateTime? CompletedAt,
     int Total,

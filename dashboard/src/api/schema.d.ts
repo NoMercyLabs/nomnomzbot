@@ -103883,6 +103883,7 @@ export interface components {
             batchId: string;
             channelLogin: string;
             requestedBy: string;
+            startedByYou: boolean;
             /** Format: date-time */
             requestedAt: string;
             /** Format: date-time */

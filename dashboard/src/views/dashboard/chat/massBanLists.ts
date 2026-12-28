@@ -35,6 +35,7 @@ export type MassBanList = {
   // Any batch of the list; the bot takes the whole list back by it.
   batchId: string;
   requestedBy: string;
+  startedByYou: boolean;
   requestedAt: string;
   channels: string[];
   state: MassBanListState;
@@ -112,6 +113,7 @@ function listOf(key: string, first: MassBanBatch, batches: readonly MassBanBatch
     key,
     batchId: first.batchId,
     requestedBy: first.requestedBy,
+    startedByYou: first.startedByYou,
     requestedAt: first.requestedAt,
     channels: channels.sort(byText((channel: string) => channel)),
     state: stateOf(batches, held + waiting),

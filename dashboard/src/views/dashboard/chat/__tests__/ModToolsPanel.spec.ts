@@ -79,6 +79,7 @@ const massBanBatch = (batchId: string, extra: Partial<MassBanBatch>) => ({
   batchId,
   channelLogin: 'mine',
   requestedBy: 'stern_mod',
+  startedByYou: true,
   requestedAt: '2026-12-27T20:00:00Z',
   completedAt: '2026-12-27T20:01:00Z',
   total: 3,
@@ -471,7 +472,10 @@ describe('Mod tools', () => {
   });
 
   it('offers no way back for a list another moderator started, because the bot refuses it', async () => {
-    massBanBatches = [massBanBatch('batch-other', { requestedBy: 'other_mod' })];
+    const others = { requestedBy: 'other_mod', startedByYou: false };
+
+    massBanBatches = [massBanBatch('batch-other', others)];
+
     const { wrapper } = setup();
 
     await flushPromises();

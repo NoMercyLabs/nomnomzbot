@@ -208,6 +208,7 @@ public sealed record MassBanBatchReport(
     Guid BatchId,
     string ChannelLogin,
     string RequestedBy,
+    bool StartedByYou,
     DateTime RequestedAt,
     DateTime? CompletedAt,
     int Total,
