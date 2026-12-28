@@ -31,6 +31,12 @@
   }
 }
 
+/* A row that is itself the button shows its edge before a pointer comes near it (owner 2026-10-12: "this must be
+   obvious to me"). --input reaches 3:1 on every surface in both themes; drawn inside, so no row changes size. */
+@utility pressable-edge {
+  box-shadow: inset 0 0 0 1px var(--input);
+}
+
 /* A small inline target (a name, a badge, an emote) keeps its look and its line height; on a touch screen an
    absolute ::after grows its hit area to 36 px each way (Stoney 2026-10-21, mobile). Desktop is unchanged. */
 @utility touch-hit {

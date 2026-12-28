@@ -26,7 +26,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useListSortControl } from '@/composables/useListSort';
-import { humanize } from '@/lib/text';
+import { DASH, humanize } from '@/lib/text';
 import { durationText } from '@/lib/time';
 
 import RunFailureKind from './RunFailureKind.vue';
@@ -94,16 +94,16 @@ const sortedRows = computed<ChannelRun[]>(() =>
         @click="$emit('open', row)"
       >
         <TableCell stack="title" class="font-medium">
-          <button type="button" class="text-left underline-offset-4 hover:underline">
+          <button type="button" class="pressable-edge min-h-9 rounded-md px-2 text-left hover:bg-foreground/5">
             <DateTime :value="row.startedAt" variant="dateTime" />
           </button>
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.runs.columns.trigger')">{{ humanize(row.triggerKind) }}</TableCell>
         <TableCell class="wrap-anywhere" :label="$t('dashboard.admin.console.runs.columns.pipeline')">
-          {{ row.pipelineName ?? $t('dashboard.admin.console.runs.none') }}
+          {{ row.pipelineName ?? DASH }}
         </TableCell>
         <TableCell class="wrap-anywhere" :label="$t('dashboard.admin.console.runs.columns.person')">
-          {{ row.triggeredByName ?? $t('dashboard.admin.console.runs.none') }}
+          {{ row.triggeredByName ?? DASH }}
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.runs.columns.status')">
           <RunStatus :status="row.status" />

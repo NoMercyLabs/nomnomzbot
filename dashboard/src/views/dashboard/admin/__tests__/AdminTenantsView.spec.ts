@@ -270,7 +270,7 @@ describe('AdminTenantsView', () => {
     expect(person).toContain('quiet_one');
     expect(kind).toBe('Viewer');
     expect(platforms).toBe('Twitch, YouTube');
-    expect(channels).toBe('-');
+    expect(channels).toBe('–');
     expect(lastActive).toBe('Never');
     expect(created).toBe('May 1, 2026');
     expect(rows()[1]!.textContent).not.toContain('Active');

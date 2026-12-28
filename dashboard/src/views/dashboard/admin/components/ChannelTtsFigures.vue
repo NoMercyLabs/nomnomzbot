@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 
 import type { ChannelTtsWindow } from '@/api/adminDiagnostics';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
+import { DASH } from '@/lib/text';
 
 import { synthesisText } from './ttsSynthesis';
 
@@ -27,9 +28,9 @@ const { t, locale } = useI18n();
 const clips = computed<number>(() => Number(props.last24Hours.clips));
 const failed = computed<number>(() => Number(props.last24Hours.failedClips));
 const average = computed<string>(() =>
-  synthesisText(props.last24Hours.averageSynthesisMs, locale.value, t('dashboard.admin.console.tts.none')));
+  synthesisText(props.last24Hours.averageSynthesisMs, locale.value, DASH));
 const p95 = computed<string>(() =>
-  synthesisText(props.last24Hours.p95SynthesisMs, locale.value, t('dashboard.admin.console.tts.none')));
+  synthesisText(props.last24Hours.p95SynthesisMs, locale.value, DASH));
 </script>
 
 <template>

@@ -432,7 +432,6 @@
       "look": {
         "label": "Uiterlijk",
         "summaryDefault": "Standaard",
-        "seconds": "{count} s",
         "highlight": {
           "label": "Accentkleur",
           "help": "De kleur van de linkerrand van de regel en de zachte achtergrond. Standaard voegt er geen toe.",

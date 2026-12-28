@@ -30,6 +30,7 @@ import type { PanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
 import { evenSteps } from '@/lib/array';
 import { lessMotion } from '@/lib/motion';
+import { formatCount } from '@/lib/number';
 import {
   ChartContainer,
   ChartCrosshair,
@@ -76,7 +77,7 @@ const props = withDefaults(
 
 defineEmits<{ retry: [] }>();
 
-const { t, locale } = useI18n();
+const { t, n, locale } = useI18n();
 
 // Unovis moves its shapes by script, out of reach of the style sheet. Without a duration it uses its own times.
 const chartMotion = lessMotion()
@@ -98,10 +99,6 @@ const config = computed<ChartConfig>(() =>
   ),
 );
 
-const numbers = computed(() => new Intl.NumberFormat(locale.value));
-const compactNumbers = computed<Intl.NumberFormat>(
-  () => new Intl.NumberFormat(locale.value, { notation: 'compact' }),
-);
 const time = useTime();
 
 const isTime = computed(
@@ -156,9 +153,12 @@ function xTick(tick: number | Date): string {
 }
 
 function yTick(tick: number | Date): string {
-  return compactNumbers.value.format(tick instanceof Date
-    ? tick.getTime()
-    : tick);
+  return formatCount(
+    tick instanceof Date
+      ? tick.getTime()
+      : tick,
+    locale.value,
+  );
 }
 
 function escapeHtml(text: string): string {
@@ -175,7 +175,7 @@ function tooltip(row: ChartRow): string {
         `<span class="flex items-center gap-2 text-muted-foreground">` +
         `<i class="size-2.5 shrink-0 rounded-xs" style="background:var(--color-${entry.key})"></i>` +
         `${escapeHtml(t(entry.labelKey))}</span>` +
-        `<span class="font-medium tabular-nums text-foreground">${numbers.value.format(Number(row[entry.key] ?? 0))}</span>` +
+        `<span class="font-medium tabular-nums text-foreground">${n(Number(row[entry.key] ?? 0))}</span>` +
         `</div>`,
     )
     .join('');
@@ -294,7 +294,7 @@ const yDomain = computed(() =>
             <tr v-for="(row, index) in data" :key="index">
               <th scope="row">{{ label(row[x], time.date) }}</th>
               <td v-for="entry in series" :key="entry.key">
-                {{ numbers.format(Number(row[entry.key] ?? 0)) }}
+                {{ n(Number(row[entry.key] ?? 0)) }}
               </td>
             </tr>
           </tbody>

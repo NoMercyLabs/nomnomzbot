@@ -28,7 +28,7 @@ import {
 } from '@/components/ui/table';
 import { usePanelState } from '@/composables/usePanelState';
 import { newestFirst } from '@/lib/order';
-import { humanize } from '@/lib/text';
+import { DASH, humanize } from '@/lib/text';
 import { useSignNames } from '@/views/dashboard/settings/spam-catches/useSignNames';
 
 const props = defineProps<{ channelId: string }>();
@@ -49,7 +49,7 @@ function note(row: ChannelModeration): string {
   if (row.wasDryRun)
     return t('dashboard.admin.console.moderation.dryRun', { outcome: humanize(row.wouldHaveBeen ?? '') });
 
-  return t('dashboard.admin.console.moderation.none');
+  return DASH;
 }
 </script>
 

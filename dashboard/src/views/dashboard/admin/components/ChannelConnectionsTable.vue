@@ -31,7 +31,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useProviderName } from '@/composables/useProviderName';
-import { humanize } from '@/lib/text';
+import { DASH, humanize } from '@/lib/text';
 
 defineProps<{ connections: readonly ChannelConnection[] }>();
 
@@ -148,16 +148,16 @@ const providerName = useProviderName();
             {{ t('dashboard.admin.console.connections.granted', { scopes: connection.grantedScopes.join(', ') }) }}
           </div>
           <span v-if="!connection.missingScopes?.length && !connection.grantedScopes?.length">
-            {{ t('dashboard.admin.console.connections.none') }}
+            {{ DASH }}
           </span>
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.connections.columns.token')">
           <DateTime v-if="connection.tokenExpiresAt" :value="connection.tokenExpiresAt" variant="dateTime" />
-          <span v-else>{{ t('dashboard.admin.console.connections.none') }}</span>
+          <span v-else>{{ DASH }}</span>
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.connections.columns.activity')">
           <DateTime v-if="connection.lastActivityAt" :value="connection.lastActivityAt" variant="dateTime" />
-          <span v-else>{{ t('dashboard.admin.console.connections.none') }}</span>
+          <span v-else>{{ DASH }}</span>
         </TableCell>
         <TableCell
           class="max-w-64 text-sm whitespace-normal"
@@ -170,7 +170,7 @@ const providerName = useProviderName();
               {{ t('dashboard.admin.console.connections.failures', { count: Number(connection.consecutiveFailures) }) }}
             </div>
           </template>
-          <span v-else>{{ t('dashboard.admin.console.connections.none') }}</span>
+          <span v-else>{{ DASH }}</span>
         </TableCell>
       </TableRow>
     </TableBody>

@@ -11,34 +11,47 @@
 <script setup lang="ts">
 // The one back link (owner 2026-10-18: "a back button does not belong on the right side on a LTR page"). It
 // sits at the start of its container (left in LTR, right in RTL), so the arrow flips with the direction.
-// With `to` it navigates to that route location; without it, it only emits click and the page decides.
-import type { RouteLocationRaw } from 'vue-router';
-import { useRouter } from 'vue-router';
+// A real link, so it opens in a new tab like any other. `leave` is for a way back that is more than a new address
+// (a pane that asks about typed work and pops its history step): a plain click runs it instead of the link.
+import { RouterLink, type RouteLocationRaw } from 'vue-router';
 
 import { Button } from '@/components/ui/button';
 import ArrowLeft from '~icons/nnz/arrow-left';
 
-const props = defineProps<{ to?: RouteLocationRaw; label?: string }>();
-const emit = defineEmits<{ click: [] }>();
+defineOptions({ inheritAttrs: false });
 
-const router = useRouter();
+const props = defineProps<{
+  to: RouteLocationRaw;
+  label?: string;
+  leave?: () => void;
+}>();
 
-function go(): void {
-  emit('click');
+function go(event: MouseEvent, navigate: (event: MouseEvent) => unknown): void {
+  if (props.leave === undefined) {
+    navigate(event);
 
-  if (props.to) {
-    void router.push(props.to);
+    return;
   }
+
+  // The browser's own ways to open a link elsewhere (a new tab, a new window, a download) stay the browser's.
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+  event.preventDefault();
+  props.leave();
 }
 </script>
 
 <template>
-  <Button data-slot="back-link"
-          type="button"
-          variant="ghost"
-          @click="go"
-  >
-    <ArrowLeft aria-hidden="true" class="rtl:rotate-180" />
-    {{ label ?? $t('common.back') }}
-  </Button>
+  <RouterLink v-slot="{ href, navigate }" :to="to" custom>
+    <Button as="a"
+            data-slot="back-link"
+            v-bind="$attrs"
+            :href="href"
+            variant="ghost"
+            @click="go($event, navigate)"
+    >
+      <ArrowLeft aria-hidden="true" class="rtl:rotate-180" />
+      {{ label ?? $t('common.back') }}
+    </Button>
+  </RouterLink>
 </template>

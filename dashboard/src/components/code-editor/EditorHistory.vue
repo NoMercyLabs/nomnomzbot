@@ -100,10 +100,11 @@ defineExpose({ refresh: () => run(props.runner.refresh) });
           {{ $t('codeEditor.labels.versionLabel', { version: version.version, status: version.validationStatus }) }}
           <span v-if="version.isCurrent" class="text-muted-foreground">{{ $t('codeEditor.labels.current') }}</span>
         </span>
-        <!-- Icon actions keep the narrow sidebar for the version name; they show on hover and on keyboard focus. -->
+        <!-- Icon actions keep the narrow sidebar for the version name; they show on hover and on keyboard focus,
+             and always on a touch screen. -->
         <div
           v-if="!version.isCurrent"
-          class="flex shrink-0 gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+          class="flex shrink-0 gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
         >
           <IconAction
             :label="$t('codeEditor.labels.publish')"

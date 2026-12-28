@@ -331,7 +331,8 @@ describe('folder layout', () => {
   });
 
   // Stoney 2026-12-07: "I am not really a fan of link buttons". A quiet button has an edge and no underline; a link
-  // inside a sentence is an <a>, never a Button.
+  // inside a sentence is an <a>, never a Button. The one button with a line is a person's name (UserName), which is a
+  // link in text that opens a dialog; frame.css draws that line.
   it('draws a quiet button as a button, and has no underlined link buttons', () => {
     const frame: string = readFileSync(join(src, 'styles', 'frame.css'), 'utf8');
     const linkButton = /variant="link"|<button[^>]*class="[^"]*(?<!:)\bunderline\b(?!-)/;
@@ -899,26 +900,10 @@ describe('time formatting', () => {
 });
 
 // WP-UI-65: numbers, lengths and money look the same on every page. A component uses n(), <CountText> or
-// useTime(); a plain file uses lib/number.ts, lib/money.ts or lib/time.ts. These files still format by hand; the
-// sweep removes them from the list, and a clean file must leave it.
+// useTime(); a plain file uses lib/number.ts, lib/money.ts or lib/time.ts. The list is empty: a file that must
+// format by hand goes on it with its reason.
 const handMadeNumber = /Intl\.NumberFormat|\.toLocaleString\(|\.toFixed\(|padStart\(2,/;
-const handMadeNumberSweepList: readonly string[] = [
-  'components/layout/ChartPanel.vue',
-  'components/layout/profile/ProfileOverview.vue',
-  'views/dashboard/admin/AdminErrorBudgetView.vue',
-  'views/dashboard/admin/AdminSystemView.vue',
-  'views/dashboard/admin/components/ErrorBudgetTable.vue',
-  'views/dashboard/admin/components/TenantUsageTable.vue',
-  'views/dashboard/chat/components/RedemptionWords.vue',
-  'views/dashboard/giveaways/giveawayForm.ts',
-  'views/dashboard/music/components/formatClock.ts',
-  'views/dashboard/obs/components/AudioPanel.vue',
-  'views/dashboard/obs/outputFormat.ts',
-  'views/dashboard/settings/ad-scheduler/AdSchedulerView.vue',
-  'views/dashboard/settings/resource-limits/limitUnits.ts',
-  'views/dashboard/settings/your-data/components/ExportPanel.vue',
-  'views/site/home/components/RealScreen.vue',
-];
+const handMadeNumberSweepList: readonly string[] = [];
 // No text for a reader: a color in hexadecimal digits and the points of a drawn line.
 const notForReaders: readonly string[] = [
   'components/code-editor/useMonacoTheme.ts',

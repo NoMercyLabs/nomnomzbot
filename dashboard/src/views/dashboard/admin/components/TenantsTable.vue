@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/table';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { DASH } from '@/lib/text';
 
 import ActAsDialog, { type ActAsChannel } from './ActAsDialog.vue';
 import TenantChannels from './TenantChannels.vue';
@@ -134,7 +135,7 @@ function startActAs({ channel }: AdminTenant): void {
               v-else
               type="button"
               :aria-pressed="row.userId === selectedId"
-              class="flex min-h-11 min-w-0 items-center gap-3 rounded-md text-left"
+              class="pressable-edge -mx-2 flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 text-left"
               @click.stop="$emit('open', row)"
             >
               <TenantIdentity :display-name="row.displayName" :login="row.login" />
@@ -160,7 +161,7 @@ function startActAs({ channel }: AdminTenant): void {
           :class="row.channel ? channelsCell : undefined"
         >
           <TenantChannels v-if="row.channel" :channels="row.channels" :tiers="tiers.data.value" />
-          <span v-else class="text-muted-foreground">{{ t('dashboard.admin.console.connections.none') }}</span>
+          <span v-else class="text-muted-foreground">{{ DASH }}</span>
         </TableCell>
         <TableCell class="text-muted-foreground" :label="t('dashboard.admin.tenants.columns.lastActive')">
           <DateTime v-if="row.lastActive" :value="row.lastActive" variant="date" />

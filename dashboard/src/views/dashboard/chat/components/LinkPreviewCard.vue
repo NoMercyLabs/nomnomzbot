@@ -51,7 +51,7 @@ const imageUrl = computed(() => {
         :class="cover
           ? 'static min-h-10 items-start before:hidden!'
           : [
-            'items-center border border-border bg-card p-1 pr-3 text-card-foreground hover:bg-muted',
+            'items-center border border-input bg-card p-1 pr-3 text-card-foreground hover:bg-muted',
             { 'pl-3': !imageUrl },
           ]"
       >

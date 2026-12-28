@@ -20,6 +20,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useWheelSideways } from '@/composables/useWheelSideways';
+import { clockLength } from '@/lib/time';
 
 import LiveWidget from '../../components/LiveWidget.vue';
 import { widgetWidth } from '../../components/widgetArea';
@@ -91,10 +92,6 @@ useIntervalFn(
   1000,
   { immediate: props.area === 'music' },
 );
-
-function clock(seconds: number) {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
 </script>
 
 <template>
@@ -133,7 +130,7 @@ function clock(seconds: number) {
              "this one does not progress"). Spots and colors are measured from music-page.webp. -->
         <div v-if="area === 'music'" aria-hidden="true" class="absolute inset-0 @container">
           <div class="player absolute left-[3.6%] top-[32.6%] h-[2.75%] w-[40.6%]">
-            <span class="clock left-[1.5%]">{{ clock(elapsed) }}</span>
+            <span class="clock left-[1.5%]">{{ clockLength(elapsed) }}</span>
             <span class="track"><span class="fill" :style="{ width: `${(elapsed / SONG) * 100}%` }" /></span>
           </div>
         </div>

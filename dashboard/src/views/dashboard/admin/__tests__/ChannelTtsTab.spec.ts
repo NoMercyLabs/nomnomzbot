@@ -265,8 +265,8 @@ describe('TTS tab figures', () => {
     unmeasured = true;
     await open('/app/admin/channels/t1/tts');
 
-    expect(value('average')).toBe('-');
-    expect(value('p95')).toBe('-');
+    expect(value('average')).toBe('–');
+    expect(value('p95')).toBe('–');
   });
 });
 
@@ -304,7 +304,7 @@ describe('TTS tab clips', () => {
     const cell = old.querySelector<HTMLElement>('[data-tts-synthesis]')!;
 
     expect(old.textContent).toContain('en-US-AriaNeural');
-    expect(cell.textContent?.trim()).toBe('-');
+    expect(cell.textContent?.trim()).toBe('–');
   });
 
   it('shows the empty state for the clips and zero clips in the figures when the channel spoke nothing', async () => {

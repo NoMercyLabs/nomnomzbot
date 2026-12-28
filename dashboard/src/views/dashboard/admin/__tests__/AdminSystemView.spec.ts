@@ -219,7 +219,7 @@ describe('AdminSystemView', () => {
     const rows = [...document.body.querySelectorAll('[data-service-row]')];
 
     expect(rows[1]!.textContent).not.toContain('Took');
-    expect(rows[2]!.textContent).toContain('Took 1.8 s');
+    expect(rows[2]!.textContent).toContain('Took 1.8 sec');
     expect(rows[4]!.textContent).not.toContain('Took');
     expect(text()).not.toMatch(/\d\s?ms\b/);
   });
@@ -230,14 +230,13 @@ describe('AdminSystemView', () => {
     expect(text()).toContain('1.4.2.0');
     expect(text()).toContain('512 MB');
     expect(text()).toContain('7.5%');
-    expect(text()).toContain('1 d 1 h');
-    expect(text()).not.toContain('1d 1h 1m');
+    expect(text()).toContain('1 day 1 hr');
   });
 
   it.each([
     [3300, '55 min'],
-    [3660, '1 h 1 min'],
-    [90_061, '1 d 1 h'],
+    [3660, '1 hr 1 min'],
+    [90_061, '1 day 1 hr'],
     [20, 'Under 1 min'],
   ])('writes an uptime of %i seconds as "%s"', async (seconds, expected) => {
     stats.botUptimeSeconds = seconds;

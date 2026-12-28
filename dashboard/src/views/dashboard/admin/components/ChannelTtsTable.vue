@@ -25,6 +25,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useProviderName } from '@/composables/useProviderName';
+import { DASH } from '@/lib/text';
 
 import { synthesisText } from './ttsSynthesis';
 
@@ -60,7 +61,7 @@ const providerName = useProviderName();
         </TableCell>
         <TableCell class="text-right tabular-nums" :label="$t('dashboard.admin.console.tts.columns.synthesis')">
           <span data-tts-synthesis>
-            {{ synthesisText(clip.synthesisMs, locale, t('dashboard.admin.console.tts.none')) }}
+            {{ synthesisText(clip.synthesisMs, locale, DASH) }}
           </span>
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.tts.columns.result')">

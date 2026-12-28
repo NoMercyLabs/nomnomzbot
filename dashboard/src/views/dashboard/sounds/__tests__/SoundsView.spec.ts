@@ -255,7 +255,7 @@ describe('SoundsView', () => {
     expect(rows()[0]).toContain('Boom');
     expect(rows()[0]).toContain('boom');
     expect(rows()[0]).toContain('volume 80');
-    expect(rows()[0]).toContain('2.5 s');
+    expect(rows()[0]).toContain('2.5 sec');
   });
 
   it('uploads the chosen file as multipart form data with the typed settings', async () => {

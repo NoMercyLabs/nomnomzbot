@@ -32,7 +32,7 @@ type UsageSort = 'channel' | 'period' | 'tts';
 
 const props = defineProps<{ rows: readonly AdminTenantUsage[] }>();
 
-const { locale, t } = useI18n();
+const { locale, n, t } = useI18n();
 const { limitName } = useLimitName();
 
 const sort = useListSortControl<UsageSort>('admin-tenant-usage', () => [
@@ -62,7 +62,6 @@ const sortedRows = computed<AdminTenantUsage[]>(() =>
   }));
 
 const time = useTime();
-const counts = computed<Intl.NumberFormat>(() => new Intl.NumberFormat(locale.value));
 
 function period(row: AdminTenantUsage): string {
   const start = time.date(row.periodStart);
@@ -72,7 +71,7 @@ function period(row: AdminTenantUsage): string {
 }
 
 function count(value: number | string): string {
-  return counts.value.format(Number(value));
+  return n(Number(value));
 }
 
 function unpricedList(row: AdminTenantUsage): string {

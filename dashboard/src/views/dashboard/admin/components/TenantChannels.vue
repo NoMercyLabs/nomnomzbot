@@ -17,6 +17,7 @@ import type { AdminTenant } from '@/api/admin';
 import { tierNameOf, type BillingTier } from '@/api/billing';
 import PlatformMark from '@/components/layout/PlatformMark.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
+import { DASH } from '@/lib/text';
 
 import { statusTone } from './channelDisplay';
 
@@ -48,7 +49,7 @@ const { t } = useI18n();
       <StatusBadge v-if="channel.isLive" tone="live" :label="t('dashboard.admin.live.live')" />
       <span v-else class="text-muted-foreground">{{ t('dashboard.admin.live.offline') }}</span>
       <!-- A plan shows by its name, never its key; a plan the list does not know shows a dash. -->
-      <span>{{ tierNameOf(tiers, channel.billingTierKey) ?? '-' }}</span>
+      <span>{{ tierNameOf(tiers, channel.billingTierKey) ?? DASH }}</span>
     </li>
   </ul>
 </template>

@@ -31,7 +31,7 @@ type BudgetSort = 'channel' | 'attempts' | 'errors' | 'rate';
 
 const props = defineProps<{ rows: readonly AdminTenantErrorBudget[] }>();
 
-const { locale, t } = useI18n();
+const { n, t } = useI18n();
 
 const sort = useListSortControl<BudgetSort>('admin-error-budget', () => [
   { value: 'channel', label: t('dashboard.admin.errorBudget.columns.channel') },
@@ -67,19 +67,16 @@ const sortedRows = computed<AdminTenantErrorBudget[]>(() =>
     }
   }));
 
-const counts = computed<Intl.NumberFormat>(() => new Intl.NumberFormat(locale.value));
-const percents = computed<Intl.NumberFormat>(
-  () => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1 }),
-);
+const PERCENT = { style: 'percent', maximumFractionDigits: 1 } as const;
 
 function count(value: number | string): string {
-  return counts.value.format(Number(value));
+  return n(Number(value));
 }
 
 function rate(row: AdminTenantErrorBudget): string | null {
   return row.errorRate === null || row.errorRate === undefined
     ? null
-    : percents.value.format(Number(row.errorRate));
+    : n(Number(row.errorRate), PERCENT);
 }
 
 function remaining(row: AdminTenantErrorBudget): number | null {
@@ -99,7 +96,7 @@ function isExhausted(row: AdminTenantErrorBudget): boolean {
 }
 
 function remainingText(row: AdminTenantErrorBudget): string {
-  return percents.value.format(remaining(row) ?? 0);
+  return n(remaining(row) ?? 0, PERCENT);
 }
 
 function remainingPercent(row: AdminTenantErrorBudget): number {

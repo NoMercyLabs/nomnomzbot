@@ -12,7 +12,7 @@
 import type { WidgetSettingsField } from '@/api/widgets';
 import type { TextOf } from '@/composables/useLocalizedText';
 import type { JsonObject, JsonValue } from '@/lib/json';
-import { humanize } from '@/lib/text';
+import { DASH, humanize } from '@/lib/text';
 
 type Row = {
   // The setting's path in the saved settings, as "colors.accent".
@@ -35,7 +35,7 @@ function isObject(value: JsonValue | undefined): value is JsonObject {
 
 function plainValue(value: JsonValue | undefined): string {
   if (value === null || value === undefined)
-    return '-';
+    return DASH;
 
   return Array.isArray(value)
     ? value.map((entry) => plainValue(entry)).join(', ')

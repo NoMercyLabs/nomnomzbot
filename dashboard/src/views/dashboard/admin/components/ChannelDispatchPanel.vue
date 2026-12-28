@@ -28,7 +28,7 @@ import {
 } from '@/components/ui/table';
 import { usePanelState } from '@/composables/usePanelState';
 import { newestFirst } from '@/lib/order';
-import { humanize } from '@/lib/text';
+import { DASH, humanize } from '@/lib/text';
 
 const props = defineProps<{ channelId: string }>();
 
@@ -80,7 +80,7 @@ const state = usePanelState(diagnostics, (data) =>
             </span>
           </TableCell>
           <TableCell class="text-sm wrap-anywhere" :label="t('dashboard.admin.console.dispatch.columns.error')">
-            {{ row.error ?? t('dashboard.admin.console.dispatch.none') }}
+            {{ row.error ?? DASH }}
           </TableCell>
         </TableRow>
       </TableBody>

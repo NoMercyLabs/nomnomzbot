@@ -564,7 +564,7 @@ describe('the Chat tab', () => {
     const heat = document.body.querySelector('[data-analytics-heat]')?.textContent ?? '';
 
     expect(heat).toContain('Times are in Europe/Amsterdam.');
-    expect(heat).toContain('Chat is busiest on Tuesday from 4:00 PM to 5:00 PM.');
+    expect(heat).toContain('Chat is busiest on Tuesday from 16:00 to 17:00.');
     expect(document.body.querySelectorAll('[data-heat-cell]')).toHaveLength(7 * 24);
   });
 
@@ -587,12 +587,12 @@ describe('the Chat tab', () => {
 
     expect(barsOf('[data-analytics-days]').slice(0, 2)).toEqual([
       'Monday no chat 0',
-      'Tuesday busiest at 4:00 PM 1,200',
+      'Tuesday busiest at 16:00 1,200',
     ]);
 
     expect(barsOf('[data-analytics-hours]')).toEqual([
-      '4:00 PM to 5:00 PM 83% 1,500',
-      '6:00 PM to 7:00 PM 17% 300',
+      '16:00 to 17:00 83% 1,500',
+      '18:00 to 19:00 17% 300',
     ]);
   });
 });

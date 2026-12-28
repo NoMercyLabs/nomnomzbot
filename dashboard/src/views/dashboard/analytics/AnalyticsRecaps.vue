@@ -38,6 +38,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTableSort } from '@/composables/useTableSort';
 import { useTime } from '@/composables/useTime';
+import { DASH } from '@/lib/text';
 
 import { overlayKind } from '../overlays/components/overlayKind';
 import RecapDetails from './RecapDetails.vue';
@@ -45,11 +46,10 @@ import RecapDownloadAll from './RecapDownloadAll.vue';
 import RecapPreview from './RecapPreview.vue';
 import { recapFileNames, recapResolution } from './recapExport';
 
-const { t } = useI18n();
+const { t, n } = useI18n();
 const time = useTime();
 const { channelId, current: channel } = useCurrentChannel();
 const page = 'dashboard.analytics.recaps';
-const DASH = '–';
 
 // Every column sorts. The width classes are fixed so the table never reflows when a title or a number changes; the
 // title takes what is left.
@@ -153,7 +153,7 @@ function length(recap: StreamRecap): string {
 function peak(recap: StreamRecap): string {
   return recap.stats.peakViewers === null || recap.stats.peakViewers === undefined
     ? DASH
-    : String(recap.stats.peakViewers);
+    : n(Number(recap.stats.peakViewers));
 }
 
 function title(recap: StreamRecap): string {
@@ -165,7 +165,7 @@ function chat(recap: StreamRecap): string {
 
   return messages === null || messages === undefined
     ? DASH
-    : String(messages);
+    : n(Number(messages));
 }
 
 function close(open: boolean): void {

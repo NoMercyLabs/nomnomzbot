@@ -40,7 +40,7 @@ const meta = computed(() =>
 );
 
 function percentLabel(option: PollHistoryOption): string {
-  return `${n(percentOf(option))}%`;
+  return n(percentOf(option) / 100, { style: 'percent', maximumFractionDigits: 3 });
 }
 
 function percentOf(option: PollHistoryOption): number {

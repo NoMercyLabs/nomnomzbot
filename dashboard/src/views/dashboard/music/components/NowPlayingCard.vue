@@ -30,8 +30,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { useCan } from '@/composables/useCan';
 import { lookup } from '@/lib/array';
-
-import { formatClock } from './formatClock';
+import { clockLength } from '@/lib/time';
 
 type RepeatMode = 'off' | 'context' | 'track';
 
@@ -178,7 +177,7 @@ const nextRepeat = computed<RepeatMode>(() => {
       <div class="mt-auto grid gap-5">
         <div class="flex items-center gap-4 text-sm tabular-nums text-muted-foreground">
           <span data-player-time class="min-w-10 shrink-0 text-right">{{
-            formatClock(shownPosition)
+            clockLength(shownPosition / 1000)
           }}</span>
           <Slider
             data-player-seek
@@ -191,7 +190,7 @@ const nextRepeat = computed<RepeatMode>(() => {
             @update:model-value="seeking = $event ?? null"
             @value-commit="commitSeek"
           />
-          <span data-player-time class="min-w-10 shrink-0">{{ formatClock(durationMs) }}</span>
+          <span data-player-time class="min-w-10 shrink-0">{{ clockLength(durationMs / 1000) }}</span>
         </div>
 
         <!-- Three weights under the bar: play is the one filled key, skip keys are plain, modes are small. -->

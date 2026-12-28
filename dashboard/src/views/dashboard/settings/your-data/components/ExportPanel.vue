@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { downloadText } from '@/lib/download';
 import { errorText } from '@/lib/errors';
 
-const { t, locale } = useI18n();
+const { t, n } = useI18n();
 const exporter = useExportData();
 
 const last = ref<DataExport | null>(null);
@@ -38,8 +38,8 @@ function cutCounts(includedCount: Count, totalCount: Count) {
     return null;
 
   return {
-    included: included.toLocaleString(locale.value),
-    total: total.toLocaleString(locale.value),
+    included: n(included),
+    total: n(total),
   };
 }
 

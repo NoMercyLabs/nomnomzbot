@@ -72,7 +72,7 @@ function personOf(item: KeyValueItem): AssetPerson | undefined {
             :href="personOf(item)!.href!"
             target="_blank"
             rel="noopener noreferrer"
-            class="font-medium underline-offset-4 hover:underline"
+            class="font-medium"
           >{{ item.value }}</a>
           <template v-else>{{ item.value }}</template>
         </template>

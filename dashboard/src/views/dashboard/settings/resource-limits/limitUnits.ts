@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { formatBytes } from '@/lib/number';
+import { formatBytes, formatNumber } from '@/lib/number';
 import { formatSpan } from '@/lib/time';
 
 // The bot counts storage in bytes and script time in milliseconds. A person reads megabytes and minutes.
@@ -32,5 +32,5 @@ export function formatAmount(value: number, unit: LimitUnit, locale: string): st
 
   return unit === 'milliseconds'
     ? formatSpan(value, locale)
-    : new Intl.NumberFormat(locale).format(value);
+    : formatNumber(value, locale);
 }
