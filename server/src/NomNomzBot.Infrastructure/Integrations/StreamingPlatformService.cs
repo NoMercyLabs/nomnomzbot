@@ -15,6 +15,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Discord;
 
 namespace NomNomzBot.Infrastructure.Integrations;
 
@@ -38,6 +39,12 @@ public sealed class StreamingPlatformService(
     )
     {
         string platform = provider.ToLowerInvariant();
+        if (platform == AuthEnums.IntegrationProvider.Discord)
+            return DiscordShownLink.EnsureLinkedHere(
+                await DiscordShownLink.FindAsync(db, broadcasterId, cancellationToken),
+                broadcasterId
+            );
+
         if (!Platforms.Contains(platform))
             return Result.Success();
 

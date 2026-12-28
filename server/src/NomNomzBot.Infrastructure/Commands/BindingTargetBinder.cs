@@ -85,15 +85,7 @@ public static class BindingTargetBinder
     )
     {
         List<Guid> channels = await ConfigOwner.OwnAndConfigAsync(db, broadcasterId, ct);
-        return await db
-            .Commands.IgnoreQueryFilters()
-            .AnyAsync(
-                command =>
-                    command.Id == commandId
-                    && channels.Contains(command.BroadcasterId)
-                    && command.DeletedAt == null,
-                ct
-            );
+        return await db.CommandsOf(channels).AnyAsync(command => command.Id == commandId, ct);
     }
 
     /// <summary>

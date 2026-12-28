@@ -26,7 +26,8 @@ public interface IIntegrationBlastRadiusService
     /// <summary>
     /// The real, counted blast radius of disconnecting <paramref name="integrationId"/> (the provider key the
     /// disconnect endpoint takes, e.g. <c>spotify</c>). Returns a failure when the channel has no connection
-    /// for that provider — a provider that is not connected is a failed lookup, never a counted zero.
+    /// for that provider — a provider that is not connected is a failed lookup, never a counted zero. A Discord
+    /// server of the main channel fails with <c>DISCORD_ON_MAIN_CHANNEL</c>, as the disconnect itself does.
     /// </summary>
     Task<Result<BlastRadiusDto>> GetDisconnectBlastRadiusAsync(
         Guid broadcasterId,

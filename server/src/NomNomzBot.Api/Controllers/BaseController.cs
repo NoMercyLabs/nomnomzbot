@@ -414,7 +414,9 @@ public abstract class BaseController : ControllerBase
             "DISCORD_UNAUTHORIZED"
             or "DISCORD_NOT_CONNECTED"
             or "DISCORD_SERVER_NOT_LINKED"
-            or "DISCORD_LINK_INACTIVE" => ConflictResponse(
+            or "DISCORD_LINK_INACTIVE"
+            // The server is linked on the main channel, so it is disconnected there.
+            or "DISCORD_ON_MAIN_CHANNEL" => ConflictResponse(
                 WithDetail(result.ErrorMessage, result.ErrorDetail),
                 result.ErrorCode
             ),

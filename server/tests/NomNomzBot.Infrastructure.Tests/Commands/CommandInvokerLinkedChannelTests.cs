@@ -63,6 +63,20 @@ public sealed class CommandInvokerLinkedChannelTests : IDisposable
     }
 
     [Fact]
+    public async Task The_youtube_channels_own_command_runs_its_own_pipeline()
+    {
+        Guid pipelineId = await SavePipelineAsync(LinkedChannelsDatabase.YouTube);
+        Guid commandId = await SaveCommandAsync(LinkedChannelsDatabase.YouTube, pipelineId);
+
+        Result<InvocationOutcome> result = await InvokeFromYouTubeAsync(
+            new(BindingTargetKind.Command, commandId.ToString())
+        );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        RanInYouTubeChat(pipelineId);
+    }
+
+    [Fact]
     public async Task Another_streamers_pipeline_is_refused()
     {
         Guid pipelineId = await SavePipelineAsync(LinkedChannelsDatabase.UnlinkedYouTube);

@@ -22,7 +22,8 @@ public interface IStreamingPlatformService
     /// <summary>
     /// Runs before <paramref name="provider"/> loses its login. Refuses with <c>LAST_PLATFORM</c> when it is the
     /// only connected platform. For Twitch it also ends the event subscriptions, which needs the login that the
-    /// disconnect is about to remove. A provider that is no streaming platform passes.
+    /// disconnect is about to remove. Discord is refused with <c>DISCORD_ON_MAIN_CHANNEL</c> while the main
+    /// channel of a linked one holds the server. Any other provider passes.
     /// </summary>
     Task<Result> PrepareDisconnectAsync(
         Guid broadcasterId,

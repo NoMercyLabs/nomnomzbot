@@ -30,12 +30,15 @@ using NomNomzBot.Application.Obs;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.AutomationApi.Events;
+using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Obs.PipelineActions;
+using NomNomzBot.Infrastructure.Platform;
 using MusicPlaylistDto = NomNomzBot.Application.Music.Services.MusicPlaylistDto;
 using PipelineEntity = NomNomzBot.Domain.Commands.Entities.Pipeline;
 
@@ -409,8 +412,10 @@ public class AutomationCommandService : IAutomationCommandService
                 limited.ErrorDetail
             );
 
-        List<PipelineEntity> pipelines = await _db
-            .Pipelines.Where(p => p.BroadcasterId == principal.BroadcasterId && p.IsEnabled)
+        List<PipelineEntity> pipelines = await _db.PipelinesOf(
+                await OwnerChannelsAsync(principal, ct)
+            )
+            .Where(p => p.IsEnabled)
             .OrderBy(p => p.Name)
             .ToListAsync(ct);
         IReadOnlyList<AutomationPipelineRef> refs =
@@ -442,8 +447,10 @@ public class AutomationCommandService : IAutomationCommandService
                 limited.ErrorDetail
             );
 
-        List<AutomationCommandRef> commands = await _db
-            .Commands.Where(c => c.BroadcasterId == principal.BroadcasterId && c.IsEnabled)
+        List<AutomationCommandRef> commands = await _db.CommandsOf(
+                await OwnerChannelsAsync(principal, ct)
+            )
+            .Where(c => c.IsEnabled)
             .OrderBy(c => c.Name)
             .Select(c => new AutomationCommandRef(c.Name, c.Aliases))
             .ToListAsync(ct);
@@ -965,10 +972,14 @@ public class AutomationCommandService : IAutomationCommandService
         CancellationToken ct
     )
     {
-        bool hasStep = await _db.PipelineSteps.AnyAsync(
-            s => s.PipelineId == pipeline.Id && s.ActionType.StartsWith(actionTypePrefix),
-            ct
-        );
+        // The pipeline is already checked. The tenant filter of a linked channel's key would hide the main
+        // channel's steps, and the key would pass without the right.
+        bool hasStep = await _db
+            .PipelineSteps.IgnoreQueryFilters()
+            .AnyAsync(
+                s => s.PipelineId == pipeline.Id && s.ActionType.StartsWith(actionTypePrefix),
+                ct
+            );
         // DB step rows are the primary source, but no pipeline-creation path (dashboard builder or
         // automation auto-provisioning) populates them today — GraphJsonCache is the actual truth.
         // Same DB-then-JSON-fallback order PipelineEngine itself uses, so the gate never blind-spots.
@@ -1036,11 +1047,10 @@ public class AutomationCommandService : IAutomationCommandService
         if (target.Kind == BindingTargetKind.Pipeline)
         {
             Guid pipelineId = Guid.Parse(target.Id!);
-            PipelineEntity? pipeline = await _db.Pipelines.FirstOrDefaultAsync(
-                p =>
-                    p.BroadcasterId == principal.BroadcasterId && p.Id == pipelineId && p.IsEnabled,
-                ct
-            );
+            PipelineEntity? pipeline = await _db.PipelinesOf(
+                    await OwnerChannelsAsync(principal, ct)
+                )
+                .FirstOrDefaultAsync(p => p.Id == pipelineId && p.IsEnabled, ct);
 
             return (pipeline is null) switch
             {
@@ -1055,26 +1065,18 @@ public class AutomationCommandService : IAutomationCommandService
             && Guid.TryParse(target.Id, out Guid commandId)
         )
         {
-            Guid? boundPipelineId = await _db
-                .Commands.Where(c =>
-                    c.BroadcasterId == principal.BroadcasterId && c.Id == commandId && c.IsEnabled
-                )
-                .Select(c => c.PipelineId)
-                .FirstOrDefaultAsync(ct);
-            bool exists = await _db.Commands.AnyAsync(
-                c => c.BroadcasterId == principal.BroadcasterId && c.Id == commandId && c.IsEnabled,
-                ct
-            );
-            if (!exists)
+            List<Guid> ownerChannels = await OwnerChannelsAsync(principal, ct);
+            Command? command = await _db.CommandsOf(ownerChannels)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == commandId && c.IsEnabled, ct);
+            if (command is null)
                 return Errors.NotFound<ResolvedTarget>("Command", target.Id!);
 
-            PipelineEntity? bound = (boundPipelineId is null) switch
+            PipelineEntity? bound = command.PipelineId switch
             {
-                true => null,
-                false => await _db.Pipelines.FirstOrDefaultAsync(
-                    p => p.BroadcasterId == principal.BroadcasterId && p.Id == boundPipelineId,
-                    ct
-                ),
+                null => null,
+                Guid boundPipelineId => await _db.PipelinesOf(ownerChannels)
+                    .FirstOrDefaultAsync(p => p.Id == boundPipelineId, ct),
             };
 
             return Result.Success(new ResolvedTarget(target, bound));
@@ -1089,21 +1091,27 @@ public class AutomationCommandService : IAutomationCommandService
         CancellationToken ct
     )
     {
+        IQueryable<PipelineEntity> pipelines = _db.PipelinesOf(
+                await OwnerChannelsAsync(principal, ct)
+            )
+            .Where(p => p.IsEnabled);
         if (request.PipelineId is { } id)
-            return await _db.Pipelines.FirstOrDefaultAsync(
-                p => p.BroadcasterId == principal.BroadcasterId && p.Id == id && p.IsEnabled,
-                ct
-            );
-        if (!string.IsNullOrWhiteSpace(request.PipelineName))
-            return await _db.Pipelines.FirstOrDefaultAsync(
-                p =>
-                    p.BroadcasterId == principal.BroadcasterId
-                    && p.Name == request.PipelineName
-                    && p.IsEnabled,
-                ct
-            );
-        return null;
+            return await pipelines.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (string.IsNullOrWhiteSpace(request.PipelineName))
+            return null;
+
+        // Both channels may hold the name: the main channel's pipeline goes first.
+        return await pipelines
+            .Where(p => p.Name == request.PipelineName)
+            .OrderBy(p => p.BroadcasterId == principal.BroadcasterId)
+            .FirstOrDefaultAsync(ct);
     }
+
+    // The channels whose pipelines and commands a key may use: its own channel and the main channel.
+    private Task<List<Guid>> OwnerChannelsAsync(
+        AutomationPrincipal principal,
+        CancellationToken ct
+    ) => ConfigOwner.OwnAndConfigAsync(_db, principal.BroadcasterId, ct);
 
     /// <summary>Per-token per-operation window bucket; the denial carries the Retry-After seconds in the detail.</summary>
     private async Task<Result> AcquireAsync(

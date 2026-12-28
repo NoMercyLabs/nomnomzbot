@@ -63,13 +63,21 @@ public static class ConfigOwner
     /// The channel itself and the main channel whose config it runs: the only channels whose pipelines and
     /// commands may be bound to it. One id when they are the same channel.
     /// </summary>
+    public static Task<List<Guid>> OwnAndConfigAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct
+    ) => OwnAndConfigAsync(registry: null, db, broadcasterId, ct);
+
+    /// <summary>The same answer from the registry's memory when the channel is loaded there.</summary>
     public static async Task<List<Guid>> OwnAndConfigAsync(
+        IChannelRegistry? registry,
         IApplicationDbContext db,
         Guid broadcasterId,
         CancellationToken ct
     )
     {
-        Guid configChannelId = await ResolveAsync(db, broadcasterId, ct);
+        Guid configChannelId = await ResolveAsync(registry, db, broadcasterId, ct);
         return (configChannelId == broadcasterId) switch
         {
             true => [broadcasterId],

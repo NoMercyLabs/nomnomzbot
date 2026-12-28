@@ -244,6 +244,11 @@ public class IntegrationsController : BaseController
 
         if (id == "discord")
         {
+            // A linked channel shows its main channel's server; that one is disconnected on the main channel.
+            Result held = await _platforms.PrepareDisconnectAsync(tenantId, id, ct);
+            if (held.IsFailure)
+                return ResultResponse(held);
+
             // Disconnect every linked guild for this tenant through the Discord subsystem, which
             // soft-deletes the connection + its configs/roles and revokes the vaulted bot token.
             List<Guid> connectionIds = await _db

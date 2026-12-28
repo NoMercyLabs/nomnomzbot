@@ -120,6 +120,7 @@
     "lockdownAtMaximum": "Deze lockdown duurt al zo lang als je spaminstellingen toestaan.",
     "obsUnavailable": "OBS gaf geen antwoord. Controleer de verbinding.",
     "discordNoPublicKey": "Een knop kan nog niet werken. Wie deze bot beheert moet de publieke sleutel van Discord toevoegen.",
+    "discordOnMainChannel": "Discord is gekoppeld aan je hoofdkanaal. Open dat kanaal om het te ontkoppelen.",
     "notFound": "Dit is niet gevonden.",
     "forbidden": "Je hebt hier geen recht voor.",
     "rateLimited": "Te veel pogingen. Wacht even.",

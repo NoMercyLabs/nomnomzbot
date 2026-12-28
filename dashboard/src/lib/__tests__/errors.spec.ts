@@ -67,6 +67,16 @@ describe('errorText', () => {
     expect(errorText(error, t)).toBe('errors.featureDisabled');
   });
 
+  it('says where to disconnect a Discord server of the main channel, in its own words', () => {
+    const error = failed('disconnect integration', 409, {
+      status: 'error',
+      message: 'Discord is linked to your main channel. Open that channel to disconnect it.',
+      code: 'DISCORD_ON_MAIN_CHANNEL',
+    });
+
+    expect(errorText(error, t)).toBe('errors.discordOnMainChannel');
+  });
+
   it('shows the message of a plain error', () => {
     expect(errorText(new Error('boom'), t)).toBe('boom');
   });

@@ -25,6 +25,7 @@ const translatedCodes = new Map<string, string>([
   ['FEATURE_DISABLED', 'errors.featureDisabled'],
   ['FEED_DATA_TOO_LARGE', 'errors.feedDataTooLarge'],
   ['DISCORD_PUBLIC_KEY_NOT_CONFIGURED', 'errors.discordNoPublicKey'],
+  ['DISCORD_ON_MAIN_CHANNEL', 'errors.discordOnMainChannel'],
   ['LOCKDOWN_AT_MAXIMUM', 'errors.lockdownAtMaximum'],
 ]);
 
