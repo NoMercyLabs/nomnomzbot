@@ -507,7 +507,7 @@ From `commands-pipelines.md` §6, `pipeline-control-flow.md`:
 - **Sound/TTS/widgets/outbound:** `play_sound`, `stop_sound`, `switch_sound`, `set_audio_mix`, `play_tts`, `tts_synthesize`,
   `widget_event`, `send_webhook`, `send_discord_notification`, `discord_role`,
   `discord_role_button`, `switch_widget`, `set_widget_setting`, `set_overlay_color`,
-  `switch_voice_trigger`, `clip_to_youtube`.
+  `switch_voice_trigger`, `clip_to_youtube`, `replay_activity`.
 - **Song requests:** `song_request`, `song_current`, `song_queue`, `song_skip`, `song_previous`,
   `song_pause`, `song_resume`, `song_volume`, `song_ban`, `song_unban`, `song_remove`, `song_wrong`, `playlist_add`.
 - **Music remote:** `music_play`, `music_play_playlist`, `music_pause`, `music_play_pause`, `music_next`, `music_previous`,

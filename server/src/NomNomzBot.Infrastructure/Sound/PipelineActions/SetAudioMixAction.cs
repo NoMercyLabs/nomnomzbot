@@ -81,7 +81,7 @@ public sealed class SetAudioMixAction(
         Guid channel = PipelineConfigChannel.Of(channels, ctx);
         Result<ChannelAudioMixDto> now = await audioMix.GetAsync(channel, ctx.CancellationToken);
         if (now.IsFailure)
-            return ActionResult.Failure(now.ErrorMessage, now.ErrorCode);
+            return Unchanged(now);
 
         bool? mute = muted switch
         {
@@ -103,9 +103,15 @@ public sealed class SetAudioMixAction(
         return saved.IsSuccess switch
         {
             true => ActionResult.Success("The volume is changed"),
-            false => ActionResult.Failure(saved.ErrorMessage, saved.ErrorCode),
+            false => Unchanged(saved),
         };
     }
+
+    private static ActionResult Unchanged(Result refused) =>
+        ActionResult.Failure(
+            refused.ErrorMessage ?? "The volume is not changed.",
+            refused.ErrorCode
+        );
 
     private static int? Volume(ActionDefinition action, string field) =>
         action.GetDouble(field) switch

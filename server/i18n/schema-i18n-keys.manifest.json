@@ -1188,6 +1188,7 @@
     "pipeline.purchase_item.description",
     "pipeline.purchase_item.input_args.help",
     "pipeline.purchase_item.item_id.help",
+    "pipeline.replay_activity.description",
     "pipeline.redraw_giveaway.description",
     "pipeline.redraw_giveaway.giveaway_id.help",
     "pipeline.redraw_giveaway.target.help",

@@ -20,7 +20,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 10;
+    public const int MissingStepCeiling = 9;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -132,7 +132,7 @@ public static class ActionReachBaseline
             { "PUT custom-data-sources/{}", Content },
             { "POST custom-data-sources/{}/test", Content },
             { "POST custom-data-sources/{}/test-fetch", Content },
-            { "POST dashboard/{}/activity/{}/replay", Missing },
+            { "POST dashboard/{}/activity/{}/replay", By("replay_activity") },
             // Builds the stored recap of a past stream again; show_raid_recap shows the latest one.
             { "POST dashboard/{}/stream-recaps/{}", Setup },
             { "DELETE discord/configs/{}", Content },

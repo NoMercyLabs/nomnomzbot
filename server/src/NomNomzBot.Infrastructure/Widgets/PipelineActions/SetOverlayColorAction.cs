@@ -62,7 +62,10 @@ public sealed class SetOverlayColorAction(IChannelRegistry channels, IOverlayLoo
         return saved.IsSuccess switch
         {
             true => ActionResult.Success("The overlay color is changed"),
-            false => ActionResult.Failure(saved.ErrorMessage, saved.ErrorCode),
+            false => ActionResult.Failure(
+                saved.ErrorMessage ?? "The overlay color is not changed.",
+                saved.ErrorCode
+            ),
         };
     }
 }

@@ -618,6 +618,7 @@
             "switch_sound": "geluid aanzetten, geluid uitzetten, inschakelen, uitschakelen, geluidsclip",
             "set_audio_mix": "volume, hoofdvolume, dempen, dempen opheffen, muziek zachter, spraakvolume",
             "set_overlay_color": "themakleur, overlaythema, accentkleur, overlays van kleur veranderen",
+            "replay_activity": "melding herhalen, laatste melding opnieuw, activiteit herhalen",
             "close_giveaway": "deelname stoppen, winactie beëindigen, loterij",
             "redraw_giveaway": "andere winnaar, opnieuw trekken, niet komen opdagen, loterij",
             "delete_viewer_data": "opgeslagen waarde verwijderen, kijker resetten, waarde vergeten",
