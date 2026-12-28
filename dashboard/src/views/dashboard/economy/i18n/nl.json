@@ -32,7 +32,6 @@
         "max": "Hoogste saldo",
         "maxHelp": "Leeg laten voor geen grens.",
         "decimals": "Decimalen",
-        "save": "Valuta opslaan",
         "icon": "Icoon van de valuta"
       },
       "rules": {

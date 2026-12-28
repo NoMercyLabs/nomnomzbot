@@ -172,7 +172,10 @@ function disconnectKick(): void {
                   })
                 "
                 :disabled="connect.isPending.value"
-                :loading="connect.isPending.value && connect.variables.value?.provider === target.provider"
+                :loading="
+                  connect.isPending.value &&
+                    connect.variables.value?.provider === target.provider
+                "
                 @click="open(target.provider, target.scopeSetKey)"
               >
                 {{ isDead(target.provider)

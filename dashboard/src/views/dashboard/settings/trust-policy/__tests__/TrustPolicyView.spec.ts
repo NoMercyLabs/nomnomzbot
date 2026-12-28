@@ -115,7 +115,7 @@ const row = (field: string): HTMLElement =>
 const inputOf = (field: string): HTMLInputElement => row(field).querySelector<HTMLInputElement>('input')!;
 
 const save = (): HTMLButtonElement =>
-  document.body.querySelector<HTMLButtonElement>('[data-action="save"]')!;
+  document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!;
 
 async function type(field: string, value: string): Promise<void> {
   const input = inputOf(field);
@@ -161,7 +161,9 @@ describe('Trust policy page', () => {
     expect(inputOf('requestCountWeight').value).toBe('0.25');
     expect(inputOf('accountAgeWeight').value).toBe('0.25');
     expect(inputOf('standardMax').value).toBe('70');
-    expect(row('reputationBoostEnabled').querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+    expect(
+      row('reputationBoostEnabled').querySelector('[role="checkbox"]')?.getAttribute('aria-checked'),
+    ).toBe('true');
   });
 
   it('names the default of each field from the defaults endpoint', async () => {

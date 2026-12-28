@@ -4,8 +4,6 @@
       "adScheduler": {
         "crumb": "Stream",
         "explain": "Place your ads better than the fixed schedule. The bot delays the next ad while chat is busy and can run it when chat is quiet. It acts only while you are live.",
-        "save": "Save",
-        "saving": "Saving",
         "saved": "Ad scheduler saved",
         "saveError": "The ad scheduler was not saved: {reason}",
         "loadError": "The ad scheduler could not load.",

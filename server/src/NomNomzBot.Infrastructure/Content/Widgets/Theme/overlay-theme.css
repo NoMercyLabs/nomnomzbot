@@ -542,7 +542,30 @@ html:has(.nnz-widget, .nnz-page) {
   --nnz-tx: calc(-50% + (var(--nnz-ml) - var(--nnz-mr)) / 2);
 }
 
-/* ── Scene: a full-screen page with one card in the middle ──────────────── */
+/* A full-width overlay with its own max height (.nnz-band, inset 0): the top edge, the middle or the bottom edge. */
+.nnz-band[data-anchor='center'],
+.nnz-band[data-anchor='bottom'] {
+  height: 100%;
+  margin-top: auto;
+}
+.nnz-band[data-anchor='center'] {
+  margin-bottom: auto;
+}
+
+/* ── Scene: a full-screen page with one card, in the middle or at its data-anchor ── */
+
+.nnz-scene[data-anchor^='top'] {
+  align-items: start;
+}
+.nnz-scene[data-anchor^='bottom'] {
+  align-items: end;
+}
+.nnz-scene[data-anchor$='left'] {
+  justify-items: start;
+}
+.nnz-scene[data-anchor$='right'] {
+  justify-items: end;
+}
 
 .nnz-scene {
   /* The dots take the one main color of the look. */

@@ -64,7 +64,8 @@ const descriptor = computed(() =>
     action.type === draft.value?.actionType));
 
 const primaryOff = computed<string | undefined>(() => {
-  if (catalog.isPending.value) return t('common.off.waitForData');
+  if (catalog.isPending.value)
+    return t('common.off.waitForData');
 
   return draft.value === null
     ? t('common.off.pick')

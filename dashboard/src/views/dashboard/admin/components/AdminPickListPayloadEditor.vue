@@ -98,43 +98,43 @@ const payloadDraft = usePayloadDraft({
     @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
     @close="emit('close')"
   >
-      <div class="flex flex-col gap-5">
-        <Field>
-          <div class="flex items-center gap-1.5">
-            <FieldLabel for="picklist-name">{{ $t("dashboard.picklists.dialog.name") }}</FieldLabel>
-            <FieldInfo>{{ $t("dashboard.picklists.dialog.nameHelp") }}</FieldInfo>
-          </div>
-          <Input
-            id="picklist-name"
-            v-model="draft.name"
-            autocomplete="off"
-            :maxlength="maxNameLength"
-          />
-        </Field>
+    <div class="flex flex-col gap-5">
+      <Field>
+        <div class="flex items-center gap-1.5">
+          <FieldLabel for="picklist-name">{{ $t("dashboard.picklists.dialog.name") }}</FieldLabel>
+          <FieldInfo>{{ $t("dashboard.picklists.dialog.nameHelp") }}</FieldInfo>
+        </div>
+        <Input
+          id="picklist-name"
+          v-model="draft.name"
+          autocomplete="off"
+          :maxlength="maxNameLength"
+        />
+      </Field>
 
-        <Field>
-          <FieldLabel for="picklist-description">{{
-            $t("dashboard.picklists.dialog.descriptionLabel")
-          }}</FieldLabel>
-          <Input
-            id="picklist-description"
-            v-model="draft.description"
-            autocomplete="off"
-            :maxlength="maxDescriptionLength"
-          />
-        </Field>
+      <Field>
+        <FieldLabel for="picklist-description">{{
+          $t("dashboard.picklists.dialog.descriptionLabel")
+        }}</FieldLabel>
+        <Input
+          id="picklist-description"
+          v-model="draft.description"
+          autocomplete="off"
+          :maxlength="maxDescriptionLength"
+        />
+      </Field>
 
-        <Field>
-          <div class="flex items-center gap-1.5">
-            <FieldLabel for="picklist-items">{{ $t("dashboard.picklists.dialog.items") }}</FieldLabel>
-            <FieldInfo>{{ $t("dashboard.picklists.dialog.itemsHelp", { items: maxItems }) }}</FieldInfo>
-          </div>
-          <Textarea id="picklist-items" v-model="draft.items" rows="8" />
-        </Field>
+      <Field>
+        <div class="flex items-center gap-1.5">
+          <FieldLabel for="picklist-items">{{ $t("dashboard.picklists.dialog.items") }}</FieldLabel>
+          <FieldInfo>{{ $t("dashboard.picklists.dialog.itemsHelp", { items: maxItems }) }}</FieldInfo>
+        </div>
+        <Textarea id="picklist-items" v-model="draft.items" rows="8" />
+      </Field>
 
-        <InlineNotice v-if="problemText" data-picklist-problem tone="error" compact>
-          {{ problemText }}
-        </InlineNotice>
-      </div>
+      <InlineNotice v-if="problemText" data-picklist-problem tone="error" compact>
+        {{ problemText }}
+      </InlineNotice>
+    </div>
   </AdminPayloadDialog>
 </template>

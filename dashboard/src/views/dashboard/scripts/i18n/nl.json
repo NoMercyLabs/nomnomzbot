@@ -66,11 +66,9 @@
         },
         "settings": {
           "title": "Instellingen",
-          "unsaved": "Niet opgeslagen wijzigingen.",
           "allSaved": "Alles opgeslagen.",
           "saved": "Opgeslagen.",
-          "failed": "Niet opgeslagen. Je wijzigingen staan er nog; probeer het opnieuw.",
-          "save": "Instellingen opslaan"
+          "failed": "Niet opgeslagen. Je wijzigingen staan er nog; probeer het opnieuw."
         },
         "powers": {
           "title": "Wat het kan",

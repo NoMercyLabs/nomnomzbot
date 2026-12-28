@@ -116,6 +116,15 @@ public interface IWidgetService
     );
 
     /// <summary>
+    /// The settings, by widget id, of every switched-on widget. A changed theme color is sent to exactly these
+    /// open overlays.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, Dictionary<string, object>>> GetChannelColorWidgetSettingsAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Compile-on-save: append the widget's next <c>WidgetVersion</c>, build it, and (on success) point the widget
     /// at it. A failed build is a persisted <c>error</c> version, not a discard; the returned detail carries the
     /// build status either way, and the build lifecycle event is published for the overlay/editor to react to.

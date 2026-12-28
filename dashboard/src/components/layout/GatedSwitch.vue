@@ -14,6 +14,7 @@
 // `platform` reads the platform admin keys instead of the channel keys.
 // Other attributes (aria-labelledby, data-*, id) go to the Switch only; the badge has nothing to press.
 import EnabledState from '@/components/layout/EnabledState.vue';
+import { Checkbox } from '@/components/ui/checkbox';
 import { OffReason } from '@/components/ui/off-reason';
 import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
@@ -29,12 +30,15 @@ const props = withDefaults(
     // Why the switch is off limits right now, for a person who may change it otherwise.
     disabledReason?: string;
     platform?: boolean;
+    // The value waits for the Save of its form, so it is a checkbox: a switch saves at once.
+    waits?: boolean;
   }>(),
   {
     ariaLabel: undefined,
     disabled: false,
     disabledReason: undefined,
     platform: false,
+    waits: false,
   },
 );
 
@@ -54,7 +58,8 @@ const { can } = props.platform
       :aria-label="ariaLabel"
     />
   </OffReason>
-  <Switch
+  <component
+    :is="waits ? Checkbox : Switch"
     v-else
     v-bind="$attrs"
     v-model="checked"

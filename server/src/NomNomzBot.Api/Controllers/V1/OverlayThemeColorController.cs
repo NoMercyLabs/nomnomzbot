@@ -30,14 +30,17 @@ public sealed class OverlayThemeColorController : BaseController
 {
     private readonly IOverlayThemeColorService _service;
     private readonly ICurrentTenantService _currentTenant;
+    private readonly IOverlayLookService _look;
 
     public OverlayThemeColorController(
         IOverlayThemeColorService service,
-        ICurrentTenantService currentTenant
+        ICurrentTenantService currentTenant,
+        IOverlayLookService look
     )
     {
         _service = service;
         _currentTenant = currentTenant;
+        _look = look;
     }
 
     /// <summary>Read the channel's theme color; empty means each overlay uses its own theme's color.</summary>
@@ -68,7 +71,11 @@ public sealed class OverlayThemeColorController : BaseController
         if (broadcasterId == Guid.Empty)
             return Unauthorized();
 
-        Result<OverlayThemeColor> result = await _service.SetAsync(broadcasterId, request, ct);
+        Result<OverlayThemeColor> result = await _look.SetThemeColorAsync(
+            broadcasterId,
+            request,
+            ct
+        );
         return ToResponse(result);
     }
 

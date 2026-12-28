@@ -58,7 +58,8 @@ function save(): void {
 useUnsavedGuard({
   dirty: () => props.writable && props.dirtyCount > 0,
   save: async () => {
-    if (!check()) return false;
+    if (!check())
+      return false;
 
     emit('save');
     await nextTick();
@@ -114,10 +115,7 @@ function remove(): void {
       <EditorFooter
         v-model:confirm-open="confirmOpen"
         :delete-label="deletable ? $t('resourceEditor.delete') : undefined"
-        :discard-label="writable ? $t('resourceEditor.discard') : undefined"
-        :save-label="writable ? $t('resourceEditor.save') : undefined"
-        :unsaved="dirtyCount > 0 ? $t('resourceEditor.unsaved', { count: dirtyCount }) : ''"
-        :can-save="dirtyCount > 0"
+        :dirty="writable ? dirtyCount > 0 : undefined"
         :saving="saving"
         :confirm-title="confirmTitle"
         :confirm-description="confirmDescription"

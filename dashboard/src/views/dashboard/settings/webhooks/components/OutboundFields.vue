@@ -180,6 +180,7 @@ function tick(eventType: string, on: boolean): void {
   />
   <LabeledSwitch
     v-model="form.bodyIsJson"
+    waits
     data-field="body-is-json"
     :label="$t('dashboard.settings.webhooks.outbound.bodyIsJson')"
     :help="$t('dashboard.settings.webhooks.outbound.bodyIsJsonHelp')"

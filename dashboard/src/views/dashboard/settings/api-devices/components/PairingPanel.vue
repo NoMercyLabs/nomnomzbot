@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // Two ways to pair a device. The device asks you: ApproveDeviceForm takes the code it shows.
 // You ask the device: name it, make a code, and type that code into the device.
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useMintPairingCode, type PairingCode } from '@/api/automationTokens';
@@ -20,9 +20,10 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTime } from '@/composables/useTime';
-import { errorText } from '@/lib/errors';
 
 import ApproveDeviceForm from './ApproveDeviceForm.vue';
+import NewKeySteps from './NewKeySteps.vue';
+import { useKeyRefusal, useStepPicks } from './useKeySteps';
 
 const { t } = useI18n();
 const time = useTime();
@@ -30,15 +31,32 @@ const mint = useMintPairingCode();
 
 const label = ref('');
 const code = ref<PairingCode | undefined>(undefined);
-const error = ref<string | undefined>(undefined);
+const { picks, waitReason } = useStepPicks(() => null);
+const {
+  formError,
+  stepsError,
+  clear,
+  show,
+} = useKeyRefusal();
+
+const offReason = computed(() =>
+  label.value.trim() === ''
+    ? t('common.off.fillIn')
+    : waitReason.value);
 
 async function makeCode(): Promise<void> {
-  error.value = undefined;
+  const allowedSteps = picks.value;
+
+  clear();
 
   try {
-    code.value = await mint.mutateAsync({ deviceLabel: label.value.trim(), scopes: [] });
+    code.value = await mint.mutateAsync({
+      deviceLabel: label.value.trim(),
+      scopes: [],
+      allowedSteps,
+    });
   } catch (failure) {
-    error.value = errorText(failure, t);
+    show(failure as Error, allowedSteps);
   }
 }
 </script>
@@ -60,16 +78,17 @@ async function makeCode(): Promise<void> {
           maxlength="80"
           :placeholder="$t('dashboard.settings.apiDevices.pairing.mint.placeholder')"
         />
+        <NewKeySteps v-model="picks" :error="stepsError" />
         <Button
           data-mint
           type="submit"
           variant="outline"
           :loading="mint.isPending.value"
-          :disabled-reason="label.trim() === '' ? $t('common.off.fillIn') : undefined"
+          :disabled-reason="offReason"
         >
           {{ $t('dashboard.settings.apiDevices.pairing.mint.action') }}
         </Button>
-        <InlineNotice v-if="error" tone="error" compact>{{ error }}</InlineNotice>
+        <InlineNotice v-if="formError" tone="error" compact>{{ formError }}</InlineNotice>
         <p v-if="code" data-pair-code class="text-sm">
           <span class="font-mono text-lg tracking-widest">{{ code.code }}</span>
           <span class="block text-muted-foreground">

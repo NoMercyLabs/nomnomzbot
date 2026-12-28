@@ -116,7 +116,11 @@ beforeEach(() => {
 });
 
 describe('useCommunityList', () => {
-  const answerWith = (id: string): Answer => ({ data: { data: [person(id)], hasMore: false }, response: ok });
+  const answerWith = (id: string) =>
+    ({
+      data: { data: [person(id)], hasMore: false },
+      response: ok,
+    }) as const satisfies Answer;
   const never = (): Promise<Answer> => new Promise(() => undefined);
 
   it('keeps the rows on screen while the same list is asked again or in another order', async () => {

@@ -27,6 +27,7 @@ using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Tts;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
@@ -653,6 +654,10 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                     VoiceIdOverride: null,
                     Segments: parts,
                     BitsAmount: BitsOf(variables),
+                    PaidInMoney: ViewerStandingClaims.PaidInMoney(
+                        BitsOf(variables),
+                        variables.GetValueOrDefault("provider")
+                    ),
                     CommunityStanding: standing,
                     SourceMessageId: null,
                     StreamId: null,

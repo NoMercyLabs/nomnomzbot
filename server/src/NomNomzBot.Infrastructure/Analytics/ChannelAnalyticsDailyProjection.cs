@@ -17,6 +17,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Domain.Analytics.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Analytics;
 
@@ -137,7 +138,8 @@ public sealed class ChannelAnalyticsDailyProjection(
             case "RewardRedeemedEvent":
                 redemptionsDelta = 1;
                 break;
-            case "CheerEvent":
+            case "CheerEvent" when IsOnTwitch(@event.PayloadJson):
+                // Kicks and Super Chats come in as a cheer too, but they are not bits.
                 bitsDelta = ParseAmount(@event.PayloadJson, "Bits");
                 break;
             case "SongRequestedEvent":
@@ -611,6 +613,20 @@ public sealed class ChannelAnalyticsDailyProjection(
         catch (Newtonsoft.Json.JsonException)
         {
             return 0;
+        }
+    }
+
+    // An event without a platform comes from Twitch.
+    private static bool IsOnTwitch(string payloadJson)
+    {
+        try
+        {
+            string? provider = JObject.Parse(payloadJson)["Provider"]?.Value<string>();
+            return provider is null or AuthEnums.Platform.Twitch;
+        }
+        catch (Newtonsoft.Json.JsonException)
+        {
+            return false;
         }
     }
 

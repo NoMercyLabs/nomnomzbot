@@ -151,34 +151,34 @@ async function saveFiles(files: EditorFiles): Promise<CompileFeedback> {
     @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
     @close="emit('close')"
   >
-      <div class="flex flex-col gap-6">
-        <section class="grid gap-2">
-          <h3 class="text-sm font-medium">
-            {{ $t("dashboard.admin.content.widgetEditor.events") }}
-          </h3>
-          <p class="text-sm text-muted-foreground">
-            {{ $t("dashboard.admin.content.widgetEditor.eventsHint") }}
-          </p>
-          <StringListEditor :items="events" @update="events = $event" />
-        </section>
-        <section class="grid gap-2">
-          <h3 class="text-sm font-medium">
-            {{ $t("dashboard.admin.content.widgetEditor.code") }}
-          </h3>
-          <p class="text-sm text-muted-foreground">
-            {{ $t("dashboard.admin.content.widgetEditor.codeHint") }}
-          </p>
-          <Button
-            data-widget-open-code
-            type="button"
-            variant="outline"
-            class="w-fit"
-            :loading="opening"
-            @click="openCode"
-          >
-            {{ $t("dashboard.admin.content.widgetEditor.openCode") }}
-          </Button>
-        </section>
-      </div>
+    <div class="flex flex-col gap-6">
+      <section class="grid gap-2">
+        <h3 class="text-sm font-medium">
+          {{ $t("dashboard.admin.content.widgetEditor.events") }}
+        </h3>
+        <p class="text-sm text-muted-foreground">
+          {{ $t("dashboard.admin.content.widgetEditor.eventsHint") }}
+        </p>
+        <StringListEditor :items="events" @update="events = $event" />
+      </section>
+      <section class="grid gap-2">
+        <h3 class="text-sm font-medium">
+          {{ $t("dashboard.admin.content.widgetEditor.code") }}
+        </h3>
+        <p class="text-sm text-muted-foreground">
+          {{ $t("dashboard.admin.content.widgetEditor.codeHint") }}
+        </p>
+        <Button
+          data-widget-open-code
+          type="button"
+          variant="outline"
+          class="w-fit"
+          :loading="opening"
+          @click="openCode"
+        >
+          {{ $t("dashboard.admin.content.widgetEditor.openCode") }}
+        </Button>
+      </section>
+    </div>
   </AdminPayloadDialog>
 </template>

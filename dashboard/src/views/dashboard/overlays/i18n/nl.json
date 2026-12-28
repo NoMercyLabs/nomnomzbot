@@ -227,7 +227,6 @@
         },
         "settings": {
           "title": "Instellingen",
-          "unsaved": "Niet opgeslagen wijzigingen. Open bronnen krijgen de nieuwe instellingen als je opslaat.",
           "allSaved": "Alles opgeslagen.",
           "saved": "Opgeslagen.",
           "failed": "Niet opgeslagen. Je wijzigingen staan er nog; probeer het opnieuw.",
@@ -236,7 +235,6 @@
           "error": "De instellingen konden niet laden.",
           "notRead": "Dit formulier volgt je code nog niet. {reason}",
           "reset": "Zet {name} terug naar de standaard",
-          "save": "Instellingen opslaan",
           "inCode": "Dit stel je in de code van de overlay in.",
           "open": "{name} tonen",
           "seconds": "s",

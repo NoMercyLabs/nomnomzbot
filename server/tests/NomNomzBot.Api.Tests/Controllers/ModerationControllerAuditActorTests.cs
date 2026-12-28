@@ -13,12 +13,9 @@ using System.Security.Claims;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Pipeline;
-using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
-using NomNomzBot.Domain.Platform.Interfaces;
 using NSubstitute;
 using ActionResult = NomNomzBot.Application.Abstractions.Pipeline.ActionResult;
 
@@ -56,38 +53,23 @@ public sealed class ModerationControllerAuditActorTests
             user.UserId.Returns(subjectId.ToString());
             user.Impersonation.Returns(impersonation);
 
-            Controller = new(
+            Controller = ControllerRig.Build<ModerationController>(
                 Moderation,
-                Substitute.For<IOperatorNetworkBanService>(),
                 Reports,
                 Queue,
-                Substitute.For<ISharedBanService>(),
-                Substitute.For<INetworkNukeService>(),
-                Substitute.For<IModerationEscalationService>(),
                 user,
-                ApiTestDbContext.New(),
-                TimeProvider.System,
-                Substitute.For<ITwitchModerationApi>(),
-                Substitute.For<ITemplateHelperValidator>(),
-                Substitute.For<IModerationHistoryService>(),
-                Substitute.For<IMassBanConsentService>(),
-                [ShoutoutAction],
-                Substitute.For<IShoutoutSuggestionService>(),
-                Substitute.For<IEventBus>(),
-                Substitute.For<IOwnNameSpamRemovalService>()
-            )
+                new List<ICommandAction> { ShoutoutAction }
+            );
+            Controller.ControllerContext = new()
             {
-                ControllerContext = new()
+                HttpContext = new DefaultHttpContext
                 {
-                    HttpContext = new DefaultHttpContext
-                    {
-                        User = new ClaimsPrincipal(
-                            new ClaimsIdentity(
-                                [new Claim(ClaimTypes.NameIdentifier, subjectId.ToString())],
-                                "test"
-                            )
-                        ),
-                    },
+                    User = new ClaimsPrincipal(
+                        new ClaimsIdentity(
+                            [new Claim(ClaimTypes.NameIdentifier, subjectId.ToString())],
+                            "test"
+                        )
+                    ),
                 },
             };
         }

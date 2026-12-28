@@ -22,7 +22,15 @@ import { Field, FieldInfo, FieldLabel, FieldTitle } from '@/components/ui/field'
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
-defineProps<{ pending: boolean; error?: string }>();
+import NewKeySteps from './NewKeySteps.vue';
+import { useStepPicks } from './useKeySteps';
+
+defineProps<{
+  pending: boolean;
+  error?: string;
+  // A refusal about a picked step; it shows next to the steps.
+  stepsError?: string;
+}>();
 const emit = defineEmits<{ submit: [request: NewAutomationToken] }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -37,8 +45,16 @@ const scopes = ref<string[]>(['invoke', 'read', 'events']);
 const pipelineIds = ref<string[]>([]);
 const expiresOn = ref('');
 
+// A key for chosen pipelines starts only those, so it gets no steps until the person picks some.
+const { picks, waitReason, reset } = useStepPicks(() =>
+  pipelineIds.value.length > 0
+    ? []
+    : null);
+
 watch(open, (shown) => {
   if (!shown) return;
+
+  reset();
 
   name.value = '';
   scopes.value = ['invoke', 'read', 'events'];
@@ -65,6 +81,9 @@ function submit(): void {
     allowedPipelineIds: canPin.value && pipelineIds.value.length > 0
       ? pipelineIds.value
       : null,
+    allowedSteps: canPin.value
+      ? picks.value
+      : null,
     expiresAt: expiresOn.value === ''
       ? null
       : new Date(`${expiresOn.value}T23:59:59`).toISOString(),
@@ -80,6 +99,7 @@ function submit(): void {
     :description="$t('dashboard.settings.apiDevices.create.description')"
     :action="$t('dashboard.settings.apiDevices.create.action')"
     :pending="pending"
+    :disabled-reason="canPin ? waitReason : undefined"
     :error="error"
     @submit="submit"
   >
@@ -109,6 +129,7 @@ function submit(): void {
       </FieldTitle>
       <MultiChoice v-model="pipelineIds" data-field="pipelines" :options="pipelineOptions" />
     </Field>
+    <NewKeySteps v-if="canPin" v-model="picks" :error="stepsError" />
     <Field>
       <FieldLabel :for="expiresId">
         {{ $t('dashboard.settings.apiDevices.create.expires') }}

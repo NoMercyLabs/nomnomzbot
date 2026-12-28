@@ -12,11 +12,10 @@
 // The limits of a tier, one row each: change its number, remove it, or add one the tier does not have yet.
 import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
-import Trash2 from '~icons/nnz/trash';
 
-import IconAction from '@/components/layout/IconAction.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
+import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { sortedByText } from '@/lib/order';
 import { limitedResources } from '@/views/dashboard/settings/resource-limits/limitedResources';
@@ -77,13 +76,15 @@ function isWrong(row: LimitRow): boolean {
         :model-value="row.typed"
         @update:model-value="(typed) => write(row.limitKey, typed)"
       />
-      <IconAction
+      <RowEditDelete
         data-tier-limit-remove
-        :label="t('dashboard.admin.billing.tiers.limitRemove', { name: limitName(row.limitKey) })"
-        @click="remove(row.limitKey)"
-      >
-        <Trash2 class="size-5" aria-hidden="true" />
-      </IconAction>
+        :editable="false"
+        edit-label=""
+        :delete-label="t('dashboard.admin.billing.tiers.limitRemove', {
+          name: limitName(row.limitKey),
+        })"
+        @delete="remove(row.limitKey)"
+      />
     </div>
   </Field>
   <Field v-if="free.length > 0">

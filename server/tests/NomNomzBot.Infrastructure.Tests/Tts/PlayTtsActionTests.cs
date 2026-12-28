@@ -193,6 +193,30 @@ public sealed class PlayTtsActionTests
         return (new(resolver, dispatch, Lane(), null, config), dispatch);
     }
 
+    [Theory]
+    [InlineData("twitch", false)]
+    [InlineData("youtube", true)]
+    [InlineData("kick", true)]
+    public async Task A_pipeline_line_for_a_cheer_from_another_platform_is_marked_as_money(
+        string provider,
+        bool paidInMoney
+    )
+    {
+        (PlayTtsAction action, ITtsDispatchService dispatch) = BuildWithSkipBotSetting(false);
+        PipelineExecutionContext context = Context(provider);
+        context.Variables["user.bits"] = "550";
+        context.Variables["provider"] = provider;
+
+        await action.ExecuteAsync(context, Action(("text", "thank you")));
+
+        await dispatch
+            .Received(1)
+            .RequestSpeakAsync(
+                Arg.Is<TtsSpeakRequest>(r => r.BitsAmount == 550 && r.PaidInMoney == paidInMoney),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     [Fact]
     public async Task Bot_line_is_skipped_without_dispatch_when_SkipBotMessages_is_on()
     {

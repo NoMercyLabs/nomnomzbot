@@ -17,7 +17,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { chooseOption } from '@/__tests__/chooseOption';
 import { pickPerson } from '@/__tests__/choosePerson';
-import { fieldErrors,fieldLabels, unlinkedLabels } from '@/__tests__/fieldLinks';
+import { fieldErrors, fieldLabels, unlinkedLabels } from '@/__tests__/fieldLinks';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 
@@ -93,7 +93,7 @@ const geennoob = {
 const loadedFlags: Answer = { data: { status: 'ok', data: flags }, response: { status: 200, ok: true } };
 let flagsRead: Answer = loadedFlags;
 
-const blast ={ tenantsAffected: 12, sampleChannelNames: ['kitte', 'geennoob'] };
+const blast = { tenantsAffected: 12, sampleChannelNames: ['kitte', 'geennoob'] };
 
 // The signed-in admin holds every platform key unless a case takes them away.
 const keys = vi.hoisted(() => ({ held: true }));
@@ -276,7 +276,7 @@ describe('AdminFeatureFlagsView', () => {
 
     await type('[data-field="rolloutPercentage"]', '50');
     await chooseOption('[data-field="requiresConsent"]', 'age_18_gambling');
-    await click('[data-field="isEnabledGlobally"] [role="switch"]');
+    await click('[data-field="isEnabledGlobally"] [role="checkbox"]');
     await click('[data-editor-save]');
 
     expect(puts).toHaveLength(0);

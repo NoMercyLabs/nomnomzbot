@@ -14,6 +14,8 @@
 // recipe (a list with a detail, tabs) sets body="none" and draws it in the default slot.
 // Slots: actions (header buttons), status and meta (header text), tabs and bar (the header bar: tabs for a
 // page that switches views, bar for list filters), panel (a SidePanel beside the body) and the default body.
+// save holds the EditorFooter of a page that is one form: always at the bottom, never in the header. A form that is
+// one card puts it in the card's footer.
 // A list with a detail is a body of its own: set body="none" and draw ListDetail in the default slot.
 // title overrides the route's title for a page that computes it; crumb overrides the Settings crumb
 // for a page that sits in a named group (Moderation, Account).
@@ -23,6 +25,7 @@ import { routeLocationKey } from 'vue-router';
 
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import PageSaveBar from '@/components/layout/PageSaveBar.vue';
 import PanelBeside from '@/components/layout/PanelBeside.vue';
 import UnsavedAskDialog from '@/components/layout/UnsavedAskDialog.vue';
 import { provideUnsavedGuard, type UnsavedSource } from '@/composables/useUnsavedGuard';
@@ -78,5 +81,6 @@ const heading = computed(() => {
     <template #panel><slot name="panel" /></template>
   </PanelBeside>
   <PageBody v-else v-bind="$attrs" :dense="dense" :column="!wide"><slot /></PageBody>
+  <PageSaveBar v-if="$slots.save" :wide="wide"><slot name="save" /></PageSaveBar>
   <UnsavedAskDialog :guard="guard" />
 </template>

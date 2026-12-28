@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Stats;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Dashboard.Stats;
@@ -24,7 +25,10 @@ public sealed class BitsMetric(StreamFactReader facts) : StreamMetric<StreamStat
         CancellationToken ct
     )
     {
-        List<StreamFact> cheers = await facts.OfTypeAsync(window, "channel.cheer", ct);
+        List<StreamFact> paid = await facts.OfTypeAsync(window, "channel.cheer", ct);
+        // Kicks and Super Chats are stored as a cheer too, but they are not bits.
+        List<StreamFact> cheers = paid.Where(f => f.Platform() == AuthEnums.Platform.Twitch)
+            .ToList();
         HiddenPeople hidden = await facts.HiddenAsync(window, ct);
         StreamPeople people = await facts.PeopleAsync(cheers, ct);
         return new()

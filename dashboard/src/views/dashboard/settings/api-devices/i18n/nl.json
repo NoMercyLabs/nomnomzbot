@@ -7,6 +7,34 @@
         "noExpiry": "Geen einddatum",
         "expiredHint": "Een verlopen sleutel kan niet vernieuwd worden. Maak een nieuwe sleutel.",
         "pinned": "Start alleen {count} gekozen pipelines",
+        "runsSteps": "Voert geen stappen uit | Voert 1 gekozen stap uit | Voert {count} gekozen stappen uit",
+        "steps": {
+          "title": "Stappen die hij mag uitvoeren",
+          "picked": "Geen gekozen | 1 gekozen | {count} gekozen",
+          "count": "Geen stappen gekozen van de {total} | 1 stap gekozen van de {total} | {count} stappen gekozen van de {total}",
+          "groupCount": "{picked} van {total}",
+          "wholeGroup": "Alle getoonde stappen van {group}",
+          "search": "Stappen zoeken",
+          "noMatch": "Geen stap past bij je zoekopdracht.",
+          "loading": "De stappen worden geladen",
+          "empty": "De bot heeft geen stappen om te kiezen.",
+          "failed": "De stappen konden niet worden geladen.",
+          "notLoaded": "De stappen konden niet worden geladen. Open de lijst met stappen en probeer het opnieuw.",
+          "aria": "Wat {name} mag uitvoeren",
+          "dialog": {
+            "title": "Wat deze sleutel mag uitvoeren",
+            "description": "Kies de stappen voor {name}. Pipelines en chatcommando's volgen deze lijst niet.",
+            "action": "Stappen opslaan",
+            "noList": "Deze sleutel heeft geen lijst met stappen en werkt dus zoals voorheen. De stappen die je hier opslaat, vervangen dat."
+          },
+          "confirm": {
+            "title": "{name} een lijst met stappen geven?",
+            "description": "De sleutel werkt tot nu toe zoals voorheen. Jouw lijst vervangt dat.",
+            "only": "De sleutel voert zelf geen enkele stap uit. | De sleutel voert alleen de ene stap uit die je hebt gekozen. | De sleutel voert alleen de {count} stappen uit die je hebt gekozen.",
+            "forGood": "Je kunt de lijst later aanpassen, maar je kunt niet terug naar een sleutel zonder lijst.",
+            "action": "Deze lijst gebruiken"
+          }
+        },
         "columns": {
           "name": "Sleutel",
           "scopes": "Toegestaan",
@@ -41,7 +69,7 @@
           "scopes": "Toegestane acties",
           "scopesHelp": "Geef een sleutel alleen wat de tool nodig heeft. Het startrecht voert pipelines, chatcommando's en acties uit met jouw rechten als streamer. Als de bot praten laat de tool chatberichten plaatsen.",
           "pipelines": "Pipelines die hij mag starten",
-          "pipelinesHelp": "Kies er geen om elke pipeline, elk chatcommando en elke actie toe te staan. Kies er wel, dan start de sleutel alleen die pipelines.",
+          "pipelinesHelp": "Kies er geen om elke pipeline en elk chatcommando toe te staan. Kies er wel, dan start de sleutel alleen die pipelines, plus de stappen die je hieronder kiest.",
           "expires": "Eindigt op",
           "expiresHelp": "Laat leeg en de sleutel eindigt na een jaar. Een sleutel geldt hoogstens twee jaar."
         },

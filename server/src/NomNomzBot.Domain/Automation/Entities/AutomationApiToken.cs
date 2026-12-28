@@ -88,6 +88,20 @@ public class AutomationApiToken : SoftDeletableEntity, ITenantScoped
         };
     }
 
+    /// <summary>
+    /// JSON <c>string[]</c>: the steps picked for this key. Null = a key without a picked list, which keeps the
+    /// reach it always had; an empty list = no step.
+    /// </summary>
+    public string? AllowedStepsJson { get; set; }
+
+    /// <summary>The steps picked for this key; null when no list was picked.</summary>
+    public IReadOnlyList<string>? GetAllowedSteps() =>
+        AllowedStepsJson switch
+        {
+            null => null,
+            { } json => JsonSerializer.Deserialize<List<string>>(json) ?? [],
+        };
+
     public DateTime? LastUsedAt { get; set; }
 
     public DateTime? ExpiresAt { get; set; }

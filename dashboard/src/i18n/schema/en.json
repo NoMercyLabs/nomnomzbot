@@ -3460,6 +3460,7 @@
         "label": "Minimum supporter amount"
       },
       "minBits": {
+        "help": "Only for Twitch bits. A Super Chat and a Kick gift always play.",
         "label": "Minimum bits"
       },
       "minGiftCount": {
@@ -3876,7 +3877,7 @@
         "label": "Starting value"
       },
       "startDate": {
-        "help": "A bits goal counts the cheers stored for this channel from this date (for example 2026-10-01). Leave it empty and the bar shows no bits total.",
+        "help": "A bits goal counts the Twitch bits stored for this channel from this date (for example 2026-10-01). Leave it empty and the bar shows no bits total.",
         "label": "Goal start date"
       },
       "target": {
@@ -4362,7 +4363,7 @@
         }
       },
       "resetAt": {
-        "help": "The board counts the cheers stored for this channel from this date and time (for example 2026-10-01). Used by \"Since the last reset\". Leave it empty to count all time.",
+        "help": "The board counts the Twitch bits stored for this channel from this date and time (for example 2026-10-01). Used by \"Since the last reset\". Leave it empty to count all time.",
         "label": "Last reset"
       },
       "title": {

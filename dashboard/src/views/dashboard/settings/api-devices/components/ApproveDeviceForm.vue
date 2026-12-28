@@ -25,6 +25,9 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTime } from '@/composables/useTime';
 import { claimError, errorText } from '@/lib/errors';
 
+import NewKeySteps from './NewKeySteps.vue';
+import { useKeyRefusal, useStepPicks } from './useKeySteps';
+
 const { t } = useI18n();
 const time = useTime();
 const { channelId } = useCurrentChannel();
@@ -38,7 +41,14 @@ const userCode = ref(typeof linkedCode === 'string'
   : '');
 const device = ref<PendingDevice | undefined>(undefined);
 const approved = ref(false);
-const error = ref<string | undefined>(undefined);
+const {
+  formError: error,
+  stepsError,
+  clear,
+  show,
+} = useKeyRefusal();
+const { picks, waitReason, reset } = useStepPicks(() => null);
+const startsSteps = computed(() => device.value?.scopes.includes('invoke') === true);
 const form = useTemplateRef<HTMLFormElement>('form');
 
 const code = computed(() => userCode.value.trim());
@@ -66,8 +76,14 @@ async function focusOn(selector: string): Promise<void> {
 
 function backToCode(): void {
   device.value = undefined;
-  error.value = undefined;
+  clear();
   approved.value = false;
+}
+
+// Another device starts with the first picks again; a second look at the same one keeps what was picked.
+function startOver(): void {
+  backToCode();
+  reset();
 }
 
 async function lookUp(): Promise<void> {
@@ -99,11 +115,20 @@ async function lookAgain(): Promise<void> {
 }
 
 async function approveShown(shown: PendingDevice): Promise<void> {
-  error.value = undefined;
+  const allowedSteps = startsSteps.value
+    ? picks.value
+    : null;
+
+  clear();
 
   try {
-    await approve.mutateAsync({ userCode: code.value, shownScopes: shown.scopes });
-    backToCode();
+    await approve.mutateAsync({
+      userCode: code.value,
+      shownScopes: shown.scopes,
+      allowedSteps,
+    });
+
+    startOver();
     userCode.value = '';
     approved.value = true;
   } catch (failure) {
@@ -114,7 +139,7 @@ async function approveShown(shown: PendingDevice): Promise<void> {
       return;
     }
 
-    error.value = reasonOf(failure as Error);
+    show(failure as Error, allowedSteps, reasonOf(failure as Error));
 
     if (failsWith(failure as Error, 'UNAUTHENTICATED')) {
       device.value = undefined;
@@ -137,7 +162,7 @@ async function submit(): Promise<void> {
 }
 
 async function cancel(): Promise<void> {
-  backToCode();
+  startOver();
   userCode.value = '';
   await focusOn('[data-field=user-code]');
 }
@@ -158,7 +183,7 @@ if (code.value !== '') {
       :disabled="approve.isPending.value"
       :aria-label="$t('dashboard.settings.apiDevices.pairing.approve.placeholder')"
       :placeholder="$t('dashboard.settings.apiDevices.pairing.approve.placeholder')"
-      @update:model-value="backToCode"
+      @update:model-value="startOver"
     />
     <InlineNotice v-if="error" data-approve-error tone="error" compact>{{ error }}</InlineNotice>
     <div v-if="device" data-device tabindex="-1" class="grid gap-3 pt-1 text-sm outline-none">
@@ -177,11 +202,17 @@ if (code.value !== '') {
         <AlertTriangle class="mt-0.5 size-4 flex-none" aria-hidden="true" />
         {{ $t('dashboard.settings.apiDevices.pairing.approve.chat') }}
       </p>
+      <NewKeySteps v-if="startsSteps" v-model="picks" :error="stepsError" />
       <p data-device-expires class="m-0 text-muted-foreground">
         {{ $t('dashboard.settings.apiDevices.pairing.approve.expires', { time: time.timeSeconds(device.expiresAt) }) }}
       </p>
       <div class="flex flex-wrap gap-2">
-        <Button data-approve type="submit" :loading="approve.isPending.value">
+        <Button
+          data-approve
+          type="submit"
+          :loading="approve.isPending.value"
+          :disabled-reason="startsSteps ? waitReason : undefined"
+        >
           {{ $t('dashboard.settings.apiDevices.pairing.approve.action') }}
         </Button>
         <Button

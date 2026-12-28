@@ -57,6 +57,7 @@ function clearSearch(): void {
   search.value = '';
   field.value?.focus();
 }
+
 const viewersFolded = useLocalStorage<boolean>('nnz.chat.peopleViewersFolded', false);
 const guiding = ref(false);
 

@@ -1065,6 +1065,28 @@ public class WidgetService : IWidgetService
             )
             .ToListAsync(cancellationToken);
 
+        return await EffectiveSettingsByIdAsync(widgets, cancellationToken);
+    }
+
+    public async Task<
+        IReadOnlyDictionary<Guid, Dictionary<string, object>>
+    > GetChannelColorWidgetSettingsAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        List<Widget> widgets = await _db
+            .Widgets.AsNoTracking()
+            .Where(widget => widget.BroadcasterId == broadcasterId && widget.IsEnabled)
+            .ToListAsync(cancellationToken);
+        return await EffectiveSettingsByIdAsync(widgets, cancellationToken);
+    }
+
+    private async Task<Dictionary<Guid, Dictionary<string, object>>> EffectiveSettingsByIdAsync(
+        List<Widget> widgets,
+        CancellationToken cancellationToken
+    )
+    {
         Dictionary<Guid, Dictionary<string, object>> settings = [];
         foreach (Widget widget in widgets)
             settings[widget.Id] = await EffectiveSettingsAsync(widget, cancellationToken);

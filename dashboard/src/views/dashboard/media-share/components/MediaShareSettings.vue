@@ -19,13 +19,13 @@ import { toast } from 'vue-sonner';
 
 import { useCurrencyConfig } from '@/api/economy';
 import { useSaveMediaShareConfig, type MediaShareConfig } from '@/api/mediaShare';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
-import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { useCan } from '@/composables/useCan';
 import { useOffReason } from '@/composables/useOffReason';
@@ -122,11 +122,13 @@ async function saveDraft(): Promise<void> {
           v-for="key in switches"
           :key="key"
           v-model="draft[key]"
+          waits
           :disabled="!can('media:write')"
           :title="$t(`dashboard.mediaShare.config.${key}`)"
         />
         <SettingRow
           v-model="subOnly"
+          waits
           data-field="subOnly"
           :disabled="!can('media:write')"
           :title="$t('dashboard.mediaShare.config.subOnly')"
@@ -137,7 +139,7 @@ async function saveDraft(): Promise<void> {
         <Field
           v-for="key in numbers"
           :key="key"
-          class="gap-0 [&_[data-slot=field-error]]:px-(--row-pad-x) [&_[data-slot=field-error]]:pb-2"
+          class="gap-0 **:data-[slot=field-error]:px-(--row-pad-x) **:data-[slot=field-error]:pb-2"
         >
           <label class="contents">
             <SummaryRow :title="$t(`dashboard.mediaShare.config.${key}`)">
@@ -164,20 +166,13 @@ async function saveDraft(): Promise<void> {
       </InlineNotice>
     </div>
     <template v-if="draft && can('media:write')" #footer>
-      <div class="flex w-full justify-end gap-2">
-        <Button variant="ghost" :disabled-reason="dirty ? undefined : $t('common.off.nothingToUndo')" data-action="discard" @click="discard">
-          {{ $t("dashboard.mediaShare.config.discard") }}
-        </Button>
-        <Button
-          :variant="dirty ? 'default' : 'outline'"
-          :loading="save.isPending.value"
-          :disabled-reason="saveOff({ dirty })"
-          data-action="save"
-          @click="saveDraft"
-        >
-          {{ $t("dashboard.mediaShare.config.save") }}
-        </Button>
-      </div>
+      <EditorFooter
+        :dirty="dirty"
+        :save-reason="saveOff({ dirty })"
+        :saving="save.isPending.value"
+        @discard="discard"
+        @save="saveDraft"
+      />
     </template>
   </PanelCard>
 </template>

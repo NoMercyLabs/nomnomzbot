@@ -16,12 +16,12 @@ import { toast } from 'vue-sonner';
 import { useI18n } from 'vue-i18n';
 
 import { useAutomod, useSaveAutomod } from '@/api/automod';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import NumberRow from '@/components/layout/NumberRow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
-import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/composables/useCan';
@@ -57,6 +57,7 @@ const {
   draft,
   dirty,
   submit,
+  discard,
   unsaved,
 } = useSettingsDraft<AutomodDraft | null>({
   saved: () =>
@@ -86,17 +87,14 @@ async function send(form: AutomodDraft): Promise<void> {
 
 <template>
   <SettingsPageFrame :crumb="$t('dashboard.settings.automod.crumb')" :unsaved="unsaved">
-    <template v-if="canManage" #actions>
-      <Button
-        size="sm"
-        data-action="save"
-        :variant="dirty ? 'default' : 'outline'"
-        :loading="save.isPending.value"
-        :disabled-reason="saveOff({ dirty, invalid })"
-        @click="submit"
-      >
-        {{ $t("dashboard.settings.automod.save") }}
-      </Button>
+    <template v-if="canManage" #save>
+      <EditorFooter
+        :dirty="dirty"
+        :save-reason="saveOff({ dirty, invalid })"
+        :saving="save.isPending.value"
+        @discard="discard"
+        @save="submit"
+      />
     </template>
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.automod.explain") }}</p>
     <PanelCard
@@ -121,6 +119,7 @@ async function send(form: AutomodDraft): Promise<void> {
           <RowGroup>
             <SettingRow
               v-model="draft.linksOn"
+              waits
               data-field="linksOn"
               :title="$t('dashboard.settings.automod.links.enabled')"
             />
@@ -148,6 +147,7 @@ async function send(form: AutomodDraft): Promise<void> {
           <RowGroup>
             <SettingRow
               v-model="draft.capsOn"
+              waits
               data-field="capsOn"
               :title="$t('dashboard.settings.automod.caps.enabled')"
             />
@@ -172,6 +172,7 @@ async function send(form: AutomodDraft): Promise<void> {
           <RowGroup>
             <SettingRow
               v-model="draft.phrasesOn"
+              waits
               data-field="phrasesOn"
               :title="$t('dashboard.settings.automod.phrases.enabled')"
             />
@@ -194,6 +195,7 @@ async function send(form: AutomodDraft): Promise<void> {
           <RowGroup>
             <SettingRow
               v-model="draft.emotesOn"
+              waits
               data-field="emotesOn"
               :title="$t('dashboard.settings.automod.emotes.enabled')"
             />

@@ -19,8 +19,8 @@ namespace NomNomzBot.Infrastructure.Tests.Widgets;
 
 /// <summary>
 /// Every sized first-party overlay carries one shared layout block (where it sits, how far from that edge, how
-/// large) with the place it sits at today as the default, the four full-screen overlays and the two sound-only
-/// ones carry none, and the browser source size follows the saved settings. The schema, the catalogue and the
+/// large) with the place it sits at today as the default, a full-screen overlay carries only the anchor, the two
+/// sound-only ones carry none, and the browser source size follows the saved settings. The schema, the catalogue and the
 /// pages are the real ones; nothing here is a copy.
 /// </summary>
 public sealed class WidgetLayoutSettingsTests
@@ -50,17 +50,6 @@ public sealed class WidgetLayoutSettingsTests
         ["lucky_feather"] = "bottom",
         ["camera_frame"] = "center",
     };
-
-    private static readonly string[] FullScreenKeys =
-    [
-        "drop_game",
-        "emote_wall",
-        "raid_recap",
-        "scene_brb",
-        "scene_ending",
-        "scene_starting",
-        "stage",
-    ];
 
     private static readonly string[] LayoutKeys = ["anchor", "edgeOffset", "scale"];
 
@@ -92,17 +81,32 @@ public sealed class WidgetLayoutSettingsTests
         }
     }
 
-    [Fact]
-    public void The_full_screen_and_the_sound_only_overlays_have_no_layout_block()
+    [Theory]
+    [InlineData("drop_game", "center")]
+    [InlineData("emote_wall", "top")]
+    [InlineData("media_pop", "center")]
+    [InlineData("raid_recap", "top")]
+    [InlineData("scene_brb", "center")]
+    [InlineData("scene_ending", "center")]
+    [InlineData("scene_starting", "center")]
+    [InlineData("stage", "center")]
+    public void A_full_screen_overlay_has_only_an_anchor_and_an_older_copy_keeps_its_place(
+        string key,
+        string today
+    )
     {
-        string[] withoutLayout =
-        [
-            .. FullScreenKeys,
-            WidgetKeyAliases.Audio,
-            WidgetKeyAliases.MusicPlayer,
-        ];
+        Dictionary<string, object> effective = new();
 
-        foreach (string key in withoutLayout)
+        FirstPartyWidgetCatalogue.KeepPlace(key, new Dictionary<string, object>(), effective);
+
+        SchemaOf(key).Fields.Select(f => f.Key).Intersect(LayoutKeys).Should().Equal("anchor");
+        effective.Should().Equal(new Dictionary<string, object> { ["anchor"] = today });
+    }
+
+    [Fact]
+    public void The_sound_only_overlays_have_no_layout_block()
+    {
+        foreach (string key in new[] { WidgetKeyAliases.Audio, WidgetKeyAliases.MusicPlayer })
             SchemaOf(key).Fields.Select(f => f.Key).Should().NotContain(LayoutKeys, key);
     }
 

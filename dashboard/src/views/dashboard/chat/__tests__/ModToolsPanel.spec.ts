@@ -398,6 +398,7 @@ describe('Mod tools', () => {
       massBanBatch('batch-mine', {}),
       massBanBatch('batch-zoe', { channelLogin: 'zoe' }),
     ];
+
     http.POST.mockImplementation(async () => {
       massBanBatches = [
         massBanBatch('batch-mine', {

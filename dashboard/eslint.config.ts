@@ -53,9 +53,6 @@ const pluginApp = {
 // The views that still print a raw error message, with how many times. It only shrinks: move a place to errorText
 // or errorToast and lower its count, or drop the line at zero.
 const rawErrorMessages = {
-  'src/views/dashboard/admin/AdminScheduledJobsView.vue': 1,
-  'src/views/dashboard/admin/AdminWebhookDeliveriesView.vue': 1,
-  'src/views/dashboard/admin/components/FeatureFlagOverrides.vue': 1,
   'src/views/dashboard/admin/components/PlatformActionDefaults.vue': 1,
   'src/views/dashboard/admin/components/PlatformBuiltinReplyDefaults.vue': 1,
   'src/views/dashboard/admin/components/PlatformEventResponseDefaults.vue': 1,
@@ -93,6 +90,8 @@ const allowedPollers = [
   'useVoiceListenerState',
   // The switch and the stream of another channel send nothing to this one.
   'useMassBanChannels',
+  // The bans and lifts run in the background and send no event.
+  'useMassBanBatches',
   // Numbers the server counts without an event, read only while their page is open.
   'useActionRequired',
   'useAdScheduler',

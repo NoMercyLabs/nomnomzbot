@@ -168,7 +168,7 @@ const row = (key: string): HTMLElement =>
   document.body.querySelector<HTMLElement>(`[data-setting="${key}"]`)!;
 const field = (key: string): HTMLInputElement => row(key).querySelector('input')!;
 const saveButton = (): HTMLButtonElement =>
-  document.body.querySelector<HTMLButtonElement>('[data-save]')!;
+  document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!;
 
 async function type(key: string, value: string): Promise<void> {
   const input = field(key);
@@ -186,7 +186,7 @@ describe('AdminSpamDefaultsView', () => {
     expect(field('accountAgeGateDays').value).toBe('7');
     expect(field('establishedDays').value).toBe('30');
 
-    expect(row('isEnabled').querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe(
+    expect(row('isEnabled').querySelector('[role="checkbox"]')?.getAttribute('aria-checked')).toBe(
       'true',
     );
 
@@ -208,13 +208,13 @@ describe('AdminSpamDefaultsView', () => {
     keys.held = false;
     await open();
 
-    expect(row('isEnabled').querySelector('[role="switch"]')).toBeNull();
+    expect(row('isEnabled').querySelector('[role="checkbox"]')).toBeNull();
 
     expect(
       row('isEnabled').querySelector('[data-slot="enabled-state"]')?.getAttribute('data-state'),
     ).toBe('on');
 
-    expect(document.body.querySelector('[data-save]')).toBeNull();
+    expect(document.body.querySelector('[data-editor-save]')).toBeNull();
   });
 
   it('keeps Save off until something changed, then sends the whole record with the change', async () => {
@@ -223,7 +223,7 @@ describe('AdminSpamDefaultsView', () => {
 
     await type('accountAgeGateDays', '14');
     await type('establishedDays', '45');
-    row('dryRun').querySelector<HTMLElement>('[role="switch"]')!.click();
+    row('dryRun').querySelector<HTMLElement>('[role="checkbox"]')!.click();
     await settle();
     expect(saveButton().disabled).toBe(false);
 

@@ -119,6 +119,20 @@ public sealed class ChannelAnalyticsDailyProjectionTests
     }
 
     [Fact]
+    public async Task A_super_chat_and_a_kick_gift_add_no_bits()
+    {
+        (ChannelAnalyticsDailyProjection sut, AuthDbContext db) = Build();
+
+        await sut.ApplyAsync(Event("CheerEvent", Channel, "{\"Bits\":100}"));
+        await sut.ApplyAsync(
+            Event("CheerEvent", Channel, "{\"Bits\":550,\"Provider\":\"youtube\"}")
+        );
+        await sut.ApplyAsync(Event("CheerEvent", Channel, "{\"Bits\":100,\"Provider\":\"kick\"}"));
+
+        db.ChannelAnalyticsDailies.Single().BitsCheered.Should().Be(100);
+    }
+
+    [Fact]
     public async Task A_ten_gift_bomb_counts_ten_new_subscribers_once()
     {
         (ChannelAnalyticsDailyProjection sut, AuthDbContext db) = Build();

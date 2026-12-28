@@ -15,6 +15,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useGuestStarSettings, type GuestStarGuest } from '@/api/guestStar';
+import EmptyState from '@/components/layout/EmptyState.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -49,7 +50,8 @@ function choicesOf(slot: string): Choice[] {
 }
 
 const options = computed<Choice[]>(() =>
-  Array.from({ length: Number(settings.data.value?.slotCount ?? 0) }, (_, index) => String(index + 1))
+  Array.from({ length: Number(settings.data.value?.slotCount ?? 0) }, (_, index) =>
+    String(index + 1))
     .flatMap(choicesOf));
 </script>
 
@@ -63,13 +65,12 @@ const options = computed<Choice[]>(() =>
   >
     {{ $t('dashboard.settings.guestStar.slots.slotsFailed') }}
   </InlineNotice>
-  <p
+  <EmptyState
     v-else-if="settings.isSuccess.value && options.length === 0"
+    bare
     data-no-slot
-    class="text-sm text-muted-foreground"
-  >
-    {{ $t('dashboard.settings.guestStar.slots.noSlot') }}
-  </p>
+    :description="$t('dashboard.settings.guestStar.slots.noSlot')"
+  />
   <OptionSelect
     v-else
     v-model="slotId"

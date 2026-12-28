@@ -354,6 +354,41 @@ public sealed class EventResponseExecutorTests
             );
     }
 
+    [Theory]
+    [InlineData("twitch", false)]
+    [InlineData("youtube", true)]
+    [InlineData("kick", true)]
+    public async Task A_spoken_cheer_from_another_platform_is_marked_as_money(
+        string provider,
+        bool paidInMoney
+    )
+    {
+        ITtsDispatchService tts = Substitute.For<ITtsDispatchService>();
+        TtsSpeakRequest? seen = null;
+        tts.RequestSpeakAsync(Arg.Do<TtsSpeakRequest>(r => seen = r), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<TtsDispatchOutcome>("TTS is disabled.", "FORBIDDEN"));
+        (EventResponseExecutor executor, SupporterTestDbContext db, _, _, _) = Build(tts);
+        await SeedResponseAsync(
+            db,
+            "channel.cheer",
+            "chat_message",
+            message: "Thanks {user}!",
+            speakWithTts: true
+        );
+
+        await executor.ExecuteAsync(
+            Tenant,
+            "channel.cheer",
+            userId: "123",
+            userDisplayName: "Cheerer",
+            new() { ["user.bits"] = "550", ["provider"] = provider }
+        );
+
+        seen.Should().NotBeNull();
+        seen?.BitsAmount.Should().Be(550);
+        seen?.PaidInMoney.Should().Be(paidInMoney);
+    }
+
     [Fact]
     public async Task A_resub_with_a_message_speaks_the_announcement_in_the_bot_voice_and_the_message_in_the_chatters_voice()
     {

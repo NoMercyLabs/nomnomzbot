@@ -73,7 +73,10 @@ public sealed class CheerBroadcastHandler : IEventHandler<CheerEvent>
             @event.IsAnonymous,
             @event.ImageUrl,
             @event.Provider
-        );
+        )
+        {
+            AmountDisplay = @event.AmountDisplay,
+        };
 
         await _notifier.NotifyChannelAsync(
             @event.BroadcasterId.ToString(),

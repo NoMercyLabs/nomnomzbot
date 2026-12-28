@@ -122,6 +122,9 @@ const step = (index: number): HTMLElement =>
 const action = (name: string): HTMLButtonElement =>
   document.body.querySelector<HTMLButtonElement>(`[data-action="${name}"]`)!;
 
+const save = (): HTMLButtonElement =>
+  document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!;
+
 const stepInput = (index: number, name: string): HTMLInputElement =>
   step(index).querySelector<HTMLInputElement>(`[data-step-field="${name}"]`)!;
 
@@ -155,13 +158,13 @@ describe('Escalation policy page', () => {
   it('shows the stored policy with numbers or text alike, and the default of each setting', async () => {
     await open();
 
-    expect(field('isEnabled').querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe(
+    expect(field('isEnabled').querySelector('[role="checkbox"]')?.getAttribute('aria-checked')).toBe(
       'true',
     );
 
     expect(
       field('countAutoModViolations')
-        .querySelector('[role="switch"]')
+        .querySelector('[role="checkbox"]')
         ?.getAttribute('aria-checked'),
     ).toBe('false');
 
@@ -186,19 +189,19 @@ describe('Escalation policy page', () => {
   // Owner 2026-11-19: Save stays in view (fixed page header) and is primary only while a change waits.
   it('keeps Save in the fixed header and turns it primary only while a change waits', async () => {
     await open();
-    expect(action('save').dataset.variant).toBe('outline');
-    expect(action('save').closest('[data-slot="page-body"]')).toBeNull();
+    expect(save().dataset.variant).toBe('outline');
+    expect(save().closest('[data-slot="page-body"]')).toBeNull();
 
     await typeInto(field('offenseWindowHours').querySelector('input')!, '72');
 
-    expect(action('save').dataset.variant).toBe('default');
+    expect(save().dataset.variant).toBe('default');
   });
 
   it('sends the whole policy to the escalation route on Save', async () => {
     await open();
     await typeInto(field('offenseWindowHours').querySelector('input')!, '72');
 
-    action('save').click();
+    save().click();
     await flushPromises();
 
     const call = http.PUT.mock.calls[0]!;
@@ -270,7 +273,7 @@ describe('Escalation policy page', () => {
 
     expect(step(0).querySelector('[data-step-field="timeoutSeconds"]')).toBeNull();
 
-    action('save').click();
+    save().click();
     await flushPromises();
 
     const body = (http.PUT.mock.calls[0]![1] as { body: { ladder: unknown[] } }).body;
@@ -299,7 +302,7 @@ describe('Escalation policy page', () => {
     await open();
     await typeInto(stepInput(1, 'atOffense'), '4');
 
-    action('save').click();
+    save().click();
     await flushPromises();
 
     const refusal = step(1).querySelector('[data-row-error]');
@@ -327,7 +330,7 @@ describe('Escalation policy page', () => {
     await open();
     await typeInto(stepInput(1, 'atOffense'), '4');
 
-    action('save').click();
+    save().click();
     await flushPromises();
 
     const refusal = document.body.querySelector('[data-field="defaultTimeoutSeconds"] [data-row-error]');
@@ -346,7 +349,7 @@ describe('Escalation policy page', () => {
         ?.hasAttribute('disabled'),
     ).toBe(true);
 
-    expect(document.body.querySelector('[data-action="save"]')).toBeNull();
+    expect(save()).toBeNull();
   });
 });
 

@@ -23,6 +23,7 @@ import {
   type EngagementConfig,
 } from '@/api/engagement';
 import DurationInput from '@/components/layout/DurationInput.vue';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -60,7 +61,12 @@ const nothingLoaded: EngagementConfig = {
   streakMilestones: [],
 };
 
-const { draft, dirty, submit } = useSettingsDraft<EngagementConfig>({
+const {
+  draft,
+  dirty,
+  submit,
+  discard,
+} = useSettingsDraft<EngagementConfig>({
   saved: () => config.data.value ?? nothingLoaded,
   writable: () => can('engagement:write'),
   canSend,
@@ -160,8 +166,7 @@ const milestonesHelp = computed(() => {
 });
 
 function submitChecked(): void {
-  if (!check())
-    return;
+  if (!check()) return;
 
   submit();
 }
@@ -204,18 +209,21 @@ async function send(form: EngagementConfig): Promise<void> {
         <RowGroup>
           <SettingRow
             v-model="draft.firstTimeChatterEnabled"
+            waits
             :disabled="!can('engagement:write')"
             :title="$t('dashboard.settings.engagement.firstTime.title')"
             :description="momentHelp('firstTime', defaults.data.value?.firstTimeChatterEnabled)"
           />
           <SettingRow
             v-model="draft.returningChatterEnabled"
+            waits
             :disabled="!can('engagement:write')"
             :title="$t('dashboard.settings.engagement.returning.title')"
             :description="momentHelp('returning', defaults.data.value?.returningChatterEnabled)"
           />
           <SettingRow
             v-model="draft.watchStreakEnabled"
+            waits
             :disabled="!can('engagement:write')"
             :title="$t('dashboard.settings.engagement.streak.title')"
             :description="momentHelp('streak', defaults.data.value?.watchStreakEnabled)"
@@ -312,25 +320,26 @@ async function send(form: EngagementConfig): Promise<void> {
       <InlineNotice v-if="error" tone="error" compact>{{ error }}</InlineNotice>
     </form>
     <template v-if="can('engagement:write')" #footer>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        data-reset-defaults
-        :disabled-reason="atDefaults ? $t('common.off.atDefaults') : undefined"
-        @click="resetToDefaults"
-      >
-        {{ $t("dashboard.settings.engagement.reset") }}
-      </Button>
-      <Button
-        type="submit"
+      <EditorFooter
         form="engagement-form"
-        size="sm"
-        :loading="save.isPending.value"
-        :disabled-reason="saveOff({ dirty })"
+        :dirty="dirty"
+        :save-reason="saveOff({ dirty })"
+        :saving="save.isPending.value"
+        @discard="discard"
       >
-        {{ $t("dashboard.settings.engagement.save") }}
-      </Button>
+        <template #extra>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-reset-defaults
+            :disabled-reason="atDefaults ? $t('common.off.atDefaults') : undefined"
+            @click="resetToDefaults"
+          >
+            {{ $t("dashboard.settings.engagement.reset") }}
+          </Button>
+        </template>
+      </EditorFooter>
     </template>
   </PanelCard>
 </template>

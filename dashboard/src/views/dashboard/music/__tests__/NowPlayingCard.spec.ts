@@ -127,7 +127,7 @@ describe('the now playing card shows the director state', () => {
   it('names the volume the music level and shows a mute that keeps the song playing', () => {
     const wrapper = card({ muted: true });
 
-    expect(wrapper.find('[data-player-volume]').attributes('aria-label')).toBe('Music volume');
+    expect(wrapper.find('[data-player-volume] [role="slider"]').attributes('aria-label')).toBe('Music volume');
     expect(wrapper.find('[data-player-muted]').text()).toBe('Music muted');
     expect(card({ muted: false }).find('[data-player-muted]').exists()).toBe(false);
   });

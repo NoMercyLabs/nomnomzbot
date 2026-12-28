@@ -18,6 +18,7 @@ import { toast } from 'vue-sonner';
 import { useMassBanBatches, useTakeBackMassBan } from '@/api/massBanLists';
 import { useRaidAssessments } from '@/api/modTools';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import EmptyState from '@/components/layout/EmptyState.vue';
 import FoldedSection from '@/components/layout/FoldedSection.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LoadingLine from '@/components/layout/LoadingLine.vue';
@@ -58,6 +59,7 @@ function confirm(): void {
   takeBack.mutate(asked.value.batchId, {
     onSuccess: ({ lifting, stopped, kept }) => {
       confirming.value = false;
+
       toast.success(t('dashboard.chat.modTools.massBanLists.result', {
         lifting: n(Number(lifting)),
         stopped: n(Number(stopped)),
@@ -86,10 +88,12 @@ function confirm(): void {
     :title="$t('dashboard.chat.modTools.massBanLists.title')"
     :summary="$t('dashboard.chat.modTools.massBanLists.summary', { count: lists.length })"
   >
-    <p v-if="lists.length === 0" class="text-xs text-muted-foreground">
-      {{ $t('dashboard.chat.modTools.massBanLists.empty') }}
-    </p>
-    <ul v-else class="-my-3 divide-y divide-border">
+    <EmptyState
+      v-if="lists.length === 0"
+      bare
+      :description="$t('dashboard.chat.modTools.massBanLists.empty')"
+    />
+    <ul v-else class="grid gap-6">
       <MassBanListRow
         v-for="list in lists"
         :key="list.key"

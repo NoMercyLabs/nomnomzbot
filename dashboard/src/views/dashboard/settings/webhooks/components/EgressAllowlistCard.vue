@@ -140,7 +140,7 @@ function confirmRemove(): void {
         variant="outline"
         data-add
         :loading="add.isPending.value"
-          :disabled-reason="trimmed === '' ? $t('common.off.fillIn') : undefined"
+        :disabled-reason="trimmed === '' ? $t('common.off.fillIn') : undefined"
       >
         {{ $t("dashboard.settings.webhooks.allowlist.add") }}
       </Button>
@@ -166,7 +166,12 @@ function confirmRemove(): void {
             :disabled="flip.isPending.value"
             @update:model-value="(on: boolean) => setEnabled(host, on)"
           />
-          <Button variant="outline" size="sm" :data-host-remove="host.host" :loading="counting === host.host" @click="askRemove(host)">
+          <Button variant="outline"
+                  size="sm"
+                  :data-host-remove="host.host"
+                  :loading="counting === host.host"
+                  @click="askRemove(host)"
+          >
             {{ $t("dashboard.settings.webhooks.allowlist.remove") }}
           </Button>
         </template>

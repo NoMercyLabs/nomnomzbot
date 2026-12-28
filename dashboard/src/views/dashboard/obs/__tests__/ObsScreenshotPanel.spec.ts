@@ -16,6 +16,7 @@ import { ref } from 'vue';
 
 import { Select } from '@/components/ui/select';
 import { i18n } from '@/i18n';
+import { phoneWidth, setWidth } from '@/__tests__/viewport';
 
 import en from '../i18n/en.json';
 import ObsScreenshotPanel from '../components/ObsScreenshotPanel.vue';
@@ -131,6 +132,9 @@ describe('ObsScreenshotPanel', () => {
   });
 
   it('holds Capture off, with the reason, until a source is picked', async () => {
+    // A phone has no hover, so the reason is text there; a desktop keeps it in a tooltip.
+    setWidth(phoneWidth);
+
     const view = show();
 
     await flushPromises();

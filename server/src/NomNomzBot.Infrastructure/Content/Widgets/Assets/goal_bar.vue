@@ -108,7 +108,7 @@ const settings = NomNomz.defineSettings({
   }),
   startDate: field.text('', {
     label: 'Goal start date',
-    help: 'A bits goal counts the cheers stored for this channel from this date (for example 2026-10-01). Leave it empty and the bar shows no bits total.',
+    help: 'A bits goal counts the Twitch bits stored for this channel from this date (for example 2026-10-01). Leave it empty and the bar shows no bits total.',
     section: 'Content',
   }),
   resetCadence: field.text('', {
@@ -217,7 +217,10 @@ function onGift(gift: NnzWidgetEventMap['gift'], _type: string, meta?: NnzEventM
   add('subs', Math.max(1, gift.count || 1), meta);
 }
 
+/** A Kick gift and a Super Chat come in as a cheer too, but they are not bits. No platform means Twitch. */
 function onCheer(cheer: NnzWidgetEventMap['cheer'], _type: string, meta?: NnzEventMeta): void {
+  if ((cheer.provider || 'twitch') !== 'twitch') return;
+
   add('bits', Math.max(0, cheer.bits || 0), meta);
 }
 

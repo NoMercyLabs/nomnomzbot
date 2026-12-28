@@ -22,5 +22,9 @@ export function useQuestion<Subject>() {
     asking.value = true;
   }
 
-  return { subject, asking, ask } as const;
+  return {
+    subject,
+    asking,
+    ask,
+  } as const;
 }

@@ -13,9 +13,6 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Api.Controllers.V1;
-using NomNomzBot.Application.Abstractions.Auth;
-using NomNomzBot.Application.Abstractions.Templating;
-using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -33,26 +30,7 @@ public sealed class ModerationControllerMassBanOptInTests
     private readonly IEventBus _eventBus = Substitute.For<IEventBus>();
 
     private ModerationController Build(ApiTestDbContext db) =>
-        new(
-            Substitute.For<IModerationService>(),
-            Substitute.For<IOperatorNetworkBanService>(),
-            Substitute.For<IViewerReportService>(),
-            Substitute.For<IModerationQueueService>(),
-            Substitute.For<ISharedBanService>(),
-            Substitute.For<INetworkNukeService>(),
-            Substitute.For<IModerationEscalationService>(),
-            Substitute.For<ICurrentUserService>(),
-            db,
-            TimeProvider.System,
-            Substitute.For<ITwitchModerationApi>(),
-            Substitute.For<ITemplateHelperValidator>(),
-            Substitute.For<IModerationHistoryService>(),
-            _massBan,
-            [],
-            Substitute.For<IShoutoutSuggestionService>(),
-            _eventBus,
-            Substitute.For<IOwnNameSpamRemovalService>()
-        );
+        ControllerRig.Build<ModerationController>(db, _massBan, _eventBus);
 
     private static Guid SeedChannel(ApiTestDbContext db, string name)
     {

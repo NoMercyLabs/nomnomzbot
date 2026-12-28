@@ -12,13 +12,13 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Controllers.V1;
-using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.Tests.Hubs;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Infrastructure.Sound;
+using NomNomzBot.Infrastructure.Widgets;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -36,11 +36,16 @@ public sealed class AudioMixControllerTests
         widgets
             .GetChannelVolumeWidgetSettingsAsync(Channel, Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, Dictionary<string, object>>());
+        ChannelAudioMixService mix = new(db);
         return new(
-            new ChannelAudioMixService(db),
+            mix,
             tenant,
-            widgets,
-            Substitute.For<IWidgetNotifier>()
+            new OverlayLookService(
+                mix,
+                Substitute.For<IOverlayThemeColorService>(),
+                widgets,
+                Substitute.For<IOverlaySettingsNotifier>()
+            )
         );
     }
 

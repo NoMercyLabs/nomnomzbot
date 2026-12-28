@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.Identity.Enums;
+
 namespace NomNomzBot.Infrastructure.Commands;
 
 /// <summary>
@@ -31,4 +33,11 @@ public static class ViewerStandingClaims
     /// <summary>The bits the triggering viewer gave; 0 when the run carries none.</summary>
     public static int BitsOf(IReadOnlyDictionary<string, string> variables) =>
         int.TryParse(variables.GetValueOrDefault("user.bits"), out int bits) ? bits : 0;
+
+    /// <summary>
+    /// Whether an amount is money: a Super Chat or a Kick gift travels in the same number as Twitch bits. A run
+    /// without a platform is a Twitch run.
+    /// </summary>
+    public static bool PaidInMoney(int amount, string? platform) =>
+        amount > 0 && platform is not null && platform != AuthEnums.Platform.Twitch;
 }

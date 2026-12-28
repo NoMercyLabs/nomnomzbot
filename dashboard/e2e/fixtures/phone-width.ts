@@ -17,6 +17,7 @@ import type { RouteRecordRaw } from 'vue-router';
 import { startLocale } from '@/i18n';
 import { applyAccent, defaultAccent } from '@/lib/accent';
 import { dashboardRoutes } from '@/router/dashboard';
+import { adminPageKeys } from '@/views/dashboard/admin/adminKeys';
 import { featurePages } from '@/views/site/features/components/featurePages';
 import { extraReplies, startFakeApi } from '@/views/site/home/preview/fakeApi';
 import statusCapture from '@/views/site/home/preview/fixtures/integrations-status.json';
@@ -71,8 +72,34 @@ function mixConnections(): void {
   }));
 }
 
-if (new URLSearchParams(location.search).get('connections') === 'mixed') {
+// With ?person=admin the sample person runs the platform, so the admin pages open. They have no sample data: a page
+// shows its frame and its empty or failed state.
+function signInAsAdmin(): void {
+  extraReplies.push(get('/api/v1/auth/me', {
+    status: 'ok',
+    data: {
+      id: 'sample-owner',
+      username: 'crumb_tv',
+      displayName: 'crumb_tv',
+      profileImageUrl: null,
+      color: null,
+      broadcasterType: 'affiliate',
+      isAdmin: true,
+      createdAt: '2025-01-01T00:00:00Z',
+      platformPermissions: Object.values(adminPageKeys),
+    },
+    args: [],
+  }));
+}
+
+const asked = new URLSearchParams(location.search);
+
+if (asked.get('connections') === 'mixed') {
   mixConnections();
+}
+
+if (asked.get('person') === 'admin') {
+  signInAsAdmin();
 }
 
 applyAccent(defaultAccent);

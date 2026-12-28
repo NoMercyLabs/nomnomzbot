@@ -5,7 +5,6 @@
         "crumb": "Moderatie",
         "default": "Standaard {value}",
         "defaultState": "Standaard {state}",
-        "save": "Opslaan",
         "loadError": "Het escalatiebeleid kon niet worden geladen.",
         "saveError": "Het escalatiebeleid kon niet worden opgeslagen.",
         "contentPurge": {

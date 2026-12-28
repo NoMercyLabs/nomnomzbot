@@ -4,8 +4,6 @@
       "adScheduler": {
         "crumb": "Stream",
         "explain": "Plaats je advertenties beter dan het vaste schema. De bot stelt de volgende advertentie uit zolang de chat druk is en kan er een starten als de chat rustig is. Hij doet dit alleen terwijl je live bent.",
-        "save": "Opslaan",
-        "saving": "Opslaan",
         "saved": "Advertentieplanner opgeslagen",
         "saveError": "De advertentieplanner is niet opgeslagen: {reason}",
         "loadError": "De advertentieplanner kon niet laden.",

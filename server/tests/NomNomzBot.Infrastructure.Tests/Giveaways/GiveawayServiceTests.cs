@@ -13,22 +13,28 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Giveaways.Dtos;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Domain.Giveaways.Events;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Giveaways;
+using NomNomzBot.Infrastructure.Giveaways.PipelineActions;
 using NomNomzBot.Infrastructure.Tests.Economy;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Persistence;
 using NSubstitute;
+// Disambiguate from the Gate-2 ActionDefinition entity (Domain.Identity.Entities).
+using ActionDefinition = NomNomzBot.Application.Abstractions.Pipeline.ActionDefinition;
 
 namespace NomNomzBot.Infrastructure.Tests.Giveaways;
 
@@ -239,6 +245,92 @@ public sealed class GiveawayServiceTests
 
         opened.IsSuccess.Should().BeTrue(opened.ErrorMessage);
         opened.Value.ScheduledCloseAt.Should().BeNull();
+    }
+
+    // ─── Pipeline steps: close and redraw ─────────────────────────────────────────────────────
+
+    private static PipelineExecutionContext StepContext(string messageId) =>
+        new()
+        {
+            BroadcasterId = Tenant,
+            TriggeredByUserId = "tw-1",
+            TriggeredByDisplayName = "streamer",
+            MessageId = messageId,
+            RawMessage = "!step",
+        };
+
+    private static ActionDefinition Step(string type) => new() { Type = type, Parameters = [] };
+
+    [Fact]
+    public async Task Close_step_stops_new_entries()
+    {
+        Harness harness = Build();
+        Guid early = SeedViewer(harness.Db, "111");
+        Guid late = SeedViewer(harness.Db, "222");
+        Guid id = await SeedOpenGiveawayAsync(harness);
+        await harness.Service.EnterAsync(Tenant, id, early, CancellationToken.None);
+        CloseGiveawayAction sut = new(harness.Service, harness.Db);
+
+        ActionResult closed = await sut.ExecuteAsync(StepContext("m1"), Step("close_giveaway"));
+        Result<GiveawayEntryDto> entered = await harness.Service.EnterAsync(
+            Tenant,
+            id,
+            late,
+            CancellationToken.None
+        );
+
+        closed.Succeeded.Should().BeTrue(closed.ErrorMessage);
+        entered.ErrorCode.Should().Be("GIVEAWAY_NOT_OPEN");
+        (await harness.Db.GiveawayEntries.Select(e => e.ViewerUserId).ToListAsync())
+            .Should()
+            .Equal(early);
+    }
+
+    [Fact]
+    public async Task Redraw_step_never_picks_an_earlier_winner_and_runs_once_per_trigger()
+    {
+        Harness harness = Build();
+        Guid one = SeedViewer(harness.Db, "111");
+        Guid two = SeedViewer(harness.Db, "222");
+        Guid id = await SeedOpenGiveawayAsync(harness);
+        await harness.Service.EnterAsync(Tenant, id, one, CancellationToken.None);
+        await harness.Service.EnterAsync(Tenant, id, two, CancellationToken.None);
+        await harness.Service.CloseAsync(Tenant, id, CancellationToken.None);
+        Result<IReadOnlyList<GiveawayWinnerDto>> drawn = await harness.Service.DrawAsync(
+            Tenant,
+            id,
+            CancellationToken.None
+        );
+        Guid first = drawn.Value.Single().ViewerUserId;
+        RedrawGiveawayAction sut = new(
+            harness.Service,
+            harness.Db,
+            Substitute.For<IUserService>(),
+            new MentionTargetResolver(harness.Db),
+            TimeProvider.System
+        );
+        PipelineExecutionContext trigger = StepContext("m1");
+
+        ActionResult redrawn = await sut.ExecuteAsync(trigger, Step("redraw_giveaway"));
+        ActionResult repeated = await sut.ExecuteAsync(trigger, Step("redraw_giveaway"));
+        // Both entrants have won now, so a later redraw has nobody left to pick.
+        ActionResult exhausted = await sut.ExecuteAsync(StepContext("m2"), Step("redraw_giveaway"));
+
+        redrawn.Succeeded.Should().BeTrue(redrawn.ErrorMessage);
+        repeated.Succeeded.Should().BeFalse();
+        exhausted.Succeeded.Should().BeFalse();
+        List<GiveawayWinner> winners = await harness
+            .Db.GiveawayWinners.AsNoTracking()
+            .ToListAsync();
+        winners.Should().HaveCount(2);
+        winners
+            .Single(w => w.Status == GiveawayWinnerStatus.Redrawn)
+            .ViewerUserId.Should()
+            .Be(first);
+        winners
+            .Single(w => w.Status != GiveawayWinnerStatus.Redrawn)
+            .ViewerUserId.Should()
+            .Be(first == one ? two : one);
     }
 
     // ─── Live refresh: every change publishes one GiveawayChangedEvent so open pages reload ──

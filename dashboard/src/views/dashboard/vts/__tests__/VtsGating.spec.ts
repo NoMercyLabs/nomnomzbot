@@ -137,7 +137,7 @@ describe('VtsView shows only what the person may use', () => {
 
     expect(view.find('[data-vts-overall]').exists()).toBe(true);
     expect(view.find('[data-vts-connection]').exists()).toBe(true);
-    expect(view.find('[data-vts-save]').exists()).toBe(false);
+    expect(view.find('[data-editor-save]').exists()).toBe(false);
     expect(view.find('[data-vts-endpoint]').exists()).toBe(false);
     expect(view.find('[data-vts-enabled]').exists()).toBe(false);
   });
@@ -145,7 +145,7 @@ describe('VtsView shows only what the person may use', () => {
   it('shows save and an open form with vts:config:write', async () => {
     const view = await open('connection', ['vts:config:read', 'vts:config:write']);
 
-    expect(view.find('[data-vts-save]').exists()).toBe(true);
+    expect(view.find('[data-editor-save]').exists()).toBe(true);
 
     const endpoint = view.find<HTMLInputElement>('[data-vts-endpoint]').element;
 

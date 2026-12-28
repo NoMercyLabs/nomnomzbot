@@ -11,13 +11,14 @@
 
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
-import { i18n } from '@/i18n';
+import { ensureWords, i18n, schemaWords } from '@/i18n';
 import { settingsNav } from '@/layouts/dashboard/settingsNavigation';
 import { formatTime } from '@/lib/time';
+import { pipelineWords } from '@/views/dashboard/pipelines/components/stepWords';
 
 import { dashboardSettingsRoutes } from '../../route';
 import ApiDevicesView from '../ApiDevicesView.vue';
@@ -40,13 +41,48 @@ const calls: Call[] = [];
 let tokens: Body[] = [];
 const held: string[] = ['automation:tokens:read', 'automation:tokens:write'];
 
-const ok = (data: unknown): Answer => ({ data: { data }, response: { status: 200, ok: true } });
+const step = (type: string, category: string) => ({
+  type,
+  category: { key: `pipeline.category.${category}` },
+  description: { key: `pipeline.${type}.description` },
+  fields: [],
+}) as const satisfies Body;
+
+const catalog = {
+  actions: [
+    step('music_play', 'music'),
+    step('obs_set_scene', 'obs'),
+    step('send_message', 'chat'),
+    step('send_reply', 'chat'),
+  ],
+  conditions: [],
+} as const satisfies Body;
+
+// What the bot answers to a new key, a pair code and a changed list of steps.
+let createAnswer: Answer | undefined;
+let mintAnswer: Answer | undefined;
+let stepsAnswer: Answer | undefined;
+let catalogFails = false;
+let pipelines: Body[] = [];
+
+const ok = (data: unknown): Answer => ({
+  data: { data },
+  error: undefined,
+  response: { status: 200, ok: true },
+});
+const page = (rows: Body[]): Answer => ({
+  data: { data: rows, hasMore: false },
+  error: undefined,
+  response: { status: 200, ok: true },
+});
 const token = (id: string, name: string, extra: Body = {}) => ({
   id,
   name,
   tokenPrefix: `nnz_${id}`,
   scopes: ['invoke', 'read'],
   allowedPipelineIds: [],
+  allowedTargets: [],
+  allowedSteps: null,
   lastUsedAt: null,
   expiresAt: null,
   revokedAt: null,
@@ -86,12 +122,31 @@ vi.mock('@/api/client', () => ({
         return ok({ heldActionKeys: held });
 
       if (path.endsWith('/automation/tokens'))
-        return { data: { data: tokens, hasMore: false }, response: { status: 200, ok: true } };
+        return page(tokens);
 
       if (path.endsWith('/automation/events/catalog'))
         return ok([{ publicName: 'song.changed', description: 'The song changed.' }]);
 
-      return { data: { data: [], hasMore: false }, response: { status: 200, ok: true } };
+      if (path.endsWith('/pipelines/actions'))
+        return catalogFails
+          ? refusedWith(500, 'INTERNAL', 'The bot failed.')
+          : ok(catalog);
+
+      const rows = path.endsWith('/pipelines')
+        ? pipelines
+        : [];
+
+      return page(rows);
+    },
+    PUT: async (path: string, options: { body?: Body; params?: Body }): Promise<Answer> => {
+      calls.push({
+        method: 'PUT',
+        path,
+        body: options.body,
+        params: options.params,
+      });
+
+      return stepsAnswer ?? ok(true);
     },
     POST: async (path: string, options: { body?: Body; params?: Body }): Promise<Answer> => {
       calls.push({
@@ -104,11 +159,14 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/rotate'))
         return ok({ secret: 'nnz_new_secret', token: token('t1', 'Deck') });
 
-      if (path.endsWith('/automation/tokens'))
-        return ok({ secret: 'nnz_made_secret', token: token('t9', String(options.body?.name)) });
+      if (path.endsWith('/automation/tokens')) {
+        const made = token('t9', String(options.body?.name));
+
+        return createAnswer ?? ok({ secret: 'nnz_made_secret', token: made });
+      }
 
       if (path.endsWith('/pair-codes'))
-        return ok({ code: 'ABCD-1234', expiresAt: '2026-10-18T12:00:00Z' });
+        return mintAnswer ?? ok({ code: 'ABCD-1234', expiresAt: '2026-10-18T12:00:00Z' });
 
       if (path.endsWith('/pair/device/pending'))
         return pendingAnswers.shift() ?? ok(device);
@@ -136,10 +194,20 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 
 let mounted: VueWrapper | null = null;
 
+// The step picker loads these words itself; loaded up front, a test never waits for that import.
+beforeAll(async () => {
+  await Promise.all([ensureWords(schemaWords), ensureWords(pipelineWords)]);
+});
+
 beforeEach(() => {
   calls.length = 0;
   pendingAnswers = [];
   approveAnswer = ok(true);
+  createAnswer = undefined;
+  mintAnswer = undefined;
+  stepsAnswer = undefined;
+  catalogFails = false;
+  pipelines = [];
   tokens = [token('t1', 'Deck'), token('t2', 'Old script', { revokedAt: '2026-09-01T00:00:00Z' })];
   i18n.global.mergeLocaleMessage('en', en);
 });
@@ -298,6 +366,7 @@ describe('API and devices', () => {
       name: 'Touch Portal',
       scopes: ['invoke', 'read', 'events'],
       allowedPipelineIds: null,
+      allowedSteps: ['music_play', 'obs_set_scene'],
       expiresAt: null,
     });
 
@@ -342,7 +411,11 @@ describe('API and devices', () => {
     await type(q<HTMLInputElement>('[data-field="device-label"]'), 'Stream Deck');
     await click(q('[data-mint]'));
 
-    expect(callTo('POST', '/pair-codes')?.body).toEqual({ deviceLabel: 'Stream Deck', scopes: [] });
+    expect(callTo('POST', '/pair-codes')?.body).toEqual({
+      deviceLabel: 'Stream Deck',
+      scopes: [],
+      allowedSteps: ['music_play', 'obs_set_scene'],
+    });
     expect(q('[data-pair-code]').textContent).toContain('ABCD-1234');
   });
 });
@@ -377,6 +450,7 @@ describe('approving a device', () => {
     expect(callTo('POST', '/pair/device/approve')?.body).toEqual({
       userCode: 'WXYZ-9876',
       shownScopes: ['invoke', 'read', 'events'],
+      allowedSteps: ['music_play', 'obs_set_scene'],
     });
 
     expect(q('[data-approved]')).not.toBeNull();
@@ -407,6 +481,7 @@ describe('approving a device', () => {
     expect(callTo('POST', '/pair/device/approve')?.body).toEqual({
       userCode: 'N5HTW55G',
       shownScopes: ['invoke', 'read', 'events'],
+      allowedSteps: ['music_play', 'obs_set_scene'],
     });
   });
 
@@ -478,10 +553,273 @@ describe('approving a device', () => {
     expect(calls.filter((call) => call.path.endsWith('/pair/device/approve')).at(-1)?.body).toEqual({
       userCode: 'WXYZ-9876',
       shownScopes: ['read', 'chat'],
+      allowedSteps: null,
     });
 
     expect(q('[data-approved]')).not.toBeNull();
     expect(q('[data-approve-error]')).toBeNull();
+  });
+});
+
+describe('the steps a key may run', () => {
+  const dialog = '[data-dialog="key-steps"]';
+  const createDialog = '[data-dialog="create-token"]';
+  const mintForm = '[data-panel="pairing"] form';
+  const shownDevice = '[data-device]';
+  const startSteps = ['music_play', 'obs_set_scene'];
+  const noRight = "You may not run the step 'music_play' yourself.";
+
+  const unfold = (scope: string): Promise<void> =>
+    click(q(`${scope} [data-key-steps-trigger]`));
+  const group = (scope: string, name: string): string =>
+    `${scope} [data-step-group="pipeline.category.${name}"]`;
+  const openGroup = (scope: string, name: string): Promise<void> => {
+    const header = `${group(scope, name)} button:not([data-group-tick])`;
+
+    return click(q(header));
+  };
+  const tickGroup = (scope: string, name: string): Promise<void> => {
+    const box = `${group(scope, name)} [data-group-tick]`;
+
+    return click(q(box));
+  };
+  const tick = (scope: string, stepType: string): Promise<void> =>
+    click(q(`${scope} [data-step="${stepType}"]`));
+  const search = (scope: string, words: string): Promise<void> =>
+    type(q<HTMLInputElement>(`${scope} [data-step-picker] input`), words);
+  const textOf = (selector: string): string =>
+    q(selector).textContent?.trim() ?? '';
+  const isOff = (selector: string): boolean =>
+    q<HTMLButtonElement>(selector).disabled;
+  const sentSteps = (method: string, suffix: string) =>
+    callTo(method, suffix)?.body?.allowedSteps;
+
+  async function openCreate(): Promise<void> {
+    await click(q('[data-new-token]'));
+    await type(q<HTMLInputElement>('[data-field="name"]'), 'Touch Portal');
+  }
+
+  async function nameDevice(): Promise<void> {
+    await type(q<HTMLInputElement>('[data-field="device-label"]'), 'Stream Deck');
+  }
+
+  async function lookUpDevice(): Promise<void> {
+    await type(q<HTMLInputElement>('[data-field="user-code"]'), 'WXYZ-9876');
+    await click(q('[data-look]'));
+  }
+
+  it('makes a key with exactly the list on screen: the start picks and the ticks', async () => {
+    await open();
+    await openCreate();
+    await unfold(createDialog);
+
+    expect(textOf(`${createDialog} [data-steps-count]`)).toBe('2 steps picked of 4');
+
+    await openGroup(createDialog, 'chat');
+    await tick(createDialog, 'send_message');
+    await openGroup(createDialog, 'music');
+    await tick(createDialog, 'music_play');
+    await click(q(`${createDialog} [data-form-action]`));
+
+    expect(sentSteps('POST', '/automation/tokens')).toEqual(['obs_set_scene', 'send_message']);
+  });
+
+  it('sends a ticked group with the pair code, and with the approve of a device', async () => {
+    const picked = [...startSteps, 'send_message', 'send_reply'];
+
+    await open();
+    await nameDevice();
+    await unfold(mintForm);
+    await tickGroup(mintForm, 'chat');
+    await click(q('[data-mint]'));
+
+    expect(sentSteps('POST', '/pair-codes')).toEqual(picked);
+
+    await lookUpDevice();
+    await unfold(shownDevice);
+    await tickGroup(shownDevice, 'chat');
+    await click(q('[data-approve]'));
+
+    expect(sentSteps('POST', '/pair/device/approve')).toEqual(picked);
+  });
+
+  it('picks no step for a new key that is pinned to a pipeline', async () => {
+    pipelines = [{ id: 'p1', name: 'Raid party' }];
+    await open();
+    await openCreate();
+    await click(q('[data-field="pipelines"] button'));
+    await click(q(`${createDialog} [data-form-action]`));
+
+    expect(callTo('POST', '/automation/tokens')?.body).toMatchObject({
+      allowedPipelineIds: ['p1'],
+      allowedSteps: [],
+    });
+  });
+
+  it('asks once before an old key gets a list, and sends nothing after Cancel', async () => {
+    await open();
+    await click(q('[data-key-steps]'));
+
+    expect(q(`${dialog} [data-no-list]`)).not.toBeNull();
+    expect(textOf(`${dialog} [data-steps-count]`)).toBe('2 steps picked of 4');
+
+    await click(q(`${dialog} [data-form-action]`));
+
+    expect(callTo('PUT', '/steps')).toBeUndefined();
+
+    await click(q('[data-slot="alert-dialog-cancel"]'));
+
+    expect(q('[data-confirm-action]')).toBeNull();
+    expect(callTo('PUT', '/steps')).toBeUndefined();
+    expect(q(dialog)).not.toBeNull();
+
+    await click(q(`${dialog} [data-form-action]`));
+    await click(q('[data-confirm-action]'));
+
+    expect(sentSteps('PUT', '/steps')).toEqual(startSteps);
+    expect(callTo('PUT', '/steps')?.params).toMatchObject({ path: { tokenId: 't1' } });
+    expect(q(dialog)).toBeNull();
+  });
+
+  it('starts an old key that is pinned to a pipeline with no step', async () => {
+    const pin = { kind: 'pipeline', pipelineId: 'p1' };
+
+    tokens = [token('t1', 'Deck', { allowedTargets: [pin] })];
+    await open();
+    await click(q('[data-key-steps]'));
+    await click(q(`${dialog} [data-form-action]`));
+    await click(q('[data-confirm-action]'));
+
+    expect(sentSteps('PUT', '/steps')).toEqual([]);
+  });
+
+  it('saves the changed list of a key that has one, without a question', async () => {
+    tokens = [token('t1', 'Deck', { allowedSteps: ['send_message'] })];
+    await open();
+
+    expect(textOf('[data-token-steps]')).toBe('Runs 1 picked step');
+
+    await click(q('[data-key-steps]'));
+
+    expect(q(`${dialog} [data-no-list]`)).toBeNull();
+
+    await openGroup(dialog, 'chat');
+    await tick(dialog, 'send_reply');
+    await click(q(`${dialog} [data-form-action]`));
+
+    expect(q('[data-confirm-action]')).toBeNull();
+    expect(sentSteps('PUT', '/steps')).toEqual(['send_message', 'send_reply']);
+  });
+
+  it('shows a refused step next to the picker of a new key and keeps the picks', async () => {
+    createAnswer = refusedWith(403, 'FORBIDDEN', noRight);
+    await open();
+    await openCreate();
+    await click(q(`${createDialog} [data-form-action]`));
+
+    expect(textOf(`${createDialog} [data-steps-error]`)).toContain(noRight);
+    expect(q(`${createDialog} [data-form-error]`)).toBeNull();
+    expect(textOf(`${createDialog} [data-key-steps-trigger]`)).toContain('2 picked');
+  });
+
+  it('keeps a refusal that names no picked step at the foot of the form', async () => {
+    createAnswer = refusedWith(409, 'ALREADY_EXISTS', 'A key with this name already exists.');
+    await open();
+    await openCreate();
+    await click(q(`${createDialog} [data-form-action]`));
+
+    expect(textOf(`${createDialog} [data-form-error]`)).toContain('this name already exists');
+    expect(q(`${createDialog} [data-steps-error]`)).toBeNull();
+  });
+
+  it('shows a refused step next to the picker of the pair code and of the approve', async () => {
+    mintAnswer = refusedWith(403, 'FORBIDDEN', noRight);
+    approveAnswer = refusedWith(403, 'FORBIDDEN', noRight);
+    await open();
+    await nameDevice();
+    await click(q('[data-mint]'));
+
+    expect(textOf(`${mintForm} [data-steps-error]`)).toContain(noRight);
+
+    await lookUpDevice();
+    await click(q('[data-approve]'));
+
+    expect(textOf(`${shownDevice} [data-steps-error]`)).toContain(noRight);
+    expect(q('[data-approve-error]')).toBeNull();
+    expect(textOf(`${shownDevice} [data-key-steps-trigger]`)).toContain('2 picked');
+  });
+
+  it('shows a refused save in the dialog and keeps the ticks', async () => {
+    const refusal = "You may not run the step 'send_reply' yourself.";
+
+    stepsAnswer = refusedWith(403, 'FORBIDDEN', refusal);
+    tokens = [token('t1', 'Deck', { allowedSteps: [] })];
+    await open();
+    await click(q('[data-key-steps]'));
+    await openGroup(dialog, 'chat');
+    await tick(dialog, 'send_reply');
+    await click(q(`${dialog} [data-form-action]`));
+
+    expect(textOf(`${dialog} [data-form-error]`)).toContain(refusal);
+    expect(q(`${dialog} [data-step="send_reply"]`).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('sends nothing while the steps cannot be loaded', async () => {
+    catalogFails = true;
+    await open();
+    await nameDevice();
+    await unfold(mintForm);
+
+    expect(q(`${mintForm} [data-steps-failed]`)).not.toBeNull();
+    expect(isOff('[data-mint]')).toBe(true);
+
+    await lookUpDevice();
+
+    expect(isOff('[data-approve]')).toBe(true);
+
+    await openCreate();
+
+    expect(isOff(`${createDialog} [data-form-action]`)).toBe(true);
+
+    await click(q(`${createDialog} [data-form-cancel]`));
+    await click(q('[data-unsaved-discard]'));
+    await click(q('[data-key-steps]'));
+
+    expect(isOff(`${dialog} [data-form-action]`)).toBe(true);
+  });
+
+  it('ticks only the steps a search shows', async () => {
+    await open();
+    await openCreate();
+    await unfold(createDialog);
+    await search(createDialog, 'send reply');
+
+    expect(q(`${createDialog} [data-step="send_reply"]`)).not.toBeNull();
+    expect(q(`${createDialog} [data-step="send_message"]`)).toBeNull();
+    expect(q(group(createDialog, 'music'))).toBeNull();
+
+    await tickGroup(createDialog, 'chat');
+    await click(q(`${createDialog} [data-form-action]`));
+
+    expect(sentSteps('POST', '/automation/tokens')).toEqual([...startSteps, 'send_reply']);
+  });
+
+  it('closes after a search without a question, and asks first after a tick', async () => {
+    await open();
+    await click(q('[data-key-steps]'));
+    await search(dialog, 'send reply');
+    await click(q(`${dialog} [data-form-cancel]`));
+
+    expect(q('[data-unsaved-ask]')).toBeNull();
+    expect(q(dialog)).toBeNull();
+
+    await click(q('[data-key-steps]'));
+    await openGroup(dialog, 'chat');
+    await tick(dialog, 'send_reply');
+    await click(q(`${dialog} [data-form-cancel]`));
+
+    expect(q('[data-unsaved-ask]')).not.toBeNull();
+    expect(q(dialog)).not.toBeNull();
   });
 });
 

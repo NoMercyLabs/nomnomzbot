@@ -139,33 +139,9 @@ public class PipelinesController : BaseController
     [ProducesResponseType<StatusResponseDto<PipelineCatalogueDto>>(StatusCodes.Status200OK)]
     public IActionResult ListActionCatalogue(string channelId)
     {
-        List<PipelineActionDescriptorDto> actions =
-        [
-            .. _actions
-                .Select(a => new PipelineActionDescriptorDto(
-                    a.ActionType,
-                    a.Category,
-                    a.Description,
-                    [
-                        .. a.Fields.Select(f => new PipelineActionFieldDto(
-                            f.Name,
-                            f.Kind.ToWireName(),
-                            f.Required,
-                            f.Repeatable,
-                            f.Options,
-                            f.Description,
-                            f.Templated,
-                            f.DeclaresVariable,
-                            f.DeclaredVariableDefault,
-                            f.MaxItems,
-                            f.Group,
-                            f.Placeholder
-                        )),
-                    ]
-                ))
-                .OrderBy(a => a.Category.Key, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(a => a.Type, StringComparer.OrdinalIgnoreCase),
-        ];
+        IReadOnlyList<PipelineActionDescriptorDto> actions = PipelineActionCatalogue.Describe(
+            _actions
+        );
         List<PipelineConditionDescriptorDto> conditions =
         [
             .. _conditions

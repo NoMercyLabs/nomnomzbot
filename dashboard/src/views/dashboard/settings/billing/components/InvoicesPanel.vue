@@ -34,7 +34,8 @@ const invoices = useInvoices(channelId, page);
 const rows = computed(() => invoices.data.value?.invoices ?? []);
 const hasMore = computed(() => invoices.data.value?.hasMore ?? false);
 
-const state = usePanelState(invoices, () => rows.value.length === 0);
+const state = usePanelState(invoices, () =>
+  rows.value.length === 0);
 
 function dateOf(value: string): string {
   return d(new Date(value), { dateStyle: 'medium' });

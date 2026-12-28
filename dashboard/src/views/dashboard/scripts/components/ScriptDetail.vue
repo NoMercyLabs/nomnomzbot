@@ -175,11 +175,9 @@ const settingsValues = computed<JsonObject>(
 );
 const settingsLabels = computed(() => ({
   title: t('dashboard.scripts.detail.settings.title'),
-  unsaved: t('dashboard.scripts.detail.settings.unsaved'),
   allSaved: t('dashboard.scripts.detail.settings.allSaved'),
   saved: t('dashboard.scripts.detail.settings.saved'),
   failed: t('dashboard.scripts.detail.settings.failed'),
-  save: t('dashboard.scripts.detail.settings.save'),
 }) as const satisfies SettingsFormLabels);
 
 async function submitSettings(values: JsonObject): Promise<void> {
@@ -405,7 +403,7 @@ function confirmDelete(): void {
       <EditorFooter
         v-model:confirm-open="confirmOpen"
         :delete-label="can('code:script:author') ? $t('dashboard.scripts.detail.delete') : undefined"
-        :unsaved="library ? undefined : $t('dashboard.scripts.detail.limits')"
+        :note="library ? undefined : $t('dashboard.scripts.detail.limits')"
         :confirm-title="$t('dashboard.scripts.delete.title', { name: script?.name ?? '' })"
         :confirm-description="$t('dashboard.scripts.delete.description')"
         :confirm-action="$t('dashboard.scripts.delete.action')"

@@ -14,6 +14,7 @@
 // A readonly row (the person may see the setting, not change it) shows the state as a badge.
 import { useId } from 'vue';
 
+import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 
 import EnabledState from './EnabledState.vue';
@@ -27,6 +28,8 @@ withDefaults(
     info?: string;
     disabled?: boolean;
     readonly?: boolean;
+    // The value waits for the Save of its form, so it is a checkbox: a switch saves at once.
+    waits?: boolean;
   }>(),
   {
     description: undefined,
@@ -34,6 +37,7 @@ withDefaults(
     info: undefined,
     disabled: false,
     readonly: false,
+    waits: false,
   },
 );
 
@@ -74,6 +78,11 @@ const titleId = useId();
       />
     </span>
     <slot name="action" />
-    <Switch v-model="checked" :disabled="disabled" :aria-labelledby="titleId" />
+    <component
+      :is="waits ? Checkbox : Switch"
+      v-model="checked"
+      :disabled="disabled"
+      :aria-labelledby="titleId"
+    />
   </label>
 </template>

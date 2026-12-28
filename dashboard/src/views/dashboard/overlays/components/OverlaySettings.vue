@@ -68,11 +68,9 @@ const saved = computed<Values>(() => (props.widget.settings ?? {}) as Values);
 
 const labels = computed(() => ({
   title: t('dashboard.overlays.detail.settings.title'),
-  unsaved: t('dashboard.overlays.detail.settings.unsaved'),
   allSaved: t('dashboard.overlays.detail.settings.allSaved'),
   saved: t('dashboard.overlays.detail.settings.saved'),
   failed: t('dashboard.overlays.detail.settings.failed'),
-  save: t('dashboard.overlays.detail.settings.save'),
 }) as const satisfies SettingsFormLabels);
 
 // Without a form the saved values show read-only in words: a nested value is not printed as JSON.

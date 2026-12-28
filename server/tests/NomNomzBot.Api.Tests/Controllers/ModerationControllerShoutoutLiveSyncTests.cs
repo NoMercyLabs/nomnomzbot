@@ -12,10 +12,8 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Controllers.V1;
-using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -38,26 +36,7 @@ public sealed class ModerationControllerShoutoutLiveSyncTests
             .Validate(Arg.Any<string?>(), Arg.Any<TemplateHelperContext>())
             .Returns(Result.Success());
 
-        return new(
-            Substitute.For<IModerationService>(),
-            Substitute.For<IOperatorNetworkBanService>(),
-            Substitute.For<IViewerReportService>(),
-            Substitute.For<IModerationQueueService>(),
-            Substitute.For<ISharedBanService>(),
-            Substitute.For<INetworkNukeService>(),
-            Substitute.For<IModerationEscalationService>(),
-            Substitute.For<ICurrentUserService>(),
-            db,
-            TimeProvider.System,
-            Substitute.For<ITwitchModerationApi>(),
-            validator,
-            Substitute.For<IModerationHistoryService>(),
-            Substitute.For<IMassBanConsentService>(),
-            [],
-            Substitute.For<IShoutoutSuggestionService>(),
-            eventBus,
-            Substitute.For<IOwnNameSpamRemovalService>()
-        );
+        return ControllerRig.Build<ModerationController>(db, validator, eventBus);
     }
 
     private static Guid SeedChannel(ApiTestDbContext db)

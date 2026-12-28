@@ -31,7 +31,12 @@ const form = defineModel<LexiconForm>('form', { required: true });
 <template>
   <Field>
     <FieldLabel :for="`${idPrefix}-phrase`">{{ $t('dashboard.tts.lexicon.phrase') }}</FieldLabel>
-    <Input :id="`${idPrefix}-phrase`" v-model="form.phrase" maxlength="100" autocomplete="off" required />
+    <Input :id="`${idPrefix}-phrase`"
+           v-model="form.phrase"
+           maxlength="100"
+           autocomplete="off"
+           required
+    />
   </Field>
   <Field>
     <FieldLabel :for="`${idPrefix}-replacement`">

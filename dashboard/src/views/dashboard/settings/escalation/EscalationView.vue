@@ -15,6 +15,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useEscalationPolicy, useSaveEscalationPolicy } from '@/api/escalationPolicy';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
@@ -52,6 +53,7 @@ const {
   draft,
   dirty,
   submit,
+  discard,
   unsaved,
 } = useSettingsDraft<EscalationDraft | null>({
   saved: () =>
@@ -94,8 +96,7 @@ function resetAll(): void {
 }
 
 function submitChecked(): void {
-  if (!check())
-    return;
+  if (!check()) return;
 
   submit();
 }
@@ -131,16 +132,14 @@ async function send(form: EscalationDraft): Promise<void> {
       >
         {{ $t("common.resetToDefaults") }}
       </Button>
-      <Button
-        size="sm"
-        data-action="save"
-        :variant="dirty ? 'default' : 'outline'"
-        :loading="save.isPending.value"
-        :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
-        @click="submitChecked"
-      >
-        {{ $t("dashboard.settings.escalation.save") }}
-      </Button>
+    </template>
+    <template v-if="canManage" #save>
+      <EditorFooter
+        :dirty="dirty"
+        :saving="save.isPending.value"
+        @discard="discard"
+        @save="submitChecked"
+      />
     </template>
     <div data-view="escalation" class="grid gap-4">
       <PanelCard

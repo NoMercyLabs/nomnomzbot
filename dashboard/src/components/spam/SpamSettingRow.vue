@@ -29,7 +29,8 @@ const props = defineProps<{
 
 // The row is the field of its control: the box is marked wrong and read out with the line under the row's name.
 const root = ref<HTMLElement | null>(null);
-const { errorId } = useTouchedField(root, () => undefined, () => props.invalidText || undefined);
+const { errorId } = useTouchedField(root, () => undefined, () =>
+  props.invalidText || undefined);
 </script>
 
 <template>

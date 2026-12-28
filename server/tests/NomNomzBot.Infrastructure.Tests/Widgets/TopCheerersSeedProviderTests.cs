@@ -68,6 +68,48 @@ public sealed class TopCheerersSeedProviderTests : IDisposable
         };
     }
 
+    // The shape the channel event log projection leaves once it has folded the cheer.
+    private static ChannelEvent Folded(
+        string? userDisplayName,
+        string? userId,
+        int bits,
+        bool isAnonymous
+    )
+    {
+        JsonObject body = new()
+        {
+            ["bits"] = bits,
+            ["isAnonymous"] = isAnonymous,
+            ["provider"] = "twitch",
+            ["occurredAt"] = WentLive.AddMinutes(5).ToString("O"),
+        };
+        if (userDisplayName is not null)
+            body["userDisplayName"] = userDisplayName;
+        if (userId is not null)
+            body["userId"] = userId;
+        return new()
+        {
+            Id = $"cheer-{++_next}",
+            ChannelId = Broadcaster,
+            Type = "channel.cheer",
+            Data = body.ToJsonString(),
+            CreatedAt = new DateTime(2026, 10, 7, 11, 0, 0, DateTimeKind.Utc),
+        };
+    }
+
+    private static ChannelEvent From(string provider, ChannelEvent row)
+    {
+        Dictionary<string, object>? body = JsonSerializer.Deserialize<Dictionary<string, object>>(
+            row.Data ?? "{}"
+        );
+        body?.TryAdd("provider", provider);
+        row.Data = JsonSerializer.Serialize(body);
+        return row;
+    }
+
+    private async Task<IReadOnlyList<WidgetSeedFrame>> SeedThisStream() =>
+        await Sut(WentLive).SeedAsync(Broadcaster, Board("stream"), CancellationToken.None);
+
     private TopCheerersSeedProvider Sut(DateTimeOffset? wentLiveAt)
     {
         _registry
@@ -180,5 +222,66 @@ public sealed class TopCheerersSeedProviderTests : IDisposable
             .SeedAsync(Broadcaster, Board("sinceReset"), CancellationToken.None);
 
         Totals(frames).Should().BeEquivalentTo(new Dictionary<string, int> { ["Ann"] = 570 });
+    }
+
+    [Fact]
+    public async Task A_super_chat_and_a_kick_gift_add_nothing_to_the_bits_board()
+    {
+        DateTimeOffset at = WentLive.AddMinutes(5);
+        await AddRows(
+            From("twitch", Cheer(Broadcaster, "Ann", 100, at)),
+            Cheer(Broadcaster, "Ann", 50, at),
+            From("youtube", Cheer(Broadcaster, "Ann", 550, at)),
+            From("kick", Cheer(Broadcaster, "Ann", 100, at))
+        );
+
+        Totals(await SeedThisStream())
+            .Should()
+            .BeEquivalentTo(new Dictionary<string, int> { ["Ann"] = 150 });
+    }
+
+    [Fact]
+    public async Task A_folded_cheer_stays_on_the_board_and_adds_up_with_a_live_one()
+    {
+        await AddRows(
+            Cheer(Broadcaster, "Ann", 50, WentLive.AddMinutes(1)),
+            Folded("Ann", "1001", 100, isAnonymous: false),
+            Folded(userDisplayName: null, userId: null, 30, isAnonymous: true)
+        );
+
+        IReadOnlyList<WidgetSeedFrame> frames = await SeedThisStream();
+
+        Totals(frames)
+            .Should()
+            .BeEquivalentTo(new Dictionary<string, int> { ["Ann"] = 150, ["Anonymous"] = 30 });
+        JsonSerializer
+            .SerializeToElement(frames[^1].Data, Wire)
+            .GetProperty("anonymous")
+            .GetBoolean()
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
+    public async Task A_folded_cheer_of_a_viewer_who_opted_out_stays_off_the_board()
+    {
+        _ctx.Users.Add(
+            new()
+            {
+                TwitchUserId = "1001",
+                Username = "ann",
+                UsernameNormalized = "ann",
+                DisplayName = "Ann",
+                PrivacyOptOutEverywhere = true,
+            }
+        );
+        await AddRows(
+            Folded("Ann", "1001", 100, isAnonymous: false),
+            Folded("Bob", "1002", 40, isAnonymous: false)
+        );
+
+        Totals(await SeedThisStream())
+            .Should()
+            .BeEquivalentTo(new Dictionary<string, int> { ["Bob"] = 40 });
     }
 }

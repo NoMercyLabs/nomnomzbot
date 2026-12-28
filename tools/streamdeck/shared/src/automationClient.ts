@@ -117,6 +117,31 @@ export interface ObsStatePayload extends JsonObject {
   recordPaused: boolean;
 }
 
+/** A text the bot names by its key; `text` is set only for words a person wrote. */
+export interface LocalizedTextPayload extends JsonObject {
+  key: string;
+  text?: string | null;
+}
+
+/** One field of a step — the part of `PipelineActionFieldDto` that a form needs. */
+export interface StepFieldPayload extends JsonObject {
+  name: string;
+  kind: string;
+  required: boolean;
+  repeatable: boolean;
+  options?: string[] | null;
+  description?: LocalizedTextPayload | null;
+  placeholder?: LocalizedTextPayload | null;
+}
+
+/** One step this token may run now — mirrors `PipelineActionDescriptorDto`. */
+export interface StepPayload extends JsonObject {
+  type: string;
+  category: LocalizedTextPayload;
+  description: LocalizedTextPayload;
+  fields: StepFieldPayload[];
+}
+
 /** The project-wide response envelope (StatusResponseDto&lt;T&gt;): {@code status: "ok"|"error"} +
  * {@code message} on failure. There is no {@code success} boolean or {@code errorCode} on the wire —
  * error KIND (expired token vs. forbidden vs. not found, …) is conveyed purely via HTTP status. */
@@ -130,6 +155,8 @@ export class AutomationApiError extends Error {
   constructor(
     message: string,
     public readonly errorCode: string | undefined,
+    /** The HTTP status of the answer; undefined when no request was sent. */
+    public readonly status?: number,
   ) {
     super(message);
   }
@@ -248,6 +275,16 @@ export class AutomationClient {
       pipelineName: actionType,
       variables: Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])),
     });
+  }
+
+  /** The steps this token may run now, with the fields of each. */
+  async getSteps(): Promise<StepPayload[]> {
+    return this.request<StepPayload[]>("GET", "/automation/v1/steps");
+  }
+
+  /** Runs one step. Unlike {@link invoke}, a number, switch or list keeps its own type. */
+  async runStep(actionType: string, params: JsonObject): Promise<void> {
+    await this.request("POST", "/automation/v1/invoke", { kind: "action", actionType, params });
   }
 
   async getNowPlaying(): Promise<NowPlayingPayload> {
@@ -509,10 +546,14 @@ export class AutomationClient {
     if (response.status === 401) {
       await clearPairingState();
       for (const listener of this.disconnectListeners) listener();
-      throw new AutomationApiError(parsed?.message ?? "Token no longer valid.", undefined);
+      throw new AutomationApiError(parsed?.message ?? "Token no longer valid.", undefined, response.status);
     }
     if (!response.ok || parsed?.status !== "ok") {
-      throw new AutomationApiError(parsed?.message ?? `Request failed (${response.status}).`, undefined);
+      throw new AutomationApiError(
+        parsed?.message ?? `Request failed (${response.status}).`,
+        undefined,
+        response.status,
+      );
     }
     return parsed.data as T;
   }

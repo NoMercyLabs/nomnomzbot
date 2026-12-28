@@ -279,7 +279,7 @@ async function confirm(): Promise<void> {
             v-for="mode in modeKeys"
             :key="mode"
             class="grid grid-cols-[minmax(0,1fr)_4.5rem_auto] items-center gap-x-3 gap-y-1
-              [&_[data-slot=field-error]]:order-last [&_[data-slot=field-error]]:col-span-3"
+              **:data-[slot=field-error]:order-last **:data-[slot=field-error]:col-span-3"
           >
             <div class="min-w-0">
               <FieldLabel :for="`mode-${mode}`">

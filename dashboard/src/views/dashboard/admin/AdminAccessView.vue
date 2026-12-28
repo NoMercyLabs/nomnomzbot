@@ -392,7 +392,9 @@ async function submit(): Promise<void> {
             <UserName :user-id="row.userId" :name="row.name" class="block truncate" />
           </template>
           <template #meta>
-            <span v-if="row.username" data-principal-username class="block wrap-anywhere">@{{ row.username }}</span>
+            <span v-if="row.username" data-principal-username class="block wrap-anywhere">
+              {{ $t("profile.handle", { name: row.username }) }}
+            </span>
             <span
               v-if="ordinals.get(row.id)"
               data-principal-ordinal
@@ -580,7 +582,9 @@ async function submit(): Promise<void> {
       <div class="grid gap-3">
         <div v-if="target?.username" data-target-person class="flex items-center gap-2 text-sm">
           <PersonAvatar :name="target.name" :image-url="target.profileImageUrl" />
-          <span class="min-w-0 wrap-anywhere">@{{ target.username }}</span>
+          <span class="min-w-0 wrap-anywhere">
+            {{ $t("profile.handle", { name: target.username }) }}
+          </span>
         </div>
         <p v-if="target && ordinals.get(target.id)" data-target-ordinal class="flex flex-wrap gap-x-2 text-sm">
           <span class="font-medium">{{ target.name }}</span>

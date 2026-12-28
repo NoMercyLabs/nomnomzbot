@@ -34,7 +34,6 @@
         "title": "Greetings and streaks",
         "description": "Choose which moments the bot greets, how long it waits between greetings, and which watch streaks it celebrates.",
         "error": "Could not load the greeting settings.",
-        "save": "Save changes",
         "moments": {
           "title": "Moments"
         },
@@ -77,8 +76,6 @@
         "loadFailed": "The basics could not be loaded.",
         "saved": "Basics saved.",
         "saveFailed": "The basics could not be saved.",
-        "save": "Save",
-        "discard": "Discard changes",
         "prefix": {
           "title": "Command prefix",
           "description": "The first characters of a command, such as !. One to five characters, no spaces.",
@@ -86,7 +83,7 @@
         },
         "botLinePrefix": {
           "title": "Bot line marker",
-          "description": "Shown before lines the bot posts through your own account. Leave empty for none.",
+          "description": "Shown before lines the bot posts through your own account. At most 4 characters. Leave empty for none.",
           "invalid": "Use at most 4 characters."
         },
         "locale": {
@@ -108,7 +105,7 @@
         },
         "activity": {
           "title": "Viewer activity levels",
-          "description": "Chat messages a viewer needs before the bot calls them casual, regular or veteran. Below the first step a viewer reads as new.",
+          "description": "Chat messages a viewer needs before the bot calls them casual, regular or veteran. Below the first step a viewer reads as new. Use whole numbers from 1 to 1,000,000, each higher than the one before it.",
           "casual": {
             "title": "Casual from",
             "description": "Messages before a viewer stops reading as new."

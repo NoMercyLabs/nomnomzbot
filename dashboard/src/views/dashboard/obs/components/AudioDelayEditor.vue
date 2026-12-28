@@ -31,6 +31,7 @@ import { useUndoOffer } from '@/composables/useUndoOffer';
 import Timer from '~icons/nnz/timer';
 
 import { toastObsError } from '../obsToast';
+import SceneSoundDelays from './SceneSoundDelays.vue';
 
 const props = defineProps<{ input: ObsInput }>();
 
@@ -194,6 +195,7 @@ const field = useNumberField({
               {{ $t('dashboard.obs.audio.delay.reset') }}
             </Button>
           </div>
+          <SceneSoundDelays :input-name="input.name" :delay-ms="delay" />
         </div>
       </ResponsivePopoverContent>
     </ResponsivePopover>

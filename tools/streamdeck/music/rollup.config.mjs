@@ -12,6 +12,7 @@
 import typescript from "@rollup/plugin-typescript";
 import resolve from "@rollup/plugin-node-resolve";
 import commonjs from "@rollup/plugin-commonjs";
+import { sharedUi } from "../shared/build/sharedUi.mjs";
 
 export default {
   input: "src/plugin.ts",
@@ -20,5 +21,5 @@ export default {
     format: "es",
     sourcemap: true,
   },
-  plugins: [typescript(), resolve(), commonjs()],
+  plugins: [typescript(), resolve(), commonjs(), sharedUi("bot.nomnomzbot.streamdeck.music.sdPlugin")],
 };

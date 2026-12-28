@@ -572,9 +572,11 @@ describe('Voice triggers typed work', () => {
 
     expect(input.accept).toBe('image/*');
 
-    expect(document.body.querySelector('[data-asset-upload]')?.textContent?.trim()).toBe(
-      'Upload a picture',
-    );
+    // The upload button loads its words when it first mounts; its label is empty until they arrive.
+    const label = (): string | undefined =>
+      document.body.querySelector('[data-asset-upload]')?.textContent?.trim();
+
+    await vi.waitFor(() => expect(label()).toBe('Upload a picture'));
 
     Object.defineProperty(input, 'files', {
       value: [new File(['x'], 'nom.png', { type: 'image/png' })],

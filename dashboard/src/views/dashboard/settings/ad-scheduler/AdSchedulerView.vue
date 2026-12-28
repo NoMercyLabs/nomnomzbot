@@ -16,7 +16,6 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
-import Check from '~icons/nnz/check';
 
 import {
   useAdScheduler,
@@ -24,11 +23,11 @@ import {
   type AdSchedulerMode,
   type AdSchedulerSettings,
 } from '@/api/adScheduler';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useCan } from '@/composables/useCan';
@@ -66,6 +65,7 @@ const {
   draft,
   dirty,
   submit,
+  discard,
   unsaved,
 } = useSettingsDraft<AdSchedulerSettings | null>({
   saved: () => status.data.value?.settings ?? null,
@@ -124,8 +124,7 @@ function refused(error: Error): void {
 }
 
 function submitChecked(): void {
-  if (!check())
-    return;
+  if (!check()) return;
 
   submit();
 }
@@ -150,21 +149,14 @@ const blockedRetry = computed<(() => void) | undefined>(() =>
 
 <template>
   <SettingsPageFrame :crumb="$t('dashboard.settings.adScheduler.crumb')" :unsaved="unsaved">
-    <template v-if="canManage" #actions>
-      <Button
-        data-save
-        :variant="dirty ? 'default' : 'outline'"
-        :loading="save.isPending.value"
-        :disabled-reason="saveOff({ dirty, invalid: fullNeedsOptIn })"
-        @click="submitChecked"
-      >
-        <Check aria-hidden="true" />
-        {{
-          save.isPending.value
-            ? $t("dashboard.settings.adScheduler.saving")
-            : $t("dashboard.settings.adScheduler.save")
-        }}
-      </Button>
+    <template v-if="canManage" #save>
+      <EditorFooter
+        :dirty="dirty"
+        :save-reason="saveOff({ dirty, invalid: fullNeedsOptIn })"
+        :saving="save.isPending.value"
+        @discard="discard"
+        @save="submitChecked"
+      />
     </template>
 
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.adScheduler.explain") }}</p>
@@ -239,6 +231,7 @@ const blockedRetry = computed<(() => void) | undefined>(() =>
         <LabeledSwitch
           v-if="draft.mode === 'Full'"
           v-model="draft.fullModeOptIn"
+          waits
           action="ads:policy:manage"
           class="mt-4"
           :label="$t('dashboard.settings.adScheduler.mode.optIn')"
@@ -270,6 +263,7 @@ const blockedRetry = computed<(() => void) | undefined>(() =>
             v-for="field in holdOffFields"
             :key="field"
             v-model="draft[field]"
+            waits
             action="ads:policy:manage"
             :data-field="field"
             :label="$t(`dashboard.settings.adScheduler.holdOff.${field}`)"

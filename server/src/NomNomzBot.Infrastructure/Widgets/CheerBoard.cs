@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -36,6 +35,9 @@ internal sealed record CheerSeedPayload(
 internal static class CheerBoard
 {
     private const string CheerEventType = "channel.cheer";
+
+    // The name the live alert gives a cheer without a cheerer.
+    private const string AnonymousName = "Anonymous";
 
     public static async Task<IReadOnlyList<CheerSeedPayload>> LoadAsync(
         IApplicationDbContext db,
@@ -90,32 +92,32 @@ internal static class CheerBoard
         {
             using JsonDocument document = JsonDocument.Parse(row.Data);
             JsonElement root = document.RootElement;
+            if (!EventVariables.IsBits(root))
+                return null;
+
             DateTimeOffset when =
                 root.TryGetProperty("occurredAt", out JsonElement atElement)
                 && atElement.TryGetDateTimeOffset(out DateTimeOffset at)
                     ? at
                     : new DateTimeOffset(DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc));
-            string? name = EventVariables.ReadString(root, "user");
-            int bits = int.TryParse(
-                EventVariables.ReadString(root, "bits"),
-                NumberStyles.Integer,
-                CultureInfo.InvariantCulture,
-                out int parsed
-            ) switch
-            {
-                true => parsed,
-                false => 0,
-            };
+            // The live handler writes `user`, `user.id` and `anonymous`; the fold rewrites the row with
+            // `userDisplayName`, `userId` and `isAnonymous`, and keeps no name for an anonymous cheer.
+            string? anonymousFlag =
+                EventVariables.ReadString(root, "anonymous")
+                ?? EventVariables.ReadString(root, "isAnonymous");
+            bool anonymous = anonymousFlag == "true";
+            string? name =
+                EventVariables.ReadString(root, "user")
+                ?? EventVariables.ReadString(root, "userDisplayName")
+                ?? (anonymous ? AnonymousName : null);
+            string? id =
+                EventVariables.ReadString(root, "user.id")
+                ?? EventVariables.ReadString(root, "userId");
+            int bits = EventVariables.ReadInt(root, "bits");
             if (string.IsNullOrEmpty(name) || bits <= 0 || (from is not null && when < from))
                 return null;
 
-            return new(
-                EventVariables.ReadString(root, "user.id") is { Length: > 0 } id ? id : null,
-                name,
-                bits,
-                string.Empty,
-                EventVariables.ReadString(root, "anonymous") == "true"
-            );
+            return new(string.IsNullOrEmpty(id) ? null : id, name, bits, string.Empty, anonymous);
         }
         catch (JsonException)
         {

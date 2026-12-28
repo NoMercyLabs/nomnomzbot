@@ -17,6 +17,7 @@ using NomNomzBot.Api.Extensions;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.AutomationApi.Dtos;
 using NomNomzBot.Application.AutomationApi.Services;
+using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Common.Models;
 
 namespace NomNomzBot.Api.Controllers.V1;
@@ -119,6 +120,18 @@ public class AutomationDataController(
         if (Principal is not { } principal)
             return UnauthenticatedResponse();
         return WithRetryAfter(await commands.ListPipelinesAsync(principal, ct));
+    }
+
+    /// <summary>The steps this key can run right now, by group, with their fields (scope <c>read</c>).</summary>
+    [HttpGet("steps")]
+    [ProducesResponseType<StatusResponseDto<IReadOnlyList<PipelineActionDescriptorDto>>>(
+        StatusCodes.Status200OK
+    )]
+    public async Task<IActionResult> ListSteps(CancellationToken ct)
+    {
+        if (Principal is not { } principal)
+            return UnauthenticatedResponse();
+        return WithRetryAfter(await commands.ListStepsAsync(principal, ct));
     }
 
     /// <summary>The channel's enabled chat commands (scope <c>read</c>).</summary>

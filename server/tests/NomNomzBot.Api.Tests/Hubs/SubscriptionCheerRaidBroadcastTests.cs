@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Dtos;
@@ -713,6 +714,74 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Theory]
+    [InlineData("youtube", 550, "$5.50")]
+    [InlineData("kick", 100, null)]
+    [InlineData("twitch", 100, null)]
+    public async Task Only_a_Super_Chat_carries_a_price_to_the_dashboard_and_the_overlays(
+        string provider,
+        int amount,
+        string? price
+    )
+    {
+        (IDashboardNotifier notifier, IWidgetNotifier widgets, WidgetTestDbContext db) = Build();
+        await using WidgetTestDbContext _ = db;
+        List<object?> dashboard = [];
+        List<string> overlays = [];
+        await notifier.NotifyChannelAsync(
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Do<object>(dashboard.Add),
+            Arg.Any<CancellationToken>(),
+            userId: Arg.Any<string?>(),
+            userDisplayName: Arg.Any<string?>(),
+            source: Arg.Any<IDomainEvent?>()
+        );
+        await widgets.BroadcastOverlayEventAsync(
+            Arg.Any<string>(),
+            Arg.Do<OverlayEventDto>(overlay => overlays.Add(overlay.Payload)),
+            Arg.Any<CancellationToken>()
+        );
+        CheerBroadcastHandler handler = new(
+            notifier,
+            db,
+            widgets,
+            Substitute.For<IAlertQueueService>(),
+            Substitute.For<IWidgetService>()
+        );
+
+        await handler.HandleAsync(
+            new()
+            {
+                BroadcasterId = Guid.CreateVersion7(),
+                Provider = provider,
+                UserId = "u1",
+                UserDisplayName = "Supporter",
+                Bits = amount,
+                Message = string.Empty,
+                IsAnonymous = false,
+                AmountDisplay = price,
+            }
+        );
+
+        CheerAlertDto alert = Assert.IsType<CheerAlertDto>(Assert.Single(dashboard));
+        Assert.Equal((amount, price), (alert.Bits, alert.AmountDisplay));
+
+        using JsonDocument overlay = JsonDocument.Parse(Assert.Single(overlays));
+        JsonElement payload = overlay.RootElement;
+        string? overlayPrice = payload.TryGetProperty(
+            "amountDisplay",
+            out JsonElement display
+        ) switch
+        {
+            true => display.GetString(),
+            false => null,
+        };
+        Assert.Equal(price, overlayPrice);
+        Assert.Equal(amount, payload.GetProperty("bits").GetInt32());
+        Assert.Equal(provider, payload.GetProperty("provider").GetString());
     }
 
     [Fact]

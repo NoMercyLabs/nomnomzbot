@@ -142,6 +142,50 @@ public sealed class GoalSeedProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task A_bits_goal_counts_twitch_bits_only_and_reads_a_number_stored_as_text()
+    {
+        DateTime at = GoalStart.AddDays(1);
+        _ctx.ChannelEvents.AddRange(
+            Cheer(Broadcaster, 50, at, "c-no-platform"),
+            // The live handler stores every value as text until the event log folds the row.
+            Event(
+                Broadcaster,
+                "channel.cheer",
+                $"{{\"bits\":\"100\",\"provider\":\"twitch\",\"occurredAt\":\"{at:O}\"}}",
+                "c-live-text"
+            ),
+            Event(
+                Broadcaster,
+                "channel.cheer",
+                $"{{\"bits\":550,\"provider\":\"youtube\",\"occurredAt\":\"{at:O}\"}}",
+                "c-super-chat"
+            ),
+            Event(
+                Broadcaster,
+                "channel.cheer",
+                $"{{\"bits\":\"100\",\"provider\":\"kick\",\"occurredAt\":\"{at:O}\"}}",
+                "c-kicks"
+            )
+        );
+        await _ctx.SaveChangesAsync();
+        Widget widget = NewWidget("bits");
+        widget.Settings["target"] = 500;
+        widget.Settings["startDate"] = GoalStart.ToString("O");
+
+        IReadOnlyList<WidgetSeedFrame> frames = await new GoalSeedProvider(_goals, _ctx).SeedAsync(
+            Broadcaster,
+            widget,
+            CancellationToken.None
+        );
+
+        frames
+            .Should()
+            .ContainSingle()
+            .Which.Data.Should()
+            .BeEquivalentTo(new GoalWidgetEventPayload("bits", 150, 500));
+    }
+
+    [Fact]
     public async Task A_bits_goal_without_a_start_date_gives_no_frame_never_a_guessed_total()
     {
         _ctx.ChannelEvents.Add(Cheer(Broadcaster, 50, GoalStart.AddDays(1), "c1"));

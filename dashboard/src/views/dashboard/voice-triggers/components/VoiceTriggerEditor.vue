@@ -51,11 +51,6 @@ const confirmOpen = ref(false);
 
 const dirtyCount = computed<number>(() =>
   Object.keys(changeOf(draft.value, props.row)).length);
-const unsaved = computed<string>(() =>
-  dirtyCount.value === 0
-    ? ''
-    : t('dashboard.voiceTriggers.editor.unsaved', { count: dirtyCount.value }),
-);
 
 // The live numbers: they move on their own as the word is heard.
 const facts = computed(() => [
@@ -188,10 +183,7 @@ function remove(): void {
       <EditorFooter
         v-model:confirm-open="confirmOpen"
         :delete-label="$t('dashboard.voiceTriggers.editor.delete')"
-        :discard-label="$t('dashboard.voiceTriggers.editor.discard')"
-        :save-label="$t('dashboard.voiceTriggers.editor.save')"
-        :unsaved="unsaved"
-        :can-save="dirtyCount > 0"
+        :dirty="dirtyCount > 0"
         :saving="update.isPending.value"
         :confirm-title="$t('dashboard.voiceTriggers.editor.confirmTitle', { name: row.word })"
         :confirm-description="

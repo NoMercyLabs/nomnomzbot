@@ -777,7 +777,9 @@ describe('QuickActionsPanel', () => {
       await type(field('title'), 'Which game next?');
       await type(choice(0), 'Zelda');
 
-      await click(buttonIn(dialog(), 'Start poll') as HTMLButtonElement);
+      const start = buttonIn(dialog(), 'Start poll') as HTMLButtonElement;
+
+      await click(start);
 
       expect(dialog().textContent).toContain('Give at least 2 choices.');
       expect(posts()).toHaveLength(0);
@@ -788,7 +790,9 @@ describe('QuickActionsPanel', () => {
       await type(choice(0), 'Zelda');
       await type(choice(1), 'Metroid');
 
-      await click(buttonIn(dialog(), 'Start poll') as HTMLButtonElement);
+      const start = buttonIn(dialog(), 'Start poll') as HTMLButtonElement;
+
+      await click(start);
 
       expect(dialog().querySelector('[data-slot="field-error"]')?.textContent.trim()).toBe('Fill this in.');
       expect(posts()).toHaveLength(0);

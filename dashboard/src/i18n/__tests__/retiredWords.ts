@@ -72,7 +72,7 @@ const addAsCreateDutch = new RegExp(
 );
 
 // People type !permit and !quote add, so the bot's replies in the server code use these words.
-export const typedCommandWords: readonly RetiredWord[] = [
+export const typedCommandWords = [
   {
     term: 'Permit',
     pattern: /\bpermits?\b/i,
@@ -88,9 +88,9 @@ export const typedCommandWords: readonly RetiredWord[] = [
     pattern: addAsCreateDutch,
     replacement: 'Maken',
   },
-];
+] as const satisfies readonly RetiredWord[];
 
-export const retiredWords: readonly RetiredWord[] = [
+export const retiredWords = [
   {
     term: 'Pick list',
     pattern: /\bpick[ -]?lists?\b|\bkeuzelijst(?:en)?\b/i,
@@ -156,7 +156,7 @@ export const retiredWords: readonly RetiredWord[] = [
     pattern: /\b(?:reply message|threaded) commands?\b/i,
     replacement: 'Reply command',
   },
-];
+] as const satisfies readonly RetiredWord[];
 
 // {random.chatter}, !permit and platform.chatters.stream are names people type, not words of ours.
 const machineNames = /\{[^}]*\}|!\w+|\w+(?:[.:]\w+)+/g;

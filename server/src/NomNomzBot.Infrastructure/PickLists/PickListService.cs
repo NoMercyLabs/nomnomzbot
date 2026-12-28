@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -40,6 +41,9 @@ public sealed partial class PickListService : IPickListService
     private const int MaxItems = 500;
     private const int MaxItemLength = 500;
     private const int MaxSampleNames = 5;
+
+    // One change of a list's entries at a time, across every scope, so no change overwrites another.
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> EntryGates = new();
 
     private readonly IApplicationDbContext _db;
     private readonly IEventBus _eventBus;
@@ -265,6 +269,72 @@ public sealed partial class PickListService : IPickListService
         await _db.SaveChangesAsync(ct);
         await PublishChangedAsync(broadcasterId, list.Id, "updated", ct);
 
+        return Result.Success(ToDto(list));
+    }
+
+    public async Task<Result<PickListDto>> ChangeEntryAsync(
+        Guid broadcasterId,
+        string name,
+        string entry,
+        bool add,
+        CancellationToken ct = default
+    )
+    {
+        string wanted = entry.Trim();
+        if (wanted.Length == 0)
+            return Result.Failure<PickListDto>("There is no entry text.", "VALIDATION_FAILED");
+
+        string listName = name.Trim();
+        Guid? id = await _db
+            .PickLists.IgnoreQueryFilters()
+            .Where(p =>
+                p.BroadcasterId == broadcasterId && p.Name == listName && p.DeletedAt == null
+            )
+            .Select(p => (Guid?)p.Id)
+            .FirstOrDefaultAsync(ct);
+        if (id is null)
+            return Errors.NotFound<PickListDto>("Random response", listName);
+
+        SemaphoreSlim gate = EntryGates.GetOrAdd(id.Value, _ => new(1, 1));
+        await gate.WaitAsync(ct);
+        try
+        {
+            return await ChangeGatedAsync(broadcasterId, id.Value, wanted, add, ct);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<Result<PickListDto>> ChangeGatedAsync(
+        Guid broadcasterId,
+        Guid id,
+        string entry,
+        bool add,
+        CancellationToken ct
+    )
+    {
+        PickList list = await _db.PickLists.IgnoreQueryFilters().FirstAsync(p => p.Id == id, ct);
+        // A copy read before the gate would miss what another change just saved.
+        await _db.PickLists.Entry(list).ReloadAsync(ct);
+
+        bool Same(string item) => string.Equals(item, entry, StringComparison.OrdinalIgnoreCase);
+        if (list.Items.Any(Same) == add)
+            return Result.Success(ToDto(list));
+
+        List<string> items = add switch
+        {
+            true => [.. list.Items, entry],
+            false => [.. list.Items.Where(item => !Same(item))],
+        };
+        Result<ValidatedInput> validated = Validate(list.Name, list.Description, items);
+        if (validated.IsFailure)
+            return Result.Failure<PickListDto>(validated.ErrorMessage, validated.ErrorCode);
+
+        list.Items = validated.Value.Items;
+        await _db.SaveChangesAsync(ct);
+        await PublishChangedAsync(broadcasterId, list.Id, "updated", ct);
         return Result.Success(ToDto(list));
     }
 

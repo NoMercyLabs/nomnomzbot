@@ -4,7 +4,6 @@
       "automod": {
         "crumb": "Moderation",
         "explain": "Four filters that read every chat message. A message a filter catches is deleted. Moderators and you are never filtered.",
-        "save": "Save",
         "saved": "AutoMod saved.",
         "saveError": "AutoMod could not be saved: {reason}",
         "loadError": "AutoMod could not be loaded.",
@@ -14,7 +13,6 @@
           "title": "Twitch AutoMod",
           "description": "Twitch's own filter holds back messages that look hateful or crude, and your moderators approve or deny them. Twitch keeps these levels.",
           "loadError": "The Twitch AutoMod levels could not be loaded.",
-          "save": "Save Twitch levels",
           "saved": "Twitch AutoMod saved.",
           "saveError": "Twitch AutoMod could not be saved: {reason}",
           "levels": {

@@ -14,7 +14,6 @@
 import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
-import Check from '~icons/nnz/check';
 
 import {
   useAdminSpamDefaults,
@@ -22,11 +21,12 @@ import {
   type SpamSettings,
 } from '@/api/adminSpamDefaults';
 import { ApiError } from '@/api/errors';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import PageSaveBar from '@/components/layout/PageSaveBar.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import SpamSettingsForm, { type SpamFormState } from '@/components/spam/SpamSettingsForm.vue';
-import { Button } from '@/components/ui/button';
 import { errorToast } from '@/composables/useActionToast';
 import { useOffReason } from '@/composables/useOffReason';
 import { usePanelState } from '@/composables/usePanelState';
@@ -74,30 +74,7 @@ function refused(error: Error): void {
   <PageHeader
     :title="$t('dashboard.admin.spamDefaults.title')"
     :crumb="$t('dashboard.admin.spamDefaults.crumb')"
-  >
-    <template #status>
-      <span v-if="form?.dirty" class="text-sm text-muted-foreground" role="status">
-        {{ $t("dashboard.admin.spamDefaults.unsaved") }}
-      </span>
-    </template>
-    <template #actions>
-      <Button
-        v-if="can('featureflag:write')"
-        data-save
-        :variant="form?.dirty ? 'default' : 'outline'"
-        :loading="save.isPending.value"
-        :disabled-reason="saveOff({ dirty: form?.dirty === true, invalid: form?.invalid })"
-        @click="submit"
-      >
-        <Check aria-hidden="true" />
-        {{
-          save.isPending.value
-            ? $t("dashboard.admin.spamDefaults.saving")
-            : $t("dashboard.admin.spamDefaults.save")
-        }}
-      </Button>
-    </template>
-  </PageHeader>
+  />
   <PageBody data-page-body>
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.admin.spamDefaults.explain") }}</p>
     <p data-restricted class="text-sm text-muted-foreground">
@@ -125,4 +102,13 @@ function refused(error: Error): void {
       @retry="policy.refetch()"
     />
   </PageBody>
+  <PageSaveBar v-if="can('featureflag:write')" wide>
+    <EditorFooter
+      :dirty="form?.dirty === true"
+      :save-reason="saveOff({ dirty: form?.dirty === true, invalid: form?.invalid })"
+      :saving="save.isPending.value"
+      @discard="formRef?.discard()"
+      @save="submit"
+    />
+  </PageSaveBar>
 </template>

@@ -16,7 +16,6 @@
           "description": "Wat de bot na een shoutout doet als er geen specifieker bericht geldt: een bericht in de chat aankondigen, of in plaats daarvan één pipeline, actie of commando uitvoeren. Een bericht op een pipelinestap en een notitie die je voor die persoon schreef gaan er allemaal voor. Laat het bericht leeg voor het ingebouwde bericht.",
           "label": "Bericht",
           "placeholder": "Ga {'{'}target.displayname{'}'} volgen!",
-          "save": "Opslaan",
           "useDefault": "Standaard gebruiken",
           "loadError": "Het shoutout-bericht kon niet worden geladen."
         }

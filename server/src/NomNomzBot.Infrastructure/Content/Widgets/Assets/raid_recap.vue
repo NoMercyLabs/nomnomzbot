@@ -33,6 +33,15 @@ const settings = NomNomz.defineSettings({
     help: 'Credits rolls a list up the screen and loops, like an end screen. Cards shows the recap as a grid of cards.',
     section: 'Appearance',
   }),
+  anchor: field.select('top', {
+    top: 'Top',
+    center: 'Center',
+    bottom: 'Bottom',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
   maxHeight: field.number(0, {
     label: 'Max height (px, 0 = unlimited)',
     help: 'Limits how tall the recap can grow. Anything past it is cut off. 0 keeps the full height.',
@@ -846,7 +855,8 @@ onUnmounted(() => {
   <!-- The look comes from /overlay/theme.css (.nnz-* parts, --nnz-* tokens); hueByDay only changes the accent. -->
   <div v-if="recap"
        ref="root"
-       class="nnz-widget nnz-plain recap"
+       class="nnz-widget nnz-plain nnz-band recap"
+       :data-anchor="settings.anchor"
        :data-visible="isVisible"
        :data-layout="layout"
        :data-motion="motion"

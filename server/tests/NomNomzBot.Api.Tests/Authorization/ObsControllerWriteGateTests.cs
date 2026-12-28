@@ -87,8 +87,8 @@ public sealed class ObsControllerWriteGateTests
     {
         List<(string Action, string Verb, string Key)> routes = Routes();
 
-        routes.Count(r => r is { Verb: "GET", Key: "obs:scene:read" }).Should().Be(17);
-        routes.Count(r => r.Key == "obs:control").Should().Be(24);
+        routes.Count(r => r is { Verb: "GET", Key: "obs:scene:read" }).Should().Be(18);
+        routes.Count(r => r.Key == "obs:control").Should().Be(26);
         routes.Count(r => r.Key == "obs:control:broadcast").Should().Be(5);
         routes.Count(r => r.Key == "obs:config:write").Should().Be(3);
         routes.Count(r => r.Key == "obs:config:read").Should().Be(1);

@@ -12,9 +12,7 @@
 // The words one page gives its settings form.
 export interface SettingsFormLabels {
   title: string;
-  unsaved: string;
   allSaved: string;
   saved: string;
   failed: string;
-  save: string;
 }

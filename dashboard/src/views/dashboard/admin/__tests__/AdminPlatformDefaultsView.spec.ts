@@ -317,7 +317,7 @@ const eventRow = (key: string): HTMLElement =>
 const field = (name: string): HTMLTextAreaElement =>
   document.body.querySelector<HTMLTextAreaElement>(`[data-field="${name}"]`)!;
 const switches = (): HTMLElement[] =>
-  Array.from(document.body.querySelectorAll<HTMLElement>('[role="dialog"] [role="switch"]'));
+  Array.from(document.body.querySelectorAll<HTMLElement>('[role="dialog"] [role="checkbox"]'));
 
 const DEBOUNCE_WAIT_MS = 500;
 

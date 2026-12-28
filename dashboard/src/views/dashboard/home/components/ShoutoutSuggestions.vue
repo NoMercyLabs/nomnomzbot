@@ -141,7 +141,10 @@ async function send(entry: ShoutoutSuggestion): Promise<void> {
             <Button
               variant="outline"
               size="sm"
-              :loading="shoutout.isPending.value && shoutout.variables.value?.targetTwitchUserId === entry.twitchUserId"
+              :loading="
+                shoutout.isPending.value &&
+                  shoutout.variables.value?.targetTwitchUserId === entry.twitchUserId
+              "
               :disabled="shoutout.isPending.value"
               @click="send(entry)"
             >

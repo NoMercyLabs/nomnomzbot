@@ -37,8 +37,9 @@ function focus(): void {
 
 defineExpose({ focus });
 
-if (!props.keyless)
+if (!props.keyless) {
   useShortcut(shortcut, focus);
+}
 </script>
 
 <template>

@@ -110,9 +110,7 @@ function toggle(): Promise<void> {
     </div>
     <template v-if="adjustable" #footer>
       <EditorFooter
-        :discard-label="$t('resourceEditor.discard')"
-        :save-label="$t('dashboard.economy.balances.dialog.save')"
-        :can-save="dirtyCount > 0"
+        :dirty="dirtyCount > 0"
         :saving="adjust.isPending.value"
         @discard="discard"
         @save="submit"

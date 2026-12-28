@@ -16,7 +16,6 @@
           "description": "What the bot does after a shoutout when no more specific message applies: it announces a message in chat, or it runs one pipeline, action or command instead. A message on a pipeline step and a note you wrote for that person both win over it. Leave the message empty to use the built-in one.",
           "label": "Message",
           "placeholder": "Go follow {'{'}target.displayname{'}'}!",
-          "save": "Save",
           "useDefault": "Use the default",
           "loadError": "The shoutout message could not be loaded."
         }

@@ -533,6 +533,10 @@ public sealed class PlayTtsAction : ICommandAction
             // channel with a bits gate could never be spoken to through a pipeline, and the channel's
             // MinPermission floor was evaluated against a caller who always looked like a stranger.
             BitsAmount: ViewerStandingClaims.BitsOf(ctx.Variables),
+            PaidInMoney: ViewerStandingClaims.PaidInMoney(
+                ViewerStandingClaims.BitsOf(ctx.Variables),
+                ctx.Variables.GetValueOrDefault("provider")
+            ),
             CommunityStanding: ctx.Variables.TryGetValue("user.role", out string? role)
             && !string.IsNullOrWhiteSpace(role)
                 ? role

@@ -261,7 +261,7 @@ describe('AdminBillingView', () => {
     await open();
     await press('[data-tier-edit]');
     await type('[data-tier-price]', '1200');
-    await press('[data-tier-limit="commands"] [data-tier-limit-remove]');
+    await press('[data-tier-limit="commands"] [data-tier-limit-remove] [data-row-delete]');
     await press('[data-tier-form] [data-form-action]');
 
     expect(text()).toContain('The price changes from $9.00 to $12.00.');

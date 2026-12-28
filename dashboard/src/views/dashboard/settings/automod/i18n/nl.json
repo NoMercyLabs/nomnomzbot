@@ -4,7 +4,6 @@
       "automod": {
         "crumb": "Moderatie",
         "explain": "Vier filters die elk chatbericht lezen. Een bericht dat een filter vangt wordt verwijderd. Moderators en jij worden nooit gefilterd.",
-        "save": "Opslaan",
         "saved": "AutoMod opgeslagen.",
         "saveError": "AutoMod kon niet worden opgeslagen: {reason}",
         "loadError": "AutoMod kon niet worden geladen.",
@@ -14,7 +13,6 @@
           "title": "Twitch AutoMod",
           "description": "Het eigen filter van Twitch houdt berichten tegen die hatelijk of grof lijken, en je moderators keuren ze goed of af. Twitch bewaart deze niveaus.",
           "loadError": "De Twitch AutoMod-niveaus konden niet worden geladen.",
-          "save": "Twitch-niveaus opslaan",
           "saved": "Twitch AutoMod opgeslagen.",
           "saveError": "Twitch AutoMod kon niet worden opgeslagen: {reason}",
           "levels": {

@@ -12,10 +12,13 @@
     "discard": "Weggooien",
     "stay": "Verder bewerken"
   },
-  "resourceEditor": {
-    "unsaved": "{count} niet-opgeslagen wijziging | {count} niet-opgeslagen wijzigingen",
+  "saveBar": {
+    "unsaved": "Niet-opgeslagen wijzigingen",
     "save": "Opslaan",
     "discard": "Weggooien",
+    "saved": "Opgeslagen"
+  },
+  "resourceEditor": {
     "delete": "Verwijderen",
     "enabled": "Ingeschakeld",
     "enabledHelp": "Als dit uit staat, blijft het in de lijst en doet het niets."

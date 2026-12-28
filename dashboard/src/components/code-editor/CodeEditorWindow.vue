@@ -136,7 +136,7 @@ const eventTabs = useEventTabs({
   saved: opened.samples,
   settings: props.widget?.settings ?? {},
 });
-const savedCopy: EditorFiles = props.savedFiles ?? joinSampleFiles(opened.code, opened.samples);
+const savedCopy = props.savedFiles ?? joinSampleFiles(opened.code, opened.samples);
 const unsaved = useUnsavedChanges(savedCopy);
 const saving = ref<boolean>(false);
 const feedback = shallowRef<CompileFeedback>();

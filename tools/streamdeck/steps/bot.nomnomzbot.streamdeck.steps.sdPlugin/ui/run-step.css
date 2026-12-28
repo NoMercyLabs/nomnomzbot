@@ -1,0 +1,74 @@
+/* Copyright (c) NoMercy Labs. Part of NomNomzBot, PolyForm Noncommercial License 1.0.0: see LICENSE.
+   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
+
+:root {
+  --page: #2d2d2d;
+  --control: #1f1f1f;
+  --line: #808080;
+  --text: #ececec;
+  --quiet: #bdbdbd;
+  --problem: #ffb4a9;
+  color-scheme: dark;
+}
+
+body {
+  margin: 12px;
+  background: var(--page);
+  color: var(--text);
+  font: 12px/1.45 system-ui, sans-serif;
+}
+
+p {
+  margin: 0;
+}
+
+.field {
+  margin-top: 12px;
+}
+
+label,
+legend {
+  display: block;
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+input:not([type="checkbox"]),
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--control);
+  color: inherit;
+  font: inherit;
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 24px;
+}
+
+.help {
+  margin-top: 4px;
+  color: var(--quiet);
+}
+
+.notice,
+.problem {
+  margin-bottom: 8px;
+}
+
+.problem {
+  color: var(--problem);
+}

@@ -208,11 +208,11 @@ async function add(): Promise<void> {
         :options="addOptions"
       />
       <Button
-          data-member-add
-          :loading="addMember.isPending.value"
-          :disabled-reason="picked === null ? $t('common.off.pick') : undefined"
-          @click="add"
-        >
+        data-member-add
+        :loading="addMember.isPending.value"
+        :disabled-reason="picked === null ? $t('common.off.pick') : undefined"
+        @click="add"
+      >
         <Add class="size-5" />
         {{ $t('dashboard.settings.permissions.team.add') }}
       </Button>

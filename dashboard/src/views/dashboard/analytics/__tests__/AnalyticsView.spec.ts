@@ -439,7 +439,7 @@ describe('the Streams tab', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toContain('Sat, Oct 10');
     expect(rows[0]).toContain('2 hr 30 min');
-    expect(rows[0]).toContain('30 chatters, 5 new follows');
+    expect(rows[0]).toContain('30 viewers in chat, 5 new follows');
     expect(rows[1]).toContain('1 hr 30 min');
     // Twitch sent no peak for this stream, so the cell says so instead of showing 0.
     expect(rows[1]).toContain('Not known');

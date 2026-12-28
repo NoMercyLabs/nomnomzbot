@@ -35,14 +35,15 @@ defineEmits<{ remove: [] }>();
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const time = useTime();
-const member = useCommunityMember(channelId, () => personOn('twitch', props.invite.userId));
+const member = useCommunityMember(channelId, () =>
+  personOn('twitch', props.invite.userId));
 
 const name = computed<string>(() => {
   if (member.isPending.value)
     return '…';
 
-  return member.data.value?.displayName
-    ?? t('dashboard.settings.guestStar.invites.nameNotKnown', { id: props.invite.userId });
+  return member.data.value?.displayName ??
+    t('dashboard.settings.guestStar.invites.nameNotKnown', { id: props.invite.userId });
 });
 const detail = computed<string>(() =>
   [

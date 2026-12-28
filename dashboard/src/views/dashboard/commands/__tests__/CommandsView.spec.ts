@@ -397,7 +397,7 @@ const unsaved = (): string => editor()!.querySelector('[data-unsaved]')?.textCon
 const switchOf = (title: string): HTMLButtonElement =>
   [...document.body.querySelectorAll<HTMLElement>('[data-slot="setting-row"], label')]
     .find((row) => row.textContent?.includes(title))
-    ?.querySelector('button[role="switch"]') as HTMLButtonElement;
+    ?.querySelector('button[role="switch"], button[role="checkbox"]') as HTMLButtonElement;
 const writes = (method: string): Call[] => calls.filter((call) => call.method === method);
 
 async function type(el: HTMLInputElement | HTMLTextAreaElement, value: string): Promise<void> {
@@ -453,7 +453,7 @@ describe('CommandsView list', () => {
     expect(rowNames()).toEqual(['hello']);
     await type(search, 'zzz');
     expect(rowNames()).toEqual([]);
-    expect(document.body.textContent).toContain('No command matches');
+    expect(document.body.textContent).toContain('No results for "zzz"');
 
     expect(document.body.querySelector('[data-create-from-search]')?.textContent?.trim()).toBe(
       'Create a command',
@@ -665,7 +665,7 @@ describe('CommandsView list', () => {
     await settle();
     expect(writes('POST')).toHaveLength(0);
 
-    buttonByText('Add command').click();
+    buttonByText('Create command').click();
     await settle();
     expect(writes('POST')).toHaveLength(0);
 
@@ -674,7 +674,7 @@ describe('CommandsView list', () => {
       'https://discord.gg/abc123',
     );
 
-    buttonByText('Add command').click();
+    buttonByText('Create command').click();
     await settle();
 
     expect(writes('POST')[0]!.body).toEqual({
@@ -750,7 +750,7 @@ describe('CommandsView editor', () => {
 
     await type(reply(), 'Hello everyone');
     await type(field('Chat cooldown (seconds)'), '20');
-    expect(unsaved()).toBe('2 unsaved changes');
+    expect(unsaved()).toBe('Unsaved changes');
 
     buttonByText('Save changes').click();
     await settle();
@@ -770,7 +770,7 @@ describe('CommandsView editor', () => {
   it('Discard puts the saved values back and sends nothing', async () => {
     await open('/app/commands?command=hello');
     await type(reply(), 'Something else');
-    expect(unsaved()).toBe('1 unsaved change');
+    expect(unsaved()).toBe('Unsaved changes');
 
     buttonByText('Discard').click();
     await settle();
@@ -792,7 +792,7 @@ describe('CommandsView editor', () => {
       'Unknown helper {zzz}',
     );
 
-    expect(unsaved()).toBe('1 unsaved change');
+    expect(unsaved()).toBe('Unsaved changes');
     expect(reply().value).toBe('Hi {zzz}');
   });
 
@@ -805,7 +805,7 @@ describe('CommandsView editor', () => {
 
     await type(field('Other names'), '!Hi, hey,  hey');
     await type(field('Description'), 'Says hello');
-    expect(unsaved()).toBe('2 unsaved changes');
+    expect(unsaved()).toBe('Unsaved changes');
 
     buttonByText('Save changes').click();
     await settle();
@@ -843,7 +843,7 @@ describe('CommandsView editor', () => {
 
     switchOf('Read it aloud').click();
     await settle();
-    expect(unsaved()).toBe('1 unsaved change');
+    expect(unsaved()).toBe('Unsaved changes');
     buttonByText('Save changes').click();
     await settle();
 
@@ -1761,7 +1761,9 @@ describe('CommandsView permission gating', () => {
 
     expect(rowNames()).toContain('hello');
     expect(buttonByText('New command').disabled).toBe(true);
-    expect(document.body.querySelector('[data-slot="page-create"]')?.getAttribute('tabindex')).toBe('0');
+    const off = document.body.querySelector('[data-slot="page-create"] [data-slot="off-reason"]');
+
+    expect(off?.getAttribute('tabindex')).toBe('0');
     expect(editor()).toBeNull();
     expect(tab('Channel commands')).toBeDefined();
     expect(tab('System commands')).toBeUndefined();
@@ -1858,7 +1860,7 @@ describe('CommandsView built-in search', () => {
     expect(titles()).toEqual(['!uptime']);
     await type(search, 'zzz');
     expect(titles()).toEqual([]);
-    expect(document.body.textContent).toContain('No command matches');
+    expect(document.body.textContent).toContain('No results for "zzz"');
   });
 });
 

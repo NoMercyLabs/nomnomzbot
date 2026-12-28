@@ -66,11 +66,6 @@ const saved = computed<PickListForm>(() => formFromPickList(props.list));
 const fields = ['description', 'items'] as const;
 const dirtyCount = computed<number>(() =>
   fields.filter((field) => form.value[field] !== saved.value[field]).length);
-const unsaved = computed<string>(() =>
-  dirtyCount.value === 0
-    ? ''
-    : t('dashboard.picklists.editor.unsaved', { count: dirtyCount.value }),
-);
 
 // The rename sends the saved description and entries with only the name changed; the id stays.
 async function rename(name: string): Promise<void> {
@@ -207,10 +202,7 @@ function remove(): void {
       <EditorFooter
         v-model:confirm-open="confirmOpen"
         :delete-label="can('picklists:delete') ? $t('dashboard.picklists.editor.delete') : undefined"
-        :discard-label="writable ? $t('dashboard.picklists.editor.discard') : undefined"
-        :save-label="writable ? $t('dashboard.picklists.editor.save') : undefined"
-        :unsaved="unsaved"
-        :can-save="dirtyCount > 0"
+        :dirty="writable ? dirtyCount > 0 : undefined"
         :saving="save.isPending.value"
         :confirm-title="$t('dashboard.picklists.delete.title', { name: list.name })"
         :confirm-description="$t('dashboard.picklists.delete.description')"

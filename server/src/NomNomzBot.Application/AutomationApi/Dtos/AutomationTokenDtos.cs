@@ -24,7 +24,9 @@ public sealed record AutomationTokenDto(
     DateTime? LastUsedAt,
     DateTime? ExpiresAt,
     DateTime? RevokedAt,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    // Null = no list was picked: the key keeps the reach of AllowedTargets. An empty list = no step.
+    IReadOnlyList<string>? AllowedSteps
 );
 
 /// <summary>
@@ -54,5 +56,18 @@ public sealed record CreateAutomationTokenRequest
     /// </summary>
     public IReadOnlyList<AutomationTargetDto>? AllowedTargets { get; init; }
 
+    /// <summary>
+    /// The steps picked for this key: it runs exactly these, while its maker still may. Each must be a step the
+    /// maker may run now. Null = no list, an empty list = no step.
+    /// </summary>
+    public IReadOnlyList<string>? AllowedSteps { get; init; }
+
     public DateTime? ExpiresAt { get; init; }
+}
+
+/// <summary>The full new list of picked steps for an existing key; an empty list = no step.</summary>
+public sealed record SetAutomationTokenStepsRequest
+{
+    [Required]
+    public IReadOnlyList<string> AllowedSteps { get; init; } = null!;
 }

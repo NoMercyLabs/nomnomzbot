@@ -131,6 +131,7 @@ const settings = NomNomz.defineSettings({
   }),
   minBits: field.number(0, {
     label: 'Minimum bits',
+    help: 'Only for Twitch bits. A Super Chat and a Kick gift always play.',
     section: 'Behavior',
     min: 0,
   }),
@@ -166,6 +167,9 @@ interface Alert {
   /** The bits, the gifted subs or the money, for the lowest amount and the {amount} in a text. */
   amount: number;
   money: string;
+  /** What a Super Chat cost, as YouTube shows it; empty for every other event. */
+  price: string;
+  platform: string;
   tier: string;
   count: number;
   months: string;
@@ -187,14 +191,20 @@ const SMALLEST_TITLE_SHARE = 0.5;
 const SIDE_MARGIN = 35;
 const TOP_MARGIN = 12;
 
-const TIERS: Readonly<Record<string, string | undefined>> = { 2000: 'Tier 2', 3000: 'Tier 3' };
+const TIERS: Readonly<Record<string, string | undefined>> = {
+  1000: 'Tier 1',
+  2000: 'Tier 2',
+  3000: 'Tier 3',
+};
+
+type Words = (alert: Alert) => Card;
 
 const CARDS = {
   follow: ({ user }) => ({ title: `${user} just followed!` }),
   subscription: ({ user, tier }) => ({ title: `${user} just subscribed!`, detail: tier }),
   resub: ({ user, months, tier }) => ({
     title: `${user} resubscribed!`,
-    detail: `${months || 0} months ${tier}`,
+    detail: `${months || 0} months ${tier}`.trim(),
   }),
   gift: ({ user, count, tier }) => ({
     title: `${user} gifted ${plural(count || 1, 'sub')}!`,
@@ -224,7 +234,29 @@ const CARDS = {
     detail: message,
   }),
   voice_trigger: ({ word, count, imageUrl }) => ({ title: `${word} (${count})`, imageUrl }),
-} as const satisfies Record<AlertType, (alert: Alert) => Card>;
+} as const satisfies Record<AlertType, Words>;
+
+/** The events a platform has its own words for. Every other event reads as in CARDS. */
+const PLATFORM_CARDS: Readonly<Record<string, Partial<Record<AlertType, Words>> | undefined>> = {
+  youtube: {
+    subscription: ({ user, tier }) => ({ title: `${user} became a member!`, detail: tier }),
+    resub: ({ user, months, tier }) => ({
+      title: `${user} is still a member!`,
+      detail: `${plural(Number(months), 'month')} ${tier}`.trim(),
+    }),
+    gift: ({ user, count, tier }) => ({
+      title: `${user} gifted ${plural(count || 1, 'membership')}!`,
+      detail: tier,
+    }),
+    cheer: ({ user, price, imageUrl }) => ({
+      title: `${user} sent a ${superChat(price, imageUrl)}!`,
+      imageUrl,
+    }),
+  },
+  kick: {
+    cheer: ({ user, amount }) => ({ title: `${user} sent ${plural(amount, 'Kick')}!` }),
+  },
+};
 
 const ALERT_TYPES = Object.keys(CARDS);
 
@@ -284,8 +316,26 @@ function numberOf(value: NnzJsonValue | undefined): number {
   return Number(value) || 0;
 }
 
-function tierText(tier: string): string {
-  return tier && (TIERS[tier] ?? 'Tier 1');
+/** Only a sticker has a picture. */
+function superChat(price: string, imageUrl: string): string {
+  const name = imageUrl
+    ? 'Super Sticker'
+    : 'Super Chat';
+
+  return price
+    ? `${name} of ${price}`
+    : name;
+}
+
+/** Twitch sends a number. A membership level already is a name, and Kick has one kind of sub. */
+function tierText(platform: string, tier: string): string {
+  return platform === 'kick'
+    ? ''
+    : TIERS[tier] ?? tier;
+}
+
+function wordsFor(type: AlertType, platform: string): Words {
+  return PLATFORM_CARDS[platform]?.[type] ?? CARDS[type];
 }
 
 /** The amount of a tip comes in cents. */
@@ -305,6 +355,7 @@ function personKey(platform: string, userId: string): string {
 
 function alertFrom(type: AlertType, event: Payload): Alert {
   const amount = amountOf(type, event);
+  const platform = textOf(event.provider);
 
   const user = event.gifterDisplayName ||
     event.fromDisplayName ||
@@ -315,10 +366,12 @@ function alertFrom(type: AlertType, event: Payload): Alert {
 
   return {
     user: textOf(user) || 'Someone',
-    person: personKey(textOf(event.provider), textOf(userId)),
+    person: personKey(platform, textOf(userId)),
     amount,
     money: `${amount.toFixed(2)} ${textOf(event.currency)}`.trim(),
-    tier: tierText(textOf(event.tier)),
+    price: textOf(event.amountDisplay),
+    platform,
+    tier: tierText(platform, textOf(event.tier)),
     count: numberOf(event.count ?? event.quantity),
     months: String(event.months ?? ''),
     viewers: String(event.viewerCount ?? event.viewers ?? ''),
@@ -328,10 +381,13 @@ function alertFrom(type: AlertType, event: Payload): Alert {
   };
 }
 
-/** The lowest bits, gifted subs or money keep small alerts away. */
-function isBigEnough(type: AlertType, amount: number): boolean {
+/**
+ * The lowest bits, gifted subs or money keep small alerts away.
+ * A Kick gift and a Super Chat are not bits, so they always play. No platform means Twitch.
+ */
+function isBigEnough(type: AlertType, { amount, platform }: Alert): boolean {
   if (type === 'cheer')
-    return amount >= settings.minBits;
+    return (platform || 'twitch') !== 'twitch' || amount >= settings.minBits;
 
   if (type === 'gift')
     return amount >= settings.minGiftCount;
@@ -342,8 +398,8 @@ function isBigEnough(type: AlertType, amount: number): boolean {
 function fillTemplate(alert: Alert): string {
   return settings.textTemplate
     .replaceAll('{user}', () => alert.user)
-    .replaceAll('{amount}', String(alert.amount))
-    .replaceAll('{tier}', alert.tier)
+    .replaceAll('{amount}', () => alert.price || String(alert.amount))
+    .replaceAll('{tier}', () => alert.tier)
     .replaceAll('{months}', alert.months)
     .replaceAll('{viewers}', alert.viewers);
 }
@@ -352,7 +408,7 @@ function fillTemplate(alert: Alert): string {
 function cardFor(type: AlertType, alert: Alert): Card {
   return settings.textTemplate && type !== 'voice_trigger'
     ? { title: fillTemplate(alert) }
-    : CARDS[type](alert);
+    : wordsFor(type, alert.platform)(alert);
 }
 
 function groupName(members: Member[]): string {
@@ -370,11 +426,17 @@ function cardOfQueued(queued: Queued): Card {
   return cardFor(queued.type, { ...queued.alert, user: groupName(queued.members) });
 }
 
+/** A new YouTube member never joins a card that says "subscribed". */
+function readsTheSame(waiting: Queued, type: AlertType, platform: string): boolean {
+  return waiting.type === type &&
+    wordsFor(type, waiting.alert.platform) === wordsFor(type, platform);
+}
+
 /** A waiting card of the same kind takes the new viewer in; otherwise the oldest waiting card goes when the queue is full. */
 function enqueue(type: AlertType, alert: Alert): void {
   const member: Member = { user: alert.user, person: alert.person };
   const group = GROUPED_TYPES.includes(type)
-    ? queue.find((waiting) => waiting.type === type)
+    ? queue.find((waiting) => readsTheSame(waiting, type, alert.platform))
     : undefined;
 
   if (group) {
@@ -464,7 +526,7 @@ function onAlert(data: NnzJsonValue, type: string): void {
 
   const alert = alertFrom(type, event);
 
-  if (!isBigEnough(type, alert.amount)) return;
+  if (!isBigEnough(type, alert)) return;
 
   enqueue(type, alert);
 

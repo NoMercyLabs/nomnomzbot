@@ -1,4 +1,5 @@
 node_modules/
 *.log
 */bot.nomnomzbot.streamdeck.*.sdPlugin/bin/
+*/bot.nomnomzbot.streamdeck.*.sdPlugin/ui/shared.js
 shared/dist/

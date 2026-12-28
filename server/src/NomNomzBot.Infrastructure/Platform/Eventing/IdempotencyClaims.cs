@@ -22,6 +22,23 @@ namespace NomNomzBot.Infrastructure.Platform.Eventing;
 /// </summary>
 internal static class IdempotencyClaims
 {
+    /// <summary>A claim on <paramref name="key"/> that is held for <paramref name="kept"/>.</summary>
+    public static IdempotencyKey Of(
+        string scope,
+        string key,
+        Guid channel,
+        DateTime now,
+        TimeSpan kept
+    ) =>
+        new()
+        {
+            Scope = scope,
+            Key = key,
+            BroadcasterId = channel,
+            CreatedAt = now,
+            ExpiresAt = now + kept,
+        };
+
     /// <summary>Inserts the claim. False when the key is already held; any other failure is rethrown.</summary>
     public static async Task<bool> TryClaimAsync(
         this IApplicationDbContext db,

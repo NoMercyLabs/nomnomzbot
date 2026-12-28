@@ -160,8 +160,8 @@ internal sealed class LabelsSeedProvider(
                     userId,
                     name,
                     tier,
-                    ReadInt(vars, "months"),
-                    ReadInt(vars, "streak"),
+                    EventVariables.ReadInt(vars, "months"),
+                    EventVariables.ReadInt(vars, "streak"),
                     string.IsNullOrEmpty(message) ? null : message
                 )
             ) with
@@ -228,18 +228,6 @@ internal sealed class LabelsSeedProvider(
             return null;
         }
     }
-
-    private static int ReadInt(JsonElement vars, string key) =>
-        int.TryParse(
-            EventVariables.ReadString(vars, key),
-            NumberStyles.Integer,
-            CultureInfo.InvariantCulture,
-            out int value
-        ) switch
-        {
-            true => value,
-            false => 0,
-        };
 
     // A viewer's name carries the moment of its own event, so one from a lockdown window stays off the label.
     private static DateTimeOffset WrittenAt(ChannelEvent row) =>

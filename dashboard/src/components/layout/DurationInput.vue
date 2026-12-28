@@ -78,9 +78,11 @@ const invalid = computed<boolean>(() => {
 const left = ref<boolean>(false);
 
 useFieldControl((): FieldProblem | undefined => {
-  if (!invalid.value) return undefined;
+  if (!invalid.value)
+    return undefined;
 
-  if (Number.isNaN(seconds.value)) return { key: 'common.wrong.length' };
+  if (Number.isNaN(seconds.value))
+    return { key: 'common.wrong.length' };
 
   const min = typedLength(props.min, locale.value);
 

@@ -48,6 +48,7 @@ describe('retired words', () => {
       '/src/i18n/locales/en.json',
       '/src/i18n/locales/nl.json',
     ]));
+
     expect(findRetiredWords(texts, allWords)).toEqual([]);
   });
 
@@ -59,6 +60,7 @@ describe('retired words', () => {
       'server/i18n/strings/values',
       'server/i18n/strings/values-nl',
     ]);
+
     expect(findRetiredWords(texts, allWords)).toEqual([]);
   });
 

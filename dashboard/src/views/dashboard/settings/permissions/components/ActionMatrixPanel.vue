@@ -46,6 +46,7 @@ const props = defineProps<{
   area: string;
   search: string;
 }>();
+
 // The search box belongs to the page, so the page takes the search away.
 defineEmits<{ clearSearch: [] }>();
 

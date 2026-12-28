@@ -36,7 +36,11 @@ export type DeviceApproval = {
   userCode: string;
   // The actions the person saw; the bot refuses the approve when the device asks for others.
   shownScopes: string[];
+  // The steps the device may run; null for a device that starts nothing.
+  allowedSteps: string[] | null;
 };
+
+export type StepChange = { tokenId: string; allowedSteps: string[] };
 
 export type AutomationEvent = components['schemas']['AutomationEventCatalogItem'];
 
@@ -157,6 +161,35 @@ export function useRotateAutomationToken(
         throw refusal('rotate automation token', error, response.status);
 
       return issued;
+    },
+    onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: automationTokensKey(toValue(channelId)) });
+    },
+  });
+}
+
+// Replaces the whole list of steps a key may run. The secret stays the same; a list never goes back to no list.
+export function useSetAutomationTokenSteps(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<void, Error, StepChange, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, StepChange, undefined>({
+    mutationFn: async ({ tokenId, allowedSteps }: StepChange): Promise<void> => {
+      const { error, response } = await client.PUT(
+        '/api/v{version}/channels/{channelId}/automation/tokens/{tokenId}/steps',
+        {
+          params: { path: {
+            version,
+            channelId: toValue(channelId) as string,
+            tokenId,
+          } },
+          body: { allowedSteps },
+        },
+      );
+
+      if (error !== undefined)
+        throw refusal('change automation token steps', error, response.status);
     },
     onSuccess: async (): Promise<void> => {
       await queries.invalidateQueries({ queryKey: automationTokensKey(toValue(channelId)) });

@@ -214,6 +214,18 @@ The same chat message or reward redemption moves the currency only once, also wh
 In a loop, each step pays the same viewer only once.
 Anyone who may use the command can start these steps, so let only moderators use it.
 
+### Steps for giveaways, greetings, sounds and saved values
+
+- **Close giveaway** stops the entries. You can still draw a winner. Leave **Giveaway ID** empty for the active giveaway.
+- **Redraw giveaway winner** replaces a winner who did not show up. Leave **Target** empty for the winner drawn last. The new name is in `{giveaway.winner}`. The same chat message or reward redemption draws only one new winner.
+- **Switch greeting** turns one kind of greeting on or off: the first message ever, a returning viewer, or a watch streak.
+- **Switch sound** turns one sound clip on or off.
+- **Set audio volume** changes the master volume, the speech volume, how far music dips during speech, or the mute. What you leave empty stays as it is. Open overlays follow at once.
+- **Set overlay color** sets the one theme color of all your overlays, written like `#ff8800`. Leave **Color** empty to give each overlay its own color back. Open overlays follow at once.
+- **Replay last activity** shows the newest activity again, like the replay button on the dashboard. Chat messages do not count. The same chat message or reward redemption replays only once.
+- **Change random response** adds one entry to a random response, or takes it out. The other entries stay, also when two viewers change it at once. Capital letters do not count.
+- **Clear data of one viewer** clears one saved value of one viewer. **Clear viewer data** clears it for everyone.
+
 ### Buy a store item
 
 **Buy store item** buys one item for the viewer who started the pipeline, with their own points.
@@ -221,6 +233,28 @@ The price, stock, cooldown and **Who can buy** of the item count, as in the stor
 The same chat message or reward redemption buys only once.
 After it, `{purchase.item}` holds the name, `{purchase.cost}` the price and `{purchase.id}` the purchase number.
 A pipeline that a store item starts cannot buy another item.
+
+### Steps for quotes
+
+**Add quote** saves a new quote. Put `{args}` in **Quote text** to save what was typed after the command.
+**Edit quote** changes the words, who said it, or both. An empty field keeps what is saved.
+**Delete quote** removes one quote. Its number is never used again.
+After **Add quote** or **Edit quote**, `{quote}` holds the quote and `{quote.number}` its number.
+The same chat message or reward redemption adds a quote only once.
+Anyone who may use the command can start these steps, so let only moderators use it.
+
+### Steps for shared media
+
+**Switch media share** turns media share on or off. The other media share settings stay as they are.
+**Approve or reject media** decides on an item that waits for review.
+A rejected item gives the viewer the points back.
+**Move media** puts an approved item on another place in the play list.
+**Remove media** takes an approved item out of the play list and gives the viewer the points back.
+In **Media item**, type the place in the list, such as `1`, or the item id.
+In **Approve or reject media**, an empty field takes the item that waits the longest.
+After these steps, `{media.title}` holds the title.
+The same chat message or reward redemption changes an item only once.
+Anyone who may use the command can start these steps, so let only moderators use it.
 
 ### Step for sound that does not match the picture
 

@@ -7,6 +7,34 @@
         "noExpiry": "No end date",
         "expiredHint": "An expired key cannot be rotated. Make a new key.",
         "pinned": "Starts {count} chosen pipelines only",
+        "runsSteps": "Runs no steps | Runs 1 picked step | Runs {count} picked steps",
+        "steps": {
+          "title": "Steps it may run",
+          "picked": "None picked | 1 picked | {count} picked",
+          "count": "No steps picked of {total} | 1 step picked of {total} | {count} steps picked of {total}",
+          "groupCount": "{picked} of {total}",
+          "wholeGroup": "All shown steps of {group}",
+          "search": "Search steps",
+          "noMatch": "No step matches your search.",
+          "loading": "Loading the steps",
+          "empty": "The bot has no steps to pick.",
+          "failed": "The steps could not be loaded.",
+          "notLoaded": "The steps could not be loaded. Open the list of steps and try again.",
+          "aria": "What {name} may run",
+          "dialog": {
+            "title": "What this key may run",
+            "description": "Pick the steps for {name}. Pipelines and chat commands do not follow this list.",
+            "action": "Save steps",
+            "noList": "This key has no list of steps, so it works as before. The steps you save here replace that."
+          },
+          "confirm": {
+            "title": "Give {name} a list of steps?",
+            "description": "The key works as before until now. Your list replaces that.",
+            "only": "The key runs none of the steps on its own. | The key runs only the 1 step you picked. | The key runs only the {count} steps you picked.",
+            "forGood": "You can change the list later, but you cannot go back to a key without a list.",
+            "action": "Use this list"
+          }
+        },
         "columns": {
           "name": "Key",
           "scopes": "Allowed",
@@ -41,7 +69,7 @@
           "scopes": "Allowed actions",
           "scopesHelp": "Give a key only what the tool needs. The start right runs pipelines, chat commands and actions with your rights as the streamer. Speak as the bot lets the tool post chat messages.",
           "pipelines": "Pipelines it may start",
-          "pipelinesHelp": "Pick none to allow every pipeline, chat command and action. Pick some and the key starts only those pipelines.",
+          "pipelinesHelp": "Pick none to allow every pipeline and chat command. Pick some and the key starts only those pipelines, plus the steps you pick below.",
           "expires": "Ends on",
           "expiresHelp": "Leave empty and the key ends after one year. A key lasts two years at most."
         },

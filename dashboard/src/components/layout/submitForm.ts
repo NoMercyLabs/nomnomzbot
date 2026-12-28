@@ -11,5 +11,7 @@
 
 // Ctrl+Enter in a text area goes through its form, like a press on Save, so a wrong value says why under its field.
 export function submitForm(event: KeyboardEvent): void {
-  if (event.target instanceof HTMLTextAreaElement) event.target.form?.requestSubmit();
+  if (event.target instanceof HTMLTextAreaElement) {
+    event.target.form?.requestSubmit();
+  }
 }

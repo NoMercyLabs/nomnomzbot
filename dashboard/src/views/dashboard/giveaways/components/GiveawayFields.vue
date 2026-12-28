@@ -83,7 +83,12 @@ const standingChoices = computed(() => {
 <template>
   <Field>
     <FieldLabel for="giveaway-title">{{ $t("dashboard.giveaways.dialog.title") }}</FieldLabel>
-    <Input id="giveaway-title" v-model="form.title" required data-giveaway-title autocomplete="off" />
+    <Input id="giveaway-title"
+           v-model="form.title"
+           required
+           data-giveaway-title
+           autocomplete="off"
+    />
   </Field>
 
   <FieldSet class="gap-3">
@@ -147,18 +152,21 @@ const standingChoices = computed(() => {
     <LabeledSwitch
       v-if="can('giveaways:write')"
       v-model="form.requireSub"
+      waits
       data-giveaway-require-sub
       :label="$t('dashboard.giveaways.dialog.who.requireSub')"
     />
     <LabeledSwitch
       v-if="can('giveaways:write')"
       v-model="form.excludeModerators"
+      waits
       data-giveaway-exclude-moderators
       :label="$t('dashboard.giveaways.dialog.who.excludeModerators')"
     />
     <LabeledSwitch
       v-if="can('giveaways:write')"
       v-model="form.requires18Plus"
+      waits
       data-giveaway-requires-18-plus
       :label="$t('dashboard.giveaways.dialog.who.requires18Plus')"
       :help="$t('dashboard.giveaways.dialog.who.requires18PlusHelp')"
@@ -293,6 +301,7 @@ const standingChoices = computed(() => {
       <LabeledSwitch
         v-if="can('giveaways:write')"
         v-model="form.prizeFromPot"
+        waits
         data-giveaway-prize-from-pot
         :label="$t('dashboard.giveaways.dialog.prize.fromPot')"
         :help="$t('dashboard.giveaways.dialog.prize.fromPotHelp')"

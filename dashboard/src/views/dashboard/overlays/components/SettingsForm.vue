@@ -17,14 +17,13 @@ import type { JsonObject, JsonValue } from '@/lib/json';
 // (`embedded`) asks by itself.
 // "Changed" means the value differs from the default; Save is on when the form differs from what is saved.
 // The page gives the card's state and the words; the form gives the groups, the dirty state and Save.
-import Save from '~icons/nnz/floppy-disk';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { WidgetSettingsField } from '@/api/widgets';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
-import { Button } from '@/components/ui/button';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 import type { PanelState } from '@/composables/usePanelState';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
@@ -195,17 +194,21 @@ const groups = computed<Group[]>(() => {
   return [...byName].map(([name, list]) => ({ name, fields: list }) as const satisfies Group);
 });
 
-const hint = computed<string>(() => {
-  if (result.value === 'failed')
-    return `${props.labels.failed} ${reason.value}`.trim();
-
-  if (dirty.value)
-    return props.labels.unsaved;
-
-  return result.value === 'saved'
+// The footer says itself that changes are unsaved; this line shows while there are none.
+const note = computed<string>(() =>
+  result.value === 'saved'
     ? props.labels.saved
-    : props.labels.allSaved;
-});
+    : props.labels.allSaved);
+const failure = computed<string>(() =>
+  result.value === 'failed'
+    ? `${props.labels.failed} ${reason.value}`.trim()
+    : '');
+
+function discard(): void {
+  takeSaved();
+  result.value = 'none';
+  tellChange();
+}
 
 // Only the edited values travel over the saved map, so keys the schema does not list are kept.
 async function submit(): Promise<void> {
@@ -237,10 +240,7 @@ if (!props.embedded) {
 
       return result.value === 'saved';
     },
-    discard: () => {
-      takeSaved();
-      tellChange();
-    },
+    discard,
   });
 }
 </script>
@@ -282,23 +282,19 @@ if (!props.embedded) {
     <slot v-else />
 
     <template v-if="state === 'ready' && fields.length > 0 && canWrite" #footer>
-      <span
-        class="min-w-0 flex-1 text-sm"
-        :class="result === 'failed' ? 'text-destructive' : 'text-muted-foreground'"
-        role="status"
-        aria-live="polite"
-      >{{ hint }}</span>
-      <Button
-        data-save
-        :variant="dirty ? 'default' : 'outline'"
-        size="sm"
-        :loading="saving"
-        :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
-        @click="submit"
+      <EditorFooter
+        :dirty="dirty"
+        :note="note"
+        :saving="saving"
+        @discard="discard"
+        @save="submit"
       >
-        <Save aria-hidden="true" />
-        {{ labels.save }}
-      </Button>
+        <template #extra>
+          <span v-if="failure" class="min-w-0 flex-1 text-sm text-destructive" role="alert">
+            {{ failure }}
+          </span>
+        </template>
+      </EditorFooter>
     </template>
   </PanelCard>
 </template>

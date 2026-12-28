@@ -550,6 +550,10 @@ public static class DependencyInjection
             Application.Raids.IRaidScoringRulesStore,
             Stream.RaidSuggestions.RaidScoringRulesStore
         >();
+        services.AddScoped<
+            Application.Obs.Services.IObsSceneSoundDelayStore,
+            Obs.ObsSceneSoundDelayStore
+        >();
         services.AddScoped<Stream.RaidSuggestions.RaidSuggestionService>();
         services.AddScoped<Application.Raids.ILiveChannelSearch, Stream.LiveChannelSearch>();
         // A stream stop asked for during a raid countdown waits here, in memory, for Twitch's commit.
@@ -763,6 +767,15 @@ public static class DependencyInjection
         services.AddScoped<
             Application.Widgets.Services.IOverlayThemeColorService,
             Widgets.OverlayThemeColorService
+        >();
+        services.AddScoped<
+            Application.Widgets.Services.IOverlayLookService,
+            Widgets.OverlayLookService
+        >();
+        // No-op fallback; the API host replaces this with the SignalR-backed OverlaySettingsNotifierAdapter.
+        services.AddScoped<
+            Application.Widgets.Services.IOverlaySettingsNotifier,
+            Widgets.NullOverlaySettingsNotifier
         >();
         services.AddScoped<Application.Sound.Services.ISoundClipStore, Sound.DiskSoundClipStore>();
         // The one-time re-measure of stored MP3 clips; its hosted gate rides the AddHostedWorkers scan.
@@ -1683,6 +1696,7 @@ public static class DependencyInjection
             Application.AutomationApi.Services.IAutomationTokenAuthenticator,
             AutomationApi.AutomationTokenAuthenticator
         >();
+        services.AddScoped<AutomationApi.AutomationStepAccess>();
 
         // Public automation event catalog (automation-api.md D6): descriptors are AUTO-DISCOVERED —
         // exposing a new event = drop an IAutomationEventDescriptor implementation, no engine edit.

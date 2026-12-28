@@ -287,6 +287,7 @@ describe('BillingInvitesPanel', () => {
     await submit();
 
     expect(calls).toHaveLength(0);
+
     expect(document.body.querySelector('[data-slot="field-error"]')?.textContent.trim())
       .toBe('Use a value from 1 to 120.');
   });
