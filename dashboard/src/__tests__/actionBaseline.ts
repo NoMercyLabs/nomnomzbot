@@ -121,7 +121,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'event-responses/alert-queue': ['GET /channels/{channelId}/event-responses/alert-queue'],
   'event-responses/overlay': ['GET /channels/{channelId}/event-responses/overlay'],
   'federation/peers': ['GET /federation/peers/{peerId}'],
-  'federation/peers/revoke': ['POST /federation/peers/{peerId}/revoke'],
   'gdpr/requests': ['GET /gdpr/requests/{id}'],
   giveaways: ['GET /giveaways/{id}'],
   'giveaways/code-pools': ['GET /giveaways/code-pools/{poolId}'],

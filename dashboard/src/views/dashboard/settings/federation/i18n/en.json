@@ -72,6 +72,12 @@
             "action": "They match, trust it",
             "later": "Not now"
           },
+          "revoke": {
+            "open": "Stop trusting",
+            "title": "Stop trusting {name}?",
+            "effect": "Nothing is shared with {name} any more, in both directions. What that server already has stays there.",
+            "action": "Stop trusting"
+          },
           "newKey": {
             "title": "A new key waits for your answer",
             "description": "This server sent a new key. The key you know keeps working until you decide. Call the person who runs it and compare the new fingerprint.",

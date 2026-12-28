@@ -72,6 +72,12 @@
             "action": "Ze kloppen, vertrouwen",
             "later": "Niet nu"
           },
+          "revoke": {
+            "open": "Niet meer vertrouwen",
+            "title": "{name} niet meer vertrouwen?",
+            "effect": "Er wordt niets meer gedeeld met {name}, in beide richtingen. Wat die server al heeft, blijft daar staan.",
+            "action": "Niet meer vertrouwen"
+          },
           "newKey": {
             "title": "Een nieuwe sleutel wacht op je antwoord",
             "description": "Deze server stuurde een nieuwe sleutel. De sleutel die je kent blijft werken tot jij kiest. Bel de beheerder en vergelijk de nieuwe vingerafdruk.",

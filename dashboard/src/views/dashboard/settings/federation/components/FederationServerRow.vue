@@ -27,6 +27,7 @@ const props = defineProps<{ server: FederationServer; canManage: boolean }>();
 
 defineEmits<{
   trust: [];
+  revoke: [];
   accept: [key: FederationServerKey];
   refuse: [key: FederationServerKey];
 }>();
@@ -72,6 +73,16 @@ const sendProblem = computed(() => {
           @click="$emit('trust')"
         >
           {{ $t('dashboard.settings.federation.servers.trust.open') }}
+        </Button>
+        <Button
+          v-if="canManage && server.trustState === 'trusted'"
+          variant="outline"
+          size="sm"
+          class="text-destructive"
+          data-server-revoke
+          @click="$emit('revoke')"
+        >
+          {{ $t('dashboard.settings.federation.servers.revoke.open') }}
         </Button>
       </template>
     </SummaryRow>

@@ -10,7 +10,8 @@
 -->
 <script setup lang="ts">
 // The other bot servers this server knows. Only a person who runs the server sees this card, and only one who may
-// manage it can connect, trust or answer a new key. A server is trusted after two people compared fingerprints.
+// manage it can connect, trust, stop trusting or answer a new key. A server is trusted after two people compared
+// fingerprints.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -19,6 +20,7 @@ import {
   useFederationServers,
   useOwnServerFingerprint,
   useRefuseServerKey,
+  useRevokeServer,
   useTrustServer,
   type FederationServer,
   type FederationServerKey,
@@ -44,10 +46,12 @@ const { t } = useI18n();
 const servers = useFederationServers();
 const ownFingerprint = useOwnServerFingerprint();
 const trust = useTrustServer();
+const revoke = useRevokeServer();
 const accept = useAcceptServerKey();
 const refuse = useRefuseServerKey();
 
-const state = usePanelState(servers, (rows) => rows.length === 0);
+const state = usePanelState(servers, (rows) =>
+  rows.length === 0);
 
 const notSetUp = computed(() =>
   ownFingerprint.data.value === null
@@ -57,6 +61,7 @@ const notSetUp = computed(() =>
 const connectOpen = ref(false);
 const joinOpen = ref(false);
 const { subject: trusting, asking: trustOpen, ask: askTrust } = useQuestion<FederationServer>();
+const { subject: revoking, asking: revokeOpen, ask: askRevoke } = useQuestion<FederationServer>();
 const { subject: accepting, asking: acceptOpen, ask: askAccept } = useQuestion<KeyQuestion>();
 const { subject: refusing, asking: refuseOpen, ask: askRefuse } = useQuestion<KeyQuestion>();
 
@@ -78,6 +83,16 @@ function confirmTrust(): void {
   trust.mutate(trusting.value.id, {
     onSuccess: () => {
       trustOpen.value = false;
+    },
+  });
+}
+
+function confirmRevoke(): void {
+  if (revoking.value === null) return;
+
+  revoke.mutate(revoking.value.id, {
+    onSuccess: () => {
+      revokeOpen.value = false;
     },
   });
 }
@@ -140,6 +155,7 @@ function confirmRefuse(): void {
         :server="server"
         :can-manage="canManage"
         @trust="askTrust(server)"
+        @revoke="askRevoke(server)"
         @accept="askAccept({ server, key: $event })"
         @refuse="askRefuse({ server, key: $event })"
       />
@@ -173,6 +189,17 @@ function confirmRefuse(): void {
         />
       </div>
     </ConfirmDialog>
+
+    <ConfirmDialog
+      v-model:open="revokeOpen"
+      :title="$t('dashboard.settings.federation.servers.revoke.title', { name: nameOf(revoking) })"
+      :description="$t('dashboard.settings.federation.servers.revoke.effect', {
+        name: nameOf(revoking),
+      })"
+      :action="$t('dashboard.settings.federation.servers.revoke.action')"
+      :pending="revoke.isPending.value"
+      @confirm="confirmRevoke"
+    />
 
     <ConfirmDialog
       v-model:open="acceptOpen"

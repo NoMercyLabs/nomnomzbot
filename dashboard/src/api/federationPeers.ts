@@ -196,6 +196,27 @@ export function useTrustServer() {
   });
 }
 
+// Retires the other server's keys here; it is not told. The route asks for a reason, and the page asks for none.
+export function useRevokeServer() {
+  const changed = useServersChanged();
+
+  return useMutation({
+    mutationFn: async (peerId: string) => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/federation/peers/{peerId}/revoke',
+        {
+          params: { path: { version, peerId } },
+          body: { reason: 'Stopped on the dashboard', blocked: false },
+        },
+      );
+
+      if (error !== undefined)
+        throw problemError('revoke server', response.status, error);
+    },
+    onSuccess: changed,
+  });
+}
+
 export function useAcceptServerKey() {
   const changed = useServersChanged();
 
@@ -203,7 +224,11 @@ export function useAcceptServerKey() {
     mutationFn: async ({ peerId, keyId }: ServerKeyTarget) => {
       const { error, response } = await client.POST(
         '/api/v{version}/federation/peers/{peerId}/keys/{keyId}/accept',
-        { params: { path: { version, peerId, keyId } } },
+        { params: { path: {
+          version,
+          peerId,
+          keyId,
+        } } },
       );
 
       if (error !== undefined)
@@ -221,7 +246,11 @@ export function useRefuseServerKey() {
     mutationFn: async ({ peerId, keyId }: ServerKeyTarget) => {
       const { error, response } = await client.DELETE(
         '/api/v{version}/federation/peers/{peerId}/keys/{keyId}',
-        { params: { path: { version, peerId, keyId } } },
+        { params: { path: {
+          version,
+          peerId,
+          keyId,
+        } } },
       );
 
       if (error !== undefined)

@@ -367,6 +367,7 @@ export const apiOperations = {
   'server connection progress': 'settings',
   'join server': 'settings',
   'trust server': 'settings',
+  'revoke server': 'settings',
   'accept server key': 'settings',
   'refuse server key': 'settings',
   'mass ban opt-in': 'settings',
