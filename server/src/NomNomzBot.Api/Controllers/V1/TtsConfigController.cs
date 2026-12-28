@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Identifiers;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Abstractions.Auth;
@@ -71,6 +72,7 @@ public class TtsConfigController : BaseController
     /// channel gets a working URL on the first call — no widget install required.
     /// </summary>
     [HttpGet("overlay")]
+    [StreamerSettings]
     [RequireAction("tts:config:read")]
     [ProducesResponseType<StatusResponseDto<TtsOverlayDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetOverlay(string channelId, CancellationToken ct)
@@ -101,6 +103,7 @@ public class TtsConfigController : BaseController
     /// </summary>
     [HttpPost("overlay/test")]
     [EnableRateLimiting(RateLimitPolicyNames.WriteExpensive)]
+    [StreamerSettings]
     [RequireAction("tts:voice:test")]
     [ProducesResponseType<StatusResponseDto<TtsDispatchOutcome>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> TestOverlay(string channelId, CancellationToken ct)
@@ -134,6 +137,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>Skip the utterance currently playing on the overlay and advance to the next queued one.</summary>
     [HttpPost("playback/skip")]
+    [StreamerSettings]
     [RequireAction("tts:playback:control")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
     public Task<IActionResult> SkipPlayback(string channelId, CancellationToken ct) =>
@@ -141,6 +145,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>Stop the current utterance and drop every queued utterance behind it.</summary>
     [HttpPost("playback/clear")]
+    [StreamerSettings]
     [RequireAction("tts:playback:control")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
     public Task<IActionResult> ClearPlayback(string channelId, CancellationToken ct) =>
@@ -148,6 +153,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>Pause the overlay's TTS queue — the current utterance and everything behind it holds.</summary>
     [HttpPost("playback/pause")]
+    [StreamerSettings]
     [RequireAction("tts:playback:control")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
     public Task<IActionResult> PausePlayback(string channelId, CancellationToken ct) =>
@@ -155,6 +161,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>Resume a paused overlay TTS queue.</summary>
     [HttpPost("playback/resume")]
+    [StreamerSettings]
     [RequireAction("tts:playback:control")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
     public Task<IActionResult> ResumePlayback(string channelId, CancellationToken ct) =>
@@ -181,6 +188,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>Get the channel's TTS configuration.</summary>
     [HttpGet("config")]
+    [StreamerSettings]
     [RequireAction("tts:config:read")]
     [ProducesResponseType<StatusResponseDto<TtsConfigDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetConfig(string channelId, CancellationToken ct)
@@ -193,6 +201,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>Update the channel's TTS configuration.</summary>
     [HttpPut("config")]
+    [StreamerSettings]
     [RequireAction("tts:config:write")]
     [ProducesResponseType<StatusResponseDto<TtsConfigDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateConfig(
@@ -218,6 +227,7 @@ public class TtsConfigController : BaseController
     /// "current → default" before it writes.
     /// </summary>
     [HttpGet("config/defaults")]
+    [StreamerSettings]
     [RequireAction("tts:config:read")]
     [ProducesResponseType<StatusResponseDto<TtsConfigDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetConfigDefaults(string channelId, CancellationToken ct)
@@ -231,6 +241,7 @@ public class TtsConfigController : BaseController
     /// the same lists the config update validates against, so the page never lists a value the API refuses.
     /// </summary>
     [HttpGet("config/options")]
+    [StreamerSettings]
     [RequireAction("tts:config:read")]
     [ProducesResponseType<StatusResponseDto<TtsConfigOptionsDto>>(StatusCodes.Status200OK)]
     public IActionResult GetConfigOptions(string channelId) =>
@@ -244,6 +255,7 @@ public class TtsConfigController : BaseController
         "Resets the settings columns of the channel's one TtsConfig row in place - the row, BYOK keys, default voice, lexicon and per-viewer voice rows are never removed; no entity carries a TtsConfigId FK."
     )]
     [HttpPost("config/reset")]
+    [StreamerSettings]
     [RequireAction("tts:config:write")]
     [ProducesResponseType<StatusResponseDto<TtsConfigDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ResetConfig(string channelId, CancellationToken ct)
@@ -256,6 +268,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>Store a BYOK provider API key (azure | elevenlabs). Vault-encrypted at rest; never echoed back.</summary>
     [HttpPut("config/byok/{provider}")]
+    [StreamerSettings]
     [RequireAction("tts:config:write")]
     [ProducesResponseType<StatusResponseDto<TtsConfigDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetByokKey(
@@ -281,6 +294,7 @@ public class TtsConfigController : BaseController
         "Clears one stored BYOK provider key on the channel TTS config; no rows are deleted and it can be re-entered."
     )]
     [HttpDelete("config/byok/{provider}")]
+    [StreamerSettings]
     [RequireAction("tts:config:write")]
     [ProducesResponseType<StatusResponseDto<TtsConfigDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ClearByokKey(
@@ -305,6 +319,7 @@ public class TtsConfigController : BaseController
     /// dashboard voice picker so a channel can browse thousands of voices instead of one flat list.
     /// </summary>
     [HttpGet("voices")]
+    [StreamerSettings]
     [RequireAction("tts:voice:read")]
     [ProducesResponseType<PaginatedResponse<TtsVoiceDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetVoices(
@@ -345,6 +360,7 @@ public class TtsConfigController : BaseController
     /// <summary>Generate a short test TTS clip to preview a voice.</summary>
     [HttpPost("test")]
     [EnableRateLimiting(RateLimitPolicyNames.WriteExpensive)]
+    [StreamerSettings]
     [RequireAction("tts:voice:test")]
     [ProducesResponseType<StatusResponseDto<TtsTestResultDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> TestVoice(
@@ -370,6 +386,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>All pronunciation rules for the channel (phrase → what TTS speaks instead).</summary>
     [HttpGet("lexicon")]
+    [StreamerSettings]
     [RequireAction("tts:config:read")]
     [ProducesResponseType<StatusResponseDto<IReadOnlyList<TtsLexiconEntryDto>>>(
         StatusCodes.Status200OK
@@ -387,6 +404,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>Add a pronunciation rule. A duplicate (phrase, match kind) is refused with 409-style ALREADY_EXISTS.</summary>
     [HttpPost("lexicon")]
+    [StreamerSettings]
     [RequireAction("tts:config:write")]
     [ProducesResponseType<StatusResponseDto<TtsLexiconEntryDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> CreateLexiconEntry(
@@ -407,6 +425,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>Rewrite a pronunciation rule (phrase, replacement, and match kind).</summary>
     [HttpPut("lexicon/{entryId}")]
+    [StreamerSettings]
     [RequireAction("tts:config:write")]
     [ProducesResponseType<StatusResponseDto<TtsLexiconEntryDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateLexiconEntry(
@@ -432,6 +451,7 @@ public class TtsConfigController : BaseController
     /// <summary>Remove a pronunciation rule.</summary>
     [NotDestructive("Deletes one TTS lexicon entry; no entity carries a lexicon-entry FK.")]
     [HttpDelete("lexicon/{entryId}")]
+    [StreamerSettings]
     [RequireAction("tts:config:write")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> DeleteLexiconEntry(
@@ -457,6 +477,7 @@ public class TtsConfigController : BaseController
     /// </summary>
     [HttpPost("voices/assignments/import")]
     [EnableRateLimiting(RateLimitPolicyNames.WriteExpensive)]
+    [StreamerSettings]
     [RequireAction("tts:config:write")]
     [ProducesResponseType<StatusResponseDto<TtsVoiceImportResultDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ImportVoiceAssignments(
@@ -480,6 +501,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>Get a viewer's assigned TTS voice (404 when they use the channel default).</summary>
     [HttpGet("users/{userId}/voice")]
+    [StreamerSettings]
     [RequireAction("tts:voice:read")]
     [ProducesResponseType<StatusResponseDto<UserTtsVoiceDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetUserVoice(
@@ -502,6 +524,7 @@ public class TtsConfigController : BaseController
 
     /// <summary>Assign a specific TTS voice to a viewer.</summary>
     [HttpPut("users/{userId}/voice")]
+    [StreamerSettings]
     [RequireAction("tts:uservoice:write")]
     [ProducesResponseType<StatusResponseDto<UserTtsVoiceDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SetUserVoice(
@@ -529,6 +552,7 @@ public class TtsConfigController : BaseController
         "Deletes one UserTtsVoice row; no entity carries a UserTtsVoiceId FK and the voice falls back to the channel default."
     )]
     [HttpDelete("users/{userId}/voice")]
+    [StreamerSettings]
     [RequireAction("tts:uservoice:write")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ClearUserVoice(

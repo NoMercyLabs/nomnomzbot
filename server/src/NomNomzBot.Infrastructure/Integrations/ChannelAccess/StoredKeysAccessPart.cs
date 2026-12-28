@@ -10,19 +10,24 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Tts.Entities;
+using NomNomzBot.Infrastructure.Obs;
 
 namespace NomNomzBot.Infrastructure.Integrations.ChannelAccess;
 
-/// <summary>Removes the keys the streamer typed in: the two paid voice services and the own Spotify app.</summary>
+/// <summary>
+/// Removes the keys the streamer typed in: the two paid voice services and the own Spotify app. The voice keys
+/// are those in the channel's own row: ending a linked channel must not remove the keys of the main channel.
+/// </summary>
 public sealed class StoredKeysAccessPart(
     IApplicationDbContext db,
-    ITtsConfigService tts,
+    [FromKeyedServices(BroadcastPipelineGuard.Unguarded)] ITtsConfigService tts,
     IChannelSpotifyCredentialsService spotifyApp
 ) : IChannelAccessPart
 {

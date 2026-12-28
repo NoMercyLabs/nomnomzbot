@@ -14,6 +14,7 @@ using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using NSubstitute;
 
@@ -34,7 +35,7 @@ public sealed class TtsPlaybackActionTests
         ITtsPlaybackControl playback = Substitute.For<ITtsPlaybackControl>();
         IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
         presence.IsTtsSourceConnected(Channel).Returns(isPageOpen);
-        TtsPlaybackAction action = new(playback, presence);
+        TtsPlaybackAction action = new(playback, presence, Substitute.For<IChannelRegistry>());
 
         ActionResult result = await action.ExecuteAsync(
             new PipelineExecutionContext

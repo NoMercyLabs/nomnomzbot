@@ -41,15 +41,23 @@ public sealed class MainChannelTtsDispatchService(
             ct
         );
 
+    /// <summary>
+    /// Runs next to other steps on the same database context and tenant, so it may not read or switch either
+    /// here. A line that would need that is made at its own turn.
+    /// </summary>
     public Task<TtsPreparation> PrepareSpeakAsync(
         TtsSpeakRequest request,
         CancellationToken ct = default
-    ) =>
-        OnMainAsync(
-            request.BroadcasterId,
-            main => inner.PrepareSpeakAsync(MoveTo(main, request), ct),
-            ct
-        );
+    )
+    {
+        Guid? main = channels.Get(request.BroadcasterId)?.ConfigBroadcasterId;
+        bool switchesTenant = tenant.BroadcasterId is not null && main != request.BroadcasterId;
+        return (main is { } mainChannelId && !switchesTenant) switch
+        {
+            true => inner.PrepareSpeakAsync(MoveTo(mainChannelId, request), ct),
+            false => Task.FromResult(TtsPreparation.Skipped),
+        };
+    }
 
     public Task<Result<TtsDispatchOutcome>> RequestPreparedSpeakAsync(
         TtsSpeakRequest request,
@@ -135,12 +143,17 @@ public sealed class MainChannelTtsDispatchService(
         Guid broadcasterId,
         Func<Guid, Task<T>> run,
         CancellationToken ct
-    ) =>
-        LinkedChannelRun.RunAsync(
+    )
+    {
+        if (channels.Get(broadcasterId)?.ConfigBroadcasterId == broadcasterId)
+            return run(broadcasterId);
+
+        return LinkedChannelRun.RunAsync(
             tenant,
             db,
             broadcasterId,
             async () => await run(await ConfigOwner.ResolveAsync(channels, db, broadcasterId, ct)),
             ct
         );
+    }
 }

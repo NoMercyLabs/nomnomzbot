@@ -17,8 +17,10 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 
@@ -35,7 +37,8 @@ public sealed class TtsReviewAction(
     ITtsDispatchService speech,
     IPipelinePersonService people,
     IUserService users,
-    IOverlayPresenceRegistry presence
+    IOverlayPresenceRegistry presence,
+    IChannelRegistry channels
 ) : ICommandAction
 {
     private const string DecisionField = "decision";
@@ -88,7 +91,10 @@ public sealed class TtsReviewAction(
             );
 
         // An approved line is spoken once; with no page to hear it, a paid line would be gone for nothing.
-        if (decision == Approve && !presence.IsTtsSourceConnected(ctx.BroadcasterId))
+        if (
+            decision == Approve
+            && !presence.IsTtsSourceConnected(PipelineConfigChannel.Of(channels, ctx))
+        )
             return ActionResult.Failure(
                 "No TTS Caption page is open, so nobody would hear the line. It still waits. Add the TTS Caption page as a browser source in OBS, then try again."
             );

@@ -12,6 +12,8 @@
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 
@@ -24,6 +26,7 @@ namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 public sealed class SceneReleaseAction : ICommandAction
 {
     private readonly ITtsSceneReservation _reservation;
+    private readonly IChannelRegistry _channels;
 
     public string ActionType => "scene_release";
 
@@ -42,7 +45,11 @@ public sealed class SceneReleaseAction : ICommandAction
             ),
         ];
 
-    public SceneReleaseAction(ITtsSceneReservation reservation) => _reservation = reservation;
+    public SceneReleaseAction(ITtsSceneReservation reservation, IChannelRegistry channels)
+    {
+        _reservation = reservation;
+        _channels = channels;
+    }
 
     public async Task<ActionResult> ExecuteAsync(
         PipelineExecutionContext ctx,
@@ -53,7 +60,11 @@ public sealed class SceneReleaseAction : ICommandAction
         if (token.Length == 0)
             return ActionResult.Success("scene_release:no-token");
 
-        await _reservation.ReleaseAsync(ctx.BroadcasterId, token, ctx.CancellationToken);
+        await _reservation.ReleaseAsync(
+            PipelineConfigChannel.Of(_channels, ctx),
+            token,
+            ctx.CancellationToken
+        );
         return ActionResult.Success($"scene_release:{token}");
     }
 }

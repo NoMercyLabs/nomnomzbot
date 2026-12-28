@@ -19,6 +19,7 @@ using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Sound;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using NSubstitute;
@@ -923,7 +924,7 @@ public sealed class PlayTtsActionTests
                 )
             );
         dispatch = d;
-        PlayTtsAction action = new(resolver, d, Lane());
+        PlayTtsAction action = new(resolver, d, Lane(), Substitute.For<IChannelRegistry>());
         ActionDefinition definition = (rate is null) switch
         {
             true => Action(("text", "hello")),
@@ -1016,7 +1017,8 @@ public sealed class PlayTtsActionTests
         PlayTtsAction action = new(
             Substitute.For<ITemplateResolver>(),
             Substitute.For<ITtsDispatchService>(),
-            Lane()
+            Lane(),
+            Substitute.For<IChannelRegistry>()
         );
 
         action.Fields.Should().Contain(f => f.Name == "rate" && f.Templated && !f.Required);
@@ -1175,7 +1177,13 @@ public sealed class PlayTtsActionTests
         config
             .GetConfigAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(Result.Success(dto)));
-        PlayTtsAction action = new(resolver, dispatch, Lane(), null, config);
+        PlayTtsAction action = new(
+            resolver,
+            dispatch,
+            Lane(),
+            Substitute.For<IChannelRegistry>(),
+            config: config
+        );
 
         ActionResult result = await action.ExecuteAsync(Context(), Action(("text", "{message}")));
 

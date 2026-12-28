@@ -121,7 +121,7 @@ public sealed class PipelineTtsPreparationTests
             db,
             registry,
             [
-                new PlayTtsAction(resolver, dispatch, new OverlayAudioLane(clock), clock),
+                new PlayTtsAction(resolver, dispatch, new OverlayAudioLane(clock), registry, clock),
                 new SetVariableAction(),
             ],
             [new UserRoleCondition()],

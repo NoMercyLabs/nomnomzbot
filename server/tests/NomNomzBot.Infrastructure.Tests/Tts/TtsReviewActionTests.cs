@@ -17,6 +17,7 @@ using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using NSubstitute;
@@ -59,7 +60,8 @@ public sealed class TtsReviewActionTests
             speech,
             Substitute.For<IPipelinePersonService>(),
             Substitute.For<IUserService>(),
-            presence
+            presence,
+            Substitute.For<IChannelRegistry>()
         );
 
         ActionResult result = await action.ExecuteAsync(

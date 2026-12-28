@@ -13,6 +13,8 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 
@@ -25,7 +27,8 @@ namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 /// </summary>
 public sealed class TtsPlaybackAction(
     ITtsPlaybackControl playback,
-    IOverlayPresenceRegistry presence
+    IOverlayPresenceRegistry presence,
+    IChannelRegistry channels
 ) : ICommandAction
 {
     public string ActionType => "tts_playback";
@@ -56,12 +59,13 @@ public sealed class TtsPlaybackAction(
                 $"Choose what to do with the speech: {string.Join(", ", TtsPlaybackCommands.All)}."
             );
 
-        if (!presence.IsTtsSourceConnected(ctx.BroadcasterId))
+        Guid speechChannel = PipelineConfigChannel.Of(channels, ctx);
+        if (!presence.IsTtsSourceConnected(speechChannel))
             return ActionResult.Failure(
                 "No TTS Caption page is open, so there is no speech to control. Add the TTS Caption page as a browser source in OBS, then try again."
             );
 
-        await playback.SendAsync(ctx.BroadcasterId, command, ctx.CancellationToken);
+        await playback.SendAsync(speechChannel, command, ctx.CancellationToken);
         return ActionResult.Success(command);
     }
 }

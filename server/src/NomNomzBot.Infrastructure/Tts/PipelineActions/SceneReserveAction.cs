@@ -12,6 +12,8 @@
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 
@@ -31,6 +33,7 @@ public sealed class SceneReserveAction : ICommandAction
     private const int MaxMaxHoldSeconds = 120;
 
     private readonly ITtsSceneReservation _reservation;
+    private readonly IChannelRegistry _channels;
 
     public string ActionType => "scene_reserve";
 
@@ -49,7 +52,11 @@ public sealed class SceneReserveAction : ICommandAction
             ),
         ];
 
-    public SceneReserveAction(ITtsSceneReservation reservation) => _reservation = reservation;
+    public SceneReserveAction(ITtsSceneReservation reservation, IChannelRegistry channels)
+    {
+        _reservation = reservation;
+        _channels = channels;
+    }
 
     public async Task<ActionResult> ExecuteAsync(
         PipelineExecutionContext ctx,
@@ -62,7 +69,7 @@ public sealed class SceneReserveAction : ICommandAction
             MaxMaxHoldSeconds
         );
         string token = await _reservation.ReserveAsync(
-            ctx.BroadcasterId,
+            PipelineConfigChannel.Of(_channels, ctx),
             TimeSpan.FromSeconds(maxHoldSeconds),
             ctx.CancellationToken
         );

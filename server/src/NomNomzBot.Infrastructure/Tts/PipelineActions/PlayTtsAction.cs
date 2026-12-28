@@ -22,8 +22,10 @@ using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Tts.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 
@@ -50,6 +52,7 @@ public sealed class PlayTtsAction : ICommandAction
     private readonly ITemplateResolver _resolver;
     private readonly ITtsDispatchService _dispatch;
     private readonly IOverlayAudioLane _lane;
+    private readonly IChannelRegistry _channels;
     private readonly TimeProvider _time;
     private readonly ITtsConfigService? _config;
     private readonly ConcurrentDictionary<
@@ -61,6 +64,7 @@ public sealed class PlayTtsAction : ICommandAction
         ITemplateResolver resolver,
         ITtsDispatchService dispatch,
         IOverlayAudioLane lane,
+        IChannelRegistry channels,
         TimeProvider? time = null,
         ITtsConfigService? config = null
     )
@@ -68,6 +72,7 @@ public sealed class PlayTtsAction : ICommandAction
         _resolver = resolver;
         _dispatch = dispatch;
         _lane = lane;
+        _channels = channels;
         _time = time ?? TimeProvider.System;
         _config = config;
     }
@@ -317,7 +322,10 @@ public sealed class PlayTtsAction : ICommandAction
             await Task.Delay(
                 TimeSpan.FromMilliseconds(
                     Math.Clamp(
-                        Math.Max(outcome.DurationMs, _lane.RemainingMs(ctx.BroadcasterId)),
+                        Math.Max(
+                            outcome.DurationMs,
+                            _lane.RemainingMs(PipelineConfigChannel.Of(_channels, ctx))
+                        ),
                         0,
                         MaxSyncWaitMs
                     ) + OverlayStartAllowanceMs
