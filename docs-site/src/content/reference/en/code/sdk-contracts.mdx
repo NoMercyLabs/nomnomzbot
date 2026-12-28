@@ -1183,6 +1183,7 @@ interface NnzChatMessageReceived {
   replyParentMessageBody?: string | null;
   replyParentUserName?: string | null;
   replyParentUserLogin?: string | null;
+  replyParentUserId?: string | null;
   replyThreadUserName?: string | null;
   sourceChannelId?: string | null;
   sourceChannelName?: string | null;
@@ -2267,6 +2268,8 @@ interface NnzChatEventDto {
   title?: string | null;
   tier?: string | null;
   months?: number | null;
+  amountDisplay?: string | null;
+  imageUrl?: string | null;
 }
 ```
 
