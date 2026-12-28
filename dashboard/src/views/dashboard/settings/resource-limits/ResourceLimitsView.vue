@@ -23,6 +23,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { byText } from '@/lib/order';
+import { humanize } from '@/lib/text';
 import { useSaasInstance } from '@/composables/useSaasInstance';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
@@ -98,7 +99,7 @@ function metricLabel(row: MetricRow): string {
 
   return te(limitPath)
     ? t(limitPath)
-    : row.key;
+    : humanize(row.key);
 }
 
 function yesNo(value: boolean | undefined): string {

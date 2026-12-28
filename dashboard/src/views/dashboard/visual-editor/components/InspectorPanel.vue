@@ -30,6 +30,7 @@ import { useLocalizedText } from '@/composables/useLocalizedText';
 import { merge } from '@/lib/array';
 import type { JsonObject } from '@/lib/json';
 import { toTenths } from '@/lib/number';
+import { humanize } from '@/lib/text';
 import { plainEvent } from '@/views/dashboard/overlays/components/overlayKind';
 
 import { usePreviewFires } from './previewFires';
@@ -467,7 +468,7 @@ function playTest(eventType: string): void {
             >
               <span class="min-w-0 flex-1 truncate">{{ filter.name }}</span>
               <ClosedEye v-if="!filter.enabled" class="size-4 shrink-0" role="img" :aria-label="$t(`${base}.obs.filterOff`)" />
-              <span class="shrink-0 text-xs text-muted-foreground">{{ filter.kind }}</span>
+              <span class="shrink-0 text-xs text-muted-foreground">{{ humanize(filter.kind) }}</span>
             </li>
           </ul>
         </section>

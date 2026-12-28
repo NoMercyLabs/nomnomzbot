@@ -24,6 +24,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { humanize } from '@/lib/text';
 
 interface ToneChoice {
   value: string;
@@ -44,7 +45,7 @@ const choices = computed<ToneChoice[]>(
     value,
     label: te(`dashboard.settings.personality.tones.${value}.title`)
       ? t(`dashboard.settings.personality.tones.${value}.title`)
-      : value,
+      : humanize(value),
     description: te(`dashboard.settings.personality.tones.${value}.description`)
       ? t(`dashboard.settings.personality.tones.${value}.description`)
       : null,

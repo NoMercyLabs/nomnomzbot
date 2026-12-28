@@ -35,7 +35,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { newestFirst, sortedByText } from '@/lib/order';
-import { statusKey } from '@/lib/text';
+import { humanize, statusKey } from '@/lib/text';
 
 import { gameName, sessionTone, winnerNames } from '../gameStatus';
 
@@ -89,7 +89,7 @@ function nameOf(session: GameSession): string {
 }
 
 function statusLabel(session: GameSession): string {
-  return t(`dashboard.games.status.${statusKey(session.status)}`, session.status);
+  return t(`dashboard.games.status.${statusKey(session.status)}`, humanize(session.status));
 }
 
 function players(session: GameSession): string {

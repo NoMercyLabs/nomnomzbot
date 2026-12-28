@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import type { BlastRadius } from '@/api/codeScripts';
+import { humanize } from '@/lib/text';
 
 type Say = (key: string, named?: Record<string, string | number>) => string;
 type Has = (key: string) => boolean;
@@ -23,7 +24,7 @@ function categoryLabel(key: string, t: Say, te: Has): string {
 
   return te(own)
     ? t(own)
-    : (key.split('.').pop() ?? key);
+    : humanize(key.split('.').pop() ?? key);
 }
 
 // The line of one kind: "2 pipelines: Raid flow, Hype", or "5 saved versions" when the bot names none.

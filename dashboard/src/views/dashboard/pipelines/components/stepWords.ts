@@ -84,7 +84,7 @@ function comparisonWords(rule: Extract<CheckRule, { type: 'comparison' }>, words
     right: rule.right,
     operator: words.te(operatorKey)
       ? words.t(operatorKey)
-      : rule.operator,
+      : humanize(rule.operator),
   });
 
   return rule.negate

@@ -17,6 +17,7 @@ import ErrorIcon from '~icons/nnz/alert-circle';
 import SuccessIcon from '~icons/nnz/check-circle';
 import type { TestRunResult } from '@/composables/useEditorBridge';
 import { merge } from '@/lib/array';
+import { humanize } from '@/lib/text';
 import type { TestRunState } from './useTestRun';
 
 const props = defineProps<{ state: TestRunState }>();
@@ -40,7 +41,7 @@ function tagOf(kind: string): string {
 
   return key
     ? t(key)
-    : kind;
+    : humanize(kind);
 }
 
 function failureOf(result: TestRunResult): string {

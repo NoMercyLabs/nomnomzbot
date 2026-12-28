@@ -29,6 +29,7 @@ import ProviderMark from '@/components/layout/ProviderMark.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import StoredCredentialRow, { type CredentialField } from '@/components/layout/StoredCredentialRow.vue';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { useProviderName } from '@/composables/useProviderName';
 
 const props = defineProps<{ credential: ProviderCredential }>();
 
@@ -45,11 +46,8 @@ const confirmingClear = ref(false);
 const error = ref<string | undefined>(undefined);
 
 const sourceOf = (source: string): string => copy(`source.${source}`);
-const name = computed<string>(() => {
-  const provider = props.credential.provider;
-
-  return provider.charAt(0).toUpperCase() + provider.slice(1);
-});
+const providerName = useProviderName();
+const name = computed<string>(() => providerName(props.credential.provider));
 const editable = computed<boolean>(() => props.credential.supported && can('iam:manage'));
 
 // Operator-only: a platform app the admin has not set is disconnected, never the streamer's attention tone.

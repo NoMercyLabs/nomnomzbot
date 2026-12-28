@@ -12,11 +12,12 @@
 import { useI18n } from 'vue-i18n';
 
 import { ensureWords } from '@/i18n';
+import { humanize } from '@/lib/text';
 import { limitWords } from '@/views/dashboard/settings/resource-limits/limitedResources';
 import { unitOf } from '@/views/dashboard/settings/resource-limits/limitUnits';
 
 // The name of a limit with the unit its number is typed in: "Sound clip storage (bytes)". A key the dashboard
-// has no name for shows as itself.
+// has no name for shows in readable words.
 export function useLimitName() {
   const { t, te } = useI18n();
 
@@ -26,7 +27,7 @@ export function useLimitName() {
     const words = `dashboard.settings.resourceLimits.limits.names.${limitKey}`;
     const name = te(words)
       ? t(words)
-      : limitKey;
+      : humanize(limitKey);
 
     switch (unitOf(limitKey)) {
       case 'bytes':

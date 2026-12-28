@@ -38,6 +38,7 @@ import { useLocalizedText } from '@/composables/useLocalizedText';
 import { ensureWords } from '@/i18n';
 import type { JsonValue } from '@/lib/json';
 import { sortedByText } from '@/lib/order';
+import { humanize } from '@/lib/text';
 import StepField from '@/views/dashboard/pipelines/components/StepField.vue';
 import { pipelineWords } from '@/views/dashboard/pipelines/components/stepWords';
 import {
@@ -180,8 +181,8 @@ function setting(row: FieldRow, value: JsonValue | undefined): void {
               size="icon"
               :variant="key === button.icon ? 'secondary' : 'ghost'"
               :data-icon-option="key"
-              :aria-label="key"
-              :title="key"
+              :aria-label="humanize(key)"
+              :title="humanize(key)"
               @click="patch({ icon: key })"
             >
               <component :is="playerIcon(key)" class="size-5" aria-hidden="true" />

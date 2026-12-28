@@ -225,7 +225,7 @@ describe('Moderation tab', () => {
 
     expect(sections).toContain('moderation');
     expect(rows('moderation')).toHaveLength(1);
-    expect(row.textContent).toContain('promo-shape');
+    expect(row.textContent).not.toContain('promo-shape');
     expect(row.textContent).toContain('Untrusted');
     expect(row.textContent).toContain('Flag (Low)');
     expect(row.textContent).toContain('Promo shape from a new account');

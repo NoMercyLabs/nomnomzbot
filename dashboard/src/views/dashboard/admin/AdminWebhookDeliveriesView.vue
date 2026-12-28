@@ -24,6 +24,7 @@ import { ApiError } from '@/api/errors';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQuestion } from '@/composables/useQuestion';
+import { useEventName } from '@/views/dashboard/event-responses/components/useEventName';
 
 import AdminCollectionPage from './components/AdminCollectionPage.vue';
 import WebhookDeliveriesTable from './components/WebhookDeliveriesTable.vue';
@@ -31,6 +32,7 @@ import WebhookDeliveriesTable from './components/WebhookDeliveriesTable.vue';
 const PAGE_SIZE: number = 25;
 
 const { t } = useI18n();
+const eventName = useEventName();
 
 const page = ref(1);
 
@@ -61,7 +63,7 @@ const { subject: replaying, asking, ask } = useQuestion<AdminWebhookDelivery>();
 
 const question = computed<string>(() =>
   t('dashboard.admin.webhookDeliveries.replayTitle', {
-    event: replaying.value?.eventType ?? '',
+    event: replaying.value ? eventName(replaying.value.eventType) : '',
     endpoint: replaying.value?.endpointName ?? '',
   }));
 

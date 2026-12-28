@@ -360,7 +360,7 @@ describe('AdminPlatformDefaultsView', () => {
 
     expect(titles[0]).toBe('Ban a viewer');
     expect(titles[1]).toBe('lurk.start');
-    expect(titles[2]).toBe('channel.follow');
+    expect(titles[2]).toBe('New follower');
 
     for (const each of rows) {
       expect(each.querySelector('[data-slot="summary-row-trailing"] [data-edit]')).not.toBeNull();

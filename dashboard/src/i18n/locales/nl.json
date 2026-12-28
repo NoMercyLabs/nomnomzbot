@@ -350,7 +350,11 @@
       "treatstream": "TreatStream",
       "edge": "Microsoft Edge",
       "azure": "Azure",
-      "elevenlabs": "ElevenLabs"
+      "elevenlabs": "ElevenLabs",
+      "kofi": "Ko-fi",
+      "github": "GitHub",
+      "fourthwall": "Fourthwall",
+      "buymeacoffee": "Buy Me a Coffee"
     },
     "whoMay": {
       "Everyone": "Iedereen",

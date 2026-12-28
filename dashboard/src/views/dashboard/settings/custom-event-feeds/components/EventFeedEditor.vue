@@ -29,6 +29,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
 import { useFormattedTime } from '@/composables/useTime';
+import { humanize } from '@/lib/text';
 
 import { feedDraft, feedForm, isNamed, type EventFeedForm } from '../eventFeedForm';
 import EventFeedFields from './EventFeedFields.vue';
@@ -80,7 +81,7 @@ function categoryLabel(key: string): string {
 
   return te(path)
     ? t(path)
-    : key.replaceAll('_', ' ');
+    : humanize(key);
 }
 
 async function countConsequences(): Promise<string[]> {

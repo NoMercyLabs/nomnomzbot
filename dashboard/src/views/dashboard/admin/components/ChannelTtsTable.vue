@@ -24,12 +24,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useProviderName } from '@/composables/useProviderName';
 
 import { synthesisText } from './ttsSynthesis';
 
 defineProps<{ clips: readonly ChannelTtsClip[] }>();
 
 const { t, locale } = useI18n();
+const providerName = useProviderName();
 </script>
 
 <template>
@@ -49,7 +51,7 @@ const { t, locale } = useI18n();
         <TableCell stack="title" class="font-medium">
           <DateTime :value="clip.occurredAt" variant="dateTime" />
         </TableCell>
-        <TableCell :label="$t('dashboard.admin.console.tts.columns.provider')">{{ clip.provider }}</TableCell>
+        <TableCell :label="$t('dashboard.admin.console.tts.columns.provider')">{{ providerName(clip.provider) }}</TableCell>
         <TableCell class="font-mono text-sm wrap-anywhere" :label="$t('dashboard.admin.console.tts.columns.voice')">
           {{ clip.voiceId }}
         </TableCell>

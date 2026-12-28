@@ -62,6 +62,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useSaasInstance } from '@/composables/useSaasInstance';
 import { sortedByText } from '@/lib/order';
+import { humanize } from '@/lib/text';
 import { actionNameSlug } from '@/views/dashboard/settings/permissions/actionArea';
 
 import AccessScope from './components/AccessScope.vue';
@@ -220,7 +221,7 @@ const pending = computed(
 const canActAs = computed<boolean>(() => can('tenant:access') && can('user:impersonate'));
 
 const name = computed<string>(() => target.value?.name ?? '');
-const roleName = computed<string>(() => assignment.value?.roleName ?? '');
+const roleName = computed<string>(() => humanize(assignment.value?.roleName ?? ''));
 
 const dialogTitle = computed<string>(() => {
   if (step.value === null)
@@ -428,7 +429,7 @@ async function submit(): Promise<void> {
                 data-assignment
                 class="inline-flex min-h-9 flex-wrap items-center gap-x-1 rounded-md border border-border pr-0.5 pl-2 text-xs"
               >
-                <span class="whitespace-nowrap">{{ held.roleName }}</span>
+                <span class="whitespace-nowrap">{{ humanize(held.roleName) }}</span>
                 <span v-if="count > 1" data-assignment-count class="text-muted-foreground">{{
                   $t("dashboard.admin.access.principals.times", { count })
                 }}</span>
@@ -444,7 +445,7 @@ async function submit(): Promise<void> {
                   variant="ghost"
                   size="icon"
                   data-revoke
-                  :aria-label="$t('dashboard.admin.access.actions.revoke', { role: held.roleName })"
+                  :aria-label="$t('dashboard.admin.access.actions.revoke', { role: humanize(held.roleName) })"
                   @click="open('revoke', row, held)"
                 >
                   <Cross class="size-5" aria-hidden="true" />
@@ -509,7 +510,7 @@ async function submit(): Promise<void> {
               pick
               data-role-toggle
               class="group -outline-offset-2!"
-              :title="role.name"
+              :title="humanize(role.name)"
               :detail="role.description ?? undefined"
             >
               <template #leading>
@@ -596,7 +597,7 @@ async function submit(): Promise<void> {
             </SelectTrigger>
             <SelectContent>
               <SelectItem v-for="role in roles.data.value ?? []" :key="role.id" :value="role.id">
-                {{ role.name }}
+                {{ humanize(role.name) }}
               </SelectItem>
             </SelectContent>
           </Select>

@@ -13,6 +13,7 @@ import { useI18n } from 'vue-i18n';
 
 import type { ActionPermission } from '@/api/permissions';
 import { byText } from '@/lib/order';
+import { humanize } from '@/lib/text';
 
 // The area of an action is the first part of its key: moderation:queue:read is in moderation.
 export const areaOf = (actionKey: string): string => actionKey.split(/[:.]/)[0] ?? actionKey;
@@ -68,7 +69,7 @@ export function useAreaLabel(): (area: string) => string {
 
     return te(key)
       ? t(key)
-      : area;
+      : humanize(area);
   };
 }
 

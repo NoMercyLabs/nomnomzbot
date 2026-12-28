@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { centsAsMoney } from '@/lib/money';
 import { sortedByText } from '@/lib/order';
+import { humanize } from '@/lib/text';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
@@ -66,13 +67,13 @@ const listLoaded = computed<boolean>(() => units.data.value !== undefined);
 // What the bot meters and a price can stand on: ScriptExecutionMeter.cs and PricedUnitKeys. No endpoint lists them.
 const meteredUnits = ['sandbox_exec_ms', 'tts_characters'] as const satisfies readonly string[];
 
-// A stored unit the dashboard has no name for shows its key.
+// A stored unit the dashboard has no name for shows its key in readable words.
 function unitName(key: string): string {
   const words = `dashboard.admin.billing.units.names.${key}`;
 
   return te(words)
     ? t(words)
-    : key;
+    : humanize(key);
 }
 
 const unitChoices = computed<Choice[]>(() => {

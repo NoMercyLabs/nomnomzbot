@@ -23,6 +23,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
+import { humanize } from '@/lib/text';
 
 const props = defineProps<{ tenant: AdminTenantDetail }>();
 
@@ -51,7 +52,7 @@ const modeName = computed<string>(() => {
 
   return te(`dashboard.admin.detail.modes.${mode}`)
     ? t(`dashboard.admin.detail.modes.${mode}`)
-    : mode;
+    : humanize(mode);
 });
 
 const facts = computed<KeyValueItem[]>(() => [

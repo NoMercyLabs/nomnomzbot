@@ -23,6 +23,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
 import { errorText } from '@/lib/errors';
+import { humanize } from '@/lib/text';
 
 const { t, te } = useI18n();
 const erase = useRequestErasure();
@@ -41,7 +42,7 @@ function categoryLabel(key: string): string {
 
   return te(path)
     ? t(path)
-    : key.replaceAll('_', ' ');
+    : humanize(key);
 }
 
 function previewLines(preview: ErasurePreview): string[] {

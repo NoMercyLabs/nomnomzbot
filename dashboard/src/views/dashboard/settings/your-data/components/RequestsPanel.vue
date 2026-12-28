@@ -20,6 +20,7 @@ import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vu
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { lookup } from '@/lib/array';
+import { humanize } from '@/lib/text';
 import { shortDate } from '@/lib/time';
 
 const { t, te, locale } = useI18n();
@@ -43,7 +44,7 @@ function word(group: string, key: string): string {
 
   return te(path)
     ? t(path)
-    : key.replaceAll('_', ' ');
+    : humanize(key);
 }
 
 function requestMeta(request: DataRequest): string {

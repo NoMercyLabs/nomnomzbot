@@ -23,7 +23,7 @@ import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vu
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { lookup } from '@/lib/array';
-import { statusKey } from '@/lib/text';
+import { humanize, statusKey } from '@/lib/text';
 import { agoText, durationText } from '@/lib/time';
 
 import RunSteps from './RunSteps.vue';
@@ -79,7 +79,7 @@ function statusText(run: PipelineRun): string {
 
   return te(key)
     ? t(key)
-    : run.status;
+    : humanize(run.status);
 }
 
 function whenText(run: PipelineRun): string {

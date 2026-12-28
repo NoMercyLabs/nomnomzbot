@@ -15,6 +15,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { Badge } from '@/components/ui/badge';
+import { humanize } from '@/lib/text';
 
 const props = defineProps<{ kind: string | null | undefined }>();
 
@@ -24,7 +25,7 @@ const key = computed<string>(() => `dashboard.admin.console.runs.failureKinds.${
 const label = computed<string>(() =>
   te(key.value)
     ? t(key.value)
-    : String(props.kind));
+    : humanize(String(props.kind)));
 </script>
 
 <template>

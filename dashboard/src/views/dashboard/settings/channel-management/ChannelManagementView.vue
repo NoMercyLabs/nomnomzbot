@@ -41,6 +41,7 @@ import { usePaidPlanText } from '@/composables/usePaidPlanText';
 import { usePanelState } from '@/composables/usePanelState';
 import { merge } from '@/lib/array';
 import { errorText } from '@/lib/errors';
+import { humanize } from '@/lib/text';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
@@ -96,7 +97,7 @@ function label(base: string, key: string): string {
 
   return te(path)
     ? t(path)
-    : short.replaceAll('_', ' ');
+    : humanize(short);
 }
 
 const consequences = computed(() => {

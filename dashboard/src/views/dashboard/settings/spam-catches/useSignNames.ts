@@ -11,6 +11,8 @@
 
 import { useI18n } from 'vue-i18n';
 
+import { humanize } from '@/lib/text';
+
 // The words for the signs the server sends as one comma list (ContentSignal and FollowBotIndicator names).
 // A sign this client has no words for yet shows the name as the server sent it.
 export function useSignNames(): (signs: string) => string {
@@ -21,7 +23,7 @@ export function useSignNames(): (signs: string) => string {
 
     return te(key)
       ? t(key)
-      : sign;
+      : humanize(sign);
   }
 
   return (signs: string): string => signs.split(',').filter(Boolean).map(nameOf).join(', ');

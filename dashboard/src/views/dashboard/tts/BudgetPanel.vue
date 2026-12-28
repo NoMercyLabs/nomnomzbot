@@ -28,6 +28,7 @@ import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useOffReason } from '@/composables/useOffReason';
+import { useProviderName } from '@/composables/useProviderName';
 import { usePanelState } from '@/composables/usePanelState';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { useTouched } from '@/composables/useTouched';
@@ -38,6 +39,7 @@ type BudgetDraft = {
 };
 
 const { t } = useI18n();
+const providerName = useProviderName();
 const { channelId } = useCurrentChannel();
 const { saveOff } = useOffReason();
 const { check } = useTouched();
@@ -161,7 +163,7 @@ async function submit(): Promise<void> {
     <form class="flex flex-col gap-6" @submit.prevent="submit">
       <div v-for="(budget, index) in budgets" :key="budget.provider" class="flex flex-col gap-3 border-b pb-4">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="font-medium">{{ budget.provider }}</h3>
+          <h3 class="font-medium">{{ providerName(budget.provider) }}</h3>
           <Button type="button" variant="ghost" @click="budgets.splice(index, 1)">
             {{ $t('dashboard.tts.budget.remove') }}
           </Button>

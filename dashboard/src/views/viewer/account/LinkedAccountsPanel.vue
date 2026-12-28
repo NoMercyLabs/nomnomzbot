@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
+import { humanize } from '@/lib/text';
 
 import LinkAccountActions from './LinkAccountActions.vue';
 
@@ -47,7 +48,7 @@ function providerName(provider: string): string {
 
   return te(key)
     ? t(key)
-    : provider;
+    : humanize(provider);
 }
 
 function nameOf(row: LinkedIdentity): string {

@@ -29,10 +29,12 @@ import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { newestFirst, sortedByText } from '@/lib/order';
+import { useEventName } from '@/views/dashboard/event-responses/components/useEventName';
 
 const props = defineProps<{ personId: string; justification: string }>();
 
 const { t } = useI18n();
+const eventName = useEventName();
 
 const history = useSupportHistory(
   () => props.personId,
@@ -99,7 +101,7 @@ const kinds = computed(() =>
         v-for="row in historyRows"
         :key="row.eventId"
         data-history-row
-        :title="row.eventType"
+        :title="eventName(row.eventType)"
         :detail="row.channelName ?? t('dashboard.admin.support.history.platform')"
       >
         <template #meta>

@@ -12,6 +12,7 @@
 import { useI18n } from 'vue-i18n';
 
 import type { GiveawayBlastRadius } from '@/api/giveaways';
+import { humanize } from '@/lib/text';
 
 // What a delete of a giveaway or a code pool also removes, one line per kind, for the confirm.
 export function useGiveawayBlast() {
@@ -20,7 +21,7 @@ export function useGiveawayBlast() {
   function categoryLabel(key: string): string {
     return te(key)
       ? t(key)
-      : (key.split('.').pop() ?? key).replaceAll('_', ' ');
+      : humanize(key.split('.').pop() ?? key);
   }
 
   return (blast: GiveawayBlastRadius): string[] => {

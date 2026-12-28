@@ -40,6 +40,7 @@ import { useWheelSideways } from '@/composables/useWheelSideways';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useProviderName } from '@/composables/useProviderName';
+import { humanize } from '@/lib/text';
 
 import PlaySampleButton from './PlaySampleButton.vue';
 import { groupVoices, localeLabel, type VoiceListItem } from './voiceGroups';
@@ -215,7 +216,7 @@ function genderLabel(gender: string): string {
 
   return te(key)
     ? t(key)
-    : gender;
+    : humanize(gender);
 }
 
 // The locale is not repeated: the group heading above the row already names it.

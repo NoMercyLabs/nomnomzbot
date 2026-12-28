@@ -202,7 +202,7 @@ describe('AdminScheduledJobsView', () => {
     expect(rows()).toHaveLength(3);
     expect(rows()[0]!.textContent).toContain('Stoney_Eagle');
     expect(rows()[0]!.textContent).toContain('Voice swap revert');
-    expect(rows()[0]!.textContent).toContain('succeeded');
+    expect(rows()[0]!.textContent).toContain('Succeeded');
     expect(rows()[0]!.textContent).toContain('viewer_one');
     expect(rows()[1]!.querySelector('[data-tone="bad"]')).not.toBeNull();
   });

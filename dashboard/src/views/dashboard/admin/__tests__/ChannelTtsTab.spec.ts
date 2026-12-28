@@ -278,7 +278,7 @@ describe('TTS tab clips', () => {
 
     expect(rows()).toHaveLength(3);
     expect(slow.textContent).toContain('Oct\u00A030,\u00A02026');
-    expect(slow.textContent).toContain('azure');
+    expect(slow.textContent).toContain('Azure');
     expect(slow.textContent).toContain('en-US-JennyNeural');
     expect(slow.textContent).toContain('180');
     expect(slow.textContent).toContain('11.3 sec');

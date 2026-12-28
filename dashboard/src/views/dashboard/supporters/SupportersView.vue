@@ -35,6 +35,7 @@ import { useShowMore } from '@/composables/useShowMore';
 import { useTime } from '@/composables/useTime';
 import { centsAsNumber, tipAsMoney } from '@/lib/money';
 import { sortedByText } from '@/lib/order';
+import { humanize } from '@/lib/text';
 
 import Diamond from '~icons/nnz/diamond';
 import GiftCard from '~icons/nnz/gift-card';
@@ -201,8 +202,8 @@ function tipAmount(event: SupporterEvent): string | null {
 // First what arrived and from where, then the supporter's own words on their own lines.
 function tipDetail(event: SupporterEvent): string {
   const parts = [
-    t(`dashboard.supporters.tips.kind.${event.kind}`, event.kind),
-    t(`dashboard.supporters.connections.sources.${event.sourceKey}`, event.sourceKey),
+    t(`dashboard.supporters.tips.kind.${event.kind}`, humanize(event.kind)),
+    t(`dashboard.supporters.connections.sources.${event.sourceKey}`, humanize(event.sourceKey)),
     tipAmount(event),
     event.tier,
   ];

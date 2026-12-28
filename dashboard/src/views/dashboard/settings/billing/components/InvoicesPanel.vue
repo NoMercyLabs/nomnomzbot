@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { centsAsMoney } from '@/lib/money';
+import { humanize } from '@/lib/text';
 
 const { t, te, d, locale } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -45,7 +46,7 @@ function statusOf(status: string): string {
 
   return te(key)
     ? t(key)
-    : status;
+    : humanize(status);
 }
 
 function moneyOf(cents: number | string, invoice: ChannelInvoice): string {

@@ -24,6 +24,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { humanize } from '@/lib/text';
 
 import { triggerLabel } from '../triggers';
 
@@ -43,7 +44,7 @@ const known = ['sent', 'failed', 'skipped', 'skipped_dupe'];
 function statusLabel(status: string): string {
   return known.includes(status)
     ? t(`dashboard.discord.posts.status.${status}`)
-    : status;
+    : humanize(status);
 }
 
 function detail(post: DiscordPost): string {

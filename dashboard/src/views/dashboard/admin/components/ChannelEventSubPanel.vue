@@ -28,10 +28,13 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { usePanelState } from '@/composables/usePanelState';
+import { humanize } from '@/lib/text';
+import { useEventName } from '@/views/dashboard/event-responses/components/useEventName';
 
 const props = defineProps<{ channelId: string }>();
 
 const { t } = useI18n();
+const eventName = useEventName();
 
 const diagnostics = useChannelDiagnostics(() => props.channelId, ['eventsub']);
 const rows = computed<ChannelEventSub[]>(() => diagnostics.data.value?.eventSub ?? []);
@@ -46,7 +49,7 @@ function stateLabel(row: ChannelEventSub): string {
     ? row.status
     : 'off';
 
-  return t(`dashboard.admin.console.eventsub.state.${key}`, key);
+  return t(`dashboard.admin.console.eventsub.state.${key}`, humanize(key));
 }
 </script>
 
@@ -74,7 +77,7 @@ function stateLabel(row: ChannelEventSub): string {
       <TableBody>
         <TableRow v-for="row in rows" :key="row.id" data-eventsub-row>
           <TableCell stack="title" class="font-mono text-sm font-medium wrap-anywhere">
-            {{ row.eventType }}
+            {{ eventName(row.eventType) }}
           </TableCell>
           <TableCell :label="t('dashboard.admin.console.eventsub.columns.state')">
             <StatusBadge v-if="broken(row)" tone="bad" :label="stateLabel(row)" />

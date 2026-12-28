@@ -11,6 +11,8 @@
 
 import { useI18n } from 'vue-i18n';
 
+import { humanize } from '@/lib/text';
+
 import type { TemplateHelper } from '@/api/templates';
 
 // The bot sends a translation key for each helper, never the sentence. A key this dashboard has no words for shows nothing.
@@ -25,7 +27,7 @@ export function useHelperText() {
     groupLabel: (group: string): string =>
       te(`template.group.${group}`)
         ? t(`template.group.${group}`)
-        : group,
+        : humanize(group),
   } as const satisfies {
     describe: (helper: TemplateHelper) => string;
     groupLabel: (group: string) => string;

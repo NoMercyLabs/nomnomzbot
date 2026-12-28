@@ -10,12 +10,13 @@
 -->
 <script setup lang="ts">
 // How a run ended, as a dot and words. Only a run that failed or timed out gets the red dot, so the accent
-// marks the worst problem of the list. An outcome the bot adds later shows as the bot names it.
+// marks the worst problem of the list. An outcome the bot adds later shows in readable words.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
 import { lookup } from '@/lib/array';
+import { humanize } from '@/lib/text';
 
 const props = defineProps<{ status: string }>();
 
@@ -32,7 +33,7 @@ const key = computed<string>(() => `dashboard.admin.console.runs.status.${props.
 const label = computed<string>(() =>
   te(key.value)
     ? t(key.value)
-    : props.status);
+    : humanize(props.status));
 </script>
 
 <template>
