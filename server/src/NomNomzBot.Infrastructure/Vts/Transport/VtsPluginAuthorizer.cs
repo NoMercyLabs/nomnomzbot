@@ -17,6 +17,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Vts.Services;
 using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Infrastructure.Obs.Transport;
+using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.Vts.Transport;
 
@@ -83,7 +84,7 @@ public sealed class VtsPluginAuthorizer : IVtsPluginAuthorizer
                 "VTS authorize connect failed for channel {Channel}.",
                 broadcasterId
             );
-            if (DirectLinkAddress.IsRefusal(ex))
+            if (NonPublicAddressException.IsCauseOf(ex))
             {
                 config.Status = DirectLinkAddress.RefusedStatus;
                 await _db.SaveChangesAsync(CancellationToken.None);

@@ -24,6 +24,7 @@ using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Eventing;
+using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.Obs.Transport;
 
@@ -388,7 +389,7 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
                     "OBS direct connect failed for channel {Channel}.",
                     broadcasterId
                 );
-                bool refused = DirectLinkAddress.IsRefusal(ex);
+                bool refused = NonPublicAddressException.IsCauseOf(ex);
                 // Only the first failure is announced: an open page reads again, that read dials, and a
                 // second announcement would repeat this for as long as the page stays open.
                 bool firstFailure = config.LastError is null;

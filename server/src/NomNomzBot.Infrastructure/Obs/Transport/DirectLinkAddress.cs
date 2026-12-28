@@ -40,15 +40,6 @@ internal static class DirectLinkAddress
     public static bool PublicOnly(DeploymentContext deployment) =>
         deployment.Mode == DeploymentMode.Saas;
 
-    /// <summary>True when the dial failed on the address rule: the web socket wraps the cause.</summary>
-    public static bool IsRefusal(Exception? failure)
-    {
-        for (Exception? cause = failure; cause is not null; cause = cause.InnerException)
-            if (cause is NonPublicAddressException)
-                return true;
-        return false;
-    }
-
     /// <summary>Whether the dial would refuse this endpoint. A name that does not resolve is left to the dial.</summary>
     public static async Task<bool> IsRefusedAsync(
         DeploymentContext deployment,

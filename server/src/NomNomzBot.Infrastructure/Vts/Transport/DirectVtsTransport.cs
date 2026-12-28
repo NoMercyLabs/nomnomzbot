@@ -22,6 +22,7 @@ using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Domain.Vts.Events;
 using NomNomzBot.Infrastructure.Obs.Transport;
 using NomNomzBot.Infrastructure.Platform.Eventing;
+using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.Vts.Transport;
 
@@ -301,7 +302,7 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
                     "VTS direct connect failed for channel {Channel}.",
                     broadcasterId
                 );
-                bool refused = DirectLinkAddress.IsRefusal(ex);
+                bool refused = NonPublicAddressException.IsCauseOf(ex);
                 string status = refused switch
                 {
                     true => DirectLinkAddress.RefusedStatus,

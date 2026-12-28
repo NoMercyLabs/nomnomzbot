@@ -365,6 +365,21 @@ public static class DependencyInjection
             Federation.FederationWire.HttpClientName,
             client => client.Timeout = TimeSpan.FromSeconds(15)
         );
+        // Another server gives this address, so it dials through the egress guard: public addresses only, no
+        // redirects, https only, and a small answer.
+        services
+            .AddHttpClient(
+                Federation.FederationWire.PeerHttpClientName,
+                client =>
+                {
+                    client.Timeout = TimeSpan.FromSeconds(15);
+                    client.MaxResponseContentBufferSize = Federation
+                        .FederationWire
+                        .MaxPeerAnswerBytes;
+                }
+            )
+            .ConfigurePrimaryHttpMessageHandler(Sandbox.EgressHttpClient.CreateHandler)
+            .AddHttpMessageHandler(() => new Sandbox.EgressSchemeHandler());
 
         // §3.10 manage surface (music-sr.md) — capability-gating front over the registered providers;
         // scoped because it delegates to the scoped IMusicProvider instances. Explicit registration:
