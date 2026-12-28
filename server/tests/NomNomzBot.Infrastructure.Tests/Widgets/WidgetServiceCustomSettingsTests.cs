@@ -136,7 +136,10 @@ public sealed class WidgetServiceCustomSettingsTests : IClassFixture<VueSfcCompi
         await service.UpdateAsync(
             channel.ToString(),
             widget.ToString(),
-            new() { Settings = new() { ["accent"] = "#111111", ["title"] = "Welcome" } }
+            new()
+            {
+                Settings = new() { ["accent"] = "#111111", ["title"] = "Welcome" },
+            }
         );
         SetWidgetSettingAction step = new(Substitute.For<IChannelRegistry>(), service);
 
