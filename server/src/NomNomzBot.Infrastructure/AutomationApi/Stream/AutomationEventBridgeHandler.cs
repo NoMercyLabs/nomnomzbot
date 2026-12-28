@@ -11,10 +11,12 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.AutomationApi.Dtos;
 using NomNomzBot.Application.AutomationApi.Services;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.AutomationApi.Stream;
 
@@ -32,6 +34,7 @@ public sealed class AutomationEventBridgeHandler<TEvent> : IEventHandler<TEvent>
     private readonly IAutomationSessionRegistry _sessions;
     private readonly IAutomationTokenAuthenticator _authenticator;
     private readonly AutomationWireJson _wire;
+    private readonly IApplicationDbContext _db;
     private readonly ILogger<AutomationEventBridgeHandler<TEvent>> _logger;
 
     public AutomationEventBridgeHandler(
@@ -39,9 +42,11 @@ public sealed class AutomationEventBridgeHandler<TEvent> : IEventHandler<TEvent>
         IAutomationSessionRegistry sessions,
         IAutomationTokenAuthenticator authenticator,
         AutomationWireJson wire,
+        IApplicationDbContext db,
         ILogger<AutomationEventBridgeHandler<TEvent>> logger
     )
     {
+        _db = db;
         _events = events;
         _sessions = sessions;
         _authenticator = authenticator;
@@ -54,23 +59,48 @@ public sealed class AutomationEventBridgeHandler<TEvent> : IEventHandler<TEvent>
         if (!_events.TryGet(@event.GetType(), out IAutomationEventDescriptor? descriptor))
             return; // default-deny — only described events exist on this surface
 
-        List<AutomationSession> targets =
+        List<AutomationSession> subscribers =
         [
             .. _sessions
                 .SubscribersOf(descriptor.PublicName)
-                .Where(s =>
-                    s.Principal.BroadcasterId == @event.BroadcasterId
-                    && s.Principal.Scopes.Contains("events")
-                ),
+                .Where(session => session.Principal.Scopes.Contains("events")),
         ];
-        if (targets.Count == 0)
+        if (subscribers.Count == 0)
             return;
 
+        List<Guid> channels = descriptor.ReachesLinkedChannels switch
+        {
+            true => await ConfigOwner.ChannelsRunningAsync(
+                _db,
+                @event.BroadcasterId,
+                cancellationToken
+            ),
+            false => [@event.BroadcasterId],
+        };
+        foreach (Guid channel in channels)
+        {
+            List<AutomationSession> targets =
+            [
+                .. subscribers.Where(session => session.Principal.BroadcasterId == channel),
+            ];
+            if (targets.Count > 0)
+                await SendAsync(targets, channel, descriptor, @event, cancellationToken);
+        }
+    }
+
+    private async Task SendAsync(
+        List<AutomationSession> targets,
+        Guid channel,
+        IAutomationEventDescriptor descriptor,
+        TEvent @event,
+        CancellationToken cancellationToken
+    )
+    {
         string frame = JsonSerializer.Serialize(
             new AutomationEventFrame(
                 "event",
                 descriptor.PublicName,
-                OwnedIdCodec.Encode(@event.BroadcasterId),
+                OwnedIdCodec.Encode(channel),
                 @event.OccurredAt,
                 descriptor.ProjectPayload(@event)
             ),

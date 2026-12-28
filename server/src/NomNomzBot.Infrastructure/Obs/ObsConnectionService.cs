@@ -17,6 +17,7 @@ using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Infrastructure.Obs.Transport;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Platform.Security;
 
@@ -143,14 +144,43 @@ public class ObsConnectionService : IObsConnectionService
         {
             connection.IsEnabled = false;
             connection.PasswordCipher = null;
-            BridgeTokenSeal.Clear(connection);
-            connection.LegacyBridgeAddressAllowedUntil = null;
-            connection.LegacyBridgeAddressLastUsedAt = null;
-            await _db.SaveChangesAsync(ct);
+            EndBridgeKey(connection);
         }
+        foreach (ObsConnection linked in await LinkedRowsWithKeyAsync(broadcasterId, ct))
+            EndBridgeKey(linked);
+        await _db.SaveChangesAsync(ct);
 
         await CloseSessionAsync(broadcasterId, ct);
         return Result.Success();
+    }
+
+    private static void EndBridgeKey(ObsConnection connection)
+    {
+        BridgeTokenSeal.Clear(connection);
+        connection.LegacyBridgeAddressAllowedUntil = null;
+        connection.LegacyBridgeAddressLastUsedAt = null;
+    }
+
+    // A key of a linked channel opens the OBS of the main channel, so it ends together with the main key.
+    // For a linked channel itself this is always empty: it never ends a key of the main channel.
+    private async Task<List<ObsConnection>> LinkedRowsWithKeyAsync(
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        List<Guid> channels = await ConfigOwner.ChannelsRunningAsync(_db, broadcasterId, ct);
+        channels.Remove(broadcasterId);
+        if (channels.Count == 0)
+            return [];
+
+        return await _db
+            .ObsConnections.IgnoreQueryFilters()
+            .Where(row =>
+                channels.Contains(row.BroadcasterId)
+                && row.DeletedAt == null
+                && row.BridgeTokenHash != null
+            )
+            .ToListAsync(ct);
     }
 
     private Task CloseSessionAsync(Guid broadcasterId, CancellationToken ct) =>
@@ -166,8 +196,12 @@ public class ObsConnectionService : IObsConnectionService
         if (connection is null)
             return Errors.NotFound<ObsBridgeSetupDto>("OBS connection", broadcasterId.ToString());
 
-        string token = BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
+        string token = BridgeTokenSeal.Issue(connection, now);
         connection.LegacyBridgeAddressLastUsedAt = null;
+        // The new key of a linked channel is shown to nobody: only the old one matters, for its grace.
+        foreach (ObsConnection linked in await LinkedRowsWithKeyAsync(broadcasterId, ct))
+            BridgeTokenSeal.Issue(linked, now);
         await _db.SaveChangesAsync(ct);
         return Result.Success(RevealedSetup(backendUrl, token));
     }

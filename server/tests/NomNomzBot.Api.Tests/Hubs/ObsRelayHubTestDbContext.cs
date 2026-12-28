@@ -86,8 +86,25 @@ internal sealed class ObsRelayHubTestDbContext : DbContext, IApplicationDbContex
 
     protected override void OnModelCreating(ModelBuilder b)
     {
-        b.Entity<ObsConnection>(e => e.HasKey(c => c.Id));
-        b.Entity<Domain.Vts.Entities.VtsConnection>(e => e.HasKey(c => c.Id));
+        // A key belongs to a channel that may not be in this small database, so no row points at another.
+        b.Entity<Channel>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Ignore(c => c.User);
+            e.Ignore(c => c.Moderators);
+            e.Ignore(c => c.Streams);
+            e.Ignore(c => c.Events);
+        });
+        b.Entity<ObsConnection>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Ignore(c => c.Channel);
+        });
+        b.Entity<Domain.Vts.Entities.VtsConnection>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Ignore(c => c.Channel);
+        });
 
         // EF discovers entity types from the DbSet<T> property declarations regardless of the throwing getter
         // bodies; ignore every entity these tests do not exercise so the model stays minimal + provider-agnostic.
@@ -99,6 +116,7 @@ internal sealed class ObsRelayHubTestDbContext : DbContext, IApplicationDbContex
 
     private static readonly HashSet<Type> Mapped =
     [
+        typeof(Channel),
         typeof(ObsConnection),
         typeof(Domain.Vts.Entities.VtsConnection),
     ];
@@ -120,7 +138,7 @@ internal sealed class ObsRelayHubTestDbContext : DbContext, IApplicationDbContex
     public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();

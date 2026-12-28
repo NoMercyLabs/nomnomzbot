@@ -20,20 +20,22 @@ namespace NomNomzBot.Api.Hubs.Broadcasters;
 /// <c>ObsStateChanged</c> hub message carrying the new value, so the OBS page flips live without a refetch.
 /// A platform-level event (no channel) never reaches the hub.
 /// </summary>
-public sealed class ObsStateBroadcastHandler : IEventHandler<ObsDashboardStateChangedEvent>
+public sealed class ObsStateBroadcastHandler(
+    IDashboardNotifier notifier,
+    Application.Abstractions.Persistence.IApplicationDbContext db
+) : IEventHandler<ObsDashboardStateChangedEvent>
 {
-    private readonly IDashboardNotifier _notifier;
+    public Task HandleAsync(ObsDashboardStateChangedEvent @event, CancellationToken ct = default) =>
+        StreamerDashboards.PushAsync(
+            db,
+            @event.BroadcasterId,
+            channel => notifier.SendObsStateAsync(channel, ToDto(channel, @event), ct),
+            ct
+        );
 
-    public ObsStateBroadcastHandler(IDashboardNotifier notifier) => _notifier = notifier;
-
-    public Task HandleAsync(ObsDashboardStateChangedEvent @event, CancellationToken ct = default)
-    {
-        if (@event.BroadcasterId == Guid.Empty)
-            return Task.CompletedTask;
-
-        string broadcasterId = @event.BroadcasterId.ToString();
-        ObsStateChangedDto dto = new(
-            broadcasterId,
+    private static ObsStateChangedDto ToDto(string channel, ObsDashboardStateChangedEvent @event) =>
+        new(
+            channel,
             @event.Kind,
             @event.SceneName,
             @event.Active,
@@ -52,7 +54,4 @@ public sealed class ObsStateBroadcastHandler : IEventHandler<ObsDashboardStateCh
             @event.Names,
             @event.OccurredAt.ToString("O")
         );
-
-        return _notifier.SendObsStateAsync(broadcasterId, dto, ct);
-    }
 }

@@ -28,7 +28,7 @@ public sealed class ObsStateBroadcastHandlerTests
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
         Guid channel = Guid.CreateVersion7();
-        ObsStateBroadcastHandler handler = new(notifier);
+        ObsStateBroadcastHandler handler = new(notifier, Controllers.ApiTestDbContext.New());
 
         await handler.HandleAsync(
             new()
@@ -59,7 +59,7 @@ public sealed class ObsStateBroadcastHandlerTests
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
         Guid channel = Guid.CreateVersion7();
-        ObsStateBroadcastHandler handler = new(notifier);
+        ObsStateBroadcastHandler handler = new(notifier, Controllers.ApiTestDbContext.New());
 
         await handler.HandleAsync(
             new()
@@ -105,7 +105,7 @@ public sealed class ObsStateBroadcastHandlerTests
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
         Guid channel = Guid.CreateVersion7();
-        ObsStateBroadcastHandler handler = new(notifier);
+        ObsStateBroadcastHandler handler = new(notifier, Controllers.ApiTestDbContext.New());
 
         await handler.HandleAsync(
             new()
@@ -134,7 +134,7 @@ public sealed class ObsStateBroadcastHandlerTests
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
         Guid channel = Guid.CreateVersion7();
-        ObsStateBroadcastHandler handler = new(notifier);
+        ObsStateBroadcastHandler handler = new(notifier, Controllers.ApiTestDbContext.New());
 
         await handler.HandleAsync(
             new()
@@ -187,7 +187,7 @@ public sealed class ObsStateBroadcastHandlerTests
     public async Task A_platform_level_event_never_reaches_the_hub()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
-        ObsStateBroadcastHandler handler = new(notifier);
+        ObsStateBroadcastHandler handler = new(notifier, Controllers.ApiTestDbContext.New());
 
         await handler.HandleAsync(
             new()
@@ -213,7 +213,7 @@ public sealed class ObsStateBroadcastHandlerTests
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
         Guid channel = Guid.CreateVersion7();
         Guid otherChannel = Guid.CreateVersion7();
-        ObsStateBroadcastHandler handler = new(notifier);
+        ObsStateBroadcastHandler handler = new(notifier, Controllers.ApiTestDbContext.New());
 
         await handler.HandleAsync(
             new()

@@ -31,6 +31,12 @@ public interface IAutomationEventDescriptor
     /// <summary>The source <see cref="DomainEventBase"/> subtype this descriptor exposes.</summary>
     Type DomainEventType { get; }
 
+    /// <summary>
+    /// Whether the event is about something the streamer has once, like OBS. The keys of every channel that runs
+    /// the same settings then hear it, each under its own channel id.
+    /// </summary>
+    bool ReachesLinkedChannels => false;
+
     /// <summary>The PII-safe public projection — never the raw domain event.</summary>
     object ProjectPayload(DomainEventBase domainEvent);
 }

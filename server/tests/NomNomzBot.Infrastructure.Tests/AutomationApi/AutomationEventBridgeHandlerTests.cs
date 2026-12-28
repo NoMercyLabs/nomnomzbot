@@ -12,6 +12,7 @@
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.AutomationApi.Dtos;
 using NomNomzBot.Application.AutomationApi.Services;
 using NomNomzBot.Domain.Platform;
@@ -73,6 +74,7 @@ public sealed class AutomationEventBridgeHandlerTests
             sessions,
             authenticator,
             new(new(JsonSerializerDefaults.Web)),
+            Substitute.For<IApplicationDbContext>(),
             NullLogger<AutomationEventBridgeHandler<SupporterEventReceived>>.Instance
         );
     }

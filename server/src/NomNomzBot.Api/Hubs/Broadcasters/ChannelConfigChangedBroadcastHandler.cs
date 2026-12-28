@@ -12,7 +12,6 @@
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
-using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
@@ -27,17 +26,16 @@ public sealed class ChannelConfigChangedBroadcastHandler(
     IApplicationDbContext db
 ) : IEventHandler<ChannelConfigChangedEvent>
 {
-    public async Task HandleAsync(ChannelConfigChangedEvent @event, CancellationToken ct = default)
-    {
-        if (@event.BroadcasterId == Guid.Empty)
-            return;
-
-        List<Guid> channels = await ConfigOwner.ChannelsRunningAsync(db, @event.BroadcasterId, ct);
-        foreach (string channel in channels.Select(id => id.ToString()))
-            await notifier.SendConfigChangedAsync(
-                channel,
-                new(channel, @event.Domain, @event.EntityId, @event.Action),
-                ct
-            );
-    }
+    public Task HandleAsync(ChannelConfigChangedEvent @event, CancellationToken ct = default) =>
+        StreamerDashboards.PushAsync(
+            db,
+            @event.BroadcasterId,
+            channel =>
+                notifier.SendConfigChangedAsync(
+                    channel,
+                    new(channel, @event.Domain, @event.EntityId, @event.Action),
+                    ct
+                ),
+            ct
+        );
 }

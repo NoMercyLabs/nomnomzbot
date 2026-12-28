@@ -21,6 +21,7 @@ using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Infrastructure.Obs.Bridge;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Vts.Transport;
 
@@ -36,6 +37,8 @@ namespace NomNomzBot.Api.Hubs;
 [AllowAnonymous]
 public class OBSRelayHub : Hub<IOBSRelayClient>
 {
+    private const string LinkedKeyItem = "obs-bridge:linked-key";
+
     private static readonly ConcurrentDictionary<string, Guid> ConnectionChannels = new();
     private static readonly ConcurrentDictionary<string, DateTime> ConnectedAt = new();
 
@@ -149,12 +152,25 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
         await _db.SaveChangesAsync(Context.ConnectionAborted);
     }
 
-    private async Task RegisterAsync(ObsConnection connection, DateTime connectedAt)
+    // One OBS per streamer: a bridge that came in by the key of a linked channel serves the main channel.
+    private async Task RegisterAsync(ObsConnection keyRow, DateTime connectedAt)
     {
-        ConnectionChannels[Context.ConnectionId] = connection.BroadcasterId;
+        Guid mainId = await ConfigOwner.ResolveAsync(
+            _db,
+            keyRow.BroadcasterId,
+            Context.ConnectionAborted
+        );
+        ObsConnection connection = keyRow;
+        if (mainId != keyRow.BroadcasterId)
+        {
+            Context.Items[LinkedKeyItem] = true;
+            connection = await FindOfChannelAsync(mainId) ?? keyRow;
+        }
+
+        ConnectionChannels[Context.ConnectionId] = mainId;
         ConnectedAt[Context.ConnectionId] = connectedAt;
         await _bridges.RegisterAsync(
-            connection.BroadcasterId,
+            mainId,
             Context.ConnectionId,
             connectedAt,
             Context.ConnectionAborted
@@ -178,9 +194,31 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
 
         _logger.LogInformation(
             "OBS bridge connected for {Channel} ({Connection}).",
-            connection.BroadcasterId,
+            mainId,
             Context.ConnectionId
         );
+    }
+
+    // The hub has no tenant of its own, so the filters are off and both conditions are spelled out.
+    private Task<ObsConnection?> FindOfChannelAsync(Guid broadcasterId) =>
+        _db
+            .ObsConnections.IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                row => row.BroadcasterId == broadcasterId && row.DeletedAt == null,
+                Context.ConnectionAborted
+            );
+
+    /// <summary>
+    /// A main channel on a direct link already hears its OBS there, so an old bridge of a linked channel in the
+    /// same OBS would tell every event twice. Without a main connection there is no second source.
+    /// </summary>
+    private async Task<bool> IsSecondSourceAsync(Guid mainId)
+    {
+        if (!Context.Items.ContainsKey(LinkedKeyItem))
+            return false;
+        ObsConnection? main = await FindOfChannelAsync(mainId);
+        return main is not null and not { IsEnabled: true, Mode: "bridge" };
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
@@ -240,7 +278,7 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
     public async Task ForwardObsEvent(string eventType, string? eventDataJson)
     {
         Guid? broadcasterId = await LeaderChannelAsync(eventType);
-        if (broadcasterId is null)
+        if (broadcasterId is null || await IsSecondSourceAsync(broadcasterId.Value))
             return;
 
         _events.Publish(

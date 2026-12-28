@@ -16,6 +16,7 @@ using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Integrations;
 
@@ -178,10 +179,11 @@ public sealed class IntegrationStatusService : IIntegrationStatusService
         CancellationToken cancellationToken
     )
     {
+        Guid main = await ConfigOwner.ResolveAsync(_db, broadcasterId, cancellationToken);
         bool linked = await _db
             .ObsConnections.IgnoreQueryFilters()
             .AnyAsync(
-                c => c.BroadcasterId == broadcasterId && c.DeletedAt == null && c.IsEnabled,
+                c => c.BroadcasterId == main && c.DeletedAt == null && c.IsEnabled,
                 cancellationToken
             );
 

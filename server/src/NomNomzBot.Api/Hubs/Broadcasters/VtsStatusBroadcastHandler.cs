@@ -9,30 +9,29 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Vts.Events;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
 /// <summary>
-/// Forwards <see cref="VtsStatusChangedEvent"/> to the channel's dashboards so the VTS page shows a
+/// Forwards <see cref="VtsStatusChangedEvent"/> to the streamer's dashboards so the VTS page shows a
 /// connect or failure live. A platform-level event (no channel) never reaches the hub.
 /// </summary>
-public sealed class VtsStatusBroadcastHandler : IEventHandler<VtsStatusChangedEvent>
+public sealed class VtsStatusBroadcastHandler(IDashboardNotifier notifier, IApplicationDbContext db)
+    : IEventHandler<VtsStatusChangedEvent>
 {
-    private readonly IDashboardNotifier _notifier;
-
-    public VtsStatusBroadcastHandler(IDashboardNotifier notifier) => _notifier = notifier;
-
-    public Task HandleAsync(VtsStatusChangedEvent @event, CancellationToken ct = default)
-    {
-        if (@event.BroadcasterId == Guid.Empty)
-            return Task.CompletedTask;
-
-        return _notifier.SendVtsStatusAsync(
-            @event.BroadcasterId.ToString(),
-            new(@event.BroadcasterId.ToString(), @event.Status, @event.OccurredAt.ToString("O")),
+    public Task HandleAsync(VtsStatusChangedEvent @event, CancellationToken ct = default) =>
+        StreamerDashboards.PushAsync(
+            db,
+            @event.BroadcasterId,
+            channel =>
+                notifier.SendVtsStatusAsync(
+                    channel,
+                    new(channel, @event.Status, @event.OccurredAt.ToString("O")),
+                    ct
+                ),
             ct
         );
-    }
 }
