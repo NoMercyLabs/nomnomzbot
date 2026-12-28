@@ -17,6 +17,7 @@ import { ref } from 'vue';
 
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { chooseOption } from '@/__tests__/chooseOption';
 import { chooseTarget, openTargetPicker } from '@/components/layout/__tests__/targetPickerDom';
 import { i18n } from '@/i18n';
 import { lookup } from '@/lib/array';
@@ -40,7 +41,10 @@ const giveaway = (id: string, title: string, status: string, entryCount: number)
   createdAt: '2026-10-15T18:00:00Z',
 });
 
-let giveaways: (ReturnType<typeof giveaway> & { target?: { kind: number; id: string } })[] = [];
+let giveaways: (ReturnType<typeof giveaway> & {
+  target?: { kind: number; id: string };
+  eligibilityJson?: string;
+})[] = [];
 let winners: {
   id: string;
   viewerDisplayName: string;
@@ -662,6 +666,34 @@ describe('GiveawaysView', () => {
       title: 'Mug v2',
       prizeMode: 'announce',
       keyword: '!enter',
+    });
+  });
+
+  it('keeps a saved entry level that is no role, until a role is picked', async () => {
+    giveaways = [
+      {
+        ...giveaway('g2', 'Mug', 'draft', 0),
+        eligibilityJson: JSON.stringify({ min_standing_level: 5 }),
+      },
+    ];
+
+    await open('?giveaway=g2');
+    expect(document.querySelector('[data-giveaway-min-standing]')!.textContent).toContain('5');
+
+    await fill('[data-giveaway-title]', 'Mug v2');
+    click('[data-editor-save]');
+    await settle();
+
+    expect(bodies[0]).toMatchObject({
+      eligibilityJson: JSON.stringify({ min_standing_level: 5 }),
+    });
+
+    await chooseOption('[data-giveaway-min-standing]', '4');
+    click('[data-editor-save]');
+    await settle();
+
+    expect(bodies[1]).toMatchObject({
+      eligibilityJson: JSON.stringify({ min_standing_level: 4 }),
     });
   });
 

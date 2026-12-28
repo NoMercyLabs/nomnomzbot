@@ -33,7 +33,7 @@
         "maxHelp": "Leeg laten voor geen grens.",
         "decimals": "Decimalen",
         "save": "Valuta opslaan",
-        "icon": "Icoon-URL van de valuta"
+        "icon": "Icoon van de valuta"
       },
       "rules": {
         "title": "Verdienregels",
@@ -125,7 +125,7 @@
           "goal": "Doel",
           "create": "Pot maken",
           "nameRequired": "Geef de pot een naam.",
-          "icon": "Icoon-URL van de pot",
+          "icon": "Icoon van de pot",
           "maxWithdrawal": "Opneemlimiet per kanaal",
           "maxWithdrawalHelp": "Het meeste dat een kanaal kan opnemen. Laat leeg voor geen limiet."
         },
@@ -170,7 +170,12 @@
           "name": "Naam item",
           "about": "Over dit item",
           "sink": "Soort effect",
-          "sinkHelp": "Wat het item doet als het gekocht wordt. Later niet te wijzigen.",
+          "sinkHelp": "Wie de kijker geeft wat er gekocht is. Later niet te wijzigen.",
+          "sinkPlaceholder": "Kies wat er gebeurt",
+          "sinks": {
+            "pipeline": "De bot voert iets uit",
+            "none": "Ik doe het zelf"
+          },
           "cost": "Prijs",
           "permission": "Wie kan kopen",
           "pipeline": "Commando of pipeline om uit te voeren",
@@ -180,12 +185,12 @@
           "perStream": "Per kijker per stream",
           "perStreamHelp": "Hoeveel een kijker per stream kan kopen. Laat leeg voor geen limiet.",
           "order": "Volgorde",
-          "icon": "Icoon-URL van het item",
+          "icon": "Icoon van het item",
           "perUser": "Cooldown per kijker",
           "perUserHelp": "Aan: elke kijker heeft een eigen cooldown. Uit: een cooldown voor iedereen.",
           "save": "Item opslaan",
           "nameRequired": "Geef het item een naam.",
-          "sinkRequired": "Vul de soort effect in."
+          "sinkRequired": "Kies de soort effect."
         }
       },
       "leaderboards": {

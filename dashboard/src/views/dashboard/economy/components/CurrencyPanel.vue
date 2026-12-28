@@ -16,6 +16,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useCurrencyConfig, useSaveCurrencyConfig, type CurrencyConfig } from '@/api/economy';
+import AssetPicker from '@/components/layout/AssetPicker.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -194,13 +195,12 @@ async function submit(): Promise<void> {
           />
         </Field>
         <Field>
-          <FieldLabel for="currency-icon">{{ $t("dashboard.economy.currency.icon") }}</FieldLabel>
-          <Input
-            id="currency-icon"
-            v-model="draft.iconUrl"
-            type="url"
-            autocomplete="off"
-            :aria-label="$t('dashboard.economy.currency.icon')"
+          <FieldLabel>{{ $t("dashboard.economy.currency.icon") }}</FieldLabel>
+          <AssetPicker
+            kind="image"
+            :value="draft.iconUrl"
+            :label="$t('dashboard.economy.currency.icon')"
+            @update="draft.iconUrl = $event"
           />
         </Field>
       </div>

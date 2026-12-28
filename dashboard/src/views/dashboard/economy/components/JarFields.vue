@@ -12,6 +12,7 @@
 // The fields of a savings jar: a name, an optional line about it, a goal, an icon and the take-out cap.
 import { useId } from 'vue';
 
+import AssetPicker from '@/components/layout/AssetPicker.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import NumberInput from '@/components/layout/NumberInput.vue';
@@ -52,13 +53,12 @@ const id = useId();
     />
   </Field>
   <Field>
-    <FieldLabel :for="`${id}-icon`">{{ $t('dashboard.economy.jars.dialog.icon') }}</FieldLabel>
-    <Input
-      :id="`${id}-icon`"
-      v-model="form.iconUrl"
-      type="url"
-      autocomplete="off"
-      :aria-label="$t('dashboard.economy.jars.dialog.icon')"
+    <FieldLabel>{{ $t('dashboard.economy.jars.dialog.icon') }}</FieldLabel>
+    <AssetPicker
+      kind="image"
+      :value="form.iconUrl"
+      :label="$t('dashboard.economy.jars.dialog.icon')"
+      @update="form.iconUrl = $event"
     />
   </Field>
   <Field>

@@ -116,7 +116,7 @@ All of these start off or empty, which lets everyone in.
 | **Twitch subscribers only** | Lets in subscribers, and also VIPs, artists and moderators. | Off |
 | **Leave out moderators** | Moderators can still enter, but the draw skips them. | Off |
 | **Viewers must confirm they are 18 or older** | Lets in viewers whose Twitch account is at least 7 years old, Twitch's own staff, and anyone with an age confirmation on record. Does not apply to **Active viewers, no keyword**. | Off |
-| **Least standing level** | The lowest community standing that may take part, as a number. | Empty (no limit) |
+| **Lowest role that may enter** | The lowest role that may take part: everyone, Twitch subscribers, VIPs, artists or moderators. Every role above it may enter too. | Everyone |
 | **Least watch minutes** | The minutes a viewer must have spent in your channel. | Empty (no limit) |
 | **Least account age (days)** | How old the viewer's Twitch account must be. | Empty (no limit) |
 
@@ -133,20 +133,8 @@ Someone who only has a dashboard role, such as **Editor**, can still win.
 **Least watch minutes** and **Least account age (days)** use Twitch data.
 A viewer the bot has no Twitch data for does not pass either rule.
 
-<details>
-<summary>Numbers for Least standing level</summary>
-
-| Value | Lets in |
-| --- | --- |
-| 0 | Everyone |
-| 2 | Twitch subscribers and up |
-| 4 | VIPs and up |
-| 6 | Artists and up |
-| 10 | Moderators |
-
-A number above 10 lets nobody in.
-
-</details>
+An older giveaway can show **Saved level** with a number in **Lowest role that may enter**.
+It keeps working as it did until you pick a role.
 
 ### Tickets per viewer
 
