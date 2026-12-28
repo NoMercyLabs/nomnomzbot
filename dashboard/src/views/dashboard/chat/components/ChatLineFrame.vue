@@ -59,10 +59,7 @@ const labelWeight = computed<string>(() =>
 
 const clock = useTime();
 
-const stamp = computed<string>(() =>
-  props.display.timestamps === '12'
-    ? clock.time12(props.timestamp)
-    : clock.time24(props.timestamp));
+const stamp = computed<string>(() => clock.time(props.timestamp));
 
 const showTime = computed<boolean>(() =>
   props.display.timestamps !== 'off');

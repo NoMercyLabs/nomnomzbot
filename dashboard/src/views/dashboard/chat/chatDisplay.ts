@@ -13,14 +13,17 @@
 // preferences endpoint exists yet), under one key, so a remount and a reload both find it.
 import { useLocalStorage } from '@vueuse/core';
 import type { RemovableRef } from '@vueuse/core';
+import { watch } from 'vue';
 
 import type { ChatLine } from '@/api/chat';
 import { readableNameColor } from '@/lib/accent';
 import { shownTheme } from '@/lib/theme';
+import { clockHours, type ClockHours } from '@/lib/time';
 
 import type { StatusKind } from './statusStrip';
 
-export type TimestampStyle = 'off' | '24' | '12';
+// Every value but 'off' is the clock of the whole dashboard (clockHours in lib/time.ts).
+export type TimestampStyle = 'off' | ClockHours;
 export type NameColors = 'sent' | 'readable' | 'off';
 export type Spacing = 'tight' | 'normal' | 'roomy';
 export type EmoteSize = 's' | 'm' | 'l';
@@ -73,7 +76,7 @@ export const chatDisplayDefaults = {
   hintNewAccount: true,
   hintMessageType: true,
   newAccountDays: '7',
-  timestamps: '24',
+  timestamps: 'language',
   badges: true,
   avatars: false,
   pronouns: true,
@@ -231,9 +234,18 @@ export const spacingPadding = {
 } as const satisfies Record<Spacing, string>;
 
 export function useChatDisplay(): RemovableRef<ChatDisplay> {
-  return useLocalStorage<ChatDisplay>('nnz.chat.display', { ...chatDisplayDefaults }, {
+  const display = useLocalStorage<ChatDisplay>('nnz.chat.display', { ...chatDisplayDefaults }, {
     mergeDefaults: true,
   });
+
+  // The clock picked here is the clock of every page. Off hides the time in chat only.
+  watch(() => display.value.timestamps, (picked) => {
+    if (picked !== 'off') {
+      clockHours.value = picked;
+    }
+  }, { immediate: true });
+
+  return display;
 }
 
 // mention: the part names `username` (me); at: the part is an @name, which shows bold like FrankerFaceZ.

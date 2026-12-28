@@ -21,7 +21,7 @@ import { useI18n } from 'vue-i18n';
 import { useBuiltinReplies, useBuiltins, type BuiltinReply } from '@/api/commands';
 import { rungNames } from '@/api/permissions';
 import DurationInput from '@/components/layout/DurationInput.vue';
-import { formatClock } from '@/components/layout/formatCountdown';
+import { typedLength } from '@/lib/time';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { braced } from '@/components/layout/templatePlaceholders';
 import TemplateField from '@/components/layout/TemplateField.vue';
@@ -57,7 +57,7 @@ const emit = defineEmits<{
   editJson: [payloadJson: string, savedJson: string];
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const textOf = useLocalizedText();
 const { channelId } = useCurrentChannel();
 const builtins = useBuiltins(channelId);
@@ -110,7 +110,7 @@ const userCooldownLength = lengthModel(userCooldown, defaultUserCooldown);
 const clock = (seconds: number): string | undefined =>
   Number.isNaN(seconds)
     ? undefined
-    : formatClock(seconds);
+    : typedLength(seconds, locale.value);
 const defaultLevel = computed(() => builtin.value?.defaultMinPermissionLevel);
 const defaultRole = computed(() =>
   defaultLevel.value

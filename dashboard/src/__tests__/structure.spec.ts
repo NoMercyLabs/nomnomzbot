@@ -848,6 +848,52 @@ describe('time formatting', () => {
   });
 });
 
+// WP-UI-65: numbers, lengths and money look the same on every page. A component uses n(), <CountText> or
+// useTime(); a plain file uses lib/number.ts, lib/money.ts or lib/time.ts. These files still format by hand; the
+// sweep removes them from the list, and a clean file must leave it.
+const handMadeNumber = /Intl\.NumberFormat|\.toLocaleString\(|\.toFixed\(|padStart\(2,/;
+const handMadeNumberSweepList: readonly string[] = [
+  'components/layout/ChartPanel.vue',
+  'components/layout/profile/ProfileOverview.vue',
+  'views/dashboard/admin/AdminErrorBudgetView.vue',
+  'views/dashboard/admin/AdminSystemView.vue',
+  'views/dashboard/admin/components/ErrorBudgetTable.vue',
+  'views/dashboard/admin/components/TenantUsageTable.vue',
+  'views/dashboard/chat/components/RedemptionWords.vue',
+  'views/dashboard/giveaways/giveawayForm.ts',
+  'views/dashboard/music/components/formatClock.ts',
+  'views/dashboard/obs/components/AudioPanel.vue',
+  'views/dashboard/obs/outputFormat.ts',
+  'views/dashboard/settings/ad-scheduler/AdSchedulerView.vue',
+  'views/dashboard/settings/resource-limits/limitUnits.ts',
+  'views/dashboard/settings/your-data/components/ExportPanel.vue',
+  'views/site/home/components/RealScreen.vue',
+];
+// No text for a reader: a color in hexadecimal digits and the points of a drawn line.
+const notForReaders: readonly string[] = [
+  'components/code-editor/useMonacoTheme.ts',
+  'views/site/components/pointerPath.ts',
+];
+
+describe('hand-made number formatting', () => {
+  const formatsByHand = (path: string): boolean =>
+    handMadeNumber.test(readFileSync(join(src, path), 'utf8'));
+
+  it('spots a number formatted by hand', () => {
+    expect(handMadeNumber.test('new Intl.NumberFormat(locale.value)')).toBe(true);
+    expect(handMadeNumber.test('share.toFixed(1)')).toBe(true);
+    expect(handMadeNumber.test('n(share)')).toBe(false);
+  });
+
+  it('lists every file outside lib that still formats a number by hand', () => {
+    const found = timeSourceFiles()
+      .filter((path) => !path.startsWith('lib/') && !notForReaders.includes(path))
+      .filter(formatsByHand);
+
+    expect(found.sort()).toEqual([...handMadeNumberSweepList].sort());
+  });
+});
+
 // Stoney 2026-10-27: "changing language does not live change the language and requires a reload". A number, a
 // currency or a list written in the language of the browser instead of the language chosen in the app never
 // changes on a switch: it follows the i18n locale (useI18n().n / locale.value) or it is wrong.

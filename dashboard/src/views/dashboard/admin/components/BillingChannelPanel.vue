@@ -40,7 +40,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { merge } from '@/lib/array';
-import { centsAsMoney } from '@/lib/number';
+import { centsAsMoney } from '@/lib/money';
 import type { PersonChoice } from '@/lib/person';
 import { addMonths } from '@/lib/time';
 import { usePanelState } from '@/composables/usePanelState';

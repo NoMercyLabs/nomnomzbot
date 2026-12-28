@@ -23,14 +23,10 @@ const props = defineProps<{
 
 const clock = useTime();
 
-const stamp = computed<string>(() => {
-  if (props.display.timestamps === 'off')
-    return '';
-
-  return props.display.timestamps === '12'
-    ? clock.time12(props.startedAt)
-    : clock.time24(props.startedAt);
-});
+const stamp = computed<string>(() =>
+  props.display.timestamps === 'off'
+    ? ''
+    : clock.time(props.startedAt));
 </script>
 
 <template>

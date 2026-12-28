@@ -17,7 +17,7 @@ import { useI18n } from 'vue-i18n';
 import ChevronDown from '~icons/nnz/chevron-down';
 import Cross from '~icons/nnz/cross';
 
-import { formatCountdown } from '@/components/layout/formatCountdown';
+import { clockLength } from '@/lib/time';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -75,7 +75,7 @@ const actionWords = {
 } as const satisfies Record<StatusAction, { short: string; long: string }>;
 
 function clock(item: StatusItem): string {
-  return formatCountdown(item.secondsLeft ?? 0);
+  return clockLength(item.secondsLeft ?? 0);
 }
 
 // Changes once a minute, so the polite region does not read every second out.

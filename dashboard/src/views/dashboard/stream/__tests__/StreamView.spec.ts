@@ -665,7 +665,7 @@ describe('the page header', () => {
 
     expect(text()).toContain('Offline');
     expect(text()).toContain('Last stream ended');
-    expect(text()).toContain('2h 30m');
+    expect(text()).toContain('2 hr 30 min');
   });
 
   // The live server leaves endedAt and durationSeconds out of a stream it never closed.

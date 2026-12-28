@@ -28,7 +28,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { centsAsMoney } from '@/lib/number';
+import { centsAsMoney } from '@/lib/money';
 import { sortedByText } from '@/lib/order';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';

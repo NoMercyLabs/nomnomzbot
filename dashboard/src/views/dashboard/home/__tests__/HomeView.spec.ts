@@ -591,7 +591,7 @@ describe('HomeView', () => {
 
     const line = document.body.querySelector('[data-slot="stream-line"]');
 
-    expect(line?.textContent).toMatch(/^Last stream ended .+ · 4h 12m$/);
+    expect(line?.textContent).toMatch(/^Last stream ended .+ · 4 hr 12 min$/);
     expect(line?.textContent).not.toContain('viewers');
   });
 

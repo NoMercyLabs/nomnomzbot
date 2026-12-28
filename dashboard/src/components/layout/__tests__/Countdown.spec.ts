@@ -13,7 +13,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Countdown from '@/components/layout/Countdown.vue';
-import { formatCountdown } from '@/components/layout/formatCountdown';
+import { clockLength } from '@/lib/time';
 import { i18n } from '@/i18n';
 
 const START: number = Date.UTC(2026, 9, 13, 12, 0, 0);
@@ -42,14 +42,14 @@ function shown(wrapper: VueWrapper): string {
   return wrapper.find('[data-slot="countdown-time"]').text();
 }
 
-describe('formatCountdown', () => {
+describe('clockLength', () => {
   it('shows m:ss under an hour and h:mm:ss from an hour on', () => {
-    expect(formatCountdown(0)).toBe('0:00');
-    expect(formatCountdown(59)).toBe('0:59');
-    expect(formatCountdown(303)).toBe('5:03');
-    expect(formatCountdown(3599)).toBe('59:59');
-    expect(formatCountdown(3600)).toBe('1:00:00');
-    expect(formatCountdown(3725)).toBe('1:02:05');
+    expect(clockLength(0)).toBe('0:00');
+    expect(clockLength(59)).toBe('0:59');
+    expect(clockLength(303)).toBe('5:03');
+    expect(clockLength(3599)).toBe('59:59');
+    expect(clockLength(3600)).toBe('1:00:00');
+    expect(clockLength(3725)).toBe('1:02:05');
   });
 });
 

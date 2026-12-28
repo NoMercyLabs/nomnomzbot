@@ -10,12 +10,13 @@
 -->
 <script setup lang="ts">
 // One stat: label on top, the value, then one line of context. No icons.
-// The value takes color only when it is a warning (warn). A number is grouped in the reader's language.
+// The value takes color only when it is a warning (warn). A number from a thousand on is short ("1.2k") with the
+// exact number on hover; an empty text shows a dash.
 // plain drops the box for a narrow drawer, where its padding would wrap the context line.
-import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
+import CountText from '@/components/layout/CountText.vue';
+import { DASH } from '@/lib/text';
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     label: string;
     value: string | number;
@@ -28,13 +29,6 @@ const props = withDefaults(
     warn: false,
     plain: false,
   },
-);
-
-const { n } = useI18n();
-const shown = computed<string>(() =>
-  typeof props.value === 'number'
-    ? n(props.value)
-    : props.value,
 );
 </script>
 
@@ -49,7 +43,10 @@ const shown = computed<string>(() =>
     <b
       class="font-semibold tabular-nums"
       :class="[plain ? 'text-xl' : 'text-2xl', warn ? 'text-destructive' : '']"
-    >{{ shown }}</b>
+    >
+      <CountText v-if="typeof value === 'number'" :value="value" />
+      <template v-else>{{ value || DASH }}</template>
+    </b>
     <span
       v-if="context"
       data-slot="stat-context"

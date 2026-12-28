@@ -27,6 +27,7 @@ import {
 import type { ChatLine } from '@/api/chat';
 import { i18n } from '@/i18n';
 import { personOn } from '@/lib/person';
+import { clockHours } from '@/lib/time';
 
 import en from '../i18n/en.json';
 import ViewerPanel from '../components/ViewerPanel.vue';
@@ -202,6 +203,10 @@ async function show(
 ): Promise<VueWrapper> {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+  clockHours.value = hour12
+    ? '12'
+    : '24';
+
   mounted = mount(ViewerPanel, {
     attachTo: document.body,
     props: {
@@ -212,7 +217,6 @@ async function show(
       channelLogin,
       channelPlatform: 'twitch',
       lines,
-      hour12,
     },
     global: { plugins: [i18n, createPinia(), [VueQueryPlugin, { queryClient: queries }]] },
   });
@@ -473,7 +477,6 @@ describe('ViewerPanel', () => {
               channelLogin,
               channelPlatform: 'twitch',
               lines: feed,
-              hour12: false,
             }),
         },
       });

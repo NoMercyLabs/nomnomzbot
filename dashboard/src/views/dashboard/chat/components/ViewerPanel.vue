@@ -62,7 +62,6 @@ const props = defineProps<{
   // Where the channel lives: Timeout and Ban reach only a chatter of that platform.
   channelPlatform: string | null;
   lines: ChatLine[];
-  hour12: boolean;
   // Picked in the People list: the way back to it, and what the list knows of someone with no record yet.
   back?: boolean;
   preview?: ProfilePreview | null;
@@ -202,9 +201,7 @@ const lengthChoices = LENGTHS.map((seconds) => ({
 }));
 
 function timeOf(line: ChatLine): string {
-  return props.hour12
-    ? clock.time12(line.timestamp)
-    : clock.time24(line.timestamp);
+  return clock.time(line.timestamp);
 }
 
 function emoteUrl(emote: EmoteImages): string | undefined {

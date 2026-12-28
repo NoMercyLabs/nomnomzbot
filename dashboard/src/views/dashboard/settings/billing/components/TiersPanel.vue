@@ -37,7 +37,7 @@ import {
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
-import { centsAsMoney } from '@/lib/number';
+import { centsAsMoney } from '@/lib/money';
 
 import { formatAmount } from '../../resource-limits/limitUnits';
 import { planLimitCell, shownLimitKeys, type PlanLimitKey } from '../planLimits';

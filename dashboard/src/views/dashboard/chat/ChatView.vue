@@ -834,7 +834,6 @@ async function confirmBan(): Promise<void> {
           :channel-login="current?.login ?? null"
           :channel-platform="current?.provider ?? null"
           :lines="visible"
-          :hour12="display.timestamps === '12'"
           :back="fromPeople"
           :preview="focusedPreview"
           @back="backToPeople"

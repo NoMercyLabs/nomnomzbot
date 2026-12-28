@@ -15,7 +15,7 @@ import { computed, ref } from 'vue';
 import { useRewardTimerChange, useRewardTimers, type RewardTimer, type TimerAction } from '@/api/rewardTimers';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import Countdown from '@/components/layout/Countdown.vue';
-import { formatCountdown } from '@/components/layout/formatCountdown';
+import { clockLength } from '@/lib/time';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
@@ -84,7 +84,7 @@ function stopOpen(open: boolean): void {
           @zero="timers.refetch()"
         />
         <span v-else data-timer-paused class="flex-none text-sm text-muted-foreground tabular-nums">
-          {{ $t('dashboard.channelPoints.timers.paused', { time: formatCountdown(Number(timer.remainingSeconds)) }) }}
+          {{ $t('dashboard.channelPoints.timers.paused', { time: clockLength(Number(timer.remainingSeconds)) }) }}
         </span>
         <div v-if="canManage" class="flex flex-none items-center gap-1">
           <Button

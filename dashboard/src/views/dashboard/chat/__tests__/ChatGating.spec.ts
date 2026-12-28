@@ -341,7 +341,6 @@ describe('Viewer panel', () => {
     channelLogin: 'kitte',
     channelPlatform: 'twitch',
     lines: [chatter],
-    hour12: false,
   };
 
   it.each([

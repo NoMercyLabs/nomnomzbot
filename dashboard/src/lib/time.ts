@@ -9,8 +9,22 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { useLocalStorage } from '@vueuse/core';
+
 import { keysOf, merge } from '@/lib/array';
 import { unbroken } from '@/lib/text';
+
+// The clock every time on screen uses, kept on this device: the one the language would pick, or always 12 or
+// 24 hours. The chat Display panel sets it.
+export type ClockHours = 'language' | '12' | '24';
+
+export const clockHours = useLocalStorage<ClockHours>('nnz.clock.hours', 'language');
+
+const CLOCK_OPTIONS = {
+  language: {},
+  12: { hourCycle: 'h12' },
+  24: { hourCycle: 'h23' },
+} as const satisfies Record<ClockHours, Intl.DateTimeFormatOptions>;
 
 const UNITS = [
   ['day', 86_400],
@@ -70,6 +84,64 @@ export function hoursMinutes(seconds: number, locale: string): string {
   return `${unit(hours, 'hour')} ${unit(minutes % 60, 'minute')}`;
 }
 
+const DAY_SECONDS = 86_400;
+
+// How long something has been running: "3 days 4 hr" from a day on, else hours and minutes.
+export function uptimeText(seconds: number, locale: string): string {
+  const hours = Math.floor((seconds % DAY_SECONDS) / 3600);
+
+  if (seconds < DAY_SECONDS)
+    return hoursMinutes(seconds, locale);
+
+  const days = daysText(Math.floor(seconds / DAY_SECONDS), locale);
+
+  return hours === 0
+    ? days
+    : `${days} ${hoursMinutes(hours * 3600, locale)}`;
+}
+
+// "1 day", "7 days", with the whole word.
+function daysText(days: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: 'day',
+    unitDisplay: 'long',
+  }).format(days);
+}
+
+// A length as a field shows it, a form parseLength reads back: "4:30", "60:00", "1 day" for whole days, and
+// "25:00:00" for more than a day that is not a whole number of days.
+export function typedLength(seconds: number, locale: string): string {
+  const total = Math.max(0, Math.floor(seconds));
+
+  if (total < DAY_SECONDS)
+    return `${Math.floor(total / 60)}:${twoDigits(total % 60)}`;
+
+  return total % DAY_SECONDS === 0
+    ? daysText(total / DAY_SECONDS, locale)
+    : clockLength(total);
+}
+
+// What a person types for a length: "4:30", "1:30:00", "2d", "2 days" (in the language on screen), or bare
+// digits, which are minutes unless the field says they are seconds. Anything else is NaN.
+export function parseLength(text: string, locale: string, secondsPerBare = 60): number {
+  const trimmed = text.trim().toLowerCase();
+  const clock = /^(?:(\d+):(?=\d\d:))?(\d+):([0-5]\d)$/.exec(trimmed);
+
+  if (clock)
+    return Number(clock[1] ?? 0) * 3600 + Number(clock[2]) * 60 + Number(clock[3]);
+
+  if (/^\d+$/.test(trimmed))
+    return Number(trimmed) * secondsPerBare;
+
+  const days = Number.parseInt(trimmed, 10);
+  const isDays = /^\d+\s*d$/.test(trimmed) || trimmed === daysText(days, locale).toLowerCase();
+
+  return isDays
+    ? days * DAY_SECONDS
+    : Number.NaN;
+}
+
 // The timeout lengths every timeout menu offers, in seconds: 1 minute, 10 minutes, 1 hour, 1 day.
 export const TIMEOUT_LENGTHS = [60, 600, 3600, 86400] as const satisfies readonly number[];
 
@@ -83,15 +155,15 @@ function localDate(moment: Date): string {
   return `${moment.getFullYear()}-${month}-${twoDigits(moment.getDate())}`;
 }
 
-// A moment as "22:47" on the same local day as `now`, else "Oct 14, 01:05" in the reader's language (the year
-// only when it is not this year); empty when unreadable.
+// A moment as "10:47 PM" on the same local day as `now`, else "Oct 14, 1:05 AM" in the reader's language and
+// clock (the year only when it is not this year); empty when unreadable.
 export function clockTime(iso: string | undefined, now: Date, locale: string): string {
   const moment = new Date(iso ?? '');
 
   if (Number.isNaN(moment.getTime()))
     return '';
 
-  const clock = `${twoDigits(moment.getHours())}:${twoDigits(moment.getMinutes())}`;
+  const clock = formatTime(moment, 'time', locale);
 
   if (localDate(moment) === localDate(now))
     return clock;
@@ -190,17 +262,6 @@ const DATE_VARIANTS = {
     month: 'short',
   },
   time: { hour: 'numeric', minute: '2-digit' },
-  // The chat Display option forces the clock, whatever the language would pick.
-  time12: {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  },
-  time24: {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  },
   timeSeconds: {
     hour: 'numeric',
     minute: '2-digit',
@@ -219,9 +280,8 @@ const DATE_VARIANTS = {
   hour: { hour: 'numeric' },
   weekdayTime: {
     weekday: 'short',
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
-    hourCycle: 'h23',
   },
   monthYear: { month: 'long', year: 'numeric' },
   monthYearShort: { month: 'short', year: 'numeric' },
@@ -249,13 +309,16 @@ const dateFormats = new Map<string, Intl.DateTimeFormat>();
 const relativeFormats = new Map<string, Intl.RelativeTimeFormat>();
 
 function dateFormat(locale: string, variant: keyof typeof DATE_VARIANTS): Intl.DateTimeFormat {
-  const key = `${locale}|${variant}`;
+  const key = `${locale}|${variant}|${clockHours.value}`;
   const cached = dateFormats.get(key);
 
   if (cached)
     return cached;
 
-  const made = new Intl.DateTimeFormat(locale, DATE_VARIANTS[variant]);
+  const made = new Intl.DateTimeFormat(locale, {
+    ...DATE_VARIANTS[variant],
+    ...CLOCK_OPTIONS[clockHours.value],
+  });
 
   dateFormats.set(key, made);
 
@@ -308,9 +371,9 @@ function relativeText(moment: Date, now: Date, locale: string): string {
   return relativeFormat(locale).format(Math.trunc(delta / size) || 0, unit);
 }
 
-// A length as a digital clock: "1:02:03", or "2:03" under an hour.
+// A length as a digital clock: "1:02:03", or "2:03" under an hour. Only full seconds count, as on a player.
 export function clockLength(seconds: number): string {
-  const total = Math.max(0, Math.round(seconds));
+  const total = Math.max(0, Math.floor(seconds));
   const hours = Math.floor(total / 3600);
   const rest = `${twoDigits(Math.floor((total % 3600) / 60))}:${twoDigits(total % 60)}`;
 
