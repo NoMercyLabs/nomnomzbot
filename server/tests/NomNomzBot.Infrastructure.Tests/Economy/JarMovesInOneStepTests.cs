@@ -86,6 +86,75 @@ public sealed class JarMovesInOneStepTests : IDisposable
         _money.Bus.Published.OfType<JarContributedEvent>().Should().ContainSingle();
     }
 
+    [Fact]
+    public async Task A_withdrawal_that_cannot_be_written_leaves_the_points_and_the_jar()
+    {
+        Guid jar = await AddJarAsync(balance: 50);
+        await OpenWalletAsync();
+        await RefuseMovementsAsync();
+        _money.Bus.Published.Clear();
+
+        Func<Task> take = () => TakeOnceAsync(jar, 20, Guid.CreateVersion7());
+        await take.Should().ThrowAsync<DbUpdateException>();
+
+        await ShouldHaveMovedNothingAsync();
+    }
+
+    [Fact]
+    public async Task A_withdrawal_the_jar_cannot_cover_leaves_the_points_and_can_be_paid_later()
+    {
+        Guid jar = await AddJarAsync(balance: 50);
+        await OpenWalletAsync();
+        _money.Bus.Published.Clear();
+        Guid eventId = Guid.CreateVersion7();
+
+        Result<JarMovementDto> refused = await TakeOnceAsync(jar, 60, eventId);
+
+        refused.ErrorCode.Should().Be("VALIDATION_FAILED");
+        await ShouldHaveMovedNothingAsync();
+
+        await PutAsync(jar, 10);
+        Result<JarMovementDto> paid = await TakeOnceAsync(jar, 60, eventId);
+
+        paid.IsSuccess.Should().BeTrue(paid.ErrorMessage);
+        _money.WalletOf(_viewer)!.Balance.Should().Be(150, "100 - 10 + 60");
+        (await JarBalanceAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task The_same_withdrawal_sent_twice_is_paid_once()
+    {
+        Guid jar = await AddJarAsync(balance: 50);
+        await OpenWalletAsync();
+        _money.Bus.Published.Clear();
+        Guid eventId = Guid.CreateVersion7();
+
+        Result<JarMovementDto> first = await TakeOnceAsync(jar, 20, eventId);
+        Result<JarMovementDto> again = await TakeOnceAsync(jar, 20, eventId);
+
+        first.Value.JarBalanceAfter.Should().Be(30);
+        again.ErrorCode.Should().Be("ALREADY_RECORDED");
+        _money.WalletOf(_viewer)!.Balance.Should().Be(120);
+        (await JarBalanceAsync()).Should().Be(30);
+        JarContribution movement = await _money.Db.JarContributions.AsNoTracking().SingleAsync();
+        movement.MovementType.Should().Be(JarMovementType.Withdraw);
+        movement.Amount.Should().Be(20);
+        _money.Bus.Published.OfType<CurrencyCreditedEvent>().Should().ContainSingle();
+        _money.Bus.Published.OfType<JarWithdrawnEvent>().Should().ContainSingle();
+    }
+
+    private async Task<Result<JarMovementDto>> TakeOnceAsync(Guid jar, long amount, Guid eventId)
+    {
+        using IServiceScope scope = _money.Services.CreateScope();
+        return await scope
+            .ServiceProvider.GetRequiredService<ISavingsJarService>()
+            .WithdrawOnceAsync(
+                MoneyHistoryFixture.Channel,
+                new(jar, _viewer, amount, _viewer),
+                eventId
+            );
+    }
+
     private async Task ShouldHaveMovedNothingAsync()
     {
         _money.WalletOf(_viewer)!.Balance.Should().Be(100);
