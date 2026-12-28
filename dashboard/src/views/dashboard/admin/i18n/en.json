@@ -56,7 +56,6 @@
           "description": "Every command, pipeline, script and timer run of this channel, newest first.",
           "empty": "No run matches these filters.",
           "error": "The runs could not load.",
-          "none": "-",
           "filters": {
             "show": "Show",
             "all": "All runs",
@@ -110,7 +109,6 @@
           "description": "Every platform and integration link of this channel, with its state. No token value is ever shown.",
           "empty": "This channel has no connection yet.",
           "error": "The connections could not load.",
-          "none": "-",
           "columns": {
             "provider": "Provider",
             "state": "State",
@@ -147,7 +145,6 @@
           "description": "The last 50 messages the spam defense judged for this channel, newest first. The message text is never shown.",
           "empty": "This channel has no spam detection yet.",
           "error": "The spam detections could not load.",
-          "none": "-",
           "outcomeWith": "{outcome} ({confidence})",
           "overturned": "A moderator overturned this call.",
           "dryRun": "Dry run. It would have been: {outcome}.",
@@ -165,7 +162,6 @@
           "description": "The events this channel asks Twitch to send to the bot, and the state of each one.",
           "empty": "The bot asks Twitch for no events of this channel yet.",
           "error": "The list of Twitch events could not load.",
-          "none": "-",
           "columns": {
             "event": "Event",
             "state": "State",
@@ -187,7 +183,6 @@
           "description": "The last 50 Discord notifications this channel sent, newest first, with the error of a failed one.",
           "empty": "This channel has no Discord dispatch yet.",
           "error": "The Discord dispatches could not load.",
-          "none": "-",
           "columns": {
             "time": "Time",
             "trigger": "Trigger",
@@ -205,7 +200,6 @@
           "description": "The last 50 clips this channel spoke, newest first, with how long each took to synthesize.",
           "empty": "This channel has no TTS clip yet.",
           "error": "The TTS clips could not load.",
-          "none": "-",
           "figuresTitle": "Synthesis, last 24 hours",
           "figuresDescription": "How fast the voice service answered for this channel.",
           "clips": "Clips, last 24 hours",
@@ -1331,7 +1325,7 @@
           "title": "Service health",
           "description": "Read from the running bot. A new status arrives by itself.",
           "overall": "Overall",
-          "latency": "Took {seconds} s",
+          "latency": "Took {length}",
           "empty": "No service reported a status.",
           "error": "The system status could not load."
         },
@@ -1390,9 +1384,6 @@
           "description": "The process that serves this deployment.",
           "version": "Version",
           "uptime": "Uptime",
-          "uptimeDays": "{days} d {hours} h",
-          "uptimeHours": "{hours} h {minutes} min",
-          "uptimeMinutes": "{minutes} min",
           "uptimeUnderMinute": "Under 1 min",
           "memory": "Memory",
           "memoryValue": "{mb} MB",
@@ -1792,7 +1783,6 @@
         "systemContext": "Overall health of the services",
         "uptime": "Bot uptime",
         "uptimeContext": "Since the last restart",
-        "uptimeValue": "{days}d {hours}h {minutes}m",
         "events": "Events today",
         "eventsContext": "Processed since midnight",
         "status": {

@@ -30,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { DASH } from '@/lib/text';
 
 defineProps<{ connections: readonly ChannelConnection[] }>();
 
@@ -144,16 +145,16 @@ function kindText(kind: string): string {
             {{ t('dashboard.admin.console.connections.granted', { scopes: connection.grantedScopes.join(', ') }) }}
           </div>
           <span v-if="!connection.missingScopes?.length && !connection.grantedScopes?.length">
-            {{ t('dashboard.admin.console.connections.none') }}
+            {{ DASH }}
           </span>
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.connections.columns.token')">
           <DateTime v-if="connection.tokenExpiresAt" :value="connection.tokenExpiresAt" variant="dateTime" />
-          <span v-else>{{ t('dashboard.admin.console.connections.none') }}</span>
+          <span v-else>{{ DASH }}</span>
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.connections.columns.activity')">
           <DateTime v-if="connection.lastActivityAt" :value="connection.lastActivityAt" variant="dateTime" />
-          <span v-else>{{ t('dashboard.admin.console.connections.none') }}</span>
+          <span v-else>{{ DASH }}</span>
         </TableCell>
         <TableCell
           class="max-w-64 text-sm whitespace-normal"
@@ -166,7 +167,7 @@ function kindText(kind: string): string {
               {{ t('dashboard.admin.console.connections.failures', { count: Number(connection.consecutiveFailures) }) }}
             </div>
           </template>
-          <span v-else>{{ t('dashboard.admin.console.connections.none') }}</span>
+          <span v-else>{{ DASH }}</span>
         </TableCell>
       </TableRow>
     </TableBody>

@@ -26,6 +26,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useListSortControl } from '@/composables/useListSort';
+import { DASH } from '@/lib/text';
 import { durationText } from '@/lib/time';
 
 import RunFailureKind from './RunFailureKind.vue';
@@ -99,10 +100,10 @@ const sortedRows = computed<ChannelRun[]>(() =>
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.runs.columns.trigger')">{{ row.triggerKind }}</TableCell>
         <TableCell class="wrap-anywhere" :label="$t('dashboard.admin.console.runs.columns.pipeline')">
-          {{ row.pipelineName ?? $t('dashboard.admin.console.runs.none') }}
+          {{ row.pipelineName ?? DASH }}
         </TableCell>
         <TableCell class="wrap-anywhere" :label="$t('dashboard.admin.console.runs.columns.person')">
-          {{ row.triggeredByName ?? $t('dashboard.admin.console.runs.none') }}
+          {{ row.triggeredByName ?? DASH }}
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.runs.columns.status')">
           <RunStatus :status="row.status" />

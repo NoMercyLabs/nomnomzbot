@@ -57,6 +57,7 @@ import { useTouched } from '@/composables/useTouched';
 import PipelineDryRunButton from '@/views/dashboard/pipelines/components/PipelineDryRunButton.vue';
 import { blastLines } from '@/views/dashboard/scripts/components/blastLines';
 import { errorText } from '@/lib/errors';
+import { durationText } from '@/lib/time';
 
 import CodeScriptPicker from './CodeScriptPicker.vue';
 import {
@@ -77,7 +78,7 @@ import TriggerFields from './TriggerFields.vue';
 const props = defineProps<{ row: CommandListItem }>();
 const emit = defineEmits<{ remove: [name: string]; duplicated: [name: string] }>();
 
-const { t, te } = useI18n();
+const { t, te, locale } = useI18n();
 const { channelId } = useCurrentChannel();
 const create = useCreateCommand(channelId);
 const update = useUpdateCommand(channelId);
@@ -116,13 +117,13 @@ const limitsSummary = computed<string>(() => {
   const parts: string[] = [];
 
   if (draft.value.cooldownSeconds > 0) {
-    parts.push(t('dashboard.commands.editor.limitChat', { count: draft.value.cooldownSeconds }));
+    const length = durationText(draft.value.cooldownSeconds * 1000, locale.value);
+    parts.push(t('dashboard.commands.editor.limitChat', { length }));
   }
 
   if (draft.value.userCooldownSeconds > 0) {
-    parts.push(
-      t('dashboard.commands.editor.limitPerson', { count: draft.value.userCooldownSeconds }),
-    );
+    const length = durationText(draft.value.userCooldownSeconds * 1000, locale.value);
+    parts.push(t('dashboard.commands.editor.limitPerson', { length }));
   }
 
   return parts.length === 0

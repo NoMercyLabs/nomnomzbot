@@ -30,13 +30,14 @@ import {
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
+import { durationText } from '@/lib/time';
 
 const look = defineModel<ReplyLookView>({ required: true });
 
 // A locked editor shows the look but lets no one change it.
 withDefaults(defineProps<{ disabled?: boolean }>(), { disabled: false });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const durationId = useId();
 
@@ -111,7 +112,7 @@ const summary = computed<string>(() => {
   }
 
   if (look.value.durationSeconds !== null) {
-    parts.push(t('common.replyDelivery.look.seconds', { count: look.value.durationSeconds }));
+    parts.push(durationText(look.value.durationSeconds * 1000, locale.value));
   }
 
   return parts.length === 0

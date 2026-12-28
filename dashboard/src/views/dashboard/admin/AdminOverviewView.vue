@@ -21,14 +21,11 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import StatStrip from '@/components/layout/StatStrip.vue';
 import StatTile from '@/components/layout/StatTile.vue';
 import { usePanelState } from '@/composables/usePanelState';
+import { uptimeText } from '@/lib/time';
 
 import BrokenChannelsNotice from './components/BrokenChannelsNotice.vue';
 
-const SECONDS_PER_MINUTE: number = 60;
-const SECONDS_PER_HOUR: number = 3600;
-const SECONDS_PER_DAY: number = 86_400;
-
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const stats = useAdminStats();
 const panelState = usePanelState(stats, (data) =>
@@ -43,15 +40,8 @@ const statusLabel = computed<string>(() => {
   return t(`dashboard.admin.overview.status.${status}`, status);
 });
 
-const uptime = computed<string>(() => {
-  const seconds = Number(stats.data.value?.botUptimeSeconds ?? 0);
-
-  return t('dashboard.admin.overview.uptimeValue', {
-    days: Math.floor(seconds / SECONDS_PER_DAY),
-    hours: Math.floor((seconds % SECONDS_PER_DAY) / SECONDS_PER_HOUR),
-    minutes: Math.floor((seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE),
-  });
-});
+const uptime = computed<string>(() =>
+  uptimeText(Number(stats.data.value?.botUptimeSeconds ?? 0), locale.value));
 </script>
 
 <template>

@@ -67,7 +67,7 @@ const sortedRows = computed<AdminTenantErrorBudget[]>(() =>
     }
   }));
 
-const PERCENT = { style: 'percent', maximumFractionDigits: 1 } as const satisfies Intl.NumberFormatOptions;
+const PERCENT = { style: 'percent', maximumFractionDigits: 1 } as const;
 
 function count(value: number | string): string {
   return n(Number(value));

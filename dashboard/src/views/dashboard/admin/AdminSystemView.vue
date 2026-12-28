@@ -42,18 +42,16 @@ import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { claimError } from '@/lib/errors';
 import { byText, sortedByText } from '@/lib/order';
+import { durationText, uptimeText } from '@/lib/time';
 import BrokenChannelsNotice from './components/BrokenChannelsNotice.vue';
 import UpdateCard from './components/UpdateCard.vue';
 
 const SECONDS_PER_MINUTE: number = 60;
-const SECONDS_PER_HOUR: number = 3600;
-const SECONDS_PER_DAY: number = 86_400;
 
 // A check slower than this is worth a number; a fast one is just healthy.
 const SLOW_CHECK_MS: number = 500;
-const MS_PER_SECOND: number = 1000;
 
-const { t, te, n } = useI18n();
+const { t, te, n, locale } = useI18n();
 const { can } = usePlatformCan();
 
 const status = useAdminSystemStatus();
@@ -76,19 +74,10 @@ const brokenChannels = computed(() => Number(system.value?.brokenChannels ?? 0))
 
 const uptime = computed<string>(() => {
   const seconds = Number(stats.value?.botUptimeSeconds ?? 0);
-  const days = Math.floor(seconds / SECONDS_PER_DAY);
-  const hours = Math.floor((seconds % SECONDS_PER_DAY) / SECONDS_PER_HOUR);
-  const minutes = Math.floor((seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
 
-  if (days > 0)
-    return t('dashboard.admin.system.process.uptimeDays', { days, hours });
-
-  if (hours > 0)
-    return t('dashboard.admin.system.process.uptimeHours', { hours, minutes });
-
-  return minutes > 0
-    ? t('dashboard.admin.system.process.uptimeMinutes', { minutes })
-    : t('dashboard.admin.system.process.uptimeUnderMinute');
+  return seconds < SECONDS_PER_MINUTE
+    ? t('dashboard.admin.system.process.uptimeUnderMinute')
+    : uptimeText(seconds, locale.value);
 });
 
 const memory = computed<string>(() =>
@@ -143,7 +132,7 @@ function latency(service: ServiceHealth): string | null {
     return null;
 
   return t('dashboard.admin.system.health.latency', {
-    seconds: n(ms / MS_PER_SECOND, { maximumFractionDigits: 1 }),
+    length: durationText(ms, locale.value),
   });
 }
 

@@ -32,6 +32,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
 import { useFormattedTime } from '@/composables/useTime';
+import { DASH } from '@/lib/text';
 
 import { badHeaderLine, outboundDraft, outboundForm, type OutboundForm } from '../outboundForm';
 import { useWebhookConsequences } from '../useWebhookConsequences';
@@ -177,8 +178,8 @@ async function countConsequences(): Promise<string[]> {
                 ? 'dashboard.settings.webhooks.outbound.testDelivered'
                 : 'dashboard.settings.webhooks.outbound.testFailed',
               {
-                code: outcome.responseCode ?? '-',
-                ms: outcome.durationMs ?? '-',
+                code: outcome.responseCode ?? DASH,
+                ms: outcome.durationMs ?? DASH,
                 error: outcome.error ?? '',
               },
             )

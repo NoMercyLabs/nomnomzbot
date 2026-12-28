@@ -36,10 +36,11 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { newestFirst, sortedByText } from '@/lib/order';
 import { statusKey } from '@/lib/text';
+import { durationText } from '@/lib/time';
 
 import { gameName, sessionTone, winnerNames } from '../gameStatus';
 
-const { t, n } = useI18n();
+const { t, n, locale } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 
@@ -74,7 +75,9 @@ function catalogDetail(entry: GameCatalogEntry): string {
       min: n(Number(entry.minPlayers)),
       max: n(Number(entry.maxPlayers)),
     }),
-    t('dashboard.games.catalog.lobby', { seconds: n(Number(entry.lobbyWindowSeconds)) }),
+    t('dashboard.games.catalog.lobby', {
+      length: durationText(Number(entry.lobbyWindowSeconds) * 1000, locale.value),
+    }),
   ];
 
   if (entry.requiresEntryFee) {

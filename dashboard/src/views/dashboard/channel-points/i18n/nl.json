@@ -45,8 +45,8 @@
           "limitsNone": "Geen limieten",
           "limitStream": "{count} per stream",
           "limitViewer": "{count} per kijker",
-          "limitCooldown": "{count}s cooldown",
-          "limitTimer": "{count}s timer",
+          "limitCooldown": "{length} cooldown",
+          "limitTimer": "{length} timer",
           "enabledSwitch": "Ingeschakeld",
           "fields": {
             "title": "Naam",

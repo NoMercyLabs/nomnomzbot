@@ -15,7 +15,6 @@
       "new": "New sound clip",
       "trigger": "chat word {word}",
       "volume": "volume {volume}",
-      "seconds": "{seconds} s",
       "enabled": "Play {name}",
       "delete": {
         "title": "Delete {name}?",

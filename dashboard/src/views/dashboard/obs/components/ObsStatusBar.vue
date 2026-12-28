@@ -16,6 +16,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { ObsStats } from '@/api/obsOutputs';
+import { DASH } from '@/lib/text';
 
 import {
   byteSample,
@@ -60,11 +61,9 @@ watch(
 );
 
 // A figure OBS did not measure has no number to format; its cell shows a dash.
-const none = '-';
-
 function percent(fraction: number | null): string {
   if (fraction === null)
-    return none;
+    return DASH;
 
   return n(fraction, {
     style: 'percent',
@@ -75,14 +74,14 @@ function percent(fraction: number | null): string {
 
 function one(value: number | null): string {
   if (value === null)
-    return none;
+    return DASH;
 
   return n(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 function megabytes(memory: number | null): string {
   if (memory === null)
-    return none;
+    return DASH;
 
   return t('dashboard.obs.stats.megabytes', { value: n(Math.round(memory)) });
 }
@@ -95,7 +94,7 @@ type Cell = {
 
 function cells(current: ObsStatusFacts): Cell[] {
   const bitrate = current.streamKbps === null
-    ? '-'
+    ? DASH
     : t('dashboard.obs.stats.kbps', { value: n(current.streamKbps) });
 
   return [
@@ -129,9 +128,10 @@ function cells(current: ObsStatusFacts): Cell[] {
     },
     {
       key: 'cpu',
-      value: current.cpu === null
-        ? none
-        : `${one(current.cpu)}%`,
+      // OBS counts the processor load in points of a hundred.
+      value: percent(current.cpu === null
+        ? null
+        : current.cpu / 100),
     },
     {
       key: 'fps',

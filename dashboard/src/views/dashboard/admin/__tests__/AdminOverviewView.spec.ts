@@ -124,7 +124,7 @@ describe('AdminOverviewView', () => {
   it('shows the uptime as days, hours and minutes', async () => {
     await open();
 
-    expect(text()).toContain('1d 2h 3m');
+    expect(text()).toContain('1 day 2 hr');
   });
 
   it('marks a system that is not healthy as a warning', async () => {

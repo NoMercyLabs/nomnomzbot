@@ -56,7 +56,6 @@
           "description": "Elke commando-, pipeline-, script- en timerrun van dit kanaal, nieuwste eerst.",
           "empty": "Geen run past bij deze filters.",
           "error": "De runs konden niet laden.",
-          "none": "-",
           "filters": {
             "show": "Toon",
             "all": "Alle runs",
@@ -110,7 +109,6 @@
           "description": "Elke platform- en integratiekoppeling van dit kanaal, met de staat ervan. Er wordt nooit een tokenwaarde getoond.",
           "empty": "Dit kanaal heeft nog geen koppeling.",
           "error": "De koppelingen konden niet laden.",
-          "none": "-",
           "columns": {
             "provider": "Aanbieder",
             "state": "Staat",
@@ -147,7 +145,6 @@
           "description": "De laatste 50 berichten die de spambescherming voor dit kanaal beoordeelde, nieuwste eerst. De berichttekst blijft verborgen.",
           "empty": "Dit kanaal heeft nog geen spamdetectie.",
           "error": "De spamdetecties konden niet laden.",
-          "none": "-",
           "outcomeWith": "{outcome} ({confidence})",
           "overturned": "Een moderator draaide deze beslissing terug.",
           "dryRun": "Proefrun. Het was geworden: {outcome}.",
@@ -165,7 +162,6 @@
           "description": "De events die dit kanaal door Twitch naar de bot laat sturen, met de status van elk.",
           "empty": "Dit kanaal heeft nog geen eventabonnement.",
           "error": "De eventabonnementen konden niet laden.",
-          "none": "-",
           "columns": {
             "event": "Event",
             "state": "Status",
@@ -187,7 +183,6 @@
           "description": "De laatste 50 Discord-meldingen van dit kanaal, nieuwste eerst, met de fout van een mislukte.",
           "empty": "Dit kanaal heeft nog geen Discord-verzending.",
           "error": "De Discord-verzendingen konden niet laden.",
-          "none": "-",
           "columns": {
             "time": "Tijd",
             "trigger": "Trigger",
@@ -205,7 +200,6 @@
           "description": "De laatste 50 clips die dit kanaal sprak, nieuwste eerst, met hoe lang elke clip over de synthese deed.",
           "empty": "Dit kanaal heeft nog geen TTS-clip.",
           "error": "De TTS-clips konden niet laden.",
-          "none": "-",
           "figuresTitle": "Synthese, laatste 24 uur",
           "figuresDescription": "Hoe snel de stemdienst voor dit kanaal antwoordde.",
           "clips": "Clips, laatste 24 uur",
@@ -1331,7 +1325,7 @@
           "title": "Gezondheid van de services",
           "description": "Gelezen van de draaiende bot. Een nieuwe status komt vanzelf binnen.",
           "overall": "Totaal",
-          "latency": "Duurde {seconds} s",
+          "latency": "Duurde {length}",
           "empty": "Geen enkele service meldde een status.",
           "error": "De systeemstatus kon niet laden."
         },
@@ -1390,9 +1384,6 @@
           "description": "Het proces dat deze installatie bedient.",
           "version": "Versie",
           "uptime": "Draaitijd",
-          "uptimeDays": "{days} d {hours} u",
-          "uptimeHours": "{hours} u {minutes} min",
-          "uptimeMinutes": "{minutes} min",
           "uptimeUnderMinute": "Minder dan 1 min",
           "memory": "Geheugen",
           "memoryValue": "{mb} MB",
@@ -1792,7 +1783,6 @@
         "systemContext": "Algemene gezondheid van de diensten",
         "uptime": "Uptime van de bot",
         "uptimeContext": "Sinds de laatste herstart",
-        "uptimeValue": "{days}d {hours}u {minutes}m",
         "events": "Events vandaag",
         "eventsContext": "Verwerkt sinds middernacht",
         "status": {

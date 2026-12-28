@@ -32,6 +32,7 @@ import { useTime } from '@/composables/useTime';
 import { useWordsFor } from '@/composables/useWordsFor';
 import { lookup } from '@/lib/array';
 import { errorText } from '@/lib/errors';
+import { DASH } from '@/lib/text';
 
 const props = defineProps<{ endpoint: OutboundWebhook }>();
 
@@ -96,9 +97,9 @@ async function again(deliveryId: number | string): Promise<void> {
           <span class="block text-sm text-muted-foreground">
             {{
               $t("dashboard.settings.webhooks.deliveries.line", {
-                code: delivery.responseCode ?? "-",
+                code: delivery.responseCode ?? DASH,
                 attempt: Number(delivery.attempt),
-                ms: delivery.durationMs ?? "-",
+                ms: delivery.durationMs ?? DASH,
                 when: time.dateTime(delivery.createdAt),
               })
             }}

@@ -16,13 +16,14 @@ import { useI18n } from 'vue-i18n';
 import FoldedSection from '@/components/layout/FoldedSection.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
+import { durationText } from '@/lib/time';
 
 import { limitKeys, numberOf, type LimitKey, type RewardForm } from '../rewardForm';
 
 const props = defineProps<{ startOpen: boolean }>();
 const form = defineModel<RewardForm>('form', { required: true });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const open = ref(props.startOpen);
 
 const summaryKeys = {
@@ -37,7 +38,10 @@ const summary = computed<string>(() => {
     .map((key) => ({ key, count: numberOf(form.value[key]) ?? 0 }))
     .filter(({ count }) => count > 0)
     .map(({ key, count }) =>
-      t(`dashboard.channelPoints.rewards.dialog.${summaryKeys[key]}`, { count }));
+      t(`dashboard.channelPoints.rewards.dialog.${summaryKeys[key]}`, {
+        count,
+        length: durationText(count * 1000, locale.value),
+      }));
 
   return parts.join(' · ') || t('dashboard.channelPoints.rewards.dialog.limitsNone');
 });
