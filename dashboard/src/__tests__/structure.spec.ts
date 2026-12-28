@@ -331,8 +331,7 @@ describe('folder layout', () => {
   });
 
   // Stoney 2026-12-07: "I am not really a fan of link buttons". A quiet button has an edge and no underline; a link
-  // inside a sentence is an <a>, never a Button. The one button with a line is a person's name (UserName), which is a
-  // link in text that opens a dialog; frame.css draws that line.
+  // inside a sentence is an <a>, never a Button. A person's name (UserName) has no line either: its color marks it.
   it('draws a quiet button as a button, and has no underlined link buttons', () => {
     const frame: string = readFileSync(join(src, 'styles', 'frame.css'), 'utf8');
     const linkButton = /variant="link"|<button[^>]*class="[^"]*(?<!:)\bunderline\b(?!-)/;

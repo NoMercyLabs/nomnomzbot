@@ -81,7 +81,7 @@ function timeOf(run: SessionRun): string {
           :is="run.result.success ? 'div' : 'button'"
           :type="run.result.success ? undefined : 'button'"
           class="flex w-full items-center gap-3 rounded-(--row-radius) px-(--row-pad-x) py-2 text-left text-sm"
-          :class="run.result.success ? '' : 'pressable-edge cursor-pointer hover:bg-foreground/5'"
+          :class="run.result.success ? '' : 'pressable-row cursor-pointer'"
           @click="run.result.success ? undefined : $emit('open', run)"
         >
           <span class="grid min-w-0 flex-1 gap-0.5">
