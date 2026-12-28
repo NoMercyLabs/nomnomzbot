@@ -270,6 +270,8 @@ public sealed class LegacyChannelEventMapper
             ReplyParentMessageId = reply is null ? null : Str(reply, "ParentMessageId"),
             ReplyParentMessageBody = reply is null ? null : Str(reply, "ParentMessageBody"),
             ReplyParentUserName = reply is null ? null : Str(reply, "ParentUserName"),
+            ReplyParentUserLogin = reply is null ? null : Str(reply, "ParentUserLogin"),
+            ReplyParentUserId = reply is null ? null : Str(reply, "ParentUserId"),
         };
     }
 
