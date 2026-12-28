@@ -477,7 +477,8 @@ describe('PeopleView', () => {
 
   // On a phone the card grows with its rows, so its end is always in view: it fetched every page by itself.
   it('keeps the first page on a phone until Show more is pressed', async () => {
-    const first = Array.from({ length: 50 }, (_, index) => person(`p${index}`));
+    const first = Array.from({ length: 50 }, (_, index) =>
+      person(`p${index}`));
 
     listAnswer = (_role, pageNumber) =>
       pageNumber === 1

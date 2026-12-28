@@ -175,7 +175,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
         b.Entity<ChannelAudioMix>(e => e.HasKey(m => m.Id));
 
         // The mute of the audio mix is a per-channel configuration row.
-        b.Entity<Configuration>(e =>
+        b.Entity<Domain.Platform.Entities.Configuration>(e =>
         {
             e.HasKey(c => c.Id);
             e.Ignore(c => c.Channel);
@@ -218,7 +218,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
         typeof(WidgetGalleryItem),
         typeof(WidgetVersion),
         typeof(ChannelAudioMix),
-        typeof(Configuration),
+        typeof(Domain.Platform.Entities.Configuration),
         typeof(FavoriteEmote),
         typeof(User),
         typeof(UserIdentity),
@@ -339,7 +339,8 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Stream.Entities.StreamRecap> StreamRecaps =>
         throw new NotSupportedException();
-    public DbSet<Configuration> Configurations => Set<Configuration>();
+    public DbSet<Domain.Platform.Entities.Configuration> Configurations =>
+        Set<Domain.Platform.Entities.Configuration>();
     public DbSet<Storage> Storages => throw new NotSupportedException();
     public DbSet<Domain.Platform.Entities.Record> Records => throw new NotSupportedException();
     public DbSet<Permission> Permissions => throw new NotSupportedException();

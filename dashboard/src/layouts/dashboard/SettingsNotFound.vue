@@ -24,7 +24,7 @@ const { t } = useI18n();
     bare
     kind="noMatch"
     role="status"
-    class="break-words"
+    class="wrap-break-word"
     :description="t('frame.nav.settingNotFound', { query: query.trim() })"
   />
 </template>

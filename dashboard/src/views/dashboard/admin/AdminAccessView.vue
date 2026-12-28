@@ -184,8 +184,9 @@ const sortControl = computed(() => {
 watch(
   selfHosted,
   (hidesRoles) => {
-    if (hidesRoles && sort.key.value === 'roles')
+    if (hidesRoles && sort.key.value === 'roles') {
       sort.key.value = 'name';
+    }
   },
   { immediate: true },
 );
@@ -581,8 +582,9 @@ async function submit(): Promise<void> {
           <PersonAvatar :name="target.name" :image-url="target.profileImageUrl" />
           <span class="min-w-0 wrap-anywhere">@{{ target.username }}</span>
         </div>
-        <p v-if="target && ordinals.get(target.id)" data-target-ordinal class="text-sm font-medium">
-          {{ target.name }}: {{ $t("dashboard.admin.access.principals.ordinal", ordinals.get(target.id)!) }}
+        <p v-if="target && ordinals.get(target.id)" data-target-ordinal class="flex flex-wrap gap-x-2 text-sm">
+          <span class="font-medium">{{ target.name }}</span>
+          <span>{{ $t("dashboard.admin.access.principals.ordinal", ordinals.get(target.id)!) }}</span>
         </p>
         <InlineNotice v-if="ownAccount" data-self-warning tone="error" compact>
           {{ $t("dashboard.admin.access.selfWarning") }}

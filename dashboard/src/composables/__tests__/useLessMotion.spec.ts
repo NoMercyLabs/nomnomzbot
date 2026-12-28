@@ -26,7 +26,9 @@ function device(asks: boolean): (next: boolean) => void {
 
   return (next) => {
     query.matches = next;
-    query.dispatchEvent(Object.assign(new Event('change'), { matches: next }));
+    const change = Object.assign(new Event('change'), { matches: next });
+
+    query.dispatchEvent(change);
   };
 }
 

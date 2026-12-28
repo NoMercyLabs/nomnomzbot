@@ -20,7 +20,8 @@ import { showTheme } from '@/lib/theme';
 
 import { themeChoice, useTheme } from '../useTheme';
 
-const firstPaint = readFileSync(resolve(process.cwd(), 'public/first-paint.js'), 'utf8');
+const firstPaintFile = resolve(process.cwd(), 'public/first-paint.js');
+const firstPaint = readFileSync(firstPaintFile, 'utf8');
 const root = document.documentElement;
 
 let scope: EffectScope;

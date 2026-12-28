@@ -28,9 +28,14 @@ import {
   usePauseMusic,
   useMusicConfig,
   useMusicQueue,
+  useMusicVolume,
+  usePreviousMusic,
+  useRepeatMusic,
   useResumeMusic,
   useSaveMusicConfig,
+  useSeekMusic,
   useSetRequestsOpen,
+  useShuffleMusic,
   useSkipMusic,
   type MusicQueue,
   type QueueItem,
@@ -74,6 +79,11 @@ const connections = useConnections(channelId);
 const pause = usePauseMusic(channelId);
 const resume = useResumeMusic(channelId);
 const skip = useSkipMusic(channelId);
+const previous = usePreviousMusic(channelId);
+const seek = useSeekMusic(channelId);
+const shuffle = useShuffleMusic(channelId);
+const repeat = useRepeatMusic(channelId);
+const volume = useMusicVolume(channelId);
 const changes = useQueueChanges(channelId);
 const setRequests = useSetRequestsOpen(channelId);
 const access = useChannelAccess(channelId);
@@ -342,6 +352,11 @@ const span = layout.span;
             @pause="pause.mutate()"
             @resume="resume.mutate()"
             @skip="skip.mutate()"
+            @previous="previous.mutate()"
+            @seek="seek.mutate($event)"
+            @shuffle="shuffle.mutate($event)"
+            @repeat="repeat.mutate($event)"
+            @volume="volume.mutate($event)"
           >
             <template #buttons>
               <PlayerButtons :track="nowPlaying" />

@@ -108,7 +108,7 @@ function showOpenPage(): void {
         <SearchField v-model="query" keyless :placeholder="t('frame.nav.findSetting')" />
       </div>
       <div ref="list" class="overflow-y-auto px-2 pb-4">
-        <SettingsNotFound v-if="searching && found.length === 0" :query="query" class="px-2 py-2" />
+        <SettingsNotFound v-if="searching && found.length === 0" :query="query" class="p-2" />
         <ItemGroup v-for="group in shownGroups" :key="group.key" data-slot="more-group" class="pb-2">
           <p
             v-if="group.foldable"

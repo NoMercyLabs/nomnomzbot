@@ -119,6 +119,7 @@ async function run(step: 'set-up' | 'watch', work: () => Promise<void>): Promise
     await work();
   } catch (error) {
     problem.value = 'failed';
+
     failure.value = error instanceof Error
       ? error
       : null;

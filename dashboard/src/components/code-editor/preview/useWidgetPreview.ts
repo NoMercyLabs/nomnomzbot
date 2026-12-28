@@ -421,7 +421,8 @@ export function useWidgetPreview(options: WidgetPreviewOptions) {
 
   // A moved master volume or a mute reaches the running widget as it does on stream.
   if (options.channelVolume) {
-    watch(options.channelVolume, () => applySettings(currentSettings()));
+    watch(options.channelVolume, () =>
+      applySettings(currentSettings()));
   }
 
   // A song change reaches the running widget's next read; the widget itself does not restart.

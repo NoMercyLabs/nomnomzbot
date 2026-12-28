@@ -231,6 +231,7 @@ describe('AudioMixPanel', () => {
       ttsVolume: 60,
       isMuted: true,
     });
+
     expect(master.element.value).toBe('80');
     expect(mute.attributes('aria-pressed')).toBe('true');
 

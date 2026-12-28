@@ -65,8 +65,9 @@ function restoreLength(): void {
 
 // What the person is typing stays; a value from outside (Reset, Discard) replaces it.
 watch(() => props.value, () => {
-  if (momentOf(local.value) !== savedText())
+  if (momentOf(local.value) !== savedText()) {
     local.value = localText();
+  }
 
   restoreLength();
 });
@@ -79,8 +80,9 @@ function onMoment(typed: string | number): void {
 function onLength(seconds: number): void {
   length.value = seconds;
 
-  if (seconds >= shortest && seconds <= longest)
+  if (seconds >= shortest && seconds <= longest) {
     emit('update', seconds);
+  }
 }
 </script>
 
