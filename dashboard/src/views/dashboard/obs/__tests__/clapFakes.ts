@@ -72,22 +72,24 @@ function answerBatch(requests: readonly ObsRequest[]): ObsResponse[] {
 const ok = { status: 200, ok: true };
 const unreachable = { error: { detail: 'OBS is not connected' }, response: { status: 503, ok: false } };
 
+function answerRead(path: string) {
+  if (path.endsWith('/obs/scene-sound-delays'))
+    return [];
+
+  return {
+    currentScene: 'Talking',
+    streaming: obs.streaming,
+    recording: obs.recording,
+    recordPaused: false,
+    replayBufferActive: false,
+  };
+}
+
 export const client = {
   use: () => undefined,
-  GET: async () =>
+  GET: async (path: string) =>
     obs.reachable
-      ? {
-          data: {
-            data: {
-              currentScene: 'Talking',
-              streaming: obs.streaming,
-              recording: obs.recording,
-              recordPaused: false,
-              replayBufferActive: false,
-            },
-          },
-          response: ok,
-        }
+      ? { data: { data: answerRead(path) }, response: ok }
       : unreachable,
   POST: async (path: string, { body }: Pick<Post, 'body'>) => {
     obs.posts.push({ path, body });
@@ -134,7 +136,16 @@ export function fakeMedia(): void {
 
   vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(1920);
 
+  vi.spyOn(HTMLMediaElement.prototype, 'duration', 'get').mockReturnValue(6);
+
   vi.spyOn(HTMLMediaElement.prototype, 'src', 'set').mockImplementation(function (this: HTMLMediaElement) {
-    queueMicrotask(() => this.dispatchEvent(new Event('loadeddata')));
+    queueMicrotask(() => {
+      this.dispatchEvent(new Event('loadedmetadata'));
+      this.dispatchEvent(new Event('loadeddata'));
+    });
+  });
+
+  vi.spyOn(HTMLMediaElement.prototype, 'currentTime', 'set').mockImplementation(function (this: HTMLMediaElement) {
+    queueMicrotask(() => this.dispatchEvent(new Event('seeked')));
   });
 }

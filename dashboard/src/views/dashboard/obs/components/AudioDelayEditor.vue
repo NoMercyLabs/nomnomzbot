@@ -24,10 +24,12 @@ import {
   ResponsivePopoverContent,
   ResponsivePopoverTrigger,
 } from '@/components/ui/responsive-popover';
+import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useNumberField } from '@/composables/useNumberField';
 import Timer from '~icons/nnz/timer';
 
+import ClapTestDialog from '../clap/ClapTestDialog.vue';
 import { soundDelayLimits } from '../clap/clapVerdict';
 import { useSoundDelayWrite } from '../useSoundDelayWrite';
 import SceneSoundDelays from './SceneSoundDelays.vue';
@@ -40,7 +42,19 @@ const writeDelayMs = 300;
 
 const { channelId } = useCurrentChannel();
 const { write, withdrawUndo } = useSoundDelayWrite(channelId);
+const { can } = useCan();
 const fieldId = useId();
+
+const isOpen = ref(false);
+const isClapTestOpen = ref(false);
+
+// The clap test starts a recording in OBS.
+const canRecord = computed(() => can('obs:control:broadcast'));
+
+function openClapTest(): void {
+  isOpen.value = false;
+  isClapTestOpen.value = true;
+}
 
 // The delay the taps have reached before OBS has it.
 const pending = ref<number | null>(null);
@@ -92,7 +106,7 @@ const field = useNumberField({
     >
       {{ $t('dashboard.obs.audio.delay.value', { value: delay }) }}
     </span>
-    <ResponsivePopover>
+    <ResponsivePopover v-model:open="isOpen">
       <ResponsivePopoverTrigger>
         <Button
           variant="ghost"
@@ -171,9 +185,22 @@ const field = useNumberField({
               {{ $t('dashboard.obs.audio.delay.reset') }}
             </Button>
           </div>
+          <Button
+            v-if="canRecord"
+            variant="outline"
+            class="max-md:[--button-height:44px]!"
+            data-obs-delay-clap
+            :disabled-reason="input.muted === true
+              ? $t('dashboard.obs.audio.delay.clap.muted', { name: input.name })
+              : undefined"
+            @click="openClapTest"
+          >
+            {{ $t('dashboard.obs.audio.delay.clap.open') }}
+          </Button>
           <SceneSoundDelays :input-name="input.name" :delay-ms="delay" />
         </div>
       </ResponsivePopoverContent>
     </ResponsivePopover>
+    <ClapTestDialog v-if="canRecord" v-model:open="isClapTestOpen" :input-name="input.name" />
   </div>
 </template>
