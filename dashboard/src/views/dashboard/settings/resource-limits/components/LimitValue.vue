@@ -18,7 +18,7 @@ defineProps<{
 </script>
 
 <template>
-  <div data-limit-row class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2.5">
+  <div data-limit-row class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-(--row-pad-x) py-2.5">
     <span class="min-w-0 flex-1 basis-48 text-sm font-medium">{{ label }}</span>
     <span class="text-sm tabular-nums text-muted-foreground">{{ value }}</span>
   </div>

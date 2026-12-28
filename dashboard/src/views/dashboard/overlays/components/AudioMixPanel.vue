@@ -273,7 +273,7 @@ const failure = computed(() => {
           v-if="failure?.field === row.field"
           tone="error"
           compact
-          class="px-3 pb-2"
+          class="px-(--row-pad-x) pb-2"
           :data-audio-mix-error="row.field"
         >
           {{ failure?.text }}
@@ -283,7 +283,7 @@ const failure = computed(() => {
         v-if="failure?.field === 'general'"
         tone="error"
         compact
-        class="px-3 py-2"
+        class="px-(--row-pad-x) py-2"
         data-audio-mix-error="general"
       >
         {{ failure?.text }}

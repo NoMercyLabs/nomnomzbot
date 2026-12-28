@@ -151,7 +151,7 @@ async function confirm(): Promise<void> {
         </Button>
       </ActionRow>
     </RowGroup>
-    <InlineNotice v-if="failure" tone="error" compact class="p-3">{{ failure }}</InlineNotice>
+    <InlineNotice v-if="failure" tone="error" compact class="px-(--row-pad-x) py-3">{{ failure }}</InlineNotice>
   </PanelCard>
 
   <FormDialog

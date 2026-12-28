@@ -388,7 +388,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
         :error="activity.error.value"
         @retry="activity.refetch()"
       >
-        <h3 class="mb-2 text-sm font-medium text-muted-foreground">
+        <h3 class="mb-2 px-(--row-pad-x) text-sm font-medium text-muted-foreground">
           {{ t("dashboard.supporters.top.cheerers") }}
         </h3>
         <RowGroup v-if="cheerers.length > 0">
@@ -410,7 +410,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
             </template>
           </SummaryRow>
         </RowGroup>
-        <h3 class="mt-4 mb-2 text-sm font-medium text-muted-foreground">
+        <h3 class="mt-4 mb-2 px-(--row-pad-x) text-sm font-medium text-muted-foreground">
           {{ t("dashboard.supporters.top.gifters") }}
         </h3>
         <RowGroup v-if="gifters.length > 0">

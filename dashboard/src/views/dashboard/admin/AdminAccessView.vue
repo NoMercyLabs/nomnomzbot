@@ -537,7 +537,7 @@ async function submit(): Promise<void> {
             </SummaryRow>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <ul class="grid gap-3 pt-1 pr-3 pb-3 pl-10">
+            <ul class="grid gap-3 pt-1 pr-(--row-pad-x) pb-3 pl-[calc(var(--row-pad-x)+(--spacing(7)))]">
               <li v-for="key in inOrder(role.permissionKeys)" :key="key" :data-permission="key">
                 <p v-if="aboutPermission(key)" data-permission-about class="text-sm text-balance">
                   {{ aboutPermission(key) }}

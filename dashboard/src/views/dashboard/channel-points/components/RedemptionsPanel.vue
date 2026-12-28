@@ -286,7 +286,7 @@ function rejectOpen(open: boolean): void {
             : 'dashboard.channelPoints.redemptions.emptyFilter') }}
         </p>
 
-        <div v-if="canDecide && visible.length > 0" class="flex min-h-9 flex-none items-center gap-3 px-3">
+        <div v-if="canDecide && visible.length > 0" class="flex min-h-9 flex-none items-center gap-3 px-(--row-pad-x)">
           <Checkbox
             data-redemption-select-all
             :model-value="allChosen"
@@ -304,7 +304,7 @@ function rejectOpen(open: boolean): void {
             v-for="row in visible"
             :key="row.redemptionId"
             :data-redemption-item="row.redemptionId"
-            class="flex min-h-14 shrink-0 items-center gap-3 rounded-lg px-3 py-2 hover:bg-accent/50"
+            class="flex min-h-14 shrink-0 items-center gap-3 rounded-(--row-radius) px-(--row-pad-x) py-2 hover:bg-accent/50"
           >
             <Checkbox
               v-if="canDecide"

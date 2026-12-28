@@ -217,7 +217,7 @@ describe('AdminDataRequestsView', () => {
     // Each row is a SummaryRow body, which owns the inset on both sides (px-3).
     for (const row of document.body.querySelectorAll<HTMLElement>('[data-request-row]')) {
       expect(row.dataset.slot).toBe('summary-row-body');
-      expect(row.classList.contains('px-3')).toBe(true);
+      expect(row.classList.contains('px-(--row-pad-x)')).toBe(true);
     }
   });
 

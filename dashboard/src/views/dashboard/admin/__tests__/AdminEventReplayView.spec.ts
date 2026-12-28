@@ -456,7 +456,7 @@ describe('AdminEventReplayView', () => {
     // Each row is a SummaryRow body inside a RowGroup, which owns the inset on both sides (px-3).
     for (const row of rows) {
       expect(row.dataset.slot).toBe('summary-row-body');
-      expect(row.classList.contains('px-3')).toBe(true);
+      expect(row.classList.contains('px-(--row-pad-x)')).toBe(true);
       expect(row.closest('.rounded-xl')).not.toBeNull();
       expect(row.querySelector('[data-slot="summary-row-title"]')!.textContent).toContain('chat-history');
     }

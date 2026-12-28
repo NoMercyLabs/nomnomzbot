@@ -97,13 +97,13 @@ async function send(entry: ShoutoutSuggestion): Promise<void> {
     tone="error"
     :error="suggestionsQuery.error.value"
     compact
-    class="border-t border-border px-3 py-2"
+    class="border-t border-border px-(--row-pad-x) py-2"
     @retry="suggestionsQuery.refetch()"
   >
     {{ t("dashboard.home.shoutouts.error") }}
   </InlineNotice>
   <section v-else-if="state === 'ready'" data-shoutout-suggestions class="border-t border-border">
-    <h3 data-suggestions-header class="px-3 pt-1 text-xs font-medium text-muted-foreground">
+    <h3 data-suggestions-header class="px-(--row-pad-x) pt-1 text-xs font-medium text-muted-foreground">
       {{ t("dashboard.home.shoutouts.title", { count: waiting }) }}
     </h3>
     <RowGroup>

@@ -12,8 +12,8 @@
 // One item of a RowGroup (V13, V21): a 14 medium title over a 14 muted detail line.
 // pick: the whole row is the control (a button; pass role="radio" for a single choice).
 // Rows that carry their own button stay plain and do not hover.
-// Balance: the first ink sits 12px (px-3) from the row edge on both sides. A trailing button sits
-// outside the body, so its wrapper adds pr-3. A ghost icon button has no edge, so its ink
+// Balance: the first ink sits one --row-pad-x from the row edge on both sides. A trailing button sits
+// outside the body, so its wrapper adds the same. A ghost icon button has no edge, so its ink
 // starts one padding inside it: it gets a negative margin equal to that padding (8px).
 import { computed, useSlots } from 'vue';
 import ChevronRight from '~icons/nnz/chevron-right';
@@ -138,7 +138,7 @@ const quietTextClass = computed<string>(() =>
       :is="pick ? 'button' : 'div'"
       :type="pick ? 'button' : undefined"
       data-slot="summary-row-body"
-      class="flex min-h-(--row-h) min-w-0 flex-auto items-center gap-3 rounded-lg px-3 py-(--row-pad-y) text-left [&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
+      class="flex min-h-(--row-h) min-w-0 flex-auto items-center gap-3 rounded-(--row-radius) px-(--row-pad-x) py-(--row-pad-y) text-left [&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
       :class="[bodyClass, stackBodyClass]"
       v-bind="$attrs"
     >
@@ -185,7 +185,7 @@ const quietTextClass = computed<string>(() =>
     <div
       v-if="$slots.trailing"
       data-slot="summary-row-trailing"
-      class="my-1.5 ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 pr-3 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
+      class="my-1.5 ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 pr-(--row-pad-x) [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
       :class="stackTrailingClass"
     >
       <slot name="trailing" />

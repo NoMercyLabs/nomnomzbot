@@ -150,7 +150,7 @@ function reset(): void {
         v-if="failure"
         tone="error"
         compact
-        class="px-3 py-2"
+        class="px-(--row-pad-x) py-2"
         data-theme-color-error
       >
         {{ failure }}

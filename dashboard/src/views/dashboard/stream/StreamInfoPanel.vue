@@ -292,7 +292,7 @@ useUnsavedGuard({
                 type="button"
                 data-recent-title
                 :title="title"
-                class="block min-h-9 w-full truncate rounded-lg px-3 py-1.5 text-left text-sm hover:bg-foreground/5 max-md:whitespace-normal"
+                class="block min-h-9 w-full truncate rounded-(--row-radius) px-(--row-pad-x) py-1.5 text-left text-sm hover:bg-foreground/5 max-md:whitespace-normal"
                 @click="pickTitle(title)"
               >
                 {{ title }}

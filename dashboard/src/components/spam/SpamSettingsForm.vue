@@ -432,7 +432,7 @@ watch(
   </PanelCard>
   <PanelCard tier="quiet" :title="$t('dashboard.admin.spamDefaults.invariantsTitle')" data-invariants>
     <ul class="divide-y divide-border">
-      <li v-for="text in invariants" :key="text" class="px-4 py-3 text-sm text-muted-foreground">
+      <li v-for="text in invariants" :key="text" class="px-(--row-pad-x) py-3 text-sm text-muted-foreground">
         {{ text }}
       </li>
     </ul>

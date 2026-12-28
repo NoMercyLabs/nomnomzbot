@@ -64,7 +64,7 @@ const open = ref(false);
       </template>
     </SummaryRow>
     <CollapsibleContent>
-      <ul class="mx-3 mb-2 grid gap-1 border-l border-border pl-3">
+      <ul class="mx-(--row-pad-x) mb-2 grid gap-1 border-l border-border pl-3">
         <li
           v-for="hit in signal.hits"
           :key="hit.detectionId"

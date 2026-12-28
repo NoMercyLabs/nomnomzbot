@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // A setting that holds a number: title and help on the left, a number input on the right. The default sits
 // beside the title (hint); once the value differs from it, a reset button puts the default back. A refusal
-// from the bot shows under the row and marks the input invalid. Radius 8 fits a RowGroup (12 - 4).
+// from the bot shows under the row and marks the input invalid.
 import { ref, useId } from 'vue';
 
 import ArrowCounterClockwise from '~icons/nnz/arrow-counter-clockwise';
@@ -57,7 +57,7 @@ const { shown, errorId, leave } = useTouchedField(root, () => undefined, () => p
   <div
     ref="root"
     data-slot="number-row"
-    class="min-h-(--row-h) rounded-lg px-3 py-(--row-pad-y)"
+    class="min-h-(--row-h) rounded-(--row-radius) px-(--row-pad-x) py-(--row-pad-y)"
     @focusout="leave"
   >
     <!-- The input drops under the text before the text gets narrower than a word or two (basis-24). -->

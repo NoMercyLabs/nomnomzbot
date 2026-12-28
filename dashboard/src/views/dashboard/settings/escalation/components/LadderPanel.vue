@@ -101,7 +101,7 @@ function removeStep(index: number): void {
         v-for="(step, index) in draft.ladder"
         :key="index"
         :data-step="index"
-        class="min-h-11 rounded-lg px-3 py-2"
+        class="min-h-11 rounded-(--row-radius) px-(--row-pad-x) py-2"
       >
         <div class="flex flex-wrap items-center gap-3">
           <Field class="w-auto" :error="errors[`ladder[${index}].atOffense`]">

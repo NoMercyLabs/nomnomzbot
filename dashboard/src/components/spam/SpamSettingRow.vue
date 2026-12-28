@@ -33,7 +33,7 @@ const { errorId } = useTouchedField(root, () => undefined, () => props.invalidTe
 </script>
 
 <template>
-  <div ref="root" data-spam-setting :data-setting="settingKey" class="flex items-start gap-4 px-4 py-3 max-md:flex-col max-md:gap-2">
+  <div ref="root" data-spam-setting :data-setting="settingKey" class="flex items-start gap-4 px-(--row-pad-x) py-3 max-md:flex-col max-md:gap-2">
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-sm font-medium wrap-break-word">{{ label }}</span>
