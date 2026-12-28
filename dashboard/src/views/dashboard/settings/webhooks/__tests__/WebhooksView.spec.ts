@@ -703,7 +703,7 @@ describe('Webhooks inbound editor', () => {
     expect(hint).toContain('Event kind path');
     expect(hint).toContain('Event id path');
     expect(hint).not.toContain('Secret');
-    expect((q('[data-field="event-kind-path"]') as HTMLInputElement).required).toBe(true);
+    expect(q('[data-field="event-kind-path"]').getAttribute('aria-required')).toBe('true');
     expect(q('[data-field="event-id-path"]').closest('[data-slot="field"]')?.textContent).toContain('*');
 
     await typeInto('[data-field="event-kind-path"]', '$.kind');

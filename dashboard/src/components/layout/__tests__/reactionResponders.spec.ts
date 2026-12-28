@@ -400,7 +400,7 @@ const responders: Responder[] = [
           replyDelivery: null,
           pipelineId: null,
           cooldownSeconds: 0,
-          minPermissionLevel: 0,
+          minPermissionLevel: 'Everyone',
           isEnabled: true,
           target,
         },

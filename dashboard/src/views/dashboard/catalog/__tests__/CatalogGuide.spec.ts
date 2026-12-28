@@ -141,8 +141,8 @@ describe('the advanced filter recipe', () => {
 
     await demo.find('input[type="search"], input').setValue('nothing-matches');
 
-    expect(demo.text()).toContain(en.dashboard.catalog.guide.filters.noMatch);
-    expect(demo.find('[data-slot="panel-empty"]').exists()).toBe(true);
+    expect(demo.find('[data-slot="panel-empty"]').text()).toContain('No results for "nothing-matches"');
+    expect(demo.find('[data-slot="panel-empty"] button').text()).toBe('Clear search');
   });
 });
 

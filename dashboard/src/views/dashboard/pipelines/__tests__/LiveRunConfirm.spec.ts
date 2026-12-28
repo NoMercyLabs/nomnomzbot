@@ -180,8 +180,9 @@ describe('the live run confirm', () => {
 
     // Run now takes the accent variant (no variant attribute, no destructive), so Cancel is the outline one.
     expect(run.dataset.variant).toBeUndefined();
-    expect(cancel.className).toContain('bg-(--kit-quiet-bg)');
-    expect(run.className).not.toContain('bg-(--kit-quiet-bg)');
+    // Whole classes: the accent button names the quiet fill too, for its own off look.
+    expect(cancel.classList.contains('bg-(--kit-quiet-bg)')).toBe(true);
+    expect(run.classList.contains('bg-(--kit-quiet-bg)')).toBe(false);
   });
 
   it('emits confirm on Run now and closes without confirming on Cancel', async () => {

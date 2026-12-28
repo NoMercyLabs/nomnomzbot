@@ -281,7 +281,11 @@ describe('Chat triggers tab', () => {
   it('goes back to the list from the Back link of an open trigger', async () => {
     await open();
     await click(rowOf('words a'));
-    await click(buttonByText(en.dashboard.timers.back));
+    const back = document.body.querySelector<HTMLElement>('[data-detail-back]')!;
+
+    expect(back.textContent?.trim()).toBe(en.dashboard.timers.back);
+
+    await click(back);
 
     expect(document.body.querySelector('[data-trigger-editor]')).toBeNull();
     expect(router.currentRoute.value.query.trigger).toBeUndefined();
