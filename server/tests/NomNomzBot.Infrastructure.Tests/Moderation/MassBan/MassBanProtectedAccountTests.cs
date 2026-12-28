@@ -41,7 +41,7 @@ public sealed class MassBanProtectedAccountTests
         world.Db.BotAccounts.Add(
             new BotAccount
             {
-                IdentityType = "platform",
+                IdentityType = AuthEnums.BotIdentityType.Shared,
                 Platform = AuthEnums.Platform.Twitch,
                 BotUserId = Bot,
                 BotUsername = "nomnomzbot",

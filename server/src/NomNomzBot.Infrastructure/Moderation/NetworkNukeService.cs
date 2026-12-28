@@ -250,6 +250,15 @@ public sealed class NetworkNukeService(
         )
         {
             string channelTwitchId = channel.Channel.BroadcasterId;
+            HashSet<string> liftedByHand = await MassBanAccountFacts.LiftedByHandAsync(
+                db,
+                channelTwitchId,
+                [targetTwitchUserId],
+                ct
+            );
+            if (liftedByHand.Count > 0)
+                continue;
+
             Result<TwitchSuspiciousUserStatus> restricted =
                 await twitchModeration.RestrictAsOperatorUnlessProtectedAsync(
                     db,

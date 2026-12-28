@@ -35,12 +35,25 @@ public sealed class MassBanUnbanHandler(IApplicationDbContext db) : IEventHandle
         if (batches.Count == 0)
             return;
 
+        // An unban leaves a restriction in place, so the list still holds an account that is restricted.
+        HashSet<string> restricted = await MassBanAccountFacts.RestrictedNowAsync(
+            db,
+            @event.BroadcasterId,
+            [@event.TargetUserId],
+            ct
+        );
+        if (restricted.Count > 0)
+            batches.RemoveAll(batch => batch.Action == MassBanAction.Restrict);
+
         foreach (
             MassBanBatchTarget target in batches
                 .SelectMany(b => b.Targets)
                 .Where(t => t.Banned && t.TwitchUserId == @event.TargetUserId)
         )
+        {
             target.Banned = false;
+            target.Error = null;
+        }
         await db.SaveChangesAsync(ct);
     }
 }
