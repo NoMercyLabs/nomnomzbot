@@ -116,7 +116,7 @@ const settings = NomNomz.defineSettings({
     redemptions: 'Redemptions',
     songRequesters: 'Song requesters',
     chat: 'Chat activity',
-    topChatters: 'Top chatters',
+    topChatters: 'Most active viewers',
     commandsRun: 'Commands run',
   }, {
     label: 'Stream numbers to read',
