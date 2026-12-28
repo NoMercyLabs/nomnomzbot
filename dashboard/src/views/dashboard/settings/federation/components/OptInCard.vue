@@ -73,6 +73,7 @@ async function change(on: boolean): Promise<void> {
         </label>
       </ActionRow>
     </RowGroup>
+    <slot />
     <InlineNotice v-if="failure" tone="error" compact class="pt-3">{{ failure }}</InlineNotice>
   </PanelCard>
 </template>

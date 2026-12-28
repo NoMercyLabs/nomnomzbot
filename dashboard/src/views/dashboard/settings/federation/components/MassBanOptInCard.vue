@@ -29,5 +29,10 @@ const save = useSaveMassBanOptIn(channelId);
     :opt-in="optIn"
     :save="(accepts: boolean) => save.mutateAsync({ accepts })"
     :pending="save.isPending.value"
-  />
+  >
+    <!-- What the bot stores, from docs/massban-dpia.md: change both together. -->
+    <p data-privacy-line class="pt-3 text-sm text-pretty text-muted-foreground">
+      {{ $t('dashboard.settings.federation.massBan.privacy') }}
+    </p>
+  </OptInCard>
 </template>

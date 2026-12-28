@@ -42,7 +42,8 @@
           "loadFailed": "De keuze voor massabans kon niet worden geladen.",
           "label": "Massabans van moderators accepteren",
           "hint": "Staat dit aan, dan beperkt een massaban van een van je moderators die accounts in dit kanaal. Alleen jij kunt dit veranderen.",
-          "switch": "Accepteren"
+          "switch": "Accepteren",
+          "privacy": "Privacy: van elk account in een massaban die dit kanaal bereikt, bewaart de bot het Twitch-ID, de reden en het resultaat, zonder vaste einddatum. Dit kanaal krijgt de reden niet te zien."
         },
         "networkBlock": {
           "title": "Netwerkblokkades",

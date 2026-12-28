@@ -42,7 +42,8 @@
           "loadFailed": "The mass ban choice could not be loaded.",
           "label": "Accept moderator mass bans",
           "hint": "When on, a mass ban from one of your moderators also restricts its accounts in this channel. Only you can change this.",
-          "switch": "Accept"
+          "switch": "Accept",
+          "privacy": "Privacy: for each account in a mass ban that reaches this channel, the bot keeps the Twitch ID, the reason and the result, with no fixed end date. This channel does not see the reason."
         },
         "networkBlock": {
           "title": "Network blocks",
