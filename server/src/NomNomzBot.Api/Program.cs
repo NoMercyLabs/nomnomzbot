@@ -20,9 +20,7 @@ using NomNomzBot.Api.HealthChecks;
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Access;
 using NomNomzBot.Api.Hubs.Overlay;
-using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Api.Middleware;
-using NomNomzBot.Api.OpenApi;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application;
 using NomNomzBot.Application.Common.Interfaces;
@@ -297,17 +295,7 @@ try
     // contends with an expensive one or with that caller's background reads. See RateLimiting/.
     builder.Services.AddRateLimiter(options => options.AddNomNomzRateLimitPolicies());
 
-    // OpenAPI. Owned-id schemas render as ULID strings (not uuid) so the committed contract matches the wire.
-    builder.Services.AddOpenApi(options =>
-    {
-        options.CreateSchemaReferenceId = DtoSchemaIdName.Create;
-        options.AddSchemaTransformer(new UlidGuidSchemaTransformer());
-        options.AddSchemaTransformer(new OpenMapSchemaTransformer());
-        options.AddSchemaTransformer(new OmitNullableRequiredSchemaTransformer());
-        options.AddOperationTransformer(
-            new NomNomzBot.Api.Pagination.ListPaginationOpenApiTransformer()
-        );
-    });
+    builder.Services.AddApiOpenApi();
 
     // CORS
     builder.Services.AddCors(options =>
