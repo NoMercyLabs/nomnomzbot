@@ -11,6 +11,7 @@
 <script setup lang="ts">
 import { useProtectionStatus } from '@/api/protectionStatus';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import LoadingLine from '@/components/layout/LoadingLine.vue';
 import { usePanelState } from '@/composables/usePanelState';
 
 const props = defineProps<{ channelId: string | null }>();
@@ -21,9 +22,7 @@ const state = usePanelState(status);
 <template>
   <section class="grid gap-2" data-protection-status>
     <h3 class="text-sm font-semibold">{{ $t('dashboard.chat.modTools.protection.title') }}</h3>
-    <p v-if="state === 'loading'" class="text-sm text-muted-foreground">
-      {{ $t('dashboard.chat.modTools.protection.loading') }}
-    </p>
+    <LoadingLine v-if="state === 'loading'">{{ $t('dashboard.chat.modTools.protection.loading') }}</LoadingLine>
     <InlineNotice
       v-else-if="state === 'error'"
       tone="error"

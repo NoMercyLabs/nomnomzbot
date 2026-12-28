@@ -61,6 +61,7 @@ const listState = usePanelState(
         : catalog.data.value?.pages),
     isPending: computed(() => catalog.isPending.value || mine.isPending.value),
     isError: computed(() => catalog.isError.value || mine.isError.value),
+    isPlaceholderData: catalog.isPlaceholderData,
   },
   () => voices.value.length === 0,
 );

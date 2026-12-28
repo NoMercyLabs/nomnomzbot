@@ -161,22 +161,57 @@ describe('the panel card states', () => {
     expect(panel('loading').text()).not.toContain('the rows');
   });
 
-  it('shows no skeleton before 150 ms and a skeleton after', async () => {
+  it('keeps the skeleton invisible in its place for 300 ms and shows it after', async () => {
     const wrapper = panel('loading');
 
-    vi.advanceTimersByTime(149);
+    vi.advanceTimersByTime(299);
     await wrapper.vm.$nextTick();
-    expect(wrapper.find('[data-slot="skeleton"]').exists()).toBe(false);
+    expect(wrapper.get('[data-slot="skeleton"]').classes()).toContain('invisible');
 
     vi.advanceTimersByTime(1);
     await wrapper.vm.$nextTick();
-    expect(wrapper.find('[data-slot="skeleton"]').exists()).toBe(true);
+    expect(wrapper.get('[data-slot="skeleton"]').classes()).not.toContain('invisible');
   });
 
-  it('never shows a skeleton when the data arrives inside 150 ms', async () => {
+  it('draws the shape and the number of what it loads', () => {
+    const shapeOf = (extra: Record<string, unknown>) => {
+      const loading = panel('loading', extra).get('[data-slot="panel-loading"]');
+
+      return [
+        loading.get('[data-shape]').attributes('data-shape'),
+        loading.findAll('[data-slot="skeleton"]').length,
+      ];
+    };
+
+    expect(shapeOf({ skeleton: 'list', skeletonCount: 6 })).toEqual(['list', 6]);
+    expect(shapeOf({ skeleton: 'tiles', skeletonCount: 4 })).toEqual(['tiles', 4]);
+    // The takeaway line and the drawing.
+    expect(shapeOf({ skeleton: 'chart' })).toEqual(['chart', 2]);
+  });
+
+  it('keeps its rows while they refresh, and dims them only when that takes long', async () => {
+    const wrapper = panel('ready', { refreshing: true });
+    const body = wrapper.get('[data-slot="panel-body"]');
+
+    vi.advanceTimersByTime(299);
+    await wrapper.vm.$nextTick();
+    expect(body.attributes('aria-busy')).toBeUndefined();
+
+    vi.advanceTimersByTime(1);
+    await wrapper.vm.$nextTick();
+    expect(body.attributes('aria-busy')).toBe('true');
+    expect(body.text()).toContain('the rows');
+
+    await wrapper.setProps({ refreshing: false });
+    expect(body.attributes('aria-busy')).toBeUndefined();
+  });
+
+  it('never shows a skeleton when the data arrives in 100 ms', async () => {
     const wrapper = panel('loading');
 
     vi.advanceTimersByTime(100);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get('[data-slot="skeleton"]').classes()).toContain('invisible');
     await wrapper.setProps({ state: 'ready' });
     vi.advanceTimersByTime(500);
     await wrapper.vm.$nextTick();

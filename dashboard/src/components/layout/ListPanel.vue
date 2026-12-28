@@ -105,6 +105,8 @@ function clearSearch(): void {
     :error-text="errorText"
     :error="error"
     :headless="headless"
+    skeleton="list"
+    :skeleton-count="6"
     @retry="$emit('retry')"
   >
     <template #actions>

@@ -27,6 +27,7 @@ import type { SortDirection } from '@/composables/useTableSort';
 import { numberOrNull } from '@/lib/number';
 import { personKey, type PersonRef } from '@/lib/person';
 
+import { keepChannelRows } from './channelQuery';
 import { memberKey, type CommunityRow } from './community';
 import { client } from './client';
 import { failed, refused } from './errors';
@@ -197,6 +198,7 @@ export function useCommunityList(
     initialPageParam: firstPage,
     getNextPageParam: nextCommunityPage,
     enabled: computed(() => toValue(channelId) !== null),
+    placeholderData: keepChannelRows(channelId),
   });
 }
 

@@ -35,6 +35,7 @@ import ProtectionStatusSection from './ProtectionStatusSection.vue';
 import SpamEverywhereSwitch from '@/components/spam/SpamEverywhereSwitch.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import LoadingLine from '@/components/layout/LoadingLine.vue';
 import OwnPermissionNotice from '@/components/layout/OwnPermissionNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
@@ -261,9 +262,7 @@ async function confirm(): Promise<void> {
       </InlineNotice>
       <section v-if="canRead" class="grid gap-3">
         <h3 class="text-sm font-semibold">{{ $t('dashboard.chat.modTools.modes') }}</h3>
-        <p v-if="settings.isPending.value" class="text-sm text-muted-foreground">
-          {{ $t('dashboard.chat.modTools.loading') }}
-        </p>
+        <LoadingLine v-if="settings.isPending.value">{{ $t('dashboard.chat.modTools.loading') }}</LoadingLine>
         <InlineNotice
           v-else-if="settings.isError.value"
           tone="error"

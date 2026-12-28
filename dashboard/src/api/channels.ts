@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 import {
-  keepPreviousData,
   queryOptions,
   useMutation,
   useQuery,
@@ -19,6 +18,7 @@ import {
 } from '@tanstack/vue-query';
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
+import { keepChannelRows } from './channelQuery';
 import type { components } from './schema';
 import { client } from './client';
 import { problemError } from './errors';
@@ -137,7 +137,7 @@ export function useLiveChannels(
 ): UseQueryReturnType<ChannelSearch[], Error> {
   return useQuery({
     queryKey: computed(() => ['channels', toValue(channelId), 'live', toValue(search).trim()] as const),
-    placeholderData: keepPreviousData,
+    placeholderData: keepChannelRows(channelId),
     queryFn: async (): Promise<ChannelSearch[]> => {
       const { data, error, response } = await client.GET(
         '/api/v{version}/channels/{channelId}/stream/channels',

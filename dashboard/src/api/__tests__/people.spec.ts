@@ -116,6 +116,48 @@ beforeEach(() => {
 });
 
 describe('useCommunityList', () => {
+  const answerWith = (id: string): Answer => ({ data: { data: [person(id)], hasMore: false }, response: ok });
+  const never = (): Promise<Answer> => new Promise(() => undefined);
+
+  it('keeps the rows on screen while the same list is asked again or in another order', async () => {
+    http.GET.mockResolvedValueOnce(answerWith('a')).mockImplementation(never);
+
+    const sort = ref<'last_seen' | 'name'>('last_seen');
+    const { hook } = mount(() => useCommunityList(channel, 'all', '', sort));
+    const shown = () => hook.data.value?.pages[0]?.rows.map((row) => row.id);
+
+    await settle();
+    void hook.refetch();
+    await settle();
+    expect(shown()).toEqual(['a']);
+    expect(hook.isRefetching.value).toBe(true);
+
+    sort.value = 'name';
+    await settle();
+    expect(shown()).toEqual(['a']);
+    expect(hook.isPending.value).toBe(false);
+    expect(hook.isRefetching.value).toBe(true);
+  });
+
+  // The order change comes first on purpose: rows that are already kept once must not be carried on.
+  it('never shows the rows of one channel after a switch to another', async () => {
+    http.GET.mockResolvedValueOnce(answerWith('a')).mockImplementation(never);
+
+    const channelId = ref('c1');
+    const sort = ref<'last_seen' | 'name'>('last_seen');
+    const { hook } = mount(() => useCommunityList(channelId, 'all', '', sort));
+
+    await settle();
+    sort.value = 'name';
+    await settle();
+    expect(hook.isPlaceholderData.value).toBe(true);
+
+    channelId.value = 'c2';
+    await settle();
+    expect(hook.data.value).toBeUndefined();
+    expect(hook.isPending.value).toBe(true);
+  });
+
   it('asks for the moderator role on the Moderators tab and omits role on All', async () => {
     http.GET.mockResolvedValue({
       data: {

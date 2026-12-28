@@ -237,6 +237,7 @@ const tabState = usePanelState(
     data: visible,
     isPending: computed<boolean>(() => activeQuery.value.isPending.value),
     isError: computed<boolean>(() => activeQuery.value.isError.value),
+    isPlaceholderData: computed<boolean>(() => activeQuery.value.isPlaceholderData.value),
   },
   (rows: readonly CommunityRow[]) => rows.length === 0,
 );
@@ -437,6 +438,7 @@ async function lookUp(): Promise<void> {
         :count="count"
         :description="hint"
         :state="listState"
+        :refreshing="!searching && activeQuery.isRefetching.value"
         :empty-title="emptyTitle"
         :empty-text="emptyText"
         :empty-kind="emptyKind"

@@ -20,6 +20,7 @@ import { useRaidAssessments } from '@/api/modTools';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import FoldedSection from '@/components/layout/FoldedSection.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import LoadingLine from '@/components/layout/LoadingLine.vue';
 import { usePanelState } from '@/composables/usePanelState';
 
 import { massBanListsOf, type MassBanList } from '../massBanLists';
@@ -68,9 +69,7 @@ function confirm(): void {
 </script>
 
 <template>
-  <p v-if="state === 'loading'" class="text-sm text-muted-foreground">
-    {{ $t('dashboard.chat.modTools.massBanLists.loading') }}
-  </p>
+  <LoadingLine v-if="state === 'loading'">{{ $t('dashboard.chat.modTools.massBanLists.loading') }}</LoadingLine>
   <InlineNotice
     v-else-if="state === 'error'"
     tone="error"

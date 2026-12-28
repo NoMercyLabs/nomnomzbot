@@ -28,12 +28,13 @@ import BoardGrid from '@/components/layout/BoardGrid.vue';
 import type { BoardPanel } from '@/components/layout/board';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import type { PanelState } from '@/composables/usePanelState';
+import PanelSkeleton from '@/components/layout/PanelSkeleton.vue';
 import SearchField from '@/components/layout/SearchField.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import VirtualList from '@/components/layout/VirtualList.vue';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useDelayedBusy } from '@/composables/useDelayedBusy';
+import { usePanelState, type PanelState } from '@/composables/usePanelState';
 import { useScrollFade } from '@/composables/useScrollFade';
 import { useWheelSideways } from '@/composables/useWheelSideways';
 import { useCan } from '@/composables/useCan';
@@ -176,6 +177,10 @@ const panelState = computed<PanelState>(() => {
   return 'loading';
 });
 
+// The rows under the search box: they stay while the next search loads. The box itself never dims.
+const listState = usePanelState(catalog, () => visible.value.length === 0);
+const refreshing = useDelayedBusy(catalog.isPlaceholderData);
+
 const chosen = computed<string | null>(() => config.data.value?.defaultVoiceId ?? null);
 const current = computed<TtsVoice | undefined>(() =>
   loaded.value.find((voice) => voice.id === chosen.value),
@@ -306,14 +311,14 @@ const panels = computed(
             </Button>
           </div>
 
-          <div
-            v-if="catalog.isPending.value"
-            class="grid flex-none gap-2"
+          <PanelSkeleton
+            v-if="listState === 'loading'"
+            class="flex-none"
+            shape="list"
+            :count="6"
             :aria-label="$t('dashboard.tts.voices.loading')"
             aria-busy="true"
-          >
-            <Skeleton v-for="line in 3" :key="line" class="h-11 rounded-xl" />
-          </div>
+          />
           <EmptyState
             v-else-if="visible.length === 0"
             :kind="emptyKind"
@@ -324,7 +329,9 @@ const panels = computed(
           />
           <VirtualList
             v-else
-            class="min-h-80 flex-1 max-md:h-[60dvh] max-md:flex-none"
+            class="min-h-80 flex-1 transition-opacity max-md:h-[60dvh] max-md:flex-none"
+            :class="refreshing ? 'opacity-60' : ''"
+            :aria-busy="refreshing || undefined"
             :items="items"
             :item-key="(item: VoiceListItem) => item.key"
             :estimate-size="ROW_HEIGHT"

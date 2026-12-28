@@ -11,16 +11,16 @@
 <script setup lang="ts">
 // The mockup panel (V13, V21): a card with a head, a body and an optional foot, split by 1px dividers.
 // tier: lead = the one panel the page is for; quiet = status the eye may skip, so its title is muted.
-// state (C7): the panel keeps its size in every state. A skeleton shows only after 150 ms,
-// so a fast answer never flashes one. The default slot shows only in the ready state.
-import { useTimeoutFn } from '@vueuse/core';
-import { Comment, Fragment, computed, ref, useSlots, watch, type VNode } from 'vue';
+// state (C7): the panel keeps its size in every state. A skeleton in the shape of the content holds the place, and
+// shows only when the wait is long (see useDelayedBusy). The default slot shows only in the ready state.
+import { Comment, Fragment, computed, useSlots, type VNode } from 'vue';
 
 import Cross from '~icons/nnz/cross';
 
 import EmptyState from '@/components/layout/EmptyState.vue';
+import PanelSkeleton, { type SkeletonShape } from '@/components/layout/PanelSkeleton.vue';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useDelayedBusy } from '@/composables/useDelayedBusy';
 import { useDrawerClose } from '@/composables/useDrawerClose';
 import type { PanelState } from '@/composables/usePanelState';
 import { reasonText } from '@/lib/errors';
@@ -47,6 +47,11 @@ const props = withDefaults(
     // On a phone the actions come after the description, as a row's action comes after its text.
     actionsLastOnPhone?: boolean;
     state?: PanelState;
+    // What the panel is loading: rows, a chart or stat tiles, and how many of them.
+    skeleton?: SkeletonShape;
+    skeletonCount?: number;
+    // The rows on screen are being asked again: they stay in place and dim while that takes long.
+    refreshing?: boolean;
     // The headline of the empty state (a few words); emptyText is the sentence under it.
     emptyTitle?: string;
     emptyText?: string;
@@ -71,6 +76,9 @@ const props = withDefaults(
     cutTitle: false,
     actionsLastOnPhone: false,
     state: 'ready',
+    skeleton: 'list',
+    skeletonCount: 3,
+    refreshing: false,
     emptyTitle: undefined,
     emptyText: undefined,
     emptyKind: 'none',
@@ -148,28 +156,7 @@ const footerClass = computed<string | string[]>(() => {
   ];
 });
 
-const skeletonShown = ref(false);
-const { start, stop } = useTimeoutFn(
-  () => {
-    skeletonShown.value = true;
-  },
-  150,
-  { immediate: false },
-);
-
-watch(
-  () => props.state,
-  (state: PanelState) => {
-    skeletonShown.value = false;
-
-    if (state === 'loading') {
-      start();
-    } else {
-      stop();
-    }
-  },
-  { immediate: true },
-);
+const dimmed = useDelayedBusy(() => props.refreshing && props.state === 'ready');
 </script>
 
 <template>
@@ -219,17 +206,16 @@ watch(
       </div>
       <p v-if="description" class="basis-full text-sm text-balance text-muted-foreground">{{ description }}</p>
     </header>
-    <div v-if="bodyShown()" class="min-h-0 flex-1" :class="bodyClass">
+    <div
+      v-if="bodyShown()"
+      data-slot="panel-body"
+      class="min-h-0 flex-1 transition-opacity"
+      :class="[bodyClass, dimmed ? 'opacity-60' : '']"
+      :aria-busy="dimmed || undefined"
+    >
       <slot v-if="state === 'ready'" />
-      <div
-        v-else-if="state === 'loading'"
-        data-slot="panel-loading"
-        class="grid gap-2"
-        :aria-busy="true"
-      >
-        <template v-if="skeletonShown">
-          <Skeleton v-for="line in 3" :key="line" class="h-11 rounded-xl" />
-        </template>
+      <div v-else-if="state === 'loading'" data-slot="panel-loading" :aria-busy="true">
+        <PanelSkeleton :shape="skeleton" :count="skeletonCount" />
       </div>
       <slot v-else-if="state === 'empty' && $slots.empty" name="empty" />
       <EmptyState

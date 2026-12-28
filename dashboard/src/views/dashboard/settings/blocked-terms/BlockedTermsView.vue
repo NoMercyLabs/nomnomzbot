@@ -111,6 +111,7 @@ function drop(term: string): void {
       :state="missing
         ? 'ready'
         : state"
+      :refreshing="terms.isPlaceholderData.value"
       :searched="typed"
       :empty-title="$t('dashboard.settings.blockedTerms.emptyTitle')"
       :empty-text="$t('dashboard.settings.blockedTerms.empty')"
