@@ -521,9 +521,9 @@ buttons. It is loud and cheeky. It is not the Twitch purple `#9146ff` that 25 of
 | Themed chat box | Streamlabs, StreamElements, Kudos | https://widgets.streamelements.com/theme/anime-supertheme | chat_box.vue | have | |
 | Labels: latest follower, top cheerer | OWN3D, Streamlabs, StreamElements, Elgato | https://www.own3d.pro/store/product/pure | labels.vue, recent_followers.vue, top_cheerers.vue | have | |
 | Goal bar and event list | OWN3D, Streamlabs | https://marketplace-api.streamlabs.com/api/v2/themes/1614 | goal_bar.vue, event_ticker.vue | have | |
-| Readable over a bright and a dark game | StreamElements, Elgato | https://widgets.streamelements.com/theme/astrology-package | A script checks the contrast on a bright and a dark backdrop; the last overlays are in the plan | partial | WP-OVL-25 |
-| Edges used, center clear | OWN3D, Streamlabs, Elgato | https://www.own3d.pro/store/product/avoid | Assets/*.vue: 2 of 27 have a position setting | partial | S-OVL-MIGRATE |
-| Works on Twitch, YouTube and Kick | OWN3D, Streamlabs, StreamElements | https://www.own3d.pro/store/product/pure | chat_box.vue shows platform; alerts are Twitch-shaped | partial | S-OVL-MIGRATE |
+| Readable over a bright and a dark game | StreamElements, Elgato | https://widgets.streamelements.com/theme/astrology-package | A script checks the contrast of every overlay on a bright and a dark backdrop | have | - |
+| Edges used, center clear | OWN3D, Streamlabs, Elgato | https://www.own3d.pro/store/product/avoid | Every default overlay has a place on the screen; `dashboard/e2e/overlay-anchors.spec.ts` | have | - |
+| Works on Twitch, YouTube and Kick | OWN3D, Streamlabs, StreamElements | https://www.own3d.pro/store/product/pure | chat_box.vue shows the platform, and alerts have Kick and YouTube words and prices | have | - |
 | Text in the viewer's language | OWN3D | https://www.own3d.pro/store/product/pure | Assets/*.vue: 0 of 27 use translations | missing | S-OVL-I18N |
 | A voice: the pack talks in character | Kudos | https://kudos.tv/products/kawaii-os | none; default texts are plain system lines | missing | S-OVL-VOICE |
 | One-click install of the whole set | OWN3D, Streamlabs | https://streamlabs.com/library/search?sort=recent_installs | FirstPartyWidgetBundles.cs, FirstPartyWidgetCatalogueSeeder.cs | have | |
