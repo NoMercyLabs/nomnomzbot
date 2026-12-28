@@ -16,6 +16,7 @@ import type { ProxyOptions } from 'vite';
 // where the bot's page belongs: black overlays, a dead Stream Deck, an OBS bridge that never connects.
 // botRoots.spec.ts reads the server's routes and fails when one is missing from this list.
 export const botRoots: readonly string[] = [
+  '.well-known',
   'api',
   'automation',
   'editor',

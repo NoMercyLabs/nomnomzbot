@@ -38,10 +38,7 @@ export const crudBaseline: Record<string, readonly string[]> = {
     'DELETE /channels/{channelId}/eventsub/subscriptions/{id}',
   ],
   'federation/peers': ['POST /federation/peers'],
-  'federation/peers/keys': [
-    'POST /federation/peers/{peerId}/keys',
-    'DELETE /federation/peers/{peerId}/keys/{keyId}',
-  ],
+  'federation/peers/keys': ['POST /federation/peers/{peerId}/keys'],
   'marketplace/publisher-token': [
     'PUT /channels/{channelId}/marketplace/publisher-token',
     'DELETE /channels/{channelId}/marketplace/publisher-token',

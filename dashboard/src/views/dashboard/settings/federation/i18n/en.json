@@ -28,6 +28,72 @@
             "description": "Savings jars that take contributions from other channels."
           }
         },
+        "servers": {
+          "title": "Connected servers",
+          "description": "Connect this bot server with another one. Connecting shares only the server's name, address and public key. Bans, lists and savings stay here until you trust the server and a streamer turns sharing on.",
+          "loadFailed": "The connected servers could not be loaded.",
+          "emptyTitle": "No connected servers",
+          "emptyText": "A server you connect shows up here.",
+          "notSetUp": "This server has no key of its own yet. Add the Federation settings to the server first.",
+          "noFingerprint": "No fingerprint to show",
+          "ownFingerprint": "Fingerprint of this server",
+          "otherFingerprint": "Fingerprint of the other server",
+          "notTrustedThere": "{name} does not trust this server yet, so it refuses what you share. Ask the person who runs it to open this page there and trust your server.",
+          "sendFailed": "The last message to {name} did not get through. Ask the person who runs it if their server works.",
+          "state": {
+            "pending": "Not trusted yet",
+            "trusted": "Trusted",
+            "revoked": "No longer trusted",
+            "blocked": "Blocked"
+          },
+          "connect": {
+            "open": "Connect a server",
+            "title": "Connect a server",
+            "description": "Give this code to the person who runs the other server. They choose \"Join with a code\" on this same page there.",
+            "making": "Making a code",
+            "once": "Works once. Time left:",
+            "timeLeft": "Time left for the code",
+            "copy": "Copy code",
+            "waiting": "Waiting for the other server. Stay on this page.",
+            "over": "This code is too old or already used.",
+            "again": "Make a new code"
+          },
+          "join": {
+            "open": "Join with a code",
+            "title": "Join with a code",
+            "description": "Type the code you got from the person who runs the other server.",
+            "code": "Code",
+            "action": "Join"
+          },
+          "trust": {
+            "open": "Compare and trust",
+            "title": "Do you trust {name}?",
+            "description": "Call the person who runs the other server. Read both fingerprints to each other. Trust the server only when both are the same on both screens. They must trust your server too.",
+            "action": "They match, trust it",
+            "later": "Not now"
+          },
+          "newKey": {
+            "title": "A new key waits for your answer",
+            "description": "This server sent a new key. The key you know keeps working until you decide. Call the person who runs it and compare the new fingerprint.",
+            "known": "Key you know",
+            "waiting": "New key",
+            "accept": "Accept",
+            "refuse": "Refuse",
+            "acceptTitle": "Accept the new key of {name}?",
+            "acceptEffect": "From then on, messages signed with this key count as real. Accept it only when the other person reads out the same fingerprint.",
+            "acceptAction": "Accept new key",
+            "refuseTitle": "Refuse the new key of {name}?",
+            "refuseEffect": "Messages signed with the new key stay refused. The key you know keeps working.",
+            "refuseAction": "Refuse new key"
+          },
+          "error": {
+            "code": "This code is wrong, too old or already used. Ask the other person for a new one.",
+            "pair": "These two servers cannot connect. Use a code from another server, and check that both have a public https address.",
+            "blocked": "This server is blocked here, so it cannot connect.",
+            "keyClash": "The other server sent a key that does not fit the one you know. Ask the person who runs it.",
+            "unavailable": "The service that passes on the codes gave no usable answer. Try again in a few minutes."
+          }
+        },
         "peers": {
           "title": "Choices for one bot",
           "description": "These choices name a single bot instance instead of every trusted one.",

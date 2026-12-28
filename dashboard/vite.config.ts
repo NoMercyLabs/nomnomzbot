@@ -65,7 +65,7 @@ const blockWrites: NonNullable<ProxyOptions['bypass']> = (req) => {
 // service worker never answers for them. Workbox copies these matchers into sw.js as text, so each one must
 // carry everything it uses inside its own body (a constant defined out here would not exist there).
 const isLivePath = ({ url }: { url: URL }): boolean =>
-  /^\/(?:api|automation|editor|health|hubs|landing|oauth-relay|obs-bridge|overlay|voice-listener)(?:\/|$)/.test(
+  /^\/(?:\.well-known|api|automation|editor|health|hubs|landing|oauth-relay|obs-bridge|overlay|voice-listener)(?:\/|$)/.test(
     url.pathname,
   );
 
