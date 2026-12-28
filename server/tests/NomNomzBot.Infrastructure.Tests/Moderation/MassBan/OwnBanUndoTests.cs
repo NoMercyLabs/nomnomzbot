@@ -71,12 +71,8 @@ public sealed class OwnBanUndoTests : IDisposable
         _signer
             .ResolveAsync(_contestedId, Arg.Any<CancellationToken>())
             .Returns(Result.Success(new ActingModerator(Banner, Contested)));
-        _twitchUsers
-            .UnblockUserAsync(default, default!)
-            .ReturnsForAnyArgs(Result.Success());
-        _otherPlatforms
-            .UnbanAsync(default, default!, default!)
-            .ReturnsForAnyArgs(Result.Success());
+        _twitchUsers.UnblockUserAsync(default, default!).ReturnsForAnyArgs(Result.Success());
+        _otherPlatforms.UnbanAsync(default, default!, default!).ReturnsForAnyArgs(Result.Success());
     }
 
     public enum Place
