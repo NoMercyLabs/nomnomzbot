@@ -37,6 +37,7 @@ using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Community;
 using NomNomzBot.Infrastructure.Dashboard.Stats;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Moderation;
@@ -1480,29 +1481,7 @@ public partial class CommunityController : BaseController
         if (person is null)
             return NotFoundResponse("User not found.");
 
-        string trustKey = PersonConfigKeys.Trust(person.Platform, person.Id);
-        ConfigEntity? config = await _db.Configurations.FirstOrDefaultAsync(
-            c => c.BroadcasterId == broadcasterId && c.Key == trustKey,
-            ct
-        );
-
-        if (config is null)
-        {
-            _db.Configurations.Add(
-                new()
-                {
-                    BroadcasterId = broadcasterId,
-                    Key = trustKey,
-                    Value = request.Level,
-                }
-            );
-        }
-        else
-        {
-            config.Value = request.Level;
-        }
-
-        await _db.SaveChangesAsync(ct);
+        await _db.SetTrustLevelAsync(broadcasterId, person.Platform, person.Id, request.Level, ct);
 
         return await DetailOfAsync(broadcasterId, person, ct);
     }

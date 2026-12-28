@@ -109,19 +109,9 @@ public sealed class PipelineRoomService(
     ) => lockdown.EndAsync(broadcasterId, AuthEnums.Platform.Twitch, ct);
 
     // Who signs a call that only Twitch has.
-    private async Task<Result<Guid>> TwitchOnlyAsync(
+    private Task<Result<Guid>> TwitchOnlyAsync(
         Guid broadcasterId,
         string feature,
         CancellationToken ct
-    )
-    {
-        string provider = await PipelineChannelOwner.ProviderAsync(db, broadcasterId, ct);
-        if (provider != AuthEnums.Platform.Twitch)
-            return Result.Failure<Guid>(
-                $"{feature} works on Twitch only. This channel is on {ChannelPlatformModerator.DisplayName(provider)}",
-                "NOT_SUPPORTED"
-            );
-
-        return await PipelineChannelOwner.TwitchSignerAsync(actingModerator, broadcasterId, ct);
-    }
+    ) => PipelineChannelOwner.TwitchOnlyAsync(db, actingModerator, broadcasterId, feature, ct);
 }

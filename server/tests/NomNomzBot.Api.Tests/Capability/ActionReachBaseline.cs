@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 54;
+    public const int MissingStepCeiling = 44;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -87,7 +87,7 @@ public static class ActionReachBaseline
             { "POST commands/{}/reset-to-preset", Content },
             { "DELETE community/{}/ban", By("unban") },
             { "POST community/{}/ban", By("ban") },
-            { "PUT community/{}/trust", Missing208 },
+            { "PUT community/{}/trust", By("set_trust") },
             { "DELETE community/{}/vip", By("set_vip") },
             { "POST community/{}/vip", By("set_vip") },
             { "DELETE discord/configs/{}", Content },
@@ -201,7 +201,7 @@ public static class ActionReachBaseline
             { "POST moderation/actions/unban", By("unban") },
             { "PUT moderation/auto-shoutout", Missing208 },
             { "POST moderation/automod", Missing208 },
-            { "POST moderation/automod/queue/{}/resolve", Missing208 },
+            { "POST moderation/automod/queue/{}/resolve", By("answer_held_message") },
             { "PUT moderation/automod/twitch", Missing208 },
             { "DELETE moderation/bans/{}", By("unban") },
             { "POST moderation/blocked-terms", By("set_blocked_term") },
@@ -215,8 +215,8 @@ public static class ActionReachBaseline
             { "POST moderation/chat/clear", By("clear_chat") },
             { "PUT moderation/content-purge", Missing208 },
             { "PUT moderation/escalation", Content },
-            { "POST moderation/escalation/users/{}/reset", Missing208 },
-            { "POST moderation/history/{}/notes", Missing208 },
+            { "POST moderation/escalation/users/{}/reset", By("reset_escalation") },
+            { "POST moderation/history/{}/notes", By("add_viewer_note") },
             { "PUT moderation/mass-ban-opt-in", Setup },
             { "POST moderation/moderators", By("set_moderator") },
             { "DELETE moderation/moderators/{}", By("set_moderator") },
@@ -241,12 +241,12 @@ public static class ActionReachBaseline
             { "POST moderation/shoutout-suggestions/{}/dismiss", Missing208 },
             { "PUT moderation/shoutout-template", Content },
             { "PUT moderation/spam-defense/own-name-removal", OwnData },
-            { "POST moderation/suspicious", Missing208 },
-            { "DELETE moderation/suspicious/{}", Missing208 },
-            { "POST moderation/unban-requests/{}/resolve", Missing208 },
-            { "POST moderation/users/{}/notes", Missing208 },
-            { "DELETE moderation/users/{}/standing", Missing208 },
-            { "POST moderation/users/{}/standing", Missing208 },
+            { "POST moderation/suspicious", By("set_suspicious") },
+            { "DELETE moderation/suspicious/{}", By("set_suspicious") },
+            { "POST moderation/unban-requests/{}/resolve", By("answer_unban_request") },
+            { "POST moderation/users/{}/notes", By("add_viewer_note") },
+            { "DELETE moderation/users/{}/standing", By("set_standing") },
+            { "POST moderation/users/{}/standing", By("set_standing") },
             { "POST moderation/warn", By("warn") },
             // song_ban takes only the song that plays now.
             { "POST music/blocked-tracks", Missing208 },
