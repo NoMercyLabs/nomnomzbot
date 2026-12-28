@@ -171,6 +171,7 @@ public sealed class WaitForEventProductionWiringTests
         services.AddSingleton<IEventResponseExecutor, EventResponseExecutor>();
         services.AddSingleton<EventLogger>();
         services.AddSingleton(Substitute.For<IChannelOnboardingGate>());
+        services.AddSingleton<DetachedWork>();
         services.AddSingleton<IEventBus, EventBus>();
 
         // THE handler under test — resolved by the scan-discovered convention in production
