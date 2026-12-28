@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json.Serialization;
+
 namespace NomNomzBot.Application.Contracts.Federation;
 
 /// <summary>What a server says about itself in a handshake. Public data only; the private key never leaves.</summary>
@@ -24,8 +26,22 @@ public sealed record FederationDescriptor(
 
 /// <summary>A descriptor signed with the key it names: proof that the sender holds that private key.</summary>
 public sealed record SignedFederationDescriptor(
-    FederationDescriptor Descriptor,
+    [property: JsonRequired] FederationDescriptor Descriptor,
     string Nonce,
     DateTimeOffset IssuedAt,
     string SignatureBase64
+);
+
+/// <summary>
+/// What <c>GET /.well-known/federation-descriptor</c> answers: a <see cref="SignedFederationDescriptor"/> with
+/// the fingerprint people compare and the versions of this server.
+/// </summary>
+public sealed record PublishedFederationDescriptor(
+    FederationDescriptor Descriptor,
+    string Nonce,
+    DateTimeOffset IssuedAt,
+    string SignatureBase64,
+    string Fingerprint,
+    string BotVersion,
+    int ProtocolVersion
 );

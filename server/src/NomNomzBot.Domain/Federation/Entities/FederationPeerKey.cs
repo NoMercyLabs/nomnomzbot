@@ -34,4 +34,7 @@ public class FederationPeerKey : BaseEntity
     public DateTime ValidFrom { get; set; }
     public DateTime? ValidTo { get; set; }
     public bool IsActive { get; set; }
+
+    /// <summary>A known server sent this key; it verifies nothing until a person accepts it.</summary>
+    public bool IsAwaitingAcceptance { get; set; }
 }

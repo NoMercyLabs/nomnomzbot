@@ -51,7 +51,9 @@ public sealed class FederationPeerService(
 
         List<Guid> ids = [.. peers.Select(p => p.Id)];
         List<FederationPeerKey> keys = await db
-            .FederationPeerKeys.Where(k => ids.Contains(k.PeerId) && k.IsActive)
+            .FederationPeerKeys.Where(k =>
+                ids.Contains(k.PeerId) && (k.IsActive || k.IsAwaitingAcceptance)
+            )
             .ToListAsync(cancellationToken);
         ILookup<Guid, FederationPeerKey> keysByPeer = keys.ToLookup(k => k.PeerId);
 
@@ -181,10 +183,10 @@ public sealed class FederationPeerService(
             false => FederationTrustState.Revoked,
         };
         List<FederationPeerKey> keys = await db
-            .FederationPeerKeys.Where(k => k.PeerId == peerId && k.IsActive)
+            .FederationPeerKeys.Where(k => k.PeerId == peerId)
             .ToListAsync(cancellationToken);
         foreach (FederationPeerKey key in keys)
-            key.IsActive = false;
+            Retire(key);
         await db.SaveChangesAsync(cancellationToken);
 
         await eventBus.PublishAsync(
@@ -238,6 +240,30 @@ public sealed class FederationPeerService(
         return Result.Success(ToKeyDto(key));
     }
 
+    public async Task<Result<FederationPeerKeyDto>> AcceptPeerKeyAsync(
+        Guid peerId,
+        string keyId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        FederationPeerKey? key = await db.FederationPeerKeys.FirstOrDefaultAsync(
+            candidate =>
+                candidate.PeerId == peerId
+                && candidate.KeyId == keyId
+                && candidate.IsAwaitingAcceptance,
+            cancellationToken
+        );
+        if (key is null)
+            return Result.Failure<FederationPeerKeyDto>(
+                "No new key with this id waits for this server.",
+                "NOT_FOUND"
+            );
+        key.IsActive = true;
+        key.IsAwaitingAcceptance = false;
+        await db.SaveChangesAsync(cancellationToken);
+        return Result.Success(ToKeyDto(key));
+    }
+
     public async Task<Result> DeactivatePeerKeyAsync(
         Guid peerId,
         string keyId,
@@ -250,9 +276,15 @@ public sealed class FederationPeerService(
         );
         if (key is null)
             return Result.Failure("Peer key not found.", "NOT_FOUND");
-        key.IsActive = false;
+        Retire(key);
         await db.SaveChangesAsync(cancellationToken);
         return Result.Success();
+    }
+
+    private static void Retire(FederationPeerKey key)
+    {
+        key.IsActive = false;
+        key.IsAwaitingAcceptance = false;
     }
 
     private async Task<FederationPeerDto> ToDtoWithKeysAsync(
@@ -261,16 +293,18 @@ public sealed class FederationPeerService(
     )
     {
         List<FederationPeerKey> keys = await db
-            .FederationPeerKeys.Where(k => k.PeerId == peer.Id && k.IsActive)
+            .FederationPeerKeys.Where(k =>
+                k.PeerId == peer.Id && (k.IsActive || k.IsAwaitingAcceptance)
+            )
             .ToListAsync(ct);
         return ToDto(peer, keys);
     }
 
-    private static FederationPeerDto ToDto(
-        FederationPeer peer,
-        IEnumerable<FederationPeerKey> keys
-    ) =>
-        new(
+    private static FederationPeerDto ToDto(FederationPeer peer, IEnumerable<FederationPeerKey> keys)
+    {
+        ILookup<bool, FederationPeerKeyDto> keysByActive = keys.Select(ToKeyDto)
+            .ToLookup(key => key.IsActive);
+        return new(
             peer.Id,
             peer.InstanceId,
             peer.DisplayName,
@@ -279,9 +313,22 @@ public sealed class FederationPeerService(
             peer.TrustState,
             peer.FirstSeenAt,
             peer.LastHandshakeAt,
-            [.. keys.Select(ToKeyDto)]
+            [.. keysByActive[true]],
+            [.. keysByActive[false]],
+            peer.LastSendFailure
         );
+    }
 
     private static FederationPeerKeyDto ToKeyDto(FederationPeerKey k) =>
-        new(k.Id, k.PeerId, k.KeyId, k.Algorithm, k.PublicKey, k.ValidFrom, k.ValidTo, k.IsActive);
+        new(
+            k.Id,
+            k.PeerId,
+            k.KeyId,
+            k.Algorithm,
+            k.PublicKey,
+            k.ValidFrom,
+            k.ValidTo,
+            k.IsActive,
+            FederationKeyFingerprint.TryOf(k.PublicKey)
+        );
 }

@@ -34,4 +34,7 @@ public class FederationPeer : SoftDeletableEntity
     public string TrustState { get; set; } = FederationTrustState.Pending;
     public DateTime FirstSeenAt { get; set; }
     public DateTime? LastHandshakeAt { get; set; }
+
+    /// <summary>Why the last send to this peer failed (<c>peer_untrusted</c>, …); null once a send succeeds.</summary>
+    public string? LastSendFailure { get; set; }
 }

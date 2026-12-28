@@ -46,6 +46,27 @@ public interface IFederationHandshakeOriginService
     );
 }
 
+/// <summary>
+/// The one door for another server's descriptor: checks it, then stores the server as Pending. A new key of a
+/// known server is stored as awaiting acceptance; it never becomes active here.
+/// </summary>
+public interface IFederationPeerIntake
+{
+    Task<Result<FederationHandshakePeer>> StoreAsync(
+        SignedFederationDescriptor signed,
+        CancellationToken cancellationToken = default
+    );
+}
+
+/// <summary>Connects a server without the origin: by its address, or by its pasted descriptor.</summary>
+public interface IFederationPeerImporter
+{
+    Task<Result<FederationHandshakePeer>> ImportAsync(
+        ImportFederationPeerRequest request,
+        CancellationToken cancellationToken = default
+    );
+}
+
 /// <summary>This server's side of the handshake: it talks to the origin and stores the other server as Pending.</summary>
 public interface IFederationHandshakeClient
 {
