@@ -69,12 +69,16 @@ for (const path of PATHS) {
     }) => {
       await open(page, width, path, 'off');
 
-      const inbox = await page.evaluate(lookOf, '[data-error-inbox]');
-      const shield = await page.evaluate(lookOf, '[data-slot="shield-toggle"]');
       const amber = await page.evaluate(tokenColor, '--warning');
       const green = await page.evaluate(tokenColor, '--success');
 
-      expect(inbox.fill).toBe(amber);
+      // The count arrives after the page, so the button fades to amber: wait for the settled color.
+      await expect(page.locator('[data-error-inbox]:visible'))
+        .toHaveCSS('background-color', amber);
+
+      const inbox = await page.evaluate(lookOf, '[data-error-inbox]');
+      const shield = await page.evaluate(lookOf, '[data-slot="shield-toggle"]');
+
       expect([shield.fill, shield.edge]).not.toContain(green);
       expect(inbox.right).toBeLessThanOrEqual(shield.left);
       expect(shield.right).toBeLessThanOrEqual(width);
@@ -85,7 +89,8 @@ for (const path of PATHS) {
 test('the shield that is on is filled red', async ({ page }) => {
   await open(page, 1280, '/app', 'on');
 
-  const shield = await page.evaluate(lookOf, '[data-slot="shield-toggle"]');
+  const red = await page.evaluate(tokenColor, '--destructive');
 
-  expect(shield.fill).toBe(await page.evaluate(tokenColor, '--destructive'));
+  await expect(page.locator('[data-slot="shield-toggle"]:visible'))
+    .toHaveCSS('background-color', red);
 });
