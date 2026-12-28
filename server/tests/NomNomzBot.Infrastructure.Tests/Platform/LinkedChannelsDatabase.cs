@@ -16,6 +16,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Persistence;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform;
 
@@ -75,6 +76,24 @@ internal sealed class LinkedChannelsDatabase : IDisposable
             ChannelName = "streamer",
             ConfigBroadcasterId = Twitch,
         };
+
+    /// <summary>The registry of the running bot, with both channels of the streamer loaded.</summary>
+    public static IChannelRegistry RegistryInMemory()
+    {
+        IChannelRegistry channels = Substitute.For<IChannelRegistry>();
+        channels.Get(YouTube).Returns(YouTubeInMemory());
+        channels
+            .Get(Twitch)
+            .Returns(
+                new ChannelContext
+                {
+                    BroadcasterId = Twitch,
+                    TwitchChannelId = "123",
+                    ChannelName = "streamer",
+                }
+            );
+        return channels;
+    }
 
     public void Dispose() => _connection.Dispose();
 

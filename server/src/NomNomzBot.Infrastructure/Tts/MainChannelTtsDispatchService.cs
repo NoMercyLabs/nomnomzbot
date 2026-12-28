@@ -50,13 +50,15 @@ public sealed class MainChannelTtsDispatchService(
         CancellationToken ct = default
     )
     {
-        Guid? main = channels.Get(request.BroadcasterId)?.ConfigBroadcasterId;
-        bool switchesTenant = tenant.BroadcasterId is not null && main != request.BroadcasterId;
-        return (main is { } mainChannelId && !switchesTenant) switch
-        {
-            true => inner.PrepareSpeakAsync(MoveTo(mainChannelId, request), ct),
-            false => Task.FromResult(TtsPreparation.Skipped),
-        };
+        if (channels.Get(request.BroadcasterId)?.ConfigBroadcasterId is not { } mainChannelId)
+            return Task.FromResult(TtsPreparation.Skipped);
+
+        bool switchesTenant =
+            tenant.BroadcasterId is not null && mainChannelId != request.BroadcasterId;
+        if (switchesTenant)
+            return Task.FromResult(TtsPreparation.Skipped);
+
+        return inner.PrepareSpeakAsync(MoveTo(mainChannelId, request), ct);
     }
 
     public Task<Result<TtsDispatchOutcome>> RequestPreparedSpeakAsync(

@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Tts;
@@ -543,10 +544,12 @@ public sealed partial class TtsDispatchServiceTests
         IReadOnlyList<string>? fallbackProviders = null,
         IRewardService? rewards = null,
         TtsPaidLineLedger? ledger = null,
-        bool skipBotMessages = false
+        bool skipBotMessages = false,
+        IApplicationDbContext? linkedChannels = null
     )
     {
-        TtsTestDbContext db = TtsTestDbContext.New();
+        TtsTestDbContext ownDb = TtsTestDbContext.New();
+        IApplicationDbContext db = linkedChannels ?? ownDb;
 
         ITtsConfigService config = Substitute.For<ITtsConfigService>();
         config
@@ -662,7 +665,7 @@ public sealed partial class TtsDispatchServiceTests
         return new()
         {
             Service = service,
-            Db = db,
+            Db = ownDb,
             Tts = tts,
             ByokProviders = byokProviders,
             Store = store,
