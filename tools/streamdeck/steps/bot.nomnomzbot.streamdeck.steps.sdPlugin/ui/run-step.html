@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Run any step</title>
+    <link rel="stylesheet" href="run-step.css" />
+    <script src="shared.js"></script>
+    <script src="run-step.js" defer></script>
+  </head>
+  <body>
+    <p id="problem" class="problem" role="alert" hidden></p>
+    <p id="notice" class="notice" role="status">Loading the steps from your bot…</p>
+    <div class="field">
+      <label for="search">Find a step</label>
+      <input id="search" type="search" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="step">Step</label>
+      <select id="step" size="8"></select>
+      <p id="description" class="help"></p>
+    </div>
+    <div id="form"></div>
+  </body>
+</html>

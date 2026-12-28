@@ -75,14 +75,17 @@ describe("auth window (spawned by the plugin itself, stream-deck.md D9 revised)"
     const onPaired = vi.fn();
     await openAuthWindow(onPaired);
 
-    // A real browser window was opened, pointed at the plugin's own local page.
-    expect(openedUrls.some((u) => u.includes("127.0.0.1:21617"))).toBe(true);
+    // A real browser window was opened, pointed at the plugin's own local page. A Stream Deck that runs on this PC
+    // holds the first port, so the page is asked at the address that was opened, never at that plugin.
+    const opened = openedUrls.find((u) => /127\.0\.0\.1:2161[7-9]|127\.0\.0\.1:21620/.test(u));
+    expect(opened).toBeDefined();
+    const ownPage = new URL(opened!).origin;
 
-    const page = await fetch("http://127.0.0.1:21617/").then((r) => r.text());
+    const page = await fetch(`${ownPage}/`).then((r) => r.text());
     expect(page).toContain("Authorize");
     expect(page).toContain("localhost:5080"); // default host pre-filled
 
-    const authorize = await fetch("http://127.0.0.1:21617/authorize", {
+    const authorize = await fetch(`${ownPage}/authorize`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ host: `http://127.0.0.1:${backendPort}` }),
@@ -95,7 +98,7 @@ describe("auth window (spawned by the plugin itself, stream-deck.md D9 revised)"
     // Clicking Authorize opens the backend's own approval page as the second tab.
     expect(openedUrls).toContain("http://fake-backend/approve?code=ABCD-1234");
 
-    const status = await fetch("http://127.0.0.1:21617/status").then((r) => r.json());
+    const status = await fetch(`${ownPage}/status`).then((r) => r.json());
     expect(status.phase).toBe("waiting");
   });
 });

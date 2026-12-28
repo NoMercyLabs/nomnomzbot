@@ -1,0 +1,28 @@
+{
+  "Name": "NomNomzBot Steps",
+  "UUID": "bot.nomnomzbot.streamdeck.steps",
+  "Version": "1.0.0",
+  "Author": "NoMercy Labs",
+  "Description": "Run any pipeline step of your bot from a key, through the bot's own Automation API.",
+  "Icon": "imgs/plugin/marketplace",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 2,
+  "Software": { "MinimumVersion": "6.5" },
+  "OS": [
+    { "Platform": "windows", "MinimumVersion": "10" },
+    { "Platform": "mac", "MinimumVersion": "10.15" }
+  ],
+  "Nodejs": { "Version": "20", "Debug": "enabled" },
+  "Category": "NomNomzBot Steps",
+  "CategoryIcon": "imgs/plugin/category",
+  "Actions": [
+    {
+      "Name": "Run any step",
+      "UUID": "bot.nomnomzbot.streamdeck.steps.run-step",
+      "Icon": "imgs/actions/run-step",
+      "Tooltip": "Runs the pipeline step you choose for this key.",
+      "PropertyInspectorPath": "ui/run-step.html",
+      "States": [{ "Image": "imgs/actions/run-step" }]
+    }
+  ]
+}
