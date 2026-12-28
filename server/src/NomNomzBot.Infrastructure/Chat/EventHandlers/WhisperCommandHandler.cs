@@ -91,9 +91,14 @@ public sealed class WhisperCommandHandler(
         }
 
         // A feature that is off or not connected for this channel is silent, in whispers like in chat.
+        Guid areaChannelId = BuiltinFeatureAreas.ChannelOf(
+            builtin.FeatureArea,
+            channel.BroadcasterId,
+            channel.ConfigBroadcasterId
+        );
         if (
             _featureGate is not null
-            && !(await _featureGate.CheckAsync(builtin, channel.BroadcasterId, ct)).IsActive
+            && !(await _featureGate.CheckAsync(builtin, areaChannelId, ct)).IsActive
         )
             return;
 
@@ -121,6 +126,7 @@ public sealed class WhisperCommandHandler(
         BuiltinCommandContext context = new()
         {
             BroadcasterId = channel.BroadcasterId,
+            ConfigBroadcasterId = channel.ConfigBroadcasterId,
             TriggeringUserId = @event.FromUserId,
             TriggeringPlatform = "twitch",
             TriggeringUserDisplayName = @event.FromUserDisplayName,

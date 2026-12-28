@@ -20,12 +20,14 @@ using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Infrastructure.Analytics;
 using NomNomzBot.Infrastructure.Economy;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.BackgroundServices;
 
 /// <summary>
 /// Pays the WatchTime earning rule. Every minute it takes the presence-confirmed watch sessions of each stream
-/// that is live or ended less than <see cref="AfterStream"/> ago, on every channel whose WatchTime rule is on, and
+/// that is live or ended less than <see cref="AfterStream"/> ago, on every main channel whose WatchTime rule is
+/// on and on the Kick and YouTube channels linked to it, and
 /// hands them to <see cref="ICurrencyEarningService.ApplyWatchTimeBatchAsync"/>, which pays once per full window and
 /// never twice for the same window. The tick runs under <see cref="IRunOnceGuard"/> so two API instances during a
 /// deploy do not both sweep.
@@ -87,22 +89,41 @@ public sealed class WatchTimeEarningWorker(
             .ToDictionaryAsync(rule => rule.BroadcasterId, rule => rule.UnitWindowSeconds, ct);
 
         DateTime endedAfter = clock.GetUtcNow().UtcDateTime - AfterStream;
-        foreach ((Guid broadcasterId, int? windowSeconds) in windowByChannel)
+        foreach ((Guid mainChannelId, int? windowSeconds) in windowByChannel)
         {
-            List<StreamSpan> streams = await StreamSpan.LoadAsync(db, broadcasterId, ct);
-            foreach (StreamSpan stream in streams.Where(stream => stream.End >= endedAfter))
-            {
-                WatchTimeBatchRequest? batch = await WatchTimeEarningBatches.ForStreamAsync(
-                    db,
-                    broadcasterId,
-                    stream,
-                    windowSeconds,
-                    fromHistory: false,
-                    ct
-                );
-                if (batch is not null)
-                    await earning.ApplyWatchTimeBatchAsync(broadcasterId, batch, ct);
-            }
+            // The rule of the main channel counts; one left on a linked Kick or YouTube channel does nothing.
+            if (await ConfigOwner.ResolveAsync(db, mainChannelId, ct) != mainChannelId)
+                continue;
+
+            List<Guid> channels = await ConfigOwner.ChannelsRunningAsync(db, mainChannelId, ct);
+            foreach (Guid channelId in channels)
+                await PayChannelAsync(db, earning, channelId, windowSeconds, endedAfter, ct);
+        }
+    }
+
+    /// <summary>Pays the viewers of the recent streams of one channel, by the window of the main channel's rule.</summary>
+    private static async Task PayChannelAsync(
+        IApplicationDbContext db,
+        ICurrencyEarningService earning,
+        Guid channelId,
+        int? windowSeconds,
+        DateTime endedAfter,
+        CancellationToken ct
+    )
+    {
+        List<StreamSpan> streams = await StreamSpan.LoadAsync(db, channelId, ct);
+        foreach (StreamSpan stream in streams.Where(stream => stream.End >= endedAfter))
+        {
+            WatchTimeBatchRequest? batch = await WatchTimeEarningBatches.ForStreamAsync(
+                db,
+                channelId,
+                stream,
+                windowSeconds,
+                fromHistory: false,
+                ct
+            );
+            if (batch is not null)
+                await earning.ApplyWatchTimeBatchAsync(channelId, batch, ct);
         }
     }
 }

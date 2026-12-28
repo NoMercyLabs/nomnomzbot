@@ -79,7 +79,21 @@ public interface IBuiltinCommand
 /// <summary>Runtime invocation context for a built-in command execution.</summary>
 public sealed class BuiltinCommandContext
 {
+    /// <summary>The channel the command was typed in; its chat gets the reply.</summary>
     public required Guid BroadcasterId { get; init; }
+
+    /// <summary>
+    /// The streamer's main channel, which holds the wallets, the currency, the games and the leaderboards. In
+    /// Kick or YouTube chat it is not the channel the command was typed in. Falls back to that channel.
+    /// </summary>
+    public Guid ConfigBroadcasterId
+    {
+        get => _configBroadcasterId == Guid.Empty ? BroadcasterId : _configBroadcasterId;
+        init => _configBroadcasterId = value;
+    }
+
+    private readonly Guid _configBroadcasterId;
+
     public required string TriggeringUserId { get; init; }
 
     /// <summary>The provider key (<c>AuthEnums.Platform</c>) <see cref="TriggeringUserId"/> belongs to; <c>null</c> when the id is internal or the invoker has no platform (the dashboard, a test).</summary>

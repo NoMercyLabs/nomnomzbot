@@ -71,6 +71,7 @@ internal sealed class BuiltinInclude(IServiceScopeFactory scopes)
         return new()
         {
             BroadcasterId = broadcasterId,
+            ConfigBroadcasterId = scope.MainBroadcasterId ?? broadcasterId,
             TriggeringUserId = Seed(scope, "user.id"),
             TriggeringUserDisplayName = Seed(scope, "user"),
             TriggeringUserLogin = Seed(scope, "user.name"),

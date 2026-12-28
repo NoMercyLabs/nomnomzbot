@@ -94,7 +94,7 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
         // "not enabled" once a bet is added. Games are opt-in (seeded disabled) and spend channel currency, so the
         // message points at both switches: enable the game AND set up the economy.
         Result<IReadOnlyList<GameConfigDto>> games = await _games.ListGamesAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             ct
         );
         if (games.IsFailure)
@@ -146,7 +146,7 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
         }
 
         Result<GamePlayResultDto> played = await _games.PlayAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             new(game.Id, playerUserId, bet, context.RoleLevel),
             ct
         );
@@ -237,12 +237,12 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
     )
     {
         Result<long> balance = await _accounts.GetBalanceAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             playerUserId,
             ct
         );
         Result<CurrencyConfigDto> currency = await _currency.GetConfigAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             ct
         );
         if (balance.IsFailure || currency.IsFailure)

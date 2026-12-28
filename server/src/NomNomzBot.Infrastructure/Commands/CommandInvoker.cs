@@ -268,12 +268,18 @@ public sealed class CommandInvoker(
         if (builtin is null)
             return Errors.NotFound<InvocationOutcome>("Built-in command", builtinKey);
 
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(
+            channels,
+            db,
+            broadcasterId,
+            cancellationToken
+        );
         // The reason goes back to the dashboard or Deck caller, never to chat.
         if (_featureGate is not null)
         {
             FeatureAreaStatus area = await _featureGate.CheckAsync(
                 builtin,
-                broadcasterId,
+                BuiltinFeatureAreas.ChannelOf(builtin.FeatureArea, broadcasterId, ownerChannelId),
                 cancellationToken
             );
             if (!area.IsActive)
@@ -285,6 +291,7 @@ public sealed class CommandInvoker(
         BuiltinCommandContext builtinContext = new()
         {
             BroadcasterId = broadcasterId,
+            ConfigBroadcasterId = ownerChannelId,
             TriggeringUserId = invoker.UserId,
             TriggeringUserDisplayName = invoker.DisplayName,
             // The login the caller supplied; a built-in that has none keeps the lowercased display name it always got.

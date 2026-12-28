@@ -25,6 +25,17 @@ public static class BuiltinFeatureAreas
     public const string Points = "points";
 
     /// <summary>
+    /// The channel that says whether an area is on: points and games live on the streamer's main channel, every
+    /// other area belongs to the channel the command was typed in.
+    /// </summary>
+    public static Guid ChannelOf(string? area, Guid callingChannelId, Guid mainChannelId) =>
+        area switch
+        {
+            Points or Games => mainChannelId,
+            _ => callingChannelId,
+        };
+
+    /// <summary>
     /// The kind (<see cref="BotReplyKinds"/>) of the replies of an area's commands: music and games are fun,
     /// every other area and a command without one is need-to-know.
     /// </summary>

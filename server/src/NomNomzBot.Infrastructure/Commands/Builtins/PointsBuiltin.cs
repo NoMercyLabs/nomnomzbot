@@ -45,7 +45,7 @@ public abstract class PointsBuiltinBase(
     )
     {
         Result<CurrencyConfigDto> currency = await currencies.GetConfigAsync(
-            context.BroadcasterId,
+            context.ConfigBroadcasterId,
             ct
         );
         if (currency.IsFailure || !currency.Value.IsEnabled)
@@ -61,7 +61,11 @@ public abstract class PointsBuiltinBase(
                 ct
             );
 
-        Result<long> balance = await wallets.GetBalanceAsync(context.BroadcasterId, callerId, ct);
+        Result<long> balance = await wallets.GetBalanceAsync(
+            context.ConfigBroadcasterId,
+            callerId,
+            ct
+        );
         if (balance.IsFailure)
             return Result.Success(string.Empty);
 
