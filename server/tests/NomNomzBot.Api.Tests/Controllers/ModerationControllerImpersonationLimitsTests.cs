@@ -14,12 +14,9 @@ using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
-using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
-using NomNomzBot.Domain.Platform.Interfaces;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -59,27 +56,7 @@ public sealed class ModerationControllerImpersonationLimitsTests
         ICurrentUserService user,
         IMassBanConsentService massBan,
         INetworkNukeService nuke
-    ) =>
-        new(
-            Substitute.For<IModerationService>(),
-            Substitute.For<IOperatorNetworkBanService>(),
-            Substitute.For<IViewerReportService>(),
-            Substitute.For<IModerationQueueService>(),
-            Substitute.For<ISharedBanService>(),
-            nuke,
-            Substitute.For<IModerationEscalationService>(),
-            user,
-            db,
-            TimeProvider.System,
-            Substitute.For<ITwitchModerationApi>(),
-            Substitute.For<ITemplateHelperValidator>(),
-            Substitute.For<IModerationHistoryService>(),
-            massBan,
-            [],
-            Substitute.For<IShoutoutSuggestionService>(),
-            Substitute.For<IEventBus>(),
-            Substitute.For<IOwnNameSpamRemovalService>()
-        );
+    ) => ControllerRig.Build<ModerationController>(db, user, massBan, nuke);
 
     private static void ShouldBeActAsRefusal(IActionResult result)
     {
