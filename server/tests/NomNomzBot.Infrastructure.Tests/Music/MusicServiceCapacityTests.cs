@@ -17,6 +17,7 @@ using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Integrations;
 using NomNomzBot.Infrastructure.Music;
@@ -94,6 +95,78 @@ public sealed class MusicServiceCapacityTests
             .Equal("Song b1", "Song b3");
     }
 
+    [Fact]
+    public async Task Two_people_with_one_name_on_two_platforms_each_have_their_own_user_cap()
+    {
+        MusicTestDbContext db = MusicTestDbContext.New();
+        AddSamOnTwitchAndSamOnKick(db);
+        (MusicService sut, RecordingHttpHandler handler) = Build(
+            new MusicConfigDto(true, "auto", 50, 1, true, true, "everyone"),
+            database: db
+        );
+
+        Result<MusicTrack> twitchFirst = await AskAsSamAsync(sut, handler, "t1", "twitch");
+        Result<MusicTrack> twitchSecond = await AskAsSamAsync(sut, handler, "t2", "twitch");
+        Result<MusicTrack> kickFirst = await AskAsSamAsync(sut, handler, "k1", "kick");
+        Result<MusicTrack> kickSecond = await AskAsSamAsync(sut, handler, "k2", "kick");
+
+        twitchFirst.IsSuccess.Should().BeTrue(twitchFirst.ErrorMessage);
+        twitchSecond.ErrorCode.Should().Be("PER_USER_LIMIT");
+        kickFirst.IsSuccess.Should().BeTrue(kickFirst.ErrorMessage);
+        kickSecond.ErrorCode.Should().Be("PER_USER_LIMIT");
+        (await sut.GetQueueAsync(ChannelId.ToString()))
+            .Queue.Select(song => song.TrackName)
+            .Should()
+            .BeEquivalentTo("Song t1", "Song k1");
+    }
+
+    /// <summary>Two different people who are both called Sam.</summary>
+    internal static (Guid OnTwitch, Guid OnKick) AddSamOnTwitchAndSamOnKick(MusicTestDbContext db)
+    {
+        User onTwitch = new()
+        {
+            TwitchUserId = "twitch-sam",
+            Username = "sam",
+            UsernameNormalized = "sam",
+            DisplayName = "Sam",
+        };
+        User onKick = new()
+        {
+            Username = "sam",
+            UsernameNormalized = "sam",
+            DisplayName = "Sam",
+        };
+        db.Users.AddRange(onTwitch, onKick);
+        db.UserIdentities.Add(
+            new()
+            {
+                UserId = onKick.Id,
+                Provider = "kick",
+                ProviderUserId = "kick-sam",
+                ProviderUsername = "sam",
+            }
+        );
+        db.SaveChanges();
+        return (onTwitch.Id, onKick.Id);
+    }
+
+    internal static Task<Result<MusicTrack>> AskAsSamAsync(
+        MusicService sut,
+        RecordingHttpHandler handler,
+        string trackId,
+        string platform
+    )
+    {
+        RouteTrack(handler, trackId);
+        return sut.RequestTrackAsync(
+            ChannelId.ToString(),
+            $"song {trackId}",
+            "Sam",
+            requesterUserId: $"{platform}-sam",
+            requesterPlatform: platform
+        );
+    }
+
     // POST only — a GET to the same path is the duplicate-check's own provider-queue probe (one per
     // admitted request, MusicService.CheckDuplicateAsync), not a push, and must not be counted as one.
     internal static int QueuePushCount(RecordingHttpHandler handler) =>
@@ -107,6 +180,18 @@ public sealed class MusicServiceCapacityTests
         RecordingHttpHandler handler,
         string trackId,
         string requestedBy,
+        int durationMs = 200000,
+        bool isExplicit = false
+    )
+    {
+        RouteTrack(handler, trackId, durationMs, isExplicit);
+        return await sut.AddToQueueAsync(ChannelId.ToString(), $"song {trackId}", requestedBy);
+    }
+
+    /// <summary>Spotify finds this track and accepts it in its queue.</summary>
+    internal static void RouteTrack(
+        RecordingHttpHandler handler,
+        string trackId,
         int durationMs = 200000,
         bool isExplicit = false
     )
@@ -126,15 +211,15 @@ public sealed class MusicServiceCapacityTests
                 ),
             HttpStatusCode.NoContent
         );
-        return await sut.AddToQueueAsync(ChannelId.ToString(), $"song {trackId}", requestedBy);
     }
 
     internal static (MusicService Sut, RecordingHttpHandler Handler) Build(
         MusicConfigDto config,
-        ISongRequestQueueStore? store = null
+        ISongRequestQueueStore? store = null,
+        MusicTestDbContext? database = null
     )
     {
-        MusicTestDbContext db = MusicTestDbContext.New();
+        MusicTestDbContext db = database ?? MusicTestDbContext.New();
         db.Services.Add(
             new()
             {

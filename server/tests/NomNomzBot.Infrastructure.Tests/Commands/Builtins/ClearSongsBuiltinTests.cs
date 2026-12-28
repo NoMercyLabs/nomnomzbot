@@ -31,7 +31,8 @@ public sealed class ClearSongsBuiltinTests
         new()
         {
             BroadcasterId = Broadcaster,
-            TriggeringUserId = "twitch-42",
+            TriggeringUserId = "kick-42",
+            TriggeringPlatform = "kick",
             TriggeringUserLogin = "moduser",
             TriggeringUserDisplayName = "ModUser",
             Args = args,
@@ -45,7 +46,8 @@ public sealed class ClearSongsBuiltinTests
             .RemoveAllFromRequesterAsync(
                 Arg.Any<string>(),
                 Arg.Any<string>(),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>()
             )
             .Returns(removed);
         return music;
@@ -94,7 +96,8 @@ public sealed class ClearSongsBuiltinTests
             .RemoveAllFromRequesterAsync(
                 Broadcaster.ToString(),
                 args.Trim().TrimStart('@'),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                "kick"
             );
     }
 
@@ -138,7 +141,8 @@ public sealed class ClearSongsBuiltinTests
             .RemoveAllFromRequesterAsync(
                 Arg.Any<string>(),
                 Arg.Any<string>(),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>()
             )
             .Returns<Task<int>>(_ => throw new InvalidOperationException("provider down"));
         ClearSongsBuiltin builtin = new(

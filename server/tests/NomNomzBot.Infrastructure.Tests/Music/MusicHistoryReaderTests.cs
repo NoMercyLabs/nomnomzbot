@@ -13,6 +13,7 @@ using System.Text.Json;
 using FluentAssertions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Dtos;
+using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Infrastructure.Music;
@@ -142,14 +143,15 @@ public sealed class MusicHistoryReaderTests
         AddRow(db, Other, "100", "spotify:track:b", "Song B", "Artist B", T0.AddMinutes(6));
         db.SaveChanges();
         MusicHistoryReader sut = new(db);
+        Guid newestRequester = db.Users.Single(user => user.TwitchUserId == "200").Id;
 
-        (await sut.RequesterNameOfAsync(Channel, "spotify:track:a", T0.AddMinutes(-1)))
+        (await sut.LastRequesterOfAsync(Channel, "spotify:track:a", T0.AddMinutes(-1)))
             .Should()
-            .Be("JDDoesDev");
-        (await sut.RequesterNameOfAsync(Channel, "spotify:track:b", T0.AddMinutes(-1)))
+            .Be(new StoredSongRequester("JDDoesDev", newestRequester, "twitch"));
+        (await sut.LastRequesterOfAsync(Channel, "spotify:track:b", T0.AddMinutes(-1)))
             .Should()
             .BeNull("that request belongs to another channel");
-        (await sut.RequesterNameOfAsync(Channel, "spotify:track:a", T0.AddMinutes(10)))
+        (await sut.LastRequesterOfAsync(Channel, "spotify:track:a", T0.AddMinutes(10)))
             .Should()
             .BeNull("a request older than the window is the streamer's own replay, not a request");
     }

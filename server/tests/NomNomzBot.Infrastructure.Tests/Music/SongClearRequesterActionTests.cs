@@ -31,7 +31,8 @@ public sealed class SongClearRequesterActionTests
         new()
         {
             BroadcasterId = ChannelId,
-            TriggeredByUserId = "twitch-1",
+            TriggeredByUserId = "kick-1",
+            TriggeredByPlatform = "kick",
             TriggeredByDisplayName = "Bamo",
             MessageId = "msg-1",
             RawMessage = "!cmd",
@@ -56,7 +57,8 @@ public sealed class SongClearRequesterActionTests
             .RemoveAllFromRequesterAsync(
                 ChannelId.ToString(),
                 "f0xb17",
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                "kick"
             )
             .Returns(3);
         SongClearRequesterAction action = new(music);
@@ -70,7 +72,8 @@ public sealed class SongClearRequesterActionTests
             .RemoveAllFromRequesterAsync(
                 ChannelId.ToString(),
                 "f0xb17",
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                "kick"
             );
     }
 

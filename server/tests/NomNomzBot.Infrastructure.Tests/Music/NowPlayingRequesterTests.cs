@@ -46,10 +46,11 @@ public sealed class NowPlayingRequesterTests
     {
         ISongRequestQueueStore store = StoreWithInFlight(Entry("spotify:track:abc", "Bamo"));
 
-        PlayingRequester
+        string? name = PlayingRequester
             .Of(store, PlaybackState.Idle, Channel, "spotify:track:abc")
-            .Should()
-            .Be("Bamo");
+            ?.Name;
+
+        name.Should().Be("Bamo");
     }
 
     [Fact]
