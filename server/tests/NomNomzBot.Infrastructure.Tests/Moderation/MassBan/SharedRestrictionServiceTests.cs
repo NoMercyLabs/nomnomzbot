@@ -135,12 +135,26 @@ public sealed class SharedRestrictionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task An_account_the_channel_restricted_before_the_list_came_stays_its_own_when_the_list_is_deleted()
+    {
+        await RestrictedOnTwitchAsync(_channelId, Listed);
+        await _world.RunListAsync(Listed, Other);
+        await RestrictedOnTwitchAsync(_channelId, Other);
+
+        await _world.TrimAfterAsync(days: 91);
+
+        (await _world.Db.MassBanBatches.CountAsync()).Should().Be(0);
+        (await FlaggedAsync()).Should().BeEquivalentTo(Listed, Other);
+        (await RowsAsync(_channelId)).Select(row => row.TwitchUserId).Should().Equal(Other);
+    }
+
+    [Fact]
     public async Task An_account_of_a_deleted_list_still_shows_without_who_asked()
     {
         await _world.RunListAsync(Listed);
         await RestrictedOnTwitchAsync(_channelId, Listed);
 
-        await TrimAfterAsync(days: 91);
+        await _world.TrimAfterAsync(days: 91);
 
         (await _world.Db.MassBanBatches.CountAsync()).Should().Be(0);
         (await RowsAsync(_channelId))
@@ -153,7 +167,7 @@ public sealed class SharedRestrictionServiceTests : IDisposable
     {
         await NukeAsync();
 
-        await TrimAfterAsync(days: 91);
+        await _world.TrimAfterAsync(days: 91);
 
         (await _world.Db.NetworkNukeBatches.CountAsync()).Should().Be(0);
         (await RowsAsync(_channelId))
@@ -169,9 +183,76 @@ public sealed class SharedRestrictionServiceTests : IDisposable
         await nuke.RevertAsync(MassBanTestWorld.Operator, nuked.Value.Id);
         await RestrictedOnTwitchAsync(_channelId, Nuked);
 
-        await TrimAfterAsync(days: 91);
+        (await RowsAsync(_channelId)).Should().BeEmpty();
+        await _world.TrimAfterAsync(days: 91);
+        (await RowsAsync(_channelId)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task An_account_that_Twitch_refused_to_free_still_shows_after_its_nuke_was_taken_back()
+    {
+        DateTime nukedAt = Now;
+        NetworkNukeService nuke = _world.Nuke();
+        Result<NetworkNukeBatchDto> nuked = await _world.RunNukeAsync(nuke, Nuked);
+        await RestrictedOnTwitchAsync(_channelId, Nuked);
+        RefuseLift(Nuked);
+
+        Result<NetworkNukeBatchDto> reverted = await nuke.RevertAsync(
+            MassBanTestWorld.Operator,
+            nuked.Value.Id
+        );
+
+        reverted.Value.Status.Should().Be(NetworkNukeStatus.Reverted);
+        (await RowsAsync(_channelId))
+            .Should()
+            .Equal(new SharedRestrictionDto(Nuked, "Troll", "Stoney", nukedAt));
+        await _world.TrimAfterAsync(days: 91);
+        (await _world.Db.NetworkNukeBatches.CountAsync()).Should().Be(0);
+        (await RowsAsync(_channelId))
+            .Should()
+            .Equal(new SharedRestrictionDto(Nuked, "Troll", null, null));
+    }
+
+    [Fact]
+    public async Task An_account_the_channel_restricted_before_a_nuke_came_does_not_show()
+    {
+        await RestrictedOnTwitchAsync(_channelId, Nuked);
+
+        await NukeAsync();
 
         (await RowsAsync(_channelId)).Should().BeEmpty();
+        await _world.TrimAfterAsync(days: 91);
+        (await _world.Db.NetworkNukeBatches.CountAsync()).Should().Be(0);
+        (await FlaggedAsync()).Should().Equal(Nuked);
+        (await RowsAsync(_channelId)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_restriction_by_hand_after_the_channel_lifted_the_one_of_a_nuke_stays_its_own(
+        bool takeBackWasRefused
+    )
+    {
+        NetworkNukeService nuke = _world.Nuke();
+        Result<NetworkNukeBatchDto> nuked = await _world.RunNukeAsync(nuke, Nuked);
+        await RestrictedOnTwitchAsync(_channelId, Nuked);
+        if (takeBackWasRefused)
+        {
+            RefuseLift(Nuked);
+            await nuke.RevertAsync(MassBanTestWorld.Operator, nuked.Value.Id);
+        }
+        (await RowsAsync(_channelId)).Should().ContainSingle();
+
+        await _world.ReportLiftAsync(_channelId, Nuked);
+        await RestrictedOnTwitchAsync(_channelId, Nuked);
+
+        (await RowsAsync(_channelId)).Should().BeEmpty();
+        (await RememberedAsync()).Should().Equal(Nuked);
+        if (takeBackWasRefused)
+            return;
+        await nuke.RevertAsync(MassBanTestWorld.Operator, nuked.Value.Id);
+        await LiftCallsAsync(Nuked, times: 0);
     }
 
     [Theory]
@@ -191,7 +272,7 @@ public sealed class SharedRestrictionServiceTests : IDisposable
         // A list that holds nobody new is not made, so this one names another account too.
         await _world.RunListAsync(Nuked, Other);
 
-        await TrimAfterAsync(days: 41);
+        await _world.TrimAfterAsync(days: 41);
         (await RowsAsync(_channelId))
             .Should()
             .Equal(
@@ -199,7 +280,7 @@ public sealed class SharedRestrictionServiceTests : IDisposable
                 new SharedRestrictionDto(Other, null, "Stoney", youngerAt)
             );
 
-        await TrimAfterAsync(days: 50);
+        await _world.TrimAfterAsync(days: 50);
         (await RowsAsync(_channelId))
             .Should()
             .Equal(new SharedRestrictionDto(Nuked, "Troll", null, null));
@@ -219,7 +300,7 @@ public sealed class SharedRestrictionServiceTests : IDisposable
         list.CompletedAt = Now.AddDays(30);
         await _world.Db.SaveChangesAsync();
 
-        await TrimAfterAsync(days: 91);
+        await _world.TrimAfterAsync(days: 91);
 
         (await _world.Db.NetworkNukeBatches.CountAsync()).Should().Be(0);
         (await RowsAsync(_channelId)).Should().BeEmpty();
@@ -260,20 +341,7 @@ public sealed class SharedRestrictionServiceTests : IDisposable
         await _world.RunListAsync(Listed);
         await RestrictedOnTwitchAsync(_channelId, Listed);
         IReadOnlyList<SharedRestrictionDto> before = await RowsAsync(_channelId);
-        _world
-            .Moderation.RemoveSuspiciousStatusAsOperatorAsync(
-                MassBanTestWorld.Operator,
-                Channel,
-                Listed,
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(
-                Result.Failure<TwitchSuspiciousUserStatus>(
-                    "Twitch request failed (403).",
-                    "FORBIDDEN",
-                    "Not a moderator."
-                )
-            );
+        RefuseLift(Listed);
 
         Result lifted = await LiftAsync(Listed);
 
@@ -337,26 +405,24 @@ public sealed class SharedRestrictionServiceTests : IDisposable
         await RestrictedOnTwitchAsync(_channelId, Nuked);
     }
 
-    // Twitch reports every restriction with an event; this is what the bot keeps of it.
-    private async Task RestrictedOnTwitchAsync(Guid channelId, string account)
-    {
-        await _world
-            .Flags()
-            .ApplyAsync(
-                channelId,
-                account,
-                LowTrustStatuses.Restricted,
-                banEvasionEvaluation: null
-            );
-        _world.Db.ChangeTracker.Clear();
-    }
+    private Task RestrictedOnTwitchAsync(Guid channelId, string account) =>
+        _world.ReportRestrictionAsync(channelId, account);
 
-    private async Task TrimAfterAsync(int days)
-    {
-        _world.Clock.Advance(TimeSpan.FromDays(days));
-        await SharedBanListRetention.TrimAsync(_world.Db, Now.AddDays(-90), CancellationToken.None);
-        _world.Db.ChangeTracker.Clear();
-    }
+    private void RefuseLift(string account) =>
+        _world
+            .Moderation.RemoveSuspiciousStatusAsOperatorAsync(
+                MassBanTestWorld.Operator,
+                Channel,
+                account,
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Failure<TwitchSuspiciousUserStatus>(
+                    "Twitch request failed (403).",
+                    "FORBIDDEN",
+                    "Not a moderator."
+                )
+            );
 
     private Task LiftCallsAsync(string account, int times) =>
         _world

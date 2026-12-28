@@ -28,6 +28,7 @@ using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NomNomzBot.Infrastructure.Platform.Caching;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Seeding;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Moderation.MassBan;
@@ -356,9 +357,12 @@ internal sealed class MassBanTestWorld
             ),
             Planner(),
             Clock,
-            NullLogger<NetworkNukeService>.Instance
+            NukeLog
         );
     }
+
+    /// <summary>What the network nuke wrote in the log.</summary>
+    public ListLogger<NetworkNukeService> NukeLog { get; } = new();
 
     private MassBanChannelPlanner Planner() =>
         new(Resolver(), Access, new MassBanLiveChannels(Streams), Db, Clock);

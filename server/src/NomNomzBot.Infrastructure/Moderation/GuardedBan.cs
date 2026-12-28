@@ -26,6 +26,16 @@ public static class GuardedBan
     private const string Restricted = "RESTRICTED";
 
     /// <summary>
+    /// Twitch refuses a second ban of the same account: the account is banned all the same, but by somebody else.
+    /// The sentence can be in the message or in the detail.
+    /// </summary>
+    internal static bool IsAlreadyBanned(Result ban) =>
+        SaysAlreadyBanned(ban.ErrorMessage) || SaysAlreadyBanned(ban.ErrorDetail);
+
+    private static bool SaysAlreadyBanned(string? error) =>
+        error is not null && error.Contains("already banned", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// The same guard for a restriction the operator signs in a channel they moderate. The channel may be unknown
     /// to the bot: its Twitch id alone then names the streamer.
     /// </summary>

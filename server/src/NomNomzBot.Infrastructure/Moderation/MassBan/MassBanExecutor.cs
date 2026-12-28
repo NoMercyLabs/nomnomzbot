@@ -299,7 +299,7 @@ public sealed class MassBanExecutor
         };
         DateTime now = _clock.GetUtcNow().UtcDateTime;
         target.Attempts++;
-        bool alreadyBanned = IsAlreadyBanned(ban.ErrorMessage) || IsAlreadyBanned(ban.ErrorDetail);
+        bool alreadyBanned = GuardedBan.IsAlreadyBanned(ban);
         if (ban.IsSuccess || alreadyBanned)
         {
             target.Banned = true;
@@ -401,10 +401,6 @@ public sealed class MassBanExecutor
 
     private static string Truncate(string error) =>
         error.Length > MaxErrorLength ? error[..MaxErrorLength] : error;
-
-    // Twitch refuses a second ban of the same account; the account is banned all the same.
-    private static bool IsAlreadyBanned(string? error) =>
-        error is not null && error.Contains("already banned", StringComparison.OrdinalIgnoreCase);
 
     // Only a chat that was asked hears how it ended; a channel that never heard of the batch gets no message.
     private async Task CompleteAsync(MassBanBatch batch, CancellationToken ct)

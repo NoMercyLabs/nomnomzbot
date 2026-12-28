@@ -16,7 +16,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Domain.Moderation.Entities;
-using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NSubstitute;
@@ -132,18 +131,7 @@ public sealed class SharedBanListRetentionTests
         world.OwnChannel("9001", "stoney");
         Guid channelId = world.ServedChannel(Channel, "opted_in");
         await world.RunListAsync(Lifted, Other);
-        await new MassBanRestrictionLiftedHandler(world.Db).HandleAsync(
-            new SuspiciousUserUpdatedEvent
-            {
-                BroadcasterId = channelId,
-                UserId = Lifted,
-                UserDisplayName = "Lifted",
-                UserLogin = "lifted",
-                ModeratorId = "8001",
-                ModeratorDisplayName = "Mod",
-                LowTrustStatus = "none",
-            }
-        );
+        await world.ReportLiftAsync(channelId, Lifted);
 
         world.Clock.Advance(TimeSpan.FromDays(91));
         await TrimAsync(world);

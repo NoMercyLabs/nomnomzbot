@@ -12,10 +12,13 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
@@ -38,7 +41,9 @@ internal static class MassBanTestActions
                 [.. accounts.Select(account => new MassBanTarget(account, ListReason))],
                 new MassBanScope([], [])
             );
-        for (int pass = 0; pass < 2; pass++)
+        // One pass does one channel of a list.
+        int passes = await world.Db.MassBanBatches.CountAsync();
+        for (int pass = 0; pass < passes; pass++)
             await world.Executor().RunAsync(maxBans: 50);
         world.Db.ChangeTracker.Clear();
     }
@@ -77,8 +82,173 @@ internal static class MassBanTestActions
         return nuked;
     }
 
+    /// <summary>Lets the days pass and deletes the lists and nukes that ended 90 days before.</summary>
+    public static async Task TrimAfterAsync(this MassBanTestWorld world, int days)
+    {
+        world.Clock.Advance(TimeSpan.FromDays(days));
+        await SharedBanListRetention.TrimAsync(
+            world.Db,
+            world.Clock.GetUtcNow().UtcDateTime.AddDays(-90),
+            CancellationToken.None
+        );
+        world.Db.ChangeTracker.Clear();
+    }
+
+    /// <summary>Takes a list back and lets the worker finish it.</summary>
+    public static async Task TakeListBackAsync(this MassBanTestWorld world, Guid batchId)
+    {
+        Result<MassBanTakeBackDto> pressed = await world
+            .TakeBack()
+            .RequestAsync(MassBanTestWorld.Operator, batchId);
+        pressed.IsSuccess.Should().BeTrue(pressed.ErrorMessage);
+        int passes = await world.Db.MassBanBatches.CountAsync();
+        for (int pass = 0; pass < passes; pass++)
+            await world.TakeBack().RunAsync(maxAccounts: 50);
+        world.Db.ChangeTracker.Clear();
+    }
+
+    /// <summary>
+    /// Lets Twitch remember the bans in the moderator's own channel: a second ban of an account is refused and an
+    /// unban frees it. Returns the accounts that are banned now.
+    /// </summary>
+    public static HashSet<string> RememberBans(this MassBanTestWorld world)
+    {
+        HashSet<string> banned = [];
+        world
+            .Moderation.BanAsOperatorAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call => BanAnswer(banned, call.ArgAt<string>(2), world.Clock.GetUtcNow()));
+        world
+            .Moderation.BanUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call => BanAnswer(banned, call.ArgAt<string>(1), world.Clock.GetUtcNow()));
+        world
+            .Moderation.UnbanAsOperatorAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+            {
+                banned.Remove(call.ArgAt<string>(2));
+                return Result.Success();
+            });
+        world
+            .Moderation.UnbanUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+            {
+                banned.Remove(call.ArgAt<string>(1));
+                return Result.Success();
+            });
+        return banned;
+    }
+
+    private static Result<TwitchBanResult> BanAnswer(
+        HashSet<string> banned,
+        string account,
+        DateTimeOffset at
+    ) =>
+        banned.Add(account) switch
+        {
+            true => Result.Success(new TwitchBanResult("9001", "mod", account, at, null)),
+            false => Result.Failure<TwitchBanResult>(
+                "Twitch request failed (400).",
+                TwitchErrorCodes.TwitchError,
+                "The user specified in the user_id field is already banned."
+            ),
+        };
+
+    /// <summary>
+    /// Lets Twitch remember its restrictions, which it accepts twice. Returns the accounts that are restricted now,
+    /// each with its channel.
+    /// </summary>
+    public static HashSet<(string ChannelTwitchId, string Account)> RememberRestrictions(
+        this MassBanTestWorld world
+    )
+    {
+        HashSet<(string ChannelTwitchId, string Account)> restricted = [];
+        world
+            .Moderation.When(twitch =>
+                twitch.AddSuspiciousStatusAsOperatorAsync(
+                    Arg.Any<Guid>(),
+                    Arg.Any<string>(),
+                    Arg.Any<string>(),
+                    Arg.Any<string>(),
+                    Arg.Any<CancellationToken>()
+                )
+            )
+            .Do(call => restricted.Add((call.ArgAt<string>(1), call.ArgAt<string>(2))));
+        world
+            .Moderation.When(twitch =>
+                twitch.RemoveSuspiciousStatusAsOperatorAsync(
+                    Arg.Any<Guid>(),
+                    Arg.Any<string>(),
+                    Arg.Any<string>(),
+                    Arg.Any<CancellationToken>()
+                )
+            )
+            .Do(call => restricted.Remove((call.ArgAt<string>(1), call.ArgAt<string>(2))));
+        return restricted;
+    }
+
     public static LowTrustStatusService Flags(this MassBanTestWorld world) =>
         new(world.Db, new RecordingEventBus(), world.Clock);
+
+    /// <summary>Twitch reports every restriction with an event; this is what the bot keeps of it.</summary>
+    public static async Task ReportRestrictionAsync(
+        this MassBanTestWorld world,
+        Guid channelId,
+        string account
+    )
+    {
+        await world
+            .Flags()
+            .ApplyAsync(
+                channelId,
+                account,
+                LowTrustStatuses.Restricted,
+                banEvasionEvaluation: null
+            );
+        world.Db.ChangeTracker.Clear();
+    }
+
+    /// <summary>Twitch reports that a restriction ended, whoever ended it.</summary>
+    public static async Task ReportLiftAsync(
+        this MassBanTestWorld world,
+        Guid channelId,
+        string account
+    )
+    {
+        await new MassBanRestrictionLiftedHandler(world.Db).HandleAsync(
+            new SuspiciousUserUpdatedEvent
+            {
+                BroadcasterId = channelId,
+                UserId = account,
+                UserDisplayName = "Lifted",
+                UserLogin = "lifted",
+                ModeratorId = "8001",
+                ModeratorDisplayName = "Mod",
+                LowTrustStatus = "none",
+            }
+        );
+        await world
+            .Flags()
+            .ApplyAsync(channelId, account, LowTrustStatuses.None, banEvasionEvaluation: null);
+    }
 
     /// <summary>Asserts how often Twitch was asked to restrict this account in this channel.</summary>
     public static Task RestrictCallsAsync(
