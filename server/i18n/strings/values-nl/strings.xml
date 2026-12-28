@@ -3372,7 +3372,6 @@
     <string name="pipelines_option_off">Uit</string>
     <string name="pipelines_option_add">Toevoegen</string>
     <string name="pipelines_option_remove">Verwijderen</string>
-    <string name="pipelines_option_approve">Goedkeuren</string>
     <string name="pipelines_option_deny">Afwijzen</string>
     <string name="pipelines_option_muted">Gedempt</string>
     <string name="pipelines_option_shadowbanned">Shadowbanned</string>

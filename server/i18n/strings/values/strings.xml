@@ -3377,7 +3377,6 @@
     <string name="pipelines_option_off">Off</string>
     <string name="pipelines_option_add">Add</string>
     <string name="pipelines_option_remove">Remove</string>
-    <string name="pipelines_option_approve">Approve</string>
     <string name="pipelines_option_deny">Deny</string>
     <string name="pipelines_option_muted">Muted</string>
     <string name="pipelines_option_shadowbanned">Shadowbanned</string>
