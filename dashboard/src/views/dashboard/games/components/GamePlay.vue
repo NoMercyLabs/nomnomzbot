@@ -172,7 +172,8 @@ function cancelRunning(): void {
           :key="entry.gameKey"
           class="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
         >
-          <div class="min-w-0 flex-1">
+          <!-- The basis: an off button says why in a long line, so it drops under the game before it squeezes it. -->
+          <div class="min-w-0 flex-1 basis-48">
             <span class="block font-medium">{{ titleOf(entry.gameKey) }}</span>
             <span class="block text-sm text-muted-foreground">{{ catalogDetail(entry) }}</span>
             <span class="block text-sm text-muted-foreground">

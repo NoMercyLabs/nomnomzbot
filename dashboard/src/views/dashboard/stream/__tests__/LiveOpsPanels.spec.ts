@@ -450,26 +450,26 @@ describe('the raid rules panel', () => {
   it('keeps Save in a sticky footer and turns it primary only while a change waits', async () => {
     await show(RaidRulesPanel);
 
-    const footer = pick<HTMLButtonElement>('[data-raid-rules-save]').closest('footer');
+    const footer = pick<HTMLButtonElement>('[data-editor-save]').closest('footer');
 
     expect(footer?.classList.contains('sticky')).toBe(true);
     expect(footer?.classList.contains('bottom-0')).toBe(true);
-    expect(pick<HTMLButtonElement>('[data-raid-rules-save]').dataset.variant).toBe('outline');
+    expect(pick<HTMLButtonElement>('[data-editor-save]').dataset.variant).toBe('outline');
 
     await typeInto('#followed', '9');
 
-    expect(pick<HTMLButtonElement>('[data-raid-rules-save]').dataset.variant).toBe('default');
+    expect(pick<HTMLButtonElement>('[data-editor-save]').dataset.variant).toBe('default');
   });
 
   it('saves the whole rule set with the edited weight and keeps Save off until a change', async () => {
     await show(RaidRulesPanel);
 
-    expect(pick<HTMLButtonElement>('[data-raid-rules-save]').disabled).toBe(true);
+    expect(pick<HTMLButtonElement>('[data-editor-save]').disabled).toBe(true);
 
     await typeInto('#followed', '9');
-    expect(pick<HTMLButtonElement>('[data-raid-rules-save]').disabled).toBe(false);
+    expect(pick<HTMLButtonElement>('[data-editor-save]').disabled).toBe(false);
 
-    await press('[data-raid-rules-save]');
+    await press('[data-editor-save]');
 
     expect(sent('PUT')[0]?.body).toEqual({ ...rules, followedWeight: 9 });
   });
@@ -502,7 +502,7 @@ describe('the raid rules panel', () => {
     await show(RaidRulesPanel);
     // Inside the box's own range, so the save reaches the server and the server's refusal is what shows.
     await typeInto('#followed', '90');
-    await press('[data-raid-rules-save]');
+    await press('[data-editor-save]');
 
     const lines = [...document.body.querySelectorAll('[data-raid-problem]')].map((line) => ({
       field: line.getAttribute('data-raid-problem'),
@@ -532,7 +532,7 @@ describe('the raid rules panel', () => {
     expect(search?.query).toEqual({ query: 'soft' });
 
     await press('[data-category-rule] [data-category-result]');
-    await press('[data-raid-rules-save]');
+    await press('[data-editor-save]');
 
     expect(sent('PUT')[0]?.body).toEqual({
       ...rules,
@@ -590,7 +590,7 @@ describe('what the person may change', () => {
     await show(RaidRulesPanel);
 
     expect(document.body.querySelector('[data-category-rule]')).not.toBeNull();
-    expect(document.body.querySelector('[data-raid-rules-save]')).toBeNull();
+    expect(document.body.querySelector('[data-editor-save]')).toBeNull();
     expect(document.body.querySelectorAll('button')).toHaveLength(0);
   });
 

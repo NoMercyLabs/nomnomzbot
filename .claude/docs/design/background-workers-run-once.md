@@ -11,7 +11,7 @@ Count: guarded 47, safe 15, list only 2, to do 0. N of M done: 64 of 64.
 
 The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker file is not on this list, when a section count is wrong, and when a guarded worker names neither the gate nor the lease. A new worker is added to the right section below, with its reason.
 
-## Guarded (47)
+## Guarded (48)
 
 - Infrastructure/BackgroundServices/BotLifecycleService.cs: stands down on a standby instance (`IActiveInstanceGate`)
 - Infrastructure/BackgroundServices/EarningHistoryBackfillService.cs: waits for the hand-over (`IActiveInstanceGate`), then lease `earning-history-backfill` (`IRunOnceGuard`)
@@ -41,6 +41,7 @@ The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker
 - Infrastructure/Moderation/AutoModQueueExpiryWorker.cs: lease (`IRunOnceGuard`)
 - Infrastructure/Moderation/Lockdown/LockdownExpiryWorker.cs: stands down on a standby instance (`IActiveInstanceGate`)
 - Infrastructure/Moderation/MassBan/MassBanExecutionWorker.cs: stands down on a standby instance (`IActiveInstanceGate`)
+- Infrastructure/Moderation/MassBan/SharedBanListRetentionWorker.cs: lease `shared-ban-list-retention` (`IRunOnceGuard`)
 - Infrastructure/Moderation/RaidDefence/RaidWaveSweepWorker.cs: a standby sweep does nothing (`IActiveInstanceGate`)
 - Infrastructure/Music/MusicHeldWriteFlushHostedService.cs: waits until the instance is active before it sends (`IActiveInstanceGate`)
 - Infrastructure/Platform/Eventing/TwitchEventSubHostedService.cs: is the gate itself (`IActiveInstanceGate`)
@@ -61,7 +62,7 @@ The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker
 - Infrastructure/Tts/TtsApprovalExpiryWorker.cs: lease `tts-approval-expiry` (`IRunOnceGuard`); the row is closed before the refund, so a line is refunded once
 - Infrastructure/Widgets/MusicPlayerMigrationHostedService.cs: lease (`IRunOnceGuard`)
 
-## Safe (15)
+## Safe (16)
 
 - Api/Configuration/SystemTrayHostedService.cs: the tray icon of this one process on this one desktop
 - Api/Hubs/Broadcasters/AdminHubStatusPublisher.cs: pushes only to the hub connections of its own node
@@ -69,6 +70,7 @@ The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker
 - Api/Hubs/ObsBridgeRegistryHealService.cs: lists only this node's live bridges, and listing one twice changes nothing
 - Api/Hubs/Access/ConnectionSweepService.cs: ends only the connections of its own node
 - Infrastructure/BackgroundServices/BotShutdownAnnouncementService.cs: posts only when no successor waits
+- Infrastructure/BackgroundServices/LinkedChannelWalletCheckService.cs: only counts and writes one log line per start; a second run changes nothing
 - Infrastructure/Chat/Jobs/ChatDecorationRefreshService.cs: warms the cache of its own process
 - Infrastructure/Identity/Jobs/TenantAccessGrantExpiryService.cs: sets a revoke time that is the same on every run
 - Infrastructure/Music/SongRequestQueueRestoreHostedService.cs: refills the queue in the memory of its own process

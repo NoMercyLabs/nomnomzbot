@@ -401,31 +401,29 @@ async function sendTest(eventType: string): Promise<void> {
           :empty-text="$t('dashboard.overlays.detail.events.none')"
         >
           <RowGroup>
-            <SummaryRow
-              v-for="key in events"
-              :key="key"
-              :data-event="key"
-              :title="plainEvent(key)"
-            >
-              <template #end>
-                <InlineFlow
-                  v-if="can('widget:write')"
-                  kind="run"
-                  right
-                  :label="
-                    $t('dashboard.overlays.detail.events.testLabel', { event: plainEvent(key) })
-                  "
-                  :result="testResults[key]"
-                  :failure="testFailures[key]"
-                  :action="() => sendTest(key)"
-                >
-                  <Button data-test variant="outline" size="sm">
-                    <Play aria-hidden="true" />
-                    {{ $t("dashboard.overlays.detail.events.test") }}
-                  </Button>
-                </InlineFlow>
-              </template>
-            </SummaryRow>
+            <div v-for="key in events" :key="key" :data-event="key">
+              <SummaryRow :title="plainEvent(key)">
+                <!-- Trailing: a test's answer drops under the name before it squeezes it. -->
+                <template #trailing>
+                  <InlineFlow
+                    v-if="can('widget:write')"
+                    kind="run"
+                    right
+                    :label="
+                      $t('dashboard.overlays.detail.events.testLabel', { event: plainEvent(key) })
+                    "
+                    :result="testResults[key]"
+                    :failure="testFailures[key]"
+                    :action="() => sendTest(key)"
+                  >
+                    <Button data-test variant="outline" size="sm">
+                      <Play aria-hidden="true" />
+                      {{ $t("dashboard.overlays.detail.events.test") }}
+                    </Button>
+                  </InlineFlow>
+                </template>
+              </SummaryRow>
+            </div>
           </RowGroup>
         </PanelCard>
       </div>

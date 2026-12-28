@@ -99,9 +99,12 @@ function stateOf(token: AutomationToken): string {
         </TableCell>
         <TableCell class="text-sm whitespace-normal" :label="$t('dashboard.settings.apiDevices.columns.scopes')">
           <div class="min-w-0">
-            <div class="flex items-center gap-1 max-md:justify-end">
-              <span data-token-scopes class="text-balance">{{ actionsOf(token) }}</span>
-              <KeyEventsInfo v-if="token.scopes.includes('events')" :name="token.name" />
+            <!-- The info button ends the sentence, so on a tablet the sentence has the whole column. -->
+            <div class="text-balance max-md:text-right">
+              <span data-token-scopes>{{ actionsOf(token) }}</span>
+              <span v-if="token.scopes.includes('events')" class="ml-1 inline-flex align-middle">
+                <KeyEventsInfo :name="token.name" />
+              </span>
             </div>
             <span v-if="token.allowedPipelineIds.length > 0" class="block text-balance text-muted-foreground">
               {{ $t('dashboard.settings.apiDevices.pinned', { count: token.allowedPipelineIds.length }) }}

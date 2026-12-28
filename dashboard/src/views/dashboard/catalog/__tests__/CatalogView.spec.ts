@@ -30,6 +30,7 @@ vi.mock('@/api/community', () => ({
       platform: 'kick',
       displayName: 'Kai',
     }]),
+    error: ref(null),
     isError: ref(false),
     isPending: ref(false),
     refetch: async (): Promise<void> => undefined,

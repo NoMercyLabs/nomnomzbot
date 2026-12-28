@@ -222,8 +222,8 @@
           "test": "Test",
           "testLabel": "Test {event}",
           "testSent": "Naar deze overlay gestuurd",
-          "testSentDetached": "Gestuurd, maar geen browserbron heeft hem open",
-          "testNotListening": "Deze overlay reageert niet op dit evenement"
+          "testSentDetached": "Gestuurd, maar geen bron open",
+          "testNotListening": "Overlay gebruikt dit niet"
         },
         "settings": {
           "title": "Instellingen",
