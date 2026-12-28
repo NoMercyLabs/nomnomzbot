@@ -87,7 +87,8 @@ public sealed class UnbanAppealSpamVerdictHandlerTests : IDisposable
                 SpamDefenseServiceTests.NoModeratedChannels(),
                 new MemoryCache(new MemoryCacheOptions())
             ),
-            new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>())
+            new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>()),
+            OwnBanUndoBuilder.Over(db)
         );
 
     private static UnbanRequestCreatedEvent Appeal(string requestId, string text) =>

@@ -20,6 +20,7 @@ using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Enums;
@@ -27,6 +28,7 @@ using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NSubstitute;
@@ -70,6 +72,20 @@ public sealed class SpamDefenseControllerIdWireTests : IDisposable
         moderated
             .ResolveAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success<IReadOnlyList<TwitchModeratedChannel>>([]));
+        MassBanChannelPlanner planner = new(
+            moderated,
+            Substitute.For<IChannelAccessService>(),
+            new MassBanLiveChannels(Substitute.For<ITwitchStreamsApi>()),
+            db,
+            Substitute.For<ITwitchTokenResolver>(),
+            time
+        );
+        StandingRestriction standing = new(
+            db,
+            Substitute.For<ITwitchModerationApi>(),
+            planner,
+            Substitute.For<ILowTrustStatusService>()
+        );
         SpamDefenseService service = new(
             db,
             time,
@@ -79,7 +95,8 @@ public sealed class SpamDefenseControllerIdWireTests : IDisposable
             Substitute.For<IFollowStateService>(),
             new StaffMessageEchoes(db, time),
             new OperatorModeratedSenders(db, moderated, new MemoryCache(new MemoryCacheOptions())),
-            Substitute.For<IActingModeratorResolverService>()
+            Substitute.For<IActingModeratorResolverService>(),
+            new OwnBanUndo(db, standing)
         );
         ICurrentUserService user = Substitute.For<ICurrentUserService>();
         user.UserId.Returns(Operator.ToString());
