@@ -33,6 +33,7 @@ using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Platform.Persistence.Extensions;
+using NomNomzBot.Infrastructure.Tests.Platform;
 
 namespace NomNomzBot.Infrastructure.Tests.CustomEvents;
 
@@ -103,6 +104,7 @@ internal sealed class CustomDataSourceServiceTestDbContext : DbContext, IApplica
             e.HasKey(x => x.Id);
             e.HasQueryFilter(x => x.DeletedAt == null);
         });
+        b.MapChannelOnly();
 
         // EF discovers entity types from the DbSet<T> property declarations regardless of the throwing getter
         // bodies; ignore every entity these tests do not exercise so the model stays minimal + provider-agnostic.
@@ -116,6 +118,7 @@ internal sealed class CustomDataSourceServiceTestDbContext : DbContext, IApplica
     [
         typeof(CustomDataSource),
         typeof(HttpEgressAllowlist),
+        typeof(Channel),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -242,7 +245,7 @@ internal sealed class CustomDataSourceServiceTestDbContext : DbContext, IApplica
     public DbSet<NomNomzBot.Domain.Stream.Entities.StreamRecap> StreamRecaps =>
         throw new NotSupportedException();
     public DbSet<Configuration> Configurations => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();

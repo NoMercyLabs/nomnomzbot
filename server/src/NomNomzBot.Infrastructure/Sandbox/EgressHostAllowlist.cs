@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Sandbox;
 
@@ -32,12 +33,12 @@ public static class EgressHostAllowlist
             .HttpEgressAllowlists.IgnoreQueryFilters()
             .Where(row => row.IsEnabled && row.DeletedAt == null);
 
-    public static Task<bool> IsHostAllowedAsync(
+    public static async Task<bool> IsHostAllowedAsync(
         IApplicationDbContext db,
         Guid broadcasterId,
         string host,
         CancellationToken ct
-    ) => ListedFor(db, broadcasterId, host).AnyAsync(ct);
+    ) => await (await ListedForAsync(db, broadcasterId, host, ct)).AnyAsync(ct);
 
     /// <summary>The id of the row that allows the host, or the refusal every sender records and shows.</summary>
     public static async Task<Result<Guid>> CheckAsync(
@@ -47,9 +48,8 @@ public static class EgressHostAllowlist
         CancellationToken ct
     )
     {
-        Guid? rowId = await ListedFor(db, broadcasterId, host)
-            .Select(row => (Guid?)row.Id)
-            .FirstOrDefaultAsync(ct);
+        IQueryable<HttpEgressAllowlist> listed = await ListedForAsync(db, broadcasterId, host, ct);
+        Guid? rowId = await listed.Select(row => (Guid?)row.Id).FirstOrDefaultAsync(ct);
 
         return rowId switch
         {
@@ -58,14 +58,16 @@ public static class EgressHostAllowlist
         };
     }
 
-    private static IQueryable<HttpEgressAllowlist> ListedFor(
+    // A streamer has one list for all platforms, on the main channel (D1).
+    private static async Task<IQueryable<HttpEgressAllowlist>> ListedForAsync(
         IApplicationDbContext db,
         Guid broadcasterId,
-        string host
+        string host,
+        CancellationToken ct
     )
     {
+        Guid mainId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
         string wanted = host.ToLowerInvariant();
-        return Listed(db)
-            .Where(row => row.BroadcasterId == broadcasterId && row.Fqdn.ToLower() == wanted);
+        return Listed(db).Where(row => row.BroadcasterId == mainId && row.Fqdn.ToLower() == wanted);
     }
 }
