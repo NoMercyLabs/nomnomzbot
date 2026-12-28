@@ -22,7 +22,6 @@ import {
 } from '@/api/setup';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 import PublicWait from '../../components/PublicWait.vue';
 import InstructionLine from './InstructionLine.vue';
@@ -75,10 +74,10 @@ watch(connected, (now) => {
     <div>
       <Button
         :variant="step.complete || connected ? 'outline' : 'default'"
-        :disabled="authorize.isPending.value || step.status === 'needs_secure_address'"
+        :loading="authorize.isPending.value"
+        :disabled-reason="step.status === 'needs_secure_address' ? $t('common.off.secureAddress') : undefined"
         @click="authorize.mutate()"
       >
-        <Spinner v-if="authorize.isPending.value" />
         {{ $t('site.setup.botAuthorize') }}
       </Button>
     </div>

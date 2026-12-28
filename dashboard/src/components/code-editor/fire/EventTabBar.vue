@@ -47,7 +47,7 @@ const emit = defineEmits<{
     <Button
       variant="outline"
       size="xs"
-      :disabled="!canFire"
+      :disabled-reason="canFire ? undefined : $t('common.off.fixData')"
       data-event-fire
       @click="emit('fire')"
     >

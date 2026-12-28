@@ -111,6 +111,8 @@ const state = computed<PanelState>(() => {
               data-source-shown
               variant="ghost"
               size="icon"
+              :loading="setEnabled.isPending.value &&
+                setEnabled.variables.value?.sceneItemId === Number(item.sceneItemId)"
               :aria-pressed="item.enabled"
               :aria-label="$t('dashboard.obs.sourceItems.shown', { name: item.sourceName })"
               @click="toggleShown(item)"
@@ -122,6 +124,8 @@ const state = computed<PanelState>(() => {
               data-source-locked
               variant="ghost"
               size="icon"
+              :loading="setLocked.isPending.value &&
+                setLocked.variables.value?.sceneItemId === Number(item.sceneItemId)"
               :aria-pressed="item.locked"
               :aria-label="$t('dashboard.obs.sourceItems.locked', { name: item.sourceName })"
               @click="toggleLocked(item)"

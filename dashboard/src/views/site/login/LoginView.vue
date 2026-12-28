@@ -257,6 +257,7 @@ function goOn(): void {
             variant="outline"
             class="w-full"
             :disabled="waitSeconds > 0"
+            :loading="providers.isFetching.value"
             @click="providers.refetch()"
           >{{
             $t('site.login.retry')

@@ -146,7 +146,7 @@ const legacyDeadline = useObsLegacyAddressDeadline();
             :setup="BRIDGE_SETUP"
             :connected="bridgeOpen"
             :primary="bridgeIsNext"
-            :disabled="!canCopyBridge"
+            :disabled-reason="canCopyBridge ? undefined : $t('common.readOnly')"
             :resolve-address="bridgeAddress"
           />
         </template>

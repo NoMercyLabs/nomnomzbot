@@ -85,7 +85,9 @@ function set(active: boolean): void {
           data-vts-deactivate
           type="button"
           variant="outline"
-          :disabled="expression === '' || control.isPending.value"
+          :disabled="control.isPending.value"
+          :loading="control.isPending.value && control.variables.value?.payload.active === false"
+          :disabled-reason="expression === '' ? $t('common.off.pick') : undefined"
           @click="set(false)"
         >
           {{ $t("dashboard.vts.expressions.deactivate") }}
@@ -94,7 +96,9 @@ function set(active: boolean): void {
           v-if="can('vts:control')"
           data-vts-activate
           type="button"
-          :disabled="expression === '' || control.isPending.value"
+          :disabled="control.isPending.value"
+          :loading="control.isPending.value && control.variables.value?.payload.active === true"
+          :disabled-reason="expression === '' ? $t('common.off.pick') : undefined"
           @click="set(true)"
         >
           {{ $t("dashboard.vts.expressions.activate") }}

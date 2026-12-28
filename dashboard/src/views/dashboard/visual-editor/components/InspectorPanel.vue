@@ -416,7 +416,7 @@ function playTest(eventType: string): void {
               :key="event"
               variant="outline"
               size="sm"
-              :disabled="!onCanvas"
+              :disabled-reason="onCanvas ? undefined : $t('common.off.waitForData')"
               data-ve-test
               @click="playTest(event)"
             >

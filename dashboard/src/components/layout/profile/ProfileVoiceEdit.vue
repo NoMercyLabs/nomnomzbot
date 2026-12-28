@@ -160,7 +160,7 @@ const noVoice = computed(() =>
       type="button"
       variant="ghost"
       size="sm"
-      :disabled="catalog.isFetchingNextPage.value"
+      :loading="catalog.isFetchingNextPage.value"
       @click="catalog.fetchNextPage()"
     >
       {{ $t('profile.voice.more') }}

@@ -156,6 +156,12 @@
       "nothingMatches": "Het voorbeeld vond geen gebeurtenissen. Kies een ander kanaal of een andere periode.",
       "alreadyOpen": "Dit is al open. Verander de reden om het opnieuw te openen.",
       "retired": "Dit is al teruggetrokken."
+      "listFull": "Deze lijst is vol. Verwijder er eerst één.",
+      "copyStep": "Kopieer eerst een stap.",
+      "saveVersion": "Sla eerst een versie van dit script op.",
+      "fixData": "Herstel eerst de fout in de gegevens.",
+      "finishStep": "Rond eerst deze stap af.",
+      "secureAddress": "Open deze pagina eerst op een beveiligd adres (https)."
     },
     "missingSources": {
       "titleOne": "Er ontbreekt één ding",

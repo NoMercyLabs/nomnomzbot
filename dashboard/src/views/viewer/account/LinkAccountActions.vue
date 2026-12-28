@@ -165,6 +165,7 @@ function link(provider: string): void {
         variant="outline"
         size="sm"
         :disabled="start.isPending.value"
+        :loading="start.isPending.value && start.variables.value?.provider === provider.key"
         :data-link-provider="provider.key"
         @click="link(provider.key)"
       >

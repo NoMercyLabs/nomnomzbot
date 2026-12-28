@@ -78,7 +78,8 @@ function resetRules(): void {
     data-tts-reset
     variant="outline"
     size="sm"
-    :disabled="changedTitles.length === 0 || reset.isPending.value"
+    :disabled-reason="changedTitles.length === 0 ? $t('common.off.atDefaults') : undefined"
+    :loading="reset.isPending.value"
     @click="asking = true"
   >
     {{ $t("dashboard.tts.speaking.reset.label") }}

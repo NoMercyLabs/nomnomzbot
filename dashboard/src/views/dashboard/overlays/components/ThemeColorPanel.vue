@@ -89,6 +89,15 @@ function type(color: string): void {
   commit();
 }
 
+const resetOff = computed<string | undefined>(() => {
+  if (!writable.value)
+    return t('common.readOnly');
+
+  return saved.value === ''
+    ? t('common.off.atDefaults')
+    : undefined;
+});
+
 function reset(): void {
   const before = saved.value;
 
@@ -130,7 +139,8 @@ function reset(): void {
         <Button
           variant="ghost"
           size="sm"
-          :disabled="!writable || saved === ''"
+          :loading="save.isPending.value && save.variables.value === ''"
+          :disabled-reason="resetOff"
           @click="reset"
         >
           {{ $t("dashboard.overlays.themeColor.reset") }}

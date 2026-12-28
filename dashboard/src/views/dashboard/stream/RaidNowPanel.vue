@@ -143,13 +143,18 @@ function stop(): void {
           </button>
         </PopoverContent>
       </Popover>
-      <Button type="submit" data-raid-start :disabled="login.trim() === '' || lookup.isPending.value">
+      <Button
+        type="submit"
+        data-raid-start
+        :loading="lookup.isPending.value"
+        :disabled-reason="login.trim() === '' ? t('common.off.fillIn') : undefined"
+      >
         {{ t("dashboard.stream.raidNow.raid") }}
       </Button>
       <Button type="button"
               variant="outline"
               data-raid-cancel
-              :disabled="cancel.isPending.value"
+              :loading="cancel.isPending.value"
               @click="stop"
       >
         {{ t("dashboard.stream.raidNow.cancel") }}

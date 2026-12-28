@@ -82,6 +82,13 @@ const recordDetail = computed<string>(() => {
     : 'dashboard.obs.outputs.recording';
 });
 
+// Only the button whose own action runs shows that it is busy; the others just wait.
+function running(output: ObsOutput, what: ObsOutputAction): boolean {
+  const sent = action.variables.value;
+
+  return action.isPending.value && sent?.output === output && sent.action === what;
+}
+
 function run(output: ObsOutput, what: ObsOutputAction): void {
   action.mutate({ output, action: what });
 }
@@ -116,6 +123,7 @@ async function stopStream(): Promise<void> {
             data-act="start"
             size="sm"
             :disabled="busy"
+            :loading="running('streaming', 'start')"
             @click="run('streaming', 'start')"
           >
             {{ $t("dashboard.obs.outputs.goLive") }}
@@ -126,6 +134,7 @@ async function stopStream(): Promise<void> {
             size="sm"
             variant="destructive"
             :disabled="busy"
+            :loading="running('streaming', 'stop')"
             @click="confirmStop = true"
           >
             {{ $t("dashboard.obs.outputs.stopStream.action") }}
@@ -148,6 +157,7 @@ async function stopStream(): Promise<void> {
               size="sm"
               variant="ghost"
               :disabled="busy"
+              :loading="running('recording', 'pause')"
               @click="run('recording', 'pause')"
             >
               {{ $t("dashboard.obs.outputs.pause") }}
@@ -158,6 +168,7 @@ async function stopStream(): Promise<void> {
               size="sm"
               variant="ghost"
               :disabled="busy"
+              :loading="running('recording', 'resume')"
               @click="run('recording', 'resume')"
             >
               {{ $t("dashboard.obs.outputs.resume") }}
@@ -167,6 +178,7 @@ async function stopStream(): Promise<void> {
               size="sm"
               variant="ghost"
               :disabled="busy"
+              :loading="running('recording', 'split')"
               @click="run('recording', 'split')"
             >
               {{ $t("dashboard.obs.outputs.split") }}
@@ -177,6 +189,7 @@ async function stopStream(): Promise<void> {
             size="sm"
             variant="outline"
             :disabled="busy"
+            :loading="running('recording', recording ? 'stop' : 'start')"
             @click="run('recording', recording ? 'stop' : 'start')"
           >
             {{ recording ? $t("dashboard.obs.outputs.stop") : $t("dashboard.obs.outputs.start") }}
@@ -204,6 +217,7 @@ async function stopStream(): Promise<void> {
           size="sm"
           variant="ghost"
           :disabled="busy"
+          :loading="saveReplay.isPending.value"
           @click="saveReplay.mutate()"
         >
           {{ $t("dashboard.obs.outputs.saveClip") }}
@@ -213,6 +227,7 @@ async function stopStream(): Promise<void> {
           size="sm"
           variant="outline"
           :disabled="busy"
+          :loading="running('replay-buffer', replay ? 'stop' : 'start')"
           @click="run('replay-buffer', replay ? 'stop' : 'start')"
         >
           {{ replay ? $t("dashboard.obs.outputs.stop") : $t("dashboard.obs.outputs.start") }}
@@ -232,6 +247,7 @@ async function stopStream(): Promise<void> {
           size="sm"
           variant="outline"
           :disabled="busy"
+          :loading="running('virtual-cam', virtualCam ? 'stop' : 'start')"
           @click="run('virtual-cam', virtualCam ? 'stop' : 'start')"
         >
           {{ virtualCam ? $t("dashboard.obs.outputs.stop") : $t("dashboard.obs.outputs.start") }}

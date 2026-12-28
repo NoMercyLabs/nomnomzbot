@@ -37,7 +37,7 @@ defineEmits<{ bridge: [] }>();
         type="button"
         variant="outline"
         size="sm"
-        :disabled="pending"
+        :loading="pending"
         @click="$emit('bridge')"
       >
         {{ $t('dashboard.obs.addressRefused.useBridge') }}

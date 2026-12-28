@@ -17,7 +17,6 @@ import { useRedeemInviteCode } from '@/api/billing';
 import { useModeratedChannels, useMyChannels } from '@/api/channels';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { useCurrentChannel, type ChannelChoice } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
 
@@ -92,10 +91,9 @@ async function redeemNow(): Promise<void> {
     <Button
       data-action="redeem"
       class="w-full"
-      :disabled="redeem.isPending.value"
+      :loading="redeem.isPending.value"
       @click="redeemNow"
     >
-      <Spinner v-if="redeem.isPending.value" />
       {{ $t('site.invite.redeem', { channel: target.displayName }) }}
     </Button>
     <InlineNotice v-if="failure" tone="error" compact>{{ failure }}</InlineNotice>

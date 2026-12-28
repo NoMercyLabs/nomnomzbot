@@ -188,7 +188,7 @@ function submit(): void {
     :description="definition === null ? undefined : t(`dashboard.supporters.connections.mode.${definition.mode}`)"
     :action="t('dashboard.supporters.connections.save')"
     :pending="save.isPending.value"
-    :disabled="!changed"
+    :disabled-reason="changed ? undefined : t('common.off.noChanges')"
     :error="saveFailure"
     data-view="supporter-source-dialog"
     @update:open="close"

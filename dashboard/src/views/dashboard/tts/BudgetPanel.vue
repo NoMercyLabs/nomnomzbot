@@ -26,6 +26,7 @@ import { Input } from '@/components/ui/input';
 import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useOffReason } from '@/composables/useOffReason';
 import { usePanelState } from '@/composables/usePanelState';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
 
@@ -36,6 +37,7 @@ type BudgetDraft = {
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
+const { saveOff } = useOffReason();
 const config = useTtsConfig(channelId);
 const options = useTtsOptions(channelId);
 const save = useSaveTtsBudgets(channelId);
@@ -225,7 +227,8 @@ async function submit(): Promise<void> {
         type="submit"
         class="self-start"
         data-budget-save
-        :disabled="!writable || !valid || save.isPending.value"
+        :disabled-reason="saveOff({ writable, dirty: true, invalid: !valid })"
+        :loading="save.isPending.value"
       >
         {{ $t('dashboard.tts.budget.save') }}
       </Button>

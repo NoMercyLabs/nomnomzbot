@@ -127,7 +127,7 @@ function keepSaved(saved: Quote): void {
               data-quote-random
               class="max-md:button-icon-only"
               :aria-label="t('dashboard.quotes.random')"
-              :disabled="picking"
+              :loading="picking"
               @click="pickRandom"
       >
         <Dices aria-hidden="true" />

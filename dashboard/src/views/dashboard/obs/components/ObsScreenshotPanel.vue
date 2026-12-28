@@ -103,15 +103,14 @@ function take(): void {
           :label="$t('dashboard.obs.screenshot.format')"
           :options="formats"
         />
-        <span data-obs-shot-hold :title="holdReason">
-          <Button
-            data-obs-shot-capture
-            :disabled="holdReason !== undefined || capture.isPending.value"
-            @click="take"
-          >
-            {{ $t('dashboard.obs.screenshot.capture') }}
-          </Button>
-        </span>
+        <Button
+          data-obs-shot-capture
+          :loading="capture.isPending.value"
+          :disabled-reason="holdReason"
+          @click="take"
+        >
+          {{ $t('dashboard.obs.screenshot.capture') }}
+        </Button>
       </div>
       <img
         v-if="image"

@@ -156,6 +156,12 @@
       "nothingMatches": "The preview found no events. Change the channel or the time range.",
       "alreadyOpen": "This is open already. Change the reason to open it again.",
       "retired": "This is retired already."
+      "listFull": "This list is full. Remove one first.",
+      "copyStep": "Copy a step first.",
+      "saveVersion": "Save a version of this script first.",
+      "fixData": "Fix the mistake in the data first.",
+      "finishStep": "Finish this step first.",
+      "secureAddress": "Open this page on a secure address (https) first."
     },
     "missingSources": {
       "titleOne": "One thing is missing",

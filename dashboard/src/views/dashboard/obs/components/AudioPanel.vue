@@ -150,6 +150,7 @@ function decibels(value: number): string {
             size="icon"
             class="[--button-icon:20px]! max-md:[--button-height:44px]!"
             :data-obs-mute="input.name"
+            :loading="setMute.isPending.value && setMute.variables.value?.inputName === input.name"
             :aria-pressed="input.muted === true"
             :aria-label="$t(input.muted === true
               ? 'dashboard.obs.audio.unmute'

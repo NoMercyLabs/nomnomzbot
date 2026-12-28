@@ -615,6 +615,7 @@ async function banNow(): Promise<void> {
         data-profile-shoutout
         type="button"
         variant="outline"
+        :loading="shoutout.isPending.value"
         @click="shoutOut"
       >
         {{ $t("profile.shoutout.button") }}
@@ -624,7 +625,8 @@ async function banNow(): Promise<void> {
         data-profile-vip
         type="button"
         variant="outline"
-        :disabled="isVip === null"
+        :loading="vipChange.isPending.value"
+        :disabled-reason="isVip === null ? $t('common.off.waitForData') : undefined"
         @click="toggleVip"
       >
         {{ vipLabel }}
@@ -634,7 +636,7 @@ async function banNow(): Promise<void> {
         data-profile-moderator
         type="button"
         variant="outline"
-        :disabled="moderatorPending"
+        :loading="moderatorPending"
         @click="toggleModerator"
       >
         {{ moderatorLabel }}
@@ -658,7 +660,7 @@ async function banNow(): Promise<void> {
           v-if="person.isBanned && canUnban"
           data-profile-unban
           type="button"
-          :disabled="unban.isPending.value"
+          :loading="unban.isPending.value"
           @click="liftBan"
         >
           {{ $t("profile.unban.button") }}

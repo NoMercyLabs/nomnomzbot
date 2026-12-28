@@ -97,6 +97,8 @@ function use(voice: TtsVoice): void {
         variant="outline"
         size="sm"
         data-voice-reset
+        :disabled="save.isPending.value"
+        :loading="save.isPending.value && save.variables.value === null"
         @click="save.mutate(null)"
       >
         {{ $t('viewer.account.voice.reset') }}
@@ -128,6 +130,8 @@ function use(voice: TtsVoice): void {
                     variant="ghost"
                     size="sm"
                     data-voice-use
+                    :disabled="save.isPending.value"
+                    :loading="save.isPending.value && save.variables.value === voice.id"
                     @click="use(voice)"
             >
               {{ $t('viewer.account.voice.use') }}

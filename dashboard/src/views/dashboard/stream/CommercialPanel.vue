@@ -76,7 +76,8 @@ function run(): void {
       <div class="flex justify-end">
         <Button
           data-commercial-run
-          :disabled="start.isPending.value || blocked !== null"
+          :disabled="blocked !== null"
+          :loading="start.isPending.value"
           :aria-describedby="blocked
             ? 'commercial-blocked'
             : undefined"

@@ -77,7 +77,7 @@ async function uploadFile(event: Event): Promise<void> {
       type="button"
       variant="ghost"
       size="sm"
-      :disabled="upload.isPending.value"
+      :loading="upload.isPending.value"
       @click="fileInput?.click()"
     >
       <Upload aria-hidden="true" />

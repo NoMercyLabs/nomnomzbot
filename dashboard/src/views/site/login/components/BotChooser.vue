@@ -151,7 +151,12 @@ async function check(): Promise<void> {
               spellcheck="false"
               :aria-invalid="checked === 'invalid' || undefined"
             />
-            <Button type="submit" variant="outline" :disabled="checking || !typed.trim()">
+            <Button
+              type="submit"
+              variant="outline"
+              :loading="checking"
+              :disabled-reason="typed.trim() ? undefined : $t('common.off.fillIn')"
+            >
               {{ $t('site.login.bots.check') }}
             </Button>
           </div>

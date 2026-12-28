@@ -103,7 +103,7 @@ function submit(): void {
     :description="t(`${page}.upload.description`)"
     :action="t(`${page}.upload.action`)"
     :pending="upload.isPending.value"
-    :disabled="title.trim() === ''"
+    :disabled-reason="title.trim() === '' ? t('common.off.fillIn') : undefined"
     :error="refusal || undefined"
     @submit="submit"
   >

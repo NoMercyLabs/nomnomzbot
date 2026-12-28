@@ -130,7 +130,8 @@ function place(): void {
     <Button
       class="justify-self-end"
       data-obs-add-submit
-      :disabled="scene === '' || install.isPending.value"
+      :loading="install.isPending.value"
+      :disabled-reason="scene === '' ? $t('common.off.pick') : undefined"
       @click="place"
     >
       {{ $t('dashboard.overlays.setup.place.submit') }}

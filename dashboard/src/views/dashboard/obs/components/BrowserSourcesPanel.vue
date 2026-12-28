@@ -73,7 +73,7 @@ const state = computed<PanelState>(() =>
             :setup="widget.obsSetup"
             :connected="widget.isAttached"
             :expected="widget.isEnabled"
-            :disabled="!widget.overlayUrl"
+            :disabled-reason="widget.overlayUrl ? undefined : $t('dashboard.overlays.detail.noAddress')"
             :place-key="widget.id"
             :resolve-address="async () => widget.overlayUrl"
           />

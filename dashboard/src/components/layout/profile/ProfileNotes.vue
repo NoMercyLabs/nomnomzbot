@@ -117,6 +117,16 @@ const editOpen = ref(false);
 const deleteOpen = ref(false);
 const deleteNote = useDeleteNote(channelId);
 
+// A note with a number below zero is still on its way to the server.
+function noteOff(note: UserNote): string | undefined {
+  if (!canWrite.value)
+    return t('profile.notes.noWrite');
+
+  return Number(note.id) < 0
+    ? t('common.off.waitForData')
+    : undefined;
+}
+
 function editNote(note: UserNote): void {
   chosen.value = note;
   editOpen.value = true;
@@ -165,16 +175,13 @@ function confirmDelete(): void {
             <PlatformNotKnown v-if="!note.platform" />
           </span>
         </div>
-        <span
-          class="flex shrink-0 items-center"
-          :title="canWrite ? undefined : $t('profile.notes.noWrite')"
-        >
+        <span class="flex shrink-0 items-center">
           <Button
             data-profile-note-edit
             type="button"
             variant="ghost"
             size="icon"
-            :disabled="!canWrite || Number(note.id) < 0"
+            :disabled-reason="noteOff(note)"
             :aria-label="$t('profile.notes.edit')"
             :title="$t('profile.notes.edit')"
             @click="editNote(note)"
@@ -186,7 +193,7 @@ function confirmDelete(): void {
             type="button"
             variant="ghost"
             size="icon"
-            :disabled="!canWrite || Number(note.id) < 0"
+            :disabled-reason="noteOff(note)"
             :aria-label="$t('profile.notes.delete')"
             :title="$t('profile.notes.delete')"
             @click="askDelete(note)"
@@ -233,7 +240,9 @@ function confirmDelete(): void {
             data-profile-note-add
             type="button"
             size="sm"
-            :disabled="!content || !canWrite || addNote.isPending.value"
+            :disabled="!canWrite"
+            :loading="addNote.isPending.value"
+            :disabled-reason="canWrite && !content ? $t('common.off.fillIn') : undefined"
             @click="add"
           >
             {{ $t('profile.notes.add') }}

@@ -240,6 +240,7 @@ function toggleCanceled(segment: ScheduleSegment): void {
                   data-segment-cancel
                   class="max-md:h-9!"
                   :disabled="updateSegment.isPending.value"
+                  :loading="updateSegment.isPending.value && updateSegment.variables.value?.segmentId === segment.id"
                   @click="toggleCanceled(segment)"
                 >
                   {{ isCanceled(segment) ? t('dashboard.stream.schedule.restore') : t('dashboard.stream.schedule.cancel') }}
@@ -270,7 +271,8 @@ function toggleCanceled(segment: ScheduleSegment): void {
         class="ml-auto"
         variant="default"
         data-vacation-save
-        :disabled="!vacationValid || saveSettings.isPending.value"
+        :disabled="!vacationValid"
+        :loading="saveSettings.isPending.value"
         @click="saveVacation"
       >
         {{ t('dashboard.stream.schedule.saveVacation') }}

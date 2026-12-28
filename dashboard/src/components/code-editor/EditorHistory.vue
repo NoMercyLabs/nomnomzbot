@@ -28,6 +28,8 @@ const props = defineProps<{
 
 const page = shallowRef<VersionsPage>(props.initial);
 const busy = ref<boolean>(false);
+// Which press is running, so only its own button shows it: "publish:<id>", "delete:<id>" or "more".
+const running = ref<string>('');
 const failure = ref<string>('');
 const deleting = ref<string | null>(null);
 // The version the publish confirm names. It stays set while the dialog closes, so its text holds.
@@ -45,12 +47,13 @@ function confirmPublish(): void {
   publishOpen.value = false;
 
   if (versionId !== undefined) {
-    void run(() => props.runner.rollback(versionId));
+    void run(() => props.runner.rollback(versionId), `publish:${versionId}`);
   }
 }
 
-async function run(action: () => Promise<EditorOutcome<VersionsPage>>): Promise<void> {
+async function run(action: () => Promise<EditorOutcome<VersionsPage>>, press = ''): Promise<void> {
   busy.value = true;
+  running.value = press;
   failure.value = '';
 
   try {
@@ -73,7 +76,7 @@ function confirmDelete(): void {
   deleting.value = null;
 
   if (versionId !== null && remove) {
-    void run(() => remove(versionId));
+    void run(() => remove(versionId), `delete:${versionId}`);
   }
 }
 
@@ -105,6 +108,7 @@ defineExpose({ refresh: () => run(props.runner.refresh) });
           <IconAction
             :label="$t('codeEditor.labels.publish')"
             :disabled="busy"
+            :loading="busy && running === `publish:${version.id}`"
             data-version-publish
             @click="askPublish(version)"
           >
@@ -114,6 +118,7 @@ defineExpose({ refresh: () => run(props.runner.refresh) });
             v-if="props.runner.remove"
             :label="$t('codeEditor.labels.delete')"
             :disabled="busy"
+            :loading="busy && running === `delete:${version.id}`"
             data-version-delete
             @click="deleting = version.id"
           >
@@ -128,8 +133,9 @@ defineExpose({ refresh: () => run(props.runner.refresh) });
       variant="outline"
       size="sm"
       :disabled="busy"
+      :loading="busy && running === 'more'"
       data-history-more
-      @click="run(props.runner.loadMore)"
+      @click="run(props.runner.loadMore, 'more')"
     >
       {{ $t('codeEditor.labels.loadMore') }}
     </Button>

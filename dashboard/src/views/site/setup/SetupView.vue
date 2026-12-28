@@ -20,7 +20,6 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 import PublicTaskShell from '../components/PublicTaskShell.vue';
 import WizardActions from '../components/WizardActions.vue';
@@ -118,14 +117,13 @@ async function finish(): Promise<void> {
             </Button>
           </template>
           <template #next>
-            <Button v-if="onFinish" :disabled="complete.isPending.value" @click="finish">
-              <Spinner v-if="complete.isPending.value" />
+            <Button v-if="onFinish" :loading="complete.isPending.value" @click="finish">
               {{ $t('site.setup.finish.action') }}
             </Button>
             <Button
               v-else
               :variant="step?.complete ? 'default' : 'outline'"
-              :disabled="!canAdvance"
+              :disabled-reason="canAdvance ? undefined : $t('common.off.finishStep')"
               @click="index += 1"
             >
               {{ skips ? $t('site.setup.skip') : $t('site.setup.next') }}

@@ -162,6 +162,14 @@ function restoreDraft(): void {
 const state = usePanelState(pipeline);
 const tree = computed(() => buildStepTree(draft.steps.value));
 const stepCount = computed(() => draft.steps.value.length);
+const runOff = computed<string | undefined>(() => {
+  if (!canWrite.value)
+    return t('common.readOnly');
+
+  return stepCount.value === 0
+    ? t('common.off.addStep')
+    : undefined;
+});
 
 const descriptors = computed(
   () =>
@@ -837,8 +845,7 @@ const leaveOpen = computed<boolean>({
           :variant="runMode === 'live' ? 'destructive' : 'outline'"
           size="sm"
           :loading="testing.isPending.value"
-          :disabled="!canWrite"
-          :disabled-reason="stepCount === 0 ? $t('common.off.addStep') : undefined"
+          :disabled-reason="runOff"
           @click="toggleRun"
         >
           <Play aria-hidden="true" />
@@ -901,7 +908,7 @@ const leaveOpen = computed<boolean>({
             type="button"
             variant="ghost"
             size="sm"
-            :disabled="testing.isPending.value"
+            :loading="testing.isPending.value"
             @click="startRun"
           >
             <Play aria-hidden="true" />

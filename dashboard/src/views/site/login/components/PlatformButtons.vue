@@ -16,7 +16,6 @@ import { computed } from 'vue';
 import type { LoginProvider } from '@/api/signIn';
 import PlatformLogo from '@/components/layout/PlatformLogo.vue';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { highestFirst } from '@/lib/order';
 
 import { useLastPlatform } from '../signInStart';
@@ -70,11 +69,11 @@ function fillClass(provider: LoginProvider): string {
     :class="fillClass(provider)"
     :variant="isFilled(provider) ? 'default' : 'outline'"
     :disabled="leaving !== null"
+    :loading="leaving === provider.key"
     @click="emit('pick', provider)"
   >
-    <Spinner v-if="leaving === provider.key" class="absolute left-4 size-5!" />
     <PlatformLogo
-      v-else
+      v-if="leaving !== provider.key"
       class="absolute left-4 size-5!"
       :platform="isGoogle(provider) ? 'google' : provider.key"
       :mono="isFilled(provider)"

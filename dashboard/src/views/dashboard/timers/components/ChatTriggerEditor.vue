@@ -263,7 +263,7 @@ function remove(): void {
             variant="outline"
             size="sm"
             data-trigger-duplicate
-            :disabled="create.isPending.value"
+            :loading="create.isPending.value"
             @click="duplicate"
           >
             <Copy aria-hidden="true" />

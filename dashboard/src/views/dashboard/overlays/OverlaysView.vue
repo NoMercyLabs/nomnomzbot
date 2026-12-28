@@ -157,7 +157,7 @@ function open(id: string | null): void {
         class="@max-2xl:hidden"
         variant="outline"
         size="sm"
-        :disabled="rotateKey.isPending.value"
+        :loading="rotateKey.isPending.value"
         @click="keyConfirmOpen = true"
       >
         <Rotate aria-hidden="true" />

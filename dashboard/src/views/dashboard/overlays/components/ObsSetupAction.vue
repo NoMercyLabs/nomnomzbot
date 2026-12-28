@@ -46,7 +46,8 @@ const props = withDefaults(
     setup?: ObsBrowserSource | null;
     connected: boolean;
     primary?: boolean;
-    disabled?: boolean;
+    // Why the button is off; left out, it is on.
+    disabledReason?: string;
     expected?: boolean;
     // A row that already shows a health dot beside this action: the stranded sentence would only
     // repeat what the dot already says, so it is dropped here and left full-length everywhere else.
@@ -60,7 +61,7 @@ const props = withDefaults(
     setup: null,
     placeKey: null,
     primary: false,
-    disabled: false,
+    disabledReason: undefined,
     expected: false,
     compact: false,
   },
@@ -145,7 +146,7 @@ async function copyAddress(): Promise<void> {
   </span>
   <Button
     :variant="primary && !connected ? 'default' : 'outline'"
-    :disabled="disabled"
+    :disabled-reason="disabledReason"
     data-obs-setup-open
     @click="open = true"
   >

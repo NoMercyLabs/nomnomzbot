@@ -126,6 +126,7 @@ function confirmUnlink(): void {
                   size="sm"
                   data-make-main
                   :disabled="setPrimary.isPending.value"
+                  :loading="setPrimary.isPending.value && setPrimary.variables.value === row.id"
                   @click="setPrimary.mutate(row.id)"
           >
             {{ $t('viewer.account.accounts.makeMain') }}

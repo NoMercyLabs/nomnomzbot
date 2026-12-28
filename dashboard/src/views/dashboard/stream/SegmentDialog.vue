@@ -152,7 +152,9 @@ function submit(): void {
     :description="t('dashboard.stream.schedule.segmentHint')"
     :action="t('dashboard.stream.schedule.saveSegment')"
     :pending="pending"
-    :disabled="!valid"
+    :disabled-reason="valid
+      ? undefined
+      : t(startTime === '' ? 'common.off.fillIn' : 'common.off.fixFields')"
     :error="failure"
     @submit="submit"
   >
