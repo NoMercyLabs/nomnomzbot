@@ -11,7 +11,6 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;

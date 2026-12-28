@@ -1576,7 +1576,7 @@ interface NnzTemplateHelperMap {
   'random.number.<min>.<max>[.<step>]': 'A random whole number between a minimum and a maximum, with an optional step (e.g. {random.number.50.990.10})';
   'random.number.<n>': 'A random whole number from 1 up to N (e.g. {random.number.100})';
   'random.pick.<a.b.c>': 'A random pick from a dot-separated list (e.g. {random.pick.a.b.c})';
-  'random.user': 'A random chatter currently in the channel';
+  'random.user': 'A random viewer currently in the channel';
   'raw.message': 'The raw triggering chat message (Discord pipeline seed alias)';
   'reason': 'The moderation action\'s reason, if one was given';
   'redemption.id': 'The redemption\'s unique ID';

@@ -701,7 +701,7 @@
           "label": "Gegeven tot je toegang stopt"
         },
         "grantfailed": {
-          "description": "De permit kon niet worden gegeven.",
+          "description": "De individuele toestemming kon niet worden gegeven.",
           "label": "Geven mislukt"
         },
         "nopendingrequest": {
@@ -709,7 +709,7 @@
           "label": "Geen verzoek wachtend"
         },
         "notallowed": {
-          "description": "De persoon mag geen permits beheren.",
+          "description": "De persoon mag geen individuele toestemmingen beheren.",
           "label": "Niet toegestaan"
         },
         "notarget": {
@@ -831,7 +831,7 @@
           "label": "Ongeldige tekst"
         },
         "noaddpermission": {
-          "description": "Een kijker zonder recht probeert een quote toe te voegen.",
+          "description": "Een kijker zonder recht probeert een quote te maken.",
           "label": "Mag niet toevoegen"
         },
         "nodeletepermission": {
@@ -1277,7 +1277,7 @@
           "label": "Account niet gevonden"
         },
         "notallowed": {
-          "description": "De persoon mag geen permits beheren.",
+          "description": "De persoon mag geen individuele toestemmingen beheren.",
           "label": "Niet toegestaan"
         },
         "notarget": {
@@ -1285,19 +1285,19 @@
           "label": "Geen gebruiker genoemd"
         },
         "nothingtorevoke": {
-          "description": "De gebruiker heeft die permit niet.",
+          "description": "De gebruiker heeft die individuele toestemming niet.",
           "label": "Niets om in te trekken"
         },
         "revoked": {
-          "description": "Een permit van een gebruiker is verwijderd.",
-          "label": "Permit ingetrokken"
+          "description": "Een individuele toestemming van een gebruiker is verwijderd.",
+          "label": "Individuele toestemming ingetrokken"
         },
         "revokedall": {
-          "description": "Alle permits van een gebruiker zijn verwijderd.",
+          "description": "Alle individuele toestemmingen van een gebruiker zijn verwijderd.",
           "label": "Alles ingetrokken"
         },
         "revokefailed": {
-          "description": "De permit kon niet worden verwijderd.",
+          "description": "De individuele toestemming kon niet worden verwijderd.",
           "label": "Intrekken mislukt"
         },
         "targetnotfound": {
@@ -2378,7 +2378,7 @@
     "pick_from_list": {
       "description": "Kies een willekeurig item uit een opgeslagen lijst",
       "list": {
-        "help": "De keuzelijst waaruit een willekeurig item wordt getrokken."
+        "help": "De willekeurige reactie waaruit een item wordt getrokken."
       },
       "variable": {
         "help": "De variabele waarin het gekozen item wordt opgeslagen. Latere stappen lezen die met accolades: laat dit leeg en gebruik {'{'}pick{'}'}, of zet het op prijs en gebruik {'{'}prijs{'}'}. Het item wordt hier eenmaal getrokken, dus elke stap die het leest ziet hetzelfde item."
@@ -3308,7 +3308,7 @@
       "hype_train_total": "Het totaal aan punten van de hype train",
       "input": "De tekstinvoer van de kijker bij de inwisseling, indien aanwezig",
       "link": "Een profiellink - het {'@'}vermelde doel indien aanwezig, anders de gebruiker die het activeerde",
-      "list_pick": "Een willekeurig item van een keuzelijst",
+      "list_pick": "Een willekeurig item van een willekeurige reactie",
       "message": "Het bericht bij de gebeurtenis (een resub- of cheerbericht)",
       "moderator": "De weergavenaam van de moderator (valt terug op hun ID)",
       "months": "Cumulatief aantal maanden geabonneerd",
@@ -3345,7 +3345,7 @@
       "random_number": "Een willekeurig geheel getal van 1 tot en met N (bijv. {'{'}random.number.100{'}'})",
       "random_number_range": "Een willekeurig geheel getal tussen een minimum en een maximum, met een optionele stap (bijv. {'{'}random.number.50.990.10{'}'})",
       "random_pick": "Een willekeurige keuze uit een met punten gescheiden lijst (bijv. {'{'}random.pick.a.b.c{'}'})",
-      "random_user": "Een willekeurige chatter die momenteel in het kanaal is",
+      "random_user": "Een willekeurige kijker die momenteel in het kanaal is",
       "raw_message": "Het ruwe chatbericht dat de trigger veroorzaakte (Discord pipeline seed-alias)",
       "reason": "De reden van de moderatie-actie, indien opgegeven",
       "redemption_id": "Het unieke ID van de inwisseling",
@@ -3751,7 +3751,7 @@
         "name": "Eigen data"
       },
       "drop_game": {
-        "description": "Chatters typen !drop en proberen op het doel te landen.",
+        "description": "Kijkers typen !drop en proberen op het doel te landen.",
         "name": "Dropspel"
       },
       "emote_wall": {
@@ -4110,7 +4110,7 @@
           "selfSubs": "Zelf geabonneerd",
           "songRequesters": "Verzoekers van nummers",
           "subs": "Abonnementen",
-          "topChatters": "Meeste chatters"
+          "topChatters": "Actiefste kijkers"
         }
       },
       "roll": {
@@ -4125,7 +4125,7 @@
         "label": "Bits tonen"
       },
       "showChatters": {
-        "label": "Beste chatters tonen"
+        "label": "Actiefste kijkers tonen"
       },
       "showFollowers": {
         "label": "Nieuwe volgers tonen"
