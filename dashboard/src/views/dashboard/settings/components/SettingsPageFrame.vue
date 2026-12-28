@@ -14,6 +14,8 @@
 // recipe (a list with a detail, tabs) sets body="none" and draws it in the default slot.
 // Slots: actions (header buttons), status and meta (header text), tabs and bar (the header bar: tabs for a
 // page that switches views, bar for list filters), panel (a SidePanel beside the body) and the default body.
+// save holds the EditorFooter of a page that is one form: always at the bottom, never in the header. A form that is
+// one card puts it in the card's footer.
 // A list with a detail is a body of its own: set body="none" and draw ListDetail in the default slot.
 // title overrides the route's title for a page that computes it; crumb overrides the Settings crumb
 // for a page that sits in a named group (Moderation, Account).
@@ -21,6 +23,7 @@ import { computed, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { routeLocationKey } from 'vue-router';
 
+import PageActionFooter from '@/components/layout/PageActionFooter.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelBeside from '@/components/layout/PanelBeside.vue';
@@ -78,5 +81,14 @@ const heading = computed(() => {
     <template #panel><slot name="panel" /></template>
   </PanelBeside>
   <PageBody v-else v-bind="$attrs" :dense="dense" :column="!wide"><slot /></PageBody>
+  <!-- On a phone the bar moves into the frame's sticky footer; the empty box it leaves behind goes away. -->
+  <div
+    v-if="$slots.save"
+    data-slot="settings-save"
+    class="shrink-0 border-t border-border bg-background px-6 py-3 empty:hidden"
+    :class="wide ? '' : '*:max-w-200'"
+  >
+    <PageActionFooter><slot name="save" /></PageActionFooter>
+  </div>
   <UnsavedAskDialog :guard="guard" />
 </template>

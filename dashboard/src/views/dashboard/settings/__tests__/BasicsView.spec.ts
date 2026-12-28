@@ -67,7 +67,7 @@ async function open(): Promise<void> {
 
 const saveButton = (): HTMLButtonElement =>
   [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
-    (item) => item.textContent?.trim() === 'Save',
+    (item) => item.textContent?.trim() === 'Save changes',
   ) as HTMLButtonElement;
 const prefixInput = (): HTMLInputElement =>
   document.body.querySelector<HTMLInputElement>('input[aria-label="Command prefix"]') as HTMLInputElement;
@@ -128,7 +128,7 @@ describe('Basics settings', () => {
     expect(prefixInput().disabled).toBe(true);
 
     expect(
-      [...document.body.querySelectorAll('button')].some((item) => item.textContent?.trim() === 'Save'),
+      [...document.body.querySelectorAll('button')].some((item) => item.textContent?.trim() === 'Save changes'),
     ).toBe(false);
   });
 
@@ -245,7 +245,7 @@ describe('Basics settings', () => {
     expect(http.PUT).not.toHaveBeenCalled();
   });
 
-  it('flips auto-join through its switch and sends the new value', async () => {
+  it('flips auto-join through its checkbox and sends the new value', async () => {
     http.PUT.mockResolvedValue({
       data: { data: { ...stored, autoJoin: true } },
       response: { ok: true, status: 200 },
@@ -253,7 +253,7 @@ describe('Basics settings', () => {
 
     await open();
 
-    document.body.querySelector<HTMLButtonElement>('button[role="switch"]')?.click();
+    document.body.querySelector<HTMLButtonElement>('button[role="checkbox"]')?.click();
     await flushPromises();
     saveButton().click();
     await flushPromises();

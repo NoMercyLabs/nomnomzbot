@@ -99,11 +99,6 @@ const ownCount = computed<number>(() =>
 );
 const dirtyCount = computed<number>(() =>
   ownCount.value + Number(parts.dirty.value));
-const unsaved = computed<string>(() =>
-  dirtyCount.value === 0
-    ? ''
-    : t('dashboard.eventResponses.editor.unsaved', { count: dirtyCount.value }),
-);
 const toneLines = computed<string[]>(() => response.data.value?.toneLines ?? []);
 const showDefaults = computed<boolean>(() => toneLines.value.length > 0 && !picked.value);
 const fromDefault = computed<boolean>(() =>
@@ -287,11 +282,8 @@ async function useDefault(): Promise<void> {
       <EditorFooter
         :reset-label="row.followsPlatformDefault ? undefined : $t('dashboard.eventResponses.editor.reset')"
         :resetting="reset.isPending.value"
-        :discard-label="$t('dashboard.eventResponses.editor.discard')"
-        :save-label="$t('dashboard.eventResponses.editor.save')"
-        :unsaved="unsaved"
-        :can-discard="dirtyCount > 0 || picked"
-        :can-save="dirtyCount > 0"
+        :dirty="dirtyCount > 0"
+        :can-discard="picked"
         :saving="update.isPending.value"
         @reset="resetOpen = true"
         @discard="discard"

@@ -189,9 +189,8 @@ const deleted = ref('');
     </div>
     <PanelCard :title="t('dashboard.catalog.guide.actions.footerExample')" pad>
       <EditorFooter
-        :discard-label="t('dashboard.catalog.editors.discard')"
-        :save-label="t('dashboard.catalog.editors.save')"
-        :unsaved="t('dashboard.catalog.guide.actions.footerNote')"
+        :dirty="false"
+        :note="t('dashboard.catalog.guide.actions.footerNote')"
       />
     </PanelCard>
   </section>

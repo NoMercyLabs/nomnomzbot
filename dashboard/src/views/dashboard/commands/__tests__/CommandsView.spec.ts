@@ -766,7 +766,7 @@ describe('CommandsView editor', () => {
 
     await type(reply(), 'Hello everyone');
     await type(field('Chat cooldown (seconds)'), '20');
-    expect(unsaved()).toBe('2 unsaved changes');
+    expect(unsaved()).toBe('Unsaved changes');
 
     buttonByText('Save changes').click();
     await settle();
@@ -786,7 +786,7 @@ describe('CommandsView editor', () => {
   it('Discard puts the saved values back and sends nothing', async () => {
     await open('/app/commands?command=hello');
     await type(reply(), 'Something else');
-    expect(unsaved()).toBe('1 unsaved change');
+    expect(unsaved()).toBe('Unsaved changes');
 
     buttonByText('Discard').click();
     await settle();
@@ -808,7 +808,7 @@ describe('CommandsView editor', () => {
       'Unknown helper {zzz}',
     );
 
-    expect(unsaved()).toBe('1 unsaved change');
+    expect(unsaved()).toBe('Unsaved changes');
     expect(reply().value).toBe('Hi {zzz}');
   });
 
@@ -821,7 +821,7 @@ describe('CommandsView editor', () => {
 
     await type(field('Other names'), '!Hi, hey,  hey');
     await type(field('Description'), 'Says hello');
-    expect(unsaved()).toBe('2 unsaved changes');
+    expect(unsaved()).toBe('Unsaved changes');
 
     buttonByText('Save changes').click();
     await settle();
@@ -859,7 +859,7 @@ describe('CommandsView editor', () => {
 
     switchOf('Read it aloud').click();
     await settle();
-    expect(unsaved()).toBe('1 unsaved change');
+    expect(unsaved()).toBe('Unsaved changes');
     buttonByText('Save changes').click();
     await settle();
 

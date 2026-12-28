@@ -912,7 +912,7 @@ describe('Economy page', () => {
     await type(field('Jar name'), 'New lens');
     await type(field('Goal'), '900');
 
-    expect(document.body.querySelector('[data-unsaved]')!.textContent).toBe('2 unsaved changes');
+    expect(document.body.querySelector('[data-unsaved]')!.textContent).toBe('Unsaved changes');
 
     await click(document.body.querySelector('[data-editor-save]') as HTMLElement);
 

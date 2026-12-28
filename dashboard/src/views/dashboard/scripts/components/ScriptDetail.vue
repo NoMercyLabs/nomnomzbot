@@ -405,7 +405,7 @@ function confirmDelete(): void {
       <EditorFooter
         v-model:confirm-open="confirmOpen"
         :delete-label="can('code:script:author') ? $t('dashboard.scripts.detail.delete') : undefined"
-        :unsaved="library ? undefined : $t('dashboard.scripts.detail.limits')"
+        :note="library ? undefined : $t('dashboard.scripts.detail.limits')"
         :confirm-title="$t('dashboard.scripts.delete.title', { name: script?.name ?? '' })"
         :confirm-description="$t('dashboard.scripts.delete.description')"
         :confirm-action="$t('dashboard.scripts.delete.action')"

@@ -63,11 +63,6 @@ const ownCount = computed<number>(() =>
   Object.keys(changeOf(draft.value, props.row)).length);
 const dirtyCount = computed<number>(() =>
   ownCount.value + Number(parts.dirty.value));
-const unsaved = computed<string>(() =>
-  dirtyCount.value === 0
-    ? ''
-    : t('dashboard.timers.editor.unsaved', { count: dirtyCount.value }),
-);
 
 const { check } = useTouched();
 
@@ -235,10 +230,7 @@ function remove(): void {
       <EditorFooter
         v-model:confirm-open="confirmOpen"
         :delete-label="$t('dashboard.timers.editor.delete')"
-        :discard-label="$t('dashboard.timers.editor.discard')"
-        :save-label="$t('dashboard.timers.editor.save')"
-        :unsaved="unsaved"
-        :can-save="dirtyCount > 0"
+        :dirty="dirtyCount > 0"
         :saving="update.isPending.value"
         :confirm-title="$t('dashboard.timers.triggers.editor.confirmTitle', { name: row.pattern })"
         :confirm-description="$t('dashboard.timers.triggers.editor.confirmBody')"

@@ -61,11 +61,6 @@ const typedGame = ref('');
 const edited = computed<QuoteForm>(() => withTypedGame(form.value, typedGame.value));
 const dirtyCount = computed<number>(() =>
   fields.filter((field) => edited.value[field] !== saved.value[field]).length);
-const unsaved = computed<string>(() =>
-  dirtyCount.value === 0
-    ? ''
-    : t('dashboard.quotes.editor.unsaved', { count: dirtyCount.value }),
-);
 const title = computed<string>(() =>
   t('dashboard.quotes.numberLabel', { number: n(Number(props.quote.number)) }));
 
@@ -189,10 +184,7 @@ function remove(): void {
       <EditorFooter
         v-model:confirm-open="confirmOpen"
         :delete-label="can('quotes:delete') ? $t('dashboard.quotes.editor.delete') : undefined"
-        :discard-label="writable ? $t('dashboard.quotes.editor.discard') : undefined"
-        :save-label="writable ? $t('dashboard.quotes.editor.save') : undefined"
-        :unsaved="unsaved"
-        :can-save="dirtyCount > 0"
+        :dirty="writable ? dirtyCount > 0 : undefined"
         :saving="save.isPending.value"
         :confirm-title="$t('dashboard.quotes.delete.title', { number: Number(quote.number) })"
         :confirm-description="$t('dashboard.quotes.delete.description')"

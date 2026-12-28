@@ -13,6 +13,7 @@
 // the other actions, not as the first field of the form (owner 2026-10-17, as in the reward dialog).
 // With `action`, the switch carries its own permission check (GatedSwitch): a person without it sees the badge.
 import GatedSwitch from '@/components/layout/GatedSwitch.vue';
+import { Checkbox } from '@/components/ui/checkbox';
 import { FieldInfo } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 
@@ -23,6 +24,8 @@ const props = defineProps<{
   help?: string;
   disabled?: boolean;
   action?: string;
+  // The value waits for the Save of its form, so it is a checkbox: a switch saves at once.
+  waits?: boolean;
 }>();
 </script>
 
@@ -36,7 +39,14 @@ const props = defineProps<{
       :action="action"
       :aria-label="props.label"
       :disabled="disabled"
+      :waits="waits"
     />
-    <Switch v-else v-model="on" :aria-label="props.label" :disabled="disabled" />
+    <component
+      :is="waits ? Checkbox : Switch"
+      v-else
+      v-model="on"
+      :aria-label="props.label"
+      :disabled="disabled"
+    />
   </label>
 </template>
