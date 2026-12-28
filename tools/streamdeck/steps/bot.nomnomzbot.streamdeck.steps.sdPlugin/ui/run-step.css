@@ -26,6 +26,11 @@ p {
   margin-top: 12px;
 }
 
+.field > p + input,
+.field > input + select {
+  margin-top: 4px;
+}
+
 label,
 legend {
   display: block;
