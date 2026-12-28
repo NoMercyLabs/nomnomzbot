@@ -330,7 +330,7 @@ async function submit(): Promise<void> {
       :description="$t('dashboard.admin.system.rotation.dialog.description')"
       :action="$t('dashboard.admin.system.rotation.dialog.action')"
       :pending="rotating.isPending.value"
-      :disabled="keysMissing"
+      :disabled-reason="keysMissing ? $t('common.off.fillIn') : undefined"
       :error="failure ?? undefined"
       @update:open="close"
       @submit="submit"

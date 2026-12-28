@@ -14,6 +14,7 @@
 // The one place an audited desk asks for its reason. The desk opens with the whole reason when Open is pressed;
 // typing reads nothing. An edit afterwards closes the desk, so the reason in view is always the one the bot logs.
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
@@ -32,6 +33,16 @@ const opened = defineModel<string>({ required: true });
 const draft = ref(opened.value);
 const written = computed<string>(() => draft.value.trim());
 const canOpen = computed<boolean>(() => written.value !== '' && written.value !== opened.value);
+
+const { t } = useI18n();
+const openOff = computed<string | undefined>(() => {
+  if (canOpen.value)
+    return undefined;
+
+  return written.value === ''
+    ? t('common.off.fillIn')
+    : t('common.off.alreadyOpen');
+});
 
 watch(written, (now) => {
   if (now !== opened.value) {
@@ -62,7 +73,7 @@ function open(): void {
           class="min-w-0 flex-1"
           :placeholder="placeholder"
         />
-        <Button type="submit" data-reason-open :disabled="!canOpen">
+        <Button type="submit" data-reason-open :disabled-reason="openOff">
           {{ $t('dashboard.admin.reasonOpen') }}
         </Button>
       </div>

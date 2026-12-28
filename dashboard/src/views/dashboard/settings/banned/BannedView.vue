@@ -58,6 +58,12 @@ function detailOf(ban: BannedUser): string {
   return [platformName(ban.platform), ban.reason, when].filter(Boolean).join(' · ');
 }
 
+function isLifting(ban: BannedUser): boolean {
+  const running = lift.variables.value;
+
+  return lift.isPending.value && running !== undefined && keyOf(running) === keyOf(ban);
+}
+
 function unban(ban: BannedUser): void {
   lift.mutate(ban, {
     onError: (error: Error) =>
@@ -101,6 +107,7 @@ function unban(ban: BannedUser): void {
             variant="outline"
             size="sm"
             :data-ban-lift="keyOf(ban)"
+            :loading="isLifting(ban)"
             :disabled="lift.isPending.value"
             @click="unban(ban)"
           >

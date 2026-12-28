@@ -147,6 +147,15 @@
       "noSnoozes": "You have no snoozes left. Wait until Twitch gives you a new one.",
       "gameRunning": "A game is running. Wait until it ends.",
       "keepOne": "One answer must stay. Add another one first."
+      "listFull": "This list is full. Remove one first.",
+      "previewFirst": "Look at the preview first, then you can send it.",
+      "lastPlatform": "This is your only platform. Connect another platform first.",
+      "ownerRole": "The owner keeps this role. Pick another person.",
+      "changeFirst": "Change something first. Then you see who it affects.",
+      "confirmWarning": "Tick the warning first, then you can apply.",
+      "nothingMatches": "The preview found no events. Change the channel or the time range.",
+      "alreadyOpen": "This is open already. Change the reason to open it again.",
+      "retired": "This is retired already."
     },
     "missingSources": {
       "titleOne": "One thing is missing",

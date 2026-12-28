@@ -125,6 +125,14 @@ function offered(tier: BillingTier): boolean {
   return hasPaidPlan.value || Number(tier.priceCents) > 0;
 }
 
+// The tier whose button shows that it is busy; the other tiers only wait.
+function isChoosing(tier: BillingTier): boolean {
+  if (checkout.isPending.value)
+    return checkout.variables.value === tier.key;
+
+  return change.isPending.value && change.variables.value?.tierKey === tier.key;
+}
+
 async function choose(tier: BillingTier): Promise<void> {
   failure.value = '';
 
@@ -194,6 +202,7 @@ async function choose(tier: BillingTier): Promise<void> {
                     size="sm"
                     variant="outline"
                     class="mt-1 w-fit"
+                    :loading="isChoosing(tier)"
                     :disabled="checkout.isPending.value || change.isPending.value"
                     @click="choose(tier)"
                   >
@@ -249,6 +258,7 @@ async function choose(tier: BillingTier): Promise<void> {
               size="sm"
               variant="outline"
               class="mt-1 w-fit"
+              :loading="isChoosing(tier)"
               :disabled="checkout.isPending.value || change.isPending.value"
               @click="choose(tier)"
             >

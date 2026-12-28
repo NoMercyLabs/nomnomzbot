@@ -31,6 +31,7 @@ const user = useCurrentUser();
 const account = computed(() => user.data.value?.username);
 
 const eraseOpen = ref(false);
+const counting = ref(false);
 const consequences = ref<string[]>([]);
 const failure = ref<string | undefined>(undefined);
 const notice = ref<string | undefined>(undefined);
@@ -59,6 +60,9 @@ function previewLines(preview: ErasurePreview): string[] {
 
 // The count is read before the dialog opens: when it cannot be read, erasing is not offered.
 async function askErase(): Promise<void> {
+  if (counting.value) return;
+
+  counting.value = true;
   failure.value = undefined;
   notice.value = undefined;
 
@@ -67,6 +71,8 @@ async function askErase(): Promise<void> {
     eraseOpen.value = true;
   } catch (error) {
     failure.value = errorText(error, t);
+  } finally {
+    counting.value = false;
   }
 }
 
@@ -95,7 +101,8 @@ function confirmErase(): void {
         <Button
           variant="destructive"
           data-erase
-          :disabled="account === undefined"
+          :disabled-reason="account === undefined ? $t('common.off.waitForData') : undefined"
+          :loading="counting"
           @click="askErase"
         >
           {{ $t('dashboard.settings.yourData.erase.action') }}

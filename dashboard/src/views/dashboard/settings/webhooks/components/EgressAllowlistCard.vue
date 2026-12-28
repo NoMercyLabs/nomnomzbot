@@ -57,6 +57,7 @@ const draft = ref('');
 const trimmed = computed<string>(() => draft.value.trim());
 
 const removing = ref<AllowedHost | null>(null);
+const counting = ref<AllowedHost['host']>();
 const consequences = ref<string[]>([]);
 
 const removeOpen = useTargetOpen(removing);
@@ -82,6 +83,10 @@ function setEnabled(host: AllowedHost, isEnabled: boolean): void {
 
 // The bot counts what relies on the host first; a host whose reach cannot be read is not offered for removal.
 async function askRemove(host: AllowedHost): Promise<void> {
+  if (counting.value !== undefined) return;
+
+  counting.value = host.host;
+
   try {
     consequences.value = consequenceLines(
       await fetchAllowedHostBlastRadius(channelId.value as string, host),
@@ -93,6 +98,8 @@ async function askRemove(host: AllowedHost): Promise<void> {
     removing.value = host;
   } catch (failure) {
     fail('removeError', errorText(failure, t));
+  } finally {
+    counting.value = undefined;
   }
 }
 
@@ -132,7 +139,8 @@ function confirmRemove(): void {
         type="submit"
         variant="outline"
         data-add
-        :disabled="trimmed === '' || add.isPending.value"
+        :loading="add.isPending.value"
+          :disabled-reason="trimmed === '' ? $t('common.off.fillIn') : undefined"
       >
         {{ $t("dashboard.settings.webhooks.allowlist.add") }}
       </Button>
@@ -158,7 +166,7 @@ function confirmRemove(): void {
             :disabled="flip.isPending.value"
             @update:model-value="(on: boolean) => setEnabled(host, on)"
           />
-          <Button variant="outline" size="sm" :data-host-remove="host.host" @click="askRemove(host)">
+          <Button variant="outline" size="sm" :data-host-remove="host.host" :loading="counting === host.host" @click="askRemove(host)">
             {{ $t("dashboard.settings.webhooks.allowlist.remove") }}
           </Button>
         </template>

@@ -200,7 +200,8 @@ async function redeemCode(): Promise<void> {
           v-if="can('billing:read')"
           data-action="check-code"
           variant="outline"
-          :disabled="trimmed === '' || check.isPending.value"
+          :loading="check.isPending.value"
+          :disabled-reason="trimmed === '' ? $t('common.off.fillIn') : undefined"
           @click="checkCode"
         >
           {{ $t('dashboard.settings.billing.invite.check') }}
@@ -208,7 +209,8 @@ async function redeemCode(): Promise<void> {
         <Button
           v-if="can('billing:manage')"
           data-action="redeem-code"
-          :disabled="trimmed === '' || redeem.isPending.value"
+          :loading="redeem.isPending.value"
+          :disabled-reason="trimmed === '' ? $t('common.off.fillIn') : undefined"
           @click="redeemCode"
         >
           <Ticket class="size-5" />

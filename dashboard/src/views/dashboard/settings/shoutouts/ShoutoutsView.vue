@@ -219,7 +219,8 @@ const unsaved = {
           variant="outline"
           size="sm"
           data-action="use-default"
-          :disabled="stored === '' || saveTemplate.isPending.value"
+          :disabled="saveTemplate.isPending.value"
+          :disabled-reason="stored === '' ? $t('common.off.atDefaults') : undefined"
           @click="useDefault"
         >
           {{ $t("dashboard.settings.shoutouts.message.useDefault") }}

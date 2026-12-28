@@ -136,7 +136,7 @@ async function confirmDelete(): Promise<void> {
       <Button
         variant="outline"
         data-audio-upload
-        :disabled="upload.isPending.value"
+        :loading="upload.isPending.value"
         @click="picker?.click()"
       >
         <Upload class="size-5" />

@@ -62,7 +62,7 @@ async function submit(): Promise<void> {
     :action="$t('dashboard.settings.webhooks.outbound.create')"
     :pending="save.isPending.value"
     :error="error"
-    :disabled="blocked"
+    :disabled-reason="blocked ? $t('common.off.fixFields') : undefined"
     @submit="submit"
   >
     <OutboundFields v-model:form="form" :saved="false" />

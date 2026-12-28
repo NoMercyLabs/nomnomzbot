@@ -331,7 +331,13 @@ async function send(form: Draft): Promise<void> {
     </section>
     <template v-if="can('setup:write')" #footer>
       <div class="flex w-full items-center justify-end gap-2">
-        <Button variant="ghost" size="sm" :disabled="!dirty || save.isPending.value" @click="discard">
+        <Button
+          variant="ghost"
+          size="sm"
+          :disabled="save.isPending.value"
+          :disabled-reason="dirty ? undefined : $t('common.off.nothingToUndo')"
+          @click="discard"
+        >
           {{ $t('dashboard.settings.basics.discard') }}
         </Button>
         <Button

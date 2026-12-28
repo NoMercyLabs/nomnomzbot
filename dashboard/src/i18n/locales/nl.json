@@ -147,6 +147,15 @@
       "noSnoozes": "Je hebt geen uitstel meer over. Wacht tot Twitch je een nieuwe geeft.",
       "gameRunning": "Er loopt een spel. Wacht tot het klaar is.",
       "keepOne": "Eén antwoord moet blijven. Voeg eerst een ander toe."
+      "listFull": "Deze lijst is vol. Verwijder er eerst één.",
+      "previewFirst": "Bekijk eerst het voorbeeld, daarna kun je het versturen.",
+      "lastPlatform": "Dit is je enige platform. Verbind eerst een ander platform.",
+      "ownerRole": "De eigenaar houdt deze rol. Kies een andere persoon.",
+      "changeFirst": "Verander eerst iets. Daarna zie je wie het raakt.",
+      "confirmWarning": "Vink eerst de waarschuwing aan, daarna kun je toepassen.",
+      "nothingMatches": "Het voorbeeld vond geen gebeurtenissen. Kies een ander kanaal of een andere periode.",
+      "alreadyOpen": "Dit is al open. Verander de reden om het opnieuw te openen.",
+      "retired": "Dit is al teruggetrokken."
     },
     "missingSources": {
       "titleOne": "Er ontbreekt één ding",

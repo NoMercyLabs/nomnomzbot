@@ -83,7 +83,7 @@ function endSession(): void {
           <Button
             v-if="session === null"
             data-session-start
-            :disabled="start.isPending.value"
+            :loading="start.isPending.value"
             @click="start.mutate(undefined, { onError: notify })"
           >
             {{ $t("dashboard.settings.guestStar.session.start") }}

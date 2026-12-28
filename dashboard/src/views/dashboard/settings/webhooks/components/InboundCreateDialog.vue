@@ -62,7 +62,7 @@ async function submit(): Promise<void> {
     :action="$t('dashboard.settings.webhooks.inbound.create')"
     :pending="save.isPending.value"
     :error="error"
-    :disabled="missing !== ''"
+    :disabled-reason="missing === '' ? undefined : $t('common.off.fillIn')"
     @submit="submit"
   >
     <InboundFields v-model:form="form" :saved="false" />

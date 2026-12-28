@@ -62,6 +62,8 @@ const infoState = usePanelState(info);
 const deletedState = usePanelState(deletedList);
 
 const busy = ref(false);
+// Which button waits for its preview, so only that one spins.
+const asking = ref<'reset' | 'delete'>();
 const pageError = ref<string | undefined>(undefined);
 
 const leaveOpen = ref(false);
@@ -83,6 +85,7 @@ async function run(action: () => Promise<void>): Promise<void> {
     pageError.value = errorText(failure, t);
   } finally {
     busy.value = false;
+    asking.value = undefined;
   }
 }
 
@@ -129,6 +132,9 @@ const consequences = computed(() => {
 });
 
 async function askDelete(): Promise<void> {
+  if (busy.value) return;
+
+  asking.value = 'delete';
   await run(async () => {
     preview.value = await fetchChannelDeletePreview(channelId.value as string);
     deleteOpen.value = true;
@@ -157,6 +163,9 @@ const resetLines = computed(() => {
 });
 
 async function askReset(): Promise<void> {
+  if (busy.value) return;
+
+  asking.value = 'reset';
   await run(async () => {
     resetPreview.value = await fetchChannelResetPreview(channelId.value as string);
     resetOpen.value = true;
@@ -204,6 +213,7 @@ async function restoreListed(id: string): Promise<void> {
         <BotPresenceRow
           :joined-at="info.data.value?.botJoinedAt"
           :busy="busy"
+          :joining="join.isPending.value"
           @join="run(() => join.mutateAsync())"
           @leave="leaveOpen = true"
         />
@@ -220,6 +230,7 @@ async function restoreListed(id: string): Promise<void> {
           <Button v-if="can('setup:write')"
                   data-reset
                   variant="outline"
+                  :loading="asking === 'reset'"
                   :disabled="busy"
                   @click="askReset"
           >
@@ -252,6 +263,7 @@ async function restoreListed(id: string): Promise<void> {
           <Button v-if="can('setup:write')"
                   data-delete
                   variant="destructive"
+                  :loading="asking === 'delete'"
                   :disabled="busy"
                   @click="askDelete"
           >

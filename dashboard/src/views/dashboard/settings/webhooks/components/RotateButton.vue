@@ -36,7 +36,7 @@ function confirm(): void {
   <Button type="button"
           variant="outline"
           data-webhook-rotate
-          :disabled="pending"
+          :loading="pending"
           @click="open = true"
   >
     <Rotate aria-hidden="true" />

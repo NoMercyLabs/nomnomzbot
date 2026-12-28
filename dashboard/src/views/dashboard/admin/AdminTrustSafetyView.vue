@@ -351,7 +351,7 @@ function run(current: Step): Promise<void> {
               <div class="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
-                  :disabled="!targetId.trim()"
+                  :disabled-reason="targetId.trim() ? undefined : $t('common.off.pick')"
                   @click="startPreview"
                 >
                   {{ $t("dashboard.admin.trustSafety.apply.preview") }}

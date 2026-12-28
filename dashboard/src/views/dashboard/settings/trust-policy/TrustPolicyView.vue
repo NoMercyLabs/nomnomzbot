@@ -117,7 +117,7 @@ async function send(form: TrustDraft): Promise<void> {
       <Button variant="ghost"
               size="sm"
               data-action="reset-all"
-              :disabled="atDefaults"
+              :disabled-reason="atDefaults ? $t('common.off.atDefaults') : undefined"
               @click="resetAll"
       >
         {{ $t('common.resetToDefaults') }}

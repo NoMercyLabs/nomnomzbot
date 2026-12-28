@@ -79,7 +79,7 @@ const undoLabel = computed<string>(() =>
           variant="outline"
           size="sm"
           data-catch-undo
-          :disabled="overturn.isPending.value"
+          :loading="overturn.isPending.value"
           @click="overturn.mutate(detection.id)"
         >
           {{ undoLabel }}

@@ -67,7 +67,7 @@ function submit(): void {
     :description="$t('dashboard.settings.guestStar.slots.assignDescription')"
     :action="$t('dashboard.settings.guestStar.slots.assignAction')"
     :pending="assign.isPending.value"
-    :disabled="guest === null || slotId === ''"
+    :disabled-reason="guest === null || slotId === '' ? $t('common.off.pick') : undefined"
     :error="error"
     @submit="submit"
   >

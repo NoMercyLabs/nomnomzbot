@@ -38,6 +38,7 @@ import PlaySampleButton from '@/views/dashboard/tts/PlaySampleButton.vue';
 import { groupVoices, localeLabel } from '@/views/dashboard/tts/voiceGroups';
 
 import PlatformDefaultPreview from './PlatformDefaultPreview.vue';
+import { useApplyOffReason } from './useApplyOffReason';
 
 const { t, locale } = useI18n();
 const { can } = usePlatformCan();
@@ -67,6 +68,8 @@ const items = computed(() =>
     })),
     locale.value,
   ));
+
+const applyOff = useApplyOffReason(preview);
 
 const applyLabel = computed<string>(() =>
   t('dashboard.admin.platformDefaults.preview.apply', {
@@ -174,7 +177,7 @@ function apply(): void {
     :description="$t('dashboard.admin.platformDefaults.voice.dialog.description')"
     :action="applyLabel"
     :pending="save.isPending.value"
-    :disabled="!preview.canApply.value"
+    :disabled-reason="applyOff"
     :error="failure"
     @update:open="(open: boolean) => !open && close()"
     @submit="apply"

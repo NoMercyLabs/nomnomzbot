@@ -209,7 +209,8 @@ async function checkApproval(): Promise<void> {
           <Button
             v-if="previewed === null"
             data-action-preview
-            :disabled="reason === '' || preview.isPending.value"
+            :loading="preview.isPending.value"
+            :disabled-reason="reason === '' ? $t('common.off.fillIn') : undefined"
             @click="showPreview"
           >
             {{ $t('dashboard.admin.platformBot.reconnect.previewAction') }}
@@ -217,7 +218,7 @@ async function checkApproval(): Promise<void> {
           <Button
             v-else-if="!code"
             data-action-start
-            :disabled="start.isPending.value"
+            :loading="start.isPending.value"
             @click="begin"
           >
             {{ $t('dashboard.admin.platformBot.reconnect.start', { count: previewed }) }}

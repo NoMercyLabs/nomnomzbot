@@ -476,6 +476,7 @@ async function confirmRevokeAll(): Promise<void> {
                   variant="outline"
                   size="sm"
                   data-action="connect"
+                  :loading="connect.isPending.value && connect.variables.value?.provider === row.id"
                   :disabled="connect.isPending.value"
                   @click="start(row)"
                 >
@@ -488,7 +489,9 @@ async function confirmRevokeAll(): Promise<void> {
                   size="sm"
                   class="hover:text-destructive focus-visible:text-destructive"
                   data-action="disconnect"
-                  :disabled="impact.isPending.value || isLastPlatform(row)"
+                  :loading="impact.isPending.value && impact.variables.value === row.id"
+                  :disabled="impact.isPending.value"
+                  :disabled-reason="isLastPlatform(row) ? $t('common.off.lastPlatform') : undefined"
                   @click="askToLeave(row)"
                 >
                   {{ $t('dashboard.settings.integrations.disconnect') }}

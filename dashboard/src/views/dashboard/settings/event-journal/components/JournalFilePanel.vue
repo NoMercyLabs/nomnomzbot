@@ -106,13 +106,13 @@ async function load(event: Event): Promise<void> {
         v-if="can('eventstore:import')"
         variant="outline"
         data-import
-        :disabled="importer.isPending.value"
+        :loading="importer.isPending.value"
         @click="picker?.click()"
       >
         <Upload class="size-5" />
         {{ $t('dashboard.settings.eventJournal.file.import') }}
       </Button>
-      <Button v-if="can('eventstore:export')" data-export :disabled="exporter.isPending.value" @click="save">
+      <Button v-if="can('eventstore:export')" data-export :loading="exporter.isPending.value" @click="save">
         <Download class="size-5" />
         {{ $t('dashboard.settings.eventJournal.file.export') }}
       </Button>

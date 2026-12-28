@@ -72,7 +72,7 @@ async function run(): Promise<void> {
     :description="$t('dashboard.settings.yourData.export.description')"
   >
     <template #actions>
-      <Button data-export :disabled="exporter.isPending.value" @click="run">
+      <Button data-export :loading="exporter.isPending.value" @click="run">
         <Download class="size-5" />
         {{ $t('dashboard.settings.yourData.export.action') }}
       </Button>

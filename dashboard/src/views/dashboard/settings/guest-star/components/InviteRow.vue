@@ -22,7 +22,13 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTime } from '@/composables/useTime';
 import { personOn } from '@/lib/person';
 
-const props = defineProps<{ invite: GuestStarInvite; canRemove: boolean; removing: boolean }>();
+// removing: this invite is being removed. waiting: any invite is, so no second removal can start.
+const props = defineProps<{
+  invite: GuestStarInvite;
+  canRemove: boolean;
+  removing: boolean;
+  waiting?: boolean;
+}>();
 
 defineEmits<{ remove: [] }>();
 
@@ -56,7 +62,8 @@ const detail = computed<string>(() =>
         variant="ghost"
         size="sm"
         :data-invite-remove="invite.userId"
-        :disabled="removing"
+        :loading="removing"
+        :disabled="waiting"
         @click="$emit('remove')"
       >
         {{ $t("dashboard.settings.guestStar.invites.remove") }}

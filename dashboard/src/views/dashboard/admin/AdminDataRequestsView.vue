@@ -317,7 +317,8 @@ async function submit(): Promise<void> {
       :description="consequence"
       :action="$t('dashboard.admin.dataRequests.retry.confirm')"
       :pending="retry.isPending.value"
-      :disabled="!countReady"
+      :disabled="countFailed"
+      :disabled-reason="countReady || countFailed ? undefined : $t('common.off.waitForData')"
       :error="error"
       destructive
       @update:open="close"

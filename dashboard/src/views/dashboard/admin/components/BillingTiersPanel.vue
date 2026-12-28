@@ -267,7 +267,7 @@ const consequences = computed<string[]>(() => {
     :title="t(editing === null ? 'dashboard.admin.billing.tiers.new' : 'dashboard.admin.billing.tiers.edit')"
     :action="t(editing === null ? 'dashboard.admin.billing.tiers.create' : 'dashboard.admin.billing.tiers.continue')"
     :pending="preview.isPending.value || create.isPending.value"
-    :disabled="numbers === null"
+    :disabled-reason="numbers === null ? $t('common.off.fixFields') : undefined"
     :error="failure"
     @submit="submit"
   >

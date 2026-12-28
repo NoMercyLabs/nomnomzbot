@@ -235,7 +235,8 @@ function whenOf(entry: FeatureFlagOverride): string {
       variant="outline"
       class="justify-self-start"
       data-override-save
-      :disabled="channel.trim() === '' || save.isPending.value"
+      :loading="save.isPending.value"
+      :disabled-reason="channel.trim() === '' ? $t('common.off.fillIn') : undefined"
     >
       {{ $t('dashboard.admin.featureFlags.overrideSave') }}
     </Button>

@@ -54,7 +54,7 @@ async function run(): Promise<void> {
       <Button v-if="can('eventstore:import:legacy')"
               variant="outline"
               data-import-legacy
-              :disabled="importer.isPending.value"
+              :loading="importer.isPending.value"
               @click="run"
       >
         <History class="size-5" />

@@ -64,7 +64,7 @@ function submit(): void {
     :description="$t('dashboard.settings.guestStar.slots.moveDescription')"
     :action="$t('dashboard.settings.guestStar.slots.moveAction')"
     :pending="move.isPending.value"
-    :disabled="destination === ''"
+    :disabled-reason="destination === '' ? $t('common.off.pick') : undefined"
     :error="error"
     @update:open="emit('close')"
     @submit="submit"

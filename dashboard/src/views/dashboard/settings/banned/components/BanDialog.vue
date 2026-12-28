@@ -69,7 +69,7 @@ async function submit(): Promise<void> {
     :description="$t('dashboard.settings.banned.ban.description')"
     :action="$t('dashboard.settings.banned.ban.action')"
     :pending="ban.isPending.value"
-    :disabled="person === null"
+    :disabled-reason="person === null ? $t('common.off.pick') : undefined"
     :error="error"
     @submit="submit"
   >

@@ -70,7 +70,8 @@ function submit(): void {
         type="submit"
         variant="outline"
         data-support-save
-        :disabled="!dirty || save.isPending.value"
+        :loading="save.isPending.value"
+        :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
       >
         {{ t("dashboard.admin.supportContact.save") }}
       </Button>

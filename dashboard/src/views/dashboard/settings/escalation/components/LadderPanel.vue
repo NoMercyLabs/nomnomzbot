@@ -163,7 +163,7 @@ function removeStep(index: number): void {
       size="sm"
       class="mt-3"
       data-action="add-step"
-      :disabled="!canAdd"
+      :disabled-reason="canAdd ? undefined : $t('common.off.listFull')"
       @click="addStep"
     >
       <Plus class="size-5" />

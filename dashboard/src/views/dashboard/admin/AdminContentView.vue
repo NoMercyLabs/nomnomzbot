@@ -400,7 +400,7 @@ async function submit(): Promise<void> {
           }}</Button>
           <Button
             variant="outline"
-            :disabled="!!picked?.definition.retiredAt"
+            :disabled-reason="picked?.definition.retiredAt ? $t('common.off.retired') : undefined"
             @click="openRetire"
           >{{ $t("dashboard.admin.content.retire.open") }}</Button>
         </div>

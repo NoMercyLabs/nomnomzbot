@@ -160,7 +160,7 @@ function confirmSave(): void {
     :title="t('dashboard.admin.billing.units.new')"
     :action="t('dashboard.admin.billing.tiers.continue')"
     :pending="author.isPending.value"
-    :disabled="typed === null"
+    :disabled-reason="typed === null ? $t('common.off.fillIn') : undefined"
     @submit="submit"
   >
     <Field>

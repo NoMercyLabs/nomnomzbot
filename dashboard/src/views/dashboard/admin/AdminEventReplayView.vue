@@ -143,6 +143,15 @@ const confirmedCount = computed<number | null>(() => {
     : null;
 });
 
+const replayOff = computed<string | undefined>(() => {
+  if (confirmedCount.value === null)
+    return t('common.off.previewFirst');
+
+  return confirmedCount.value === 0
+    ? t('common.off.nothingMatches')
+    : undefined;
+});
+
 const consequence = computed(() =>
   t('dashboard.admin.eventReplay.confirm.consequence', {
     count: confirmedCount.value ?? 0,
@@ -295,13 +304,14 @@ async function submit(): Promise<void> {
         <Button
           variant="outline"
           data-preview
-          :disabled="scope === null || previewing.isPending.value"
+          :loading="previewing.isPending.value"
+          :disabled-reason="scope === null ? $t('common.off.fillIn') : undefined"
           @click="runPreview"
         >{{ $t("dashboard.admin.eventReplay.preview.action") }}</Button>
         <Button
           data-replay
           variant="default"
-          :disabled="confirmedCount === null || confirmedCount === 0"
+          :disabled-reason="replayOff"
           @click="openConfirm"
         >{{ $t("dashboard.admin.eventReplay.replay.action") }}</Button>
         <span v-if="confirmedCount !== null" data-count class="text-sm">{{

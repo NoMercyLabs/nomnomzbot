@@ -118,6 +118,15 @@ const gives = computed<boolean>(() =>
     : foundersBadge.value);
 const formReady = computed<boolean>(() =>
   Number.isInteger(maxCount.value) && maxCount.value >= 1 && gives.value);
+const formOff = computed<string | undefined>(() => {
+  if (formReady.value)
+    return undefined;
+
+  // A missing tier and badge is a choice to make; a wrong count or length is a field to fix.
+  return !hasTier.value && !foundersBadge.value
+    ? t('common.off.pick')
+    : t('common.off.fixFields');
+});
 
 const summary = computed<string>(() => {
   if (!gives.value)
@@ -273,7 +282,7 @@ async function confirmRevoke(): Promise<void> {
     :title="t('dashboard.admin.billing.invites.new')"
     :action="t('dashboard.admin.billing.invites.create')"
     :pending="create.isPending.value"
-    :disabled="!formReady"
+    :disabled-reason="formOff"
     :error="failure"
     @submit="submit"
   >
