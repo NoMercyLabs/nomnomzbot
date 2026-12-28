@@ -15,22 +15,15 @@
 // first counts the places that use the clip and shows the count in the confirm.
 import { useI18n } from 'vue-i18n';
 
-import { rungNames } from '@/api/permissions';
 import { fetchSoundClipBlastRadius, useSaveSoundClip, type SoundClip } from '@/api/soundClips';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import RenameControl from '@/components/layout/RenameControl.vue';
 import ResourceEditor from '@/components/layout/ResourceEditor.vue';
+import RoleSelect from '@/components/layout/RoleSelect.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
@@ -53,8 +46,6 @@ const { t, te } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const save = useSaveSoundClip(channelId);
-
-const roleLabel = (level: string): string => t(`dashboard.settings.permissions.role.${level}`);
 
 // A rename sends the clip as saved, with only the new display name: unsaved edits in the form stay unsent.
 async function rename(displayName: string): Promise<void> {
@@ -156,20 +147,11 @@ async function countConsequences(): Promise<string[]> {
       </Field>
       <Field>
         <FieldLabel>{{ $t("dashboard.sounds.dialog.permission") }}</FieldLabel>
-        <Select v-model="form.minPermissionLevel">
-          <SelectTrigger
-            :aria-label="$t('dashboard.sounds.dialog.permission')"
-            data-sound-permission
-            class="w-full"
-          >
-            <SelectValue>{{ roleLabel(form.minPermissionLevel) }}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="level in rungNames" :key="level" :value="level">
-              {{ roleLabel(level) }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+        <RoleSelect
+          v-model="form.minPermissionLevel"
+          :aria-label="$t('dashboard.sounds.dialog.permission')"
+          data-sound-permission
+        />
       </Field>
       <Field
         :error="/\s/.test(form.triggerWord.trim())

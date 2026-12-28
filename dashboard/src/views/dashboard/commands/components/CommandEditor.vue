@@ -38,19 +38,13 @@ import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
+import RoleSelect from '@/components/layout/RoleSelect.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { providePendingSaves } from '@/composables/usePendingSaves';
 import { useTouched } from '@/composables/useTouched';
@@ -68,7 +62,6 @@ import {
   type CommandDraft,
   type ReplyKind,
 } from './commandDraft';
-import { rungNames } from '@/api/permissions';
 import RandomReplyDialog from './RandomReplyDialog.vue';
 import type { ReplySet } from './replySet';
 import { presetChanges } from './presetDiff';
@@ -344,16 +337,7 @@ function remove(): void {
       <!-- Who may trigger it comes first: it decides whether the reaction below ever runs. -->
       <Field class="md:max-w-sm">
         <FieldLabel>{{ $t("dashboard.commands.editor.role") }}</FieldLabel>
-        <Select v-model="draft.minPermissionLevel">
-          <SelectTrigger :aria-label="$t('dashboard.commands.editor.role')" class="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="level in rungNames" :key="level" :value="level">
-              {{ $t(`dashboard.commands.roles.${level}`) }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+        <RoleSelect v-model="draft.minPermissionLevel" :aria-label="$t('dashboard.commands.editor.role')" />
       </Field>
 
       <ReplyModeField

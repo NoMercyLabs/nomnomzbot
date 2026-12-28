@@ -9,18 +9,9 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { useI18n } from 'vue-i18n';
+import { useWordsFor } from './useWordsFor';
 
 // The words for a provider id the server sends (twitch, spotify, edge, ...).
-// A provider this client has no name for yet shows its id as the server sent it.
 export function useProviderName(): (id: string) => string {
-  const { t, te } = useI18n();
-
-  return (id: string): string => {
-    const key = `common.provider.${id}`;
-
-    return te(key)
-      ? t(key)
-      : id;
-  };
+  return useWordsFor('common.provider');
 }

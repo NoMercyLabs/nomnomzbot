@@ -21,7 +21,7 @@ import {
   useSaveActionDefault,
   type ActionDefault,
 } from '@/api/adminPlatformDefaults';
-import { rungNames, rungOf, rungs as ladder } from '@/api/permissions';
+import { rungOf, rungs as ladder } from '@/api/permissions';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -56,11 +56,9 @@ const editing = ref<ActionDefault | null>(null);
 const choice = ref<string>(SHIPPED);
 const failure = ref<string>();
 
-// The server sends a ladder level (0, 2, 4, 6, 10, 20, 30, 40); the page words are keyed by the rung's place on the ladder.
-const rungPlace = (level: number | string): number => rungNames.indexOf(rungOf(level));
-
+// The server sends a ladder level (0, 2, 4, 6, 10, 20, 30, 40); the words are keyed by the role's name.
 const levelName = (level: number | string): string =>
-  t(`dashboard.admin.platformDefaults.levels.${rungPlace(level)}`);
+  t(`common.whoMay.${rungOf(level)}`);
 
 // A chosen value is a rung number, or the word for "back to the shipped default" (sent as a null level).
 const chosenLevel = (): number | null =>

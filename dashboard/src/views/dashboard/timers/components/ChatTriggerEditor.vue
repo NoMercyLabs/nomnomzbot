@@ -21,6 +21,7 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
+import RoleSelect from '@/components/layout/RoleSelect.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
@@ -40,7 +41,6 @@ import { useTouched } from '@/composables/useTouched';
 import { errorText } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
 
-import { rungNames } from '@/api/permissions';
 import { changeOf, draftOf, matchTypes, type ChatTriggerDraft } from './chatTriggerDraft';
 import PipelineDryRunButton from '@/views/dashboard/pipelines/components/PipelineDryRunButton.vue';
 import Copy from '~icons/nnz/file-copy';
@@ -222,16 +222,10 @@ function remove(): void {
 
         <Field>
           <FieldLabel>{{ $t('dashboard.timers.triggers.editor.role') }}</FieldLabel>
-          <Select v-model="draft.minPermissionLevel">
-            <SelectTrigger :aria-label="$t('dashboard.timers.triggers.editor.role')" class="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="level in rungNames" :key="level" :value="level">
-                {{ $t(`dashboard.timers.triggers.roles.${level}`) }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          <RoleSelect
+            v-model="draft.minPermissionLevel"
+            :aria-label="$t('dashboard.timers.triggers.editor.role')"
+          />
         </Field>
       </div>
 

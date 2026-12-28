@@ -31,19 +31,13 @@ import DetailClose from '@/components/layout/DetailClose.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import RoleSelect from '@/components/layout/RoleSelect.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { braced } from '@/components/layout/templatePlaceholders';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useLocalizedText } from '@/composables/useLocalizedText';
@@ -51,8 +45,6 @@ import { useTouched } from '@/composables/useTouched';
 import { errorText } from '@/lib/errors';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import RotateLeft from '~icons/nnz/rotate-left';
-
-import { rungNames } from '@/api/permissions';
 
 const props = defineProps<{ builtin: BuiltinCommand }>();
 
@@ -118,8 +110,6 @@ const savedKey = computed<string>(() => JSON.stringify(saved.value));
 
 const locked = computed<boolean>(() => props.builtin.isReserved);
 const editable = computed<boolean>(() => customized.value && !locked.value);
-const floor = computed<number>(() => Math.max(0, rungNames.indexOf(defaults.value.level)));
-const levels = computed<readonly string[]>(() => rungNames.slice(floor.value));
 
 const settingKeys = ['cooldown', 'userCooldown', 'level'] as const;
 // Each changed setting counts on its own, though the three save in one request.
@@ -408,19 +398,15 @@ const unsaved = computed<string>(() =>
 
       <Field>
         <FieldLabel>{{ $t("dashboard.commands.builtin.role") }}</FieldLabel>
-        <Select v-model="draft.level" :disabled="!editable">
-          <SelectTrigger :aria-label="$t('dashboard.commands.builtin.role')" class="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="level in levels" :key="level" :value="level">
-              {{ $t(`dashboard.commands.roles.${level}`) }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+        <RoleSelect
+          v-model="draft.level"
+          :lowest="defaults.level"
+          :disabled="!editable"
+          :aria-label="$t('dashboard.commands.builtin.role')"
+        />
         <div class="flex min-h-9 items-center justify-between gap-2">
           <span class="text-sm text-muted-foreground">{{
-            hint(draft.level, defaults.level, $t(`dashboard.commands.roles.${defaults.level}`))
+            hint(draft.level, defaults.level, $t(`common.whoMay.${defaults.level}`))
           }}</span>
           <Button
             type="button"

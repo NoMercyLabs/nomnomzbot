@@ -135,16 +135,6 @@
           "script": "Koppeling met een script (verdwijnt)"
         }
       },
-      "roles": {
-        "Everyone": "Iedereen",
-        "Subscriber": "Twitch-abonnees",
-        "Vip": "VIP's",
-        "Artist": "Artiesten",
-        "Moderator": "Moderators",
-        "LeadModerator": "Hoofdmoderators",
-        "Editor": "Editors",
-        "Broadcaster": "Alleen jij"
-      },
       "dialog": {
         "title": "Nieuw commando",
         "description": "Kies een naam. De chat typt het met het voorvoegsel, bijvoorbeeld !hallo.",
@@ -213,7 +203,7 @@
         "overrides": "Overschrijft de standaard ({value})",
         "roles": {
           "Everyone": "Iedereen",
-          "Subscriber": "Abonnee",
+          "Subscriber": "Twitch-abonnee",
           "Vip": "VIP",
           "Artist": "Artiest",
           "Moderator": "Moderator",

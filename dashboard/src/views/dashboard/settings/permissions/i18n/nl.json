@@ -4,7 +4,7 @@
       "permissions": {
         "role": {
           "Everyone": "Iedereen",
-          "Subscriber": "Abonnee",
+          "Subscriber": "Twitch-abonnee",
           "Vip": "VIP",
           "Artist": "Artiest",
           "Moderator": "Moderator",

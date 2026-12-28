@@ -344,6 +344,16 @@
       "azure": "Azure",
       "elevenlabs": "ElevenLabs"
     },
+    "whoMay": {
+      "Everyone": "Iedereen",
+      "Subscriber": "Twitch-abonnees",
+      "Vip": "VIP's",
+      "Artist": "Artiesten",
+      "Moderator": "Moderators",
+      "LeadModerator": "Hoofdmoderators",
+      "Editor": "Editors",
+      "Broadcaster": "Streamer"
+    },
     "confirm": {
       "whatHappens": "Wat er gebeurt"
     },
@@ -870,7 +880,7 @@
         "broadcaster": "Streamer",
         "moderator": "Moderator",
         "vip": "VIP",
-        "subscriber": "Abonnee",
+        "subscriber": "Twitch-abonnee",
         "founder": "Oprichter",
         "partner": "Partner",
         "staff": "Medewerker",
@@ -1284,7 +1294,7 @@
         "featureFlags": "Functievlaggen",
         "providers": "Providers",
         "content": "Systeeminhoud",
-        "access": "Toegang (IAM)",
+        "access": "Toegang",
         "platformBot": "Platformbot",
         "platformDefaults": "Platformstandaarden"
       },

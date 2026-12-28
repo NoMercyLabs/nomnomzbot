@@ -18,9 +18,9 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useAudioAssets } from '@/api/adminContent';
-import { rungNames } from '@/api/permissions';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
+import RoleSelect from '@/components/layout/RoleSelect.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
@@ -190,16 +190,10 @@ const payloadDraft = usePayloadDraft({
         <div class="grid grid-cols-2 gap-3">
           <Field>
             <FieldLabel>{{ $t("dashboard.sounds.dialog.permission") }}</FieldLabel>
-            <Select v-model="draft.minPermissionLevel">
-              <SelectTrigger :aria-label="$t('dashboard.sounds.dialog.permission')" class="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="level in rungNames" :key="level" :value="level">
-                  {{ level }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <RoleSelect
+              v-model="draft.minPermissionLevel"
+              :aria-label="$t('dashboard.sounds.dialog.permission')"
+            />
           </Field>
           <Field :error="problemAt('triggerTooLong', 'triggerHasSpace')">
             <div class="flex items-center gap-1.5">

@@ -177,6 +177,7 @@ function same(shown: string, mockup: string): boolean {
   const aliases = {
     tts: 'text to speech',
     'tenant usage': 'channel usage',
+    'access (iam)': 'access',
   } as const satisfies Record<string, string>;
   const norm = (text: string): string => text.toLowerCase().replace(/&/g, 'and');
 

@@ -28,16 +28,6 @@
           "starts_with": "Starts with the words",
           "regex": "Matches a pattern"
         },
-        "roles": {
-          "Everyone": "Everyone",
-          "Subscriber": "Twitch subscribers",
-          "Vip": "VIPs",
-          "Artist": "Artists",
-          "Moderator": "Moderators",
-          "LeadModerator": "Lead moderators",
-          "Editor": "Editors",
-          "Broadcaster": "Broadcaster"
-        },
         "editor": {
           "enabled": "Enabled",
           "enabledHelp": "A trigger that is off stays in the list and answers nothing.",
