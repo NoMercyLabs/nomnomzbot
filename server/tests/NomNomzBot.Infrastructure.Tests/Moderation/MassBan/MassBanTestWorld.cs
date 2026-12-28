@@ -344,7 +344,11 @@ internal sealed class MassBanTestWorld
     {
         IRoleResolver roles = Substitute.For<IRoleResolver>();
         roles
-            .ResolveEffectiveLevelAsync(Operator, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .ResolveEffectiveLevelAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<CancellationToken>()
+            )
             .Returns(Result.Success(ManagementRole.LeadModerator.ToLevel()));
         return new(
             Db,

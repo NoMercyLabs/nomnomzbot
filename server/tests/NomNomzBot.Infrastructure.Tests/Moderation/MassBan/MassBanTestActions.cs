@@ -31,12 +31,20 @@ internal static class MassBanTestActions
     public const string NukeReason = "bot raid";
 
     /// <summary>Asks for a list of these accounts and lets the worker finish it.</summary>
-    public static async Task RunListAsync(this MassBanTestWorld world, params string[] accounts)
+    public static Task RunListAsync(this MassBanTestWorld world, params string[] accounts) =>
+        world.RunListAsAsync(MassBanTestWorld.Operator, accounts);
+
+    /// <summary>The same for a list another moderator asks for.</summary>
+    public static async Task RunListAsAsync(
+        this MassBanTestWorld world,
+        Guid moderator,
+        params string[] accounts
+    )
     {
         await world
             .Consent()
             .RequestAsync(
-                MassBanTestWorld.Operator,
+                moderator,
                 "Stoney",
                 [.. accounts.Select(account => new MassBanTarget(account, ListReason))],
                 new MassBanScope([], [])
@@ -49,21 +57,30 @@ internal static class MassBanTestActions
     }
 
     /// <summary>Confirms and runs a network nuke from the moderator's own channel.</summary>
-    public static async Task<Result<NetworkNukeBatchDto>> RunNukeAsync(
+    public static Task<Result<NetworkNukeBatchDto>> RunNukeAsync(
         this MassBanTestWorld world,
+        NetworkNukeService nuke,
+        string account
+    ) => world.RunNukeAsAsync(MassBanTestWorld.Operator, world.OwnChannelId, nuke, account);
+
+    /// <summary>The same for a nuke another moderator starts in another channel.</summary>
+    public static async Task<Result<NetworkNukeBatchDto>> RunNukeAsAsync(
+        this MassBanTestWorld world,
+        Guid moderator,
+        Guid origin,
         NetworkNukeService nuke,
         string account
     )
     {
         Result<NetworkNukeConfirmationDto> confirmation = await nuke.ConfirmAsync(
-            world.OwnChannelId,
-            MassBanTestWorld.Operator,
+            origin,
+            moderator,
             new() { TargetTwitchUserId = account }
         );
         confirmation.IsSuccess.Should().BeTrue(confirmation.ErrorMessage);
         Result<NetworkNukeBatchDto> nuked = await nuke.NukeAsync(
-            world.OwnChannelId,
-            MassBanTestWorld.Operator,
+            origin,
+            moderator,
             new()
             {
                 TargetTwitchUserId = account,
@@ -95,11 +112,15 @@ internal static class MassBanTestActions
     }
 
     /// <summary>Takes a list back and lets the worker finish it.</summary>
-    public static async Task TakeListBackAsync(this MassBanTestWorld world, Guid batchId)
+    public static async Task TakeListBackAsync(
+        this MassBanTestWorld world,
+        Guid batchId,
+        Guid? moderator = null
+    )
     {
         Result<MassBanTakeBackDto> pressed = await world
             .TakeBack()
-            .RequestAsync(MassBanTestWorld.Operator, batchId);
+            .RequestAsync(moderator ?? MassBanTestWorld.Operator, batchId);
         pressed.IsSuccess.Should().BeTrue(pressed.ErrorMessage);
         int passes = await world.Db.MassBanBatches.CountAsync();
         for (int pass = 0; pass < passes; pass++)
