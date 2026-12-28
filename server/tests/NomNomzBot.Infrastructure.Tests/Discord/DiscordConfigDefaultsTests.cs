@@ -204,7 +204,8 @@ public sealed class DiscordConfigDefaultsTests
             new DiscordTestUnitOfWork(db),
             DiscordTemplateTestSupport.CreateResolver(),
             DiscordTemplateTestSupport.CreateValidator(),
-            eventBus ?? Substitute.For<IEventBus>()
+            eventBus ?? Substitute.For<IEventBus>(),
+            new RecordingGateway()
         );
 
     internal static DiscordLiveRoleConfigService NewLiveRoleService(

@@ -231,10 +231,25 @@ public sealed class DiscordNotificationRoleService : IDiscordNotificationRoleSer
                 "DISCORD_PUBLIC_KEY_NOT_CONFIGURED"
             );
 
+        string targetChannelId = buttonChannelId.Trim();
+        Result onOwnServer = await DiscordServerMembership.RequireChannelAsync(
+            _db,
+            _gateway,
+            broadcasterId,
+            role.GuildConnectionId,
+            targetChannelId,
+            ct
+        );
+        if (onOwnServer.IsFailure)
+            return Result.Failure<DiscordNotificationRoleDto>(
+                onOwnServer.ErrorMessage,
+                onOwnServer.ErrorCode
+            );
+
         string roleLabel = role.RoleName is null ? ButtonLabel : $"Notify me — {role.RoleName}";
         Result<string> posted = await _gateway.PostButtonMessageAsync(
             broadcasterId,
-            buttonChannelId,
+            targetChannelId,
             new($"Click to toggle the **{role.RoleName ?? "notify"}** role.", role.Id, roleLabel),
             ct
         );
@@ -244,7 +259,7 @@ public sealed class DiscordNotificationRoleService : IDiscordNotificationRoleSer
                 posted.ErrorCode
             );
 
-        role.ButtonChannelId = buttonChannelId.Trim();
+        role.ButtonChannelId = targetChannelId;
         role.ButtonMessageId = posted.Value;
         await _db.SaveChangesAsync(ct);
 
@@ -266,6 +281,18 @@ public sealed class DiscordNotificationRoleService : IDiscordNotificationRoleSer
         DiscordNotificationRole? role = await FindAsync(broadcasterId, roleId, ct);
         if (role is null)
             return Errors.NotFound<object>("Discord role", roleId.ToString());
+
+        // An opted-in person gets direct messages, so a stranger must never be recorded.
+        Result onOwnServer = await DiscordServerMembership.RequireMemberAsync(
+            _db,
+            _gateway,
+            broadcasterId,
+            role.GuildConnectionId,
+            discordMemberId,
+            ct
+        );
+        if (onOwnServer.IsFailure)
+            return onOwnServer;
 
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         DiscordMemberOptIn? optIn = await _db.DiscordMemberOptIns.FirstOrDefaultAsync(
