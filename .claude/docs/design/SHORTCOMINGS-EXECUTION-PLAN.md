@@ -585,7 +585,6 @@ In build order. One lane is built from top to bottom.
 #### Step 1, lane "small parts"
 
 - **WP-XTR-58** The server code comments use British spelling in about 309 files (colour, cancelled, catalogue, licence, defence); they reach the editor SDK types streamers read. Size M. Needs: none. Done when: a check refuses the British words in server/src and finds none. Rows: none. Files: server/src.
-- **WP-SND-85** The overlay reports which speech lines it really played, so a cleared queue refunds only the lines nobody heard. Size L, contract. Needs: WP-SND-03. Done when: clearing the overlay queue refunds exactly the unplayed lines, proven by a test. Rows: none. Files: server/src/NomNomzBot.Infrastructure/Tts, the overlay SDK.
 
 ### Packages of step 2
 
