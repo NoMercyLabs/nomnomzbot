@@ -1,0 +1,241 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.EventStore;
+using NomNomzBot.Application.Contracts.Gdpr;
+using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Platform;
+using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform.Persistence;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
+
+namespace NomNomzBot.Infrastructure.Tests.Identity;
+
+/// <summary>An erasure takes one person out of the event journal and leaves everyone else's entries as they were.</summary>
+public sealed partial class ErasureJournalTests
+{
+    private const string TwitchChat =
+        """{"Provider":"twitch","MessageId":"m1","UserId":"4242","UserDisplayName":"Twitch Person","UserLogin":"twitch_person","Message":"my secret words"}""";
+    private const string RawRedemption =
+        """{"id":"r1","user_id":"4242","user_login":"twitch_person","user_name":"Twitch Person","user_input":"my secret words","reward":{"id":"w1","title":"Hydrate"}}""";
+
+    // The same number on Kick, and the login of the erased person as a plain word.
+    private const string KickChat =
+        """{"Provider":"kick","MessageId":"m2","UserId":"4242","UserDisplayName":"Kick Person","UserLogin":"kick_person","Message":"4242 times twitch_person"}""";
+
+    // A price that is the same number as the id.
+    private const string OtherRedemption =
+        """{"RedemptionId":"r2","UserId":"777","UserDisplayName":"Other","RewardTitle":"Hydrate","Cost":4242,"UserInput":"4242"}""";
+
+    private static readonly DateTime Now = new(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
+
+    private static ErasureService Service(SharedPlatformIdFixture people) =>
+        people.Erasure(new FakeTimeProvider(new DateTimeOffset(Now)));
+
+    private static RequestErasureRequest Erasure(Guid person) =>
+        new(person, null, "self_service", "deployment");
+
+    private static async Task AddAsync(
+        AppDbContext db,
+        long id,
+        string payload,
+        bool isSealed = false
+    )
+    {
+        db.EventJournals.Add(
+            new()
+            {
+                Id = id,
+                EventId = Guid.CreateVersion7(),
+                BroadcasterId = SharedPlatformIdFixture.Channel,
+                StreamPosition = id,
+                EventType = "ChatMessageReceivedEvent",
+                EventVersion = 1,
+                Source = "domain",
+                Payload = payload,
+                PayloadIsEncrypted = isSealed,
+                Metadata = "{}",
+                OccurredAt = Now,
+                RecordedAt = Now,
+            }
+        );
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+    }
+
+    private static Task<List<string>> PayloadsAsync(AppDbContext db) =>
+        db
+            .EventJournals.AsNoTracking()
+            .OrderBy(row => row.Id)
+            .Select(row => row.Payload)
+            .ToListAsync();
+
+    private static async Task SeedAsync(SharedPlatformIdFixture people)
+    {
+        await people.SeedKickPersonAsync();
+        string[] payloads = [TwitchChat, RawRedemption, KickChat, OtherRedemption];
+        for (int index = 0; index < payloads.Length; index++)
+            await AddAsync(people.Db, index + 1, payloads[index]);
+    }
+
+    [Fact]
+    public async Task Erasing_one_of_two_leaves_nothing_of_the_first_and_all_of_the_second()
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        await SeedAsync(people);
+
+        Result<ErasureRequestDto> erased = await Service(people)
+            .RequestErasureAsync(Erasure(people.TwitchPerson));
+
+        erased.IsSuccess.Should().BeTrue(erased.ErrorMessage);
+        List<string> payloads = await PayloadsAsync(people.Db);
+        foreach (string payload in payloads.Take(2))
+        {
+            payload.Should().NotContainAny("4242", "twitch_person", "Twitch Person", "secret");
+            JObject.Parse(payload).Value<bool>("Erased").Should().BeTrue();
+        }
+        JObject.Parse(payloads[0]).Value<string>("MessageId").Should().Be("m1");
+        JObject.Parse(payloads[1])["reward"]!.Value<string>("id").Should().Be("w1");
+        payloads.Skip(2).Should().Equal(KickChat, OtherRedemption);
+    }
+
+    [Fact]
+    public async Task A_second_run_changes_nothing_and_the_preview_counts_what_the_first_one_cleans()
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        await SeedAsync(people);
+        ErasureService erasure = Service(people);
+
+        Result<ErasurePreviewDto> preview = await erasure.PreviewErasureAsync(
+            new(people.TwitchPerson, null)
+        );
+        List<string> untouched = await PayloadsAsync(people.Db);
+        await erasure.RequestErasureAsync(Erasure(people.TwitchPerson));
+        List<string> once = await PayloadsAsync(people.Db);
+        Result<ErasureRequestDto> second = await erasure.RequestErasureAsync(
+            Erasure(people.TwitchPerson)
+        );
+
+        preview
+            .Value.Categories.Should()
+            .Contain(new ErasurePreviewCategoryDto("gdpr_erasure_category_event_log", 2));
+        untouched.Should().Equal(TwitchChat, RawRedemption, KickChat, OtherRedemption);
+        second.IsSuccess.Should().BeTrue(second.ErrorMessage);
+        (await PayloadsAsync(people.Db)).Should().Equal(once);
+    }
+
+    [Fact]
+    public async Task A_run_that_stopped_halfway_still_knows_the_old_name_when_it_goes_on()
+    {
+        const string mention =
+            """{"UserId":"777","UserDisplayName":"Other","Message":"hi @old_name"}""";
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        AppDbContext db = people.Db;
+        await AddAsync(db, 1, mention);
+        await AddAsync(db, 2, """{"UserId":"4242","UserLogin":"old_name","Message":"mine"}""");
+        // In the second part of the log: reading it stops the first run after the first part was saved.
+        await AddAsync(db, 6_000, "sealed", isSealed: true);
+        await AddAsync(db, 6_001, mention);
+        IEventPayloadProtector broken = Substitute.For<IEventPayloadProtector>();
+        broken
+            .UnprotectAsync(Arg.Any<EventRecord>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new TimeoutException());
+        User person = await db.Users.SingleAsync(user => user.Id == people.TwitchPerson);
+        JournalPersonRows journal = await JournalPersonRows.LoadAsync(
+            db,
+            person,
+            await PersonAccount.AllOfAsync(db, person, CancellationToken.None),
+            broken,
+            ownKeys: [],
+            CancellationToken.None
+        );
+
+        Func<Task> firstRun = () => journal.EraseAsync(from: 0, CancellationToken.None);
+
+        await firstRun.Should().ThrowAsync<TimeoutException>();
+        db.ChangeTracker.Clear();
+        List<string> halfway = await PayloadsAsync(db);
+        halfway[0].Should().Contain("hi @deleted");
+        halfway[3].Should().Be(mention, "the first run did not get there");
+
+        Result<ErasureRequestDto> erased = await Service(people)
+            .RequestErasureAsync(Erasure(people.TwitchPerson));
+
+        erased.IsSuccess.Should().BeTrue(erased.ErrorMessage);
+        List<string> payloads = await PayloadsAsync(db);
+        payloads.Should().NotContain(payload => payload.Contains("old_name"));
+        payloads[1].Should().NotContainAny("4242", "mine");
+        payloads[3].Should().Contain("hi @deleted").And.Contain("Other").And.Contain("777");
+    }
+
+    [Fact]
+    public void No_event_type_keeps_the_person_in_a_field_that_names_people()
+    {
+        Guid userId = Guid.CreateVersion7();
+        JournalPerson person = new(
+            userId,
+            [new PersonAccount(AuthEnums.Platform.Twitch, "4242", After: null, Until: null)],
+            ["twitch_person"]
+        );
+        JournalMoment moment = new(Guid.CreateVersion7(), AuthEnums.Platform.Twitch, Now);
+        List<string> left = [];
+        int filled = 0;
+        IEnumerable<Type> types = typeof(DomainEventBase)
+            .Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && type.IsAssignableTo(typeof(DomainEventBase)));
+
+        foreach (Type type in types)
+        {
+            JObject payload = [];
+            foreach (string name in type.GetProperties().Select(property => property.Name))
+                if (PersonId().IsMatch(name))
+                    payload[name] = IsGuid(type, name) ? userId.ToString() : "4242";
+                else if (PersonName().IsMatch(name))
+                    payload[name] = "twitch_person";
+            if (payload.Count == 0)
+                continue;
+
+            filled++;
+            string written = payload.ToString(Formatting.None);
+            string cleaned = new JournalPayloadEraser(person, moment).Erase(written) ?? written;
+            if (Holds(cleaned, "4242", "twitch_person", userId.ToString()))
+                left.Add($"{type.Name}: {cleaned}");
+        }
+
+        filled.Should().BeGreaterThan(50, "most event types name a person");
+        left.Should().BeEmpty();
+    }
+
+    private static bool IsGuid(Type type, string property) =>
+        type.GetProperty(property)!.PropertyType is { } kind
+        && (kind == typeof(Guid) || kind == typeof(Guid?));
+
+    private static bool Holds(string payload, params string[] marks) => marks.Any(payload.Contains);
+
+    [GeneratedRegex("(User|Moderator)Id$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex PersonId();
+
+    [GeneratedRegex(
+        "(DisplayName|Login|User[Nn]ame)$",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
+    private static partial Regex PersonName();
+}
