@@ -11,7 +11,6 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Infrastructure.Moderation.MassBan;
@@ -35,7 +34,7 @@ public sealed class MassBanLiftedByHandTests
         MassBanTestWorld world = new();
         world.OwnChannel("9001", "stoney");
         Guid channelId = world.ServedChannel(Channel, "opted_in");
-        await RunListAsync(world);
+        await world.RunListAsync(Lifted, Other);
 
         await new MassBanRestrictionLiftedHandler(world.Db).HandleAsync(
             new SuspiciousUserUpdatedEvent
@@ -51,10 +50,10 @@ public sealed class MassBanLiftedByHandTests
         );
         world.Moderation.ClearReceivedCalls();
         world.Clock.Advance(TimeSpan.FromHours(1));
-        await RunListAsync(world);
+        await world.RunListAsync(Lifted, Other);
 
-        await RestrictCallsAsync(world, Lifted, times: 0);
-        await RestrictCallsAsync(world, Other, times: 1);
+        await world.RestrictCallsAsync(Channel, Lifted, times: 0);
+        await world.RestrictCallsAsync(Channel, Other, times: 1);
         MassBanBatch second = await world
             .Db.MassBanBatches.Include(batch => batch.Targets)
             .Where(batch => batch.ChannelTwitchId == Channel)
@@ -64,29 +63,4 @@ public sealed class MassBanLiftedByHandTests
         second.Targets.Single(target => target.TwitchUserId == Lifted).Banned.Should().BeFalse();
         second.Targets.Single(target => target.TwitchUserId == Other).Banned.Should().BeTrue();
     }
-
-    private static async Task RunListAsync(MassBanTestWorld world)
-    {
-        await world
-            .Consent()
-            .RequestAsync(
-                MassBanTestWorld.Operator,
-                "Stoney",
-                [new(Lifted, "storm"), new(Other, "storm")],
-                new MassBanScope([], [])
-            );
-        for (int pass = 0; pass < 2; pass++)
-            await world.Executor().RunAsync(maxBans: 50);
-    }
-
-    private static Task RestrictCallsAsync(MassBanTestWorld world, string userId, int times) =>
-        world
-            .Moderation.Received(times)
-            .AddSuspiciousStatusAsOperatorAsync(
-                MassBanTestWorld.Operator,
-                Channel,
-                userId,
-                "RESTRICTED",
-                Arg.Any<CancellationToken>()
-            );
 }

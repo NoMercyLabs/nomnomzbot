@@ -63,7 +63,9 @@ public class SharedRestrictionsController(
 
     /// <summary>Lift the restriction of one account here. No later shared list restricts it here again.</summary>
     [RequireAction("moderation:suspicioususer:write")]
-    [NotDestructive("Clears a per-user restriction on Twitch; it can be placed again.")]
+    [NotDestructive(
+        "A later list does not restrict the person here again, and a moderator can restrict by hand."
+    )]
     [HttpDelete("{userId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> LiftSharedRestriction(
