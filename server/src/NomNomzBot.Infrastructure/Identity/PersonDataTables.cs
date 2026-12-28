@@ -426,6 +426,20 @@ internal static class PersonDataTables
             Texts = ["Reason"],
             Withheld = ["ModeratorUserId", "ModeratorTwitchUserId", "ModeratorDisplayName"],
         },
+        // The moderator wrote the note, about the streamer: it goes with either of them.
+        Exported(
+            "ModeratorMassBanOptIns",
+            Deleted,
+            channel: null,
+            "OperatorUserId",
+            "BroadcasterTwitchId"
+        ) with
+        {
+            WrittenAt = "RecordedAt",
+            Names = ["BroadcasterLogin"],
+            Texts = ["Note"],
+            Withheld = ["BroadcasterTwitchId"],
+        },
         Exported("NetworkBlocks", Kept, channel: null, "TargetUserId") with
         {
             ErasedBy = nameof(PersonModerationRows),
@@ -625,14 +639,6 @@ internal static class PersonDataTables
         {
             ErasedBy = nameof(PersonModerationRows),
         },
-        Neither(
-            "ModeratorMassBanOptIns",
-            StaffAction,
-            channel: null,
-            "OperatorUserId",
-            "BroadcasterTwitchId",
-            "BroadcasterLogin"
-        ),
         Neither("Permissions", NoPlatform, Broadcaster, "SubjectId"),
         Neither("PlatformAudioAssets", StaffAction, channel: null, "UploadedByPrincipalId"),
         Neither("PlatformBuiltinReplyDefaults", StaffAction, channel: null, "UpdatedByUserId"),

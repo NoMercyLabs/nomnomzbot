@@ -20,6 +20,7 @@ using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Moderation.MassBan;
+using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
