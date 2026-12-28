@@ -57,6 +57,23 @@
         "startedBy": "gestart {time} door {name}",
         "turnOff": "Zet uit"
       },
+      "raidWave": {
+        "held": {
+          "title": "Dit leek op een haatraid: de bot houdt {count} account tegen | Dit leek op een haatraid: de bot houdt {count} accounts tegen",
+          "detail": "Niets wat ze schrijven komt in je meldingen, tekst-naar-spraak of beloningen."
+        },
+        "watchOnly": {
+          "title": "Dit leek op een haatraid: de bot zag {count} account | Dit leek op een haatraid: de bot zag {count} accounts",
+          "detail": "De bot veranderde niets, omdat de spamverdediging hier alleen meekijkt."
+        },
+        "releaseAll": "Vriendelijke raid: laat iedereen vrij",
+        "release": "Laat vrij",
+        "releaseOne": "Laat {name} vrij",
+        "released": "{count} account vrijgelaten | {count} accounts vrijgelaten",
+        "accounts": "Accounts",
+        "hide": "Verberg deze raid",
+        "loadFailed": "De accounts die de bot tegenhoudt konden niet worden geladen."
+      },
       "external": {
         "crumb": "Twitch-chat",
         "note": "Alleen live. Dit kanaal gebruikt NomNomzBot niet, dus er is geen geschiedenis. Je chat als jezelf.",
