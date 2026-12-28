@@ -15,8 +15,8 @@ import { useI18n } from 'vue-i18n';
 
 import { useSaveEarningRule } from '@/api/economy';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -129,12 +129,10 @@ async function submit(): Promise<void> {
     </Field>
     <Field>
       <FieldLabel for="rule-rate">{{ $t('dashboard.economy.rules.dialog.rate') }}</FieldLabel>
-      <Input
+      <NumberInput
         id="rule-rate"
-        v-model.number="rate"
-        type="number"
-        min="0"
-        step="1"
+        v-model="rate"
+        :min="0"
         :aria-label="$t('dashboard.economy.rules.dialog.rate')"
       />
     </Field>
@@ -143,12 +141,11 @@ async function submit(): Promise<void> {
         <FieldLabel for="rule-window">{{ $t('dashboard.economy.rules.dialog.window') }}</FieldLabel>
         <FieldInfo>{{ $t('dashboard.economy.rules.dialog.windowHelp') }}</FieldInfo>
       </div>
-      <Input
+      <NumberInput
         id="rule-window"
-        v-model.number="window"
-        type="number"
-        min="0"
-        step="1"
+        v-model="window"
+        optional
+        :min="0"
         :aria-label="$t('dashboard.economy.rules.dialog.window')"
       />
     </Field>

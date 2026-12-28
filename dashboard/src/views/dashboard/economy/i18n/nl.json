@@ -33,7 +33,6 @@
         "maxHelp": "Leeg laten voor geen grens.",
         "decimals": "Decimalen",
         "save": "Valuta opslaan",
-        "nameRequired": "Geef de valuta een naam.",
         "icon": "Icoon-URL van de valuta"
       },
       "rules": {

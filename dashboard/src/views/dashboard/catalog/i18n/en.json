@@ -347,7 +347,6 @@
         "action": "Create command",
         "name": "Command name",
         "namePlaceholder": "For example so",
-        "nameMissing": "Give the command a name.",
         "nameTaken": "A command named so already exists."
       },
       "countdown": {

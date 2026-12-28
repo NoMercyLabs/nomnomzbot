@@ -15,6 +15,7 @@ import { computed } from 'vue';
 
 import { useCodePools } from '@/api/giveaways';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import TargetPicker from '@/components/layout/TargetPicker.vue';
 import { Field, FieldInfo, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -54,7 +55,7 @@ const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
 <template>
   <Field>
     <FieldLabel for="giveaway-title">{{ $t("dashboard.giveaways.dialog.title") }}</FieldLabel>
-    <Input id="giveaway-title" v-model="form.title" data-giveaway-title autocomplete="off" />
+    <Input id="giveaway-title" v-model="form.title" required data-giveaway-title autocomplete="off" />
   </Field>
 
   <FieldSet class="gap-3">
@@ -86,13 +87,13 @@ const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
           }}</FieldLabel>
           <FieldInfo>{{ $t("dashboard.giveaways.dialog.entry.costHelp") }}</FieldInfo>
         </div>
-        <Input
+        <NumberInput
           id="giveaway-entry-cost"
           v-model="form.entryCost"
           data-giveaway-entry-cost
-          type="number"
-          min="0"
-          inputmode="numeric"
+          as-text
+          optional
+          :min="0"
         />
       </Field>
       <Field>
@@ -102,13 +103,12 @@ const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
           }}</FieldLabel>
           <FieldInfo>{{ $t("dashboard.giveaways.dialog.entry.maxPerUserHelp") }}</FieldInfo>
         </div>
-        <Input
+        <NumberInput
           id="giveaway-max-entries"
           v-model="form.maxEntriesPerUser"
           data-giveaway-max-entries
-          type="number"
-          min="1"
-          inputmode="numeric"
+          as-text
+          :min="1"
         />
       </Field>
     </div>
@@ -140,13 +140,13 @@ const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
         <FieldLabel :for="`giveaway-${key}`">{{
           $t(`dashboard.giveaways.dialog.who.${key}`)
         }}</FieldLabel>
-        <Input
+        <NumberInput
           :id="`giveaway-${key}`"
           v-model="form[key]"
           :data-giveaway-field="key"
-          type="number"
-          min="0"
-          inputmode="numeric"
+          as-text
+          optional
+          :min="0"
         />
       </Field>
     </div>
@@ -164,13 +164,12 @@ const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
         <FieldLabel :for="`giveaway-${key}`">{{
           $t(`dashboard.giveaways.dialog.tickets.${key}`)
         }}</FieldLabel>
-        <Input
+        <NumberInput
           :id="`giveaway-${key}`"
           v-model="form[key]"
           :data-giveaway-field="key"
-          type="number"
-          min="1"
-          inputmode="numeric"
+          as-text
+          :min="1"
         />
       </Field>
     </div>
@@ -181,13 +180,12 @@ const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
     <div class="grid grid-cols-2 gap-3">
       <Field>
         <FieldLabel for="giveaway-winners">{{ $t("dashboard.giveaways.dialog.winners") }}</FieldLabel>
-        <Input
+        <NumberInput
           id="giveaway-winners"
           v-model="form.winnerCount"
           data-giveaway-winners
-          type="number"
-          min="1"
-          inputmode="numeric"
+          as-text
+          :min="1"
         />
       </Field>
       <Field>
@@ -197,13 +195,13 @@ const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
           }}</FieldLabel>
           <FieldInfo>{{ $t("dashboard.giveaways.dialog.draw.claimWindowHelp") }}</FieldInfo>
         </div>
-        <Input
+        <NumberInput
           id="giveaway-claim-window"
           v-model="form.claimWindowMinutes"
           data-giveaway-claim-window
-          type="number"
-          min="1"
-          inputmode="numeric"
+          as-text
+          optional
+          :min="1"
         />
       </Field>
     </div>
@@ -245,13 +243,12 @@ const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
         <FieldLabel for="giveaway-prize-amount">{{
           $t("dashboard.giveaways.dialog.prize.amount")
         }}</FieldLabel>
-        <Input
+        <NumberInput
           id="giveaway-prize-amount"
           v-model="form.prizeCurrencyAmount"
           data-giveaway-prize-amount
-          type="number"
-          min="1"
-          inputmode="numeric"
+          as-text
+          :min="1"
         />
       </Field>
       <LabeledSwitch

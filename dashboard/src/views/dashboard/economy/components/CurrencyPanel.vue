@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useCurrencyConfig, useSaveCurrencyConfig, type CurrencyConfig } from '@/api/economy';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import SettingRow from '@/components/layout/SettingRow.vue';
@@ -26,6 +27,7 @@ import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
+import { useTouched } from '@/composables/useTouched';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 
 const { t } = useI18n();
@@ -109,12 +111,10 @@ const state = computed<PanelState>(() => {
     : 'ready';
 });
 
-async function submit(): Promise<void> {
-  if (draft.value.name.trim() === '') {
-    error.value = t('dashboard.economy.currency.nameRequired');
+const { check } = useTouched();
 
-    return;
-  }
+async function submit(): Promise<void> {
+  if (!check()) return;
 
   error.value = undefined;
   await saveDraft();
@@ -145,6 +145,7 @@ async function submit(): Promise<void> {
           <Input
             id="currency-name"
             v-model="draft.name"
+            required
             autocomplete="off"
             :aria-label="$t('dashboard.economy.currency.name')"
           />
@@ -164,11 +165,9 @@ async function submit(): Promise<void> {
           <FieldLabel for="currency-starting">{{
             $t("dashboard.economy.currency.starting")
           }}</FieldLabel>
-          <Input
+          <NumberInput
             id="currency-starting"
-            v-model.number="draft.starting"
-            type="number"
-            step="1"
+            v-model="draft.starting"
             :aria-label="$t('dashboard.economy.currency.starting')"
           />
         </Field>
@@ -177,11 +176,10 @@ async function submit(): Promise<void> {
             <FieldLabel for="currency-max">{{ $t("dashboard.economy.currency.max") }}</FieldLabel>
             <FieldInfo>{{ $t("dashboard.economy.currency.maxHelp") }}</FieldInfo>
           </div>
-          <Input
+          <NumberInput
             id="currency-max"
-            v-model.number="draft.max"
-            type="number"
-            step="1"
+            v-model="draft.max"
+            optional
             :aria-label="$t('dashboard.economy.currency.max')"
           />
         </Field>
@@ -189,11 +187,9 @@ async function submit(): Promise<void> {
           <FieldLabel for="currency-decimals">{{
             $t("dashboard.economy.currency.decimals")
           }}</FieldLabel>
-          <Input
+          <NumberInput
             id="currency-decimals"
-            v-model.number="draft.decimals"
-            type="number"
-            step="1"
+            v-model="draft.decimals"
             :aria-label="$t('dashboard.economy.currency.decimals')"
           />
         </Field>

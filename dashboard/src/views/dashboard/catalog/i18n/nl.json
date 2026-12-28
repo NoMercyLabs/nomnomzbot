@@ -347,7 +347,6 @@
         "action": "Commando maken",
         "name": "Naam van het commando",
         "namePlaceholder": "Bijvoorbeeld so",
-        "nameMissing": "Geef het commando een naam.",
         "nameTaken": "Er bestaat al een commando met de naam so."
       },
       "countdown": {

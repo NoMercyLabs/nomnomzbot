@@ -777,22 +777,21 @@ describe('QuickActionsPanel', () => {
       await type(field('title'), 'Which game next?');
       await type(choice(0), 'Zelda');
 
-      const start = buttonIn(dialog(), 'Start poll') as HTMLButtonElement;
+      await click(buttonIn(dialog(), 'Start poll') as HTMLButtonElement);
 
-      expect(start.disabled).toBe(true);
       expect(dialog().textContent).toContain('Give at least 2 choices.');
-
-      await click(start);
-
       expect(posts()).toHaveLength(0);
     });
 
-    it('blocks Start without a title', async () => {
+    it('sends nothing without a title and says so under the field', async () => {
       await openForm();
       await type(choice(0), 'Zelda');
       await type(choice(1), 'Metroid');
 
-      expect((buttonIn(dialog(), 'Start poll') as HTMLButtonElement).disabled).toBe(true);
+      await click(buttonIn(dialog(), 'Start poll') as HTMLButtonElement);
+
+      expect(dialog().querySelector('[data-slot="field-error"]')?.textContent.trim()).toBe('Fill this in.');
+      expect(posts()).toHaveLength(0);
     });
 
     it('shows the new poll at once: the row names it and the dialog turns into its results', async () => {
