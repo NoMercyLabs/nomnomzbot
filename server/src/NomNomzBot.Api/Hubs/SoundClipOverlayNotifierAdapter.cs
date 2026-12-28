@@ -17,12 +17,14 @@ namespace NomNomzBot.Api.Hubs;
 /// <summary>
 /// Adapts the Application-layer <see cref="ISoundClipOverlayNotifier"/> abstraction to the
 /// <see cref="IWidgetNotifier"/> SignalR hub — bridges the Infrastructure→API dependency boundary so
-/// <c>SoundClipService</c> never takes a direct reference to the SignalR layer. A sound from a linked Kick or
-/// YouTube chat goes to the audio page of the main channel, the one the streamer has in OBS.
+/// <c>SoundClipService</c> never takes a direct reference to the SignalR layer. A sound or
+/// a spoken clip from a linked Kick or YouTube chat goes to the page of the main channel, the one the streamer
+/// has in OBS.
 /// </summary>
 internal sealed class SoundClipOverlayNotifierAdapter : ISoundClipOverlayNotifier
 {
     private const string SoundEvent = "play_sound";
+    private const string SpeechEvent = "tts_speak";
 
     private readonly IWidgetNotifier _notifier;
     private readonly IOverlayAudioLane _lane;
@@ -49,11 +51,8 @@ internal sealed class SoundClipOverlayNotifierAdapter : ISoundClipOverlayNotifie
     )
     {
         // A sound a lockdown drops must not take a place in the lane: later lines would wait for nothing.
-        if (await _notifier.IsSilencedAsync(broadcasterId, SoundEvent, ct))
-            return;
-
         Guid page = PageOwner(broadcasterId);
-        if (page != broadcasterId && await _notifier.IsSilencedAsync(page, SoundEvent, ct))
+        if (await IsSilencedAsync(broadcasterId, page, SoundEvent, ct))
             return;
 
         JoinLane(page, playback);
@@ -70,16 +69,27 @@ internal sealed class SoundClipOverlayNotifierAdapter : ISoundClipOverlayNotifie
         CancellationToken ct = default
     )
     {
-        if (await _notifier.IsSilencedAsync(broadcasterId, "tts_speak", ct))
+        Guid page = PageOwner(broadcasterId);
+        if (await IsSilencedAsync(broadcasterId, page, SpeechEvent, ct))
             return;
 
-        JoinLane(broadcasterId, playback);
+        JoinLane(page, playback);
         await _notifier.PlayTtsClipAsync(
-            broadcasterId.ToString(),
+            page.ToString(),
             new(playback.PlaybackUrl, playback.Volume, playback.Handle, playback.Synced),
             ct
         );
     }
+
+    // A lockdown of the chat it came from or of the channel that owns the page keeps it quiet.
+    private async Task<bool> IsSilencedAsync(
+        Guid chat,
+        Guid page,
+        string widgetEvent,
+        CancellationToken ct
+    ) =>
+        await _notifier.IsSilencedAsync(chat, widgetEvent, ct)
+        || (page != chat && await _notifier.IsSilencedAsync(page, widgetEvent, ct));
 
     // The overlay plays a clip with no handle that is not synced in its one audio lane, in place of the clip
     // that is playing there now.
