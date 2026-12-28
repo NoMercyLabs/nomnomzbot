@@ -1048,6 +1048,8 @@
     "pipeline.media_playback.command.help",
     "pipeline.media_playback.description",
     "pipeline.media_playback.value.help",
+    "pipeline.media_remove.description",
+    "pipeline.media_remove.media_item.help",
     "pipeline.media_review.decision.help",
     "pipeline.media_review.description",
     "pipeline.media_review.media_item.help",

@@ -19,6 +19,7 @@ using NomNomzBot.Domain.MediaShare.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.MediaShare;
 using NomNomzBot.Infrastructure.MediaShare.PipelineActions;
+using NomNomzBot.Infrastructure.MediaShare.Playback;
 using NomNomzBot.Infrastructure.Tests.Economy;
 using NSubstitute;
 
@@ -31,11 +32,19 @@ public sealed class MediaShareStepsTests : IDisposable
     {
         services.AddSingleton(Substitute.For<IMediaSourceResolver>());
         services.AddSingleton(Substitute.For<IChannelRegistry>());
-        services.AddSingleton(Substitute.For<IMediaSharePlaybackService>());
         services.AddScoped<IMediaShareService, MediaShareService>();
+        services.AddSingleton<IMediaPlayerStateStore, MediaPlayerStateStore>();
+        services.AddScoped<IMediaSharePlaybackService, MediaSharePlaybackService>();
     });
 
-    public MediaShareStepsTests() => _fixture.AddChannel();
+    private static readonly Guid Owner = Guid.Parse("0192a000-0000-7000-8000-0000000000c1");
+
+    public MediaShareStepsTests()
+    {
+        _fixture.AddChannel();
+        _fixture.Db.Channels.Single().OwnerUserId = Owner;
+        _fixture.Db.SaveChanges();
+    }
 
     public void Dispose() => _fixture.Dispose();
 
@@ -102,6 +111,20 @@ public sealed class MediaShareStepsTests : IDisposable
         Item(third).QueuePosition.Should().Be(1);
         Item(first).QueuePosition.Should().Be(2);
         Item(second).QueuePosition.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task A_remove_by_place_rejects_that_approved_item_for_the_channel_owner()
+    {
+        await AddItemAsync("First", MediaShareStatus.Approved, 1, position: 1);
+        Guid second = await AddItemAsync("Second", MediaShareStatus.Approved, 2, position: 2);
+
+        ActionResult removed = await RunAsync<MediaRemoveAction>("message-1", ("media_item", "2"));
+
+        removed.Succeeded.Should().BeTrue(removed.ErrorMessage);
+        MediaShareRequest item = Item(second);
+        item.Status.Should().Be(MediaShareStatus.Rejected);
+        item.DecidedByUserId.Should().Be(Owner);
     }
 
     private MediaShareRequest Item(Guid id) =>

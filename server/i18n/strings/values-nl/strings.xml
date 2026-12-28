@@ -3101,6 +3101,7 @@
     <string name="pipelines_block_set_pronoun">Voornaamwoord instellen</string>
     <string name="pipelines_block_media_move">Media verplaatsen</string>
     <string name="pipelines_block_media_playback">Media delen bedienen</string>
+    <string name="pipelines_block_media_remove">Media verwijderen</string>
     <string name="pipelines_block_media_review">Media goedkeuren of afwijzen</string>
     <string name="pipelines_block_submit_media">Media insturen</string>
     <string name="pipelines_block_play_track_once">Nummer één keer afspelen</string>
@@ -6532,6 +6533,8 @@
     <string name="pipeline_media_move_media_item_help">De plek van het item in de afspeellijst, zoals 3, of het item-id.</string>
     <string name="pipeline_media_move_position_help">De nieuwe plek in de afspeellijst. 1 speelt als volgende. Een getal voorbij het einde zet het item achteraan.</string>
     <string name="pipeline_media_playback_description">Bestuur de media-deelspeler</string>
+    <string name="pipeline_media_remove_description">Haal een media-item uit de afspeellijst</string>
+    <string name="pipeline_media_remove_media_item_help">De plek van het item in de afspeellijst, zoals 1, of het item-id. De kijker krijgt de punten terug.</string>
     <string name="pipeline_media_review_description">Keur een media-item dat wacht goed of wijs het af</string>
     <string name="pipeline_media_review_decision_help">Goedkeuren zet het item in de afspeellijst. Afwijzen haalt het weg en geeft de kijker de punten terug.</string>
     <string name="pipeline_media_review_media_item_help">De plek in de wachtlijst, zoals 1, of het item-id. Leeg pakt het item dat het langst wacht.</string>
