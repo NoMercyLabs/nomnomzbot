@@ -22,9 +22,11 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useProviderName } from '@/composables/useProviderName';
 
 defineProps<{ signal: CrossTenantAbuseSignal }>();
 
+const providerName = useProviderName();
 const open = ref(false);
 </script>
 
@@ -46,7 +48,7 @@ const open = ref(false);
             :platform="signal.provider"
             :name="signal.subjectDisplayName"
           />
-          <span class="font-normal text-muted-foreground">{{ signal.provider }}</span>
+          <span class="font-normal text-muted-foreground">{{ providerName(signal.provider) }}</span>
         </span>
       </template>
       <template #trailing>

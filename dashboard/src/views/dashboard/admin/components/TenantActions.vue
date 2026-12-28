@@ -43,6 +43,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { errorText } from '@/lib/errors';
+import { humanize } from '@/lib/text';
 
 type Action = 'suspend' | 'reinstate' | 'access' | 'remigrate' | 'erase';
 
@@ -284,7 +285,7 @@ const pending = computed(
           v-for="category in preview.data.value.blastRadius.categories"
           :key="category.categoryKey"
         >
-          {{ category.categoryKey }}{{ ' ' }}{{ category.count }}
+          {{ humanize(category.categoryKey) }}{{ ' ' }}{{ category.count }}
         </li>
       </ul>
     </div>

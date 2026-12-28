@@ -27,6 +27,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useListSortControl } from '@/composables/useListSort';
+import { humanize } from '@/lib/text';
 
 type AuditSort = 'when' | 'principal' | 'permission' | 'outcome';
 
@@ -78,7 +79,7 @@ const sortedRows = computed<AdminAuditEntry[]>(() =>
       <TableRow v-for="row in sortedRows" :key="row.id" data-audit-row>
         <TableCell stack="title" class="whitespace-nowrap tabular-nums max-md:font-medium"><DateTime :value="row.occurredAt" variant="dateTimeFull" /></TableCell>
         <TableCell :label="$t('dashboard.admin.audit.columns.principal')">
-          <span class="text-sm">{{ row.principalType }}</span>
+          <span class="text-sm">{{ humanize(row.principalType) }}</span>
         </TableCell>
         <TableCell class="font-mono text-xs max-md:text-sm max-md:break-all" :label="$t('dashboard.admin.audit.columns.permission')">{{ row.permission }}</TableCell>
         <TableCell class="text-sm" :label="$t('dashboard.admin.audit.columns.target')">

@@ -299,12 +299,12 @@ describe('Connections tab rows', () => {
     await open('/app/admin/channels/t1/connections');
 
     expect(rows()).toHaveLength(3);
-    expect(rows()[0]!.textContent).toContain('discord');
+    expect(rows()[0]!.textContent).toContain('Discord');
     expect(rows()[0]!.textContent).toContain('Discord server');
     expect(rows()[0]!.textContent).toContain('Eagle Nest');
-    expect(rows()[1]!.textContent).toContain('spotify');
+    expect(rows()[1]!.textContent).toContain('Spotify');
     expect(rows()[1]!.textContent).toContain('Integration');
-    expect(rows()[2]!.textContent).toContain('twitch');
+    expect(rows()[2]!.textContent).toContain('Twitch');
     expect(rows()[2]!.textContent).toContain('Platform');
     expect(rows()[2]!.textContent).toContain('anda_six');
   });

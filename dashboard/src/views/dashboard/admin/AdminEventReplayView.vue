@@ -43,6 +43,7 @@ import { Input } from '@/components/ui/input';
 import { merge } from '@/lib/array';
 import { claimError } from '@/lib/errors';
 import { newestFirst } from '@/lib/order';
+import { humanize } from '@/lib/text';
 import type { PersonChoice } from '@/lib/person';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
@@ -332,7 +333,7 @@ async function submit(): Promise<void> {
             <span class="block"><DateTime :value="row.occurredAt" variant="dateTime" /></span>
           </template>
           <template #end>
-            <Badge variant="outline">{{ row.outcome }}</Badge>
+            <Badge variant="outline">{{ humanize(row.outcome) }}</Badge>
           </template>
         </SummaryRow>
       </RowGroup>

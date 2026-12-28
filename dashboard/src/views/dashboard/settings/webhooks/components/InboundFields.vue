@@ -27,12 +27,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
+import { useProviderName } from '@/composables/useProviderName';
+
 import { adapters, usesAdvanced, type InboundForm } from '../inboundForm';
 
 defineProps<{ saved: boolean }>();
 
 const form = defineModel<InboundForm>('form', { required: true });
 
+const providerName = useProviderName();
 const base = useId();
 const generic = computed(() => form.value.adapter === 'Generic');
 const advancedOpen = ref(usesAdvanced(form.value));
@@ -95,7 +98,7 @@ const signatureFields = [
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem v-for="kind in adapters" :key="kind" :value="kind">{{ kind }}</SelectItem>
+        <SelectItem v-for="kind in adapters" :key="kind" :value="kind">{{ providerName(kind) }}</SelectItem>
       </SelectContent>
     </Select>
   </Field>

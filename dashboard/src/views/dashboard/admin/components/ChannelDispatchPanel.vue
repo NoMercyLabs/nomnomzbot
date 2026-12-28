@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/table';
 import { usePanelState } from '@/composables/usePanelState';
 import { newestFirst } from '@/lib/order';
+import { humanize } from '@/lib/text';
 
 const props = defineProps<{ channelId: string }>();
 
@@ -65,7 +66,7 @@ const state = usePanelState(diagnostics, (data) =>
             <DateTime :value="row.dispatchedAt" variant="dateTime" />
           </TableCell>
           <TableCell class="font-mono text-sm" :label="t('dashboard.admin.console.dispatch.columns.trigger')">
-            {{ row.triggerType }}
+            {{ humanize(row.triggerType) }}
           </TableCell>
           <TableCell :label="t('dashboard.admin.console.dispatch.columns.result')">
             <StatusBadge
@@ -74,7 +75,7 @@ const state = usePanelState(diagnostics, (data) =>
               :label="t('dashboard.admin.console.dispatch.result.failed')"
             />
             <span v-else class="text-sm text-muted-foreground">
-              {{ t(`dashboard.admin.console.dispatch.result.${row.status}`, row.status) }}
+              {{ t(`dashboard.admin.console.dispatch.result.${row.status}`, humanize(row.status)) }}
             </span>
           </TableCell>
           <TableCell class="text-sm wrap-anywhere" :label="t('dashboard.admin.console.dispatch.columns.error')">

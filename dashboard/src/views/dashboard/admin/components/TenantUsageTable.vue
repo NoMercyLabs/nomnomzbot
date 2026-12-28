@@ -26,12 +26,14 @@ import {
 import { useListSortControl } from '@/composables/useListSort';
 import { useTime } from '@/composables/useTime';
 import { centsAsMoney } from '@/lib/money';
+import { useLimitName } from './useLimitName';
 
 type UsageSort = 'channel' | 'period' | 'tts';
 
 const props = defineProps<{ rows: readonly AdminTenantUsage[] }>();
 
 const { locale, t } = useI18n();
+const { limitName } = useLimitName();
 
 const sort = useListSortControl<UsageSort>('admin-tenant-usage', () => [
   { value: 'channel', label: t('dashboard.admin.tenantUsage.columns.channel') },
@@ -74,7 +76,7 @@ function count(value: number | string): string {
 }
 
 function unpricedList(row: AdminTenantUsage): string {
-  return (row.unpricedUnitKeys ?? []).join(', ');
+  return (row.unpricedUnitKeys ?? []).map(limitName).join(', ');
 }
 </script>
 
@@ -104,7 +106,7 @@ function unpricedList(row: AdminTenantUsage): string {
           <div class="min-w-0">
             <ul v-if="row.metrics.length > 0" class="flex flex-col gap-0.5 text-sm">
               <li v-for="metric in row.metrics" :key="metric.metricKey" class="tabular-nums">
-                <span class="text-muted-foreground">{{ metric.metricKey }}</span>
+                <span class="text-muted-foreground">{{ limitName(metric.metricKey) }}</span>
                 {{ count(metric.quantity) }}
               </li>
             </ul>

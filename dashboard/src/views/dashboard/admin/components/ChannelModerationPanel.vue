@@ -28,10 +28,13 @@ import {
 } from '@/components/ui/table';
 import { usePanelState } from '@/composables/usePanelState';
 import { newestFirst } from '@/lib/order';
+import { humanize } from '@/lib/text';
+import { useSignNames } from '@/views/dashboard/settings/spam-catches/useSignNames';
 
 const props = defineProps<{ channelId: string }>();
 
 const { t } = useI18n();
+const signNames = useSignNames();
 
 const diagnostics = useChannelDiagnostics(() => props.channelId, ['moderation']);
 const rows = computed<ChannelModeration[]>(() =>
@@ -44,7 +47,7 @@ function note(row: ChannelModeration): string {
     return t('dashboard.admin.console.moderation.overturned');
 
   if (row.wasDryRun)
-    return t('dashboard.admin.console.moderation.dryRun', { outcome: row.wouldHaveBeen });
+    return t('dashboard.admin.console.moderation.dryRun', { outcome: humanize(row.wouldHaveBeen ?? '') });
 
   return t('dashboard.admin.console.moderation.none');
 }
@@ -77,13 +80,13 @@ function note(row: ChannelModeration): string {
             <DateTime :value="row.detectedAt" variant="dateTime" />
           </TableCell>
           <TableCell class="font-mono text-sm wrap-anywhere" :label="t('dashboard.admin.console.moderation.columns.signals')">
-            {{ row.signals }}
+            {{ signNames(row.signals) }}
           </TableCell>
           <TableCell :label="t('dashboard.admin.console.moderation.columns.tier')">
-            {{ row.tier }}
+            {{ humanize(row.tier) }}
           </TableCell>
           <TableCell :label="t('dashboard.admin.console.moderation.columns.outcome')">
-            {{ t('dashboard.admin.console.moderation.outcomeWith', { outcome: row.outcome, confidence: row.confidence }) }}
+            {{ t('dashboard.admin.console.moderation.outcomeWith', { outcome: humanize(row.outcome), confidence: row.confidence }) }}
           </TableCell>
           <TableCell class="text-sm wrap-anywhere" :label="t('dashboard.admin.console.moderation.columns.reason')">
             {{ row.reason }}

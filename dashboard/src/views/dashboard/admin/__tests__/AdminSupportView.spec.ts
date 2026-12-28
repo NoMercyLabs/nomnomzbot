@@ -332,7 +332,7 @@ describe('AdminSupportView', () => {
     expect(document.body.querySelector('[data-standing-row]')!.textContent).toContain('moderator');
 
     expect(document.body.querySelector('[data-history-row]')!.textContent).toContain(
-      'channel.follow',
+      'New follower',
     );
   });
 

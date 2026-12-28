@@ -192,8 +192,8 @@ describe('AdminWebhookDeliveriesView', () => {
     expect(calls[0]!.path).toBe('/api/v{version}/admin/webhooks/deliveries');
     expect(rows()).toHaveLength(3);
     expect(rows()[0]!.textContent).toContain('Discord relay');
-    expect(rows()[0]!.textContent).toContain('channel.follow');
-    expect(rows()[0]!.textContent).toContain('succeeded');
+    expect(rows()[0]!.textContent).toContain('New follower');
+    expect(rows()[0]!.textContent).toContain('Succeeded');
     expect(rows()[0]!.textContent).toContain('204');
     expect(rows()[0]!.textContent).toContain('120 ms');
     expect(rows()[1]!.textContent).toContain('upstream down');
@@ -207,7 +207,7 @@ describe('AdminWebhookDeliveriesView', () => {
     replayButton(rows()[1]!)!.click();
     await settle();
 
-    expect(text()).toContain('Send channel.follow to Discord relay again?');
+    expect(text()).toContain('Send New follower to Discord relay again?');
     expect(calls).toHaveLength(0);
 
     document.body.querySelector<HTMLElement>('[data-confirm-action]')!.click();

@@ -153,7 +153,7 @@ describe('AdminTenantUsageView', () => {
 
     expect(calls[0]!.path).toBe('/api/v{version}/admin/usage');
     expect(rows()).toHaveLength(2);
-    expect(rowOf('Stoney_Eagle').textContent).toContain('chat.messages');
+    expect(rowOf('Stoney_Eagle').textContent).toContain('Chat messages');
     expect(rowOf('Stoney_Eagle').textContent).toContain('1,200');
     expect(rowOf('Stoney_Eagle').textContent).toContain('9,000');
     expect(rowOf('Stoney_Eagle').textContent).toContain('4.00');
@@ -183,7 +183,7 @@ describe('AdminTenantUsageView', () => {
 
     const unpriced = rowOf('Stoney_Eagle').querySelector('[data-unpriced]');
 
-    expect(unpriced?.textContent).toContain('ai.tokens');
+    expect(unpriced?.textContent).toContain('Ai tokens');
     expect(rowOf('Quiet_One').querySelector('[data-unpriced]')).toBeNull();
   });
 

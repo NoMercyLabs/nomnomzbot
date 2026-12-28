@@ -28,6 +28,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
+import { useEventName } from '@/views/dashboard/event-responses/components/useEventName';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Button } from '@/components/ui/button';
 import { usePanelState } from '@/composables/usePanelState';
@@ -40,6 +41,7 @@ import PlatformDefaultPreview from './PlatformDefaultPreview.vue';
 import { useApplyOffReason } from './useApplyOffReason';
 
 const { t } = useI18n();
+const eventName = useEventName();
 const { can } = usePlatformCan();
 
 const events = useAdminEventResponseDefaults();
@@ -140,10 +142,7 @@ function apply(): void {
   >
     <RowGroup>
       <div v-for="row in orderedEvents" :key="row.eventType" :data-event="row.eventType">
-        <SummaryRow :title="row.eventType">
-          <template #title>
-            <code class="text-xs">{{ row.eventType }}</code>
-          </template>
+        <SummaryRow :title="eventName(row.eventType)">
           <template #meta>
             <span v-if="row.message" class="block wrap-break-word text-sm text-foreground">{{ row.message }}</span>
             <span class="flex flex-wrap gap-x-3">
@@ -185,7 +184,7 @@ function apply(): void {
     :open="editing !== null"
     :title="
       $t('dashboard.admin.platformDefaults.events.dialog.title', {
-        event: editing?.eventType ?? '',
+        event: editing ? eventName(editing.eventType) : '',
       })
     "
     :description="$t('dashboard.admin.platformDefaults.events.dialog.description')"

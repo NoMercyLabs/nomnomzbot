@@ -16,6 +16,8 @@ import { useI18n } from 'vue-i18n';
 
 import { useListSortControl } from '@/composables/useListSort';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { humanize } from '@/lib/text';
+import { useEventName } from '@/views/dashboard/event-responses/components/useEventName';
 
 import type { AdminWebhookDelivery } from '@/api/adminActivity';
 import DateTime from '@/components/layout/DateTime.vue';
@@ -39,6 +41,7 @@ const props = defineProps<{ rows: readonly AdminWebhookDelivery[]; replaying: bo
 defineEmits<{ replay: [delivery: AdminWebhookDelivery] }>();
 
 const { t } = useI18n();
+const eventName = useEventName();
 const { can } = usePlatformCan();
 
 const sort = useListSortControl<DeliverySort>('admin-webhook-deliveries', () => [
@@ -99,13 +102,13 @@ function duration(value: AdminWebhookDelivery['durationMs']): string {
     <TableBody>
       <TableRow v-for="row in sortedRows" :key="String(row.id)" data-delivery-row>
         <TableCell stack="title" class="font-medium">{{ row.endpointName }}</TableCell>
-        <TableCell class="font-mono text-sm" :label="$t('dashboard.admin.webhookDeliveries.columns.event')">{{ row.eventType }}</TableCell>
+        <TableCell class="font-mono text-sm" :label="$t('dashboard.admin.webhookDeliveries.columns.event')">{{ eventName(row.eventType) }}</TableCell>
         <TableCell :label="$t('dashboard.admin.webhookDeliveries.columns.status')">
           <StatusBadge
             :tone="row.status === 'succeeded'
               ? 'ok'
               : 'bad'"
-            :label="row.status"
+            :label="humanize(row.status)"
           />
         </TableCell>
         <TableCell class="text-right tabular-nums" :label="$t('dashboard.admin.webhookDeliveries.columns.code')">{{ row.responseCode ?? $t('dashboard.admin.webhookDeliveries.none') }}</TableCell>

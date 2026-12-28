@@ -32,6 +32,7 @@ import { useTime } from '@/composables/useTime';
 import { useWordsFor } from '@/composables/useWordsFor';
 import { lookup } from '@/lib/array';
 import { errorText } from '@/lib/errors';
+import { useEventName } from '@/views/dashboard/event-responses/components/useEventName';
 
 const props = defineProps<{ endpoint: OutboundWebhook }>();
 
@@ -39,6 +40,7 @@ const { t } = useI18n();
 const { can } = useCan();
 const { channelId } = useCurrentChannel();
 const time = useTime();
+const eventName = useEventName();
 const statusWords = useWordsFor('dashboard.settings.webhooks.deliveries.status');
 // Waiting is quiet, a delivered call is fine, a failed or abandoned one needs a look.
 const deliveryTone = {
@@ -90,7 +92,7 @@ async function again(deliveryId: number | string): Promise<void> {
       >
         <div class="min-w-0 flex-1">
           <span class="flex flex-wrap items-center gap-2">
-            <span class="text-sm font-medium wrap-break-word">{{ delivery.eventType }}</span>
+            <span class="text-sm font-medium wrap-break-word">{{ eventName(delivery.eventType) }}</span>
             <StatusBadge :tone="lookup(deliveryTone, delivery.status) ?? 'off'" :label="statusWords(delivery.status)" />
           </span>
           <span class="block text-sm text-muted-foreground">

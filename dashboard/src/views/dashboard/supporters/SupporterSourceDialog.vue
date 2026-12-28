@@ -39,6 +39,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useProviderName } from '@/composables/useProviderName';
 import { errorText } from '@/lib/errors';
 
 // The select cannot hold an empty value, so "no account" is this key and goes out as no grant.
@@ -47,6 +48,7 @@ const NO_GRANT = '__none';
 const sourceKey = defineModel<SupporterSourceKey | null>('source', { required: true });
 
 const { t } = useI18n();
+const providerName = useProviderName();
 const { channelId } = useCurrentChannel();
 const connections = useSupporterConnections(channelId);
 const integrations = useConnections(channelId);
@@ -228,7 +230,7 @@ function submit(): void {
               :key="grant.connectionId ?? ''"
               :value="grant.connectionId ?? ''"
             >
-              {{ grant.accountName ?? grant.provider }}
+              {{ grant.accountName ?? providerName(grant.provider) }}
             </SelectItem>
           </SelectGroup>
         </SelectContent>
