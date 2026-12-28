@@ -250,6 +250,28 @@ public class ModerationController : BaseController
     }
 
     /// <summary>
+    /// Takes a whole mass ban back in every channel it reached. Any batch of the list names it, and only the
+    /// moderator who started it can do this. The accounts are lifted in the background; the batch list says how each
+    /// one went. An account that was banned or restricted before the list stays that way.
+    /// </summary>
+    [RequireAction("moderation:massban")]
+    [HttpPost("actions/mass-ban/batches/{batchId:guid}/revert")]
+    [ProducesResponseType<StatusResponseDto<MassBanTakeBackDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> RevertMassBan(
+        string channelId,
+        Guid batchId,
+        [FromServices] IMassBanTakeBackService takeBack,
+        CancellationToken ct
+    )
+    {
+        if (_currentUser.Impersonation is not null)
+            return ActAsRefusedResponse("taking back a mass ban");
+        if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
+            return UnauthenticatedResponse();
+        return ResultResponse(await takeBack.RequestAsync(operatorUserId, batchId, ct));
+    }
+
+    /// <summary>
     /// The caller's own switch for this channel: may the bot remove spam here in the caller's name. It applies only
     /// where the caller holds a role and the channel does not run the bot itself.
     /// </summary>

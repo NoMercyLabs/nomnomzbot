@@ -58,6 +58,13 @@ public sealed record MassBanBatchDto(
     IReadOnlyList<MassBanTargetResultDto> Targets
 );
 
+/// <summary>
+/// A list that is being taken back: in how many channels, how many accounts are being lifted, how many were stopped
+/// before the list reached them, and how many stay because they were banned or restricted before the list.
+/// The batch report says how each one went, with Twitch's own words for a refusal.
+/// </summary>
+public sealed record MassBanTakeBackDto(int Channels, int Lifting, int Stopped, int Kept);
+
 /// <summary>An account not banned: <c>Status</c> is <c>failed</c>, <c>retrying</c> or <c>waiting</c>; <c>Error</c> says why.</summary>
 public sealed record MassBanTargetResultDto(
     string TwitchUserId,

@@ -101,6 +101,11 @@ public sealed class MassBanExecutionWorker : BackgroundService
         // The Helix handler feeds every Ratelimit-Remaining header to the limiter; a low bucket shrinks this tick.
         ITwitchRateLimiter? rateLimiter = scope.ServiceProvider.GetService<ITwitchRateLimiter>();
         int batchSize = BanPacing.NextTickSize(rateLimiter?.LowestRemaining(), BansPerTick);
-        await executor.RunAsync(batchSize, ct);
+        // Freeing people goes first, and shares the same budget of calls.
+        IMassBanTakeBackService takeBack =
+            scope.ServiceProvider.GetRequiredService<IMassBanTakeBackService>();
+        int lifted = await takeBack.RunAsync(batchSize, ct);
+        if (lifted < batchSize)
+            await executor.RunAsync(batchSize - lifted, ct);
     }
 }

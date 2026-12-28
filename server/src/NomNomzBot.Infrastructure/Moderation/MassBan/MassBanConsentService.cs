@@ -370,12 +370,12 @@ public sealed class MassBanConsentService : IMassBanConsentService
                 b.CompletedAt,
                 b.Targets.Count,
                 b.Targets.Count(t => t.Banned),
-                b.Targets.Count(t => t is { Banned: false, ProcessedAt: not null }),
+                b.Targets.Count(t => TargetStatus(t) == MassBanTargetStatus.Failed),
                 b.Targets.Count(t => t.ProcessedAt == null && t.Attempts > 0),
                 b.Targets.Count(t => t.ProcessedAt == null && t.Attempts == 0),
                 [
                     .. b
-                        .Targets.Where(t => !t.Banned)
+                        .Targets.Where(t => TargetStatus(t) != MassBanTargetStatus.Banned)
                         .Select(t => new MassBanTargetReport(
                             t.TwitchUserId,
                             TargetStatus(t),
@@ -389,9 +389,19 @@ public sealed class MassBanConsentService : IMassBanConsentService
     }
 
     private static string TargetStatus(MassBanBatchTarget target) =>
-        target.ProcessedAt != null ? MassBanTargetStatus.Failed
-        : target.Attempts > 0 ? MassBanTargetStatus.Retrying
-        : MassBanTargetStatus.Waiting;
+        target switch
+        {
+            { ProcessedAt: null, Attempts: > 0 } => MassBanTargetStatus.Retrying,
+            { ProcessedAt: null } => MassBanTargetStatus.Waiting,
+            { Banned: true, NextAttemptAt: not null } => MassBanTargetStatus.TakingBack,
+            { Banned: true, Error: null or MassBanTargetMark.HeldBefore } =>
+                MassBanTargetStatus.Banned,
+            { Banned: true } => MassBanTargetStatus.TakeBackFailed,
+            { Error: null } => MassBanTargetStatus.Free,
+            { Error: { } note } when MassBanTargetMark.Released.Contains(note) =>
+                MassBanTargetStatus.Free,
+            _ => MassBanTargetStatus.Failed,
+        };
 
     public async Task<IReadOnlyList<ModeratorMassBanOptInRecord>> ListOptInsAsync(
         Guid operatorUserId,
