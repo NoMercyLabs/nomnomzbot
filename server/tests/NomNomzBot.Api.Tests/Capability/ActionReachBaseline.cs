@@ -19,12 +19,13 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 41;
+    public const int MissingStepCeiling = 34;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
     private static readonly ActionReach Money = ActionReach.Without(NoStepReason.MoneyOrPlan);
     private static readonly ActionReach OwnData = ActionReach.Without(NoStepReason.OwnData);
+    private static readonly ActionReach Many = ActionReach.Without(NoStepReason.ManyAtOnce);
     private static readonly ActionReach Missing208 = ActionReach.Missing(StepPlanRow.Rest);
 
     public static IReadOnlyDictionary<string, ActionReach> Routes { get; } =
@@ -195,18 +196,19 @@ public static class ActionReachBaseline
             // Bans, times out and unbans; the steps ban and timeout do the first two.
             { "POST moderation/actions", By("ban") },
             { "POST moderation/actions/ban", By("ban") },
-            { "POST moderation/actions/mass-ban", Missing208 },
+            { "POST moderation/actions/mass-ban", Many },
             { "DELETE moderation/actions/mass-ban/opt-ins/{}", Setup },
             { "PUT moderation/actions/mass-ban/opt-ins/{}", Setup },
             { "POST moderation/actions/unban", By("unban") },
             { "PUT moderation/auto-shoutout", Missing208 },
-            { "POST moderation/automod", Missing208 },
+            // Saves the whole page of the bot's own chat filters.
+            { "POST moderation/automod", Content },
             { "POST moderation/automod/queue/{}/resolve", By("answer_held_message") },
             { "PUT moderation/automod/twitch", Missing208 },
             { "DELETE moderation/bans/{}", By("unban") },
             { "POST moderation/blocked-terms", By("set_blocked_term") },
-            { "POST moderation/blocked-terms/all-moderated", Missing208 },
-            { "DELETE moderation/blocked-terms/all-moderated/{}", Missing208 },
+            { "POST moderation/blocked-terms/all-moderated", Many },
+            { "DELETE moderation/blocked-terms/all-moderated/{}", Many },
             { "DELETE moderation/blocked-terms/{}", By("set_blocked_term") },
             { "POST moderation/chat-filters", Content },
             { "POST moderation/chat-filters/test", Content },
@@ -223,9 +225,9 @@ public static class ActionReachBaseline
             { "PUT moderation/network-block-opt-in", Setup },
             { "DELETE moderation/notes/{}", Missing208 },
             { "PUT moderation/notes/{}", Missing208 },
-            { "POST moderation/nuke", Missing208 },
-            { "POST moderation/nuke/confirmation", Missing208 },
-            { "POST moderation/nuke/{}/revert", Missing208 },
+            { "POST moderation/nuke", Many },
+            { "POST moderation/nuke/confirmation", Many },
+            { "POST moderation/nuke/{}/revert", Many },
             { "POST moderation/reports", Missing208 },
             { "PATCH moderation/reports/{}", Missing208 },
             { "POST moderation/rules", Content },

@@ -29,6 +29,12 @@ public enum NoStepReason
     /// <summary>A choice or a copy of a person's own data, made by that person.</summary>
     OwnData,
 
+    /// <summary>
+    /// Hits many people or many channels at once, or takes that back. A person decides it on a screen that shows
+    /// whom or which channels it reaches.
+    /// </summary>
+    ManyAtOnce,
+
     /// <summary>A step is missing. The entry names the plan row that adds it.</summary>
     NotBuiltYet,
 }
