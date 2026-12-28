@@ -367,7 +367,7 @@ describe('BuiltinEditor', () => {
     await type(replyBox(), 'Up for {uptime} now');
 
     await click(
-      editor().querySelector<HTMLButtonElement>('[role="switch"][aria-label="Read it aloud"]')!,
+      editor().querySelector<HTMLButtonElement>('[role="checkbox"][aria-label="Read it aloud"]')!,
     );
 
     await click(button('Save changes'));
@@ -467,7 +467,7 @@ describe('BuiltinEditor', () => {
 
     await settle();
 
-    expect(document.body.textContent).toContain('3 unsaved changes');
+    expect(editor().querySelector('[data-unsaved]')!.textContent).toBe('Unsaved changes');
   });
 
   it('names the default role with the same words as the role list', async () => {

@@ -396,7 +396,7 @@ const unsaved = (): string => editor()!.querySelector('[data-unsaved]')?.textCon
 const switchOf = (title: string): HTMLButtonElement =>
   [...document.body.querySelectorAll<HTMLElement>('[data-slot="setting-row"], label')]
     .find((row) => row.textContent?.includes(title))
-    ?.querySelector('button[role="switch"]') as HTMLButtonElement;
+    ?.querySelector('button[role="switch"], button[role="checkbox"]') as HTMLButtonElement;
 const writes = (method: string): Call[] => calls.filter((call) => call.method === method);
 
 async function type(el: HTMLInputElement | HTMLTextAreaElement, value: string): Promise<void> {

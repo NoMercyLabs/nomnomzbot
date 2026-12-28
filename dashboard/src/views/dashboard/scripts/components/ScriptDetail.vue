@@ -175,11 +175,9 @@ const settingsValues = computed<JsonObject>(
 );
 const settingsLabels = computed(() => ({
   title: t('dashboard.scripts.detail.settings.title'),
-  unsaved: t('dashboard.scripts.detail.settings.unsaved'),
   allSaved: t('dashboard.scripts.detail.settings.allSaved'),
   saved: t('dashboard.scripts.detail.settings.saved'),
   failed: t('dashboard.scripts.detail.settings.failed'),
-  save: t('dashboard.scripts.detail.settings.save'),
 }) as const satisfies SettingsFormLabels);
 
 async function submitSettings(values: JsonObject): Promise<void> {

@@ -375,6 +375,7 @@ function remove(): void {
         <LabeledSwitch
           v-if="!scripted"
           v-model="draft.speakWithTts"
+          waits
           :label="$t('dashboard.commands.editor.speak')"
           :help="$t('dashboard.commands.editor.speakHelp')"
         />

@@ -207,7 +207,7 @@ const settings = (): HTMLElement | null =>
 const row = (key: string): HTMLElement =>
   settings()!.querySelector<HTMLElement>(`[data-setting="${key}"]`)!;
 const input = (key: string): HTMLInputElement => row(key).querySelector('input')!;
-const saveButton = (): HTMLButtonElement => settings()!.querySelector<HTMLButtonElement>('[data-save]')!;
+const saveButton = (): HTMLButtonElement => settings()!.querySelector<HTMLButtonElement>('[data-editor-save]')!;
 const puts = (): Call[] => state.calls.filter((call) => call.method === 'PUT');
 
 async function type(key: string, value: string): Promise<void> {

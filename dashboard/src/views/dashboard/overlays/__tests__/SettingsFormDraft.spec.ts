@@ -34,11 +34,9 @@ const fields: WidgetSettingsField[] = [
 
 const labels = {
   title: 'Settings',
-  unsaved: 'Not saved',
   allSaved: 'All saved',
   saved: 'Saved',
   failed: 'Failed',
-  save: 'Save',
 } as const;
 
 function mountForm(props: { fields: WidgetSettingsField[]; unsaved?: JsonObject }): VueWrapper {
@@ -136,7 +134,7 @@ describe('the settings form draft', () => {
     await flushPromises();
 
     expect(titleInput(form).element.value).toBe('Kept');
-    expect(form.get<HTMLButtonElement>('[data-save]').element.disabled).toBe(false);
+    expect(form.get<HTMLButtonElement>('[data-editor-save]').element.disabled).toBe(false);
     expect(form.emitted('change')).toBeUndefined();
   });
 });

@@ -28,6 +28,7 @@ import {
   type BuiltinReply,
 } from '@/api/commands';
 import DetailClose from '@/components/layout/DetailClose.vue';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -37,8 +38,8 @@ import SettingRow from '@/components/layout/SettingRow.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { braced } from '@/components/layout/templatePlaceholders';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Switch } from '@/components/ui/switch';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 import { useTouched } from '@/composables/useTouched';
@@ -302,11 +303,6 @@ function discard(): void {
 const pending = computed<boolean>(
   () => updateSettings.isPending.value || setReply.isPending.value || setTts.isPending.value,
 );
-const unsaved = computed<string>(() =>
-  dirtyCount.value > 0
-    ? t('dashboard.commands.builtin.unsaved', { count: dirtyCount.value })
-    : '',
-);
 </script>
 
 <template>
@@ -483,7 +479,7 @@ const unsaved = computed<string>(() =>
       <Field>
         <div class="flex min-h-9 items-center justify-between gap-3">
           <FieldLabel>{{ $t("dashboard.commands.builtin.speak") }}</FieldLabel>
-          <Switch
+          <Checkbox
             v-model="draft.tts"
             :disabled="!editable"
             :aria-label="$t('dashboard.commands.builtin.speak')"
@@ -520,50 +516,36 @@ const unsaved = computed<string>(() =>
       @confirm="reset"
     />
     <template #footer>
-      <Button
-        v-if="!locked && resetEffects.length > 0"
-        type="button"
-        variant="outline"
-        size="sm"
-        :loading="resetBuiltin.isPending.value"
-        @click="resetOpen = true"
+      <EditorFooter
+        :dirty="editable ? dirtyCount > 0 : undefined"
+        :saving="pending"
+        @discard="discard"
+        @save="save"
       >
-        <RotateLeft aria-hidden="true" />
-        {{ $t("dashboard.commands.builtin.reset") }}
-      </Button>
-      <span class="mr-auto text-sm text-muted-foreground">{{ unsaved }}</span>
-      <Button
-        v-if="!customized"
-        type="button"
-        variant="outline"
-        size="sm"
-        :disabled="locked"
-        @click="customized = true"
-      >
-        {{ $t("dashboard.commands.builtin.customize") }}
-      </Button>
-      <template v-else>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          :disabled-reason="dirtyCount === 0 ? $t('common.off.nothingToUndo') : undefined"
-          @click="discard"
-        >
-          {{ $t("dashboard.commands.builtin.discard") }}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          :variant="dirtyCount > 0 ? 'default' : 'outline'"
-          :loading="pending"
-          :disabled="locked"
-          :disabled-reason="locked || dirtyCount > 0 ? undefined : $t('common.off.noChanges')"
-          @click="save"
-        >
-          {{ $t("dashboard.commands.builtin.save") }}
-        </Button>
-      </template>
+        <template #extra>
+          <Button
+            v-if="!locked && resetEffects.length > 0"
+            type="button"
+            variant="outline"
+            size="sm"
+            :loading="resetBuiltin.isPending.value"
+            @click="resetOpen = true"
+          >
+            <RotateLeft aria-hidden="true" />
+            {{ $t("dashboard.commands.builtin.reset") }}
+          </Button>
+          <Button
+            v-if="!customized"
+            type="button"
+            variant="outline"
+            size="sm"
+            :disabled="locked"
+            @click="customized = true"
+          >
+            {{ $t("dashboard.commands.builtin.customize") }}
+          </Button>
+        </template>
+      </EditorFooter>
     </template>
   </PanelCard>
 </template>
