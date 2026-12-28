@@ -550,14 +550,7 @@ public static class DependencyInjection
         // restore that replays it back into the (freshly empty) singleton store above before any live
         // traffic can reach it.
         services.AddScoped<ISongRequestQueuePersistence, SongRequestQueuePersistence>();
-        services.AddScoped<
-            Application.Music.Services.ISongRequestIntakeService,
-            SongRequestIntakeService
-        >();
-        services.AddScoped<
-            Application.Music.Services.ISongRequestQueueEditor,
-            SongRequestQueueEditor
-        >();
+        services.AddMainChannelMusic();
         // A manual or raid shoutout inside Twitch's global cooldown waits here (in memory, per stream
         // session) and the worker releases it once the cooldown has passed.
         services.AddSingleton<IShoutoutQueue, Stream.ShoutoutQueue>();
@@ -1129,7 +1122,6 @@ public static class DependencyInjection
         // The song-request history rebuilds. Explicit because AddServicesByConvention only binds interfaces
         // whose name ENDS in "Service", and these two are named for what they do (a backfill, an importer)
         // rather than padded to fit the scan.
-        services.AddScoped<Application.Music.Services.IMusicHistoryReader, MusicHistoryReader>();
         services.AddScoped<
             Application.Music.Services.ISongRequestHistoryBackfill,
             Music.Replay.SongRequestHistoryBackfill
@@ -2583,6 +2575,44 @@ public static class DependencyInjection
         >();
     }
 
+    /// <summary>
+    /// Music is one per streamer: each of these runs on the main channel, whichever linked channel asks.
+    /// </summary>
+    internal static void AddMainChannelMusic(this IServiceCollection services)
+    {
+        services.AddScoped<MainChannel>();
+        services.AddGuarded<
+            Application.Music.Services.IMusicService,
+            MusicService,
+            MainChannelMusicService
+        >();
+        services.AddGuarded<
+            Application.Music.Services.IMusicConfigService,
+            MusicConfigService,
+            MainChannelMusicConfigService
+        >();
+        services.AddGuarded<
+            Application.Music.Services.IBlockedTrackService,
+            BlockedTrackService,
+            MainChannelBlockedTrackService
+        >();
+        services.AddGuarded<
+            Application.Music.Services.IMusicHistoryReader,
+            MusicHistoryReader,
+            MainChannelMusicHistoryReader
+        >();
+        services.AddGuarded<
+            Application.Music.Services.ISongRequestQueueEditor,
+            SongRequestQueueEditor,
+            MainChannelSongRequestQueueEditor
+        >();
+        services.AddGuarded<
+            Application.Music.Services.ISongRequestIntakeService,
+            SongRequestIntakeService,
+            MainChannelSongRequestIntakeService
+        >();
+    }
+
     // No factory: the container cannot look inside one, so a service that needs itself would hang the start.
     internal static void AddGuarded<TService, TInner, TGuard>(this IServiceCollection services)
         where TService : class
@@ -2623,6 +2653,11 @@ public static class DependencyInjection
             typeof(IChatFilterService),
             typeof(Application.Contracts.Webhooks.IInboundWebhookEndpointService),
             typeof(Application.AutomationApi.Services.IAutomationApiTokenService),
+            // The main channel wraps these: see AddMainChannelMusic.
+            typeof(Application.Music.Services.IMusicService),
+            typeof(Application.Music.Services.IMusicConfigService),
+            typeof(Application.Music.Services.IBlockedTrackService),
+            typeof(Application.Music.Services.ISongRequestIntakeService),
             typeof(ITwitchEventSubService), // singleton + hosted (shared TwitchEventSubHostedService instance)
             typeof(ISubjectKeyService), // crypto envelope — wired explicitly below
             typeof(IDeploymentProfileService), // singleton — boot detector + Current accessor (wired explicitly above)

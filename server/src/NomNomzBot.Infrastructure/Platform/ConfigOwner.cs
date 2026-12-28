@@ -59,6 +59,30 @@ public static class ConfigOwner
         return main == Guid.Empty ? broadcasterId : main;
     }
 
+    /// <summary>The channels of <paramref name="channelIds"/> that run their own config, in the same order.</summary>
+    public static async Task<List<Guid>> OnlyMainChannelsAsync(
+        IApplicationDbContext db,
+        IReadOnlyCollection<Guid> channelIds,
+        CancellationToken ct
+    )
+    {
+        if (channelIds.Count == 0)
+            return [];
+
+        List<Guid> linked = await db
+            .Channels.Where(channel =>
+                channelIds.Contains(channel.Id)
+                && channel.Provider != AuthEnums.Platform.Twitch
+                && db.Channels.Any(main =>
+                    main.OwnerUserId == channel.OwnerUserId
+                    && main.Provider == AuthEnums.Platform.Twitch
+                )
+            )
+            .Select(channel => channel.Id)
+            .ToListAsync(ct);
+        return [.. channelIds.Where(channelId => !linked.Contains(channelId))];
+    }
+
     /// <summary>
     /// The channel itself and the main channel whose config it runs: the only channels whose pipelines and
     /// commands may be bound to it. One id when they are the same channel.

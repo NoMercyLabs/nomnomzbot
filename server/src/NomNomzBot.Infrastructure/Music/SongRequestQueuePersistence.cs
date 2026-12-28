@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Domain.Music.Entities;
 using NomNomzBot.Domain.Music.ValueObjects;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 
 namespace NomNomzBot.Infrastructure.Music;
@@ -139,6 +140,30 @@ public sealed class SongRequestQueuePersistence : ISongRequestQueuePersistence
         }
     }
 
+    /// <summary>
+    /// The channels with rows that are linked to a main channel. Requests play from the main channel's queue
+    /// only, so a queue of their own is never restored; its rows go when they are stale.
+    /// </summary>
+    private async Task<HashSet<string>> LinkedChannelIdsAsync(
+        List<SongRequestQueueItem> rows,
+        CancellationToken cancellationToken
+    )
+    {
+        List<Guid> channelIds = [];
+        foreach (string broadcasterId in rows.Select(row => row.BroadcasterId).Distinct())
+        {
+            if (Guid.TryParse(broadcasterId, out Guid channelId))
+                channelIds.Add(channelId);
+        }
+
+        List<Guid> main = await ConfigOwner.OnlyMainChannelsAsync(
+            _db,
+            channelIds,
+            cancellationToken
+        );
+        return [.. channelIds.Except(main).Select(channelId => channelId.ToString())];
+    }
+
     public async Task<SongRequestQueueRestoreResult> LoadForRestoreAsync(
         TimeSpan freshnessWindow,
         CancellationToken cancellationToken
@@ -153,6 +178,7 @@ public sealed class SongRequestQueuePersistence : ISongRequestQueuePersistence
         DateTime cutoff = DateTime.UtcNow - freshnessWindow;
         List<RestoredSongRequestQueue> restored = [];
         List<string> staleBroadcasterIds = [];
+        HashSet<string> linkedChannelIds = await LinkedChannelIdsAsync(rows, cancellationToken);
 
         foreach (
             IGrouping<string, SongRequestQueueItem> channel in rows.GroupBy(r => r.BroadcasterId)
@@ -167,6 +193,8 @@ public sealed class SongRequestQueuePersistence : ISongRequestQueuePersistence
                 staleBroadcasterIds.Add(channel.Key);
                 continue;
             }
+            if (linkedChannelIds.Contains(channel.Key))
+                continue;
 
             List<SongRequestQueueItem> orderedRows = [.. channel.OrderBy(r => r.Sequence)];
             int inFlightIndex = orderedRows.FindIndex(r => r.IsInFlight);

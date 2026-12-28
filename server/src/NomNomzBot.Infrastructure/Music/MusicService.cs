@@ -712,7 +712,7 @@ public sealed class MusicService : IMusicService
             requesterUserId is not null
             && await _blockedTracks.CountByBlockerAsync(
                 tenantId,
-                requesterUserId,
+                SongBanStrikes.BlockerKey(requesterPlatform, requesterUserId),
                 cancellationToken
             ) >= SongBanStrikes.RequestsRefusedFrom
         )
