@@ -18,6 +18,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Music;
 
@@ -147,8 +148,13 @@ public sealed class AbsentRequesterSweep(
         SongRequestEntry? inFlight = store.GetInFlight(key);
         return (store.TryGet(key)?.GetSnapshot() ?? [])
             .Select(queued => queued.Item)
-            .Where(entry => !ReferenceEquals(entry, inFlight));
+            .Where(entry => !ReferenceEquals(entry, inFlight) && CanLeaveTwitchChat(entry));
     }
+
+    // Only a Twitch requester can be missing from the Twitch chatter list. An unknown platform (after a
+    // restart) is judged by the name.
+    private static bool CanLeaveTwitchChat(SongRequestEntry entry) =>
+        entry.RequesterPlatform is null or AuthEnums.Platform.Twitch;
 
     /// <summary>
     /// When each named viewer was last seen, for names that belong to Twitch viewers only. A name that is also a
