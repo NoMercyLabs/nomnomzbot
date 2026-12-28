@@ -14,6 +14,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { chooseOption } from '@/__tests__/chooseOption';
+import { pickPerson } from '@/__tests__/choosePerson';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 import { keysOf } from '@/lib/array';
@@ -74,9 +76,15 @@ const reads = {
   '/priced-units': [{
     id: 'u1',
     unitKey: 'tts',
-    currency: 'USD',
+    currency: 'EUR',
     priceMinorUnitsPerBatch: 40,
     batchSize: 1000,
+  }],
+  '/channel-choices/billing': [{
+    id: 'c1',
+    login: 'quiet_one',
+    displayName: 'Quiet One',
+    provider: 'twitch',
   }],
   '/invoices': [invoice],
   '/grants': [],
@@ -107,9 +115,12 @@ const write = async (method: string, path: string, options?: { body?: unknown })
   return { data: { data: {} }, response: { status: 200, ok: true } };
 };
 
-// The signed-in admin holds every platform key, so every action button shows.
+// The signed-in admin holds the billing role: every billing key, and not the key of the tenants list.
 vi.mock('@/composables/usePlatformCan', () => ({
-  usePlatformCan: () => ({ known: { value: true }, can: () => true }),
+  usePlatformCan: () => ({
+    known: { value: true },
+    can: (key: string) => key.startsWith('billing:'),
+  }),
 }));
 
 vi.mock('@/api/client', () => ({
@@ -279,19 +290,18 @@ describe('AdminBillingView', () => {
   it('names the old and new price of a unit that is priced already, and saves only after the confirm', async () => {
     await open();
     await press('[data-unit-new]');
-    await type('[data-unit-key]', 'tts');
+    await chooseOption('[data-unit-key]', 'tts');
     await type('[data-unit-price]', '55');
-    await type('[data-unit-batch]', '1000');
     await press('[data-unit-form] [data-form-action]');
 
-    expect(text()).toContain('The price changes from $0.40 per 1,000 to $0.55 per 1,000.');
+    expect(text()).toContain('The price changes from €0.40 per 1,000 to €0.55 per 1,000.');
     expect(calls).toHaveLength(0);
 
     await press('[data-confirm-action]');
 
     expect(calls.map((call) => call.body)).toEqual([{
       unitKey: 'tts',
-      currency: 'USD',
+      currency: 'EUR',
       priceMinorUnitsPerBatch: 55,
       batchSize: 1000,
     }]);
@@ -316,10 +326,7 @@ describe('AdminBillingView', () => {
   it('shows the amount before it refunds an invoice', async () => {
     await open();
 
-    const field = hook('[data-channel-id]') as HTMLInputElement;
-
-    field.value = 'c1';
-    field.dispatchEvent(new Event('input'));
+    await pickPerson('[data-billing-channel]', 'quiet');
     await settle();
     hook('[data-invoice-refund]').click();
     await settle();

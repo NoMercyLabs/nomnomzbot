@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { pickPerson } from '@/__tests__/choosePerson';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 import { keysOf } from '@/lib/array';
@@ -75,6 +76,18 @@ const grants = [{
 
 // Ordered: the preview path also contains "/grants", so it is matched first.
 const reads = {
+  '/admin/tenants': [{
+    userId: 'u1',
+    displayName: 'Kitte',
+    login: 'kitte',
+    platforms: ['twitch'],
+    channels: [{
+      broadcasterId: 'c1',
+      name: 'Kitte',
+      status: 'suspended',
+      provider: 'twitch',
+    }],
+  }],
   '/grants/preview': {
     currentTierKey: 'free',
     grantedTierKey: 'pro',
@@ -164,7 +177,7 @@ async function open(): Promise<void> {
     },
   });
 
-  type('[data-channel-id]', 'c1');
+  await pickPerson('[data-billing-channel]', 'kitte');
   await settle();
 }
 

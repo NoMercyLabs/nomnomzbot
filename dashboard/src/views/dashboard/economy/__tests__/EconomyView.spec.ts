@@ -16,7 +16,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
-import { currencyConfigKey, earningRulesKey } from '@/api/economy';
+import { pickPerson } from '@/__tests__/choosePerson';
+import { currencyConfigKey,earningRulesKey } from '@/api/economy';
 import { i18n } from '@/i18n';
 
 import { chooseTarget, openTargetPicker } from '@/components/layout/__tests__/targetPickerDom';
@@ -111,6 +112,17 @@ const account = (id: string, name: string, overrides: Row = {}) =>
     ...overrides,
   }) as const satisfies Row;
 
+const directoryRow = (id: string, overrides: Row = {}) =>
+  ({
+    id,
+    login: `drift_${id}`,
+    displayName: `Drift ${id}`,
+    isLive: false,
+    provider: 'twitch',
+    onBot: true,
+    ...overrides,
+  }) as const satisfies Row;
+
 function read(path: string, options?: { params?: { query?: { Search?: string } } }): Answer {
   if (path.endsWith('/economy/accounts')) {
     const search = options?.params?.query?.Search;
@@ -126,6 +138,14 @@ function read(path: string, options?: { params?: { query?: { Search?: string } }
       response: { status: 200, ok: true },
     };
   }
+
+  // The first row is not on this bot and the second is the inviting channel: neither can be invited.
+  if (path.endsWith('/channels/directory'))
+    return ok([
+      directoryRow('77', { onBot: false }),
+      directoryRow('c1'),
+      directoryRow('chan-2'),
+    ]);
 
   if (path.endsWith('/economy/config'))
     return ok(config);
@@ -683,7 +703,7 @@ describe('Economy page', () => {
     await open('jars');
     await click(rowOf('jar', 'New camera'));
     await click(document.body.querySelector('[data-jar-invite]') as HTMLElement);
-    await type(field('Channel ID'), 'chan-2');
+    await pickPerson('[role="dialog"]', 'drift');
     await type(field('Put-in cap per stream'), '25');
     await type(field('Take-out cap'), '10');
     await click(buttonByText('Send invite'));

@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { personOption, searchPerson } from '@/__tests__/choosePerson';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 import { adminHandlers } from '@/realtime/admin';
@@ -50,25 +51,26 @@ const tenant = {
   kind: 'streamer',
   platforms: ['twitch'],
   createdAt: '2026-01-01T00:00:00Z',
-  channel: {
+  channels: [{
     broadcasterId: 'b1',
     name: 'Alpha',
     status: 'active',
     billingTierKey: 'free',
     isLive: false,
     isOnboarded: true,
-  },
+    provider: 'twitch',
+  }],
 };
 
 // A channel far down the registry: only a server search by name reaches it.
 const farTenant = {
   ...tenant,
   userId: 'u101',
-  channel: {
-    ...tenant.channel,
+  channels: tenant.channels.map((channel) => ({
+    ...channel,
     broadcasterId: 'b101',
     name: 'Zulu',
-  },
+  })),
 };
 
 const past = {
@@ -238,11 +240,10 @@ async function choose(selector: string, value: string): Promise<void> {
   await settle();
 }
 
-const channelOption = (): HTMLElement =>
-  document.body.querySelector<HTMLElement>('[data-tenant] [data-picker-option]')!;
+const channelOption = (): HTMLElement => personOption()!;
 
 async function searchChannel(term: string): Promise<void> {
-  await set('[data-tenant] [data-picker-search]', term);
+  await searchPerson('[data-tenant]', term);
 }
 
 async function pickChannel(term: string): Promise<void> {
@@ -421,7 +422,7 @@ describe('AdminEventReplayView', () => {
       expect(field(hook).className).toContain('w-full');
     }
 
-    expect(field('[data-tenant] [data-picker-search]').className).toContain('border-input');
+    expect(field('[data-tenant] [data-person-search]').className).toContain('border-input');
   });
 
   it('sets the five scope fields in one even grid, at the panel title inset, with the shared label and the shared date input', async () => {

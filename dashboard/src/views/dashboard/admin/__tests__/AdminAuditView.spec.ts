@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { personOption } from '@/__tests__/choosePerson';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 import { adminHandlers } from '@/realtime/admin';
@@ -39,7 +40,7 @@ const ada = {
   login: 'ada',
   kind: 'viewer',
   platforms: ['twitch'],
-  channel: null,
+  channels: [],
 };
 
 const chanNel = {
@@ -48,12 +49,22 @@ const chanNel = {
   login: 'channel',
   kind: 'streamer',
   platforms: ['twitch'],
-  channel: {
+  channels: [{
     broadcasterId: 'T1',
     name: 'Chan Nel',
     status: 'active',
-  },
+    provider: 'twitch',
+  }],
 };
+
+const keys = vi.hoisted(() => ({ readsTenants: true }));
+
+vi.mock('@/composables/usePlatformCan', () => ({
+  usePlatformCan: () => ({
+    known: { value: true },
+    can: (key: string) => key !== 'tenant:read' || keys.readsTenants,
+  }),
+}));
 
 async function answer(path: string, options?: Options) {
   calls.push({ path, query: { ...options?.params?.query } });
@@ -69,6 +80,17 @@ async function answer(path: string, options?: Options) {
       response: { status: 200, ok: true },
     };
   }
+
+  if (path.endsWith('/admin/channel-choices/audit-log'))
+    return {
+      data: { data: [{
+        id: 'T9',
+        login: 'quiet_one',
+        displayName: 'Quiet One',
+        provider: 'twitch',
+      }] },
+      response: { status: 200, ok: true },
+    };
 
   if (refused)
     return { error: { message: 'no' }, response: { status: 403, ok: false } };
@@ -97,6 +119,7 @@ let queries: QueryClient;
 beforeEach(() => {
   calls.length = 0;
   refused = false;
+  keys.readsTenants = true;
   total = 60;
 
   entries = [
@@ -174,6 +197,8 @@ async function type(label: string, value: string): Promise<void> {
   input.value = value;
   input.dispatchEvent(new Event('input'));
 
+  // The operator and channel pickers wait 300 ms after the last key.
+  await new Promise((done) => setTimeout(done, 350));
   await settle();
 }
 
@@ -223,7 +248,7 @@ describe('AdminAuditView', () => {
 
     await type('Operator', 'ada');
 
-    const option = document.body.querySelector<HTMLElement>('[data-picker-option]')!;
+    const option = personOption()!;
 
     expect(option.textContent).toContain('Ada Lovelace');
     expect(option.textContent).toContain('ada');
@@ -238,8 +263,8 @@ describe('AdminAuditView', () => {
     await settle();
 
     expect(lastQuery().principalId).toBe('U1');
-    expect(document.body.querySelector('[data-picker-picked]')?.textContent).toContain('Ada Lovelace');
-    expect(document.body.querySelector('[data-picker-picked]')?.textContent).not.toContain('U1');
+    expect(document.body.querySelector('[data-person-picked]')?.textContent).toContain('Ada Lovelace');
+    expect(document.body.querySelector('[data-person-picked]')?.textContent).not.toContain('U1');
   });
 
   it('finds a channel by name and clears the pick back to no filter', async () => {
@@ -247,7 +272,7 @@ describe('AdminAuditView', () => {
 
     await type('Channel', 'chan');
 
-    const option = document.body.querySelector<HTMLElement>('[data-picker-option]')!;
+    const option = personOption()!;
 
     // Only a streamer owns a channel, so the channel list asks for streamers.
     const asked = calls.filter((call) => call.path.endsWith('/admin/tenants')).at(-1)!.query;
@@ -261,10 +286,21 @@ describe('AdminAuditView', () => {
 
     expect(lastQuery().targetBroadcasterId).toBe('T1');
 
-    document.body.querySelector<HTMLElement>('[data-picker-clear]')!.click();
+    document.body.querySelector<HTMLElement>('[data-person-clear]')!.click();
     await settle();
 
     expect(lastQuery().targetBroadcasterId).toBeUndefined();
+  });
+
+  it('finds a channel with the key of this page when the admin may not read the tenants list', async () => {
+    keys.readsTenants = false;
+    await open();
+    await type('Channel', 'quiet');
+    personOption()!.click();
+    await settle();
+
+    expect(lastQuery().targetBroadcasterId).toBe('T9');
+    expect(calls.some((call) => call.path.endsWith('/admin/tenants'))).toBe(false);
   });
 
   it('shows no raw id in a row: the operator kind and the target resource stand in', async () => {
