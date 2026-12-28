@@ -136,12 +136,32 @@ public sealed class EventResponseTestService : IEventResponseTestService
             );
         UseRealAlsoSaidClause(sample);
 
+        return await LinkedChannelRun.RunAsync(
+            _tenant,
+            _db,
+            broadcasterId,
+            () => RunConfiguredAsync(broadcasterId, eventType, actor, sample, live, ct),
+            ct
+        );
+    }
+
+    /// <summary>Runs the response the real event would run: the main channel's, with the main channel's overlays.</summary>
+    private async Task<Result<EventResponseTestResult>> RunConfiguredAsync(
+        Guid broadcasterId,
+        string eventType,
+        EventResponseTestActor actor,
+        Dictionary<string, string> sample,
+        bool live,
+        CancellationToken ct
+    )
+    {
+        Guid configId = await ConfigOwner.ResolveAsync(_db, broadcasterId, ct);
         List<string> warnings = [];
-        if (!_presence.IsOverlayConnected(broadcasterId))
+        if (!_presence.IsOverlayConnected(configId))
             warnings.Add(EventResponseTestWarnings.NoOverlaySource);
 
         EventResponse? row = await _db.EventResponses.FirstOrDefaultAsync(
-            r => r.BroadcasterId == broadcasterId && r.EventType == eventType,
+            r => r.BroadcasterId == configId && r.EventType == eventType,
             ct
         );
         if (!await IsEnabledAsync(row, ct))
@@ -157,13 +177,7 @@ public sealed class EventResponseTestService : IEventResponseTestService
         }
 
         return Result.Success(
-            await LinkedChannelRun.RunAsync(
-                _tenant,
-                _db,
-                broadcasterId,
-                () => RunAsync(broadcasterId, eventType, actor, sample, warnings, live, ct),
-                ct
-            )
+            await RunAsync(broadcasterId, eventType, actor, sample, warnings, live, ct)
         );
     }
 

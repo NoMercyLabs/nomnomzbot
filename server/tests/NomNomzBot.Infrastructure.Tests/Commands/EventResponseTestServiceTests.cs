@@ -27,14 +27,15 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
-using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Eventing;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Platform.Templating;
 using NomNomzBot.Infrastructure.Tests.Chat;
+using NomNomzBot.Infrastructure.Tests.Platform;
 using NomNomzBot.Infrastructure.Tests.Supporters;
 using NSubstitute;
 
@@ -65,21 +66,12 @@ public sealed class EventResponseTestServiceTests
         bool overlayAttached = true,
         bool readUsernames = true,
         ICommandInvoker? invoker = null,
-        ICurrentTenantService? requestTenant = null
+        ICurrentTenantService? requestTenant = null,
+        IApplicationDbContext? requestDb = null
     )
     {
         SupporterTestDbContext db = SupporterTestDbContext.New();
-        db.Users.Add(
-            new()
-            {
-                Id = Caller,
-                TwitchUserId = "4242",
-                Username = "stoney_eagle",
-                UsernameNormalized = "stoney_eagle",
-                DisplayName = "Stoney_Eagle",
-            }
-        );
-        await db.SaveChangesAsync();
+        await SeedCallerAsync(db);
 
         ServiceCollection services = new();
         services.AddSingleton<IApplicationDbContext>(db);
@@ -106,7 +98,7 @@ public sealed class EventResponseTestServiceTests
         presence.IsOverlayConnected(Tenant).Returns(overlayAttached);
 
         EventResponseTestService service = new(
-            db,
+            requestDb ?? db,
             engine,
             templates,
             TestReplyDispatcher.OverProvider(chat),
@@ -155,21 +147,37 @@ public sealed class EventResponseTestServiceTests
         return config;
     }
 
+    private static async Task SeedCallerAsync(IApplicationDbContext db)
+    {
+        db.Users.Add(
+            new()
+            {
+                Id = Caller,
+                TwitchUserId = "4242",
+                Username = "stoney_eagle",
+                UsernameNormalized = "stoney_eagle",
+                DisplayName = "Stoney_Eagle",
+            }
+        );
+        await db.SaveChangesAsync();
+    }
+
     private static async Task SeedResponseAsync(
-        SupporterTestDbContext db,
+        IApplicationDbContext db,
         string eventType,
         string responseType,
         string? message = null,
         Guid? pipelineId = null,
         bool enabled = true,
-        bool speakWithTts = false
+        bool speakWithTts = false,
+        Guid? channelId = null
     )
     {
         db.EventResponses.Add(
             new()
             {
                 Id = Guid.CreateVersion7(),
-                BroadcasterId = Tenant,
+                BroadcasterId = channelId ?? Tenant,
                 EventType = eventType,
                 ResponseType = responseType,
                 Message = message,
@@ -367,19 +375,35 @@ public sealed class EventResponseTestServiceTests
 
     private static async Task SeedPipelineResponseAsync(Rig rig, params StepExecutionLog[] logs)
     {
+        await SeedRaidPipelineAsync(rig.Db, Tenant);
+        EngineCompletes(rig.Engine, logs);
+    }
+
+    private static async Task SeedRaidPipelineAsync(IApplicationDbContext db, Guid channelId)
+    {
         Guid pipelineId = Guid.CreateVersion7();
-        rig.Db.Pipelines.Add(
+        db.Pipelines.Add(
             new()
             {
                 Id = pipelineId,
-                BroadcasterId = Tenant,
+                BroadcasterId = channelId,
                 Name = "Incoming Raid",
                 GraphJsonCache = """{"steps":[]}""",
             }
         );
-        await rig.Db.SaveChangesAsync();
-        await SeedResponseAsync(rig.Db, "channel.raid", "pipeline", pipelineId: pipelineId);
-        rig.Engine.ExecuteAsync(Arg.Any<PipelineRequest>(), Arg.Any<CancellationToken>())
+        await db.SaveChangesAsync();
+        await SeedResponseAsync(
+            db,
+            "channel.raid",
+            "pipeline",
+            pipelineId: pipelineId,
+            channelId: channelId
+        );
+    }
+
+    private static void EngineCompletes(IPipelineEngine engine, params StepExecutionLog[] logs) =>
+        engine
+            .ExecuteAsync(Arg.Any<PipelineRequest>(), Arg.Any<CancellationToken>())
             .Returns(
                 Task.FromResult(
                     new PipelineExecutionResult
@@ -391,47 +415,42 @@ public sealed class EventResponseTestServiceTests
                     }
                 )
             );
-    }
 
     [Fact]
-    public async Task A_test_on_a_linked_Kick_channel_runs_without_the_filter_that_hides_the_main_channel()
+    public async Task A_test_on_a_linked_channel_runs_the_main_channels_response_without_the_tenant_filter()
     {
+        using LinkedChannelsDatabase database = new();
+        await using (AppDbContext seed = database.NewContext())
+        {
+            await SeedCallerAsync(seed);
+            await SeedRaidPipelineAsync(seed, LinkedChannelsDatabase.Twitch);
+        }
         CurrentTenantService tenant = new();
-        tenant.SetTenant(Tenant);
-        Rig rig = await BuildAsync(requestTenant: tenant);
-        Guid streamer = Guid.CreateVersion7();
-        AddChannel(rig.Db, Tenant, AuthEnums.Platform.Kick, streamer);
-        AddChannel(rig.Db, Guid.CreateVersion7(), AuthEnums.Platform.Twitch, streamer);
-        await SeedPipelineResponseAsync(rig);
-        List<Guid?> filterDuringRun = [];
+        tenant.SetTenant(LinkedChannelsDatabase.YouTube);
+        await using AppDbContext requestDb = database.NewRequestContext(tenant);
+        Rig rig = await BuildAsync(requestTenant: tenant, requestDb: requestDb);
+        rig.Presence.IsOverlayConnected(LinkedChannelsDatabase.Twitch).Returns(true);
+        EngineCompletes(rig.Engine);
+        List<(Guid Channel, Guid? Filter)> runs = [];
         rig.Engine.When(engine =>
                 engine.ExecuteAsync(Arg.Any<PipelineRequest>(), Arg.Any<CancellationToken>())
             )
-            .Do(_ => filterDuringRun.Add(tenant.BroadcasterId));
+            .Do(call =>
+                runs.Add((call.Arg<PipelineRequest>().BroadcasterId, tenant.BroadcasterId))
+            );
 
-        await rig.Service.FireAsync(Tenant, "channel.raid", Caller);
-
-        filterDuringRun.Should().Equal([null]);
-        tenant.BroadcasterId.Should().Be(Tenant, "the request keeps its own channel afterwards");
-    }
-
-    private static void AddChannel(
-        SupporterTestDbContext db,
-        Guid id,
-        string provider,
-        Guid streamer
-    ) =>
-        db.Channels.Add(
-            new()
-            {
-                Id = id,
-                OwnerUserId = streamer,
-                Provider = provider,
-                ExternalChannelId = id.ToString(),
-                Name = id.ToString(),
-                NameNormalized = id.ToString(),
-            }
+        Result<EventResponseTestResult> result = await rig.Service.FireAsync(
+            LinkedChannelsDatabase.YouTube,
+            "channel.raid",
+            Caller
         );
+
+        runs.Should().Equal((LinkedChannelsDatabase.YouTube, null));
+        result.Value.Warnings.Should().BeEmpty("the main channel has the response and the overlay");
+        tenant
+            .BroadcasterId.Should()
+            .Be(LinkedChannelsDatabase.YouTube, "the request keeps its own channel afterwards");
+    }
 
     [Fact]
     public async Task A_spoken_response_has_one_accepted_speech_line()
