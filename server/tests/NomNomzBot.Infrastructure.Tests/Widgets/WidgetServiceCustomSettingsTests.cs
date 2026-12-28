@@ -132,11 +132,7 @@ public sealed class WidgetServiceCustomSettingsTests : IClassFixture<VueSfcCompi
         (Guid channel, Guid widget) = await SeedAsync(database);
         await using WidgetTestDbContext db = database.NewContext();
         WidgetService service = NewService(db);
-        await service.SaveProjectAsync(
-            channel.ToString(),
-            widget.ToString(),
-            Project(Declaration)
-        );
+        await service.SaveProjectAsync(channel.ToString(), widget.ToString(), Project(Declaration));
         await service.UpdateAsync(
             channel.ToString(),
             widget.ToString(),
