@@ -27,9 +27,7 @@ namespace NomNomzBot.Infrastructure.Economy;
 /// <summary>
 /// Mini-games + fun-money gambling (economy.md §3.5). <see cref="PlayAsync"/> settles a play through the ledger:
 /// the optional 18+ gate (only when <c>Requires18Plus</c>), the permission / bet-range / cooldown / per-stream
-/// guards, the CSPRNG roll, and the bet/payout movements. (Deferred — documented: the bet debit + payout credit
-/// are two ledger posts — each atomic on its own; the play row is written right after — consistent with the
-/// catalog/jar services.)
+/// guards, the CSPRNG roll, and the bet/payout movements. The points and the play row are written together.
 /// </summary>
 public sealed class GameService(
     IApplicationDbContext db,
@@ -382,140 +380,154 @@ public sealed class GameService(
         if (limits.IsFailure)
             return Result.Failure<GamePlayResultDto>(limits.ErrorMessage, limits.ErrorCode);
 
-        Result<CurrencyLedgerEntryDto> debit = await accounts.PostLedgerEntryAsync(
-            broadcasterId,
-            new(
-                request.PlayerUserId,
-                -request.BetAmount,
-                nameof(CurrencyEntryType.SpendGame),
-                nameof(CurrencyLedgerSourceType.GameConfig),
-                game.Id,
-                EventId: null,
-                Reason: null,
-                ActorUserId: null,
-                IdempotencyKey: null
-            ),
+        Result<SettledPlay> settled = await accounts.InOneStepAsync(
+            token => BetRollAndRecordAsync(game, request, winChancePercent, winPayout, token),
             ct
         );
-        if (debit.IsFailure)
-            return Result.Failure<GamePlayResultDto>(debit.ErrorMessage, debit.ErrorCode);
+        if (settled.IsFailure)
+            return Result.Failure<GamePlayResultDto>(settled.ErrorMessage, settled.ErrorCode);
 
-        bool won = randomizer.NextUnitInterval() < (double)winChancePercent / 100.0;
-        long payout = won ? winPayout : 0;
-        GameOutcome outcome = won ? GameOutcome.Win : GameOutcome.Lose;
-
-        long balanceAfter = debit.Value.BalanceAfter;
-        long? payoutEntryId = null;
-        bool betLost = false;
-        if (payout > 0)
-        {
-            Result<CurrencyLedgerEntryDto> credit = await accounts.PostLedgerEntryAsync(
-                broadcasterId,
-                new(
-                    request.PlayerUserId,
-                    payout,
-                    nameof(CurrencyEntryType.EarnGame),
-                    nameof(CurrencyLedgerSourceType.GameConfig),
-                    game.Id,
-                    EventId: null,
-                    Reason: null,
-                    ActorUserId: null,
-                    IdempotencyKey: null
-                ),
-                ct
-            );
-            if (credit.IsSuccess)
-            {
-                payoutEntryId = credit.Value.Id;
-                balanceAfter = credit.Value.BalanceAfter;
-            }
-            else
-            {
-                // The ledger refused the win, so the play is off and the bet goes back.
-                payout = 0;
-                Result<CurrencyLedgerEntryDto> refund = await accounts.PostLedgerEntryAsync(
-                    broadcasterId,
-                    new(
-                        request.PlayerUserId,
-                        request.BetAmount,
-                        nameof(CurrencyEntryType.RefundGame),
-                        nameof(CurrencyLedgerSourceType.GameConfig),
-                        game.Id,
-                        EventId: null,
-                        Reason: "Game payout failed",
-                        ActorUserId: null,
-                        IdempotencyKey: null,
-                        RelatedEntryId: debit.Value.TenantPosition
-                    ),
-                    ct
-                );
-                if (refund.IsSuccess)
-                {
-                    outcome = GameOutcome.Push;
-                    payoutEntryId = refund.Value.Id;
-                    balanceAfter = refund.Value.BalanceAfter;
-                }
-                else
-                    betLost = true;
-            }
-        }
-
-        long net = (outcome == GameOutcome.Push) switch
-        {
-            true => 0,
-            false => payout - request.BetAmount,
-        };
-        GamePlay play = new()
-        {
-            BroadcasterId = broadcasterId,
-            GameConfigId = game.Id,
-            PlayerAccountId = debit.Value.AccountId,
-            PlayerUserId = request.PlayerUserId,
-            BetAmount = request.BetAmount,
-            Outcome = outcome,
-            PayoutAmount = payout,
-            NetResult = net,
-            BetLedgerEntryId = debit.Value.Id,
-            PayoutLedgerEntryId = payoutEntryId,
-            CreatedAt = clock.GetUtcNow().UtcDateTime,
-        };
-        db.GamePlays.Add(play);
-        await db.SaveChangesAsync(ct);
-
-        await eventBus.PublishAsync(
-            new GamePlayedEvent
-            {
-                BroadcasterId = broadcasterId,
-                GamePlayId = play.Id,
-                GameConfigId = game.Id,
-                GameType = game.GameType,
-                PlayerUserId = request.PlayerUserId,
-                BetAmount = request.BetAmount,
-                Outcome = outcome.ToString(),
-                PayoutAmount = payout,
-                NetResult = net,
-            },
-            ct
-        );
-        // The play row keeps the unpaid win; no answer may call it a win or a returned bet.
-        if (betLost)
-            return Result.Failure<GamePlayResultDto>(
-                "The win could not be paid and the bet could not be returned.",
-                "PAYOUT_FAILED"
-            );
+        GamePlay play = settled.Value.Play;
+        await PublishPlayedAsync(play, game.GameType, ct);
         return Result.Success(
             new GamePlayResultDto(
                 play.Id,
                 game.GameType,
-                outcome.ToString(),
-                request.BetAmount,
-                payout,
-                net,
-                balanceAfter,
+                play.Outcome.ToString(),
+                play.BetAmount,
+                play.PayoutAmount,
+                play.NetResult,
+                settled.Value.BalanceAfter,
                 Result: null
             )
         );
     }
+
+    private sealed record SettledPlay(GamePlay Play, long BalanceAfter);
+
+    /// <summary>
+    /// The bet, the roll, the payout and the play row, inside one points step. The bet comes first: it locks the
+    /// wallet, so the limits after it count every play made before this one.
+    /// </summary>
+    private async Task<Result<SettledPlay>> BetRollAndRecordAsync(
+        GameConfig game,
+        PlayGameRequest request,
+        decimal winChancePercent,
+        long winPayout,
+        CancellationToken ct
+    )
+    {
+        Result<CurrencyLedgerEntryDto> bet = await PostPlayEntryAsync(
+            game,
+            request.PlayerUserId,
+            -request.BetAmount,
+            CurrencyEntryType.SpendGame,
+            returnedBet: null,
+            ct
+        );
+        if (bet.IsFailure)
+            return Result.Failure<SettledPlay>(bet.ErrorMessage, bet.ErrorCode);
+        Result limits = await CheckPlayLimitsAsync(game, request.PlayerUserId, ct);
+        if (limits.IsFailure)
+            return Result.Failure<SettledPlay>(limits.ErrorMessage, limits.ErrorCode);
+
+        GamePlay play = new()
+        {
+            BroadcasterId = game.BroadcasterId,
+            GameConfigId = game.Id,
+            PlayerAccountId = bet.Value.AccountId,
+            PlayerUserId = request.PlayerUserId,
+            BetAmount = request.BetAmount,
+            Outcome = GameOutcome.Lose,
+            NetResult = -request.BetAmount,
+            BetLedgerEntryId = bet.Value.Id,
+            CreatedAt = clock.GetUtcNow().UtcDateTime,
+        };
+        long balanceAfter = bet.Value.BalanceAfter;
+        if (randomizer.NextUnitInterval() < (double)winChancePercent / 100.0)
+        {
+            Result<CurrencyLedgerEntryDto> paid = await PayWinOrReturnBetAsync(
+                game,
+                play,
+                winPayout,
+                bet.Value,
+                ct
+            );
+            if (paid.IsFailure)
+                return Result.Failure<SettledPlay>(
+                    "The win could not be paid. The bet was not taken.",
+                    "PAYOUT_FAILED"
+                );
+            play.PayoutLedgerEntryId = paid.Value.Id;
+            balanceAfter = paid.Value.BalanceAfter;
+        }
+
+        db.GamePlays.Add(play);
+        await db.SaveChangesAsync(ct);
+        return Result.Success(new SettledPlay(play, balanceAfter));
+    }
+
+    /// <summary>Pays the win. When the ledger refuses it, the play is off and the bet goes back.</summary>
+    private async Task<Result<CurrencyLedgerEntryDto>> PayWinOrReturnBetAsync(
+        GameConfig game,
+        GamePlay play,
+        long winPayout,
+        CurrencyLedgerEntryDto bet,
+        CancellationToken ct
+    )
+    {
+        Result<CurrencyLedgerEntryDto> win = await PostPlayEntryAsync(
+            game,
+            play.PlayerUserId,
+            winPayout,
+            CurrencyEntryType.EarnGame,
+            returnedBet: null,
+            ct
+        );
+        if (win.IsSuccess)
+        {
+            play.Outcome = GameOutcome.Win;
+            play.PayoutAmount = winPayout;
+            play.NetResult = winPayout - play.BetAmount;
+            return win;
+        }
+
+        play.Outcome = GameOutcome.Push;
+        play.NetResult = 0;
+        return await PostPlayEntryAsync(
+            game,
+            play.PlayerUserId,
+            play.BetAmount,
+            CurrencyEntryType.RefundGame,
+            returnedBet: bet,
+            ct
+        );
+    }
+
+    private Task<Result<CurrencyLedgerEntryDto>> PostPlayEntryAsync(
+        GameConfig game,
+        Guid playerUserId,
+        long amount,
+        CurrencyEntryType entryType,
+        CurrencyLedgerEntryDto? returnedBet,
+        CancellationToken ct
+    ) =>
+        accounts.PostLedgerEntryAsync(
+            game.BroadcasterId,
+            new(
+                playerUserId,
+                amount,
+                entryType.ToString(),
+                nameof(CurrencyLedgerSourceType.GameConfig),
+                game.Id,
+                EventId: null,
+                Reason: returnedBet is null ? null : "Game payout failed",
+                ActorUserId: null,
+                IdempotencyKey: null,
+                RelatedEntryId: returnedBet?.TenantPosition
+            ),
+            ct
+        );
 
     /// <summary>
     /// True when the wallet could not hold a win on this bet: the ledger refuses such a credit, so the player
