@@ -484,6 +484,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<string>("AllowedPipelineIdsJson")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AllowedStepsJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("AllowedTargetsJson")
                         .HasColumnType("TEXT");
 
